@@ -15,6 +15,40 @@ pytestmark = pytest.mark.disable_socket
 SHA = "4a22c978a3094102a3487dab5cdbdb4c52d6600d"
 
 
+class FakeCommitsApi:
+    """Stand-in for `HfApi.list_repo_commits`: one commit, and a log of calls."""
+
+    def __init__(self) -> None:
+        self.listed: list[tuple] = []
+
+    def list_repo_commits(self, repo_id, repo_type, revision):
+        self.listed.append((repo_id, repo_type, revision))
+        when = datetime.datetime(2026, 11, 26, 23, 59, tzinfo=datetime.UTC)
+        return [SimpleNamespace(commit_id=SHA, created_at=when)]
+
+
+class FakeFilesApi:
+    """Stand-in for `HfApi.list_repo_files`: a fixed list of names."""
+
+    def __init__(self, names: list[str]) -> None:
+        self.names = names
+
+    def list_repo_files(self, repo_id, repo_type, revision):
+        assert (repo_id, repo_type, revision) == (hub.REPO_ID, "dataset", SHA)
+        return self.names
+
+
+class FakeDownload:
+    """Stand-in for `hf_hub_download`: logs each call, returns a cache path."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple] = []
+
+    def __call__(self, repo_id, filename, repo_type, revision):
+        self.calls.append((repo_id, filename, repo_type, revision))
+        return f"/cache/{filename}"
+
+
 def refuse(revision):
     raise ConnectionError("no network")
 
@@ -108,23 +142,13 @@ def test_no_snapshot_and_no_hub_raises(tmp_path, monkeypatch):
 
 
 def test_fetch_downloads_the_file_at_the_resolved_commit(monkeypatch, tmp_path):
-    calls = {}
-
-    class FakeApi:
-        def list_repo_commits(self, repo_id, repo_type, revision):
-            calls["listed"] = (repo_id, repo_type, revision)
-            when = datetime.datetime(2026, 11, 26, 23, 59, tzinfo=datetime.UTC)
-            return [SimpleNamespace(commit_id=SHA, created_at=when)]
-
-    def download(repo_id, filename, repo_type, revision):
-        calls["downloaded"] = (repo_id, filename, repo_type, revision)
-        return str(tmp_path / filename)
-
-    monkeypatch.setattr("huggingface_hub.HfApi", FakeApi)
+    api = FakeCommitsApi()
+    download = FakeDownload()
+    monkeypatch.setattr("huggingface_hub.HfApi", lambda: api)
     monkeypatch.setattr("huggingface_hub.hf_hub_download", download)
     path, commit, committed = hub.fetch("v2.1.0")
-    assert calls["listed"] == (hub.REPO_ID, "dataset", "v2.1.0")
-    assert calls["downloaded"] == (hub.REPO_ID, "events.parquet", "dataset", SHA)
+    assert api.listed == [(hub.REPO_ID, "dataset", "v2.1.0")]
+    assert download.calls == [(hub.REPO_ID, "events.parquet", "dataset", SHA)]
     assert (path.name, commit, committed) == ("events.parquet", SHA, "2026-11-26")
 
 
@@ -208,24 +232,14 @@ def test_fetch_month_ends_downloads_the_oldest_and_the_newest_month_file(monkeyp
         "t/notes.parquet",
         "other/2026-01.parquet",
     ]
-    downloaded = []
-
-    class FakeApi:
-        def list_repo_files(self, repo_id, repo_type, revision):
-            assert (repo_id, repo_type, revision) == (hub.REPO_ID, "dataset", SHA)
-            return names
-
-    def download(repo_id, filename, repo_type, revision):
-        downloaded.append((filename, revision))
-        return f"/cache/{filename}"
-
-    monkeypatch.setattr("huggingface_hub.HfApi", FakeApi)
+    download = FakeDownload()
+    monkeypatch.setattr("huggingface_hub.HfApi", lambda: FakeFilesApi(names))
     monkeypatch.setattr("huggingface_hub.hf_hub_download", download)
 
     files = hub.fetch_month_ends(SHA, "t")
 
     assert sorted(files) == ["t/2026-09.parquet", "t/2026-11.parquet"]
-    assert sorted(downloaded) == [
+    assert sorted((call[1], call[3]) for call in download.calls) == [
         ("t/2026-09.parquet", SHA),
         ("t/2026-11.parquet", SHA),
     ]
