@@ -12,6 +12,7 @@ Europe since 2022, from open datasets.
   [sam-bot/europe-hybrid-incidents-nc](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc)
   (NonCommercial, CC BY-NC 4.0).
 - Documentation: [hybrid-tracker.readthedocs.io](https://hybrid-tracker.readthedocs.io/):
+  [high-level design](https://hybrid-tracker.readthedocs.io/en/latest/high-level-design.html),
   data dictionary, architecture, maintainer guide, API.
 - Code: [github.com/tryph0n/hybrid-tracker](https://github.com/tryph0n/hybrid-tracker),
   Apache 2.0.
