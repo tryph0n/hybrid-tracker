@@ -23,11 +23,12 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import brotli
 import h3
 import pandas as pd
+import pyarrow as pa
 
 from tracker import clock
 from tracker.errors import UserError
@@ -77,6 +78,17 @@ COLUMNS = [
     "total_aircraft_count",
     "low_quality_percent",
 ]
+MONTH_SCHEMA = pa.schema(
+    [
+        ("day", pa.date32()),
+        ("h3_index", pa.large_string()),
+        ("low_quality_count", pa.int64()),
+        ("total_aircraft_count", pa.int64()),
+        ("low_quality_percent", pa.float64()),
+    ]
+)
+"""Types of a month file with no row, the same as those of a month file with rows
+(pandas cannot infer them from an empty table)."""
 
 
 def tls_context(extra_ca: Path = CA_FILE) -> ssl.SSLContext:
@@ -334,8 +346,20 @@ def decoded_files(
     return files
 
 
-def reduce_day(day: date, decoded: bytes) -> pd.DataFrame:
+class Reduction(NamedTuple):
+    """Rows of the context table and the rows that the reduction left out."""
+
+    table: pd.DataFrame
+    left_out: dict[date, int]
+    """Day to the number of rows of the source with no aircraft whose cell is in
+    the area. A day with no such row is not a key."""
+
+
+def reduce_day(day: date, decoded: bytes) -> Reduction:
     """The rows of one daily file that lie in the area, with the percentage.
+
+    A row with both counts at 0 has no measure (the source lists a cell only
+    when it saw an aircraft, so such a row is not data) and is left out.
 
     Args:
         day: The day of the file.
@@ -344,12 +368,14 @@ def reduce_day(day: date, decoded: bytes) -> pd.DataFrame:
 
     Returns:
         The columns `COLUMNS`: the cells whose centre is in `LAT_RANGE` and
-        `LON_RANGE` (bounds included), with the two counts of the source and
-        the percentage of aircraft with low quality.
+        `LON_RANGE` (bounds included) with at least one aircraft, with the two
+        counts of the source and the percentage of aircraft with low quality,
+        and the number of rows left out in the area.
 
     Raises:
         UserError: The file is not an object with a `data` list, or a row has
-            no aircraft, or more low quality aircraft than aircraft.
+            more low quality aircraft than aircraft (a row with no aircraft and
+            a low quality count included).
     """
     document = json.load(io.BytesIO(decoded))
     if not isinstance(document, dict) or not isinstance(document.get("data"), list):
@@ -358,23 +384,25 @@ def reduce_day(day: date, decoded: bytes) -> pd.DataFrame:
         document["data"],
         columns=["h3Index", "lowQualityCount", "totalAircraftCount"],
     )
-    for reason, bad in (
-        ("totalAircraftCount is 0", frame["totalAircraftCount"] == 0),
-        (
-            "lowQualityCount is above totalAircraftCount",
-            frame["lowQualityCount"] > frame["totalAircraftCount"],
-        ),
-    ):
-        if bad.any():
-            cell = frame["h3Index"][bad].iloc[0]
-            raise UserError(f"stanford: {day} cell {cell}: {reason}")
+    bad = frame["lowQualityCount"] > frame["totalAircraftCount"]
+    if bad.any():
+        cell = frame["h3Index"][bad].iloc[0]
+        raise UserError(
+            f"stanford: {day} cell {cell}: lowQualityCount is above totalAircraftCount"
+        )
     centres = [h3.cell_to_latlng(cell) for cell in frame["h3Index"]]
-    inside = [
-        LAT_RANGE[0] <= lat <= LAT_RANGE[1] and LON_RANGE[0] <= lon <= LON_RANGE[1]
-        for lat, lon in centres
-    ]
-    kept = frame[inside]
-    return pd.DataFrame(
+    inside = pd.Series(
+        [
+            LAT_RANGE[0] <= lat <= LAT_RANGE[1] and LON_RANGE[0] <= lon <= LON_RANGE[1]
+            for lat, lon in centres
+        ],
+        index=frame.index,
+        dtype=bool,
+    )
+    empty = frame["totalAircraftCount"] == 0
+    skipped = int((inside & empty).sum())
+    kept = frame[inside & ~empty]
+    table = pd.DataFrame(
         {
             "day": day,
             "h3_index": kept["h3Index"],
@@ -386,24 +414,38 @@ def reduce_day(day: date, decoded: bytes) -> pd.DataFrame:
         },
         columns=COLUMNS,
     ).reset_index(drop=True)
+    return Reduction(table, {day: skipped} if skipped else {})
 
 
-def context_table(files: Mapping[str, bytes]) -> pd.DataFrame:
+def context_table(files: Mapping[str, bytes]) -> Reduction:
     """The context table: one row per cell in the area and per day.
 
     Args:
         files: Payload name to decoded file, as `decoded_files` returns.
 
     Returns:
-        The columns `COLUMNS`, oldest day first.
+        The columns `COLUMNS`, oldest day first, and the rows left out of each
+        day. A day whose rows all have no aircraft adds no row.
     """
-    frames = [reduce_day(day_of(name), files[name]) for name in sorted(files)]
-    if not frames:
-        return pd.DataFrame(columns=COLUMNS)
-    return pd.concat(frames, ignore_index=True)
+    parts = [reduce_day(day_of(name), files[name]) for name in sorted(files)]
+    left_out: dict[date, int] = {}
+    for part in parts:
+        left_out.update(part.left_out)
+    if not parts:
+        return Reduction(pd.DataFrame(columns=COLUMNS), left_out)
+    return Reduction(
+        pd.concat([part.table for part in parts], ignore_index=True), left_out
+    )
 
 
-def month_commit(store: Store, months: Collection[str]) -> dict[str, bytes]:
+class MonthCommit(NamedTuple):
+    """Files to commit for the month files, and the rows left out of their days."""
+
+    files: dict[str, bytes]
+    left_out: dict[date, int]
+
+
+def month_commit(store: Store, months: Collection[str]) -> MonthCommit:
     """The files to commit for the month files of the context table and its lineage record.
 
     Each month is built from the stored days of that month only. All the months
@@ -425,21 +467,25 @@ def month_commit(store: Store, months: Collection[str]) -> dict[str, bytes]:
 
     Returns:
         Path to bytes: the changed month files and the record, empty when
-        nothing changed.
+        nothing changed; and the rows left out of each day of these months.
 
     Raises:
         UserError: A stored day fails `reduce_day`.
     """
     if not months:
-        return {}
+        return MonthCommit({}, {})
     files: dict[str, bytes] = {}
     contents: dict[str, bytes] = {}
+    left_out: dict[date, int] = {}
     rows = 0
     for month in sorted(months):
         month_files = decoded_files(store, {month})
-        table = context_table(month_files)
+        table, month_left_out = context_table(month_files)
+        left_out.update(month_left_out)
         content = io.BytesIO()
-        table.to_parquet(content, index=False)
+        table.to_parquet(
+            content, index=False, schema=MONTH_SCHEMA if table.empty else None
+        )
         contents[month_path(month)] = content.getvalue()
         files.update(month_files)
         rows += len(table)
@@ -450,12 +496,40 @@ def month_commit(store: Store, months: Collection[str]) -> dict[str, bytes]:
     }
     record = lineage(SOURCE, files, store, rows)
     if written or without_commit(read_lineage(SOURCE, store)) != without_commit(record):
-        return {**written, lineage_path(SOURCE): encode_lineage(record)}
-    return {}
+        return MonthCommit(
+            {**written, lineage_path(SOURCE): encode_lineage(record)}, left_out
+        )
+    return MonthCommit({}, left_out)
+
+
+def commit_months(
+    store: Store, months: Collection[str]
+) -> tuple[list[str], dict[date, int]]:
+    """Write the month files of `month_commit` in one commit.
+
+    Args:
+        store: The raw store, which holds the clean store.
+        months: The months to build, as `fetched_months` returns them.
+
+    Returns:
+        The month file paths written, sorted, and the rows left out of each day
+        of these months.
+
+    Raises:
+        UserError: A stored day fails `reduce_day`.
+    """
+    files, left_out = month_commit(store, months)
+    written = sorted(path for path in files if path != lineage_path(SOURCE))
+    if files:
+        store.backend.commit(
+            files, f"clean: {SOURCE} table, {len(written)} month file(s)"
+        )
+    logger.info("stanford: %d month file(s) written", len(written))
+    return written, left_out
 
 
 def write_months(store: Store, months: Collection[str]) -> list[str]:
-    """Write the month files of `month_commit` in one commit.
+    """Write the month files, and list the days with rows left out in the run summary.
 
     Args:
         store: The raw store, which holds the clean store.
@@ -467,14 +541,22 @@ def write_months(store: Store, months: Collection[str]) -> list[str]:
     Raises:
         UserError: A stored day fails `reduce_day`.
     """
-    files = month_commit(store, months)
-    written = sorted(path for path in files if path != lineage_path(SOURCE))
-    if files:
-        store.backend.commit(
-            files, f"clean: {SOURCE} table, {len(written)} month file(s)"
-        )
-    logger.info("stanford: %d month file(s) written", len(written))
+    written, left_out = commit_months(store, months)
+    if left_out:
+        from tracker import quality  # here: quality imports this module
+
+        quality.write_summary(left_out_summary(left_out))
     return written
+
+
+def left_out_summary(left_out: Mapping[date, int]) -> str:
+    """The Markdown for the run summary: the days with rows left out, and their count."""
+    lines = "".join(f"- {day}: {rows}\n" for day, rows in sorted(left_out.items()))
+    return (
+        "### Stanford rows with no aircraft left out\n\n"
+        "Rows of the source with no aircraft in the area of the table, by day:\n\n"
+        f"{lines}"
+    )
 
 
 def stored_months(store: Store) -> list[str]:
@@ -536,6 +618,7 @@ class History:
     missing: list[date]
     seconds: float
     size: int
+    left_out: dict[date, int]
 
 
 def history(store: Store, fetch: Fetcher | None = None) -> History:
@@ -587,6 +670,7 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
     stored_count = 0
     missing: list[date] = []
     size = 0
+    left_out: dict[date, int] = {}
     pending = months_without_file(store)
     try:
         for start in range(0, len(wanted), HISTORY_PAYLOADS_PER_SAVE):
@@ -596,7 +680,8 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
             missing.extend(day for day in chunk if day not in got)
             closed = pending - {month_of(chunk[0])} if payloads else set()
             extra = month_commit(store, closed)
-            saved = store.save_many(payloads, extra) if payloads else []
+            left_out.update(extra.left_out)
+            saved = store.save_many(payloads, extra.files) if payloads else []
             stored_count += len(saved)
             pending -= closed
             pending.update(fetched_months(saved))
@@ -608,20 +693,28 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
     except (OSError, http.client.HTTPException, brotli.error) as error:
         write_months(store, pending)
         raise UserError(f"stanford history stopped: {error}") from error
-    write_months(store, pending)
-    return History(stored_count, sorted(missing), time.monotonic() - started, size)
+    left_out.update(commit_months(store, pending)[1])
+    return History(
+        stored_count, sorted(missing), time.monotonic() - started, size, left_out
+    )
 
 
 def history_summary(result: History) -> str:
-    """The Markdown for the run summary: days stored, missing days, time and size."""
+    """The Markdown for the run summary: days stored, missing days, time, size.
+
+    It ends with the days that have rows left out, when there are some.
+    """
     gaps = ", ".join(f"{day}" for day in result.missing) or "none"
-    return (
+    summary = (
         "### Stanford history\n\n"
         f"- Days stored: {result.stored}\n"
         f"- Missing days (404): {len(result.missing)} ({gaps})\n"
         f"- Time: {result.seconds:.0f} s\n"
         f"- Added to the raw store: {result.size / 1e6:.1f} MB\n"
     )
+    if result.left_out:
+        summary += "\n" + left_out_summary(result.left_out)
+    return summary
 
 
 def ingest_days(store: Store) -> None:

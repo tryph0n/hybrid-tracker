@@ -1613,7 +1613,9 @@ def add_context_source(monkeypatch, tmp_path) -> None:
     for month, days in (("2026-10", (30, 31)), ("2026-11", (2, 3))):
         table = pd.concat(
             [
-                stanford.reduce_day(date(*map(int, month.split("-")), day), heatmap)
+                stanford.reduce_day(
+                    date(*map(int, month.split("-")), day), heatmap
+                ).table
                 for day in days
             ]
         )
