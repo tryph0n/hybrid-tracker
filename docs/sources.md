@@ -93,3 +93,11 @@ Leads that nobody checked yet:
 - Border-guard statistics on the Belarus border.
 - Studies of espionage cases in Europe.
 - Any structured list of undersea cable incidents.
+
+## Broken diagram
+
+```mermaid
+flowchart TB
+  a --> 
+  b[[
+```
