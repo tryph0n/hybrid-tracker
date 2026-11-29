@@ -120,7 +120,11 @@ def main(argv: Sequence[str] | None = None) -> None:
             if failures:
                 quality.write_summary(ingest.failure_summary(failures))
         elif args.command == "history":
-            result = stanford.history(open_store())
+            try:
+                result = stanford.history(open_store())
+            except stanford.HistoryStopped as stopped:
+                quality.write_summary(stanford.history_summary(stopped.result))
+                raise
             quality.write_summary(stanford.history_summary(result))
         elif args.command == "rebuild":
             ingest.rebuild(args.source, open_store(), args.allow_shrink)

@@ -25,11 +25,13 @@ not apply to it. The run fails only when no source has a clean table.
 
 A context source (`Source.table`) has no events: its row counts the rows of its
 month files, gives the newest stored day as `latest_event_date`, and leaves the
-columns of events empty. Its `downloaded_at` comes from the record that
-`stanford.write_months` writes once it reduced the fetched months, blank when
-there is none. It has a cause when no run stored a new day for more than
-`MAX_NEW_DAY_AGE_DAYS` days, since the days fetched again keep `last_fetch_at`
-recent.
+columns of events empty. A stored day can have no row in the table: the table
+leaves out the rows of the source with no aircraft, so a day whose rows all have
+none counts as the newest day but adds no row. Its `downloaded_at` comes from
+the record that `stanford.write_months` writes once it reduced the fetched
+months, blank when there is none. It has a cause when no run stored a new day
+for more than `MAX_NEW_DAY_AGE_DAYS` days, since the days fetched again keep
+`last_fetch_at` recent.
 """
 
 import io
@@ -37,7 +39,7 @@ import json
 import logging
 import os
 from collections.abc import Mapping, Sequence
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +51,7 @@ from tracker.errors import UserError
 from tracker.ingest import clean_path, read_failure, read_lineage
 from tracker.schema import REQUIRED
 from tracker.sources import FAMILIES, SOURCES
-from tracker.stanford import new_day_stored_at, table_days
+from tracker.stanford import new_day_stored_at, stored_days, table_days
 from tracker.store import Store
 
 logger = logging.getLogger(__name__)
@@ -191,6 +193,7 @@ def context_row(
     run_at: str,
     lineage: Mapping[str, Any] | None = None,
     causes: Sequence[str] = (),
+    latest_day: date | None = None,
 ) -> dict[str, object]:
     """The quality row of one context source for this run.
 
@@ -202,6 +205,7 @@ def context_row(
         lineage: The record of its month files, None when it has none. It gives
             `downloaded_at`, blank otherwise.
         causes: Why the source has an alert, joined in the `cause` column.
+        latest_day: The newest stored day, which can have no row in `days`.
     """
     row: dict[str, object] = {
         "run_at": run_at,
@@ -213,7 +217,7 @@ def context_row(
         "none_added": 0,
     }
     row.update({f"empty_{column}": None for column in KEY_COLUMNS})
-    row["latest_event_date"] = None if days.empty else str(days["day"].max())
+    row["latest_event_date"] = None if latest_day is None else str(latest_day)
     row["last_fetch_at"] = None if fetched is None else fetched.isoformat()
     row["downloaded_at"] = (lineage or {}).get("downloaded_at")
     row["updated_by_source"] = None
@@ -385,7 +389,13 @@ def run(store: Store, out: Path) -> pd.DataFrame:
             days = pd.DataFrame({"day": []}) if events is None else events
             rows.append(
                 context_row(
-                    name, days, fetched, run_at, read_lineage(name, store), found
+                    name,
+                    days,
+                    fetched,
+                    run_at,
+                    read_lineage(name, store),
+                    found,
+                    max(stored_days(store), default=None),
                 )
             )
             continue

@@ -23,11 +23,12 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import brotli
 import h3
 import pandas as pd
+import pyarrow as pa
 
 from tracker import clock
 from tracker.errors import UserError
@@ -38,7 +39,7 @@ from tracker.ingest import (
     read_lineage,
     without_commit,
 )
-from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store
+from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
 
 logger = logging.getLogger(__name__)
 
@@ -62,9 +63,11 @@ HISTORY_PAYLOADS_PER_SAVE = MAX_FILES_PER_COMMIT - 9
 """Payloads per commit of the history run. A commit also holds the month files
 of the months that the chunk before it closed, the lineage record and the
 manifest. A chunk of 90 days touches at most 4 months, so a commit holds at most
-4 month files (5 when it also repairs a month, see `history`), the record and
-the manifest: 7 files, and 2 more are kept free, so a commit stays at or under
-`MAX_FILES_PER_COMMIT`."""
+4 month files, the record and the manifest: 6 files, and 3 more are kept free,
+so a commit stays at or under `MAX_FILES_PER_COMMIT`."""
+REPAIR_MONTHS_PER_COMMIT = 6
+"""Month files per commit of the months that a killed or stopped run left with
+no month file, so such a commit holds at most 7 files whatever their number."""
 MAX_HISTORY_COMMITS = 25
 """Commits that add payloads in one history run, so one run makes at most this
 number plus one commit for the last month files."""
@@ -77,6 +80,17 @@ COLUMNS = [
     "total_aircraft_count",
     "low_quality_percent",
 ]
+MONTH_SCHEMA = pa.schema(
+    [
+        ("day", pa.date32()),
+        ("h3_index", pa.large_string()),
+        ("low_quality_count", pa.int64()),
+        ("total_aircraft_count", pa.int64()),
+        ("low_quality_percent", pa.float64()),
+    ]
+)
+"""Types of a month file with no row, the same as those of a month file with rows
+(pandas cannot infer them from an empty table)."""
 
 
 def tls_context(extra_ca: Path = CA_FILE) -> ssl.SSLContext:
@@ -334,8 +348,20 @@ def decoded_files(
     return files
 
 
-def reduce_day(day: date, decoded: bytes) -> pd.DataFrame:
+class Reduction(NamedTuple):
+    """Rows of the context table and the rows that the reduction left out."""
+
+    table: pd.DataFrame
+    left_out: dict[date, int]
+    """Day to the number of rows of the source with no aircraft whose cell is in
+    the area. A day with no such row is not a key."""
+
+
+def reduce_day(day: date, decoded: bytes) -> Reduction:
     """The rows of one daily file that lie in the area, with the percentage.
+
+    A row with both counts at 0 has no measure (the source lists a cell only
+    when it saw an aircraft, so such a row is not data) and is left out.
 
     Args:
         day: The day of the file.
@@ -344,12 +370,14 @@ def reduce_day(day: date, decoded: bytes) -> pd.DataFrame:
 
     Returns:
         The columns `COLUMNS`: the cells whose centre is in `LAT_RANGE` and
-        `LON_RANGE` (bounds included), with the two counts of the source and
-        the percentage of aircraft with low quality.
+        `LON_RANGE` (bounds included) with at least one aircraft, with the two
+        counts of the source and the percentage of aircraft with low quality,
+        and the number of rows left out in the area.
 
     Raises:
         UserError: The file is not an object with a `data` list, or a row has
-            no aircraft, or more low quality aircraft than aircraft.
+            more low quality aircraft than aircraft (a row with no aircraft and
+            a low quality count included).
     """
     document = json.load(io.BytesIO(decoded))
     if not isinstance(document, dict) or not isinstance(document.get("data"), list):
@@ -358,23 +386,25 @@ def reduce_day(day: date, decoded: bytes) -> pd.DataFrame:
         document["data"],
         columns=["h3Index", "lowQualityCount", "totalAircraftCount"],
     )
-    for reason, bad in (
-        ("totalAircraftCount is 0", frame["totalAircraftCount"] == 0),
-        (
-            "lowQualityCount is above totalAircraftCount",
-            frame["lowQualityCount"] > frame["totalAircraftCount"],
-        ),
-    ):
-        if bad.any():
-            cell = frame["h3Index"][bad].iloc[0]
-            raise UserError(f"stanford: {day} cell {cell}: {reason}")
+    bad = frame["lowQualityCount"] > frame["totalAircraftCount"]
+    if bad.any():
+        cell = frame["h3Index"][bad].iloc[0]
+        raise UserError(
+            f"stanford: {day} cell {cell}: lowQualityCount is above totalAircraftCount"
+        )
     centres = [h3.cell_to_latlng(cell) for cell in frame["h3Index"]]
-    inside = [
-        LAT_RANGE[0] <= lat <= LAT_RANGE[1] and LON_RANGE[0] <= lon <= LON_RANGE[1]
-        for lat, lon in centres
-    ]
-    kept = frame[inside]
-    return pd.DataFrame(
+    inside = pd.Series(
+        [
+            LAT_RANGE[0] <= lat <= LAT_RANGE[1] and LON_RANGE[0] <= lon <= LON_RANGE[1]
+            for lat, lon in centres
+        ],
+        index=frame.index,
+        dtype=bool,
+    )
+    empty = frame["totalAircraftCount"] == 0
+    skipped = int((inside & empty).sum())
+    kept = frame[inside & ~empty]
+    table = pd.DataFrame(
         {
             "day": day,
             "h3_index": kept["h3Index"],
@@ -386,24 +416,38 @@ def reduce_day(day: date, decoded: bytes) -> pd.DataFrame:
         },
         columns=COLUMNS,
     ).reset_index(drop=True)
+    return Reduction(table, {day: skipped} if skipped else {})
 
 
-def context_table(files: Mapping[str, bytes]) -> pd.DataFrame:
+def context_table(files: Mapping[str, bytes]) -> Reduction:
     """The context table: one row per cell in the area and per day.
 
     Args:
         files: Payload name to decoded file, as `decoded_files` returns.
 
     Returns:
-        The columns `COLUMNS`, oldest day first.
+        The columns `COLUMNS`, oldest day first, and the rows left out of each
+        day. A day whose rows all have no aircraft adds no row.
     """
-    frames = [reduce_day(day_of(name), files[name]) for name in sorted(files)]
-    if not frames:
-        return pd.DataFrame(columns=COLUMNS)
-    return pd.concat(frames, ignore_index=True)
+    parts = [reduce_day(day_of(name), files[name]) for name in sorted(files)]
+    left_out: dict[date, int] = {}
+    for part in parts:
+        left_out.update(part.left_out)
+    if not parts:
+        return Reduction(pd.DataFrame(columns=COLUMNS), left_out)
+    return Reduction(
+        pd.concat([part.table for part in parts], ignore_index=True), left_out
+    )
 
 
-def month_commit(store: Store, months: Collection[str]) -> dict[str, bytes]:
+class MonthCommit(NamedTuple):
+    """Files to commit for the month files, and the rows left out of their days."""
+
+    files: dict[str, bytes]
+    left_out: dict[date, int]
+
+
+def month_commit(store: Store, months: Collection[str]) -> MonthCommit:
     """The files to commit for the month files of the context table and its lineage record.
 
     Each month is built from the stored days of that month only. All the months
@@ -425,21 +469,25 @@ def month_commit(store: Store, months: Collection[str]) -> dict[str, bytes]:
 
     Returns:
         Path to bytes: the changed month files and the record, empty when
-        nothing changed.
+        nothing changed; and the rows left out of each day of these months.
 
     Raises:
         UserError: A stored day fails `reduce_day`.
     """
     if not months:
-        return {}
+        return MonthCommit({}, {})
     files: dict[str, bytes] = {}
     contents: dict[str, bytes] = {}
+    left_out: dict[date, int] = {}
     rows = 0
     for month in sorted(months):
         month_files = decoded_files(store, {month})
-        table = context_table(month_files)
+        table, month_left_out = context_table(month_files)
+        left_out.update(month_left_out)
         content = io.BytesIO()
-        table.to_parquet(content, index=False)
+        table.to_parquet(
+            content, index=False, schema=MONTH_SCHEMA if table.empty else None
+        )
         contents[month_path(month)] = content.getvalue()
         files.update(month_files)
         rows += len(table)
@@ -450,12 +498,40 @@ def month_commit(store: Store, months: Collection[str]) -> dict[str, bytes]:
     }
     record = lineage(SOURCE, files, store, rows)
     if written or without_commit(read_lineage(SOURCE, store)) != without_commit(record):
-        return {**written, lineage_path(SOURCE): encode_lineage(record)}
-    return {}
+        return MonthCommit(
+            {**written, lineage_path(SOURCE): encode_lineage(record)}, left_out
+        )
+    return MonthCommit({}, left_out)
+
+
+def commit_months(
+    store: Store, months: Collection[str]
+) -> tuple[list[str], dict[date, int]]:
+    """Write the month files of `month_commit` in one commit.
+
+    Args:
+        store: The raw store, which holds the clean store.
+        months: The months to build, as `fetched_months` returns them.
+
+    Returns:
+        The month file paths written, sorted, and the rows left out of each day
+        of these months.
+
+    Raises:
+        UserError: A stored day fails `reduce_day`.
+    """
+    files, left_out = month_commit(store, months)
+    written = sorted(path for path in files if path != lineage_path(SOURCE))
+    if files:
+        store.backend.commit(
+            files, f"clean: {SOURCE} table, {len(written)} month file(s)"
+        )
+    logger.info("stanford: %d month file(s) written", len(written))
+    return written, left_out
 
 
 def write_months(store: Store, months: Collection[str]) -> list[str]:
-    """Write the month files of `month_commit` in one commit.
+    """Write the month files, and list the days with rows left out in the run summary.
 
     Args:
         store: The raw store, which holds the clean store.
@@ -467,14 +543,67 @@ def write_months(store: Store, months: Collection[str]) -> list[str]:
     Raises:
         UserError: A stored day fails `reduce_day`.
     """
-    files = month_commit(store, months)
-    written = sorted(path for path in files if path != lineage_path(SOURCE))
-    if files:
-        store.backend.commit(
-            files, f"clean: {SOURCE} table, {len(written)} month file(s)"
-        )
-    logger.info("stanford: %d month file(s) written", len(written))
+    written, left_out = commit_months(store, months)
+    if left_out:
+        from tracker import quality  # here: quality imports this module
+
+        quality.write_summary(left_out_summary(left_out))
     return written
+
+
+def left_out_summary(left_out: Mapping[date, int]) -> str:
+    """The Markdown for the run summary: the days with rows left out, and their count."""
+    lines = "".join(f"- {day}: {rows}\n" for day, rows in sorted(left_out.items()))
+    return (
+        "### Stanford rows with no aircraft left out\n\n"
+        "Rows of the source with no aircraft in the area of the table, by day:\n\n"
+        f"{lines}"
+    )
+
+
+def commit_months_in_batches(store: Store, months: Collection[str]) -> dict[date, int]:
+    """Write the month files in commits of at most `REPAIR_MONTHS_PER_COMMIT` months.
+
+    Args:
+        store: The raw store, which holds the clean store.
+        months: The months to build.
+
+    Returns:
+        The rows left out of each day of these months.
+
+    Raises:
+        UserError: A stored day fails `reduce_day`. The earlier batches stay written.
+    """
+    ordered = sorted(months)
+    left_out: dict[date, int] = {}
+    for start in range(0, len(ordered), REPAIR_MONTHS_PER_COMMIT):
+        batch = ordered[start : start + REPAIR_MONTHS_PER_COMMIT]
+        left_out.update(commit_months(store, batch)[1])
+    return left_out
+
+
+def write_accepted_months(store: Store, months: Collection[str]) -> dict[date, int]:
+    """Write the month files that `reduce_day` accepts, and skip the others.
+
+    A month that it refuses is logged with the day and the cell, and left with no
+    file. It is the write of a stopped run.
+
+    Args:
+        store: The raw store, which holds the clean store.
+        months: The months to build.
+
+    Returns:
+        The rows left out of each day of the months written.
+    """
+    accepted = []
+    for month in sorted(months):
+        try:
+            month_commit(store, [month])
+        except UserError as error:
+            logger.warning("stanford: month %s left with no file: %s", month, error)
+        else:
+            accepted.append(month)
+    return commit_months_in_batches(store, accepted)
 
 
 def stored_months(store: Store) -> list[str]:
@@ -536,6 +665,26 @@ class History:
     missing: list[date]
     seconds: float
     size: int
+    left_out: dict[date, int]
+    error: str | None = None
+
+
+class HistoryStopped(UserError):
+    """The history run stopped: `result` holds what it did before the stop."""
+
+    def __init__(self, message: str, result: History):
+        super().__init__(message)
+        self.result = result
+
+
+STOP_ERRORS = (
+    OSError,
+    http.client.HTTPException,
+    brotli.error,
+    UserError,
+    StoreError,
+)
+"""The errors that stop the history run, and that its stop write also catches."""
 
 
 def history(store: Store, fetch: Fetcher | None = None) -> History:
@@ -544,18 +693,24 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
     The days go newest first, `HISTORY_PAYLOADS_PER_SAVE` per fetch and per
     commit, so a stopped run leaves the days stored without a gap before the
     first stored day, and a rerun asks only for the days before it. A run makes
-    at most `MAX_HISTORY_COMMITS` commits that add payloads, and one last commit
-    for the month files: a longer history needs a rerun. A day that is not
+    at most `MAX_HISTORY_COMMITS` commits that add payloads, then the commits for
+    the month files: a longer history needs a rerun. A day that is not
     published (404) is listed in the result and the run goes on.
 
     A month is complete once a chunk reaches an older month. Its month file goes
     in the commit of the next chunk, beside the payloads, so a run makes about
     one commit per chunk. The run holds the decoded days of the months of one
     commit at a time. The months still open at the end of the run, or when it
-    stops, are written in one last commit, so a stop keeps the month files of
-    its stored days. If an earlier run was killed between two commits, the months
-    that have stored days and no month file are written in the first commit of
-    this run (the month that the first chunk continues is written when it closes).
+    stops, are written last, in commits of at most `REPAIR_MONTHS_PER_COMMIT`
+    months, so a stop keeps the month files of its stored days. If an earlier run was killed between two commits, the months
+    that have stored days and no month file are written first, in commits of at
+    most `REPAIR_MONTHS_PER_COMMIT` months (the month that the first chunk
+    continues is written when it closes).
+
+    When the run stops, for any error, it writes the month files of the months
+    that have stored days and that `reduce_day` accepts (a month that it refuses
+    has no file), then raises `HistoryStopped`, which holds the result so far.
+    If that write fails too, the first error is the one reported.
 
     Args:
         store: The raw store. It must hold a day (the daily ingest ran).
@@ -567,9 +722,13 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
         and the bytes added to the raw store.
 
     Raises:
-        UserError: The store holds no day, or a fetch failed: a TLS error, a
-            timeout, a bad status, a cut answer (the message has the day and the
-            error). A stored day that `reduce_day` refuses also stops the run.
+        UserError: The store holds no day.
+        HistoryStopped: A fetch failed (a TLS error, a timeout, a bad status, a
+            cut answer: the message has the day and the error), a stored day
+            that `reduce_day` refuses (the message has the day and the cell), or
+            the raw store gave an error. It is a `UserError`.
+        StoreError: The first read of the raw store failed.
+        OSError: The first read of the raw store failed at the backend.
     """
     fetch = fetch or functools.partial(fetch_days, skip_missing=True)
     stored = stored_days(store)
@@ -587,8 +746,12 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
     stored_count = 0
     missing: list[date] = []
     size = 0
+    left_out: dict[date, int] = {}
     pending = months_without_file(store)
     try:
+        repair = pending - {month_of(wanted[0])} if wanted else set()
+        left_out.update(commit_months_in_batches(store, repair))
+        pending -= repair
         for start in range(0, len(wanted), HISTORY_PAYLOADS_PER_SAVE):
             chunk = wanted[start : start + HISTORY_PAYLOADS_PER_SAVE]
             payloads = fetch(chunk)
@@ -596,7 +759,8 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
             missing.extend(day for day in chunk if day not in got)
             closed = pending - {month_of(chunk[0])} if payloads else set()
             extra = month_commit(store, closed)
-            saved = store.save_many(payloads, extra) if payloads else []
+            left_out.update(extra.left_out)
+            saved = store.save_many(payloads, extra.files) if payloads else []
             stored_count += len(saved)
             pending -= closed
             pending.update(fetched_months(saved))
@@ -605,23 +769,45 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
                 for payload, line in zip(payloads, saved, strict=True)
                 if line["stored"]
             )
-    except (OSError, http.client.HTTPException, brotli.error) as error:
-        write_months(store, pending)
-        raise UserError(f"stanford history stopped: {error}") from error
-    write_months(store, pending)
-    return History(stored_count, sorted(missing), time.monotonic() - started, size)
+        left_out.update(commit_months_in_batches(store, pending))
+    except STOP_ERRORS as error:
+        try:
+            left_out.update(write_accepted_months(store, pending))
+        except STOP_ERRORS as second:
+            logger.warning("stanford: the month files were not written: %s", second)
+        stopped = History(
+            stored_count,
+            sorted(missing),
+            time.monotonic() - started,
+            size,
+            left_out,
+            str(error),
+        )
+        raise HistoryStopped(f"stanford history stopped: {error}", stopped) from error
+    return History(
+        stored_count, sorted(missing), time.monotonic() - started, size, left_out
+    )
 
 
 def history_summary(result: History) -> str:
-    """The Markdown for the run summary: days stored, missing days, time and size."""
+    """The Markdown for the run summary: days stored, missing days, time, size.
+
+    A stopped run adds its error. It ends with the days that have rows left out,
+    when there are some.
+    """
     gaps = ", ".join(f"{day}" for day in result.missing) or "none"
-    return (
+    summary = (
         "### Stanford history\n\n"
         f"- Days stored: {result.stored}\n"
         f"- Missing days (404): {len(result.missing)} ({gaps})\n"
         f"- Time: {result.seconds:.0f} s\n"
         f"- Added to the raw store: {result.size / 1e6:.1f} MB\n"
     )
+    if result.error:
+        summary += f"- Error: {result.error}\n"
+    if result.left_out:
+        summary += "\n" + left_out_summary(result.left_out)
+    return summary
 
 
 def ingest_days(store: Store) -> None:

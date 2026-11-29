@@ -61,9 +61,11 @@ to 72 and longitude -25 to 45.
 A daily count is the sum of the 24 hourly counts of the cell, so it counts
 aircraft-hours, not distinct aircraft: an aircraft seen in a cell during 3 hours
 counts 3 times. A cell with no aircraft has no row, so no row means no data, not
-no interference. The last 7 days of the table may still change, because the
-source says that recent results may be incomplete or temporarily unavailable,
-and each run fetches these days again.
+no interference. The table also leaves out each row of the source with 0
+aircraft (both counts at 0): a source file can list such rows, for example on
+31 October 2024, and they have no measure. The last 7 days of the table may
+still change, because the source says that recent results may be incomplete or
+temporarily unavailable, and each run fetches these days again.
 
 ## Threat actors
 

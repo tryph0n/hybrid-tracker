@@ -9,13 +9,14 @@ import brotli
 import pandas as pd
 import pytest
 import test_stanford
-from test_stanford import FIXTURE, fetcher, heatmap_path, seed, served
+from test_stanford import FIXTURE, changed, fetcher, heatmap_path, seed, served
+from test_stanford_left_out import all_zero, in_area_rows, listed_days
 from test_stanford_quality import read_alerts, set_clock
 from test_stanford_quality import store as quality_store
 
 from tracker import cli, clock, quality, stanford
 from tracker.errors import UserError
-from tracker.store import LocalBackend, Store
+from tracker.store import LocalBackend, Store, StoreQuotaError
 
 tls_server = test_stanford.tls_server
 store = quality_store
@@ -362,11 +363,196 @@ def test_a_rerun_writes_the_month_files_that_a_killed_run_left_out(
 
     stanford.history(counting, healthy)
 
-    first = counting.backend.commits[0]
+    repair = counting.backend.commits[0]
     open_month = stanford.month_of(asked[0][-1])
     closed = [month for month in left_out if month != open_month]
     assert closed
-    assert all(stanford.month_path(month) in first for month in closed)
-    assert payload_files(first)
-    assert len(first) <= 99
+    assert all(stanford.month_path(month) in repair for month in closed)
+    assert not payload_files(repair)
+    assert payload_files(counting.backend.commits[1])
+    assert all(len(commit) <= 99 for commit in counting.backend.commits)
     assert stanford.months_without_file(counting) == set()
+
+
+def run_command(held, monkeypatch, tmp_path, fetch):
+    """Run `tracker history` that must stop: the exit, and the run summary text."""
+    summary = tmp_path.parent / f"{tmp_path.name}-summary.md"
+    monkeypatch.setenv(quality.SUMMARY_VAR, str(summary))
+    monkeypatch.setattr(cli, "open_store", lambda: held)
+    monkeypatch.setattr(stanford, "fetch_days", lambda requested, **_: fetch(requested))
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["history"])
+    text = summary.read_text()
+    summary.unlink()
+    return stop.value, text
+
+
+def stops_on_call(number, days):
+    """A fetch function that serves `days` and fails on its `number`th call."""
+    calls = []
+
+    def fetch(requested):
+        calls.append(requested)
+        if len(calls) == number:
+            raise OSError(f"{requested[0]}: https://x: HTTP 500")
+        return fetcher(days)(requested)
+
+    return fetch
+
+
+def added_size(held):
+    """The megabytes of the payloads that a history run added to the raw store."""
+    return (
+        sum(
+            len(held.backend.read(line["path"]))
+            for line in held.payloads(stanford.SOURCE)
+            if stanford.day_of(line["name"]) < FIRST_STORED
+        )
+        / 1e6
+    )
+
+
+def month_files(held):
+    return {
+        month
+        for month in stanford.stored_months(held)
+        if held.backend.read(stanford.month_path(month)) is not None
+    }
+
+
+@pytest.mark.disable_socket
+def test_a_refused_stored_day_stops_the_run_but_the_other_month_files_and_the_summary_are_written(
+    local, monkeypatch, tmp_path
+):
+    refused = date(2022, 6, 10)
+    seed(local, {refused: changed(10**6)})
+    missing = date(2022, 4, 1)
+    days = {day: FIXTURE for day in YEAR if day != missing}
+
+    stop, text = run_command(local, monkeypatch, tmp_path, fetcher(days))
+
+    assert f"{refused} cell " in str(stop.code)
+    assert "lowQualityCount is above totalAircraftCount" in str(stop.code)
+    assert month_files(local) == {"2022-07", "2022-05", "2022-04", "2022-03"}
+    assert "Days stored: 89" in text
+    assert "Missing days (404): 1 (2022-04-01)" in text
+    assert f"{refused} cell " in text
+
+
+@pytest.mark.disable_socket
+def test_a_fetch_error_writes_the_run_summary_and_the_command_exits_with_its_message(
+    local, monkeypatch, tmp_path
+):
+    missing = date(2022, 6, 1)
+    days = {day: FIXTURE for day in YEAR if day != missing}
+
+    stop, text = run_command(local, monkeypatch, tmp_path, stops_on_call(2, days))
+
+    assert isinstance(stop.code, str)
+    assert "HTTP 500" in stop.code
+    assert "Days stored: 89" in text
+    assert "Missing days (404): 1 (2022-06-01)" in text
+    assert "Error: " in text
+    assert "HTTP 500" in text
+
+
+@pytest.mark.disable_socket
+def test_the_summary_of_a_stopped_run_lists_the_days_of_no_aircraft_that_earlier_commits_kept(
+    local, monkeypatch, tmp_path
+):
+    zero = date(2022, 6, 10)
+    days = YEAR | {zero: all_zero()}
+
+    stop, text = run_command(local, monkeypatch, tmp_path, stops_on_call(3, days))
+
+    assert "HTTP 500" in str(stop.code)
+    assert listed_days(text) == [f"- {zero}: {in_area_rows()}"]
+    assert "Days stored: 180" in text
+    assert f"Added to the raw store: {added_size(local):.1f} MB" in text
+    assert added_size(local) > 0
+
+
+@pytest.mark.disable_socket
+def test_12_months_with_no_month_file_are_written_in_commits_of_at_most_99_files(
+    tmp_path, monkeypatch
+):
+    counting = counting_store(tmp_path, monkeypatch)
+    seed(
+        counting,
+        {date(2022 + (7 + n) // 12, (7 + n) % 12 + 1, 15): FIXTURE for n in range(11)},
+    )
+    counting.backend.commits.clear()
+    assert len(stanford.months_without_file(counting)) == 12
+
+    result = stanford.history(counting, fetcher(YEAR))
+
+    commits = counting.backend.commits
+    assert result.stored == 200
+    assert all(len(commit) <= 99 for commit in commits)
+    assert stanford.months_without_file(counting) == set()
+    assert {"2022-07", "2022-08", "2023-06"} <= month_files(counting)
+
+
+class RefusingBackend(LocalBackend):
+    """A local backend that refuses the commits that `refuses` picks, with HTTP 403."""
+
+    def __init__(self, root):
+        super().__init__(root)
+        self.refuses = lambda files: False
+        self.refusals = 0
+        self.error = StoreQuotaError
+
+    def commit(self, files, message):
+        if self.refuses(files):
+            self.refusals += 1
+            raise self.error(f"refused {self.refusals}")
+        super().commit(files, message)
+
+
+def refusing_store(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        clock, "utc_now", lambda: pd.Timestamp("2026-11-24 04:17:00", tz="UTC")
+    )
+    held = Store(RefusingBackend(tmp_path))
+    seed(held, {FIRST_STORED: FIXTURE, date(2022, 8, 10): FIXTURE})
+    seed(held, {date(2022, 9, 10): FIXTURE})
+    return held
+
+
+@pytest.mark.disable_socket
+def test_a_store_that_refuses_the_payloads_still_gets_the_month_files_and_the_first_error(
+    tmp_path, monkeypatch
+):
+    held = refusing_store(tmp_path, monkeypatch)
+    held.backend.refuses = lambda files: any(path.startswith("raw/") for path in files)
+
+    stop, text = run_command(held, monkeypatch, tmp_path, fetcher(YEAR))
+
+    assert "refused 1" in str(stop.code)
+    assert "Error: refused 1" in text
+    assert stanford.months_without_file(held) == set()
+    assert month_files(held) == {"2022-07", "2022-08", "2022-09"}
+
+
+@pytest.mark.disable_socket
+@pytest.mark.parametrize("error", [StoreQuotaError, PermissionError])
+def test_a_store_that_refuses_the_month_files_too_gives_the_first_error_not_the_second(
+    tmp_path, monkeypatch, error
+):
+    held = refusing_store(tmp_path, monkeypatch)
+    commits = []
+    held.backend.refuses = lambda files: commits.append(files) or len(commits) > 2
+    held.backend.error = error
+    missing = date(2022, 6, 1)
+    days = {day: FIXTURE for day in YEAR if day != missing}
+
+    stop, text = run_command(held, monkeypatch, tmp_path, fetcher(days))
+
+    assert held.backend.refusals == 2
+    assert "refused 1" in str(stop.code)
+    assert "refused 2" not in str(stop.code)
+    assert "Error: refused 1" in text
+    assert "refused 2" not in text
+    assert "Days stored: 89" in text
+    assert "Missing days (404): 1 (2022-06-01)" in text
+    assert len(stanford.stored_days(held)) == 3 + 89

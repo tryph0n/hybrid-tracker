@@ -57,7 +57,7 @@ def run_day(
     lines = stanford.catch_up(store, today, fetcher(files))
     months = stanford.fetched_months(lines)
     if refused:
-        with pytest.raises(UserError, match="totalAircraftCount is 0"):
+        with pytest.raises(UserError, match="above totalAircraftCount"):
             stanford.write_months(store, months)
     else:
         stanford.write_months(store, months)
@@ -102,7 +102,7 @@ def test_the_quality_row_gives_the_newest_stored_day_and_a_blank_update_date(
     row = quality.read_table(store, quality.QUALITY_PATH).set_index("source")
     row = row.loc[stanford.SOURCE]
 
-    rows_per_day = len(stanford.reduce_day(LAST, FIXTURE))
+    rows_per_day = len(stanford.reduce_day(LAST, FIXTURE).table)
     assert row["rows"] == rows_per_day * len(DAYS)
     assert row["latest_event_date"] == "2026-11-22"
     assert pd.isna(row["updated_by_source"])
@@ -139,7 +139,7 @@ def test_the_alert_opens_after_seven_days_with_no_new_day_and_closes_on_a_new_on
 
 
 def bad(day_file: bytes) -> bytes:
-    return day_file.replace(b'"totalAircraftCount":35', b'"totalAircraftCount":0')
+    return day_file.replace(b'"lowQualityCount":8', b'"lowQualityCount":93')
 
 
 def test_a_download_that_the_mapping_refuses_moves_last_fetch_and_not_downloaded(

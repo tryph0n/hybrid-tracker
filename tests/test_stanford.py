@@ -276,7 +276,7 @@ def test_the_first_run_stores_only_the_newest_day_and_the_table_starts_on_it(
         heatmap_path(days[3]),
     ]
     assert stanford.stored_days(local) == [days[3]]
-    table = stanford.context_table(stanford.decoded_files(local))
+    table = stanford.context_table(stanford.decoded_files(local)).table
     assert set(table["day"]) == {days[3]}
 
 
@@ -294,7 +294,7 @@ def test_the_recheck_covers_the_last_seven_days_and_the_table_takes_the_new_file
     assert [line["name"] for line in lines if line["stored"]] == [
         "heatmap-2026-11-23.json.br"
     ]
-    table = stanford.context_table(stanford.decoded_files(local))
+    table = stanford.context_table(stanford.decoded_files(local)).table
     on_day = table[(table["day"] == days[3]) & (table["h3_index"] == "842da2dffffffff")]
     assert on_day["low_quality_count"].tolist() == [4]
 
@@ -380,7 +380,7 @@ def test_a_file_that_is_not_an_object_with_a_data_list_stops_the_table():
 
 @pytest.mark.disable_socket
 def test_the_table_reads_the_fixture_with_no_network():
-    table = stanford.context_table({"heatmap-2026-11-22.json.br": FIXTURE})
+    table = stanford.context_table({"heatmap-2026-11-22.json.br": FIXTURE}).table
     assert list(table.columns) == stanford.COLUMNS
     assert len(table) == 4
     assert table["day"].tolist() == [DAY] * 4
@@ -388,14 +388,14 @@ def test_the_table_reads_the_fixture_with_no_network():
 
 @pytest.mark.disable_socket
 def test_the_table_keeps_the_cells_whose_centre_is_in_the_area_only():
-    table = stanford.context_table({"heatmap-2026-11-22.json.br": FIXTURE})
+    table = stanford.context_table({"heatmap-2026-11-22.json.br": FIXTURE}).table
     assert "84daaa5ffffffff" not in set(table["h3_index"])
     assert "842da2dffffffff" in set(table["h3_index"])
 
 
 @pytest.mark.disable_socket
 def test_the_table_has_the_counts_and_the_percentage_and_keeps_a_one_aircraft_cell():
-    table = stanford.context_table({"heatmap-2026-11-22.json.br": FIXTURE})
+    table = stanford.context_table({"heatmap-2026-11-22.json.br": FIXTURE}).table
     cell = table[table["h3_index"] == "842da2dffffffff"].iloc[0]
     assert (cell["low_quality_count"], cell["total_aircraft_count"]) == (5, 27)
     assert cell["low_quality_percent"] == pytest.approx(5 / 27 * 100)
@@ -405,20 +405,20 @@ def test_the_table_has_the_counts_and_the_percentage_and_keeps_a_one_aircraft_ce
 
 @pytest.mark.disable_socket
 @pytest.mark.parametrize(
-    ("old", "new", "reason"),
+    ("old", "new"),
     [
+        (b'"lowQualityCount":8', b'"lowQualityCount":93'),
         (
-            b'"totalAircraftCount":35',
-            b'"totalAircraftCount":0',
-            "totalAircraftCount is 0",
+            b'"lowQualityCount":0,"totalAircraftCount":35',
+            b'"lowQualityCount":3,"totalAircraftCount":0',
         ),
-        (b'"lowQualityCount":8', b'"lowQualityCount":93', "above totalAircraftCount"),
     ],
 )
-def test_a_row_with_no_aircraft_or_too_many_low_quality_ones_stops_the_table(
-    old, new, reason
-):
-    with pytest.raises(UserError, match=f"2026-11-22 cell 84.*{reason}"):
+def test_a_row_with_more_low_quality_aircraft_than_aircraft_stops_the_table(old, new):
+    with pytest.raises(
+        UserError,
+        match="2026-11-22 cell 84.*lowQualityCount is above totalAircraftCount",
+    ):
         stanford.context_table(
             {"heatmap-2026-11-22.json.br": FIXTURE.replace(old, new)}
         )

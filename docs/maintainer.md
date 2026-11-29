@@ -105,9 +105,12 @@ history to the published files. It fetches the Stanford days newest first, at
 most 90 per commit and 25 commits that add payloads per run, and lists the days
 that return 404. The month files of the months that a chunk closes go in the
 commit of the next chunk, and the last months in one last commit, so a run
-makes at most 26 commits (about 21 for the whole history). After a stop, run it
-again: it asks only for the days before the first stored day, and it writes
-first the month files that a killed run left out. A day newer than all stored
+makes at most 26 commits (about 21 for the whole history), plus one commit of at
+most 6 month files for each 6 months that an earlier run left with no month
+file. When a run stops, it writes the month files of its stored days that the
+reduction accepts and its run summary (with the error), then fails. After a
+stop, run it again: it asks only for the days before the first stored day, and
+it writes first the month files that a stopped or killed run left out. A day newer than all stored
 days is the only one that ends the stale cause of the source.
 
 `ingest` saves the payloads first, so a payload that fails to map stays in the

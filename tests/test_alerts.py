@@ -112,12 +112,23 @@ def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():
     assert alerts.LABEL not in closing
 
 
-def test_every_alert_and_failure_job_waits_for_the_source_alerts_job():
+def test_the_close_failure_and_heartbeat_jobs_wait_for_the_source_alerts_job():
     jobs = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")
     )["jobs"]
-    for name in ("report-failure", "close-failure", "heartbeat"):
+    for name in ("close-failure", "heartbeat"):
         assert "source-alerts" in jobs[name]["needs"], name
+
+
+NOT_REPORTED = {"report-failure", "close-failure", "heartbeat", "image-check"}
+
+
+def test_report_failure_waits_for_every_job_that_it_must_see():
+    jobs = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")
+    )["jobs"]
+    seen = set(jobs) - NOT_REPORTED
+    assert seen - set(jobs["report-failure"]["needs"]) == set()
 
 
 def test_the_alert_job_runs_on_main_only():
