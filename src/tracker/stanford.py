@@ -677,22 +677,32 @@ class HistoryStopped(UserError):
         self.result = result
 
 
+STOP_ERRORS = (
+    OSError,
+    http.client.HTTPException,
+    brotli.error,
+    UserError,
+    StoreError,
+)
+"""The errors that stop the history run, and that its stop write also catches."""
+
+
 def history(store: Store, fetch: Fetcher | None = None) -> History:
     """Fetch the days before the first stored day, back to `FIRST_DAY`, and save them.
 
     The days go newest first, `HISTORY_PAYLOADS_PER_SAVE` per fetch and per
     commit, so a stopped run leaves the days stored without a gap before the
     first stored day, and a rerun asks only for the days before it. A run makes
-    at most `MAX_HISTORY_COMMITS` commits that add payloads, and one last commit
-    for the month files: a longer history needs a rerun. A day that is not
+    at most `MAX_HISTORY_COMMITS` commits that add payloads, then the commits for
+    the month files: a longer history needs a rerun. A day that is not
     published (404) is listed in the result and the run goes on.
 
     A month is complete once a chunk reaches an older month. Its month file goes
     in the commit of the next chunk, beside the payloads, so a run makes about
     one commit per chunk. The run holds the decoded days of the months of one
     commit at a time. The months still open at the end of the run, or when it
-    stops, are written in one last commit, so a stop keeps the month files of
-    its stored days. If an earlier run was killed between two commits, the months
+    stops, are written last, in commits of at most `REPAIR_MONTHS_PER_COMMIT`
+    months, so a stop keeps the month files of its stored days. If an earlier run was killed between two commits, the months
     that have stored days and no month file are written first, in commits of at
     most `REPAIR_MONTHS_PER_COMMIT` months (the month that the first chunk
     continues is written when it closes).
@@ -718,6 +728,7 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
             that `reduce_day` refuses (the message has the day and the cell), or
             the raw store gave an error. It is a `UserError`.
         StoreError: The first read of the raw store failed.
+        OSError: The first read of the raw store failed at the backend.
     """
     fetch = fetch or functools.partial(fetch_days, skip_missing=True)
     stored = stored_days(store)
@@ -759,16 +770,10 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
                 if line["stored"]
             )
         left_out.update(commit_months_in_batches(store, pending))
-    except (
-        OSError,
-        http.client.HTTPException,
-        brotli.error,
-        UserError,
-        StoreError,
-    ) as error:
+    except STOP_ERRORS as error:
         try:
             left_out.update(write_accepted_months(store, pending))
-        except StoreError as second:
+        except STOP_ERRORS as second:
             logger.warning("stanford: the month files were not written: %s", second)
         stopped = History(
             stored_count,

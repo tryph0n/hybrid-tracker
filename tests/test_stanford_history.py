@@ -400,6 +400,18 @@ def stops_on_call(number, days):
     return fetch
 
 
+def added_size(held):
+    """The megabytes of the payloads that a history run added to the raw store."""
+    return (
+        sum(
+            len(held.backend.read(line["path"]))
+            for line in held.payloads(stanford.SOURCE)
+            if stanford.day_of(line["name"]) < FIRST_STORED
+        )
+        / 1e6
+    )
+
+
 def month_files(held):
     return {
         month
@@ -455,8 +467,9 @@ def test_the_summary_of_a_stopped_run_lists_the_days_of_no_aircraft_that_earlier
 
     assert "HTTP 500" in str(stop.code)
     assert listed_days(text) == [f"- {zero}: {in_area_rows()}"]
-    assert "Time: " in text
-    assert "Added to the raw store: " in text
+    assert "Days stored: 180" in text
+    assert f"Added to the raw store: {added_size(local):.1f} MB" in text
+    assert added_size(local) > 0
 
 
 @pytest.mark.disable_socket
@@ -487,11 +500,12 @@ class RefusingBackend(LocalBackend):
         super().__init__(root)
         self.refuses = lambda files: False
         self.refusals = 0
+        self.error = StoreQuotaError
 
     def commit(self, files, message):
         if self.refuses(files):
             self.refusals += 1
-            raise StoreQuotaError(f"refused {self.refusals}")
+            raise self.error(f"refused {self.refusals}")
         super().commit(files, message)
 
 
@@ -521,17 +535,24 @@ def test_a_store_that_refuses_the_payloads_still_gets_the_month_files_and_the_fi
 
 
 @pytest.mark.disable_socket
+@pytest.mark.parametrize("error", [StoreQuotaError, PermissionError])
 def test_a_store_that_refuses_the_month_files_too_gives_the_first_error_not_the_second(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, error
 ):
     held = refusing_store(tmp_path, monkeypatch)
-    held.backend.refuses = lambda files: True
+    commits = []
+    held.backend.refuses = lambda files: commits.append(files) or len(commits) > 2
+    held.backend.error = error
+    missing = date(2022, 6, 1)
+    days = {day: FIXTURE for day in YEAR if day != missing}
 
-    stop, text = run_command(held, monkeypatch, tmp_path, fetcher(YEAR))
+    stop, text = run_command(held, monkeypatch, tmp_path, fetcher(days))
 
     assert held.backend.refusals == 2
     assert "refused 1" in str(stop.code)
     assert "refused 2" not in str(stop.code)
     assert "Error: refused 1" in text
     assert "refused 2" not in text
-    assert month_files(held) == set()
+    assert "Days stored: 89" in text
+    assert "Missing days (404): 1 (2022-06-01)" in text
+    assert len(stanford.stored_days(held)) == 3 + 89
