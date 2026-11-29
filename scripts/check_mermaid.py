@@ -24,6 +24,12 @@ ROOT = Path(__file__).resolve().parents[1]
 CONF = ROOT / "docs" / "conf.py"
 HTML = ROOT / "docs" / "_build" / "html"
 TOOL = ROOT / "scripts" / "mermaid"
+PARSE_MARKERS = (
+    "Parse error",
+    "Lexical error",
+    "Parsing failed",
+    "UnknownDiagramError",
+)
 
 
 class DiagramParser(HTMLParser):
@@ -69,25 +75,37 @@ def installed_version() -> str:
     return str(json.loads(path.read_text(encoding="utf-8"))["version"])
 
 
+def numbered_diagrams(html: Path) -> list[tuple[Path, int, str]]:
+    """Each diagram with its page and its number in that page, from 1."""
+    return [
+        (page.relative_to(html), number, diagram)
+        for page in sorted(html.rglob("*.html"))
+        for number, diagram in enumerate(
+            diagrams_of(page.read_text(encoding="utf-8")), start=1
+        )
+    ]
+
+
+def is_syntax_error(output: str) -> bool:
+    """Whether the mmdc error text is a Mermaid parser error and not, for example, a missing browser."""
+    return any(marker in output for marker in PARSE_MARKERS)
+
+
 def main() -> int:
     pinned = pinned_version(CONF.read_text(encoding="utf-8"))
     installed = installed_version()
     if installed != pinned:
         print(f"Mermaid {installed} is installed, docs/conf.py pins {pinned}.")
         return 1
-    found = [
-        (page.relative_to(HTML), diagram)
-        for page in sorted(HTML.rglob("*.html"))
-        for diagram in diagrams_of(page.read_text(encoding="utf-8"))
-    ]
+    found = numbered_diagrams(HTML)
     if not found:
         print(f"No diagram found in {HTML}: build the docs first.")
         return 1
     mmdc = TOOL / "node_modules" / ".bin" / "mmdc"
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
-        for number, (page, diagram) in enumerate(found, start=1):
-            source = Path(tmp) / f"{number}.mmd"
+        for index, (page, number, diagram) in enumerate(found):
+            source = Path(tmp) / f"{index}.mmd"
             source.write_text(diagram, encoding="utf-8")
             result = subprocess.run(
                 [
@@ -97,7 +115,7 @@ def main() -> int:
                     "--input",
                     source,
                     "--output",
-                    Path(tmp) / f"{number}.svg",
+                    Path(tmp) / f"{index}.svg",
                 ],
                 check=False,
                 capture_output=True,
@@ -105,8 +123,12 @@ def main() -> int:
             )
             if result.returncode != 0:
                 failed += 1
-                print(f"Syntax error in diagram {number} of {page}:")
-                print("\n".join((result.stderr or result.stdout).splitlines()[:8]))
+                output = result.stderr or result.stdout
+                label = (
+                    "Syntax error" if is_syntax_error(output) else "mermaid-cli failed"
+                )
+                print(f"{label} in diagram {number} of {page}:")
+                print("\n".join(output.splitlines()[:8]))
     print(f"Mermaid {installed} parsed {len(found) - failed} of {len(found)} diagrams.")
     return 1 if failed else 0
 

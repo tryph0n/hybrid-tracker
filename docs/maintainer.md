@@ -19,6 +19,9 @@ The Docs job and Read the Docs also use the `docs` group. For the docs build,
 run `uv sync --locked --group docs`. Run every command below with `uv run`
 (for example `uv run pytest`). No environment variable is needed.
 
+The Mermaid check of the docs (see "Run the checks") also needs Node.js
+(version 18.19 or later) and npm.
+
 One more command installs the Git hooks. They run Ruff (check with `--fix`,
 then format) and file checks before each commit, with the same Ruff version as
 the lockfile:
@@ -540,7 +543,8 @@ A failed run shows a red job in Actions. Read the log of that job first.
 | Data, build or tests | An adapter bug, or a published table that breaks the schema. The error usually names the column. | Find the cause, fix it, push. |
 | Docs, architecture | The page does not match the code | Run `uv run python scripts/architecture.py` and commit the page. |
 | Docs, build | A docstring or Markdown error, or a changed `schema.py` | Run the `uv run sphinx-build` command above and read the warning. |
-| Docs, Mermaid diagrams | A diagram has a syntax error: the build does not parse diagrams, this check does | Run the two commands of the check above (after the docs build). The log names the page and the diagram, with the parser error. Fix the diagram text. |
+| Docs, Mermaid diagrams | A diagram has a syntax error: the build does not parse diagrams, this check does | Run the two commands of the check above (after the docs build). The log names the page and the diagram number in that page, with the parser error. Fix the diagram text. If the log says `mermaid-cli failed`, the cause is not the diagram text: read the error under it (for example, a missing Chromium: run `npm ci --prefix scripts/mermaid` again). |
+| Docs, Mermaid diagrams, version | The log says `Mermaid X is installed, docs/conf.py pins Y`: `mermaid_version` in `docs/conf.py` changed, or the `overrides` of the check did not | Make `overrides.mermaid` in `scripts/mermaid/package.json` equal `mermaid_version`, run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid`, and commit the lockfile. |
 | Docker build check | A broken `Dockerfile`, a missing file in a `COPY`, an app that does not start or does not answer on `/_stcore/health` | Read the log: it shows the build error or the container log. Run `docker build .` locally and fix it. |
 | Docker image | A broken `Dockerfile` that the check missed, an expired token, a wrong namespace, a Docker Hub outage | For a build error, run `docker build .` locally and fix it. Else check `DOCKERHUB_TOKEN` and `DOCKER_IMAGE`, then run the job again. |
 | Deploy to Render | Render rejected the hook call: 404, the hook URL is old or wrong; 400, the image is not in the repository of the Render service; 409, the service is suspended or the workspace cannot deploy. Or the step "Wait for the new image to answer" failed: the app did not serve the tag of the run at `/app/static/version.txt` within 10 minutes, because the new image does not start or Render keeps the old one | 404: copy the hook from Render (Settings, Deploy Hook) and set the secret again. 400: make `DOCKER_IMAGE` the repository of the Render service. 409: resume the service. Wait failure: read the deploy logs in Render, check `PORT` and the health check path, and open the app address to see which tag it serves. Then run the job again. |
