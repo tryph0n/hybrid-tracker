@@ -39,7 +39,7 @@ from tracker.ingest import (
     read_lineage,
     without_commit,
 )
-from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store
+from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
 
 logger = logging.getLogger(__name__)
 
@@ -63,9 +63,11 @@ HISTORY_PAYLOADS_PER_SAVE = MAX_FILES_PER_COMMIT - 9
 """Payloads per commit of the history run. A commit also holds the month files
 of the months that the chunk before it closed, the lineage record and the
 manifest. A chunk of 90 days touches at most 4 months, so a commit holds at most
-4 month files (5 when it also repairs a month, see `history`), the record and
-the manifest: 7 files, and 2 more are kept free, so a commit stays at or under
-`MAX_FILES_PER_COMMIT`."""
+4 month files, the record and the manifest: 6 files, and 3 more are kept free,
+so a commit stays at or under `MAX_FILES_PER_COMMIT`."""
+REPAIR_MONTHS_PER_COMMIT = 6
+"""Month files per commit of the months that a killed or stopped run left with
+no month file, so such a commit holds at most 7 files whatever their number."""
 MAX_HISTORY_COMMITS = 25
 """Commits that add payloads in one history run, so one run makes at most this
 number plus one commit for the last month files."""
@@ -559,6 +561,51 @@ def left_out_summary(left_out: Mapping[date, int]) -> str:
     )
 
 
+def commit_months_in_batches(store: Store, months: Collection[str]) -> dict[date, int]:
+    """Write the month files in commits of at most `REPAIR_MONTHS_PER_COMMIT` months.
+
+    Args:
+        store: The raw store, which holds the clean store.
+        months: The months to build.
+
+    Returns:
+        The rows left out of each day of these months.
+
+    Raises:
+        UserError: A stored day fails `reduce_day`. The earlier batches stay written.
+    """
+    ordered = sorted(months)
+    left_out: dict[date, int] = {}
+    for start in range(0, len(ordered), REPAIR_MONTHS_PER_COMMIT):
+        batch = ordered[start : start + REPAIR_MONTHS_PER_COMMIT]
+        left_out.update(commit_months(store, batch)[1])
+    return left_out
+
+
+def write_accepted_months(store: Store, months: Collection[str]) -> dict[date, int]:
+    """Write the month files that `reduce_day` accepts, and skip the others.
+
+    A month that it refuses is logged with the day and the cell, and left with no
+    file. It is the write of a stopped run.
+
+    Args:
+        store: The raw store, which holds the clean store.
+        months: The months to build.
+
+    Returns:
+        The rows left out of each day of the months written.
+    """
+    accepted = []
+    for month in sorted(months):
+        try:
+            month_commit(store, [month])
+        except UserError as error:
+            logger.warning("stanford: month %s left with no file: %s", month, error)
+        else:
+            accepted.append(month)
+    return commit_months_in_batches(store, accepted)
+
+
 def stored_months(store: Store) -> list[str]:
     """The months of the stored days, oldest first, as `YYYY-MM`."""
     return sorted({month_of(day) for day in stored_days(store)})
@@ -619,6 +666,15 @@ class History:
     seconds: float
     size: int
     left_out: dict[date, int]
+    error: str | None = None
+
+
+class HistoryStopped(UserError):
+    """The history run stopped: `result` holds what it did before the stop."""
+
+    def __init__(self, message: str, result: History):
+        super().__init__(message)
+        self.result = result
 
 
 def history(store: Store, fetch: Fetcher | None = None) -> History:
@@ -637,8 +693,14 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
     commit at a time. The months still open at the end of the run, or when it
     stops, are written in one last commit, so a stop keeps the month files of
     its stored days. If an earlier run was killed between two commits, the months
-    that have stored days and no month file are written in the first commit of
-    this run (the month that the first chunk continues is written when it closes).
+    that have stored days and no month file are written first, in commits of at
+    most `REPAIR_MONTHS_PER_COMMIT` months (the month that the first chunk
+    continues is written when it closes).
+
+    When the run stops, for any error, it writes the month files of the months
+    that have stored days and that `reduce_day` accepts (a month that it refuses
+    has no file), then raises `HistoryStopped`, which holds the result so far.
+    If that write fails too, the first error is the one reported.
 
     Args:
         store: The raw store. It must hold a day (the daily ingest ran).
@@ -650,9 +712,12 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
         and the bytes added to the raw store.
 
     Raises:
-        UserError: The store holds no day, or a fetch failed: a TLS error, a
-            timeout, a bad status, a cut answer (the message has the day and the
-            error). A stored day that `reduce_day` refuses also stops the run.
+        UserError: The store holds no day.
+        HistoryStopped: A fetch failed (a TLS error, a timeout, a bad status, a
+            cut answer: the message has the day and the error), a stored day
+            that `reduce_day` refuses (the message has the day and the cell), or
+            the raw store gave an error. It is a `UserError`.
+        StoreError: The first read of the raw store failed.
     """
     fetch = fetch or functools.partial(fetch_days, skip_missing=True)
     stored = stored_days(store)
@@ -673,6 +738,9 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
     left_out: dict[date, int] = {}
     pending = months_without_file(store)
     try:
+        repair = pending - {month_of(wanted[0])} if wanted else set()
+        left_out.update(commit_months_in_batches(store, repair))
+        pending -= repair
         for start in range(0, len(wanted), HISTORY_PAYLOADS_PER_SAVE):
             chunk = wanted[start : start + HISTORY_PAYLOADS_PER_SAVE]
             payloads = fetch(chunk)
@@ -690,10 +758,27 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
                 for payload, line in zip(payloads, saved, strict=True)
                 if line["stored"]
             )
-    except (OSError, http.client.HTTPException, brotli.error) as error:
-        write_months(store, pending)
-        raise UserError(f"stanford history stopped: {error}") from error
-    left_out.update(commit_months(store, pending)[1])
+        left_out.update(commit_months_in_batches(store, pending))
+    except (
+        OSError,
+        http.client.HTTPException,
+        brotli.error,
+        UserError,
+        StoreError,
+    ) as error:
+        try:
+            left_out.update(write_accepted_months(store, pending))
+        except StoreError as second:
+            logger.warning("stanford: the month files were not written: %s", second)
+        stopped = History(
+            stored_count,
+            sorted(missing),
+            time.monotonic() - started,
+            size,
+            left_out,
+            str(error),
+        )
+        raise HistoryStopped(f"stanford history stopped: {error}", stopped) from error
     return History(
         stored_count, sorted(missing), time.monotonic() - started, size, left_out
     )
@@ -702,7 +787,8 @@ def history(store: Store, fetch: Fetcher | None = None) -> History:
 def history_summary(result: History) -> str:
     """The Markdown for the run summary: days stored, missing days, time, size.
 
-    It ends with the days that have rows left out, when there are some.
+    A stopped run adds its error. It ends with the days that have rows left out,
+    when there are some.
     """
     gaps = ", ".join(f"{day}" for day in result.missing) or "none"
     summary = (
@@ -712,6 +798,8 @@ def history_summary(result: History) -> str:
         f"- Time: {result.seconds:.0f} s\n"
         f"- Added to the raw store: {result.size / 1e6:.1f} MB\n"
     )
+    if result.error:
+        summary += f"- Error: {result.error}\n"
     if result.left_out:
         summary += "\n" + left_out_summary(result.left_out)
     return summary
