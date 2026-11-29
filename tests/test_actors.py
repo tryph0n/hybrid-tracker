@@ -171,6 +171,12 @@ def test_the_cluster_must_have_unique_group_names():
         actors.reduce(cluster(entry("Alpha"), entry("Alpha")), [])
 
 
+@pytest.mark.parametrize("content", [b"{}", b'{"values": []}'])
+def test_a_file_with_no_values_stops_the_reduction(content):
+    with pytest.raises(UserError, match="no values"):
+        actors.reduce(content, [])
+
+
 HEADER = ",".join(actors.CURATION_COLUMNS)
 FULL = (
     "RU,https://example.org/a,Alpha News,based in Russia,"

@@ -42,6 +42,23 @@ YEAR = every_day(YEAR_START, 200)
 
 
 @pytest.mark.disable_socket
+def test_a_store_with_no_day_stops_the_run_before_any_fetch(tmp_path):
+    def fetch(days):
+        raise AssertionError("no fetch expected")
+
+    with pytest.raises(UserError, match="the store holds no day"):
+        stanford.history(Store(LocalBackend(tmp_path)), fetch)
+
+
+@pytest.mark.disable_socket
+def test_a_stored_day_that_is_in_no_manifest_stops_the_read(local, monkeypatch):
+    monkeypatch.setattr(stanford, "stored_days", lambda store: [YEAR_START])
+
+    with pytest.raises(UserError, match="is in no manifest of the store"):
+        stanford.decoded_files(local)
+
+
+@pytest.mark.disable_socket
 def test_a_404_day_is_listed_and_the_run_stores_the_days_around_it(local):
     missing = date(2022, 3, 1)
     days = {day: FIXTURE for day in YEAR if day != missing}

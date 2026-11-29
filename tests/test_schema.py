@@ -69,6 +69,11 @@ def lat_out_of_range(events):
     return events
 
 
+def lon_out_of_range(events):
+    events.loc[events.index[0], "lon"] = 181.0
+    return events
+
+
 def set_countries(value):
     def change(events):
         events.loc[events.index[0], "countries"] = value
@@ -102,6 +107,7 @@ def set_cells(**cells):
         (bad_date, "doesn't match format"),
         (lat_without_lon, "both set or both empty"),
         (lat_out_of_range, "lat out of range"),
+        (lon_out_of_range, "lon out of range"),
         (set_countries("Germany"), r"Invalid countries values: \['Germany'\]"),
         (set_countries("de"), r"Invalid countries values: \['de'\]"),
         (set_countries("DE,FR"), r"Invalid countries values: \['DE,FR'\]"),
@@ -195,6 +201,21 @@ def clustered(events):
     return events.assign(cluster_id=events["event_id"], n_sources=1, is_canonical=True)
 
 
+def without_cluster_id(frame):
+    frame["cluster_id"] = frame["cluster_id"].astype(object)
+    frame.loc[frame.index[0], "cluster_id"] = None
+    return frame
+
+
+def merge_two_rows_of_one_source(frame):
+    first, second = frame.index[:2]
+    assert frame.loc[first, "source"] == frame.loc[second, "source"]
+    frame.loc[second, "cluster_id"] = frame.loc[first, "event_id"]
+    frame.loc[second, "is_canonical"] = False
+    frame["n_sources"] = 1
+    return frame
+
+
 def test_a_clean_table_has_no_cluster_columns(events):
     assert not {"cluster_id", "n_sources", "is_canonical"} & set(events.columns)
     validate(events)
@@ -207,6 +228,8 @@ def test_a_clean_table_has_no_cluster_columns(events):
         (lambda frame: frame.assign(is_canonical=False), "exactly one canonical"),
         (lambda frame: frame.assign(n_sources=2), "n_sources differs"),
         (lambda frame: frame.assign(cluster_id="eodi:none"), "not the event_id"),
+        (without_cluster_id, "Rows without cluster_id"),
+        (merge_two_rows_of_one_source, "A cluster has two rows of one source"),
     ],
 )
 def test_validate_published_rejects(events, change, message):

@@ -187,6 +187,53 @@ def test_a_failed_build_keeps_the_previous_output(store, sql_dir, tmp_path):
     assert digests(out) == before
 
 
+def built_family(store, tmp_path, family="open"):
+    out = tmp_path / "out"
+    build.build(store, out)
+    counts = {name: len(fixture_events(name)) for name in EVENT_SOURCES}
+    return out / family, counts
+
+
+def test_check_stops_a_csv_file_with_fewer_rows_than_the_parquet_file(store, tmp_path):
+    folder, counts = built_family(store, tmp_path)
+    csv = read_csv(folder / "events.csv")
+    single = csv.groupby("cluster_id")["event_id"].transform("size") == 1
+    csv.drop(index=csv.index[single][0]).to_csv(folder / "events.csv", index=False)
+
+    with pytest.raises(UserError, match="events.csv has"):
+        build.check("open", folder, counts, [])
+
+
+def test_check_stops_a_sources_file_with_other_columns(store, tmp_path):
+    folder, counts = built_family(store, tmp_path)
+    listed = pd.read_parquet(folder / "sources.parquet")
+    listed.drop(columns="title").to_parquet(folder / "sources.parquet", index=False)
+
+    with pytest.raises(UserError, match="unexpected sources columns"):
+        build.check("open", folder, counts, [])
+
+
+def test_check_stops_a_sources_file_that_lists_another_source(store, tmp_path):
+    folder, counts = built_family(store, tmp_path)
+    listed = pd.read_parquet(folder / "sources.parquet")
+    listed.iloc[1:].to_parquet(folder / "sources.parquet", index=False)
+
+    with pytest.raises(UserError, match="sources.parquet lists"):
+        build.check("open", folder, counts, [])
+
+
+def test_check_actors_stops_a_file_that_breaks_its_schema(store, tmp_path):
+    folder, _ = built_family(store, tmp_path)
+    table = pd.read_parquet(folder / build.ACTORS_FILE)
+    build.check_actors(folder, table)
+    table.drop(columns=table.columns[-1]).to_parquet(
+        folder / build.ACTORS_FILE, index=False
+    )
+
+    with pytest.raises(UserError, match="threat_actors.parquet breaks its schema"):
+        build.check_actors(folder, table)
+
+
 def test_a_failing_sql_file_fails_the_build(store, sql_dir, tmp_path):
     (sql_dir / "05_bad.sql").write_text("SELECT * FROM missing_table;\n")
 
