@@ -131,6 +131,62 @@ def test_report_failure_waits_for_every_job_that_it_must_see():
     assert seen - set(jobs["report-failure"]["needs"]) == set()
 
 
+def reads_every_need(condition, needs):
+    """Tells whether a condition reads the result of each job in needs."""
+    return "needs.*.result" in condition or all(
+        f"needs.{name}.result" in condition for name in needs
+    )
+
+
+@pytest.mark.parametrize("name", ["report-failure", "close-failure", "heartbeat"])
+def test_a_job_stopped_by_its_time_limit_is_read_in_every_need(name):
+    jobs = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")
+    )["jobs"]
+    condition = str(jobs[name]["if"])
+    assert reads_every_need(condition, jobs[name]["needs"]), name
+    assert "'cancelled'" in condition
+
+
+def top_level_parts(condition, operator):
+    """Splits a condition at an operator that is outside every parenthesis."""
+    parts, depth, start, i = [], 0, 0, 0
+    while i < len(condition):
+        depth += (condition[i] == "(") - (condition[i] == ")")
+        if depth == 0 and condition.startswith(operator, i):
+            parts.append(condition[start:i].strip())
+            start = i = i + len(operator)
+        else:
+            i += 1
+    parts.append(condition[start:].strip())
+    return parts
+
+
+def test_report_failure_reads_a_stop_but_only_on_a_scheduled_or_manual_run():
+    jobs = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")
+    )["jobs"]
+    condition = str(jobs["report-failure"]["if"])
+    assert top_level_parts(condition, "||") == [condition.strip()]
+    parts = top_level_parts(condition, "&&")
+    assert len(parts) == 2
+    event, status = sorted(parts, key=lambda part: "failure()" in part)
+    assert "github.event_name" in event
+    assert "failure()" not in event
+    assert "failure()" in status
+    assert "!cancelled()" in status
+    assert "'cancelled'" in status
+
+
+@pytest.mark.parametrize("name", ["close-failure", "heartbeat"])
+def test_close_failure_and_heartbeat_skip_after_a_stop(name):
+    jobs = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")
+    )["jobs"]
+    parts = top_level_parts(str(jobs[name]["if"]), "&&")
+    assert "!contains(needs.*.result, 'cancelled')" in parts
+
+
 def test_the_alert_job_runs_on_main_only():
     jobs = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")

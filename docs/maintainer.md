@@ -100,8 +100,8 @@ uv run tracker quality [--out build] # quality table and run summary
 
 `history` is a one-off run, started by hand with the `history` input of the
 `pipeline` workflow on `main`. It runs after the Data job, and no job needs
-it, except `report-failure`, which reports a failed run. The next build adds the
-history to the published files. It fetches the Stanford days newest first, at
+it, except `report-failure`, which reports a failed run or a history run stopped at
+its 60-minute limit. The next build adds the history to the published files. It fetches the Stanford days newest first, at
 most 90 per commit and 25 commits that add payloads per run, and lists the days
 that return 404. The month files of the months that a chunk closes go in the
 commit of the next chunk, and the last months in one last commit, so a run
@@ -559,6 +559,10 @@ Three signals tell the owner that the data does not refresh.
   new failure adds a comment to it. The next successful scheduled run closes
   it. A green manual run does not. A pull request or a push never opens or
   closes it.
+- A job that GitHub stops at its time limit counts as a failure for this issue:
+  it opens the issue or adds a comment, and that run does not close the issue
+  or ping the heartbeat monitor. A cancel by hand in a run with no failed job
+  opens no issue, closes none and sends no ping.
 - A successful scheduled run pings a heartbeat monitor (an OpenStatus heartbeat
   with a period of 1 day and a grace of 1 day), with the address in
   `HEARTBEAT_URL`. A manual run does not ping. The monitor alerts the owner

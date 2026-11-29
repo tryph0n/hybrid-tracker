@@ -43,9 +43,9 @@ jobs:
         run: uv run --locked mypy
 
   # A manual run on main only, after the Data job. The Hugging Face token lasts 60
-  # minutes, so the job stops at 60. Only report-failure needs it, to see a failed run: its
-  # result cannot skip or stop the jobs after Data, and the next build adds the history
-  # to the published files.
+  # minutes, so the job stops at 60. Only report-failure needs it, to see a failed run or a stop
+  # at that limit: its result cannot skip or stop the jobs after Data, and the next
+  # build adds the history to the published files.
   history:
     name: Stanford history
     needs: data
@@ -381,7 +381,9 @@ jobs:
   report-failure:
     name: Report failure
     needs: [lint, data, docs, image, deploy, publish, source-alerts, history]
-    if: failure() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    # A job that reaches its timeout-minutes ends cancelled, not failed, while the run
+    # is not cancelled: the second part reports it. A cancel by hand makes cancelled() true.
+    if: (failure() || (!cancelled() && contains(needs.*.result, 'cancelled'))) && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -434,7 +436,7 @@ jobs:
   close-failure:
     name: Close failure issue
     needs: [lint, data, docs, image, deploy, publish, source-alerts]
-    if: ${{ !failure() && !cancelled() && github.event_name == 'schedule' }}
+    if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -453,7 +455,7 @@ jobs:
   heartbeat:
     name: Heartbeat
     needs: [lint, data, docs, image, deploy, publish, source-alerts]
-    if: ${{ !failure() && !cancelled() && github.event_name == 'schedule' }}
+    if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
