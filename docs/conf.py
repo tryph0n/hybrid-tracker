@@ -20,6 +20,7 @@ extensions = [
     "sphinxcontrib.mermaid",
 ]
 myst_enable_extensions = ["substitution"]
+myst_heading_anchors = 3
 myst_fence_as_directive = ["mermaid"]
 # Pinned so that the diagrams render the same way at each build.
 mermaid_version = "11.14.0"

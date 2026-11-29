@@ -12,12 +12,14 @@ TEXT = re.sub(r"\s+", " ", PAGE)
 
 
 def workflow_jobs() -> dict[str, dict]:
+    """Each job display name with its permissions: its own block, else the file's."""
     jobs = {}
-    for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
-        for key, job in yaml.safe_load(path.read_text(encoding="utf-8"))[
-            "jobs"
-        ].items():
-            jobs[job.get("name", key)] = job
+    for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml")):
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for key, job in workflow["jobs"].items():
+            granted = job.get("permissions", workflow.get("permissions"))
+            assert granted is not None, f"{key} has no permissions"
+            jobs[job.get("name", key)] = granted
     return jobs
 
 
@@ -34,10 +36,8 @@ def test_page_names_every_job_source_and_reference():
 
 
 def test_permissions_table_equals_the_workflow_permissions():
-    own = {
-        name: {f"{scope}: {level}" for scope, level in job["permissions"].items()}
-        for name, job in workflow_jobs().items()
-        if "permissions" in job
+    expected = {
+        name: {f"{scope}: {level}" for scope, level in granted.items()}
+        for name, granted in workflow_jobs().items()
     }
-    assert own
-    assert permissions_table() == own
+    assert permissions_table() == expected

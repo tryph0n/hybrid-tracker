@@ -27,7 +27,7 @@ flowchart LR
   image --> render
   nc --> render
   pipeline --> alerts
-  pipeline -. "docs/ is built from the repository" .-> docs
+  repo("GitHub repository") --> docs
 ```
 
 ## Sources
@@ -70,15 +70,20 @@ say:
 - A scheduled run: Lint, Data with the data refresh, Docs, then Hugging Face
   publish, Source alerts, Docker image, Deploy to Render, Close failure issue
   and Heartbeat. Report failure runs on a failure.
-- A manual run: as a scheduled run, except that it never runs Close failure
-  issue or Heartbeat. A manual run on `main` with the `history` input set also runs Stanford history.
+- A manual run on `main`: as a scheduled run, except that it never runs Close
+  failure issue or Heartbeat. With the `history` input set, it also runs
+  Stanford history.
+- A manual run on another branch: Lint, Data with the data refresh and Docs.
+  Hugging Face publish, Source alerts and Docker image need the branch `main`,
+  so they do not run, and Deploy to Render then has no image to deploy. Report
+  failure runs on a failure.
 
 The schedule time is not exact: "The `schedule` event can be delayed during
 periods of high loads of GitHub Actions workflow runs"
 ([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
 
-Only one run goes at a time, with a group of its own for each pull request,
-because a data refresh and a code push must not race, and a pull request must
+Only one run of a concurrency group goes at a time. Each pull request has a
+group of its own, and every other run shares the group `pipeline`, because a data refresh and a code push must not race, and a pull request must
 never cancel a pending run of `main` (comment on `concurrency` in `pipeline.yml`).
 
 ## Stores and published datasets
@@ -109,13 +114,13 @@ image to Docker Hub and tells Render to deploy it. The app reads
 `events.parquet` of the NonCommercial dataset, at a revision that defaults to
 `main`, and keeps it for one hour. When the Hub cannot be read, it reads a
 snapshot that the image build bundles, and the footer says so (section
-"Dashboard data" of the [maintainer guide](maintainer.md)). A free Render
+[Dashboard data](maintainer.md#dashboard-data) of the maintainer guide). A free Render
 service stops after 15 minutes without traffic and takes about one minute to
 restart ([record 0005](decisions/0005-pages-and-design.md)).
 
 The docs are the `docs/` folder. Read the Docs builds them with Sphinx. The API
 pages come from the docstrings, and the architecture page comes from the code
-([`docs/conf.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/docs/conf.py)).
+([`scripts/architecture.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/scripts/architecture.py)).
 Read the Docs also builds each pull request, and the Docs job builds the same
 pages with warnings as errors, so a broken page fails before the merge.
 
@@ -124,8 +129,8 @@ Planned: a static front page that the data run builds
 
 ## Alerts
 
-Three signals tell the owner that the data does not refresh. The section
-"Alerts" of the [maintainer guide](maintainer.md) holds the detail and the
+These signals tell the owner that the data does not refresh. The section
+[Alerts](maintainer.md#alerts) of the maintainer guide holds the detail and the
 actions.
 
 - A failed scheduled or manual run opens one issue with the label
@@ -140,8 +145,7 @@ actions.
 
 A job gets `contents: read` by default. A job that needs more sets its own
 permissions, which replace the default. Each job below adds what its comment or
-its work needs. The other jobs (Lint, Docs, Docker build check, Deploy to
-Render and Heartbeat) keep the default.
+its work needs. The jobs with no block keep the default.
 
 | Job | Permissions | Why |
 | --- | --- | --- |
@@ -149,6 +153,11 @@ Render and Heartbeat) keep the default.
 | Stanford history | `contents: read`, `id-token: write` | The same, for the history run. |
 | Hugging Face publish | `contents: read`, `id-token: write` | The publisher signs in with the OIDC token of the run. |
 | Docker image | `contents: read`, `id-token: write`, `attestations: write`, `artifact-metadata: write` | The attestation of the build provenance is signed with the OIDC token of the run (step "Attest the build provenance"). |
+| Lint | `contents: read` | The default: it only reads the repository. |
+| Docs | `contents: read` | The default: it only reads the repository. |
+| Docker build check | `contents: read` | The default: it only reads the repository. |
+| Deploy to Render | `contents: read` | The default: it calls the deploy hook with a secret and needs nothing more. |
+| Heartbeat | `contents: read` | The default: it pings the monitor with a secret and needs nothing more. |
 | Report failure | `issues: write` | It opens or comments on the failure issue. |
 | Source alerts | `contents: read`, `issues: write` | It opens, comments on or closes the source alert issues. |
 | Close failure issue | `issues: write` | It closes the failure issue. |
@@ -168,7 +177,7 @@ a fork gets no repository secrets and a read-only token
 
 The repository secrets are `DOCKERHUB_TOKEN`, `RENDER_DEPLOY_HOOK_URL` and
 `HEARTBEAT_URL`, and the repository variable is `DOCKER_IMAGE`; the section
-"Settings" of the [maintainer guide](maintainer.md) says what each one holds.
+[Settings](maintainer.md#settings) of the maintainer guide says what each one holds.
 The datasets, the docs and the app are public and need no credential to read.
 
 ## Main decisions
