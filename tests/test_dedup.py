@@ -412,6 +412,13 @@ def test_a_pair_in_both_curation_lists_or_two_merges_on_one_source_fail():
         )
 
 
+def test_a_source_missing_from_the_source_order_fails():
+    rows = frame(event("a:1", "eodi"), event("b:1", "leiden"))
+
+    with pytest.raises(UserError, match="sources not in the source order"):
+        dedup.assign_clusters(rows, ["eodi"], merges=[], splits=[])
+
+
 def test_a_split_breaks_a_chain_through_a_third_source():
     order = ["eodi", "leiden", "third"]
     rows = frame(
