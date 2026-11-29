@@ -115,10 +115,10 @@ flowchart LR
 | Docker image | `github.ref == 'refs/heads/main' && vars.DOCKER_IMAGE != ''` | `DOCKERHUB_TOKEN` (secret), `DOCKER_IMAGE` (variable) |
 | Deploy to Render | `needs.image.outputs.image != ''` | `RENDER_DEPLOY_HOOK_URL` (secret) |
 | Hugging Face publish | `github.ref == 'refs/heads/main' && (github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch')` |  |
-| Report failure | `failure() && (github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch')` |  |
+| Report failure | `(failure() \|\| (!cancelled() && contains(needs.*.result, 'cancelled'))) && (github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch')` |  |
 | Source alerts | `github.ref == 'refs/heads/main' && (github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch')` |  |
-| Close failure issue | `${{ !failure() && !cancelled() && github.event_name == 'schedule' }}` |  |
-| Heartbeat | `${{ !failure() && !cancelled() && github.event_name == 'schedule' }}` | `HEARTBEAT_URL` (secret) |
+| Close failure issue | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}` |  |
+| Heartbeat | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}` | `HEARTBEAT_URL` (secret) |
 
 | Job | Step | Runs if | Runs |
 | --- | --- | --- | --- |

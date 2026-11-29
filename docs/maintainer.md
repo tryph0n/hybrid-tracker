@@ -559,6 +559,10 @@ Three signals tell the owner that the data does not refresh.
   new failure adds a comment to it. The next successful scheduled run closes
   it. A green manual run does not. A pull request or a push never opens or
   closes it.
+- A job that GitHub stops at its time limit counts as a failure for this issue:
+  it opens the issue or adds a comment, and that run does not close the issue
+  or ping the heartbeat monitor. A cancel by hand in a run with no failed job
+  opens no issue, closes none and sends no ping.
 - A successful scheduled run pings a heartbeat monitor (an OpenStatus heartbeat
   with a period of 1 day and a grace of 1 day), with the address in
   `HEARTBEAT_URL`. A manual run does not ping. The monitor alerts the owner

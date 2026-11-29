@@ -381,7 +381,9 @@ jobs:
   report-failure:
     name: Report failure
     needs: [lint, data, docs, image, deploy, publish, source-alerts, history]
-    if: failure() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    # A job that reaches its timeout-minutes ends cancelled, not failed, while the run
+    # is not cancelled: the second part reports it. A cancel by hand makes cancelled() true.
+    if: (failure() || (!cancelled() && contains(needs.*.result, 'cancelled'))) && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -434,7 +436,7 @@ jobs:
   close-failure:
     name: Close failure issue
     needs: [lint, data, docs, image, deploy, publish, source-alerts]
-    if: ${{ !failure() && !cancelled() && github.event_name == 'schedule' }}
+    if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -453,7 +455,7 @@ jobs:
   heartbeat:
     name: Heartbeat
     needs: [lint, data, docs, image, deploy, publish, source-alerts]
-    if: ${{ !failure() && !cancelled() && github.event_name == 'schedule' }}
+    if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

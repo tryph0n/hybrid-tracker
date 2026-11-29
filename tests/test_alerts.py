@@ -131,6 +131,40 @@ def test_report_failure_waits_for_every_job_that_it_must_see():
     assert seen - set(jobs["report-failure"]["needs"]) == set()
 
 
+def reads_every_need(condition, needs):
+    """Tells whether a condition reads the result of each job in needs."""
+    return "needs.*.result" in condition or all(
+        f"needs.{name}.result" in condition for name in needs
+    )
+
+
+@pytest.mark.parametrize(
+    "condition, expected",
+    [
+        ("contains(needs.*.result, 'cancelled')", True),
+        ("needs.a.result == 'x' || needs.b.result == 'x'", True),
+        ("needs.a.result == 'x'", False),
+        ("failure()", False),
+    ],
+)
+def test_the_time_limit_check_must_read_every_need(condition, expected):
+    assert reads_every_need(condition, ["a", "b"]) is expected
+
+
+@pytest.mark.parametrize("name", ["report-failure", "close-failure", "heartbeat"])
+def test_a_job_stopped_by_its_time_limit_is_read_in_every_need(name):
+    jobs = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")
+    )["jobs"]
+    condition = str(jobs[name]["if"])
+    assert reads_every_need(condition, jobs[name]["needs"]), name
+    assert "'cancelled'" in condition
+    if name == "report-failure":
+        assert "!cancelled() && contains(needs.*.result, 'cancelled')" in condition
+    else:
+        assert "!contains(needs.*.result, 'cancelled')" in condition
+
+
 def test_the_alert_job_runs_on_main_only():
     jobs = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")
