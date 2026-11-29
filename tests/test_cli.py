@@ -1,15 +1,19 @@
 """The `tracker` command: how it ends on a known problem and on a bug."""
 
 import ast
+import json
 import os
 import pathlib
+import shlex
 import subprocess
 import sys
+from unittest.mock import create_autospec
 
 import pytest
+import yaml
 
 import tracker
-from tracker import build, cli
+from tracker import alerts, build, cli
 
 RUN = "import sys; from tracker.cli import main; main(sys.argv[1:])"
 
@@ -110,3 +114,53 @@ def test_publish_runs_one_family_with_the_build_folder(monkeypatch, tmp_path):
     cli.main(["publish", "nc", "--build", str(tmp_path)])
 
     assert calls == [("nc", tmp_path)]
+
+
+def fake_gh(monkeypatch):
+    calls = []
+
+    def run(arguments):
+        calls.append(list(arguments))
+        return "[]" if list(arguments)[:2] == ["issue", "list"] else ""
+
+    fake = create_autospec(alerts.run_gh, side_effect=run)
+    monkeypatch.setattr(alerts, "run_gh", fake)
+    return calls
+
+
+def test_alerts_opens_one_issue_for_a_source_with_a_cause(monkeypatch, tmp_path):
+    calls = fake_gh(monkeypatch)
+    found = tmp_path / "alerts.json"
+    found.write_text(json.dumps({"eodi": ["stale"]}), encoding="utf-8")
+
+    cli.main(["alerts", "--alerts", str(found), "--run-url", "https://example.org/1"])
+
+    created = [call for call in calls if call[:2] == ["issue", "create"]]
+    assert len(created) == 1
+    assert created[0][created[0].index("--title") + 1] == "Source alert: eodi"
+
+
+WORKFLOWS = pathlib.Path(__file__).parent.parent / ".github" / "workflows"
+PREFIX = ["uv", "run", "tracker"]
+
+
+def tracker_commands():
+    found = []
+    for path in sorted(WORKFLOWS.glob("*.y*ml")):
+        for job in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].values():
+            for step in job.get("steps", []):
+                script = step.get("run", "").replace("\\\n", " ")
+                for line in script.splitlines():
+                    words = shlex.split(line)
+                    if words[:3] == PREFIX:
+                        found.append(pytest.param(words[3:], id=" ".join(words)))
+    return found
+
+
+def test_the_workflows_call_the_tracker_command():
+    assert tracker_commands()
+
+
+@pytest.mark.parametrize("arguments", tracker_commands())
+def test_each_tracker_command_of_the_workflows_parses(arguments):
+    cli.build_parser().parse_args(arguments)
