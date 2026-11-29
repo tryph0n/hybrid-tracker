@@ -27,11 +27,11 @@ A context source (`Source.table`) has no events: its row counts the rows of its
 month files, gives the newest stored day as `latest_event_date`, and leaves the
 columns of events empty. A stored day can have no row in the table: the table
 leaves out the rows of the source with no aircraft, so a day whose rows all have
-none counts as the newest day but adds no row. Its `downloaded_at` comes from the record that
-`stanford.write_months` writes once it reduced the fetched months, blank when
-there is none. It has a cause when no run stored a new day for more than
-`MAX_NEW_DAY_AGE_DAYS` days, since the days fetched again keep `last_fetch_at`
-recent.
+none counts as the newest day but adds no row. Its `downloaded_at` comes from
+the record that `stanford.write_months` writes once it reduced the fetched
+months, blank when there is none. It has a cause when no run stored a new day
+for more than `MAX_NEW_DAY_AGE_DAYS` days, since the days fetched again keep
+`last_fetch_at` recent.
 """
 
 import io

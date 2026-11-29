@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 from datetime import date, timedelta
 
 import pandas as pd
@@ -58,6 +59,10 @@ def all_zero() -> bytes:
     return json.dumps(document).encode()
 
 
+def listed_days(text: str) -> list[str]:
+    return re.findall(r"^- \d{4}-\d{2}-\d{2}: \d+$", text, re.MULTILINE)
+
+
 def in_area_rows() -> int:
     return len(stanford.reduce_day(DAY, FIXTURE).table)
 
@@ -79,9 +84,9 @@ def test_a_day_with_rows_of_no_aircraft_gives_the_other_rows_and_keeps_its_paylo
         if cell != ZERO_CELL
     ]
     assert left_out == {day: 1}
-    assert stanford.decoded_files(store, {stanford.month_of(day)})[name_of(day)] == (
-        some_zero()
-    )
+    stanford.write_months(store, {stanford.month_of(day)})
+    stored = stanford.decoded_files(store, {stanford.month_of(day)})
+    assert stored[name_of(day)] == some_zero()
 
 
 def test_a_day_of_rows_of_no_aircraft_gives_no_row_and_its_month_file_is_written(
@@ -152,6 +157,22 @@ def test_a_month_of_days_with_no_row_has_the_column_types_of_another_month(store
     assert "2026-12" not in stanford.months_without_file(store)
 
 
+def test_a_month_with_rows_keeps_the_bytes_that_the_write_without_schema_gave(
+    command_store,
+):
+    held, _ = command_store
+    seed(held, {day: FIXTURE for day in DAYS})
+    month_name = stanford.month_of(LAST)
+
+    stanford.write_months(held, {month_name})
+
+    table, _ = stanford.context_table(stanford.decoded_files(held, {month_name}))
+    before = io.BytesIO()
+    table.to_parquet(before, index=False)
+    assert not table.empty
+    assert held.backend.read(stanford.month_path(month_name)) == before.getvalue()
+
+
 def test_the_ingest_lists_the_day_with_rows_of_no_aircraft(command_store, monkeypatch):
     held, summary = command_store
     seed(held, {day: FIXTURE for day in DAYS})
@@ -164,8 +185,7 @@ def test_the_ingest_lists_the_day_with_rows_of_no_aircraft(command_store, monkey
     cli.main(["ingest", "stanford"])
 
     text = summary.read_text()
-    assert f"- {zero_day}: 1\n" in text
-    assert text.count(": 1\n") == 1
+    assert listed_days(text) == [f"- {zero_day}: 1"]
 
 
 def test_the_rebuild_gives_the_same_table_with_or_without_a_source(command_store):
@@ -181,10 +201,9 @@ def test_the_rebuild_gives_the_same_table_with_or_without_a_source(command_store
     summary.unlink()
     cli.main(["rebuild"])
 
-    assert f"- {zero_day}: 1\n" in text
-    assert text.count(": 1\n") == 1
+    assert listed_days(text) == [f"- {zero_day}: 1"]
     assert held.backend.read(month) == first
-    assert f"- {zero_day}: 1\n" in summary.read_text()
+    assert listed_days(summary.read_text()) == [f"- {zero_day}: 1"]
 
 
 def test_the_history_lists_the_day_with_rows_of_no_aircraft(command_store, monkeypatch):
@@ -201,5 +220,4 @@ def test_the_history_lists_the_day_with_rows_of_no_aircraft(command_store, monke
     cli.main(["history"])
 
     text = summary.read_text()
-    assert f"- {zero_day}: 1\n" in text
-    assert text.count(": 1\n") == 1
+    assert listed_days(text) == [f"- {zero_day}: 1"]
