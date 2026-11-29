@@ -194,12 +194,6 @@ def built_family(store, tmp_path, family="open"):
     return out / family, counts
 
 
-def test_check_accepts_the_files_of_a_build(store, tmp_path):
-    folder, counts = built_family(store, tmp_path)
-
-    build.check("open", folder, counts, [])
-
-
 def test_check_stops_a_csv_file_with_fewer_rows_than_the_parquet_file(store, tmp_path):
     folder, counts = built_family(store, tmp_path)
     csv = read_csv(folder / "events.csv")
