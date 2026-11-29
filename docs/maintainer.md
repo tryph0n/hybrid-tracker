@@ -384,11 +384,13 @@ uv run --locked mypy
 uv run pytest
 uv run python scripts/architecture.py --check
 uv run sphinx-build -W --keep-going -b html docs docs/_build/html
+npm ci --prefix scripts/mermaid && uv run python scripts/check_mermaid.py
 ```
 
 `uv run --locked mypy` checks `src/tracker` in strict mode and the app in
 standard mode; an ignore needs its error code and a reason on the same line.
 `uv run pytest` includes the dashboard, run headless on samples. The check of `docs/architecture.md` prints the command that fixes it.
+The Mermaid check runs after the docs build: it parses each diagram of the built pages with the Mermaid version of `mermaid_version` in `docs/conf.py`.
 
 To print the branch coverage of `src/tracker` with the missing lines, run
 `uv run pytest --cov`. The run fails when the total is under `fail_under` in
@@ -538,6 +540,7 @@ A failed run shows a red job in Actions. Read the log of that job first.
 | Data, build or tests | An adapter bug, or a published table that breaks the schema. The error usually names the column. | Find the cause, fix it, push. |
 | Docs, architecture | The page does not match the code | Run `uv run python scripts/architecture.py` and commit the page. |
 | Docs, build | A docstring or Markdown error, or a changed `schema.py` | Run the `uv run sphinx-build` command above and read the warning. |
+| Docs, Mermaid diagrams | A diagram has a syntax error: the build does not parse diagrams, this check does | Run the two commands of the check above (after the docs build). The log names the page and the diagram, with the parser error. Fix the diagram text. |
 | Docker build check | A broken `Dockerfile`, a missing file in a `COPY`, an app that does not start or does not answer on `/_stcore/health` | Read the log: it shows the build error or the container log. Run `docker build .` locally and fix it. |
 | Docker image | A broken `Dockerfile` that the check missed, an expired token, a wrong namespace, a Docker Hub outage | For a build error, run `docker build .` locally and fix it. Else check `DOCKERHUB_TOKEN` and `DOCKER_IMAGE`, then run the job again. |
 | Deploy to Render | Render rejected the hook call: 404, the hook URL is old or wrong; 400, the image is not in the repository of the Render service; 409, the service is suspended or the workspace cannot deploy. Or the step "Wait for the new image to answer" failed: the app did not serve the tag of the run at `/app/static/version.txt` within 10 minutes, because the new image does not start or Render keeps the old one | 404: copy the hook from Render (Settings, Deploy Hook) and set the secret again. 400: make `DOCKER_IMAGE` the repository of the Render service. 409: resume the service. Wait failure: read the deploy logs in Render, check `PORT` and the health check path, and open the app address to see which tag it serves. Then run the job again. |

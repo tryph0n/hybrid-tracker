@@ -137,6 +137,7 @@ flowchart LR
 | Docs | Install |  | `uv sync --locked --group docs` |
 | Docs | Check the architecture page |  | `uv run python scripts/architecture.py --check` |
 | Docs | Build docs |  | `uv run sphinx-build -W --keep-going -b html docs docs/_build/html` |
+| Docs | Check the Mermaid diagrams |  | a script |
 | Docker build check | Build the image |  | `docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc` |
 | Docker build check | Check the user and the health check |  | a script |
 | Docker build check | Start the container and wait for the health answer |  | a script |
@@ -190,6 +191,7 @@ flowchart TB
   module_tracker_store["tracker.store"]
   module_tracker_views["tracker.views"]
   module_architecture_py["architecture.py"]
+  module_check_mermaid_py["check_mermaid.py"]
   module_streamlit_app_py --> module_tracker_clock
   module_streamlit_app_py --> module_tracker_hub
   module_streamlit_app_py --> module_tracker_schema
@@ -294,3 +296,4 @@ flowchart TB
 | `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | huggingface_hub |
 | `tracker.views` | `src/tracker/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |
 | `architecture.py` | `scripts/architecture.py` | Generate docs/architecture.md, the architecture diagrams, from the code. | yaml |
+| `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |

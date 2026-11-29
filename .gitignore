@@ -7,3 +7,4 @@ docs/_build/
 .pytest_cache/
 .coverage
 build/
+node_modules/
