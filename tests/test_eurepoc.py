@@ -97,6 +97,13 @@ def test_extract_returns_the_two_csv_files_and_the_record_answer(monkeypatch):
         eurepoc.RECORD_NAME: json.dumps(record()).encode(),
     }
     assert {payload.source for payload in payloads} == {"eurepoc"}
+    urls = {payload.name: payload.url for payload in payloads}
+    assert urls[eurepoc.GLOBAL_NAME] == eurepoc.FILE_URL.format(
+        record=eurepoc.RECORD_ID, name="eurepoc_global_dataset_1_3.csv"
+    )
+    assert urls[eurepoc.ATTRIBUTION_NAME] == eurepoc.FILE_URL.format(
+        record=eurepoc.RECORD_ID, name="eurepoc_attribution_dataset_1.3.csv"
+    )
 
 
 GLOBAL_COLUMNS = [
@@ -182,6 +189,24 @@ def test_scope_rule(start, codes, attributions, reason):
         assert result.counts[reason] == 1
 
 
+@pytest.mark.parametrize(
+    ("attributions", "hire_excluded"),
+    [
+        ([HIRE, ("RU", "State", "Not available")], False),
+        ([HIRE, ("CN", "State affiliated actor", "Not available")], False),
+        ([HIRE, ("US", "State", "Not available")], True),
+        ([HIRE], True),
+        ([("RU", "State affiliated actor", eurepoc.FOR_HIRE)], True),
+    ],
+    ids=["russian-state", "chinese-affiliate", "untracked-state", "alone", "self-link"],
+)
+def test_a_hire_row_is_kept_only_by_another_row_linked_to_a_state(
+    attributions, hire_excluded
+):
+    rows = pd.DataFrame(attributions, columns=ATTRIBUTION_COLUMNS[1:])
+    assert eurepoc.excluded_rows(rows)[0] is hire_excluded
+
+
 def test_the_counts_split_the_incidents_by_reason():
     incidents = [
         ("01.06.2023", "FR", "France"),
@@ -207,14 +232,24 @@ def test_the_counts_split_the_incidents_by_reason():
     [
         (("FR", "France"), None, None),
         (("ZZ", "Nowhere"), None, "unknown receiver code"),
+        (("fr", "France"), None, "unknown receiver code"),
         (("FR;DE;IT", "France;Germany"), None, "3 receiver codes for 2 names"),
         (("FR;DE", "France"), None, "2 receiver codes for 1 names"),
-        (("FR", "France"), ("RU", "Hunter", "Not available"), "initiator_category"),
-        (("FR", "France"), ("RU", "State", "Plumber(s)"), "initiator_subcategory"),
+        (
+            ("US", "United States"),
+            ("RU", "Hunter", "Not available"),
+            "initiator_category",
+        ),
+        (
+            ("US", "United States"),
+            ("RU", "State", "Plumber(s)"),
+            "initiator_subcategory",
+        ),
     ],
     ids=[
         "known",
         "unknown-code",
+        "lowercase-code",
         "more-codes",
         "more-names",
         "unknown-category",

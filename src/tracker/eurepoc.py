@@ -287,7 +287,9 @@ def read_csv(content: bytes) -> pd.DataFrame:
 
 def is_state_code(code: str) -> bool:
     """Tell whether a code is an ISO 3166-1 alpha-2 code, or `XK` (Kosovo)."""
-    return code == "XK" or pycountry.countries.get(alpha_2=code) is not None
+    return code == "XK" or (
+        code.isupper() and pycountry.countries.get(alpha_2=code) is not None
+    )
 
 
 def split_receivers(codes: str, names: str, incident_id: str) -> list[tuple[str, str]]:
@@ -347,16 +349,19 @@ def excluded_rows(rows: pd.DataFrame) -> list[bool]:
     no other row of the incident has the category `State` or `State affiliated
     actor` and names a state of `TRACKED_STATES`.
     """
-    linked = any(
+    links = [
         row["initiator_category"] in STATE_CATEGORIES
-        and initiator_states(row) & TRACKED_STATES
+        and bool(initiator_states(row) & TRACKED_STATES)
         for _, row in rows.iterrows()
-    )
+    ]
     return [
         row["initiator_category"] in EXCLUDED_CATEGORIES
         or row["initiator_subcategory"] in EXCLUDED_SUBCATEGORIES
-        or (row["initiator_subcategory"] == FOR_HIRE and not linked)
-        for _, row in rows.iterrows()
+        or (
+            row["initiator_subcategory"] == FOR_HIRE
+            and not any(link for j, link in enumerate(links) if j != i)
+        )
+        for i, (_, row) in enumerate(rows.iterrows())
     ]
 
 
