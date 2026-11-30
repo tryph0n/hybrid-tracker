@@ -250,3 +250,22 @@ def test_the_check_reads_a_trailer_that_a_commit_preprocessor_adds(tmp_path):
     assert found[0].startswith(
         f"Commit {other[:7]}: trailer `Data-Version: 2.8.0 add y`"
     )
+
+
+@pytest.mark.parametrize(
+    ("argv", "base_ref", "missing"),
+    [(["nonexist"], None, "nonexist"), ([], "nobranch", "origin/nobranch")],
+)
+def test_a_base_that_the_clone_lacks_gives_one_message_not_a_traceback(
+    tmp_path, monkeypatch, capsys, argv, base_ref, missing
+):
+    monkeypatch.setattr(check_changelog, "ROOT", new_repo(tmp_path))
+    monkeypatch.setattr("sys.argv", ["check_changelog.py", *argv])
+    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
+    if base_ref:
+        monkeypatch.setenv("GITHUB_BASE_REF", base_ref)
+    assert check_changelog.main() == 1
+    assert capsys.readouterr().out == (
+        f"Cannot find the base of the pull request: {missing}; "
+        "fetch it or pass a revision.\n"
+    )

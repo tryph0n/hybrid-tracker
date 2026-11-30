@@ -276,17 +276,32 @@ def problems(root: Path, base: str | None = None) -> list[str]:
 
 
 def pull_request_base(root: Path, argument: str | None) -> str | None:
-    """The base of the pull request: the argument, else the merge base with its branch."""
-    if argument:
-        return git(root, "rev-parse", argument).strip()
+    """The base of the pull request: the argument, else the merge base with its branch.
+
+    Raises:
+        LookupError: The revision or the base branch is not in the clone.
+    """
     base_ref = os.environ.get("GITHUB_BASE_REF")
-    if base_ref:
-        return git(root, "merge-base", f"origin/{base_ref}", "HEAD").strip()
+    try:
+        if argument:
+            return git(root, "rev-parse", argument).strip()
+        if base_ref:
+            return git(root, "merge-base", f"origin/{base_ref}", "HEAD").strip()
+    except subprocess.CalledProcessError:
+        missing = argument or f"origin/{base_ref}"
+        raise LookupError(
+            f"Cannot find the base of the pull request: {missing}; "
+            "fetch it or pass a revision."
+        ) from None
     return None
 
 
 def main() -> int:
-    base = pull_request_base(ROOT, sys.argv[1] if len(sys.argv) > 1 else None)
+    try:
+        base = pull_request_base(ROOT, sys.argv[1] if len(sys.argv) > 1 else None)
+    except LookupError as error:
+        print(error)
+        return 1
     if base:
         print(f"Base of the pull request: {base}")
     found = problems(ROOT, base)
