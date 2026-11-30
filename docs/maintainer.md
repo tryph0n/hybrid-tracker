@@ -677,8 +677,11 @@ Two rules keep the job token away from third-party code:
 
 These repository settings are on: code scanning default setup (languages
 `python` and `actions`), secret scanning with push protection, and private
-vulnerability reporting, the dependency graph, Dependabot alerts and Dependabot
-security updates. Code scanning uses the default setup, so do not add a
+vulnerability reporting, the dependency graph, Dependabot alerts, Dependabot
+security updates and grouped security updates. Grouped security updates put the
+security updates of each ecosystem, across directories, in one pull request, so
+one CI run replaces several. They need the dependency graph, Dependabot alerts
+and Dependabot security updates to be on first. Code scanning uses the default setup, so do not add a
 CodeQL workflow: the two are mutually exclusive. The policy is in
 [`SECURITY.md`](https://github.com/tryph0n/hybrid-tracker/blob/main/SECURITY.md)
 at the repository root. Keep it outside `docs/`, because Sphinx warns about a
