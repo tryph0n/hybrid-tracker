@@ -131,7 +131,7 @@ def test_the_draft_is_the_same_with_no_network(tmp_path):
     if unshare is None:
         pytest.skip("unshare is not available")
     offline = subprocess.run(
-        [unshare, "-rn", str(CLIFF), "--unreleased", "--tag", "v0.2.0"],
+        [unshare, "-rn", str(CLIFF), "v0.1.0..HEAD", "--tag", "v0.2.0"],
         cwd=repo,
         capture_output=True,
         text=True,
@@ -150,13 +150,21 @@ def has_history():
     )
 
 
-@pytest.mark.skipif(not has_history(), reason="needs the full git history")
-def test_the_history_gives_the_eight_data_entries_once_each():
-    text = draft(ROOT)
+PAST_PULLS = [128, 139, 163, 167, 186, 193, 220, 222]
+
+
+def release_section(text, marker):
+    """The release section of a draft that holds the marker."""
+    sections = re.split(r"(?m)^(?=## )", text)
+    return next(section for section in sections if marker in section)
+
+
+def check_the_eight_data_entries(text):
+    """Check the eight past data entries, their card links and their order."""
     past = {f"2.{minor}.0" for minor in range(8)}
     versions = re.findall(r"\*\*\[Data (\d\.\d\.\d)\]\(([^)]*)\)", text)
     assert sorted(v for v, _ in versions if v in past) == sorted(past)
-    added = entries(text)["Added"]
+    added = entries(release_section(text, "[Data 2.0.0]"))["Added"]
     position = next(i for i, entry in enumerate(added) if "[Data 2.0.0]" in entry)
     assert all(entry.startswith("**Breaking:**") for entry in added[: position + 1])
     assert added[position].startswith(
@@ -166,3 +174,19 @@ def test_the_history_gives_the_eight_data_entries_once_each():
     for version, url in versions:
         if version in past and version != "2.0.0":
             assert url.endswith(f"/cards/versions-nc.md#{version.replace('.', '')}")
+
+
+def test_the_eight_data_entries_stay_once_each_after_a_release(tmp_path):
+    repo = new_repo(tmp_path)
+    for number in PAST_PULLS:
+        commit_file(
+            repo, f"p{number}.txt", "x\n", f"feat(x): add p{number} (#{number})"
+        )
+    run_git(repo, "tag", "-a", "v0.2.0", "-m", "v0.2.0")
+    commit_file(repo, "later.txt", "x\n", "feat(x): add a later thing")
+    check_the_eight_data_entries(draft(repo, tag="v0.3.0"))
+
+
+@pytest.mark.skipif(not has_history(), reason="needs the full git history")
+def test_the_history_gives_the_eight_data_entries_once_each():
+    check_the_eight_data_entries(draft(ROOT))

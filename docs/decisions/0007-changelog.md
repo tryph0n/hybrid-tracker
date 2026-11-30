@@ -84,8 +84,8 @@ data entry in the draft or in the file, or when an entry has no commit link.
 
 ## Consequences
 
-- Each squash commit that changes `SCHEMA_VERSION` needs the trailer. The merge
-  script stops without it, and the Changelog job reports a missing one.
+- Each squash commit that changes `SCHEMA_VERSION` needs the trailer. The
+  Changelog job reports a missing one.
 - A trailer forgotten on `main` is fixed by a `commit_preprocessors` line in
   `cliff.toml` for that commit, because the history is not rewritten.
 - A change with a hidden commit type (`docs`, `ci`, `test`, `style`, `chore`)
