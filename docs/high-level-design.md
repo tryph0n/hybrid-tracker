@@ -34,10 +34,10 @@ flowchart LR
 
 A source is a dataset that gives events. The registry `SOURCES` in
 [`src/tracker/sources.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources.py)
-holds three: `eodi`, `leiden` and `stanford`. A source has a kind: `live` is
-downloaded again each day, `static` is a frozen snapshot. A source also has a
-table kind: `events` for event rows, `context` for the Stanford table of
-interference by cell and day, which holds no event.
+holds the sources, for example `eodi`, `leiden` and `stanford`. A source has a
+kind: `live` is downloaded again each day, `static` is a frozen snapshot. A
+source also has a table kind: `events` for event rows, `context` for the
+Stanford table of interference by cell and day, which holds no event.
 
 A reference is a file that the build reads to complete events. It gives no
 event. The registry `REFERENCES` holds `geonames` (place names and
@@ -83,7 +83,8 @@ periods of high loads of GitHub Actions workflow runs"
 ([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
 
 Only one run of a concurrency group goes at a time. Each pull request has a
-group of its own, and every other run shares the group `pipeline`, because a data refresh and a code push must not race, and a pull request must
+group of its own, and every other run shares the group `pipeline`, because a
+data refresh and a code push must not race, and a pull request must
 never cancel a pending run of `main` (comment on `concurrency` in `pipeline.yml`).
 
 ## Stores and published datasets
@@ -114,9 +115,9 @@ image to Docker Hub and tells Render to deploy it. The app reads
 `events.parquet` of the NonCommercial dataset, at a revision that defaults to
 `main`, and keeps it for one hour. When the Hub cannot be read, it reads a
 snapshot that the image build bundles, and the footer says so (section
-[Dashboard data](maintainer.md#dashboard-data) of the maintainer guide). A free Render
-service stops after 15 minutes without traffic and takes about one minute to
-restart ([record 0005](decisions/0005-pages-and-design.md)).
+[Dashboard data](maintainer.md#dashboard-data) of the maintainer guide). A free
+Render service stops after 15 minutes without traffic and takes about one
+minute to restart ([record 0005](decisions/0005-pages-and-design.md)).
 
 The docs are the `docs/` folder. Read the Docs builds them with Sphinx. The API
 pages come from the docstrings, and the architecture page comes from the code
