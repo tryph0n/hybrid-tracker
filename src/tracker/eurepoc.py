@@ -433,7 +433,7 @@ def select_incidents(files: Mapping[str, bytes]) -> Selection:
 
 
 LEVELS = ("official", "assessed", "claimed", "none")
-NON_STATE_TOKENS = NON_ISO_CODES | {"Not attributed", "Unknown"}
+NON_STATE_TOKENS = (NON_ISO_CODES - {"Not available"}) | {"Not attributed", "Unknown"}
 ORIGIN_CATEGORIES = frozenset({"Non-state-group", "Unknown", "Other"})
 ORIGIN_SUBCATEGORIES = frozenset({"Hacktivist(s)", "Ethnic actors", "Religious actors"})
 NOT_AVAILABLE = "Not available"
@@ -585,7 +585,7 @@ def check_row(row: pd.Series) -> None:
 
 
 def row_level(row: pd.Series) -> str:
-    """The level of one attribution row (see the ticket of the module)."""
+    """The level of one attribution row: official, assessed, claimed or none."""
     basis = row["attribution_basis"]
     if (
         row["initiator_category"] == "Not attributed"
@@ -629,14 +629,14 @@ def official_texts(rows: list[pd.Series]) -> list[str]:
     Raises:
         UserError: A value is not in `OFFICIAL_ACTORS`. The message holds it.
     """
-    values = sorted({row["attributing_actor"] for row in rows} - {NOT_AVAILABLE})
+    values = {row["attributing_actor"] for row in rows} - {NOT_AVAILABLE}
     for value in values:
         if value not in OFFICIAL_ACTORS:
             raise UserError(
                 f"Unknown attributing_actor of an official row: {value!r}: "
                 "review it and add it to OFFICIAL_ACTORS"
             )
-    return [OFFICIAL_ACTORS[value] for value in values]
+    return sorted({OFFICIAL_ACTORS[value] for value in values})
 
 
 def attributed_by(level: str, rows: list[pd.Series]) -> str:
@@ -646,8 +646,8 @@ def attributed_by(level: str, rows: list[pd.Series]) -> str:
         level: The level of the incident, not `none`.
         rows: The rows that have that level.
 
+    Returns:
         The texts joined by " | ", then the note on the country of origin
-        when a row needs it, then `SUFFIX`.
         when a row needs it, then `SUFFIX`.
     """
     texts = official_texts(rows) if level == "official" else []

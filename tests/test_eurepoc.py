@@ -402,6 +402,17 @@ OFFICIAL = {"attribution_basis": GOVERNMENT}
             ],
             "assessed",
         ),
+        (
+            [
+                UNSETTLED,
+                {
+                    **OFFICIAL,
+                    "initiator_category": "Non-state-group",
+                    "initiator_subcategory": "Criminal(s)",
+                },
+            ],
+            "assessed",
+        ),
     ],
     ids=[
         "settled-beats-unsettled",
@@ -410,6 +421,7 @@ OFFICIAL = {"attribution_basis": GOVERNMENT}
         "none-settled-uses-all",
         "empty-label-is-not-settled",
         "hack-for-hire-never-gives-the-level",
+        "excluded-row-never-gives-the-level",
     ],
 )
 def test_the_rows_that_give_the_level_of_an_incident(rows, level):
@@ -437,14 +449,18 @@ def test_the_note_on_the_country_of_origin():
         "initiator_subcategory": "Hacktivist(s)",
     }
     assert eurepoc.ORIGIN_NOTE in attribution(hacktivist).attributed_by
+    assert attribution(hacktivist).attributed_by.endswith(
+        f", {eurepoc.ORIGIN_NOTE}, {eurepoc.SUFFIX}"
+    )
     assert eurepoc.ORIGIN_NOTE not in attribution({}).attributed_by
 
 
 def test_an_official_row_with_no_actor_is_named_by_its_basis():
     row = {"attribution_basis": GOVERNMENT, "attributing_country": "Germany"}
-    text = attribution(row).attributed_by
+    france = {**row, "attributing_country": "France"}
+    text = attribution(row, france).attributed_by
     assert text.startswith(eurepoc.BASIS_WORDS[GOVERNMENT])
-    assert "Germany" in text
+    assert "France / Germany" in text
 
 
 def test_no_company_is_in_attributed_by():
@@ -491,6 +507,7 @@ def test_attributed_by_of_official_rows(actors, expected):
         ({"attribution_type": "Rumour"}, "attribution_type"),
         ({"attribution_subtype": "Duel"}, "attribution_subtype"),
         ({"initiator_alpha_2": "RU, ZZ"}, "initiator_alpha_2"),
+        ({"initiator_alpha_2": "Not available"}, "initiator_alpha_2"),
         ({"settled_attribution": "Maybe"}, "settled_attribution"),
     ],
 )
