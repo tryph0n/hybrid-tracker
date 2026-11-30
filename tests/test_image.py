@@ -2,6 +2,7 @@
 
 import re
 
+import yaml
 from conftest import ROOT
 
 
@@ -31,9 +32,9 @@ def read_by_dockerfile() -> set[str]:
 
 
 def hashed_by_workflow() -> set[str]:
-    text = (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")
+    text = (ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
     match = re.search(r"git ls-tree HEAD ([^|]+)\|", text)
-    assert match, "no git ls-tree line in pipeline.yml"
+    assert match, "no git ls-tree line in deploy.yml"
     return set(match.group(1).split())
 
 
@@ -42,7 +43,7 @@ def test_image_tag_hashes_the_files_the_build_reads():
 
 
 def test_image_tag_and_build_carry_the_snapshot_revision():
-    text = (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")
+    text = (ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
     assert '"$files $snapshot_revision" | sha256sum' in text
     args = re.findall(
         r"SNAPSHOT_REVISION=\$\{\{ steps.image.outputs.snapshot_revision", text
@@ -51,3 +52,11 @@ def test_image_tag_and_build_carry_the_snapshot_revision():
     dockerfile = "\n".join(build_lines())
     assert "ARG SNAPSHOT_REVISION" in dockerfile
     assert "resolve/${SNAPSHOT_REVISION}/events.parquet" in dockerfile
+
+
+def test_deploy_starts_on_a_change_of_each_file_the_tag_hashes():
+    workflow = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
+    )
+    paths = {path.removesuffix("/**") for path in workflow[True]["push"]["paths"]}
+    assert paths == hashed_by_workflow() | {".github/workflows/deploy.yml"}

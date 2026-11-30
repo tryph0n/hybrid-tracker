@@ -470,6 +470,10 @@ msgid "The default: it only reads the repository."
 msgstr "La valeur par défaut : il lit seulement le dépôt."
 
 #: ../../high-level-design.md:189
+msgid "Tests"
+msgstr "Tests"
+
+#: ../../high-level-design.md:189
 msgid "Docs"
 msgstr "Docs"
 
