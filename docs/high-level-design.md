@@ -87,37 +87,41 @@ incidents ([#95](https://github.com/tryph0n/hybrid-tracker/issues/95)).
 
 ## Pipeline and schedule
 
-One workflow, [`pipeline.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/pipeline.yml),
-runs the whole system. It starts on a push to `main`, on a pull request, each
-day at 04:17 UTC and by hand. The [architecture page](architecture.md) shows
-the job graph and the condition of each job. The runs differ as the conditions
-say:
+Three workflows run the system:
+[`ci.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/ci.yml)
+checks the code,
+[`data.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/data.yml)
+refreshes and publishes the data, and
+[`deploy.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/deploy.yml)
+publishes and deploys the image. The [architecture page](architecture.md) shows
+the job graph and the condition of each job. The runs are:
 
-- A pull request run: Lint, Data (the tests only), Docs, Changelog and Docker
-  build check.
-  It refreshes no data, publishes nothing and deploys nothing.
-- A push to `main`: the same checks except the Docker build check, then Docker
+- A pull request run (`ci.yml`): Lint, Tests, Docs, Changelog and Docker build
+  check. It refreshes no data, publishes nothing and deploys nothing.
+- A push to `main`: `ci.yml` runs all its jobs, the Docker build check included. When the push changes a file of
+  the image, `deploy.yml` also runs: Checks (a call of `ci.yml`), then Docker
   image and Deploy to Render, once the variable and the secret of each are set.
-- A scheduled run: Lint, Data with the data refresh, Docs, Changelog, then Hugging Face
-  publish, Source alerts, Docker image, Deploy to Render, Close failure issue
-  and Heartbeat. Report failure runs on a failure.
-- A manual run on `main`: as a scheduled run, except that it never runs Close
-  failure issue or Heartbeat. With the `history` input set, it also runs
-  Stanford history.
-- A manual run on another branch: Lint, Data with the data refresh, Docs and
-  Changelog.
-  Hugging Face publish, Source alerts and Docker image need the branch `main`,
-  so they do not run, and Deploy to Render then has no image to deploy. Report
+  A failed check stops the deploy.
+- A scheduled run (`data.yml`): Data, then Hugging Face publish, Source alerts,
+  Close failure issue and Heartbeat. Report failure runs on a failure. It
+  deploys nothing, because a data run changes no file of the repository.
+- A manual run of `data.yml` on `main`: as a scheduled run, except that it
+  never runs Close failure issue or Heartbeat. With the `history` input set, it
+  also runs Stanford history.
+- A manual run of `data.yml` on another branch: Data starts, but the raw store
+  refuses its token, because the `branch` claim is not `main`. Hugging Face
+  publish and Source alerts need the branch `main`, so they do not run. Report
   failure runs on a failure.
 
 The schedule time is not exact: "The `schedule` event can be delayed during
 periods of high loads of GitHub Actions workflow runs"
 ([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
 
-Only one run of a concurrency group goes at a time. Each pull request has a
-group of its own, and every other run shares the group `pipeline`, because a
-data refresh and a code push must not race, and a pull request must
-never cancel a pending run of `main` (comment on `concurrency` in `pipeline.yml`).
+Only one run of a concurrency group goes at a time, and no run cancels another.
+`data.yml` has the group `data`, because a scheduled run and a manual run
+must not publish, tag and write the quality table together. `deploy.yml` has the
+group `deploy`. `ci.yml` has one group for each branch and each caller, so a
+pull request never holds back a run of `main`.
 
 ## Stores and published datasets
 
@@ -198,15 +202,15 @@ its work needs. The jobs with no block keep the default.
 | Source alerts | `contents: read`, `issues: write` | It opens, comments on or closes the source alert issues. |
 | Close failure issue | `issues: write` | It closes the failure issue. |
 
-A test compares this table with the workflow file, so a change of the
+A test compares this table with the workflow files, so a change of the
 permissions of one job fails until the table follows.
 
 Access to the stores is keyless. Each store has a Trusted Publisher with the
 repository `tryph0n/hybrid-tracker`, the branch `main` and the workflow
-`pipeline.yml`, and it accepts a token only when these claims match exactly
+`data.yml`, and it accepts a token only when these claims match exactly
 ([record 0003](decisions/0003-storage.md)). The steps of the Data job that use
-the raw store run on a scheduled or a manual run only, with no branch
-condition. A pull request run does not run them. A manual run on another branch
+the raw store run in each run of `data.yml`, with no branch condition. A pull
+request run does not run them, because `ci.yml` has no such job. A manual run on another branch
 runs them with a token whose `branch` claim is not `main`. A pull request from
 a fork gets no repository secrets and a read-only token
 ([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)).

@@ -1,6 +1,6 @@
 # Europe Hybrid Incidents Tracker
 
-[![pipeline](https://github.com/tryph0n/hybrid-tracker/actions/workflows/pipeline.yml/badge.svg)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/pipeline.yml)
+[![ci](https://github.com/tryph0n/hybrid-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/ci.yml)
 
 Maps and charts of drone incidents, sabotage and other hybrid operations in
 Europe since 2022, from open datasets.

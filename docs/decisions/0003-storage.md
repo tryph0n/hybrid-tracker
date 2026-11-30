@@ -4,6 +4,10 @@ Status: Accepted. Its sentence that the code changelog is kept by hand is
 replaced by record 0007.
 Date: 2026-11-25.
 
+2026-11-30: issue #92 split the workflow file `pipeline.yml` into `ci.yml`,
+`data.yml` and `deploy.yml`, so the data run has the file name `data.yml`. The
+decision (keyless access from a run on `main`) does not change.
+
 ## Context
 
 The daily bot commits fill the git history, and git has no room for news
@@ -119,7 +123,7 @@ permanent" ([Storage Buckets](https://huggingface.co/docs/hub/storage-buckets)).
 ### Access
 
 Access is keyless, through a Trusted Publisher on each store: repository
-`tryph0n/hybrid-tracker`, branch `main`, workflow `pipeline.yml`. The fallback
+`tryph0n/hybrid-tracker`, branch `main`, workflow `data.yml`. The fallback
 is one fine-grained token with write access to one store only. The "CI/CD
 identity" account is not used: it is read-only and cannot read private
 repositories.
@@ -149,10 +153,10 @@ time, so one repository holds two publisher entries.
 
 - The next tickets of the milestone can write to the stores with no secret in
   the repository.
-- The data run needs `id-token: write` and must run the file `pipeline.yml` on
+- The data run needs `id-token: write` and must run the file `data.yml` on
   `main`. Renaming the workflow file or the branch breaks the access until the
   publisher entries are changed.
-- A store accepts a token only from a run of `pipeline.yml` on `main`: the
+- A store accepts a token only from a run of `data.yml` on `main`: the
   claims `repository`, `branch` and `workflow` must match the publisher. A
   pull request run can get a token, with the subject
   `repo:<owner>/<repo>:pull_request`
