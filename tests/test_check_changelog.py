@@ -1,0 +1,127 @@
+"""The rules of scripts/check_changelog.py, on fixed texts (no git history needed)."""
+
+import importlib.util
+
+import pytest
+from conftest import ROOT
+from scratch_repo import PYPROJECT, commit_file, new_repo
+
+spec = importlib.util.spec_from_file_location(
+    "check_changelog", ROOT / "scripts" / "check_changelog.py"
+)
+check_changelog = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(check_changelog)
+
+FULL = "a" * 40
+LINK = f"([`aaaaaaa`](https://github.com/tryph0n/hybrid-tracker/commit/{FULL}))"
+DATA = "**[Data 2.7.0](https://github.com/tryph0n/hybrid-tracker/blob/main/cards/versions-nc.md#270):**"
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ('SCHEMA_VERSION = "2.7.0"\n', "2.7.0"),
+        ('X = 1\nSCHEMA_VERSION = "10.0.1"  # note\n', "10.0.1"),
+        ("COLUMNS = []\n", None),
+        ('    SCHEMA_VERSION = "2.7.0"\n', None),
+    ],
+)
+def test_schema_version_reads_the_literal_assignment(source, expected):
+    assert check_changelog.schema_version(source) == expected
+
+
+def test_missing_data_versions_names_each_version_with_no_entry_sorted():
+    text = f"- {DATA} add a table {LINK}\n- **Breaking:** **[Data 3.0.0](x):** y\n"
+    missing = check_changelog.missing_data_versions({"2.7.0", "2.10.0", "2.9.0"}, text)
+    assert missing == ["2.9.0", "2.10.0"]
+
+
+def test_a_plain_mention_of_a_version_is_not_a_data_entry():
+    text = "- Schema 2.7.0: a new table\n- Add the page [Data 2.7.0](x)\n"
+    assert check_changelog.missing_data_versions({"2.7.0"}, text) == ["2.7.0"]
+
+
+def changelog(entry, release="0.2.0"):
+    return (
+        f"# Changelog\n\n## [{release}] - 2026-12-01\n\n### Added\n\n{entry}\n\n"
+        f"[{release}]: https://github.com/tryph0n/hybrid-tracker/releases/tag/v{release}\n"
+    )
+
+
+def test_an_entry_that_ends_with_its_commit_link_passes():
+    assert (
+        check_changelog.entries_without_commit_link(changelog(f"- Add x {LINK}")) == []
+    )
+
+
+def test_a_wrapped_entry_is_read_as_one_entry():
+    wrapped = f"- Add a long\n  line {LINK}"
+    assert check_changelog.entries_without_commit_link(changelog(wrapped)) == []
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "- Add x",
+        f"- Add x {LINK} and more",
+        "- Add x ([`aaaaaaa`](https://github.com/tryph0n/hybrid-tracker/pull/5))",
+        f"- Add x ([`bbbbbbb`](https://github.com/tryph0n/hybrid-tracker/commit/{FULL}))",
+    ],
+)
+def test_an_entry_with_no_commit_link_at_its_end_is_reported(entry):
+    assert check_changelog.entries_without_commit_link(changelog(entry)) == [entry[2:]]
+
+
+def test_only_release_sections_newer_than_0_1_0_are_checked():
+    old = changelog("- Written by hand", release="0.1.0")
+    unreleased = old.replace("## [0.1.0] - 2026-12-01", "## [Unreleased]")
+    assert check_changelog.entries_without_commit_link(old) == []
+    assert check_changelog.entries_without_commit_link(unreleased) == []
+
+
+def schema_commit(repo, version, message):
+    return commit_file(
+        repo, "src/tracker/schema.py", f'SCHEMA_VERSION = "{version}"\n', message
+    )
+
+
+def release_commit(repo, version, text):
+    (repo / "CHANGELOG.md").write_text(text, encoding="utf-8")
+    commit_file(repo, "pyproject.toml", PYPROJECT.format(version), "build: release")
+
+
+def test_a_data_version_with_a_trailer_passes_before_any_release(tmp_path):
+    repo = new_repo(tmp_path)
+    schema_commit(repo, "2.0.0", "feat(x): add y\n\nData-Version: 2.0.0 add y")
+    assert check_changelog.problems(repo) == []
+
+
+def test_a_data_version_with_no_trailer_fails(tmp_path):
+    repo = new_repo(tmp_path)
+    schema_commit(repo, "2.0.0", "feat(x): add y\n\nCloses #4")
+    assert check_changelog.problems(repo) == [
+        "Data 2.0.0: no data entry in the git-cliff draft"
+    ]
+
+
+def test_the_release_needs_the_data_entries_up_to_its_commit(tmp_path):
+    repo = new_repo(tmp_path)
+    schema_commit(repo, "2.0.0", "feat(x): add y\n\nData-Version: 2.0.0 add y")
+    release_commit(repo, "0.2.0", "# Changelog\n")
+    assert check_changelog.problems(repo) == [
+        "Data 2.0.0: no data entry in CHANGELOG.md"
+    ]
+    release_commit(
+        repo, "0.2.1", f"# Changelog\n\n- {DATA.replace('2.7.0', '2.0.0')}\n"
+    )
+    assert check_changelog.problems(repo) == []
+
+
+def test_a_data_version_after_the_release_waits_for_the_next_one(tmp_path):
+    repo = new_repo(tmp_path)
+    schema_commit(repo, "2.0.0", "feat(x): add y\n\nData-Version: 2.0.0 add y")
+    release_commit(
+        repo, "0.2.0", f"# Changelog\n\n- {DATA.replace('2.7.0', '2.0.0')}\n"
+    )
+    schema_commit(repo, "2.1.0", "feat(x): add z\n\nData-Version: 2.1.0 add z")
+    assert check_changelog.problems(repo) == []

@@ -93,17 +93,19 @@ day at 04:17 UTC and by hand. The [architecture page](architecture.md) shows
 the job graph and the condition of each job. The runs differ as the conditions
 say:
 
-- A pull request run: Lint, Data (the tests only), Docs and Docker build check.
+- A pull request run: Lint, Data (the tests only), Docs, Changelog and Docker
+  build check.
   It refreshes no data, publishes nothing and deploys nothing.
 - A push to `main`: the same checks except the Docker build check, then Docker
   image and Deploy to Render, once the variable and the secret of each are set.
-- A scheduled run: Lint, Data with the data refresh, Docs, then Hugging Face
+- A scheduled run: Lint, Data with the data refresh, Docs, Changelog, then Hugging Face
   publish, Source alerts, Docker image, Deploy to Render, Close failure issue
   and Heartbeat. Report failure runs on a failure.
 - A manual run on `main`: as a scheduled run, except that it never runs Close
   failure issue or Heartbeat. With the `history` input set, it also runs
   Stanford history.
-- A manual run on another branch: Lint, Data with the data refresh and Docs.
+- A manual run on another branch: Lint, Data with the data refresh, Docs and
+  Changelog.
   Hugging Face publish, Source alerts and Docker image need the branch `main`,
   so they do not run, and Deploy to Render then has no image to deploy. Report
   failure runs on a failure.
@@ -186,6 +188,7 @@ its work needs. The jobs with no block keep the default.
 | Docker image | `contents: read`, `id-token: write`, `attestations: write`, `artifact-metadata: write` | The attestation of the build provenance is signed with the OIDC token of the run (step "Attest the build provenance"). |
 | Lint | `contents: read` | The default: it only reads the repository. |
 | Docs | `contents: read` | The default: it only reads the repository. |
+| Changelog | `contents: read` | The default: it only reads the repository. |
 | Docker build check | `contents: read` | The default: it only reads the repository. |
 | Deploy to Render | `contents: read` | The default: it calls the deploy hook with a secret and needs nothing more. |
 | Heartbeat | `contents: read` | The default: it pings the monitor with a secret and needs nothing more. |

@@ -1,0 +1,88 @@
+[changelog]
+header = "# Changelog\n"
+trim = true
+body = """
+{%- macro lower_first(text) -%}
+{%- set words = text | split(pat=" ") -%}
+{{ words | first | lower }}{% for word in words | slice(start=1) %} {{ word }}{% endfor %}
+{%- endmacro lower_first -%}
+{%- macro entry(commit) -%}
+{%- set data = commit.footers | filter(attribute="token", value="Data-Version") -%}
+{%- set short = commit.id | truncate(length=7, end="") -%}
+{%- set link = "([`" ~ short ~ "`](https://github.com/tryph0n/hybrid-tracker/commit/" ~ commit.id ~ "))" -%}
+{%- if data | length > 0 -%}
+{%- set words = data | first | get(key="value") | split(pat=" ") -%}
+{%- set number = words | first -%}
+{%- set text = words | slice(start=1) | join(sep=" ") -%}
+{%- if number is ending_with(".0.0") %}**Breaking:** {% endif -%}
+{%- if number == "2.0.0" -%}
+{%- set card = "versions-open.md" -%}
+{%- else -%}
+{%- set card = "versions-nc.md" -%}
+{%- endif -%}
+**[Data {{ number }}](https://github.com/tryph0n/hybrid-tracker/blob/main/cards/{{ card }}#{{ number | replace(from=".", to="") }}):** {{ text }} {{ link }}
+{%- elif commit.breaking -%}
+**Breaking:** {{ self::lower_first(text=commit.message) }} {{ link }}
+{%- else -%}
+{{ commit.message | upper_first }} {{ link }}
+{%- endif -%}
+{%- endmacro entry -%}
+{%- macro tier(commit) -%}
+{%- set data = commit.footers | filter(attribute="token", value="Data-Version") -%}
+{%- if data | length > 0 -%}
+{%- set number = data | first | get(key="value") | split(pat=" ") | first -%}
+{%- if number is ending_with(".0.0") -%}0{%- else -%}2{%- endif -%}
+{%- elif commit.breaking -%}1
+{%- else -%}3
+{%- endif -%}
+{%- endmacro tier -%}
+{%- if version %}
+## [{{ version | trim_start_matches(pat="v") }}] - {{ timestamp | date(format="%Y-%m-%d") }}
+{%- else %}
+## Unreleased
+{%- endif %}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for level in [0, 1, 2, 3] %}
+{%- for commit in commits %}
+{%- if self::tier(commit=commit) == level | as_str %}
+- {{ self::entry(commit=commit) }}
+{%- endif %}
+{%- endfor %}
+{%- endfor %}
+{% endfor %}
+{%- if version %}
+[{{ version | trim_start_matches(pat="v") }}]: https://github.com/tryph0n/hybrid-tracker/releases/tag/{{ version }}
+{% endif %}
+"""
+footer = ""
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+filter_commits = true
+protect_breaking_commits = true
+sort_commits = "newest"
+tag_pattern = "v[0-9]*"
+commit_preprocessors = [
+    # Past data versions: the commits before the trailer existed get theirs here.
+    { pattern = '(?s)\A([^\n]*\(#128\).*)\z', replace = "${1}\n\nData-Version: 2.0.0 replace the columns of schema 1 with the 20 columns of schema 2 (domain, actors, attribution, countries and others)" },
+    { pattern = '(?s)\A([^\n]*\(#139\).*)\z', replace = "${1}\n\nData-Version: 2.1.0 add the value `year` for `date_precision`" },
+    { pattern = '(?s)\A([^\n]*\(#163\).*)\z', replace = "${1}\n\nData-Version: 2.2.0 add the columns `cluster_id`, `n_sources` and `is_canonical`" },
+    { pattern = '(?s)\A([^\n]*\(#167\).*)\z', replace = "${1}\n\nData-Version: 2.3.0 add the table `threat_actors`" },
+    { pattern = '(?s)\A([^\n]*\(#186\).*)\z', replace = "${1}\n\nData-Version: 2.4.0 add the columns `downloaded_at` and `updated_by_source` to the table `quality`" },
+    { pattern = '(?s)\A([^\n]*\(#193\).*)\z', replace = "${1}\n\nData-Version: 2.5.0 add the column `cause` to the table `quality`" },
+    { pattern = '(?s)\A([^\n]*\(#220\).*)\z', replace = "${1}\n\nData-Version: 2.6.0 add the column `drone_presence` and take `event_status` of the EODI rows from the field `estado`" },
+    { pattern = '(?s)\A([^\n]*\(#222\).*)\z', replace = "${1}\n\nData-Version: 2.7.0 add the table `gnss_interference` (NonCommercial dataset only)" },
+    { pattern = '\A([^\n]*?)\s*\(#\d+\)', replace = "${1}" },
+]
+commit_parsers = [
+    { message = '^fix', group = "<!-- 3 -->Fixed" },
+    { message = '(?i)^(feat|refactor|perf|revert|build)(\([^)]*\))?!?:\s*(remove|drop)\b', group = "<!-- 2 -->Removed" },
+    { message = '^feat', group = "<!-- 1 -->Added" },
+    { message = '^(refactor|perf|revert|build)', group = "<!-- 0 -->Changed" },
+    { footer = '^Data-Version', group = "<!-- 0 -->Changed" },
+    { message = '^[a-z]+(\([^)]*\))?!:', group = "<!-- 0 -->Changed" },
+    { footer = '^BREAKING[ -]CHANGE', group = "<!-- 0 -->Changed" },
+    { message = '.*', skip = true },
+]
