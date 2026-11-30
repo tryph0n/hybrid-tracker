@@ -98,14 +98,97 @@ def test_two_causes_keep_the_alert_open_until_the_last_ends(tmp_path):
     assert gh.open_titles() == []
 
 
+HEADING = "Failed download (not a cause by itself, it keeps no issue open):"
+CLOSING = (
+    "See the runbook in the maintainer guide. This issue closes on the first "
+    "run in which the source has no cause."
+)
+NO_ROW = {"cause": "no row in the clean table", "at": None}
+
+
+def entry(causes=(), download_error=None):
+    return {"causes": list(causes), "download_error": download_error}
+
+
+def test_a_failed_download_goes_in_a_part_apart_and_keeps_an_open_issue_open(tmp_path):
+    gh = FakeGh()
+    run_once(tmp_path, gh, {"eodi": entry([NO_ROW])})
+
+    kinds = run_once(tmp_path, gh, {"eodi": entry([NO_ROW], "RuntimeError: HTTP 500")})
+
+    assert kinds == ["comment"]
+    assert gh.open_titles() == ["Source alert: eodi"]
+    assert gh.comments[1][-1] == (
+        f"The run {RUN} still finds a cause for this source:\n\n"
+        f"- no row in the clean table\n\n{HEADING}\n\n- RuntimeError: HTTP 500"
+    )
+
+
+def test_the_closing_comment_shows_a_download_that_still_fails(tmp_path):
+    gh = FakeGh()
+    run_once(tmp_path, gh, {"eodi": entry([NO_ROW])})
+
+    kinds = run_once(tmp_path, gh, {"eodi": entry([], "RuntimeError: HTTP 500")})
+
+    assert kinds == ["close"]
+    assert gh.open_titles() == []
+    assert gh.comments[1][-1] == (
+        f"No cause remains for this source in the run {RUN}.\n\n{HEADING}\n\n"
+        "- RuntimeError: HTTP 500"
+    )
+
+
+def test_a_failed_download_of_less_than_three_days_opens_no_issue(tmp_path):
+    gh = FakeGh()
+
+    kinds = run_once(tmp_path, gh, {"eodi": entry([], "RuntimeError: HTTP 500")})
+
+    assert kinds == []
+    assert gh.issues == {}
+
+
+def test_a_new_issue_lists_the_download_after_the_causes_and_before_the_closing(
+    tmp_path,
+):
+    gh = FakeGh()
+    found = {"eodi": entry([NO_ROW], "RuntimeError: HTTP 500")}
+    text = alerts.body(alerts.plan(found, [])[0], RUN)
+
+    assert text == (
+        f"The source `eodi` has a cause in the run {RUN}:\n\n"
+        f"- no row in the clean table\n\n{HEADING}\n\n- RuntimeError: HTTP 500"
+        f"\n\n{CLOSING}"
+    )
+    assert run_once(tmp_path, gh, found) == ["open"]
+
+
+def test_a_cause_from_an_earlier_run_names_that_run_and_the_download_follows():
+    at = "2026-11-26T04:17:00+00:00"
+    mapping = {"cause": "refresh failed: ValueError: bad file", "at": at}
+    stale = {
+        "cause": "no successful fetch since 2026-11-26 (more than 3 days)",
+        "at": None,
+    }
+    found = {"eodi": entry([mapping, stale], "OSError: HTTP 500")}
+    issue = [{"number": 3, "title": "Source alert: eodi"}]
+
+    (action,) = alerts.plan(found, issue)
+
+    assert alerts.body(action, RUN) == (
+        f"The run {RUN} still finds a cause for this source:\n\n"
+        f"- refresh failed: ValueError: bad file (from the run of {at})\n"
+        f"- no successful fetch since 2026-11-26 (more than 3 days)\n\n"
+        f"{HEADING}\n\n- OSError: HTTP 500"
+    )
+
+
 def test_each_source_has_its_own_issue_and_closes_alone():
     open_issues = [
         {"number": 4, "title": "Source alert: eodi"},
         {"number": 5, "title": "Source alert: leiden"},
         {"number": 6, "title": "Another issue"},
     ]
-    leiden = {"causes": [{"cause": "no row in the clean table", "at": None}]}
-    done = alerts.plan({"leiden": leiden}, open_issues)
+    done = alerts.plan({"leiden": entry([NO_ROW])}, open_issues)
     assert [(a.kind, a.source, a.number) for a in done] == [
         ("comment", "leiden", 5),
         ("close", "eodi", 4),

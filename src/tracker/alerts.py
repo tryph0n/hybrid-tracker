@@ -32,14 +32,16 @@ Gh = Callable[[Sequence[str]], str]
 @dataclass(frozen=True)
 class Action:
     """One step on the alert issues: `open` a new one, `comment` on an open one, or
-    `close` one, for a source, with its causes in this run (empty for `close`) and
-    the number of the open issue (None for `open`).
+    `close` one, for a source, with its causes in this run (empty for `close`),
+    the number of the open issue (None for `open`) and the error of a failed
+    download of a live source in this run, which is no cause.
     """
 
     kind: Literal["open", "comment", "close"]
     source: str
     causes: tuple[str, ...]
     number: int | None = None
+    download_error: str | None = None
 
 
 def title(source: str) -> str:
@@ -61,8 +63,10 @@ def plan(
     Returns:
         The actions: open an issue for a source with a cause and no open issue,
         comment on the open issue of a source that still has a cause, and close
-        the open issue of a source with no cause. An open issue whose title is
-        not an alert title is left alone.
+        the open issue of a source with no cause. A failed download is no cause:
+        it opens nothing and keeps nothing open, and each action of its source
+        carries it. An open issue whose title is not an alert title is left
+        alone.
     """
     numbers: dict[str, int] = {}
     for issue in open_issues:
@@ -71,18 +75,22 @@ def plan(
             numbers.setdefault(source, issue["number"])
     actions: list[Action] = []
     causes = {
-        source: [item["cause"] for item in entry["causes"]]
+        source: tuple(
+            cause["cause"]
+            if cause["at"] is None
+            else f"{cause['cause']} (from the run of {cause['at']})"
+            for cause in entry["causes"]
+        )
         for source, entry in alerts.items()
     }
+    downloads = {source: entry["download_error"] for source, entry in alerts.items()}
     for source, found in sorted(causes.items()):
         if found:
             number = numbers.get(source)
-            if number is None:
-                actions.append(Action("open", source, tuple(found)))
-            else:
-                actions.append(Action("comment", source, tuple(found), number))
+            kind: Literal["open", "comment"] = "open" if number is None else "comment"
+            actions.append(Action(kind, source, found, number, downloads[source]))
     actions += [
-        Action("close", source, (), number)
+        Action("close", source, (), number, downloads.get(source))
         for source, number in sorted(numbers.items())
         if not causes.get(source)
     ]
@@ -90,14 +98,28 @@ def plan(
 
 
 def body(action: Action, run_url: str) -> str:
-    """The text of the issue, of the comment or of the closing comment."""
+    """The text of the issue, of the comment or of the closing comment.
+
+    The causes come first. A failed download follows in a part of its own, since
+    it keeps no issue open. The closing text of a new issue stays last.
+    """
+    download = ""
+    if action.download_error is not None:
+        download = (
+            "\n\nFailed download (not a cause by itself, it keeps no issue open):"
+            f"\n\n- {action.download_error}"
+        )
     if action.kind == "close":
-        return f"No cause remains for this source in the run {run_url}."
+        return f"No cause remains for this source in the run {run_url}.{download}"
     causes = "\n".join(f"- {cause}" for cause in action.causes)
     if action.kind == "comment":
-        return f"The run {run_url} still finds a cause for this source:\n\n{causes}"
+        return (
+            f"The run {run_url} still finds a cause for this source:\n\n"
+            f"{causes}{download}"
+        )
     return (
-        f"The source `{action.source}` has a cause in the run {run_url}:\n\n{causes}"
+        f"The source `{action.source}` has a cause in the run {run_url}:\n\n"
+        f"{causes}{download}"
         "\n\nSee the runbook in the maintainer guide. This issue closes on the "
         "first run in which the source has no cause."
     )
