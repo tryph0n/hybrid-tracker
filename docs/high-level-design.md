@@ -13,7 +13,7 @@ A part that is not yet built is marked "planned", with its ticket.
 
 ````{only} lang_en
 ```mermaid
-flowchart LR LR LR ->>
+flowchart LR
   sources("Sources and references")
   pipeline["Pipeline (GitHub Actions)"]
   raw[("Private raw store")]
@@ -38,7 +38,7 @@ flowchart LR LR LR ->>
 ````{only} lang_fr
 % translates: 8f521f9a2448
 ```mermaid
-flowchart LR
+flowchart LR LR LR ->>
   sources("Sources et références")
   pipeline["Pipeline (GitHub Actions)"]
   raw[("Stockage brut privé")]
