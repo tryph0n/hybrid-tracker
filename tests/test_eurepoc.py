@@ -235,3 +235,230 @@ def test_cells_stay_strings_and_na_is_namibia():
     cells = ["NA", "Not available", "Unknown", "Not attributed", "#N/A", ""]
     content = ("a\n" + "\n".join(f'"{cell}"' for cell in cells) + "\n").encode()
     assert eurepoc.read_csv(content)["a"].tolist() == cells
+
+
+ATTRIBUTION_ROW = {
+    "attribution_basis": "IT-security community attributes attacker",
+    "attribution_type": "Technical report (e.g., by IT-companies, Citizen Lab, EFF)",
+    "attribution_subtype": "Not available",
+    "attributing_country": "Not available",
+    "attributing_actor": "Not available",
+    "attributing_company": "Not available",
+    "settled_attribution": "True",
+    "initiator_alpha_2": "RU",
+    "initiator_category": "State",
+    "initiator_subcategory": "Not available",
+}
+GOVERNMENT = "Attribution by receiver government / state entity"
+POLITICAL = "Political statement / report (e.g., on government / state agency websites)"
+MEDIA_AND_TECHNICAL = (
+    "Statement in media report and political statement/technical report"
+)
+
+
+def attribution(*rows: dict) -> eurepoc.Attribution:
+    """The attribution of one incident whose rows are `ATTRIBUTION_ROW` plus changes."""
+    frame = pd.DataFrame(
+        [{**ATTRIBUTION_ROW, **row} for row in rows], columns=list(ATTRIBUTION_ROW)
+    )
+    return eurepoc.incident_attribution(frame)
+
+
+@pytest.mark.parametrize(
+    ("changes", "level"),
+    [
+        ({"attribution_basis": GOVERNMENT}, "official"),
+        (
+            {
+                "attribution_basis": "Receiver attributes attacker",
+                "attribution_type": "Domestic legal action",
+                "attribution_subtype": "Indictment",
+            },
+            "official",
+        ),
+        (
+            {
+                "attribution_basis": "Receiver attributes attacker",
+                "attribution_type": "Domestic legal action",
+                "attribution_subtype": "Lawsuit (by private actors)",
+            },
+            "assessed",
+        ),
+        (
+            {
+                "attribution_type": "Domestic legal action",
+                "attribution_subtype": "Hearings",
+            },
+            "assessed",
+        ),
+        ({"attribution_type": POLITICAL}, "official"),
+        ({"attribution_basis": "Attacker confirms"}, "claimed"),
+        ({}, "assessed"),
+        (
+            {
+                "attribution_basis": "Media-based attribution",
+                "attribution_type": MEDIA_AND_TECHNICAL,
+            },
+            "assessed",
+        ),
+        (
+            {
+                "initiator_category": "Not attributed",
+                "initiator_alpha_2": "RU",
+                "attribution_basis": "Media-based attribution",
+            },
+            "none",
+        ),
+        ({"initiator_subcategory": eurepoc.SUGGESTED}, "none"),
+        ({"attribution_basis": "Not available", "attribution_type": POLITICAL}, "none"),
+        ({"initiator_alpha_2": "Unknown"}, "none"),
+    ],
+    ids=[
+        "government",
+        "indictment",
+        "lawsuit",
+        "hearings",
+        "political-statement",
+        "attacker-confirms",
+        "it-security",
+        "media-and-technical",
+        "not-attributed-with-basis",
+        "state-affiliation-suggested",
+        "basis-not-available",
+        "no-state",
+    ],
+)
+def test_the_level_of_one_row(changes, level):
+    result = attribution(changes)
+    assert result.level == level
+    if level == "none":
+        assert (result.actors, result.attributed_by) == ([], "")
+    else:
+        assert result.actors == ["RU"]
+        assert result.attributed_by.endswith(eurepoc.SUFFIX)
+
+
+def test_an_incident_with_no_attribution_row_has_no_attribution():
+    empty = pd.DataFrame(columns=list(ATTRIBUTION_ROW))
+    assert eurepoc.incident_attribution(empty) == ("none", [], "")
+
+
+UNSETTLED = {"settled_attribution": "False"}
+CLAIM = {"attribution_basis": "Attacker confirms"}
+OFFICIAL = {"attribution_basis": GOVERNMENT}
+
+
+@pytest.mark.parametrize(
+    ("rows", "level"),
+    [
+        ([{}, {**UNSETTLED, **OFFICIAL}], "assessed"),
+        ([CLAIM, {}], "assessed"),
+        ([CLAIM, OFFICIAL], "official"),
+        ([{**UNSETTLED, **CLAIM}, {**UNSETTLED}], "assessed"),
+        ([{"settled_attribution": ""}, CLAIM], "claimed"),
+        (
+            [
+                UNSETTLED,
+                {
+                    **OFFICIAL,
+                    "initiator_category": "Non-state-group",
+                    "initiator_subcategory": eurepoc.FOR_HIRE,
+                },
+            ],
+            "assessed",
+        ),
+    ],
+    ids=[
+        "settled-beats-unsettled",
+        "strongest-of-settled",
+        "official-beats-claimed",
+        "none-settled-uses-all",
+        "empty-label-is-not-settled",
+        "hack-for-hire-never-gives-the-level",
+    ],
+)
+def test_the_rows_that_give_the_level_of_an_incident(rows, level):
+    assert attribution(*rows).level == level
+
+
+def test_the_actors_come_from_the_rows_that_have_the_level():
+    result = attribution(
+        {"initiator_alpha_2": "UA, CN"},
+        {"initiator_alpha_2": "RU", **CLAIM},
+        {"initiator_alpha_2": "RU, UA"},
+    )
+    assert result.actors == ["CN", "RU", "UA"]
+    same_level = attribution({"initiator_alpha_2": "UA"}, {"initiator_alpha_2": "RU"})
+    assert same_level.actors == ["RU", "UA"]
+    mixed = attribution(
+        {"initiator_alpha_2": "UA"}, {"initiator_alpha_2": "RU", **CLAIM}
+    )
+    assert mixed.actors == ["UA"]
+
+
+def test_the_note_on_the_country_of_origin():
+    hacktivist = {
+        "initiator_category": "Non-state-group",
+        "initiator_subcategory": "Hacktivist(s)",
+    }
+    assert eurepoc.ORIGIN_NOTE in attribution(hacktivist).attributed_by
+    assert eurepoc.ORIGIN_NOTE not in attribution({}).attributed_by
+
+
+def test_an_official_row_with_no_actor_is_named_by_its_basis():
+    row = {"attribution_basis": GOVERNMENT, "attributing_country": "Germany"}
+    text = attribution(row).attributed_by
+    assert text.startswith(eurepoc.BASIS_WORDS[GOVERNMENT])
+    assert "Germany" in text
+
+
+def test_no_company_is_in_attributed_by():
+    company = {"attributing_company": "Secret Corp"}
+    for changes in (company, {**company, **OFFICIAL}, {**company, **CLAIM}):
+        assert "Secret Corp" not in attribution(changes).attributed_by
+
+
+def test_the_office_texts_hold_no_separator():
+    assert not [text for text in eurepoc.OFFICIAL_ACTORS.values() if "|" in text]
+
+
+NSM = "National Security Authority (NSM; NOR)"
+
+
+@pytest.mark.parametrize(
+    ("actors", "expected"),
+    [
+        (["Donald Tusk (Prime Minister, Poland)"], "Prime Minister, Poland"),
+        (
+            ["Canadian Centre for Cyber Security (CCCS)"],
+            "Canadian Centre for Cyber Security (CCCS)",
+        ),
+        ([NSM, "CERT Polska"], f"CERT Polska | {NSM}"),
+        (["Jane Doe (Minister of Nowhere)"], None),
+    ],
+    ids=["person", "body", "two-values-with-a-semicolon", "unknown-value"],
+)
+def test_attributed_by_of_official_rows(actors, expected):
+    rows = [{**OFFICIAL, "attributing_actor": actor} for actor in actors]
+    if expected is None:
+        with pytest.raises(UserError, match="Jane Doe"):
+            attribution(*rows)
+    else:
+        text = attribution(*rows).attributed_by
+        assert text == f"{expected}, {eurepoc.SUFFIX}"
+        assert "Tusk" not in text
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"attribution_basis": "Seen on a wall"}, "attribution_basis"),
+        ({"attribution_type": "Rumour"}, "attribution_type"),
+        ({"attribution_subtype": "Duel"}, "attribution_subtype"),
+        ({"initiator_alpha_2": "RU, ZZ"}, "initiator_alpha_2"),
+        ({"settled_attribution": "Maybe"}, "settled_attribution"),
+    ],
+)
+def test_an_unknown_label_stops_the_ingest(changes, message):
+    with pytest.raises(UserError, match=message):
+        attribution(changes)

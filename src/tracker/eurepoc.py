@@ -8,10 +8,15 @@ version never enters the data without a review. It then downloads the global
 and the attribution CSV files and checks their md5 against the record. Only
 `extract` uses the network. `select_incidents` applies the scope rule of the
 sources: European receivers from 1 January 2022, and no incident whose
-initiators are all out of scope. When a new version is published: check its
-licence, read its handbook for new labels, set `PINNED_VERSION` and
-`RECORD_ID`, run `tracker ingest`, and update the citation (see
-docs/maintainer.md). https://doi.org/10.5281/zenodo.14965395
+initiators are all out of scope. `incident_attribution` gives the level,
+`actors` and `attributed_by` of an incident from its attribution rows. When
+a new version is published: check its licence, read its handbook for new
+labels, set `PINNED_VERSION` and `RECORD_ID`, run `tracker ingest`, and update
+the citation (see docs/maintainer.md). Add each new `attributing_actor` value
+of the `official` rows to `OFFICIAL_ACTORS` (the ingest stops on an unknown
+value): write the office in place of the name of a person, because a new
+version can bring the name of a private individual into them.
+https://doi.org/10.5281/zenodo.14965395
 """
 
 import hashlib
@@ -280,6 +285,11 @@ def read_csv(content: bytes) -> pd.DataFrame:
     return pd.read_csv(io.BytesIO(content), dtype=str, keep_default_na=False)
 
 
+def is_state_code(code: str) -> bool:
+    """Tell whether a code is an ISO 3166-1 alpha-2 code, or `XK` (Kosovo)."""
+    return code == "XK" or pycountry.countries.get(alpha_2=code) is not None
+
+
 def split_receivers(codes: str, names: str, incident_id: str) -> list[tuple[str, str]]:
     """Pair each receiver code with the name at the same position.
 
@@ -303,12 +313,7 @@ def split_receivers(codes: str, names: str, incident_id: str) -> list[tuple[str,
             f"{len(name_list)} names"
         )
     for code in code_list:
-        known = (
-            code == "XK"
-            or code in NON_ISO_CODES
-            or pycountry.countries.get(alpha_2=code) is not None
-        )
-        if not known:
+        if code not in NON_ISO_CODES and not is_state_code(code):
             raise UserError(f"Incident {incident_id}: unknown receiver code {code!r}")
     return list(zip(code_list, name_list, strict=True))
 
@@ -420,3 +425,269 @@ def select_incidents(files: Mapping[str, bytes]) -> Selection:
         "kept": len(kept),
     }
     return Selection(kept.reset_index(drop=True), counts)
+
+
+LEVELS = ("official", "assessed", "claimed", "none")
+NON_STATE_TOKENS = NON_ISO_CODES | {"Not attributed", "Unknown"}
+ORIGIN_CATEGORIES = frozenset({"Non-state-group", "Unknown", "Other"})
+ORIGIN_SUBCATEGORIES = frozenset({"Hacktivist(s)", "Ethnic actors", "Religious actors"})
+NOT_AVAILABLE = "Not available"
+SUFFIX = "as recorded in the EuRepoC dataset (K. Zettl-Schabath et al.)"
+ORIGIN_NOTE = "the state being the country of origin of the group"
+
+BASIS_LEVELS = {
+    "Attribution by receiver government / state entity": "official",
+    "Attribution by EU institution/agency": "official",
+    "Attribution by international organization": "official",
+    "Attacker confirms": "claimed",
+    "IT-security community attributes attacker": "assessed",
+    "Receiver attributes attacker": "assessed",
+    "Media-based attribution": "assessed",
+    "Attribution by third-party": "assessed",
+    "Contested attribution": "assessed",
+    NOT_AVAILABLE: "none",
+}
+BASIS_WORDS = {
+    "Attribution by receiver government / state entity": (
+        "a government body of the target state"
+    ),
+    "Attribution by EU institution/agency": "an EU institution or agency",
+    "Attribution by international organization": "an international organisation",
+    "Receiver attributes attacker": "the target",
+    "IT-security community attributes attacker": "IT-security researchers",
+    "Attacker confirms": "the attackers' own claim",
+    "Media-based attribution": "media reports",
+    "Attribution by third-party": "a third party",
+    "Contested attribution": "a contested attribution",
+}
+DOMESTIC_ACTION = "Domestic legal action"
+TYPE_LEVELS = {
+    "Political statement / report (e.g., on government / state agency websites)": (
+        "official"
+    ),
+    "Political statement/report and indictment / sanctions": "official",
+    "Statement in media report and indictment / sanctions": "official",
+    DOMESTIC_ACTION: "by subtype",
+    "Technical report (e.g., by IT-companies, Citizen Lab, EFF)": "by basis",
+    (
+        "Direct statement in media report (e.g., Reuters article cites the "
+        "attribution statements by a person) / self-attribution via social media"
+    ): "by basis",
+    (
+        "Self-attribution in the course of the attack (e.g., via defacement "
+        "statements on websites)"
+    ): "by basis",
+    (
+        "Anonymous statement in media report (e.g., Reuters article cites the "
+        "attribution statements of unnamed officials, or persons with knowledge "
+        "into the matter etc.)"
+    ): "by basis",
+    "Attribution given, type unclear": "by basis",
+    (
+        "Media report (e.g., Reuters makes an attribution statement, without "
+        "naming further sources)"
+    ): "by basis",
+    NOT_AVAILABLE: "by basis",
+    "Statement in media report and political statement/technical report": "by basis",
+}
+SUBTYPE_STATE_BODY = {
+    NOT_AVAILABLE: True,
+    "Indictment": True,
+    "Sanctions": True,
+    "Arrests": True,
+    "Lawsuit (by private actors)": False,
+    "Hearings": False,
+}
+SETTLED_LABELS = frozenset({"True", "False", ""})
+OFFICIAL_ACTORS = {
+    # Values that name a person: the office, never the name.
+    "Annalena Baerbock (Foreign Minister of Germany)": "Foreign Minister of Germany",
+    "Arne Schönbohm (Head of BSI; Germany)": "Head of BSI, Germany",
+    "Donald Tusk (Prime Minister, Poland)": "Prime Minister, Poland",
+    "Edi Rama (Prime Minister, ALB)": "Prime Minister, Albania",
+    "Janusz Cieszyński (Secretary of State, Government Plenipotentiary for Cyber Security)": "Secretary of State, Government Plenipotentiary for Cyber Security",
+    "Marek Vala (National Cyber and Information Security Agency, Czech Republic)": "National Cyber and Information Security Agency, Czech Republic",
+    "Vit Rakusan (Minister of the Interior, Czech Republic)": "Minister of the Interior, Czech Republic",
+    # Bodies: the value as recorded.
+    "Agencija za Nacionalnu Bezbjednost (ANB)": "Agencija za Nacionalnu Bezbjednost (ANB)",
+    "CERT Polska": "CERT Polska",
+    "Canadian Centre for Cyber Security (CCCS)": "Canadian Centre for Cyber Security (CCCS)",
+    "Cybersecurity and Infrastructure Security Agency (CISA)": "Cybersecurity and Infrastructure Security Agency (CISA)",
+    "Dutch General Intelligence and Security Service (AIVD)": "Dutch General Intelligence and Security Service (AIVD)",
+    "Dutch Military Intelligence and Security Service (MIVD)": "Dutch Military Intelligence and Security Service (MIVD)",
+    "Environmental Protection Agency (EPA)": "Environmental Protection Agency (EPA)",
+    "Estonian Information System Authority (RIA)": "Estonian Information System Authority (RIA)",
+    "Federal Bureau of Investigation (FBI)": "Federal Bureau of Investigation (FBI)",
+    "Food and Drug Administration (FDA)": "Food and Drug Administration (FDA)",
+    "High Representative of the Union for Foreign Affairs and Security Policy (HR/VP)": "High Representative of the Union for Foreign Affairs and Security Policy (HR/VP)",
+    "Military Counterintelligence Service of Poland": "Military Counterintelligence Service of Poland",
+    "Ministry of Defense": "Ministry of Defense",
+    "Multi-State Information Sharing and Analysis Center (MS-ISAC)": "Multi-State Information Sharing and Analysis Center (MS-ISAC)",
+    "National Cryptologic Center": "National Cryptologic Center",
+    "National Security Agency (NSA)": "National Security Agency (NSA)",
+    "National Security Authority (NSM; NOR)": "National Security Authority (NSM; NOR)",
+    "Romanian Intelligence Service (SRI)": "Romanian Intelligence Service (SRI)",
+    "Swedish Security Service (SÄPO)": "Swedish Security Service (SÄPO)",
+    "United Kingdom’s National Cyber Security Centre (NCSC)": "United Kingdom’s National Cyber Security Centre (NCSC)",
+    "United States Department of Agriculture (USDA)": "United States Department of Agriculture (USDA)",
+    "United States Department of Energy (DOE)": "United States Department of Energy (DOE)",
+    "United States District Court for the District of Maryland": "United States District Court for the District of Maryland",
+}
+
+
+class Attribution(NamedTuple):
+    """The three attribution values of one incident."""
+
+    level: str
+    actors: list[str]
+    attributed_by: str
+
+
+def row_states(row: pd.Series) -> list[str]:
+    """The states of `initiator_alpha_2` of a row (joined by a comma and a space).
+
+    Raises:
+        UserError: A token is neither an ISO code, `XK`, nor a known label.
+    """
+    states = []
+    for token in row["initiator_alpha_2"].split(", "):
+        if token in NON_STATE_TOKENS:
+            continue
+        if not is_state_code(token):
+            raise UserError(f"Unknown initiator_alpha_2 token: {token!r}")
+        states.append(token)
+    return states
+
+
+def check_row(row: pd.Series) -> None:
+    """Stop on a label of an attribution row that the module does not map.
+
+    Raises:
+        UserError: The basis, type, subtype or settled label, or a token of
+            `initiator_alpha_2`, is unknown.
+    """
+    for column, known in (
+        ("attribution_basis", BASIS_LEVELS),
+        ("attribution_type", TYPE_LEVELS),
+        ("attribution_subtype", SUBTYPE_STATE_BODY),
+        ("settled_attribution", SETTLED_LABELS),
+        ("initiator_category", INITIATOR_CATEGORIES),
+        ("initiator_subcategory", INITIATOR_SUBCATEGORIES),
+    ):
+        if row[column] not in known:
+            raise UserError(f"Unknown {column}: {row[column]!r}")
+    row_states(row)
+
+
+def row_level(row: pd.Series) -> str:
+    """The level of one attribution row (see the ticket of the module)."""
+    basis = row["attribution_basis"]
+    if (
+        row["initiator_category"] == "Not attributed"
+        or not row_states(row)
+        or basis == NOT_AVAILABLE
+        or row["initiator_subcategory"] == SUGGESTED
+    ):
+        return "none"
+    rule = TYPE_LEVELS[row["attribution_type"]]
+    if (
+        rule == "official"
+        or (rule == "by subtype" and SUBTYPE_STATE_BODY[row["attribution_subtype"]])
+        or BASIS_LEVELS[basis] == "official"
+    ):
+        return "official"
+    return BASIS_LEVELS[basis]
+
+
+def basis_words(rows: list[pd.Series], with_countries: bool) -> list[str]:
+    """The words of each distinct basis of the rows, with the attributing countries."""
+    texts = []
+    for basis in sorted({row["attribution_basis"] for row in rows}):
+        text = BASIS_WORDS[basis]
+        countries = sorted(
+            {
+                row["attributing_country"]
+                for row in rows
+                if row["attribution_basis"] == basis
+                and row["attributing_country"] != NOT_AVAILABLE
+            }
+        )
+        if with_countries and countries:
+            text += f" ({' / '.join(countries)})"
+        texts.append(text)
+    return texts
+
+
+def official_texts(rows: list[pd.Series]) -> list[str]:
+    """The offices of the `attributing_actor` values of official rows.
+
+    Raises:
+        UserError: A value is not in `OFFICIAL_ACTORS`. The message holds it.
+    """
+    values = sorted({row["attributing_actor"] for row in rows} - {NOT_AVAILABLE})
+    for value in values:
+        if value not in OFFICIAL_ACTORS:
+            raise UserError(
+                f"Unknown attributing_actor of an official row: {value!r}: "
+                "review it and add it to OFFICIAL_ACTORS"
+            )
+    return [OFFICIAL_ACTORS[value] for value in values]
+
+
+def attributed_by(level: str, rows: list[pd.Series]) -> str:
+    """Who made the link, for the rows that give the level of the incident.
+
+    Args:
+        level: The level of the incident, not `none`.
+        rows: The rows that have that level.
+
+        The texts joined by " | ", then the note on the country of origin
+        when a row needs it, then `SUFFIX`.
+        when a row needs it, then `SUFFIX`.
+    """
+    texts = official_texts(rows) if level == "official" else []
+    if not texts:
+        texts = basis_words(rows, with_countries=level == "official")
+    who = " | ".join(texts)
+    if any(
+        row["initiator_category"] in ORIGIN_CATEGORIES
+        or row["initiator_subcategory"] in ORIGIN_SUBCATEGORIES
+        for row in rows
+    ):
+        who += f", {ORIGIN_NOTE}"
+    return f"{who}, {SUFFIX}"
+
+
+def incident_attribution(rows: pd.DataFrame) -> Attribution:
+    """The level, the actors and `attributed_by` of one incident.
+
+    The rows that give the level are the settled rows among the rows that
+    `excluded_rows` keeps, other than hack-for-hire rows; when none is
+    settled, all of them. The level is the strongest of their levels, in the
+    order of `LEVELS`. `actors` and `attributed_by` come from the rows that
+    have that level; both are empty when it is `none`.
+
+    Args:
+        rows: The attribution rows of the incident (may be empty).
+
+    Raises:
+        UserError: A row has an unknown label or token, or an official row
+            has an `attributing_actor` value that `OFFICIAL_ACTORS` lacks.
+    """
+    records = [row for _, row in rows.iterrows()]
+    for row in records:
+        check_row(row)
+    candidates = [
+        row
+        for row, out in zip(records, excluded_rows(rows), strict=True)
+        if not out and row["initiator_subcategory"] != FOR_HIRE
+    ]
+    settled = [row for row in candidates if row["settled_attribution"] == "True"]
+    chosen = settled or candidates
+    levels = [row_level(row) for row in chosen]
+    level = min(levels, key=LEVELS.index, default="none")
+    if level == "none":
+        return Attribution("none", [], "")
+    given = [row for row, own in zip(chosen, levels, strict=True) if own == level]
+    actors = sorted({state for row in given for state in row_states(row)})
+    return Attribution(level, actors, attributed_by(level, given))
