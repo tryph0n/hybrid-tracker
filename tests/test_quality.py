@@ -4,7 +4,7 @@ import json
 
 import pandas as pd
 import pytest
-from conftest import EVENT_SOURCES, FIXTURES, recorded_payloads
+from conftest import EVENT_SOURCES, FIXTURES, OPEN_SOURCES, recorded_payloads
 from test_stanford import DAY, FIXTURE, seed
 
 from tracker import cli, clock, ingest, quality, sources, stanford
@@ -66,6 +66,14 @@ def out(tmp_path):
     return tmp_path / "out"
 
 
+def none_events() -> int:
+    """The rows of the samples of every event source with attribution none."""
+    return sum(
+        int((fixture_events(name)["attribution"] == "none").sum())
+        for name in EVENT_SOURCES
+    )
+
+
 def master(store: Store) -> pd.DataFrame:
     table = quality.read_table(store, quality.QUALITY_PATH)
     assert table is not None
@@ -80,7 +88,7 @@ def test_two_runs_give_one_row_per_source_for_each_run(store, out, monkeypatch):
     for table, expected in [
         (master(store), sources.SOURCES),
         (pd.read_parquet(out / "nc" / "quality.parquet"), sources.SOURCES),
-        (pd.read_parquet(out / "open" / "quality.parquet"), EVENT_SOURCES),
+        (pd.read_parquet(out / "open" / "quality.parquet"), OPEN_SOURCES),
     ]:
         counts = table.groupby("run_at")["source"].apply(sorted)
         assert len(counts) == 2
@@ -195,7 +203,10 @@ def test_summary_gives_none_events_and_new_none_events(
     quality.run(store, out)
     first = summary.read_text()
     assert "| source |" in first
-    assert "Events with attribution none: 9 (9 new in this run)." in first
+    assert (
+        f"Events with attribution none: {none_events()} ({none_events()} new in this run)."
+        in first
+    )
 
     new = fixture_events("eodi").head(1).copy()
     new["event_id"] = "eodi:NEW"
@@ -207,7 +218,7 @@ def test_summary_gives_none_events_and_new_none_events(
     quality.run(store, out)
 
     assert (
-        "Events with attribution none: 10 (1 new in this run)."
+        f"Events with attribution none: {none_events() + 1} (1 new in this run)."
         in (summary.read_text()[len(first) :])
     )
 
@@ -216,7 +227,7 @@ def test_summary_is_logged_without_a_summary_file(store, out, caplog):
     caplog.set_level("INFO")
     quality.run(store, out)
 
-    assert "Events with attribution none: 9" in caplog.text
+    assert f"Events with attribution none: {none_events()}" in caplog.text
 
 
 def read_alert_file(out) -> dict[str, dict]:
@@ -266,7 +277,7 @@ def test_a_source_with_no_clean_table_keeps_a_row_with_its_cause(
     assert current.loc["leiden", "rows"] > 0
     assert pd.isna(current.loc["leiden", "cause"])
     published = pd.read_parquet(out / "open" / "quality.parquet")
-    assert set(published["source"]) == set(EVENT_SOURCES)
+    assert set(published["source"]) == set(OPEN_SOURCES)
     assert "`eodi`: no clean table" in summary.read_text()
 
 

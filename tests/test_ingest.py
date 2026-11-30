@@ -224,6 +224,7 @@ def test_the_rebuild_command_runs_without_sockets(tmp_path, monkeypatch):
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     serve_recorded(monkeypatch, "eodi")
     serve_recorded(monkeypatch, "leiden")
+    serve_recorded(monkeypatch, "eurepoc")
     serve_geonames(monkeypatch)
     cli.main(["ingest", "live"])
     cli.main(["ingest", "static"])

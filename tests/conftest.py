@@ -12,12 +12,16 @@ import openpyxl
 import pandas as pd
 import pytest
 
-from tracker import hub
+from tracker import eurepoc, hub
 from tracker.schema import read_csv
 from tracker.sources import SOURCES
 
 EVENT_SOURCES = {
     name: source for name, source in SOURCES.items() if source.table == "events"
+}
+
+OPEN_SOURCES = {
+    name: source for name, source in EVENT_SOURCES.items() if source.family == "open"
 }
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,6 +76,14 @@ def recorded_payloads(name: str) -> dict[str, bytes]:
     if name == "leiden":
         raw = pd.read_csv(FIXTURES / "leiden_eventdata.csv")
         return {"eventdata.xlsx": workbook_bytes(raw, {1: LEIDEN_LINK})}
+    if name == "eurepoc":
+        return {
+            eurepoc.GLOBAL_NAME: (FIXTURES / "eurepoc_global_dataset.csv").read_bytes(),
+            eurepoc.ATTRIBUTION_NAME: (
+                FIXTURES / "eurepoc_attribution_dataset.csv"
+            ).read_bytes(),
+            eurepoc.RECORD_NAME: (FIXTURES / "eurepoc_record.json").read_bytes(),
+        }
     raise KeyError(name)
 
 
@@ -86,8 +98,8 @@ def read_events(name: str) -> pd.DataFrame:
 
 
 def read_all_events() -> pd.DataFrame:
-    """The sample events of every source as one frame."""
-    return pd.concat([read_events(name) for name in EVENT_SOURCES], ignore_index=True)
+    """The sample events of the open sources as one frame, as the app reads them."""
+    return pd.concat([read_events(name) for name in OPEN_SOURCES], ignore_index=True)
 
 
 @pytest.fixture
@@ -99,7 +111,7 @@ def data_dir(tmp_path, monkeypatch):
 
 @pytest.fixture
 def sample_data_dir(data_dir):
-    """Data directory holding the small stored-format samples of both sources."""
+    """Data directory holding the small stored-format samples of each source."""
     for path in (FIXTURES / "events").glob("*.csv"):
         shutil.copy(path, data_dir / path.name)
     return data_dir

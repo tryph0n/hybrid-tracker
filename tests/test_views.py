@@ -2,7 +2,7 @@
 
 import pandas as pd
 import pytest
-from conftest import DATA_DIR
+from conftest import DATA_DIR, OPEN_SOURCES
 
 from tracker.schema import ATTRIBUTIONS, CATEGORIES, DOMAINS, read_csv
 from tracker.sources import SOURCES
@@ -417,7 +417,7 @@ def test_the_split_adds_up_to_the_incidents(events):
 
 
 def test_the_split_line_of_the_fixture_lines_is_the_text_of_the_first_box():
-    fixtures = [read_csv(path) for path in sorted(DATA_DIR.glob("*.csv"))]
+    fixtures = [read_csv(DATA_DIR / f"{name}.csv") for name in OPEN_SOURCES]
     events = pd.concat(fixtures, ignore_index=True)
     events["date"] = pd.to_datetime(events["date"])
     events = with_code_lists(with_clusters(events))
@@ -549,7 +549,7 @@ def test_split_by_scope_separates_the_list_and_applies_the_filter():
 
 
 def fixture_rows_and_lines(**filters):
-    fixtures = [read_csv(path) for path in sorted(DATA_DIR.glob("*.csv"))]
+    fixtures = [read_csv(DATA_DIR / f"{name}.csv") for name in OPEN_SOURCES]
     events = pd.concat(fixtures, ignore_index=True)
     events["date"] = pd.to_datetime(events["date"])
     events = with_code_lists(with_clusters(events))

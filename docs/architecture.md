@@ -30,6 +30,7 @@ Where the events come from, where they are stored, and where they go. Rounded bo
 flowchart TB
   source_eodi("eodi<br/>live")
   source_leiden("leiden<br/>static")
+  source_eurepoc("eurepoc<br/>static")
   source_stanford("stanford<br/>live")
   ingest["tracker.ingest"]
   app["streamlit_app.py"]
@@ -39,6 +40,7 @@ flowchart TB
   service_Render("Render")
   source_eodi -->|"Data job"| ingest
   source_leiden -->|"Data job"| ingest
+  source_eurepoc -->|"Data job"| ingest
   source_stanford -->|"Data job"| ingest
   ingest -->|"Hugging Face publish job"| service_Hugging_Face
   app -->|"Docker image job"| service_Docker_Hub
@@ -50,6 +52,7 @@ flowchart TB
 | --- | --- | --- | --- | --- |
 | `eodi` | [European Observatory of Drone Incidents](https://droneobservatory.eu) | live | CC BY 4.0 | `clean/eodi.parquet` |
 | `leiden` | [Russian Operations Against Europe Dataset, 2022-2025](https://doi.org/10.7910/DVN/TQ0FMQ) | static | CC BY 4.0 | `clean/leiden.parquet` |
+| `eurepoc` | [EuRepoC, Global Dataset of Cyber Incidents](https://doi.org/10.5281/zenodo.14965395) | static | CC BY-NC 4.0 | `clean/eurepoc.parquet` |
 | `stanford` | [Stanford GNSS interference](https://rfi.stanford.edu) | live | CC BY-NC 4.0 | `clean/stanford/` |
 
 ## Pipeline
@@ -292,6 +295,7 @@ flowchart TB
   module_tracker_sources --> module_tracker_actors
   module_tracker_sources --> module_tracker_eodi
   module_tracker_sources --> module_tracker_errors
+  module_tracker_sources --> module_tracker_eurepoc
   module_tracker_sources --> module_tracker_geonames
   module_tracker_sources --> module_tracker_leiden
   module_tracker_sources --> module_tracker_store

@@ -6,7 +6,7 @@ from typing import NoReturn
 
 import pandas as pd
 
-from tracker import actors, eodi, geonames, leiden
+from tracker import actors, eodi, eurepoc, geonames, leiden
 from tracker.errors import UserError
 from tracker.store import Payload
 
@@ -154,6 +154,25 @@ SOURCES = {
         extract=leiden.extract,
         normalize=leiden.normalize,
         updated_by_source=leiden.updated_by_source,
+    ),
+    "eurepoc": Source(
+        title="EuRepoC, Global Dataset of Cyber Incidents",
+        short_name="EuRepoC",
+        kind="static",
+        homepage=eurepoc.DOI_URL,
+        licence="CC BY-NC 4.0",
+        licence_page="https://zenodo.org/records/14965395",
+        family="nc",
+        citation=(
+            "Zettl-Schabath, K., Bund, J., Müller, M., Borrett, C., Hemmelskamp, "
+            "J., Alibegovic, A., Bajra, E., Jazxhi, A., Kellenter, E., Sachs, A., "
+            "& Shelley, C. (2025). Global Dataset of Cyber Incidents (Version "
+            "1.3.2) [Dataset]. European Repository of Cyber Incidents. "
+            "https://doi.org/10.5281/zenodo.14965395"
+        ),
+        extract=eurepoc.extract,
+        normalize=eurepoc.normalize,
+        updated_by_source=eurepoc.updated_by_source,
     ),
     "stanford": Source(
         title="Stanford GNSS interference",

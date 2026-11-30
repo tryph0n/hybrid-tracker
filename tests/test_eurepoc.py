@@ -1,6 +1,7 @@
 """The EuRepoC adapter on recorded record answers and hand-written rows."""
 
 import hashlib
+import io
 import json
 from copy import deepcopy
 
@@ -10,6 +11,7 @@ from conftest import FIXTURES
 
 from tracker import eurepoc
 from tracker.errors import UserError
+from tracker.schema import COLUMNS
 
 NEWER = 23000000
 CONTENT = {
@@ -462,3 +464,105 @@ def test_attributed_by_of_official_rows(actors, expected):
 def test_an_unknown_label_stops_the_ingest(changes, message):
     with pytest.raises(UserError, match=message):
         attribution(changes)
+
+
+def recorded() -> dict[str, bytes]:
+    return {
+        eurepoc.GLOBAL_NAME: (FIXTURES / "eurepoc_global_dataset.csv").read_bytes(),
+        eurepoc.ATTRIBUTION_NAME: (
+            FIXTURES / "eurepoc_attribution_dataset.csv"
+        ).read_bytes(),
+    }
+
+
+@pytest.mark.parametrize(
+    ("types", "category"),
+    [
+        ("Disruption", "service_disruption"),
+        ("Data theft;Disruption", "service_disruption"),
+        ("Data theft;Hijacking with Misuse", "data_theft_or_leak"),
+        ("Hijacking with Misuse", "intrusion"),
+        ("Disruption;Hijacking with Misuse;Ransomware", "service_disruption"),
+        ("Not available", None),
+    ],
+)
+def test_the_category_follows_the_most_visible_effect(types, category):
+    assert eurepoc.incident_category("1", types) == category
+
+
+@pytest.mark.parametrize(
+    ("types", "message"),
+    [
+        ("Ransomware", "gives no category"),
+        ("Disruption;Defacement", "unknown incident_type"),
+    ],
+)
+def test_a_type_with_no_category_stops_the_ingest(types, message):
+    with pytest.raises(UserError, match=message):
+        eurepoc.incident_category("7", types)
+
+
+@pytest.mark.parametrize(
+    ("day", "precision"),
+    [("2024-01-01", "year"), ("2024-05-01", "month"), ("2024-05-02", "day")],
+)
+def test_the_date_precision_follows_the_first_of_the_period(day, precision):
+    assert eurepoc.date_precision(pd.Timestamp(day).date()) == precision
+
+
+def test_normalize_gives_the_rows_of_the_recorded_sample():
+    rows = eurepoc.normalize(recorded())
+    assert list(rows.columns) == list(COLUMNS)
+    assert set(rows["source"]) == {"eurepoc"}
+    assert rows["event_id"].is_unique
+    assert set(rows["domain"]) == {"cyber"}
+    assert set(rows["event_status"]) == {"confirmed"}
+    assert rows["date"].str.fullmatch(r"\d{4}-\d{2}-\d{2}").all()
+    assert set(rows["date_precision"]) <= {"year", "month", "day"}
+    assert rows["lat"].isna().all()
+    assert (rows["geo_precision"] == "region").eq(rows["countries"] == "").all()
+
+
+def test_a_region_only_incident_has_no_country():
+    rows = eurepoc.normalize(recorded()).set_index("event_id")
+    row = rows.loc["eurepoc:3908"]
+    assert row["countries"] == ""
+    assert row["geo_precision"] == "region"
+    assert row["attribution"] == "none"
+
+
+def test_a_row_with_several_receivers_lists_each_country_once():
+    rows = eurepoc.normalize(recorded()).set_index("event_id")
+    row = rows.loc["eurepoc:4161"]
+    assert row["countries"] == "DE;GB"
+    assert row["geo_precision"] == "country"
+    assert row["place"] == "Germany; United Kingdom; Europe (region)"
+
+
+def test_the_attribution_of_an_incident_reaches_its_row():
+    rows = eurepoc.normalize(recorded()).set_index("event_id")
+    assert rows.loc["eurepoc:1703", "attribution"] == "assessed"
+    assert rows.loc["eurepoc:1703", "actors"] == "RU"
+    assert rows.loc["eurepoc:3839", "attribution"] == "official"
+
+
+def test_an_incident_of_type_not_available_is_dropped_and_logged(caplog):
+    data = recorded()
+    table = pd.read_csv(
+        io.BytesIO(data[eurepoc.GLOBAL_NAME]), dtype=str, keep_default_na=False
+    )
+    table.loc[table["incident_id"] == "3987", "incident_type"] = "Not available"
+    data[eurepoc.GLOBAL_NAME] = table.to_csv(index=False).encode()
+    with caplog.at_level("INFO"):
+        rows = eurepoc.normalize(data)
+    assert "eurepoc:3987" not in set(rows["event_id"])
+    assert "eurepoc:4039" in set(rows["event_id"])
+    assert "Not available" in caplog.text
+
+
+def test_updated_by_source_is_the_record_creation_time():
+    stored = {eurepoc.RECORD_NAME: (FIXTURES / "eurepoc_record.json").read_bytes()}
+    stamp = eurepoc.updated_by_source(stored)
+    assert stamp is not None
+    assert stamp.endswith("Z")
+    assert eurepoc.updated_by_source({}) is None

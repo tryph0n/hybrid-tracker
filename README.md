@@ -26,6 +26,7 @@ context table, in the NonCommercial dataset only.
 |---|---|---|---|
 | [European Observatory of Drone Incidents](https://droneobservatory.eu) | Drone incidents in Europe | Daily refresh | CC BY 4.0 |
 | [Russian Operations Against Europe Dataset, 2022-2025](https://doi.org/10.7910/DVN/TQ0FMQ) | Operations that the author judges Russian | Frozen snapshot | CC BY 4.0 |
+| [EuRepoC, Global Dataset of Cyber Incidents](https://doi.org/10.5281/zenodo.14965395) | Cyber incidents with a European target since 2022, in the NonCommercial dataset only | Frozen snapshot | CC BY-NC 4.0 |
 | [Stanford GNSS interference](https://rfi.stanford.edu) | Daily share of aircraft with a low navigation integrity category, by H3 cell (a context table, in the NonCommercial dataset only). Source: Stanford GPS Lab, rfi.stanford.edu. | Daily refresh | CC BY-NC 4.0 |
 
 Each day at 04:17 UTC, the pipeline downloads each daily source again, checks every row,
@@ -120,6 +121,11 @@ must credit the original sources:
   incidents in Europe. CC BY 4.0.
 - Bart Schuurman, Russian Operations Against Europe Dataset, 2022-2025, Harvard
   Dataverse, V4. CC BY 4.0.
+- Zettl-Schabath, K., Bund, J., Müller, M., Borrett, C., Hemmelskamp, J.,
+  Alibegovic, A., Bajra, E., Jazxhi, A., Kellenter, E., Sachs, A., & Shelley, C.
+  (2025). Global Dataset of Cyber Incidents (Version 1.3.2) [Dataset]. European
+  Repository of Cyber Incidents. https://doi.org/10.5281/zenodo.14965395. CC BY-NC
+  4.0.
 
 Approximate coordinates: an event that has a place and no coordinates gets those of
 the town of that name in its country, with `geo_precision` `place`. The town

@@ -22,18 +22,21 @@ https://doi.org/10.5281/zenodo.14965395
 import hashlib
 import io
 import json
+import logging
 import urllib.parse
 import urllib.request
 from collections.abc import Mapping
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any, NamedTuple
 
 import pandas as pd
 import pycountry
 
 from tracker.errors import UserError
-from tracker.schema import EUROPEAN_STATES
+from tracker.schema import COLUMNS, EUROPEAN_STATES
 from tracker.store import Payload
+
+logger = logging.getLogger(__name__)
 
 RECORD_ID = 14965395
 PINNED_VERSION = "1.3.2"
@@ -691,3 +694,186 @@ def incident_attribution(rows: pd.DataFrame) -> Attribution:
     given = [row for row, own in zip(chosen, levels, strict=True) if own == level]
     actors = sorted({state for row in given for state in row_states(row)})
     return Attribution(level, actors, attributed_by(level, given))
+
+
+DOI_URL = "https://doi.org/10.5281/zenodo.14965395"
+CATEGORY_BY_TYPE = {
+    "Disruption": "service_disruption",
+    "Data theft": "data_theft_or_leak",
+    "Data theft & Doxing": "data_theft_or_leak",
+    "Hijacking with Misuse": "intrusion",
+    "Hijacking without Misuse": "intrusion",
+}
+CATEGORY_ORDER = ("service_disruption", "data_theft_or_leak", "intrusion")
+NO_CATEGORY_TYPES = frozenset({"Ransomware", NOT_AVAILABLE})
+
+
+def incident_category(incident_id: str, types: str) -> str | None:
+    """The category of an incident from its `incident_type` cell.
+
+    The types are joined by `;`. The first of `service_disruption`,
+    `data_theft_or_leak` and `intrusion` that one type gives wins: one
+    category for each row, the most visible effect on the target first.
+    `Ransomware` gives none, because the codebook codes it with other types.
+
+    Args:
+        incident_id: For the message.
+        types: The `incident_type` cell.
+
+    Returns:
+        The category, or None when the only type is `Not available`.
+
+    Raises:
+        UserError: A type is unknown, or the types give no category and are
+            not only `Not available` (for example `Ransomware` alone). The
+            message holds the incident id and the types.
+    """
+    labels = types.split(";")
+    unknown = sorted(set(labels) - set(CATEGORY_BY_TYPE) - NO_CATEGORY_TYPES)
+    if unknown:
+        raise UserError(f"Incident {incident_id}: unknown incident_type {unknown}")
+    found = {CATEGORY_BY_TYPE[label] for label in labels if label in CATEGORY_BY_TYPE}
+    for category in CATEGORY_ORDER:
+        if category in found:
+            return category
+    if set(labels) == {NOT_AVAILABLE}:
+        return None
+    raise UserError(
+        f"Incident {incident_id}: the incident_type {types!r} gives no category"
+    )
+
+
+def date_precision(day: date) -> str:
+    """`year` for 1 January, `month` for the 1st of another month, else `day`.
+
+    The data sets an unknown day or month to the 1st and does not export the
+    resolution of the date.
+    """
+    if day.day != 1:
+        return "day"
+    return "year" if day.month == 1 else "month"
+
+
+def end_date(incident_id: str, text: str, start: date) -> str:
+    """The end date as `YYYY-MM-DD`, or empty when it is not after the start.
+
+    Raises:
+        UserError: The text is neither `Not available` nor `dd.mm.yyyy`.
+    """
+    if text == NOT_AVAILABLE:
+        return ""
+    try:
+        end = datetime.strptime(text, "%d.%m.%Y").date()
+    except ValueError:
+        raise UserError(
+            f"Incident {incident_id}: unreadable end_date {text!r}"
+        ) from None
+    return end.isoformat() if end > start else ""
+
+
+def first_link(cell: str) -> str:
+    """The first link of `source_url` (joined by `;`), or the dataset page."""
+    link = cell.split(";")[0].strip()
+    return link if link.startswith(("http://", "https://")) else DOI_URL
+
+
+def event_row(
+    incident: pd.Series, category: str, attribution: Attribution
+) -> dict[str, Any]:
+    """The event row of one kept incident."""
+    incident_id = incident["incident_id"]
+    pairs = split_receivers(
+        incident["receiver_country_alpha_2_code"],
+        incident["receiver_country"],
+        incident_id,
+    )
+    european = [
+        (code, name)
+        for code, name in pairs
+        if code in EUROPEAN_STATES or code in REGION_CODES
+    ]
+    countries = list(dict.fromkeys(c for c, _ in european if c in EUROPEAN_STATES))
+    start = datetime.strptime(incident["start_date"], "%d.%m.%Y").date()
+    return {
+        "event_id": f"eurepoc:{incident_id}",
+        "source": "eurepoc",
+        "date": start.isoformat(),
+        "end_date": end_date(incident_id, incident["end_date"], start),
+        "date_precision": date_precision(start),
+        "countries": ";".join(countries),
+        "place": "; ".join(dict.fromkeys(name for _, name in european)),
+        "lat": float("nan"),
+        "lon": float("nan"),
+        "geo_precision": "country" if countries else "region",
+        "domain": "cyber",
+        "category": category,
+        "subcategory": incident["incident_type"],
+        "title": incident["name"].strip(),
+        "event_status": "confirmed",
+        "drone_presence": None,
+        "actors": ";".join(attribution.actors),
+        "actor_name": None,
+        "attribution": attribution.level,
+        "attributed_by": attribution.attributed_by,
+        "url": first_link(incident["source_url"]),
+    }
+
+
+def normalize(files: Mapping[str, bytes]) -> pd.DataFrame:
+    """Map the stored CSV files to the unified schema.
+
+    Reads nothing but `files`: no network. The rows are the incidents that
+    `select_incidents` keeps, except those with no incident type but
+    `Not available`: they are dropped and counted in the log.
+
+    Args:
+        files: The bytes of the payloads, by name: `GLOBAL_NAME` and
+            `ATTRIBUTION_NAME`.
+
+    Returns:
+        One row per incident, with exactly the columns of
+        `tracker.schema.COLUMNS`.
+
+    Raises:
+        KeyError: A file or a column is missing.
+        UserError: See `select_incidents`, `incident_attribution`,
+            `incident_category` and `end_date`.
+    """
+    incidents = select_incidents(files).incidents
+    attributions = read_csv(files[ATTRIBUTION_NAME])
+    by_incident = dict(tuple(attributions.groupby("incident_id")))
+    empty = attributions.iloc[0:0]
+    rows = []
+    for _, incident in incidents.iterrows():
+        incident_id = incident["incident_id"]
+        category = incident_category(incident_id, incident["incident_type"])
+        if category is None:
+            continue
+        attribution = incident_attribution(by_incident.get(incident_id, empty))
+        rows.append(event_row(incident, category, attribution))
+    logger.info(
+        "eurepoc: %d incidents dropped, the only incident type is %s",
+        len(incidents) - len(rows),
+        NOT_AVAILABLE,
+    )
+    return pd.DataFrame(rows, columns=COLUMNS)
+
+
+def updated_by_source(files: Mapping[str, bytes]) -> str | None:
+    """The `created` time of the stored record answer, in UTC with seconds.
+
+    Zenodo does not change the files of a published version, and `updated`
+    also changes on an edit of the metadata, so `created` is the date of the
+    data.
+
+    Args:
+        files: The bytes of the payloads, by name.
+
+    Returns:
+        The time as UTC text with seconds and a `Z`, or None when the record
+        answer is not stored.
+    """
+    if RECORD_NAME not in files:
+        return None
+    created = parse_time(json.loads(files[RECORD_NAME])["created"])
+    return created.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")

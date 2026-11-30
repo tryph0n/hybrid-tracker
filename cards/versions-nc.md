@@ -11,7 +11,10 @@ This dataset starts with schema 2.1.0. It has no earlier version.
 
 One new value of an existing column: `region` of `geo_precision`. It marks a row
 that names no country, only a region or an organisation of states (for example
-`EUROPE`, `EU` or `NATO`); its `countries` is empty. No column changes. The tag
+`EUROPE`, `EU` or `NATO`); its `countries` is empty. No column changes. The
+rows of EuRepoC (European Repository of Cyber Incidents, CC BY-NC-SA 4.0) join
+this dataset: cyber incidents with a European receiver, `domain` `cyber`,
+`source` `eurepoc`. The `sources` table has a row for the source. The tag
 `v2.8.0` is on the commit of the first upload.
 
 ### 2.7.0

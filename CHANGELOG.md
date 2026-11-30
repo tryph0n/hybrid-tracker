@@ -14,6 +14,9 @@ The version number is set by hand in `pyproject.toml` only.
   row that names only a region or an organisation of states (for example
   `EUROPE`, `EU`, `NATO`) and no country. Its `countries` is empty. No column
   changes.
+- Schema 2.8.0: the NonCommercial dataset has a new source, EuRepoC (European
+  Repository of Cyber Incidents, CC BY-NC-SA 4.0): cyber incidents with a
+  European receiver, with their attribution. The open dataset does not change.
 - Schema 2.7.0: the NonCommercial dataset has a new context table,
   `gnss_interference`, from Stanford GPS Lab (CC BY-NC 4.0): per day and H3 cell
   of Europe, the aircraft with a low navigation integrity category and all
