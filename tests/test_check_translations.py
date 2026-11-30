@@ -1,0 +1,194 @@
+"""The sync check and the structure test of scripts/check_translations.py."""
+
+import importlib.util
+
+import pytest
+from conftest import ROOT
+
+spec = importlib.util.spec_from_file_location(
+    "check_translations", ROOT / "scripts" / "check_translations.py"
+)
+check = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(check)
+
+HEADER = 'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n\n'
+DIAGRAM = 'flowchart LR\n  a["Sources"] --> b["Pipeline"]'
+
+
+def catalogue(*entries):
+    """The text of a .pot or .po file from (flags, msgid, msgstr) entries."""
+    return HEADER + "".join(
+        f'{flags}msgid "{msgid}"\nmsgstr "{msgstr}"\n\n'
+        for flags, msgid, msgstr in entries
+    )
+
+
+def page(headings=("h1", "h2"), diagram=DIAGRAM, links=("#sources", "a.html")):
+    """A built page: a nav link outside the article, then the article."""
+    body = "".join(
+        f'<section id="{slug}"><{tag}>Title</{tag}></section>'
+        for tag, slug in zip(headings, ("intro", "sources", "more", "end"))
+    )
+    anchors = "".join(f'<a href="{href}">x</a>' for href in links)
+    return (
+        '<nav><a href="nav.html">menu</a></nav><article role="main">'
+        f'{body}<pre class="mermaid">{diagram}</pre>{anchors}</article>'
+    )
+
+
+def block(lang, body, stamp=""):
+    return f"````{{only}} lang_{lang}\n{stamp}```mermaid\n{body}\n```\n````\n"
+
+
+def stamped(diagram=DIAGRAM):
+    return f"% translates: {check.diagram_hash(diagram)}\n"
+
+
+def test_structure_passes_when_only_the_text_and_the_slugs_differ():
+    french = page(diagram=DIAGRAM.replace("Sources", "Sources du pipeline"))
+    french = french.replace('id="sources"', 'id="les-sources"').replace(
+        'href="#sources"', 'href="#les-sources"'
+    )
+    assert check.shape_problems("p", page(), french) == []
+
+
+@pytest.mark.parametrize(
+    ("french", "kind"),
+    [
+        (page(headings=("h1", "h2", "h2")), "headings"),
+        (page(headings=("h2", "h1")), "headings"),
+        (
+            page(diagram=DIAGRAM.replace(" b[", " c[").replace("--> b", "--> c")),
+            "diagram node IDs",
+        ),
+        (page(links=("#sources", "b.html")), "link targets"),
+        (page(links=("#intro", "a.html")), "link targets"),
+    ],
+)
+def test_structure_fails_for_each_kind_of_difference(french, kind):
+    problems = check.shape_problems("p", page(), french)
+    assert [kind in problem for problem in problems] == [True]
+
+
+def test_node_ids_ignore_labels_edge_labels_and_shapes():
+    diagram = 'flowchart LR\n  a[("Store")] -->|"sends"| b("Out")\n  b --> c{"Q"}'
+    assert check.node_ids(diagram) == ["a", "b", "c"]
+
+
+def test_a_page_without_article_is_an_error():
+    with pytest.raises(ValueError):
+        check.page_shape("<p>no article</p>")
+
+
+def test_message_problems_name_each_failure_case(tmp_path):
+    pot = tmp_path / "d.pot"
+    po = tmp_path / "d.po"
+    pot.write_text(
+        catalogue(
+            ("", "same", ""), ("", "empty", ""), ("", "fuzzy", ""), ("", "new text", "")
+        )
+    )
+    po.write_text(
+        catalogue(
+            ("", "same", "pareil"),
+            ("", "empty", ""),
+            ("#, fuzzy\n", "fuzzy", "flou"),
+            ("", "old text", "ancien"),
+        )
+    )
+    assert check.message_problems("d", pot, po) == [
+        "d: no translation for 'empty'.",
+        "d: fuzzy translation for 'fuzzy'.",
+        "d: no translation for 'new text'.",
+        "d: the English pages no longer have 'old text'.",
+    ]
+
+
+def test_message_problems_pass_when_every_message_is_translated(tmp_path):
+    pot = tmp_path / "d.pot"
+    po = tmp_path / "d.po"
+    pot.write_text(catalogue(("", "one", ""), ("", "two", "")))
+    po.write_text(catalogue(("", "one", "un"), ("", "two", "deux")))
+    assert check.message_problems("d", pot, po) == []
+
+
+def test_diagram_follows_only_while_the_english_diagram_has_the_recorded_hash():
+    followed = block("en", DIAGRAM) + block("fr", DIAGRAM, stamped())
+    assert check.diagram_problems("p", followed) == []
+    changed = DIAGRAM.replace("Sources", "Inputs")
+    english_changed = block("en", changed) + block("fr", DIAGRAM, stamped())
+    assert len(check.diagram_problems("p", english_changed)) == 1
+
+
+def test_diagram_without_hash_or_without_pair_fails():
+    no_hash = block("en", DIAGRAM) + block("fr", DIAGRAM)
+    assert "records no hash" in check.diagram_problems("p", no_hash)[0]
+    no_pair = block("en", DIAGRAM)
+    assert "1 English and 0 French" in check.diagram_problems("p", no_pair)[0]
+
+
+def test_diagram_hash_ignores_indentation_only():
+    assert check.diagram_hash(DIAGRAM) == check.diagram_hash(
+        "\n".join(f"   {line}" for line in DIAGRAM.splitlines())
+    )
+    assert check.diagram_hash(DIAGRAM) != check.diagram_hash(
+        DIAGRAM.replace("Sources", "Inputs")
+    )
+
+
+@pytest.fixture
+def docs(tmp_path):
+    """A docs folder with three pages and its gettext output; no French version yet."""
+    (tmp_path / "docs" / "sub").mkdir(parents=True)
+    for name in ("a", "b", "sub/c"):
+        (tmp_path / "docs" / f"{name}.md").write_text(f"# {name}\n")
+    (tmp_path / "docs" / "_build").mkdir()
+    (tmp_path / "docs" / "_build" / "ignored.md").write_text("# built\n")
+    (tmp_path / "pot").mkdir()
+    for domain in ("a", "b", "sub"):
+        (tmp_path / "pot" / f"{domain}.pot").write_text(catalogue(("", "text", "")))
+    (tmp_path / "locale").mkdir()
+    return tmp_path
+
+
+def test_a_french_version_is_found_with_no_list_to_edit(docs):
+    def run():
+        return check.sync_problems(docs / "docs", docs / "locale", docs / "pot")
+
+    assert run() == []
+    (docs / "locale" / "sub.po").write_text(catalogue(("", "text", "")))
+    assert run() == ["sub: no translation for 'text'."]
+    (docs / "locale" / "sub.po").write_text(catalogue(("", "text", "texte")))
+    assert run() == []
+
+
+def test_a_page_with_a_french_diagram_needs_its_catalogue(docs):
+    text = block("en", DIAGRAM) + block("fr", DIAGRAM, stamped())
+    (docs / "docs" / "b.md").write_text(text)
+    assert check.sync_problems(docs / "docs", docs / "locale", docs / "pot") == [
+        "b: no French catalogue."
+    ]
+
+
+def test_a_catalogue_without_english_pages_fails(docs):
+    (docs / "locale" / "gone.po").write_text(catalogue(("", "text", "texte")))
+    assert check.sync_problems(docs / "docs", docs / "locale", docs / "pot") == [
+        "gone: the English pages have no such catalogue."
+    ]
+
+
+def test_structure_compares_only_the_pages_that_have_a_french_version(docs):
+    english, french = docs / "en", docs / "fr"
+    english.mkdir()
+    french.mkdir()
+    args = (docs / "docs", docs / "locale", english, french)
+    assert check.structure_problems(*args) == []
+    (docs / "locale" / "b.po").write_text(catalogue(("", "text", "texte")))
+    assert "not built" in check.structure_problems(*args)[0]
+    (english / "b.html").write_text(page())
+    (french / "b.html").write_text(page(headings=("h1",)))
+    assert "b: the headings differ between English and French." in (
+        check.structure_problems(*args)
+    )
+    (french / "b.html").write_text(page())
+    assert check.structure_problems(*args) == []

@@ -1,0 +1,11 @@
+{
+  "name": "mermaid-check",
+  "private": true,
+  "description": "Parses the Mermaid diagrams of the docs; see scripts/check_mermaid.py",
+  "dependencies": {
+    "@mermaid-js/mermaid-cli": "11.17.1"
+  },
+  "overrides": {
+    "mermaid": "11.14.0"
+  }
+}

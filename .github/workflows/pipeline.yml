@@ -129,6 +129,18 @@ jobs:
         run: uv run python scripts/architecture.py --check
       - name: Build docs
         run: uv run sphinx-build -W --keep-going -b html docs docs/_build/html
+      - name: Extract the messages of the English pages
+        run: uv run sphinx-build -W --keep-going -b gettext docs docs/_build/gettext
+      - name: Check that the French catalogues follow the English pages
+        run: uv run python scripts/check_translations.py sync
+      - name: Build docs in French
+        run: uv run sphinx-build -W --keep-going -b html -D language=fr docs docs/_build/html-fr
+      - name: Check that the French pages have the structure of the English pages
+        run: uv run python scripts/check_translations.py structure
+      - name: Check the Mermaid diagrams
+        run: |
+          npm ci --prefix scripts/mermaid
+          uv run python scripts/check_mermaid.py
 
   # Pull requests only: build the image and start it, so a broken Dockerfile
   # fails before the merge. It pushes nothing and needs no secret.

@@ -4,6 +4,7 @@
 ```{toctree}
 :hidden:
 
+high-level-design
 sources
 permissions
 data-dictionary

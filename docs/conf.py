@@ -20,6 +20,7 @@ extensions = [
     "sphinxcontrib.mermaid",
 ]
 myst_enable_extensions = ["substitution"]
+myst_heading_anchors = 3
 myst_fence_as_directive = ["mermaid"]
 # Pinned so that the diagrams render the same way at each build.
 mermaid_version = "11.14.0"
@@ -38,6 +39,19 @@ html_theme = "furo"
 html_title = project
 # Set by Read the Docs; empty in local and CI builds.
 html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")
+
+# The French catalogues, as `docs/locale/fr/LC_MESSAGES/<page>.po`. Read the
+# Docs builds the French project with `-D language=fr` and no other option.
+locale_dirs = ["locale"]
+
+
+def add_language_tag(app, config):
+    """Add the tag `lang_<language>`, which selects the `only` blocks of a diagram."""
+    app.tags.add(f"lang_{config.language}")
+
+
+def setup(app):
+    app.connect("config-inited", add_language_tag)
 
 
 def schema_nodes(source: str) -> dict[str, ast.expr]:
