@@ -174,8 +174,9 @@ pair to the matched pairs, and it joins clusters before the pairs of the rule
 The files do not hold these pairs:
 
 - `eodi:EODI-2025-00005` and `leiden:018349739d34` (`unsure`). The EODI row
-  can be a copy of `eodi:EODI-2025-00335` in EODI. The ticket for duplicates
-  in one source (#147) decides it.
+  can be a copy of `eodi:EODI-2025-00335` in EODI.
+  "Duplicates in one source" keeps the two EODI rows apart, so the pair stays
+  out of the files.
 - `eodi:EODI-2025-00309` (Skrydstrup) and `leiden:eddd659ee167` (`no_match`).
   The news puts the Skrydstrup sightings on another night. The rule joins the
   Leiden row to `eodi:EODI-2025-00015` (Karup), the incident of its night.
@@ -417,6 +418,86 @@ The rule alone does not reach the targets:
   with one of the 9 false matches joins an EODI row that the sample labels
   `match`, so these false matches do not change the count.
 
+### Duplicates in one source
+
+Added 2026-11-30, for the ticket on duplicates in one source (#147). The
+owner approved the decision on the same day (comment on #147).
+
+Rows of one source can describe one incident. The rules above join rows of
+different sources only. This section counts the candidate pairs of one source
+and decides if they join.
+
+Data: the published table `events.parquet` of the dataset
+`sam-bot/europe-hybrid-incidents-nc`, dataset commit `511bfce7728e`
+(2026-11-30, schema 2.7.0). It has 581 rows: EODI 435 and Leiden 146. The
+open dataset `sam-bot/europe-hybrid-incidents` has the same rows.
+
+Rule that finds the candidate pairs. A pair of rows is a candidate when the
+two rows:
+
+1. come from the same `source` and have the same `domain`,
+2. share at least one country of `countries`,
+3. have dates at most N days apart, with the intervals of the date rule (N = 0
+   means that the intervals overlap),
+4. pass the match rule above, unchanged: less than 25 km apart, or the place of
+   one row is named in the title of the other and the title score is at least
+   40.
+
+Counts of candidate pairs on this data:
+
+| Setting | EODI pairs (rows) | Leiden pairs | Pairs that EODI itself split as different events |
+| --- | --- | --- | --- |
+| N = 0 | 8 (13) | 0 | 5 of 8 |
+| N <= 1 | 27 (45) | 0 | 16 of 27 |
+| N <= 3 | 58 (79) | 0 | 18 of 58 |
+
+Facts that the decision depends on:
+
+- EODI de-duplicates its own register with a rule that its methodology page
+  states: reports that name the same target, or points close to each other,
+  with starts less than 6 hours apart (the same day or the next when only the
+  day is known), are one incident. Two closures of one site on different
+  nights are always two incidents. EODI also publishes each manual split of a
+  merged record, with a note (72 records have 94 such links). The tracker
+  does not publish these links or the start time.
+- Review of 20 pairs: the 8 pairs at N = 0 and 12 more at N <= 1. A pair is
+  one incident when it records the same site on the same night, as in the
+  labelled sample. 3 pairs look like one incident, 15 like two incidents, and
+  2 are unclear. The pairs of two incidents are, for example, airports of one
+  country on one night, and two closures of one site on two nights, which EODI
+  split with a note. The 7 pairs at N <= 1 that were not reviewed are pairs
+  that EODI split with a note that names two events.
+- As a join rule, the precision on the review is 2 of 8 (0.25) at N = 0, and
+  3 of 25 (0.12), up to 5 of 27 (0.19), at N <= 1. The target of the
+  measures above is 0.95. The false pairs are at the same site on the same day
+  or the next day. Only the start time can separate some of them, and the
+  table has the day only. So no setting of N or of the distance can reach the
+  target. The recall is not measured.
+- Each of the 3 pairs that look like one incident has a place or a date error
+  in one row: for example `eodi:EODI-2025-00005` is placed at Charleroi airport, and
+  its sources name Brussels Airport. EODI can correct such rows at the source.
+- Leiden gives no pair under this rule, because its rows have no place below
+  the country and no coordinates. Rows of Leiden with the same title are one
+  activity over several years: Leiden records one row for each calendar year.
+  29 rows make 11 such activities, so a count of rows counts 18 more than the
+  activities.
+
+Decision: we keep the rows of one source apart. A cluster still holds at most
+one row of each source (see "Clusters"), and no rule joins two rows of one
+source. The counts are de-duplicated across sources only.
+
+Reasons:
+
+- The app shows the data as the source records it. EODI records these rows as
+  separate incidents by its own published rule, and splits some of them by
+  hand with a note. A join would undo a decision that the source records.
+- On the review, a join rule would join two incidents more often than one
+  incident: the precision is 0.12 to 0.25, and the target is 0.95. No
+  setting of the rule can separate two closures of one site on two nights.
+- The cost of no join is small: the 3 pairs that look like one incident make
+  about 3 more rows of 435 (less than 1%); the 2 unclear pairs could add up
+  to 2 more.
+
 ## Alternatives rejected
 
 - Count a cluster only in the domain of its canonical record. The counts by
@@ -473,10 +554,11 @@ The rule alone does not reach the targets:
   (30 name a country, 6 a sea and a country). The match rule can never join
   them to a Leiden row: there is no distance, and no place word. Only a merge
   can join them.
-- This record does not cover duplicates in one source (#147). EODI has some:
-  for example, `eodi:EODI-2025-00005` and `eodi:EODI-2025-00335` both record
-  a closure of Brussels Airport on 6 November 2025. Until #147 is done, the
-  counts are de-duplicated across sources only. The README text that #94
-  writes says "de-duplicated across sources only" and links to #147.
+- The counts are de-duplicated across sources only. EODI has rows that can
+  describe one incident, for example `eodi:EODI-2025-00005` and
+  `eodi:EODI-2025-00335`, which both record a closure of Brussels Airport on
+  6 November 2025. "Duplicates in one source" keeps such rows apart. The README
+  text that #94 writes says "de-duplicated across sources only" and links to
+  #147.
 - The sample covers one period and two sources. Extend it when a source is
   added.
