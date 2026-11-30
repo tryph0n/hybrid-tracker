@@ -195,6 +195,41 @@ def test_each_source_has_its_own_issue_and_closes_alone():
     ]
 
 
+@pytest.mark.parametrize(
+    ("found", "kept_kind"),
+    [([NO_ROW], "comment"), ([], "close")],
+    ids=["cause", "none"],
+)
+def test_a_second_open_issue_of_a_source_closes_and_names_the_lowest_number(
+    tmp_path, found, kept_kind
+):
+    gh = FakeGh()
+    gh.issues = {
+        7: {"title": "Source alert: eodi", "open": True},
+        3: {"title": "Source alert: eodi", "open": True},
+        5: {"title": "Another issue", "open": True},
+        9: {"title": "Source alert: leiden", "open": True},
+    }
+    gh.comments = {number: [] for number in gh.issues}
+
+    kinds = run_once(tmp_path, gh, {"eodi": entry(found), "leiden": entry([NO_ROW])})
+
+    assert sorted(kinds) == sorted([kept_kind, "close-duplicate", "comment"])
+    assert [i["open"] for n, i in sorted(gh.issues.items())] == [
+        kept_kind == "comment",
+        True,
+        False,
+        True,
+    ]
+    assert len(gh.comments[3]) == 1
+    assert gh.comments[5] == []
+    duplicate = gh.comments[7]
+    assert len(duplicate) == 1
+    assert "#3" in duplicate[0]
+    assert "#7" not in duplicate[0]
+    assert "No cause remains" not in duplicate[0]
+
+
 def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():
     workflow = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")

@@ -10,7 +10,9 @@ successful download, and, for a static source, any failed refresh. `plan` compar
 file with the open alert issues, and `sync` runs the plan with the `gh` command.
 A source gets one open issue, titled with its name. A run in which a cause
 remains comments on that issue. The issue closes on the first run in which the
-source has no cause at all.
+source has no cause at all. When several open issues hold the title of one
+source, the one with the lowest number is the one kept, and each other closes
+with a comment that names it.
 """
 
 import json
@@ -33,17 +35,20 @@ Gh = Callable[[Sequence[str]], str]
 
 @dataclass(frozen=True)
 class Action:
-    """One step on the alert issues: `open` a new one, `comment` on an open one, or
-    `close` one, for a source, with its causes in this run (empty for `close`),
-    the number of the open issue (None for `open`) and the error of a failed
-    download of a live source in this run, which is no cause.
+    """One step on the alert issues: `open` a new one, `comment` on an open one,
+    `close` one, or `close-duplicate` for an open issue of a source that has a
+    lower-numbered open issue, for a source, with its causes in this run (empty
+    for `close` and `close-duplicate`), the number of the open issue (None for
+    `open`), the error of a failed download of a live source in this run, which
+    is no cause, and the number of the kept issue (only for `close-duplicate`).
     """
 
-    kind: Literal["open", "comment", "close"]
+    kind: Literal["open", "comment", "close", "close-duplicate"]
     source: str
     causes: tuple[str, ...]
     number: int | None = None
     download_error: str | None = None
+    kept: int | None = None
 
 
 def title(source: str) -> str:
@@ -67,14 +72,17 @@ def plan(
         comment on the open issue of a source that still has a cause, and close
         the open issue of a source with no cause. A failed download is no cause:
         it opens nothing and keeps nothing open, and each action of its source
-        carries it. An open issue whose title is not an alert title is left
-        alone.
+        carries it. When a source has several open issues, the lowest number is
+        the kept one and gets the action above; each other one closes as a
+        duplicate that names the kept one, with or without a cause. An open
+        issue whose title is not an alert title is left alone.
     """
-    numbers: dict[str, int] = {}
+    issues: dict[str, list[int]] = {}
     for issue in open_issues:
         if issue["title"].startswith(TITLE_PREFIX):
             source = issue["title"].removeprefix(TITLE_PREFIX)
-            numbers.setdefault(source, issue["number"])
+            issues.setdefault(source, []).append(issue["number"])
+    numbers = {source: min(found) for source, found in issues.items()}
     actions: list[Action] = []
     causes = {
         source: tuple(
@@ -96,6 +104,13 @@ def plan(
         for source, number in sorted(numbers.items())
         if not causes.get(source)
     ]
+    actions += [
+        Action("close-duplicate", source, (), number, kept=kept)
+        for source, found in sorted(issues.items())
+        for kept in [numbers[source]]
+        for number in sorted(found)
+        if number != kept
+    ]
     return actions
 
 
@@ -110,6 +125,12 @@ def body(action: Action, run_url: str) -> str:
         download = (
             "\n\nFailed download (not a cause by itself, it keeps no issue open):"
             f"\n\n- {action.download_error}"
+        )
+    if action.kind == "close-duplicate":
+        return (
+            f"This issue duplicates #{action.kept}, the open alert issue of this "
+            f"source with the lowest number. The alert goes on there. Closed in "
+            f"the run {run_url}."
         )
     if action.kind == "close":
         return f"No cause remains for this source in the run {run_url}.{download}"
