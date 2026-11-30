@@ -3,7 +3,7 @@
   "private": true,
   "description": "Parses the Mermaid diagrams of the docs; see scripts/check_mermaid.py",
   "dependencies": {
-    "@mermaid-js/mermaid-cli": "11.17.1"
+    "@mermaid-js/mermaid-cli": "12.2.0"
   },
   "overrides": {
     "mermaid": "11.16.1"
