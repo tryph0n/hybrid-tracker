@@ -666,9 +666,19 @@ cannot. Dependabot updates both the SHA and the comment. To add an action, take
 the commit SHA of the tag (for an annotated tag, the commit it points to) and
 write the version as `# vX.Y.Z`.
 
+Two rules keep the job token away from third-party code:
+
+- Each `actions/checkout` step sets `persist-credentials: false`, so the token
+  is not left on the runner for the later steps (npm install scripts, Python
+  packages, actions). A checkout that keeps the token says in a comment which
+  later step of its job needs it, for example a `git push`.
+- A job gives `GH_TOKEN` only to the steps that run `gh`. An `env` at job level
+  is allowed only when the job has one step.
+
 These repository settings are on: code scanning default setup (languages
 `python` and `actions`), secret scanning with push protection, and private
-vulnerability reporting. Code scanning uses the default setup, so do not add a
+vulnerability reporting, the dependency graph, Dependabot alerts and Dependabot
+security updates. Code scanning uses the default setup, so do not add a
 CodeQL workflow: the two are mutually exclusive. The policy is in
 [`SECURITY.md`](https://github.com/tryph0n/hybrid-tracker/blob/main/SECURITY.md)
 at the repository root. Keep it outside `docs/`, because Sphinx warns about a

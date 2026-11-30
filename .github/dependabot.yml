@@ -42,3 +42,16 @@ updates:
     groups:
       pre-commit-minor-patch:
         update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /scripts/mermaid
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(deps)
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "@mermaid-js/mermaid-cli"
+        update-types: ["version-update:semver-major"]
