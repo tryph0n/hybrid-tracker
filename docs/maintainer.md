@@ -682,6 +682,8 @@ off for the time of the fix:
    Check the state: `gh api repos/tryph0n/hybrid-tracker/rulesets/<id> --jq '.enforcement, (.rules | map(.type))'`.
    The rules must still be `deletion`, `non_fast_forward`, `pull_request` and
    `required_status_checks`.
+   If a rule is missing, apply the full ruleset body again (comment on
+   [#47](https://github.com/tryph0n/hybrid-tracker/issues/47)).
 
 While the ruleset is disabled, `main` accepts a direct push, a force-push and
 a deletion: keep this time short.
@@ -762,7 +764,7 @@ on `main` and wait for the next scheduled run.
   Take the tag from Docker Hub: it also depends on the snapshot revision, which
   the git history does not hold. The "Name the image" step of the Docker image
   job prints it ("snapshot revision ...").
-  This lasts until the next push to `main` that changes an image file and reaches the Deploy job. To keep the earlier version, `git revert` the bad change on `main`.
+  This lasts until the next push to `main` that changes an image file and reaches the Deploy job. To keep the earlier version, `git revert` the bad change on `main` in a pull request.
 - Data: set `HYBRID_TRACKER_REVISION` on the Render service to an earlier
   dataset revision (see [Dashboard data](#dashboard-data)). The app then
   reads that revision. For a live source, the next publish moves `main` of the
