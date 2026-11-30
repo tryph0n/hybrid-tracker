@@ -1,6 +1,7 @@
 # 0003. Storage layout, licence families and access
 
-Status: Accepted.
+Status: Accepted. Its sentence that the code changelog is kept by hand is
+replaced by record 0007.
 Date: 2026-11-25.
 
 ## Context

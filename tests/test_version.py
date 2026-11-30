@@ -13,7 +13,6 @@ def test_package_reports_the_pyproject_version():
 
 def test_changelog_lists_the_current_version():
     changelog = (ROOT / "CHANGELOG.md").read_text("utf-8")
-    assert "## [Unreleased]" in changelog
     assert re.search(
         rf"^## \[{re.escape(tracker.__version__)}\]", changelog, re.MULTILINE
     )

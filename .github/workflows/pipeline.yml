@@ -150,6 +150,26 @@ jobs:
           npm ci --prefix scripts/mermaid
           uv run python scripts/check_mermaid.py
 
+  # Needs the full history: git-cliff reads the commits. No other job needs it:
+  # a changelog error does not make the data wrong, so it must not stop a refresh.
+  # Only the two alert jobs list it.
+  changelog:
+    name: Changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install
+        run: uv sync --locked
+      - name: Check the data entries and the commit links
+        run: uv run python scripts/check_changelog.py
+      - name: Check the draft of the history
+        run: uv run pytest tests/test_changelog_draft.py::test_the_history_gives_the_eight_data_entries_once_each
+
   # Pull requests only: build the image and start it, so a broken Dockerfile
   # fails before the merge. It pushes nothing and needs no secret.
   image-check:
@@ -406,7 +426,7 @@ jobs:
   # in any of them is seen. Each job does nothing until its secret is set, where it needs one.
   report-failure:
     name: Report failure
-    needs: [lint, data, docs, image, deploy, publish, source-alerts, history]
+    needs: [lint, data, docs, changelog, image, deploy, publish, source-alerts, history]
     # A job that reaches its timeout-minutes ends cancelled, not failed, while the run
     # is not cancelled: the second part reports it. A cancel by hand makes cancelled() true.
     if: (failure() || (!cancelled() && contains(needs.*.result, 'cancelled'))) && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
@@ -463,7 +483,7 @@ jobs:
 
   close-failure:
     name: Close failure issue
-    needs: [lint, data, docs, image, deploy, publish, source-alerts]
+    needs: [lint, data, docs, changelog, image, deploy, publish, source-alerts]
     if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

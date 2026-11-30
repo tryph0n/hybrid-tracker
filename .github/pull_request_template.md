@@ -9,3 +9,4 @@
 - [ ] No secret is committed.
 - [ ] A new dependency has a reason written in this pull request.
 - [ ] The title follows Conventional Commits, and the body says `Closes #n`.
+- [ ] A change of `SCHEMA_VERSION` has the trailer `Data-Version: <version> <change>` in the last paragraph of the commit message.

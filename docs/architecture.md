@@ -65,6 +65,7 @@ flowchart LR
   job_history["Stanford history"]:::conditional
   job_data["Data"]
   job_docs["Docs"]
+  job_changelog["Changelog"]
   job_image_check["Docker build check"]:::conditional
   job_image["Docker image"]:::conditional
   job_deploy["Deploy to Render"]:::conditional
@@ -83,6 +84,7 @@ flowchart LR
   job_lint --> job_report_failure
   job_data --> job_report_failure
   job_docs --> job_report_failure
+  job_changelog --> job_report_failure
   job_image --> job_report_failure
   job_deploy --> job_report_failure
   job_publish --> job_report_failure
@@ -92,6 +94,7 @@ flowchart LR
   job_lint --> job_close_failure
   job_data --> job_close_failure
   job_docs --> job_close_failure
+  job_changelog --> job_close_failure
   job_image --> job_close_failure
   job_deploy --> job_close_failure
   job_publish --> job_close_failure
@@ -111,6 +114,7 @@ flowchart LR
 | Stanford history | `github.event_name == 'workflow_dispatch' && inputs.history && github.ref == 'refs/heads/main'` |  |
 | Data |  |  |
 | Docs |  |  |
+| Changelog |  |  |
 | Docker build check | `github.event_name == 'pull_request'` |  |
 | Docker image | `github.ref == 'refs/heads/main' && vars.DOCKER_IMAGE != ''` | `DOCKERHUB_TOKEN` (secret), `DOCKER_IMAGE` (variable) |
 | Deploy to Render | `needs.image.outputs.image != ''` | `RENDER_DEPLOY_HOOK_URL` (secret) |
@@ -142,6 +146,9 @@ flowchart LR
 | Docs | Build docs in French |  | `uv run sphinx-build -W --keep-going -b html -D language=fr docs docs/_build/html-fr` |
 | Docs | Check that the French pages have the structure of the English pages |  | `uv run python scripts/check_translations.py structure` |
 | Docs | Check the Mermaid diagrams |  | a script |
+| Changelog | Install |  | `uv sync --locked` |
+| Changelog | Check the data entries and the commit links |  | `uv run python scripts/check_changelog.py` |
+| Changelog | Check the draft of the history |  | `uv run pytest tests/test_changelog_draft.py::test_the_history_gives_the_eight_data_entries_once_each` |
 | Docker build check | Build the image |  | `docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc` |
 | Docker build check | Check the user and the health check |  | a script |
 | Docker build check | Start the container and wait for the health answer |  | a script |
@@ -195,6 +202,7 @@ flowchart TB
   module_tracker_store["tracker.store"]
   module_tracker_views["tracker.views"]
   module_architecture_py["architecture.py"]
+  module_check_changelog_py["check_changelog.py"]
   module_check_mermaid_py["check_mermaid.py"]
   module_check_translations_py["check_translations.py"]
   module_streamlit_app_py --> module_tracker_clock
@@ -301,5 +309,6 @@ flowchart TB
 | `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | huggingface_hub |
 | `tracker.views` | `src/tracker/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |
 | `architecture.py` | `scripts/architecture.py` | Generate docs/architecture.md, the architecture diagrams, from the code. | yaml |
+| `check_changelog.py` | `scripts/check_changelog.py` | Check that the changelog names each data version and links each entry to its commit. |  |
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |
 | `check_translations.py` | `scripts/check_translations.py` | Fail when a French version of a docs page does not follow its English page. | babel |

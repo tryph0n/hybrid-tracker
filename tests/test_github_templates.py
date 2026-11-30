@@ -60,4 +60,4 @@ def test_labels():
 
 def test_pull_request_template_has_checklist():
     text = (TEMPLATES / "pull_request_template.md").read_text(encoding="utf-8")
-    assert text.count("- [ ] ") == 7
+    assert text.count("- [ ] ") == 8
