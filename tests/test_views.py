@@ -462,7 +462,10 @@ def test_an_empty_place_counts_under_no_place_in_the_source(events):
 
 
 def test_a_region_row_with_no_country_counts_as_with_no_country(events):
-    events.loc[events["event_id"] == "l3", "geo_precision"] = "region"
+    events.loc[events["event_id"] == "l3", ["geo_precision", "place"]] = [
+        "region",
+        "EUROPE",
+    ]
     lines, _ = lines_of(events)
 
     split = where_split(lines)
@@ -473,6 +476,7 @@ def test_a_region_row_with_no_country_counts_as_with_no_country(events):
     assert no_country_line(split, no_country_places(lines)).startswith(
         "With no country: "
     )
+    assert no_country_places(lines) == [("EUROPE", 1)]
 
 
 def test_the_places_of_the_incidents_at_sea_are_counted_in_a_fixed_order():

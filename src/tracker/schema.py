@@ -10,7 +10,7 @@ import pandas as pd
 
 from tracker.errors import UserError
 
-SCHEMA_VERSION = "2.7.0"
+SCHEMA_VERSION = "2.8.0"
 
 # Column order of the clean and published tables.
 COLUMNS = [
@@ -19,11 +19,11 @@ COLUMNS = [
     "date",  # event start, YYYY-MM-DD (UTC date when the source gives a time)
     "end_date",  # end of a campaign, YYYY-MM-DD, not before date, empty for a single incident
     "date_precision",  # "day", "approximate" (day marked approximate), "month" (on the 1st), "year" (on 1 January)
-    "countries",  # ISO 3166-1 alpha-2 codes joined by ";", empty for open sea
+    "countries",  # ISO 3166-1 alpha-2 codes joined by ";", empty for open sea or a row that names only a region
     "place",  # free-text location as given by the source
     "lat",  # decimal degrees, empty when the source has no coordinates
     "lon",  # decimal degrees, empty when the source has no coordinates
-    "geo_precision",  # "exact" (coordinates), "place" (named place), "country", "sea" (only a sea named)
+    "geo_precision",  # "exact" (coordinates), "place" (named place), "country", "sea" (only a sea named), "region" (only a region or an organisation of states named, no country)
     "domain",  # one of DOMAINS, the field of the event
     "category",  # one of CATEGORIES, and a category of the domain
     "subcategory",  # the source's own label, untouched
@@ -166,7 +166,7 @@ EUROPEAN_STATES = frozenset(
 
 DATE_PRECISIONS = ["day", "approximate", "month", "year"]
 
-GEO_PRECISIONS = ["exact", "place", "country", "sea"]
+GEO_PRECISIONS = ["exact", "place", "country", "sea", "region"]
 
 REQUIRED = [
     "event_id",

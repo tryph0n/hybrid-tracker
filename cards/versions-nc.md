@@ -7,6 +7,13 @@ never moved.
 
 This dataset starts with schema 2.1.0. It has no earlier version.
 
+### 2.8.0
+
+One new value of an existing column: `region` of `geo_precision`. It marks a row
+that names no country, only a region or an organisation of states (for example
+`EUROPE`, `EU` or `NATO`); its `countries` is empty. No column changes. The tag
+`v2.8.0` is on the commit of the first upload.
+
 ### 2.7.0
 
 One new table: `gnss_interference`, the GNSS interference of Stanford GPS Lab, in
