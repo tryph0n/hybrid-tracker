@@ -131,8 +131,13 @@ refreshed, and the command exits with code 0. The run summary names each failed
 source with its error, and the raw store keeps the error in
 `failures/<name>.json`. The next successful
 refresh of the source clears this record, also when you name the source alone. A source that you name alone, and an
-error of the raw store, still fail the command. Until the alert issues exist, a
-failed source shows only in the run summary.
+error of the raw store, still fail the command. A failed source also opens or
+comments an alert issue as the "Alerts" section says: a refresh that failed
+after a successful download (any failed refresh for a static source) is a
+cause, and a failed download of a live source of less than three days is no cause: the
+issue lists it apart under the heading `Failed download (not a cause by itself,
+it keeps no issue open):`, and this failure alone neither opens nor keeps the
+issue open.
 
 To apply a mapping fix, use `uv run tracker rebuild` (every source) or
 `uv run tracker rebuild <name>`. It reads the latest stored payload of each
@@ -229,14 +234,22 @@ how many are new. It writes `alerts.json` to the build folder too, and lists the
 sources with a cause in the run summary.
 
 A problem of one source does not fail the command. Each source has a list of
-causes, in the `cause` column of its row (joined with `; `) and in `alerts.json`
-(an object from the source name to its list of causes, `{}` when there is none):
-`no clean table` (the source has a row of zeros), `refresh failed: <error>` (the
-last refresh failed after a download, from the record of `tracker ingest`; it
-ends on the first run after a refresh that succeeds), `no row in the clean
-table`, and, for a live source, `no successful fetch` or no successful fetch
-for more than three days. The three-day rule uses `last_fetch_at`, not
-`downloaded_at`, and a static source skips it. The Stanford source (a context
+causes, in the `cause` column of its row (joined with `; `):
+`no clean table` (the source has a row of zeros), `refresh failed: <error>` (from
+the record of `tracker ingest`; for a live source, the last refresh that failed
+after a successful download, and for a static source, any failed refresh; it
+ends on the first run after a refresh that succeeds, and a failed download of a
+live source does not end it), `no row in the clean table`, and, for a live
+source, `no successful fetch` or no successful fetch for more than three days.
+A failed download of a live source is no cause by itself: the three-day rule
+covers it. The three-day rule uses `last_fetch_at`, not `downloaded_at`, and a
+static source skips it. `alerts.json` is an object from the source name to
+`{"causes": [...], "download_error": ...}`, for each source with a cause or with
+a failed download of a live source (`{}` when there is none): `download_error`
+holds the error of that failed download apart from the causes, and a cause of
+`refresh failed` that a later failed download left in place has the time of the
+run where it failed in its `at` field. The `cause` column and the run summary
+list the causes only. The Stanford source (a context
 table) also has the cause `no new day stored since <time> (more than 7 days)`:
 it opens when no run has stored a day for the first time for more than 7 days,
 and ends on the first run that stores one. A successful fetch of the days again
@@ -605,7 +618,7 @@ A failed run shows a red job in Actions. Read the log of that job first.
 |---|---|---|
 | Lint | Style error | Run `uv run ruff check --fix . && uv run ruff format .` and commit. |
 | Data, refresh | The upstream format changed, an unknown label, the shrink guard, an outage | The source keeps its last clean table and the other sources go on: the run stays green and the run summary names the source with its error. Run `uv run tracker ingest <name>` locally and read the error. Fix the adapter, or wait for the upstream, then run the pipeline by hand. For a real correction, see [Sources and ingest](#sources-and-ingest). |
-| Data, a source alert | A cause of one source in the quality check: a failed refresh, no clean table, no row, no successful fetch for more than three days, or, for the Stanford source, no new day stored for more than 7 days. The run stays green. | Open the issue `Source alert: <source>` (label `source-alert`): it lists the causes of the last run. Fix each cause as in the row "Data, refresh". The issue closes by itself on the first run where the source has no cause. |
+| Data, a source alert | A cause of one source in the quality check: a refresh that failed after a successful download (for a static source, any failed refresh), no clean table, no row, no successful fetch for more than three days, or, for the Stanford source, no new day stored for more than 7 days. The run stays green. | Open the issue `Source alert: <source>` (label `source-alert`): it lists the causes of the last run. Fix each cause as in the row "Data, refresh". A failed download of a live source of less than three days is no cause: the issue lists it apart, under the heading `Failed download (not a cause by itself, it keeps no issue open):`, and this failure alone neither opens nor keeps the issue open. A cause that comes from an earlier run, when a later download failed, has the time of that run. The issue closes by itself on the first run where the source has no cause. |
 | Data, build or tests | An adapter bug, or a published table that breaks the schema. The error usually names the column. | Find the cause, fix it, push. |
 | Docs, architecture | The page does not match the code | Run `uv run python scripts/architecture.py` and commit the page. |
 | Docs, build | A docstring or Markdown error, or a changed `schema.py` | Run the `uv run sphinx-build` command above and read the warning. |
@@ -645,7 +658,7 @@ Three signals tell the owner that the data does not refresh.
   `HEARTBEAT_URL`. A manual run does not ping. The monitor alerts the owner
   when no ping arrives for 48 hours. A run that GitHub drops or disables fails
   nothing and opens no issue: only this alert shows it.
-- A source with a cause in the quality check has its own issue, titled `Source alert: <source>`, with the label `source-alert`. The Source alerts job of a scheduled or manual run opens it, or comments on it when it is already open, with the causes of that run. It closes the issue only on the first run where the source has no cause: a source with two causes stays open until both end. A successful fetch ends only the cause "no successful fetch for more than three days", not "no new day stored" of the Stanford source, which ends when a run stores a new day. The job needs the Data job to succeed, and the Close failure job does not touch this label. The heartbeat pings after a green run even when a source has a cause: it shows that a run succeeded, not that each source is fresh.
+- A source with a cause in the quality check has its own issue, titled `Source alert: <source>`, with the label `source-alert`. The Source alerts job of a scheduled or manual run opens it, or comments on it when it is already open, with the causes of that run. The comment lists the causes first, each one keeps the issue open. When a live source has a failed download in the run, a second part follows with the heading `Failed download (not a cause by itself, it keeps no issue open):` and the error: a failed download of less than three days opens no issue and keeps none open, and after more than three days it is also the cause "no successful fetch ... (more than 3 days)". A cause that a later failed download left in place (a refresh that failed after a download) names the run where it failed. The closing comment `No cause remains for this source in the run <url>.` carries the second part too when the download still fails. The job closes the issue only on the first run where the source has no cause: a source with two causes stays open until both end. When a source has two or more open alert issues (for example one opened by hand with the same title and label), the job keeps the one with the lowest number, because it holds the history. In the same run it closes each other one with a comment that names the kept issue (`#<number>`) and says that the alert goes on there, with or without a cause. A successful fetch ends only the cause "no successful fetch for more than three days", not "no new day stored" of the Stanford source, which ends when a run stores a new day. The job needs the Data job to succeed, and the Close failure job does not touch this label. The heartbeat pings after a green run even when a source has a cause: it shows that a run succeeded, not that each source is fresh.
 
 On a failure issue, open the linked run and follow the table above. On a
 heartbeat alert, check Actions: if the schedule is off, see "Schedule stops

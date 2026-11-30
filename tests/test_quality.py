@@ -219,14 +219,23 @@ def test_summary_is_logged_without_a_summary_file(store, out, caplog):
     assert "Events with attribution none: 9" in caplog.text
 
 
-def read_alerts(out) -> dict[str, list[str]]:
+def read_alert_file(out) -> dict[str, dict]:
     return json.loads((out / quality.ALERTS_NAME).read_text(encoding="utf-8"))
+
+
+def read_alerts(out) -> dict[str, list[str]]:
+    """The causes of each source that has one, as the issues and the summary list."""
+    return {
+        name: [item["cause"] for item in entry["causes"]]
+        for name, entry in read_alert_file(out).items()
+        if entry["causes"]
+    }
 
 
 def test_a_run_with_no_problem_writes_empty_alerts_and_blank_causes(store, out):
     current = quality.run(store, out)
 
-    assert read_alerts(out) == {}
+    assert read_alert_file(out) == {}
     assert current["cause"].isna().all()
 
 
@@ -271,7 +280,7 @@ def test_a_source_that_is_back_has_no_cause_at_the_next_run(
     put_clean(store, "eodi", fixture_events("eodi"))
     current = quality.run(store, out).set_index("source")
 
-    assert read_alerts(out) == {}
+    assert read_alert_file(out) == {}
     assert pd.isna(current.loc["eodi", "cause"])
     assert current.loc["eodi", "rows_added"] == len(fixture_events("eodi"))
 
@@ -298,7 +307,7 @@ def test_live_source_fetched_four_days_ago_is_reported_and_static_is_not(
     fetch(store, "eodi")
     put_context(store)
     quality.run(store, out)
-    assert read_alerts(out) == {}
+    assert read_alert_file(out) == {}
 
 
 def test_live_source_fetched_three_days_ago_passes(store, out, monkeypatch):
@@ -351,23 +360,23 @@ def test_a_refresh_that_failed_after_a_download_is_reported_until_it_succeeds(
     set_clock(monkeypatch, days_after(1))
     second = quality.run(store, out).set_index("source")
 
-    assert read_alerts(out) == {}
+    assert read_alert_file(out) == {}
     assert pd.isna(second.loc["eodi", "cause"])
 
 
 def test_the_causes_of_one_source_are_joined_in_its_row(store, out, tmp_path):
     (tmp_path / "store" / ingest.clean_path("eodi")).unlink()
-    ingest.write_failure("eodi", "RuntimeError: HTTP 500", store)
+    ingest.write_failure("eodi", "ValueError: bad file", store)
 
     current = quality.run(store, out).set_index("source")
 
     assert (
         current.loc["eodi", "cause"]
-        == "no clean table; refresh failed: RuntimeError: HTTP 500"
+        == "no clean table; refresh failed: ValueError: bad file"
     )
     assert read_alerts(out)["eodi"] == [
         "no clean table",
-        "refresh failed: RuntimeError: HTTP 500",
+        "refresh failed: ValueError: bad file",
     ]
 
 

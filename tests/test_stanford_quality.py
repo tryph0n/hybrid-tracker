@@ -78,7 +78,12 @@ def alert_actions(store, gh) -> list[str]:
 
 def read_alerts(store) -> dict[str, list[str]]:
     path = store.backend.root.parent / "out" / quality.ALERTS_NAME
-    return json.loads(path.read_text(encoding="utf-8"))
+    entries = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        name: [item["cause"] for item in entry["causes"]]
+        for name, entry in entries.items()
+        if entry["causes"]
+    }
 
 
 def test_a_404_for_a_day_not_published_is_a_successful_fetch(store, monkeypatch):

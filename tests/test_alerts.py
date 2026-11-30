@@ -58,15 +58,23 @@ def run_once(tmp_path, gh, found):
     return [action.kind for action in alerts.sync(path, RUN, gh)]
 
 
+BOOM = {
+    "error": "boom",
+    "download": False,
+    "refresh_error": "boom",
+    "refresh_failed_at": NOW.isoformat(),
+}
+
+
 def eodi_causes(fetched, failure=None):
     found = quality.causes("eodi", ROWS, fetched, failure, NOW)
-    return {"eodi": found} if found else {}
+    return {"eodi": quality.alert_entry("eodi", found, failure)} if found else {}
 
 
 def test_full_cycle_of_one_cause(tmp_path):
     gh = FakeGh()
     stale = eodi_causes(STALE)
-    assert "no successful fetch" in stale["eodi"][0]
+    assert "no successful fetch" in stale["eodi"]["causes"][0]["cause"]
     assert run_once(tmp_path, gh, stale) == ["open"]
     assert gh.open_titles() == ["Source alert: eodi"]
     assert run_once(tmp_path, gh, stale) == ["comment"]
@@ -78,16 +86,100 @@ def test_full_cycle_of_one_cause(tmp_path):
 
 def test_two_causes_keep_the_alert_open_until_the_last_ends(tmp_path):
     gh = FakeGh()
-    both = eodi_causes(STALE, {"error": "boom"})
-    assert len(both["eodi"]) == 2
+    both = eodi_causes(STALE, BOOM)
+    assert len(both["eodi"]["causes"]) == 2
     assert run_once(tmp_path, gh, both) == ["open"]
-    only_failure = eodi_causes(FRESH, {"error": "boom"})
-    assert len(only_failure["eodi"]) == 1
+    only_failure = eodi_causes(FRESH, BOOM)
+    assert len(only_failure["eodi"]["causes"]) == 1
     assert run_once(tmp_path, gh, only_failure) == ["comment"]
     assert "refresh failed: boom" in gh.comments[1][-1]
     assert gh.open_titles() == ["Source alert: eodi"]
     assert run_once(tmp_path, gh, eodi_causes(FRESH)) == ["close"]
     assert gh.open_titles() == []
+
+
+HEADING = "Failed download (not a cause by itself, it keeps no issue open):"
+CLOSING = (
+    "See the runbook in the maintainer guide. This issue closes on the first "
+    "run in which the source has no cause."
+)
+NO_ROW = {"cause": "no row in the clean table", "at": None}
+
+
+def entry(causes=(), download_error=None):
+    return {"causes": list(causes), "download_error": download_error}
+
+
+def test_a_failed_download_goes_in_a_part_apart_and_keeps_an_open_issue_open(tmp_path):
+    gh = FakeGh()
+    run_once(tmp_path, gh, {"eodi": entry([NO_ROW])})
+
+    kinds = run_once(tmp_path, gh, {"eodi": entry([NO_ROW], "RuntimeError: HTTP 500")})
+
+    assert kinds == ["comment"]
+    assert gh.open_titles() == ["Source alert: eodi"]
+    assert gh.comments[1][-1] == (
+        f"The run {RUN} still finds a cause for this source:\n\n"
+        f"- no row in the clean table\n\n{HEADING}\n\n- RuntimeError: HTTP 500"
+    )
+
+
+def test_the_closing_comment_shows_a_download_that_still_fails(tmp_path):
+    gh = FakeGh()
+    run_once(tmp_path, gh, {"eodi": entry([NO_ROW])})
+
+    kinds = run_once(tmp_path, gh, {"eodi": entry([], "RuntimeError: HTTP 500")})
+
+    assert kinds == ["close"]
+    assert gh.open_titles() == []
+    assert gh.comments[1][-1] == (
+        f"No cause remains for this source in the run {RUN}.\n\n{HEADING}\n\n"
+        "- RuntimeError: HTTP 500"
+    )
+
+
+def test_a_failed_download_of_less_than_three_days_opens_no_issue(tmp_path):
+    gh = FakeGh()
+
+    kinds = run_once(tmp_path, gh, {"eodi": entry([], "RuntimeError: HTTP 500")})
+
+    assert kinds == []
+    assert gh.issues == {}
+
+
+def test_a_new_issue_lists_the_download_after_the_causes_and_before_the_closing(
+    tmp_path,
+):
+    gh = FakeGh()
+    found = {"eodi": entry([NO_ROW], "RuntimeError: HTTP 500")}
+    text = alerts.body(alerts.plan(found, [])[0], RUN)
+
+    assert text == (
+        f"The source `eodi` has a cause in the run {RUN}:\n\n"
+        f"- no row in the clean table\n\n{HEADING}\n\n- RuntimeError: HTTP 500"
+        f"\n\n{CLOSING}"
+    )
+    assert run_once(tmp_path, gh, found) == ["open"]
+
+
+def test_a_cause_from_an_earlier_run_names_that_run_and_the_download_follows():
+    at = "2026-11-26T04:17:00+00:00"
+    mapping = {"cause": "refresh failed: ValueError: bad file", "at": at}
+    stale = {
+        "cause": "no successful fetch since 2026-11-26 (more than 3 days)",
+        "at": None,
+    }
+    found = {"eodi": entry([mapping, stale], "OSError: HTTP 500")}
+    issue = [{"number": 3, "title": "Source alert: eodi"}]
+
+    (action,) = alerts.plan(found, issue)
+
+    assert alerts.body(action, RUN) == (
+        f"The run {RUN} still finds a cause for this source:\n\n"
+        f"- refresh failed: ValueError: bad file (from the run of {at})\n"
+        f"- no successful fetch since 2026-11-26 (more than 3 days)\n\n"
+        f"{HEADING}\n\n- OSError: HTTP 500"
+    )
 
 
 def test_each_source_has_its_own_issue_and_closes_alone():
@@ -96,11 +188,46 @@ def test_each_source_has_its_own_issue_and_closes_alone():
         {"number": 5, "title": "Source alert: leiden"},
         {"number": 6, "title": "Another issue"},
     ]
-    done = alerts.plan({"leiden": ["no row in the clean table"]}, open_issues)
+    done = alerts.plan({"leiden": entry([NO_ROW])}, open_issues)
     assert [(a.kind, a.source, a.number) for a in done] == [
         ("comment", "leiden", 5),
         ("close", "eodi", 4),
     ]
+
+
+@pytest.mark.parametrize(
+    ("found", "kept_kind"),
+    [([NO_ROW], "comment"), ([], "close")],
+    ids=["cause", "none"],
+)
+def test_a_second_open_issue_of_a_source_closes_and_names_the_lowest_number(
+    tmp_path, found, kept_kind
+):
+    gh = FakeGh()
+    gh.issues = {
+        7: {"title": "Source alert: eodi", "open": True},
+        3: {"title": "Source alert: eodi", "open": True},
+        5: {"title": "Another issue", "open": True},
+        9: {"title": "Source alert: leiden", "open": True},
+    }
+    gh.comments = {number: [] for number in gh.issues}
+
+    kinds = run_once(tmp_path, gh, {"eodi": entry(found), "leiden": entry([NO_ROW])})
+
+    assert sorted(kinds) == sorted([kept_kind, "close-duplicate", "comment"])
+    assert [i["open"] for n, i in sorted(gh.issues.items())] == [
+        kept_kind == "comment",
+        True,
+        False,
+        True,
+    ]
+    assert len(gh.comments[3]) == 1
+    assert gh.comments[5] == []
+    duplicate = gh.comments[7]
+    assert len(duplicate) == 1
+    assert "#3" in duplicate[0]
+    assert "#7" not in duplicate[0]
+    assert "No cause remains" not in duplicate[0]
 
 
 def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():

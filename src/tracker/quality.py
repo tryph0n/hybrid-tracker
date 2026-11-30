@@ -15,13 +15,21 @@ of that family. The run summary is Markdown, appended to the file named by
 
 A problem of one source does not fail the run. Each source has a list of causes:
 no clean table (the source is left out of the build and gets a row of zeros),
-a refresh that failed after a download (the record of `tracker.ingest`), no
-row in its clean table, or, for a live source, no successful fetch for more
-than `MAX_FETCH_AGE_DAYS` days. The causes are in the `cause` column of the
-row, in the run summary, and in `alerts.json` in the build folder: an object
-that maps each source that has a cause to the list of its causes, empty when no
-source has one. A static source is refreshed by hand: the three-day rule does
-not apply to it. The run fails only when no source has a clean table.
+a refresh that failed (the record of `tracker.ingest`), no row in its clean
+table, or, for a live source, no successful fetch for more than
+`MAX_FETCH_AGE_DAYS` days. For a live source, a failed refresh is a cause only
+when it failed after a successful download: a failed download alone is no cause,
+the three-day rule covers it. The cause of an earlier failure after a download
+stays through later failed downloads, until a refresh succeeds. For a static
+source, which is refreshed by hand, any failed refresh is a cause and the
+three-day rule does not apply. The causes are in the `cause` column of the row
+and in the run summary. `alerts.json` in the build folder is an object that maps
+each source that has a cause, or a failed download of a live source, to
+`{"causes": [{"cause": text, "at": time or null}], "download_error": text or
+null}`: `at` is the time of the run where a refresh failed after a download,
+when a later failed download is the last error. The alert issues show the
+failed download apart from the causes. The object is empty when no source has
+either. The run fails only when no source has a clean table.
 
 A context source (`Source.table`) has no events: its row counts the rows of its
 month files, gives the newest stored day as `latest_event_date`, and leaves the
@@ -58,6 +66,7 @@ logger = logging.getLogger(__name__)
 
 MAX_FETCH_AGE_DAYS = 3
 MAX_NEW_DAY_AGE_DAYS = 7
+REFRESH_FAILED = "refresh failed: "
 
 QUALITY_PATH = "quality/quality.parquet"
 EVENT_IDS_PATH = "quality/event_ids.parquet"
@@ -258,7 +267,9 @@ def causes(
         events: Its clean table, None when it has none. For a context source,
             a frame with its `day` column.
         fetched: Time of its last successful fetch.
-        failure: The record of its last refresh error, None when it succeeded.
+        failure: The record of its last refresh error, None when it succeeded. A
+            live source takes the last failure after a download, a static
+            source the last error of any step.
         now: Time of this run.
         new_day: For a context source, time of the latest run that stored a new
             day. A successful fetch does not move it.
@@ -269,7 +280,13 @@ def causes(
     elif events.empty:
         found.append("no row in the clean table")
     if failure is not None:
-        found.append(f"refresh failed: {failure['error']}")
+        refresh = (
+            failure["refresh_error"]
+            if SOURCES[name].kind == "live"
+            else failure["error"]
+        )
+        if refresh is not None:
+            found.append(f"{REFRESH_FAILED}{refresh}")
     if SOURCES[name].kind == "live":
         if fetched is None:
             found.append("no successful fetch")
@@ -288,6 +305,35 @@ def causes(
             f"(more than {MAX_NEW_DAY_AGE_DAYS} days)"
         )
     return found
+
+
+def download_error(name: str, failure: Mapping[str, Any] | None) -> str | None:
+    """The error of the last refresh when a live source failed its download.
+
+    It is no cause by itself: the three-day rule covers a failed download.
+    """
+    if failure is None or SOURCES[name].kind != "live" or not failure["download"]:
+        return None
+    return str(failure["error"])
+
+
+def alert_entry(
+    name: str, found: Sequence[str], failure: Mapping[str, Any] | None
+) -> dict[str, Any]:
+    """The `alerts.json` entry of a source: its causes and its failed download.
+
+    A cause of a refresh that failed after a download gets the time of that run
+    when a failed download is the last error: the mapping did not run again.
+    """
+    failed = download_error(name, failure)
+    at = None if failure is None or failed is None else failure["refresh_failed_at"]
+    return {
+        "causes": [
+            {"cause": cause, "at": at if cause.startswith(REFRESH_FAILED) else None}
+            for cause in found
+        ],
+        "download_error": failed,
+    }
 
 
 def alerts_summary(alerts: Mapping[str, Sequence[str]]) -> str:
@@ -345,8 +391,9 @@ def run(store: Store, out: Path) -> pd.DataFrame:
     """Compute the rows of this run, write them everywhere, then check them.
 
     A source with no clean table gets a row with no events and the cause
-    `no clean table`. Every problem of one source goes to the `cause` column and
-    to `<out>/alerts.json`; none of them fails the run.
+    `no clean table`. Every cause of one source goes to the `cause` column and
+    to `<out>/alerts.json`, and so does the failed download of a live source
+    that is no cause; none of them fails the run.
 
     Args:
         store: The raw store: clean tables, manifests, failure records, and the
@@ -378,13 +425,17 @@ def run(store: Store, out: Path) -> pd.DataFrame:
     rows = []
     all_ids = []
     alerts = {}
+    entries = {}
     for name, events in tables.items():
         fetched = last_fetch(store, name)
         context = SOURCES[name].table == "context"
         new_day = new_day_stored_at(store) if context else None
-        found = causes(name, events, fetched, read_failure(name, store), now, new_day)
+        failure = read_failure(name, store)
+        found = causes(name, events, fetched, failure, now, new_day)
         if found:
             alerts[name] = found
+        if found or download_error(name, failure):
+            entries[name] = alert_entry(name, found, failure)
         if context:
             days = pd.DataFrame({"day": []}) if events is None else events
             rows.append(
@@ -433,7 +484,7 @@ def run(store: Store, out: Path) -> pd.DataFrame:
         in_family = table["source"].isin(family_sources(family))
         (folder / "quality.parquet").write_bytes(to_parquet(table[in_family]))
     (out / ALERTS_NAME).write_text(
-        json.dumps(alerts, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(entries, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     write_summary(render(current) + (alerts_summary(alerts) if alerts else ""))
     return current

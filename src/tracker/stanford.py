@@ -33,6 +33,7 @@ import pyarrow as pa
 from tracker import clock
 from tracker.errors import UserError
 from tracker.ingest import (
+    downloading,
     encode_lineage,
     lineage,
     lineage_path,
@@ -290,9 +291,10 @@ def catch_up(
     """
     fetch = fetch or functools.partial(fetch_days, skip_missing=True)
     stored = stored_days(store)
-    payloads = (
-        fetch(days_to_fetch(stored, today)) if stored else newest_day(today, fetch)
-    )
+    with downloading():
+        payloads = (
+            fetch(days_to_fetch(stored, today)) if stored else newest_day(today, fetch)
+        )
     lines: list[dict[str, Any]] = []
     for start in range(0, len(payloads), MAX_PAYLOADS_PER_SAVE):
         lines.extend(store.save_many(payloads[start : start + MAX_PAYLOADS_PER_SAVE]))
