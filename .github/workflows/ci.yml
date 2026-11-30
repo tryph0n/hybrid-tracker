@@ -1,15 +1,21 @@
 name: ci
 
-# The checks of a pull request. No secret: a Dependabot pull request has none.
+# The checks of a pull request and of each push to main. deploy.yml calls this
+# file before it publishes an image. No secret: a Dependabot pull request has none.
 # Required checks (#47) name these jobs: do not add a paths filter, a matrix or
 # an if: that skips a job, because a required check that never reports blocks
 # the pull request.
 on:
   pull_request:
+  push:
+    branches: [main]
+  workflow_call:
 
-# A pull request run waits for the earlier run of the same branch, and never cancels it.
+# A run waits for the earlier run of the same branch and the same caller, and never
+# cancels it. In a called workflow, github.workflow is the name of the caller, so the
+# run that deploy.yml starts and the push run of this file do not share a group.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -143,4 +149,3 @@ jobs:
           done
           docker logs check
           exit 1
-

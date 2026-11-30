@@ -473,6 +473,14 @@ msgstr "La valeur par défaut : il lit seulement le dépôt."
 msgid "Tests"
 msgstr "Tests"
 
+#: ../../high-level-design.md:190
+msgid "Checks"
+msgstr "Checks"
+
+#: ../../high-level-design.md:190
+msgid "It calls `ci.yml`, whose jobs only read the repository."
+msgstr "Il appelle `ci.yml`, dont les jobs lisent seulement le dépôt."
+
 #: ../../high-level-design.md:189
 msgid "Docs"
 msgstr "Docs"

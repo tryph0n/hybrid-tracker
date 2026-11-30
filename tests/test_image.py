@@ -60,3 +60,19 @@ def test_deploy_starts_on_a_change_of_each_file_the_tag_hashes():
     )
     paths = {path.removesuffix("/**") for path in workflow[True]["push"]["paths"]}
     assert paths == hashed_by_workflow() | {".github/workflows/deploy.yml"}
+
+
+def workflow(name):
+    path = ROOT / ".github" / "workflows" / name
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def test_the_image_is_published_only_after_the_checks_of_ci_pass():
+    deploy = workflow("deploy.yml")["jobs"]
+    assert deploy["checks"]["uses"] == "./.github/workflows/ci.yml"
+    assert "checks" in deploy["image"]["needs"]
+    assert "image" in deploy["deploy"]["needs"]
+    triggers = workflow("ci.yml")[True]
+    assert "workflow_call" in triggers
+    assert "paths" not in triggers["push"]
+    assert triggers["push"]["branches"] == ["main"]

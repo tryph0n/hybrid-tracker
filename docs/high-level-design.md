@@ -188,6 +188,7 @@ its work needs. The jobs with no block keep the default.
 | Docker image | `contents: read`, `id-token: write`, `attestations: write`, `artifact-metadata: write` | The attestation of the build provenance is signed with the OIDC token of the run (step "Attest the build provenance"). |
 | Lint | `contents: read` | The default: it only reads the repository. |
 | Tests | `contents: read` | The default: it only reads the repository. |
+| Checks | `contents: read` | It calls `ci.yml`, whose jobs only read the repository. |
 | Docs | `contents: read` | The default: it only reads the repository. |
 | Changelog | `contents: read` | The default: it only reads the repository. |
 | Docker build check | `contents: read` | The default: it only reads the repository. |

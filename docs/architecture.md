@@ -56,7 +56,7 @@ flowchart TB
 
 The jobs of each workflow in `.github/workflows/`. Jobs run from left to right: a job starts when the jobs it needs have passed. Dashed jobs run only when their `if` condition holds. Edge labels name the job outputs that the next job reads. Secrets and variables are set in the repository settings (Secrets and variables, Actions). The steps table leaves out the steps without a name, and shows "a script" for a `run` of several lines.
 
-`ci.yml` runs on `pull_request`.
+`ci.yml` runs on `pull_request`, `push` (`branches: main`), `workflow_call`.
 
 ```mermaid
 flowchart LR
@@ -163,13 +163,16 @@ flowchart LR
 ```mermaid
 flowchart LR
   classDef conditional stroke-dasharray: 6 4
+  job_checks["Checks"]
   job_image["Docker image"]:::conditional
   job_deploy["Deploy to Render"]:::conditional
+  job_checks --> job_image
   job_image -->|image| job_deploy
 ```
 
 | Job | Runs if | Secrets and variables |
 | --- | --- | --- |
+| Checks |  |  |
 | Docker image | `vars.DOCKER_IMAGE != ''` | `DOCKERHUB_TOKEN` (secret), `DOCKER_IMAGE` (variable) |
 | Deploy to Render | `needs.image.outputs.image != ''` | `RENDER_DEPLOY_HOOK_URL` (secret) |
 

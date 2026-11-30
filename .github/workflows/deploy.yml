@@ -28,8 +28,16 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
 
 jobs:
-  # Each job does nothing until its variable or secret is set.
+  # The gate of the old pipeline: a commit whose checks fail is never published.
+  # The push run of ci.yml runs the same checks on this commit: the cost is a
+  # second run of them on each push that changes an image file.
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
+  # Each job below does nothing until its variable or secret is set.
   image:
+    needs: checks
     name: Docker image
     if: vars.DOCKER_IMAGE != ''
     runs-on: ubuntu-latest
