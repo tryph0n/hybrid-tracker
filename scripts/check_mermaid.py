@@ -98,6 +98,8 @@ def pin_problem(
             f"overrides.mermaid in scripts/mermaid/package.json is {override}, "
             f"mermaid_version in docs/conf.py is {pinned}."
         )
+    if re.fullmatch(r"\d+\.\d+\.\d+", pinned) is None:
+        return f"Cannot read the pinned Mermaid version {pinned}: expected X.Y.Z."
     match = re.fullmatch(r"\^([1-9]\d*)\.(\d+)\.(\d+)", cli_range or "")
     if match is None:
         return (

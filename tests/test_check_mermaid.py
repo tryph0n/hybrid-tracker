@@ -88,6 +88,7 @@ def make_tool(tmp_path, pin="11.14.0", installed="11.14.0", override="11.14.0"):
         ("12.4.0", None, "^12.2.0", "is None"),
         ("12.4.0", "12.4.0", "latest", "Cannot read the mermaid range"),
         ("12.4.0", "12.4.0", None, "Cannot read the mermaid range"),
+        ("12.5.0-rc.1", "12.5.0-rc.1", "^12.2.0", "Cannot read the pinned Mermaid"),
     ],
 )
 def test_pin_problem_decides_from_the_two_pins_and_the_range(
