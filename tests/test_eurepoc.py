@@ -4,6 +4,7 @@ import hashlib
 import json
 from copy import deepcopy
 
+import pandas as pd
 import pytest
 from conftest import FIXTURES
 
@@ -96,3 +97,141 @@ def test_extract_returns_the_two_csv_files_and_the_record_answer(monkeypatch):
         eurepoc.RECORD_NAME: json.dumps(record()).encode(),
     }
     assert {payload.source for payload in payloads} == {"eurepoc"}
+
+
+GLOBAL_COLUMNS = [
+    "incident_id",
+    "start_date",
+    "receiver_country_alpha_2_code",
+    "receiver_country",
+]
+ATTRIBUTION_COLUMNS = [
+    "incident_id",
+    "initiator_alpha_2",
+    "initiator_category",
+    "initiator_subcategory",
+]
+STATE = ("RU", "State", "Not available")
+CRIMINAL = ("RU", "Non-state-group", "Criminal(s)")
+HIRE = ("RU", "Non-state-group", eurepoc.FOR_HIRE)
+
+
+def files(incidents: list[tuple], attributions: list[tuple]) -> dict[str, bytes]:
+    """Write rows as the two CSV files: incident `i` is the row `i` of `incidents`."""
+    rows = pd.DataFrame(
+        [(str(i), *row) for i, row in enumerate(incidents)], columns=GLOBAL_COLUMNS
+    )
+    attributed = pd.DataFrame(
+        [(str(i), *row) for i, group in attributions for row in group],
+        columns=ATTRIBUTION_COLUMNS,
+    )
+    return {
+        eurepoc.GLOBAL_NAME: rows.to_csv(index=False).encode(),
+        eurepoc.ATTRIBUTION_NAME: attributed.to_csv(index=False).encode(),
+    }
+
+
+def selected(start, codes, attributions, names=None):
+    names = names or ";".join("name" for _ in codes.split(";"))
+    return eurepoc.select_incidents(
+        files(
+            [(start, codes, names)], [(0, group) for group in [attributions] if group]
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    ("start", "codes", "attributions", "reason"),
+    [
+        ("01.01.2022", "FR", [STATE], None),
+        ("15.03.2023", "DE", [STATE], None),
+        ("01.06.2023", "NATO", [STATE], None),
+        ("01.06.2023", "FR", [], None),
+        ("01.06.2023", "FR", [HIRE, STATE], None),
+        ("01.06.2023", "FR", [CRIMINAL, STATE], None),
+        ("01.06.2023", "US;DE", [STATE], None),
+        ("31.12.2021", "FR", [STATE], "out_of_scope"),
+        ("01.06.2023", "EASTEU", [STATE], "out_of_scope"),
+        ("01.06.2023", "US", [STATE], "out_of_scope"),
+        ("Not available", "FR", [], "no_start_date"),
+        ("01.06.2023", "FR", [CRIMINAL], "every_initiator_excluded"),
+        ("01.06.2023", "FR", [HIRE], "every_initiator_excluded"),
+        ("01.06.2023", "FR", [HIRE, CRIMINAL], "every_initiator_excluded"),
+    ],
+    ids=[
+        "limit-day",
+        "later-date",
+        "region-only",
+        "no-attribution",
+        "hire-with-state",
+        "criminal-with-state",
+        "mixed-countries",
+        "day-before",
+        "eastern-europe",
+        "no-european-code",
+        "no-start-date",
+        "criminal",
+        "hire-alone",
+        "hire-and-criminal",
+    ],
+)
+def test_scope_rule(start, codes, attributions, reason):
+    result = selected(start, codes, attributions)
+    assert len(result.incidents) == (reason is None)
+    if reason in {"no_start_date", "every_initiator_excluded"}:
+        assert result.counts[reason] == 1
+
+
+def test_the_counts_split_the_incidents_by_reason():
+    incidents = [
+        ("01.06.2023", "FR", "France"),
+        ("01.06.2023", "NATO", "NATO"),
+        ("01.06.2023", "DE", "Germany"),
+        ("Not available", "FR", "France"),
+        ("01.06.2021", "FR", "France"),
+    ]
+    result = eurepoc.select_incidents(files(incidents, [(2, [CRIMINAL])]))
+    assert result.counts == {
+        "no_start_date": 1,
+        "in_scope": 3,
+        "with_country": 2,
+        "region_only": 1,
+        "every_initiator_excluded": 1,
+        "kept": 2,
+    }
+    assert list(result.incidents["incident_id"]) == ["0", "1"]
+
+
+@pytest.mark.parametrize(
+    ("receivers", "attribution", "message"),
+    [
+        (("FR", "France"), None, None),
+        (("ZZ", "Nowhere"), None, "unknown receiver code"),
+        (("FR;DE;IT", "France;Germany"), None, "3 receiver codes for 2 names"),
+        (("FR;DE", "France"), None, "2 receiver codes for 1 names"),
+        (("FR", "France"), ("RU", "Hunter", "Not available"), "initiator_category"),
+        (("FR", "France"), ("RU", "State", "Plumber(s)"), "initiator_subcategory"),
+    ],
+    ids=[
+        "known",
+        "unknown-code",
+        "more-codes",
+        "more-names",
+        "unknown-category",
+        "unknown-subcategory",
+    ],
+)
+def test_unknown_input_stops_the_ingest(receivers, attribution, message):
+    row = ("01.06.2023", *receivers)
+    stored = files([row], [(0, [attribution])] if attribution else [])
+    if message is None:
+        assert len(eurepoc.select_incidents(stored).incidents) == 1
+    else:
+        with pytest.raises(UserError, match=message):
+            eurepoc.select_incidents(stored)
+
+
+def test_cells_stay_strings_and_na_is_namibia():
+    cells = ["NA", "Not available", "Unknown", "Not attributed", "#N/A", ""]
+    content = ("a\n" + "\n".join(f'"{cell}"' for cell in cells) + "\n").encode()
+    assert eurepoc.read_csv(content)["a"].tolist() == cells
