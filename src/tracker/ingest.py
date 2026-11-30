@@ -15,13 +15,14 @@ Run through the `tracker` command, from the repository root after `uv sync`:
 
 Each source step needs a raw store: set `TRACKER_STORE` (see `tracker.store`).
 
-A target that names several sources (`live`, `static`) does not stop at the
-first source that fails, whatever the error (a download error, the shrink
-guard, a mapping error). The source keeps its last clean table, the others are
-refreshed, the error goes to `failures/<name>.json` in the raw store and to the
-run summary, and the command exits with code 0. The next successful refresh of
-the source clears its record. A source named alone fails the command, and so
-does an error of the raw store: it concerns all the sources.
+A target `live` or `static` does not stop at the first source that fails,
+whatever the number of sources it names (one included) and whatever the error
+(a download error, the shrink guard, a mapping error). The source keeps its
+last clean table, the others are refreshed, the error goes to
+`failures/<name>.json` in the raw store and to the run summary, and the command
+exits with code 0. The next successful refresh of the source clears its record.
+A source named alone fails the command, and so does an error of the raw
+store: it concerns all the sources.
 """
 
 import hashlib
@@ -342,9 +343,9 @@ def has_clean_table(name: str, store: Store) -> bool:
 def run(target: str, if_missing: bool = False) -> dict[str, str]:
     """Run one target: a source or reference name, `live` or `static`.
 
-    `static` runs the static sources and the reference datasets. A target with
-    several sources goes on after a source that fails (see the module
-    docstring).
+    `static` runs the static sources and the reference datasets. `live` and
+    `static` go on after a source that fails, also when they name one source
+    (see the module docstring). A source named alone fails the command.
 
     Args:
         target: The target to run.
@@ -359,7 +360,8 @@ def run(target: str, if_missing: bool = False) -> dict[str, str]:
         ValueError: `target` is not a target.
         StoreError: The raw store cannot be read or written.
     """
-    if target in SOURCES or target in REFERENCES:
+    named_alone = target in SOURCES or target in REFERENCES
+    if named_alone:
         names = [target]
     elif target in ("live", "static"):
         names = [n for n, source in SOURCES.items() if source.kind == target]
@@ -377,7 +379,7 @@ def run(target: str, if_missing: bool = False) -> dict[str, str]:
             ingest_reference(name, store)
         elif if_missing and has_clean_table(name, store):
             logger.info("%s: clean table and lineage in the store, skipped", name)
-        elif len(names) == 1:
+        elif named_alone:
             ingest(name, store)
             write_failure(name, None, store)
         else:

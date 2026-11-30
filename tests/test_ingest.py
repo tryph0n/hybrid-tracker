@@ -751,3 +751,66 @@ def test_a_raw_store_that_cannot_be_written_still_fails_the_ingest(
     serve_recorded(monkeypatch, "eodi")
     with pytest.raises(SystemExit, match="raw store is read only"):
         cli.main(["ingest", "live"])
+
+
+def one_live_source(tmp_path, monkeypatch):
+    """A local store where `eodi` is the only live source and has a clean table."""
+    monkeypatch.setenv("TRACKER_STORE", "local")
+    monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "summary.md"))
+    monkeypatch.delitem(sources.SOURCES, "stanford")
+    serve_recorded(monkeypatch, "eodi")
+    cli.main(["ingest", "live"])
+    return open_store()
+
+
+def break_mapping(monkeypatch):
+    def broken(files):
+        raise ValueError("Unknown category 'balloon'")
+
+    monkeypatch.setitem(
+        sources.SOURCES,
+        "eodi",
+        dataclasses.replace(sources.SOURCES["eodi"], normalize=broken),
+    )
+
+
+@pytest.mark.parametrize(
+    ("break_source", "message"),
+    [
+        (
+            lambda mp: serve_failing(mp, "eodi", RuntimeError("HTTP 500")),
+            "RuntimeError: HTTP 500",
+        ),
+        (break_mapping, "ValueError: Unknown category 'balloon'"),
+    ],
+    ids=["download error", "mapping error"],
+)
+def test_a_failing_only_live_source_does_not_fail_the_command(
+    tmp_path, monkeypatch, break_source, message
+):
+    store = one_live_source(tmp_path, monkeypatch)
+    before = clean_bytes(store, "eodi")
+
+    break_source(monkeypatch)
+    cli.main(["ingest", "live"])
+
+    assert clean_bytes(store, "eodi") == before
+    failure = ingest.read_failure("eodi", store)
+    assert failure is not None and failure["error"] == message
+    assert f"`eodi`: {message}" in (tmp_path / "summary.md").read_text()
+
+
+def test_a_raw_store_that_cannot_be_written_fails_a_target_of_one_source(
+    tmp_path, monkeypatch
+):
+    store = one_live_source(tmp_path, monkeypatch)
+
+    def refuse(files, message):
+        raise StoreError("raw store is read only")
+
+    monkeypatch.setattr(store.backend, "commit", refuse)
+    monkeypatch.setattr(ingest, "open_store", lambda: store)
+    serve_recorded(monkeypatch, "eodi")
+    with pytest.raises(SystemExit, match="raw store is read only"):
+        cli.main(["ingest", "live"])
