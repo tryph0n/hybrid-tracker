@@ -58,15 +58,23 @@ def run_once(tmp_path, gh, found):
     return [action.kind for action in alerts.sync(path, RUN, gh)]
 
 
+BOOM = {
+    "error": "boom",
+    "download": False,
+    "refresh_error": "boom",
+    "refresh_failed_at": NOW.isoformat(),
+}
+
+
 def eodi_causes(fetched, failure=None):
     found = quality.causes("eodi", ROWS, fetched, failure, NOW)
-    return {"eodi": found} if found else {}
+    return {"eodi": quality.alert_entry("eodi", found, failure)} if found else {}
 
 
 def test_full_cycle_of_one_cause(tmp_path):
     gh = FakeGh()
     stale = eodi_causes(STALE)
-    assert "no successful fetch" in stale["eodi"][0]
+    assert "no successful fetch" in stale["eodi"]["causes"][0]["cause"]
     assert run_once(tmp_path, gh, stale) == ["open"]
     assert gh.open_titles() == ["Source alert: eodi"]
     assert run_once(tmp_path, gh, stale) == ["comment"]
@@ -78,11 +86,11 @@ def test_full_cycle_of_one_cause(tmp_path):
 
 def test_two_causes_keep_the_alert_open_until_the_last_ends(tmp_path):
     gh = FakeGh()
-    both = eodi_causes(STALE, {"error": "boom"})
-    assert len(both["eodi"]) == 2
+    both = eodi_causes(STALE, BOOM)
+    assert len(both["eodi"]["causes"]) == 2
     assert run_once(tmp_path, gh, both) == ["open"]
-    only_failure = eodi_causes(FRESH, {"error": "boom"})
-    assert len(only_failure["eodi"]) == 1
+    only_failure = eodi_causes(FRESH, BOOM)
+    assert len(only_failure["eodi"]["causes"]) == 1
     assert run_once(tmp_path, gh, only_failure) == ["comment"]
     assert "refresh failed: boom" in gh.comments[1][-1]
     assert gh.open_titles() == ["Source alert: eodi"]
@@ -96,7 +104,8 @@ def test_each_source_has_its_own_issue_and_closes_alone():
         {"number": 5, "title": "Source alert: leiden"},
         {"number": 6, "title": "Another issue"},
     ]
-    done = alerts.plan({"leiden": ["no row in the clean table"]}, open_issues)
+    leiden = {"causes": [{"cause": "no row in the clean table", "at": None}]}
+    done = alerts.plan({"leiden": leiden}, open_issues)
     assert [(a.kind, a.source, a.number) for a in done] == [
         ("comment", "leiden", 5),
         ("close", "eodi", 4),

@@ -1,10 +1,14 @@
 """One alert issue per source, kept open while the source has a cause.
 
-`tracker quality` writes `alerts.json`: each source with a cause maps to the list
-of its causes. `plan` compares it with the open alert issues, and `sync` runs the
-plan with the `gh` command. A source gets one open issue, titled with its name. A
-run in which a cause remains comments on that issue. The issue closes on the
-first run in which the source has no cause at all.
+`tracker quality` writes `alerts.json`: each source with a cause, or with a
+failed download of a live source, maps to `{"causes": [{"cause": text, "at": time
+or null}], "download_error": text or null}`. A failed download of a live source is
+no cause by itself: only a cause opens an issue or keeps it open, and the
+download error goes in the comment apart from the causes. `plan` compares the
+file with the open alert issues, and `sync` runs the plan with the `gh` command.
+A source gets one open issue, titled with its name. A run in which a cause
+remains comments on that issue. The issue closes on the first run in which the
+source has no cause at all.
 """
 
 import json
@@ -44,12 +48,13 @@ def title(source: str) -> str:
 
 
 def plan(
-    alerts: Mapping[str, Sequence[str]], open_issues: Sequence[Mapping[str, Any]]
+    alerts: Mapping[str, Mapping[str, Any]], open_issues: Sequence[Mapping[str, Any]]
 ) -> list[Action]:
     """Decide what to do with the alert issues.
 
     Args:
-        alerts: Each source with at least one cause, mapped to its causes.
+        alerts: The `alerts.json` of `tracker quality`: each source mapped to its
+            causes and its failed download. Only the causes count.
         open_issues: The open issues with the alert label, each with `number` and
             `title`.
 
@@ -65,7 +70,11 @@ def plan(
             source = issue["title"].removeprefix(TITLE_PREFIX)
             numbers.setdefault(source, issue["number"])
     actions: list[Action] = []
-    for source, found in sorted(alerts.items()):
+    causes = {
+        source: [item["cause"] for item in entry["causes"]]
+        for source, entry in alerts.items()
+    }
+    for source, found in sorted(causes.items()):
         if found:
             number = numbers.get(source)
             if number is None:
@@ -75,7 +84,7 @@ def plan(
     actions += [
         Action("close", source, (), number)
         for source, number in sorted(numbers.items())
-        if not alerts.get(source)
+        if not causes.get(source)
     ]
     return actions
 

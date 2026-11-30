@@ -131,7 +131,8 @@ def fake_gh(monkeypatch):
 def test_alerts_opens_one_issue_for_a_source_with_a_cause(monkeypatch, tmp_path):
     calls = fake_gh(monkeypatch)
     found = tmp_path / "alerts.json"
-    found.write_text(json.dumps({"eodi": ["stale"]}), encoding="utf-8")
+    entry = {"causes": [{"cause": "stale", "at": None}], "download_error": None}
+    found.write_text(json.dumps({"eodi": entry}), encoding="utf-8")
 
     cli.main(["alerts", "--alerts", str(found), "--run-url", "https://example.org/1"])
 

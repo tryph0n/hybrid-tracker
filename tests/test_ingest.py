@@ -776,18 +776,19 @@ def break_mapping(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("break_source", "message"),
+    ("break_source", "message", "download"),
     [
         (
             lambda mp: serve_failing(mp, "eodi", RuntimeError("HTTP 500")),
             "RuntimeError: HTTP 500",
+            True,
         ),
-        (break_mapping, "ValueError: Unknown category 'balloon'"),
+        (break_mapping, "ValueError: Unknown category 'balloon'", False),
     ],
     ids=["download error", "mapping error"],
 )
 def test_a_failing_only_live_source_does_not_fail_the_command(
-    tmp_path, monkeypatch, break_source, message
+    tmp_path, monkeypatch, break_source, message, download
 ):
     store = one_live_source(tmp_path, monkeypatch)
     before = clean_bytes(store, "eodi")
@@ -798,6 +799,7 @@ def test_a_failing_only_live_source_does_not_fail_the_command(
     assert clean_bytes(store, "eodi") == before
     failure = ingest.read_failure("eodi", store)
     assert failure is not None and failure["error"] == message
+    assert failure["download"] is download
     assert f"`eodi`: {message}" in (tmp_path / "summary.md").read_text()
 
 
