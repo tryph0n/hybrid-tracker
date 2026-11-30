@@ -134,8 +134,10 @@ refresh of the source clears this record, also when you name the source alone. A
 error of the raw store, still fail the command. A failed source also opens or
 comments an alert issue as the "Alerts" section says: a refresh that failed
 after a successful download (any failed refresh for a static source) is a
-cause, and a failed download of a live source is listed apart under the heading
-`Failed download (not a cause by itself, it keeps no issue open):`.
+cause, and a failed download of a live source of less than three days is no cause: the
+issue lists it apart under the heading `Failed download (not a cause by itself,
+it keeps no issue open):`, and this failure alone neither opens nor keeps the
+issue open.
 
 To apply a mapping fix, use `uv run tracker rebuild` (every source) or
 `uv run tracker rebuild <name>`. It reads the latest stored payload of each

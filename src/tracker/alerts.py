@@ -4,7 +4,9 @@
 failed download of a live source, maps to `{"causes": [{"cause": text, "at": time
 or null}], "download_error": text or null}`. A failed download of a live source is
 no cause by itself: only a cause opens an issue or keeps it open, and the
-download error goes in the comment apart from the causes. `plan` compares the
+download error goes in the comment apart from the causes. The cause
+`refresh failed: <error>` is, for a live source, a refresh that failed after a
+successful download, and, for a static source, any failed refresh. `plan` compares the
 file with the open alert issues, and `sync` runs the plan with the `gh` command.
 A source gets one open issue, titled with its name. A run in which a cause
 remains comments on that issue. The issue closes on the first run in which the

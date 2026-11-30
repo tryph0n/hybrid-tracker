@@ -10,6 +10,7 @@ import dataclasses
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from unittest.mock import create_autospec
 
 import pandas as pd
 import pytest
@@ -18,13 +19,14 @@ from test_stanford import FIXTURE, fetcher
 from test_stanford_quality import bad
 
 from tracker import cli, clock, ingest, quality, sources, stanford
-from tracker.store import Payload, open_store
+from tracker.store import LocalBackend, Payload, Store, open_store
 
 pytestmark = pytest.mark.disable_socket
 
 START = "2026-03-05 10:00:00"
 EODI = sources.SOURCES["eodi"]
 LEIDEN = sources.SOURCES["leiden"]
+FETCH_DAYS = stanford.fetch_days
 
 
 def set_clock(monkeypatch, days_later: float) -> None:
@@ -65,19 +67,24 @@ def eodi_mapping_fails(monkeypatch):
     set_eodi(monkeypatch, sources.SOURCES["eodi"].extract, broken)
 
 
+def fake_fetch_days(monkeypatch, side_effect: Callable):
+    """Replace `stanford.fetch_days` with a fake that has its real signature."""
+    fake = create_autospec(FETCH_DAYS, side_effect=side_effect)
+    monkeypatch.setattr(stanford, "fetch_days", fake)
+
+
 def serve_days(monkeypatch, content: bytes):
-    monkeypatch.setattr(
-        stanford,
-        "fetch_days",
-        lambda days, **kwargs: fetcher({day: content for day in days})(days),
+    fake_fetch_days(
+        monkeypatch,
+        lambda days, *args, **kwargs: fetcher({day: content for day in days})(days),
     )
 
 
 def stanford_download_fails(monkeypatch):
-    def refuse(days, **kwargs):
+    def refuse(*args, **kwargs):
         raise OSError("HTTP 500")
 
-    monkeypatch.setattr(stanford, "fetch_days", refuse)
+    fake_fetch_days(monkeypatch, refuse)
 
 
 @dataclass(frozen=True)
@@ -240,3 +247,39 @@ def test_a_failed_download_keeps_the_cause_of_the_earlier_mapping_error(
     ingest_at(monkeypatch, 3, live, live.good)
 
     assert alert_of(tmp_path, live.name)["causes"] == []
+
+
+def test_a_first_run_with_no_day_published_is_a_failed_download(
+    summary, tmp_path, monkeypatch
+):
+    eodi_good(monkeypatch)
+    fake_fetch_days(monkeypatch, lambda days, *args, **kwargs: [])
+    cli.main(["ingest", "live"])
+
+    record = ingest.read_failure("stanford", open_store())
+    entry = alert_of(tmp_path, "stanford")
+
+    assert record is not None and record["download"] is True
+    assert entry["download_error"].startswith("OSError: stanford: no heatmap")
+    assert not any(c.startswith("refresh failed") for c in cause_texts(entry))
+
+
+def test_a_record_with_no_download_field_counts_as_a_failure_after_the_download(
+    tmp_path,
+):
+    store = Store(LocalBackend(tmp_path / "store"))
+    old = {
+        "source": "eodi",
+        "error": "ValueError: bad file",
+        "failed_at": "2026-03-05T10:00:00+00:00",
+    }
+    store.backend.commit(
+        {ingest.failure_path("eodi"): ingest.encode_lineage(old)}, "old record"
+    )
+
+    record = ingest.read_failure("eodi", store)
+
+    assert record is not None
+    assert record["download"] is False
+    assert record["refresh_error"] == "ValueError: bad file"
+    assert record["refresh_failed_at"] == "2026-03-05T10:00:00+00:00"

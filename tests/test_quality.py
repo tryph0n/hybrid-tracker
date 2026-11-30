@@ -235,7 +235,7 @@ def read_alerts(out) -> dict[str, list[str]]:
 def test_a_run_with_no_problem_writes_empty_alerts_and_blank_causes(store, out):
     current = quality.run(store, out)
 
-    assert read_alerts(out) == {}
+    assert read_alert_file(out) == {}
     assert current["cause"].isna().all()
 
 
@@ -280,7 +280,7 @@ def test_a_source_that_is_back_has_no_cause_at_the_next_run(
     put_clean(store, "eodi", fixture_events("eodi"))
     current = quality.run(store, out).set_index("source")
 
-    assert read_alerts(out) == {}
+    assert read_alert_file(out) == {}
     assert pd.isna(current.loc["eodi", "cause"])
     assert current.loc["eodi", "rows_added"] == len(fixture_events("eodi"))
 
@@ -307,7 +307,7 @@ def test_live_source_fetched_four_days_ago_is_reported_and_static_is_not(
     fetch(store, "eodi")
     put_context(store)
     quality.run(store, out)
-    assert read_alerts(out) == {}
+    assert read_alert_file(out) == {}
 
 
 def test_live_source_fetched_three_days_ago_passes(store, out, monkeypatch):
@@ -360,7 +360,7 @@ def test_a_refresh_that_failed_after_a_download_is_reported_until_it_succeeds(
     set_clock(monkeypatch, days_after(1))
     second = quality.run(store, out).set_index("source")
 
-    assert read_alerts(out) == {}
+    assert read_alert_file(out) == {}
     assert pd.isna(second.loc["eodi", "cause"])
 
 
