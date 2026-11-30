@@ -22,7 +22,7 @@ flowchart LR
   image("Docker image on Docker Hub")
   render("App on Render")
   docs("Docs on Read the Docs")
-  alerts("Alerts to the owner")
+  alerts("Alerts to the maintainer")
   sources --> pipeline
   pipeline <--> raw
   pipeline --> open
