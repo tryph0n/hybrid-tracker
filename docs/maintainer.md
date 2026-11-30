@@ -446,10 +446,9 @@ on the next scheduled or manual run.
 ## Pipeline
 
 `.github/workflows/pipeline.yml` runs on each push to `main`, on each pull
-request, each day at 04:17 UTC, and by hand. It has seven jobs: Lint, Data, Docs,
-Docker build check, Docker image, Deploy to Render and Hugging Face publish. The
-[architecture page](architecture.md) shows how they connect and what each one
-does.
+request, each day at 04:17 UTC, and by hand. The
+[job table of the architecture page](architecture.md#pipeline) lists the jobs,
+how they connect and when each one runs.
 
 - On a scheduled or manual run, Data refreshes the live sources, builds the
   published tables and runs the tests. The bot writes nothing to `main`: the
@@ -505,8 +504,12 @@ does.
 ### Run the pipeline by hand
 
 Run `gh workflow run pipeline.yml`, or use Actions, pipeline, Run workflow. On
-a branch other than `main`, run `gh workflow run pipeline.yml --ref <branch>`:
-the refresh still writes to the raw store.
+a branch other than `main`, run `gh workflow run pipeline.yml --ref <branch>`.
+Such a run writes nothing to the raw store and publishes nothing: the store
+accepts only a run of `pipeline.yml` on `main`
+([record 0003](decisions/0003-storage.md)), and the publish job runs only on
+`main`. The [job table and the step table of the architecture
+page](architecture.md#pipeline) show which jobs and steps run on a branch.
 
 ### Schedule stops after 60 days
 
