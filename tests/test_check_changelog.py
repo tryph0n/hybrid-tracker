@@ -149,3 +149,104 @@ def test_the_draft_rule_reads_every_commit_after_v0_1_0_whatever_the_tags(
     if later_commit:
         schema_commit(repo, "2.1.0", "feat(x): add z\n\nData-Version: 2.1.0 add z")
     assert check_changelog.problems(repo) == expected
+
+
+@pytest.mark.parametrize(
+    ("trailer", "right"),
+    [
+        ("Data-Version: 2.8.0 add y", True),
+        ("Data-Version: 2.8.0", False),
+        ("Data-Version: 2.8.0 ", False),
+        ("Data-Version:2.8.0 add y", False),
+        ("Data-Version: v2.8.0 add y", False),
+        ("Data-Version: 2.8 add y", False),
+    ],
+)
+def test_a_trailer_needs_a_colon_a_space_three_numbers_and_a_change(trailer, right):
+    reason = check_changelog.form_problem(trailer)
+    assert (reason is None) == right
+    assert right or trailer in reason
+
+
+@pytest.mark.parametrize(
+    ("message", "count"),
+    [
+        ("feat(x): add y\n\nWhy.\n\nCloses #4\nData-Version: 2.8.0 add y", 0),
+        ("feat(x): add y\n\nData-Version: 2.8.0 add y\n\nWhy.", 1),
+        (
+            "feat(x): add y\n\nData-Version: 2.8.0 add y\nData-Version: 2.8.0 add other",
+            1,
+        ),
+        ("feat(x): add y\n\nSee the line Data-Version: 2.8.0 add y in it.", 0),
+        ("feat(x): add y\n\nWhy.\nData-Version: 2.8.0 add y", 0),
+    ],
+)
+def test_the_trailers_of_a_message_are_alone_in_its_last_paragraph(message, count):
+    assert len(check_changelog.layout_problems(message)) == count
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "right"),
+    [
+        ("2.7.0", "2.8.0", True),
+        (None, "2.8.0", True),
+        ("2.8.0", "2.8.0", False),
+        ("2.7.0", "2.9.0", False),
+    ],
+)
+def test_a_trailer_needs_a_commit_that_sets_its_version(before, after, right):
+    reason = check_changelog.place_problem("2.8.0", before, after)
+    assert (reason is None) == right
+
+
+@pytest.fixture
+def three_commits(tmp_path):
+    repo = new_repo(tmp_path)
+    first = schema_commit(repo, "2.8.0", "feat(x): set the schema")
+    second = commit_file(
+        repo, "other.txt", "x\n", "fix(x): note\n\nData-Version: 2.8.0 add y"
+    )
+    third = schema_commit(repo, "2.9.0", "feat(x): add z\n\nData-Version: 2.9.0 add z")
+    return repo, first, second, third
+
+
+@pytest.mark.parametrize(
+    ("base", "tag", "reported"),
+    [
+        (None, False, True),
+        ("first^", False, False),
+        ("first", False, True),
+        (None, True, True),
+    ],
+)
+def test_the_branch_rule_judges_the_commits_after_the_base_as_one_change(
+    three_commits, base, tag, reported
+):
+    repo, first, second, third = three_commits
+    if tag:
+        run_git(repo, "tag", "-a", "v0.2.0", "-m", "v0.2.0", third)
+    revision = {None: None, "first^": f"{first}^", "first": first}[base]
+    base_id = revision and run_git(repo, "rev-parse", revision)
+    found = check_changelog.problems(repo, base_id)
+    if reported:
+        assert len(found) == 1
+        assert found[0].startswith(f"Commit {second[:7]}: trailer `Data-Version: 2.8.0")
+    else:
+        assert found == []
+
+
+def test_the_check_reads_a_trailer_that_a_commit_preprocessor_adds(tmp_path):
+    repo = new_repo(tmp_path)
+    cliff = repo / "cliff.toml"
+    line = (
+        "    { pattern = '(?s)\\A([^\\n]*\\(#7\\).*)\\z',"
+        ' replace = "${1}\\n\\nData-Version: 2.8.0 add y" },\n'
+    )
+    start = "commit_preprocessors = [\n"
+    cliff.write_text(cliff.read_text().replace(start, start + line))
+    other = commit_file(repo, "other.txt", "x\n", "fix(x): note (#7)")
+    found = check_changelog.problems(repo)
+    assert len(found) == 1
+    assert found[0].startswith(
+        f"Commit {other[:7]}: trailer `Data-Version: 2.8.0 add y`"
+    )

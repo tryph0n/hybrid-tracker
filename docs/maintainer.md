@@ -392,8 +392,8 @@ reminds you of the checks.
   (NonCommercial dataset only)`. It gives the data entry of the changelog and
   replaces the usual entry of that commit. With two or more commits, the
   default squash message lists the commits: move the trailer to the last
-  paragraph before the merge. The merge script stops without it, and the
-  Changelog job of the pipeline reports a missing one.
+  paragraph before the merge. The Changelog job of the pipeline reports a
+  missing one.
 - A commit that users see but whose type is hidden in the changelog (`docs`,
   `ci`, `test`, `style`, `chore`) is marked breaking (`!`) when it breaks a
   reader. Else add its entry by hand in the release pull request.
@@ -621,7 +621,7 @@ A failed run shows a red job in Actions. Read the log of that job first.
 | Hugging Face publish | "Read-back failed": the downloaded dataset commit does not hold the same bytes as the build folder, or still holds a deleted file: a file that the upload skipped, or that differs on the Hub | Run the job again, then compare the files on the Hub. |
 | Hugging Face publish | A warning "Could not create the tag": the run token cannot create tags | Create the tag by hand, see [Change the schema](#change-the-schema). |
 | Read the Docs | A warning or error in the docs build on Read the Docs. On a pull request it shows as a failed check; for `latest`, see Builds in the Read the Docs project. | `latest` stays on the previous version. Fix the docs and push. |
-| Changelog | A data version has no data entry, or an entry of a release section has no commit link at its end. In the draft, the squash commit that changed `SCHEMA_VERSION` has no `Data-Version` trailer. In `CHANGELOG.md`, the release pull request lacks the entry. The job reads the full history. | Add a `commit_preprocessors` line for the commit in `cliff.toml` (see [Release](#release)), or add the entry or the link to `CHANGELOG.md`, then push. A failure does not stop the data refresh. |
+| Changelog | A data version has no data entry, or an entry of a release section has no commit link at its end. In the draft, the squash commit that changed `SCHEMA_VERSION` has no `Data-Version` trailer, or a trailer is wrong: more than one in a message, not in the last paragraph, not of the form `Data-Version: X.Y.Z <change>`, or on a commit that does not set `SCHEMA_VERSION` to its version (on a pull request, no commit of the branch sets it). In `CHANGELOG.md`, the release pull request lacks the entry. The job reads the full history. | Add or fix the trailer in the commit message of the pull request, or, for a commit already on `main`, add a `commit_preprocessors` line for that commit in `cliff.toml` (see [Release](#release)); or add the entry or the link to `CHANGELOG.md`, then push. A failure does not stop the data refresh. |
 
 A green Deploy job means that Render accepted the deploy and that the app
 serves the tag of the run. When the secret is not set, the job is green and

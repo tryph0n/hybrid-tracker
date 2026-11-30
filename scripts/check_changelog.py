@@ -10,9 +10,20 @@ It fails when:
   the git-cliff draft of the history after that tag;
 - a value that `SCHEMA_VERSION` takes in a commit up to the last commit that changed
   `version` in `pyproject.toml` has no data entry in `CHANGELOG.md`;
-- an entry of a release section newer than 0.1.0 does not end with a commit link.
+- an entry of a release section newer than 0.1.0 does not end with a commit link;
+- a `Data-Version` trailer of a commit after `v0.1.0` (read after the
+  `commit_preprocessors` lines of `cliff.toml`) is not alone in the last paragraph
+  of its message, does not have the form `Data-Version: X.Y.Z <change>`, or is on a
+  commit that does not set `SCHEMA_VERSION` to that version.
+
+On a pull request, the base is `git merge-base origin/$GITHUB_BASE_REF HEAD`, or the
+revision given as the argument. The trailers of the commits after the base pass when
+a commit of the branch sets their version, because the squash merge makes one commit.
+The fix for a commit of `main` is a `commit_preprocessors` line in `cliff.toml`.
 """
 
+import json
+import os
 import re
 import subprocess
 import sys
@@ -27,6 +38,10 @@ SCHEMA = "src/tracker/schema.py"
 DATA_ENTRY = re.compile(r"\*\*\[Data (\d+\.\d+\.\d+)\]")
 SCHEMA_VERSION = re.compile(r'^SCHEMA_VERSION = "([^"]+)"', re.MULTILINE)
 RELEASE_HEADING = re.compile(r"^## \[(\d+)\.(\d+)\.(\d+)\]")
+TRAILER_START = re.compile(r"^Data-Version:")
+TRAILER_FORM = re.compile(r"^Data-Version: (\d+\.\d+\.\d+) \S")
+FOOTER_LINE = re.compile(r"^[\w-]+(: | #)")
+TRAILER_FORM_HELP = "expected `Data-Version: X.Y.Z <change>`"
 COMMIT_LINK = re.compile(
     r"\(\[`([0-9a-f]{7})`\]\(https://github\.com/tryph0n/hybrid-tracker/commit/"
     r"([0-9a-f]{40})\)\)$"
@@ -86,6 +101,50 @@ def entries_without_commit_link(changelog: str) -> list[str]:
     return bad
 
 
+def find_trailers(message: str) -> list[tuple[str, bool]]:
+    """The `Data-Version` trailers of a message, each with "is in the last paragraph".
+
+    A trailer starts a paragraph after the subject or follows a footer line, as
+    git-cliff reads footers; a line inside a paragraph is not a trailer.
+    """
+    paragraphs = [p.split("\n") for p in re.split(r"\n\s*\n", message.strip("\n"))]
+    found = []
+    for index, lines in enumerate(paragraphs[1:], start=1):
+        for position, line in enumerate(lines):
+            starts = position == 0 or FOOTER_LINE.match(lines[position - 1])
+            if TRAILER_START.match(line) and starts:
+                found.append((line, index == len(paragraphs) - 1))
+    return found
+
+
+def layout_problems(message: str) -> list[str]:
+    """The reasons why the trailers of one message are not alone in its last paragraph."""
+    trailers = find_trailers(message)
+    found = []
+    if len(trailers) > 1:
+        found.append("more than one trailer: the draft reads only the first")
+    found += [
+        f"trailer `{line}` is not in the last paragraph"
+        for line, last in trailers
+        if not last
+    ]
+    return found
+
+
+def form_problem(trailer: str) -> str | None:
+    """The reason why a trailer does not have the form `Data-Version: X.Y.Z <change>`."""
+    if TRAILER_FORM.match(trailer):
+        return None
+    return f"trailer `{trailer}` has a wrong form, {TRAILER_FORM_HELP}"
+
+
+def place_problem(version: str, before: str | None, after: str | None) -> str | None:
+    """The reason why a commit with this trailer version does not set `SCHEMA_VERSION`."""
+    if after == version and before != version:
+        return None
+    return f"`SCHEMA_VERSION` is {before} before and {after} after the commit"
+
+
 def git(root: Path, *args: str) -> str:
     result = subprocess.run(
         ["git", *args], cwd=root, capture_output=True, text=True, check=True
@@ -131,7 +190,74 @@ def draft(root: Path) -> str:
     return result.stdout
 
 
-def problems(root: Path) -> list[str]:
+def schema_value_at(root: Path, revision: str) -> str | None:
+    """The value of `SCHEMA_VERSION` at a revision, None when the file is not there."""
+    try:
+        return schema_version(git(root, "show", f"{revision}:{SCHEMA}"))
+    except subprocess.CalledProcessError:
+        return None
+
+
+def cliff_commits(root: Path) -> list[tuple[str, str]]:
+    """The id and the message of each commit after the base tag, as the draft reads it."""
+    result = subprocess.run(
+        ["git-cliff", f"{BASE_TAG}..HEAD", "--context"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return [
+        (commit["id"], commit["raw_message"])
+        for release in json.loads(result.stdout)
+        for commit in release["commits"]
+    ]
+
+
+def trailer_problems(root: Path, base: str | None) -> list[str]:
+    """The problems of the `Data-Version` trailers after the base tag.
+
+    The commits after `base` are judged as one change: a trailer passes when a
+    commit of the branch sets its version. Other commits are judged alone.
+    """
+    commits = cliff_commits(root)
+    values = {
+        commit: (schema_value_at(root, f"{commit}^"), schema_value_at(root, commit))
+        for commit, _ in commits
+    }
+    branch: set[str] = set()
+    branch_values: set[str] = set()
+    if base:
+        branch = set(git(root, "rev-list", f"{base}..HEAD").split())
+        branch_values = {
+            after
+            for commit, (before, after) in values.items()
+            if commit in branch and after and after != before
+        }
+    found = []
+    for commit, message in commits:
+        reasons = layout_problems(message)
+        for trailer, _ in find_trailers(message):
+            reason = form_problem(trailer)
+            version = trailer.split(" ")[1] if reason is None else ""
+            before, after = values[commit]
+            if reason is None and commit in branch:
+                if version not in branch_values:
+                    reason = (
+                        f"trailer `{trailer}`: no commit of the branch sets"
+                        f" `SCHEMA_VERSION` to {version}; the branch sets"
+                        f" {sorted(branch_values, key=version_key)}"
+                    )
+            elif reason is None:
+                place = place_problem(version, before, after)
+                reason = place and f"trailer `{trailer}`: {place}"
+            if reason:
+                reasons.append(reason)
+        found += [f"Commit {commit[:7]}: {reason}" for reason in reasons]
+    return found
+
+
+def problems(root: Path, base: str | None = None) -> list[str]:
     found = []
     changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     for version in missing_data_versions(
@@ -146,11 +272,24 @@ def problems(root: Path) -> list[str]:
             found.append(f"Data {version}: no data entry in CHANGELOG.md")
     for entry in entries_without_commit_link(changelog):
         found.append(f"No commit link at the end of the entry: {entry}")
-    return found
+    return found + trailer_problems(root, base)
+
+
+def pull_request_base(root: Path, argument: str | None) -> str | None:
+    """The base of the pull request: the argument, else the merge base with its branch."""
+    if argument:
+        return git(root, "rev-parse", argument).strip()
+    base_ref = os.environ.get("GITHUB_BASE_REF")
+    if base_ref:
+        return git(root, "merge-base", f"origin/{base_ref}", "HEAD").strip()
+    return None
 
 
 def main() -> int:
-    found = problems(ROOT)
+    base = pull_request_base(ROOT, sys.argv[1] if len(sys.argv) > 1 else None)
+    if base:
+        print(f"Base of the pull request: {base}")
+    found = problems(ROOT, base)
     for problem in found:
         print(problem)
     if not found:
