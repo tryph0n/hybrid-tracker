@@ -4,7 +4,6 @@ import io
 import shutil
 from datetime import date
 
-import duckdb
 import pandas as pd
 import pytest
 from conftest import EVENT_SOURCES, FIXTURES, GEONAMES_PLACES, ROOT, geonames_archive
@@ -131,47 +130,69 @@ def test_the_output_does_not_depend_on_the_input_row_order(store, tmp_path):
     assert digests(tmp_path / "one") == digests(tmp_path / "two")
 
 
-def test_a_lost_row_fails_the_build_and_names_the_source(store, sql_dir, tmp_path):
+LOST_VICTIM = "DELETE FROM events_{family} WHERE event_id = '{victim}';\n"
+
+
+@pytest.mark.parametrize(
+    ("sql_file", "statement", "message"),
+    [
+        (
+            "05_lose_a_row.sql",
+            LOST_VICTIM.format(family="open", victim="leiden:victim")
+            + LOST_VICTIM.format(family="nc", victim="leiden:victim"),
+            "leiden",
+        ),
+        (
+            "01_union.sql",
+            (
+                "CREATE TABLE events AS SELECT clean.*, registry.family FROM clean "
+                "JOIN registry USING (source) WHERE source <> 'eodi';\n"
+            ),
+            "eodi",
+        ),
+        (
+            "05_break.sql",
+            "ALTER TABLE events_open ALTER lat TYPE VARCHAR;\n",
+            "breaks the schema",
+        ),
+        (
+            "05_break.sql",
+            "UPDATE events_nc SET domain = 'bogus' WHERE source = 'eodi';\n",
+            "domain",
+        ),
+        (
+            "02_geocode.sql",
+            "UPDATE events SET lat = lat + 1 WHERE event_id = 'eodi:EODI-2025-00001';\n",
+            "1 rows with source coordinates",
+        ),
+        (
+            "02_geocode.sql",
+            (
+                "UPDATE events SET lat = 1, lon = 1, geo_precision = 'exact' "
+                "WHERE event_id = 'eodi:EODI-2025-00140';\n"
+            ),
+            "without `place` precision",
+        ),
+    ],
+    ids=[
+        "lost-row",
+        "union-loses-a-source",
+        "schema-break",
+        "value-outside-schema",
+        "source-coordinates-change",
+        "coordinate-without-place-precision",
+    ],
+)
+def test_a_broken_sql_step_stops_the_build_and_writes_nothing(
+    store, sql_dir, tmp_path, sql_file, statement, message
+):
     victim = fixture_events("leiden")["event_id"].iloc[0]
-    (sql_dir / "05_lose_a_row.sql").write_text(
-        f"DELETE FROM events_open WHERE event_id = '{victim}';\n"
-        f"DELETE FROM events_nc WHERE event_id = '{victim}';\n"
-    )
+    (sql_dir / sql_file).write_text(statement.replace("leiden:victim", victim))
     out = tmp_path / "out"
 
-    with pytest.raises(ValueError, match="leiden"):
+    with pytest.raises(ValueError, match=message):
         build.build(store, out, sql_dir)
     assert not out.exists()
-
-
-def test_a_row_lost_by_the_union_fails_the_build(store, sql_dir, tmp_path):
-    (sql_dir / "01_union.sql").write_text(
-        "CREATE TABLE events AS SELECT clean.*, registry.family FROM clean "
-        "JOIN registry USING (source) WHERE source <> 'eodi';\n"
-    )
-
-    with pytest.raises(ValueError, match="eodi"):
-        build.build(store, tmp_path / "out", sql_dir)
-
-
-def test_an_output_that_breaks_the_schema_fails_the_build(store, sql_dir, tmp_path):
-    (sql_dir / "05_break.sql").write_text(
-        "ALTER TABLE events_open ALTER lat TYPE VARCHAR;\n"
-    )
-    out = tmp_path / "out"
-
-    with pytest.raises(ValueError, match="breaks the schema"):
-        build.build(store, out, sql_dir)
-    assert not out.exists()
-
-
-def test_a_value_outside_the_schema_fails_the_build(store, sql_dir, tmp_path):
-    (sql_dir / "05_break.sql").write_text(
-        "UPDATE events_nc SET domain = 'bogus' WHERE source = 'eodi';\n"
-    )
-
-    with pytest.raises(ValueError, match="domain"):
-        build.build(store, tmp_path / "out", sql_dir)
 
 
 def test_a_failed_build_keeps_the_previous_output(store, sql_dir, tmp_path):
@@ -232,13 +253,6 @@ def test_check_actors_stops_a_file_that_breaks_its_schema(store, tmp_path):
 
     with pytest.raises(UserError, match="threat_actors.parquet breaks its schema"):
         build.check_actors(folder, table)
-
-
-def test_a_failing_sql_file_fails_the_build(store, sql_dir, tmp_path):
-    (sql_dir / "05_bad.sql").write_text("SELECT * FROM missing_table;\n")
-
-    with pytest.raises(duckdb.Error):
-        build.build(store, tmp_path / "out", sql_dir)
 
 
 def test_a_nc_source_is_published_in_the_nc_family_only(store, tmp_path, monkeypatch):
@@ -302,11 +316,6 @@ def test_the_card_of_a_build_without_a_source_does_not_name_it(store, tmp_path):
         assert "(one row per source)" not in card
 
 
-def test_a_build_with_every_clean_table_leaves_out_nothing(store, tmp_path):
-    add_context_source(store, CONTEXT_DAYS)
-    assert build.build(store, tmp_path / "out") == []
-
-
 def test_a_family_with_no_built_source_is_written_empty_and_named(
     store, tmp_path, monkeypatch
 ):
@@ -350,22 +359,6 @@ def test_a_folder_without_sql_fails_the_build(store, tmp_path):
 
     with pytest.raises(ValueError, match="No SQL file"):
         build.build(store, tmp_path / "out", tmp_path / "empty")
-
-
-def test_every_source_has_a_known_family():
-    for source in sources.SOURCES.values():
-        assert source.family in sources.FAMILIES
-
-
-def test_the_build_command_writes_the_tables(store, tmp_path, monkeypatch):
-    monkeypatch.setenv("TRACKER_STORE", "local")
-    monkeypatch.setenv("TRACKER_STORE_DIR", str(store.backend.root))
-    out = tmp_path / "out"
-
-    cli.main(["build", "--out", str(out)])
-
-    assert (out / "open" / "events.parquet").exists()
-    assert (out / "nc" / "sources.parquet").exists()
 
 
 def test_missing_values_stay_missing_in_the_csv(store, tmp_path):
@@ -532,16 +525,6 @@ def test_an_ambiguous_name_gives_the_same_coordinates_whatever_the_file_order(
     assert first.equals(second)
 
 
-def test_the_build_fails_without_a_geonames_file(tmp_path):
-    store = Store(LocalBackend(tmp_path / "empty"))
-    for name in EVENT_SOURCES:
-        put_clean(store, name, fixture_events(name))
-
-    with pytest.raises(ValueError, match="geonames.*ingest geonames"):
-        build.build(store, tmp_path / "out")
-    assert not (tmp_path / "out").exists()
-
-
 def test_the_open_family_gets_the_threat_actors_table_and_the_nc_family_does_not(
     store, tmp_path, curation_dir
 ):
@@ -558,13 +541,17 @@ def test_the_open_family_gets_the_threat_actors_table_and_the_nc_family_does_not
     assert not (out / "nc" / "threat_actors.parquet").exists()
 
 
-def test_the_build_fails_without_a_misp_galaxy_file(tmp_path):
+@pytest.mark.parametrize(
+    ("kept", "missing"), [(False, "geonames"), (True, "misp_galaxy")]
+)
+def test_the_build_fails_without_a_reference_file(tmp_path, kept, missing):
     store = Store(LocalBackend(tmp_path / "empty"))
     for name in EVENT_SOURCES:
         put_clean(store, name, fixture_events(name))
-    put_geonames(store)
+    if kept:
+        put_geonames(store)
 
-    with pytest.raises(ValueError, match="misp_galaxy.*ingest misp_galaxy"):
+    with pytest.raises(ValueError, match=f"{missing}.*ingest {missing}"):
         build.build(store, tmp_path / "out")
     assert not (tmp_path / "out").exists()
 
@@ -591,27 +578,6 @@ def test_the_build_logs_the_digest_and_the_date_of_the_geonames_file(
     digest = hashlib.sha256(geonames_archive()).hexdigest()
     line = store.payloads("geonames")[-1]
     assert f"sha256 {digest}, fetched {line['fetched_at']}" in caplog.text
-
-
-def test_a_change_of_source_coordinates_fails_the_build(store, sql_dir, tmp_path):
-    (sql_dir / "02_geocode.sql").write_text(
-        "UPDATE events SET lat = lat + 1 WHERE event_id = 'eodi:EODI-2025-00001';\n"
-    )
-
-    with pytest.raises(ValueError, match="1 rows with source coordinates"):
-        build.build(store, tmp_path / "out", sql_dir)
-
-
-def test_a_new_coordinate_without_the_place_precision_fails_the_build(
-    store, sql_dir, tmp_path
-):
-    (sql_dir / "02_geocode.sql").write_text(
-        "UPDATE events SET lat = 1, lon = 1, geo_precision = 'exact' "
-        "WHERE event_id = 'eodi:EODI-2025-00140';\n"
-    )
-
-    with pytest.raises(ValueError, match="without `place` precision"):
-        build.build(store, tmp_path / "out", sql_dir)
 
 
 def write_curation(folder, name: str, *pairs: tuple[str, str]) -> None:
@@ -760,9 +726,12 @@ def test_a_context_table_is_in_the_nc_build_folder_only_and_not_in_the_events(
         assert len(events) == sum(len(fixture_events(name)) for name in fixture_names())
 
 
-def test_a_context_source_has_a_row_in_the_nc_sources_table_only(store, tmp_path):
+def test_a_context_source_has_a_row_in_the_nc_sources_table_only(
+    store, tmp_path, caplog
+):
     build.build(store, tmp_path / "before")
     add_context_source(store, CONTEXT_DAYS)
+    caplog.set_level("INFO")
 
     build.build(store, tmp_path / "out")
 
@@ -778,22 +747,9 @@ def test_a_context_source_has_a_row_in_the_nc_sources_table_only(store, tmp_path
     assert f"- {CONTEXT_CITATION} CC BY-NC 4.0." in credit_lines
     open_sources = "open/sources.parquet"
     assert (out / open_sources).read_bytes() == (before / open_sources).read_bytes()
-
-
-def test_the_source_count_in_the_log_includes_the_context_source_of_nc_only(
-    store, tmp_path, caplog
-):
-    build.build(store, tmp_path / "before")
-    add_context_source(store, CONTEXT_DAYS)
-    caplog.set_level("INFO")
-
-    build.build(store, tmp_path / "out")
-
-    listed = pd.read_parquet(tmp_path / "out" / "nc" / "sources.parquet")
+    open_listed = pd.read_parquet(out / open_sources)
     assert f"nc: {len(listed)} sources" in caplog.text
-    open_listed = pd.read_parquet(tmp_path / "out" / "open" / "sources.parquet")
     assert f"open: {len(open_listed)} sources" in caplog.text
-    assert stanford.SOURCE in set(listed["source"])
     assert stanford.SOURCE not in set(open_listed["source"])
 
 

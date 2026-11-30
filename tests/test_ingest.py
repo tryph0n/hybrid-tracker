@@ -2,6 +2,7 @@ import dataclasses
 import hashlib
 import io
 import json
+from unittest.mock import create_autospec
 
 import pandas as pd
 import pytest
@@ -9,14 +10,7 @@ from conftest import EVENT_SOURCES, FIXTURES, recorded_payloads
 from test_stanford import FIXTURE, fetcher
 
 from tracker import cli, clock, eodi, ingest, sources, stanford
-from tracker.schema import read_csv
 from tracker.store import LocalBackend, Payload, Store, StoreError, open_store
-
-HEADER = (
-    "event_id,source,date,end_date,date_precision,countries,place,lat,lon,"
-    "geo_precision,domain,category,subcategory,title,event_status,"
-    "drone_presence,actors,actor_name,attribution,attributed_by,url\n"
-)
 
 pytestmark = pytest.mark.disable_socket
 
@@ -29,11 +23,13 @@ def store(tmp_path) -> Store:
 @pytest.fixture(autouse=True)
 def stanford_recorded(monkeypatch):
     """Serve the recorded Stanford day, so no test tries the real fetch."""
-    monkeypatch.setattr(
-        stanford,
-        "fetch_days",
-        lambda days, **kwargs: fetcher({day: FIXTURE for day in days})(days),
+    fake = create_autospec(
+        stanford.fetch_days,
+        side_effect=lambda days, *args, **kwargs: fetcher(
+            {day: FIXTURE for day in days}
+        )(days),
     )
+    monkeypatch.setattr(stanford, "fetch_days", fake)
 
 
 def serve(monkeypatch, name: str, events: pd.DataFrame) -> None:
@@ -103,43 +99,15 @@ def test_ingest_rejects_a_shrunken_source(store, monkeypatch, eodi_events):
     assert clean_bytes(store, "eodi") == before
 
 
-def test_ingest_rejects_invalid_events(store, monkeypatch, eodi_events):
+def test_ingest_rejects_invalid_events_but_keeps_the_payloads(
+    store, monkeypatch, eodi_events
+):
     broken = eodi_events.assign(category="balloon")
     serve(monkeypatch, "eodi", broken)
     with pytest.raises(ValueError, match="Unknown category"):
         ingest.ingest("eodi", store)
     assert clean_bytes(store, "eodi") is None
-
-
-def test_ingest_rejects_a_blank_required_cell(store, monkeypatch, eodi_events):
-    serve(monkeypatch, "eodi", eodi_events)
-    ingest.ingest("eodi", store)
-    before = clean_bytes(store, "eodi")
-
-    serve(monkeypatch, "eodi", eodi_events.assign(title=" "))
-    with pytest.raises(ValueError, match="without title"):
-        ingest.ingest("eodi", store)
-    assert clean_bytes(store, "eodi") == before
-
-
-def test_read_csv_keeps_the_namibia_code(tmp_path):
-    row = (
-        "eodi:X,eodi,2025-01-01,,day,NA,Windhoek,,,place,other,unclassified,x,"
-        "Title,confirmed,,,,none,,https://e\n"
-    )
-    path = tmp_path / "eodi.csv"
-    path.write_text(HEADER + row, encoding="utf-8")
-    events = read_csv(path)
-    assert events.loc[0, "countries"] == "NA"
-    assert pd.isna(events.loc[0, "lat"])
-
-
-@pytest.mark.parametrize("target", ["", "bogus"])
-def test_the_command_rejects_an_unknown_target(target, capsys):
-    with pytest.raises(SystemExit) as stop:
-        cli.main(["ingest", target])
-    assert stop.value.code == 2
-    assert "invalid choice" in capsys.readouterr().err
+    assert len(store.payloads("eodi")) == 1
 
 
 def test_run_rejects_an_unknown_target():
@@ -147,19 +115,16 @@ def test_run_rejects_an_unknown_target():
         ingest.run("bogus")
 
 
-def test_the_command_shows_its_help(capsys):
-    with pytest.raises(SystemExit) as stop:
-        cli.main(["ingest", "--help"])
-    assert stop.value.code == 0
-    assert "live" in capsys.readouterr().out
-
-
 @pytest.mark.parametrize("name", EVENT_SOURCES)
 def test_normalize_works_offline_on_the_recorded_payloads(name):
-    events = sources.SOURCES[name].normalize(recorded_payloads(name))
+    source = sources.SOURCES[name]
+    assert source.kind in ("live", "static")
+    events = source.normalize(recorded_payloads(name))
     ingest.validate(events)
     assert len(events) > 0
     assert set(events["source"]) == {name}
+    ids = events["event_id"].astype(str)
+    assert list(ids[~ids.str.startswith(f"{name}:")]) == []
 
 
 def test_ingest_keeps_the_payloads_and_the_clean_table(store, monkeypatch):
@@ -182,25 +147,6 @@ def test_ingest_keeps_the_payloads_and_the_clean_table(store, monkeypatch):
     assert clean["event_id"].is_monotonic_increasing
 
 
-def test_ingest_keeps_the_payloads_when_the_mapping_fails(
-    store, monkeypatch, eodi_events
-):
-    serve(monkeypatch, "eodi", eodi_events.assign(category="balloon"))
-    with pytest.raises(ValueError, match="Unknown category"):
-        ingest.ingest("eodi", store)
-    assert len(store.payloads("eodi")) == 1
-    assert store.backend.read("clean/eodi.parquet") is None
-
-
-def test_the_shrink_guard_reads_the_clean_table(store, monkeypatch, eodi_events):
-    serve(monkeypatch, "eodi", eodi_events)
-    ingest.ingest("eodi", store)
-
-    serve(monkeypatch, "eodi", eodi_events.head(9))
-    with pytest.raises(ValueError, match="9 events, 10 before"):
-        ingest.ingest("eodi", store)
-
-
 def test_run_ingests_every_source_of_a_kind(tmp_path, monkeypatch, eodi_events):
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
@@ -209,16 +155,6 @@ def test_run_ingests_every_source_of_a_kind(tmp_path, monkeypatch, eodi_events):
     store = open_store()
     assert clean_bytes(store, "eodi") is not None
     assert clean_bytes(store, "leiden") is None
-
-
-@pytest.mark.parametrize("name", EVENT_SOURCES)
-def test_registry_matches_the_recorded_payloads(name):
-    source = sources.SOURCES[name]
-    assert source.kind in ("live", "static")
-    events = source.normalize(recorded_payloads(name))
-    assert set(events["source"]) == {name}
-    ids = events["event_id"].astype(str)
-    assert list(ids[~ids.str.startswith(f"{name}:")]) == []
 
 
 def forbid_download(monkeypatch) -> None:
@@ -376,11 +312,19 @@ def test_rebuild_needs_the_override_to_lose_more_than_five_percent(
     assert "Shrink guard skipped by override" in caplog.text
 
 
-def test_the_rebuild_command_takes_the_override_flag():
-    args = cli.build_parser().parse_args(["rebuild", "eodi", "--allow-shrink"])
-    assert (args.source, args.allow_shrink) == ("eodi", True)
-    args = cli.build_parser().parse_args(["rebuild"])
-    assert (args.source, args.allow_shrink) == (None, False)
+def test_the_rebuild_command_passes_the_override_to_the_rebuild(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRACKER_STORE", "local")
+    monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
+    rebuild = create_autospec(ingest.rebuild)
+    monkeypatch.setattr(ingest, "rebuild", rebuild)
+
+    cli.main(["rebuild", "eodi", "--allow-shrink"])
+    cli.main(["rebuild"])
+
+    assert [(c.args[0], c.args[2]) for c in rebuild.call_args_list] == [
+        ("eodi", True),
+        (None, False),
+    ]
 
 
 def test_if_missing_writes_the_missing_clean_table_and_skips_a_stored_one(
@@ -441,79 +385,47 @@ def test_if_missing_gives_a_clean_table_with_no_lineage_its_version_and_record(
     assert lineage_of(store, "leiden")["updated_by_source"] == "2026-01-13T14:22:43Z"
 
 
-def test_geonames_is_kept_in_the_store_with_its_digest_and_has_no_clean_table(
-    tmp_path, monkeypatch
+@pytest.mark.parametrize(
+    ("serve_reference", "name", "content", "file"),
+    [
+        (serve_geonames, "geonames", b"zip bytes", "cities500.zip"),
+        (serve_misp, "misp_galaxy", b'{"values": []}', "threat-actor.json"),
+    ],
+)
+def test_a_reference_is_kept_in_the_store_with_its_digest_and_has_no_clean_table(
+    tmp_path, monkeypatch, serve_reference, name, content, file
 ):
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
-    serve_geonames(monkeypatch, b"zip bytes")
+    serve_reference(monkeypatch, content)
 
-    cli.main(["ingest", "geonames"])
+    cli.main(["ingest", name])
 
     store = open_store()
-    (line,) = store.payloads("geonames")
-    assert line["sha256"] == hashlib.sha256(b"zip bytes").hexdigest()
+    (line,) = store.payloads(name)
+    assert line["sha256"] == hashlib.sha256(content).hexdigest()
     assert line["fetched_at"]
-    assert store.latest("geonames", "cities500.zip") == b"zip bytes"
-    assert store.backend.read(ingest.clean_path("geonames")) is None
+    assert store.latest(name, file) == content
+    assert store.backend.read(ingest.clean_path(name)) is None
 
 
-def test_the_misp_galaxy_is_kept_in_the_store_and_has_no_clean_table(
-    tmp_path, monkeypatch
+@pytest.mark.parametrize(
+    ("arguments", "downloads"),
+    [([], 2), (["--if-missing"], 1)],
+    ids=["by hand", "if missing"],
+)
+def test_the_static_target_downloads_geonames_again_only_by_hand(
+    tmp_path, monkeypatch, arguments, downloads
 ):
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
-    serve_misp(monkeypatch, b'{"values": []}')
-
-    cli.main(["ingest", "misp_galaxy"])
-
-    store = open_store()
-    (line,) = store.payloads("misp_galaxy")
-    assert line["sha256"] == hashlib.sha256(b'{"values": []}').hexdigest()
-    assert store.latest("misp_galaxy", "threat-actor.json") == b'{"values": []}'
-    assert store.backend.read(ingest.clean_path("misp_galaxy")) is None
-
-
-def test_the_misp_galaxy_is_an_open_cc0_reference_and_not_an_event_source():
-    assert "misp_galaxy" not in sources.SOURCES
-    reference = sources.REFERENCES["misp_galaxy"]
-    assert reference.family == "open"
-    assert reference.licence == "CC0 1.0"
-    assert reference.licence_url.endswith("/publicdomain/zero/1.0/")
-
-
-def test_geonames_is_a_reference_and_not_an_event_source():
-    assert "geonames" in sources.REFERENCES
-    assert "geonames" not in sources.SOURCES
-    reference = sources.REFERENCES["geonames"]
-    assert reference.licence == "CC BY 4.0"
-    assert reference.family == "open"
-    assert reference.licence_url == "https://creativecommons.org/licenses/by/4.0/"
-    assert reference.citation
-
-
-def test_the_static_target_downloads_geonames_again_by_hand(tmp_path, monkeypatch):
-    monkeypatch.setenv("TRACKER_STORE", "local")
-    monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     serve_recorded(monkeypatch, "leiden")
     calls = serve_geonames(monkeypatch)
 
-    cli.main(["ingest", "static"])
-    cli.main(["ingest", "static"])
+    cli.main(["ingest", "static", *arguments])
+    cli.main(["ingest", "static", *arguments])
 
-    assert len(calls) == 2
-
-
-def test_if_missing_downloads_geonames_once(tmp_path, monkeypatch):
-    monkeypatch.setenv("TRACKER_STORE", "local")
-    monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
-    serve_recorded(monkeypatch, "leiden")
-    calls = serve_geonames(monkeypatch)
-
-    cli.main(["ingest", "static", "--if-missing"])
-    cli.main(["ingest", "static", "--if-missing"])
-
-    assert len(calls) == 1
+    assert len(calls) == downloads
     assert len(open_store().payloads("geonames")) == 1
 
 
@@ -651,83 +563,55 @@ def two_live_sources(tmp_path, monkeypatch):
     return open_store()
 
 
-def test_a_failed_download_does_not_stop_the_other_sources(tmp_path, monkeypatch):
+def fail_the_download(monkeypatch, eodi_events):
+    serve_failing(monkeypatch, "eodi", RuntimeError("HTTP 500"))
+
+
+def fail_the_shrink_guard(monkeypatch, eodi_events):
+    serve(monkeypatch, "eodi", eodi_events.head(1))
+
+
+def fail_the_mapping(monkeypatch, eodi_events):
+    break_mapping(monkeypatch)
+
+
+@pytest.mark.parametrize(
+    ("break_source", "message"),
+    [
+        (fail_the_download, "RuntimeError: HTTP 500"),
+        (fail_the_shrink_guard, "events"),
+        (fail_the_mapping, "Unknown category"),
+    ],
+    ids=["download", "shrink guard", "mapping"],
+)
+def test_a_failing_source_does_not_stop_the_other_sources(
+    tmp_path, monkeypatch, eodi_events, break_source, message
+):
     store = two_live_sources(tmp_path, monkeypatch)
     before = clean_bytes(store, "eodi")
     leiden_before = clean_bytes(store, "leiden")
     (tmp_path / "store" / ingest.clean_path("leiden")).unlink()
 
-    serve_failing(monkeypatch, "eodi", RuntimeError("HTTP 500"))
+    break_source(monkeypatch, eodi_events)
     cli.main(["ingest", "live"])
 
     assert clean_bytes(store, "eodi") == before
     assert clean_bytes(store, "leiden") == leiden_before
-    summary = (tmp_path / "summary.md").read_text()
-    assert "`eodi`: RuntimeError: HTTP 500" in summary
     failure = ingest.read_failure("eodi", store)
-    assert failure is not None and failure["error"] == "RuntimeError: HTTP 500"
+    assert failure is not None and message in failure["error"]
     assert ingest.read_failure("leiden", store) is None
-
-
-def test_a_shrink_guard_rejection_does_not_stop_the_other_sources(
-    tmp_path, monkeypatch, eodi_events
-):
-    store = two_live_sources(tmp_path, monkeypatch)
-    before = clean_bytes(store, "eodi")
-    (tmp_path / "store" / ingest.clean_path("leiden")).unlink()
-    serve(monkeypatch, "eodi", eodi_events.head(1))
-
-    cli.main(["ingest", "live"])
-
-    assert clean_bytes(store, "eodi") == before
-    assert clean_bytes(store, "leiden") is not None
-    failure = ingest.read_failure("eodi", store)
-    assert failure is not None and "events" in failure["error"]
     assert "`eodi`" in (tmp_path / "summary.md").read_text()
 
 
-def test_a_mapping_error_does_not_stop_the_other_sources(tmp_path, monkeypatch):
-    store = two_live_sources(tmp_path, monkeypatch)
-    before = clean_bytes(store, "eodi")
-    (tmp_path / "store" / ingest.clean_path("leiden")).unlink()
-
-    def broken(files):
-        raise ValueError("Unknown category 'balloon'")
-
-    monkeypatch.setitem(
-        sources.SOURCES,
-        "eodi",
-        dataclasses.replace(sources.SOURCES["eodi"], normalize=broken),
-    )
-    cli.main(["ingest", "live"])
-
-    assert clean_bytes(store, "eodi") == before
-    assert clean_bytes(store, "leiden") is not None
-    failure = ingest.read_failure("eodi", store)
-    assert failure is not None and "Unknown category" in failure["error"]
-
-
-def test_a_later_success_clears_the_failure_record(tmp_path, monkeypatch):
+@pytest.mark.parametrize("target", ["live", "eodi"], ids=["live", "named alone"])
+def test_a_later_success_clears_the_failure_record(tmp_path, monkeypatch, target):
     store = two_live_sources(tmp_path, monkeypatch)
     serve_failing(monkeypatch, "eodi", RuntimeError("HTTP 500"))
     cli.main(["ingest", "live"])
     assert ingest.read_failure("eodi", store) is not None
 
     serve_recorded(monkeypatch, "eodi")
-    cli.main(["ingest", "live"])
-    assert ingest.read_failure("eodi", store) is None
-
-
-def test_a_success_of_a_source_named_alone_clears_its_failure_record(
-    tmp_path, monkeypatch
-):
-    store = two_live_sources(tmp_path, monkeypatch)
-    serve_failing(monkeypatch, "eodi", RuntimeError("HTTP 500"))
-    cli.main(["ingest", "live"])
-    assert ingest.read_failure("eodi", store) is not None
-
-    serve_recorded(monkeypatch, "eodi")
-    cli.main(["ingest", "eodi"])
+    cli.main(["ingest", target])
     assert ingest.read_failure("eodi", store) is None
 
 

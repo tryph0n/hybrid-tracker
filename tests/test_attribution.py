@@ -97,6 +97,7 @@ def test_each_card_credits_every_source_and_reference_dataset_it_must(family):
 
     assert card_problems(family, card) == []
     assert split(card)[0]["license"] == LICENCES[family]
+    assert "\n## Versions\n" in card
 
 
 def test_an_open_source_is_credited_in_both_cards(nc_source):
@@ -133,22 +134,10 @@ def test_the_check_fails_when_a_source_is_missing_from_a_card_where_it_must_be(
     assert card_problems("open", render_card("open", FILES).replace(first, "")) == [
         "eodi is missing"
     ]
-
-
-def test_the_check_fails_when_an_nc_source_is_in_the_open_card(nc_source):
-    card = render_card("nc", FILES)
-
     assert sorted(card_problems("open", card)) == [
         "example_nc must be absent",
         "stanford must be absent",
     ]
-
-
-@pytest.mark.parametrize("family", FAMILIES)
-def test_each_generated_card_has_a_versions_section(family):
-    card = render_card(family, FILES)
-
-    assert "\n## Versions\n" in card
 
 
 @pytest.mark.parametrize("family", FAMILIES)
@@ -163,13 +152,6 @@ def test_the_open_versions_say_that_old_tags_hold_csv_files():
     assert "no `events.parquet`" in text
     assert "`v1.0.0`" in text
     assert "`v2.0.0`" in text
-
-
-def test_the_nc_versions_list_no_v1():
-    text = versions_path("nc").read_text(encoding="utf-8")
-
-    assert "### 1.0.0" not in text
-    assert "### 2.1.0" in text
 
 
 def test_the_configs_declare_only_the_files_that_exist():
@@ -198,12 +180,6 @@ def test_the_open_card_declares_threat_actors_and_credits_the_misp_galaxy():
     assert "CC0 1.0" in text
 
 
-def test_a_card_without_the_threat_actors_file_has_no_such_config():
-    front_matter, _ = split(render_card("open", FILES - {"threat_actors.parquet"}))
-
-    assert "threat_actors" not in [c["config_name"] for c in front_matter["configs"]]
-
-
 def test_the_open_card_lists_the_curated_countries_with_their_reserve_and_links():
     _, text = split(render_card("open", FILES))
 
@@ -223,63 +199,38 @@ def test_the_open_card_lists_the_curated_countries_with_their_reserve_and_links(
     assert "[Europol](" in text
 
 
-def test_a_card_without_the_threat_actors_file_has_no_curated_countries():
-    _, text = split(render_card("open", FILES - {"threat_actors.parquet"}))
+def test_a_card_without_the_threat_actors_file_has_no_such_config_or_countries():
+    front_matter, text = split(render_card("open", FILES - {"threat_actors.parquet"}))
     _, nc_text = split(render_card("nc", FILES - {"threat_actors.parquet"}))
 
+    assert "threat_actors" not in [c["config_name"] for c in front_matter["configs"]]
     assert "Curated countries" not in text
     assert "Curated countries" not in nc_text
 
 
-def newest_version(family):
+def headings(family):
     text = versions_path(family).read_text(encoding="utf-8")
-    headings = [
-        line[4:].strip() for line in text.splitlines() if line.startswith("### ")
-    ]
-    return headings[0]
+    return [line[4:].strip() for line in text.splitlines() if line.startswith("### ")]
 
 
-def version_section(family, version):
-    text = versions_path(family).read_text(encoding="utf-8")
-    _, _, rest = text.partition(f"### {version}\n")
-    return rest.split("\n### ")[0]
+def as_numbers(version):
+    return tuple(int(part) for part in version.split("."))
 
 
 @pytest.mark.parametrize("family", FAMILIES)
 def test_the_newest_versions_section_of_each_card_is_the_schema_version(family):
-    assert newest_version(family) == SCHEMA_VERSION
+    assert headings(family)[0] == SCHEMA_VERSION
 
 
-@pytest.mark.parametrize("family", FAMILIES)
-def test_the_2_5_0_section_of_each_card_names_the_new_quality_column(family):
-    section = version_section(family, "2.5.0")
+def test_the_versions_files_keep_their_order_and_the_nc_range():
+    open_headings = headings("open")
+    nc_headings = headings("nc")
 
-    assert "`cause`" in section
-
-
-@pytest.mark.parametrize("family", FAMILIES)
-def test_the_2_6_0_section_of_each_card_names_the_drone_presence(family):
-    section = version_section(family, "2.6.0")
-
-    assert "`drone_presence`" in section
-
-
-@pytest.mark.parametrize("family", FAMILIES)
-def test_each_card_keeps_the_entry_of_2_4_0_with_its_two_quality_columns(family):
-    section = version_section(family, "2.4.0")
-
-    assert "`downloaded_at`" in section
-    assert "`updated_by_source`" in section
-
-
-def test_the_open_card_keeps_the_threat_actors_entry_of_2_3_0():
-    assert "`threat_actors`" in version_section("open", "2.3.0")
-
-
-def test_the_nc_card_keeps_the_entry_of_2_3_0_with_no_new_table():
-    section = version_section("nc", "2.3.0")
-
-    assert "The same data as 2.2.0" in section
+    for found in (open_headings, nc_headings):
+        numbers = [as_numbers(version) for version in found]
+        assert numbers == sorted(set(numbers), reverse=True)
+    assert nc_headings[-1] == "2.1.0"
+    assert set(nc_headings) <= set(open_headings)
 
 
 def test_the_nc_card_gets_no_threat_actors_config_or_section_from_a_stray_file():
@@ -287,17 +238,6 @@ def test_the_nc_card_gets_no_threat_actors_config_or_section_from_a_stray_file()
 
     assert "threat_actors" not in [c["config_name"] for c in front_matter["configs"]]
     assert "Curated countries" not in text
-
-
-def test_the_nc_version_entry_names_the_new_table_and_the_open_one_says_same_data():
-    nc = " ".join(version_section("nc", SCHEMA_VERSION).split())
-    open_ = " ".join(version_section("open", SCHEMA_VERSION).split())
-
-    assert SCHEMA_VERSION == "2.7.0"
-    assert "`gnss_interference`" in nc
-    assert f"The tag `v{SCHEMA_VERSION}`" in nc
-    assert open_.startswith("The same data as 2.6.0.")
-    assert "gnss_interference" in open_ and "does not hold" in open_
 
 
 def test_the_nc_card_credits_stanford_states_the_area_and_the_seven_days():

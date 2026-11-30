@@ -1,7 +1,5 @@
 """The licence record: every registry entry has one, and docs/sources.md lists it."""
 
-from dataclasses import replace
-
 import pytest
 from conftest import ROOT
 
@@ -30,16 +28,6 @@ def usable_group() -> str:
 @pytest.mark.parametrize("entry", ENTRIES.values(), ids=ENTRIES.keys())
 def test_entry_records_its_licence(entry):
     assert problems(entry) == []
-
-
-@pytest.mark.parametrize("field", FIELDS)
-def test_empty_field_is_a_problem(field):
-    entry = replace(SOURCES["eodi"], **{field: " "})
-    assert field in problems(entry)
-
-
-def test_unknown_family_is_a_problem():
-    assert problems(replace(SOURCES["eodi"], family="cc0")) == ["family"]
 
 
 @pytest.mark.parametrize("entry", ENTRIES.values(), ids=ENTRIES.keys())

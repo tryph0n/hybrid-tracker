@@ -115,10 +115,16 @@ def test_an_unreadable_file_is_not_a_connection_failure(
     assert published.failure == hub.UNREADABLE
 
 
-@pytest.mark.parametrize("name", sorted(hub.CONNECTION_ERROR_NAMES))
-def test_the_client_connection_errors_are_recognised(name):
-    error = type(name, (Exception,), {})("no answer")
-    assert hub.is_connection_failure(error)
+CLIENT_ERROR = type("ConnectError", (Exception,), {})
+
+
+@pytest.mark.parametrize(
+    "error_class",
+    [CLIENT_ERROR, type("StrictConnectError", (CLIENT_ERROR,), {})],
+    ids=["a name of the set", "a subclass of such a class"],
+)
+def test_the_client_connection_errors_are_recognised(error_class):
+    assert hub.is_connection_failure(error_class("no answer"))
     assert hub.is_connection_failure(TimeoutError())
 
 

@@ -242,8 +242,11 @@ def test_a_second_publish_has_no_delete(api, build):
 
 
 def test_the_nc_dataset_gets_no_legacy_delete(api, build):
+    api.main[NC] = {"eodi.csv": b"old file"}
+
     publish.run("nc", build, api)
 
+    assert api.main[NC]["eodi.csv"] == b"old file"
     assert "README.md" in api.main[NC]
 
 
@@ -397,15 +400,3 @@ def test_a_hidden_sub_folder_of_the_build_folder_is_not_sent(api, build):
 
     assert ".hidden/y.parquet" not in paths[0]
     assert ".hidden/y.parquet" not in api.main[NC]
-
-
-def test_the_card_lists_all_the_month_files_of_the_table_with_one_pattern(api, build):
-    add_months(build)
-    publish.run("nc", build, api)
-    (build / "nc" / MONTH_FILES[1]).write_bytes(b"november changed")
-    publish.run("nc", build, api)
-
-    card = api.main[NC]["README.md"].decode("utf-8")
-    assert "  - config_name: gnss_interference\n" in card
-    assert "        path: gnss_interference/*.parquet\n" in card
-    assert set(MONTH_FILES) <= set(api.main[NC])

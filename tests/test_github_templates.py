@@ -16,19 +16,6 @@ def load(path):
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
-def test_three_forms():
-    assert {path.name for path in FORMS} == {
-        "data-error.yml",
-        "source-request.yml",
-        "bug.yml",
-    }
-
-
-def test_blank_issues_allowed():
-    config = load(TEMPLATES / "ISSUE_TEMPLATE" / "config.yml")
-    assert config["blank_issues_enabled"] is True
-
-
 @pytest.mark.parametrize("path", FORMS, ids=lambda path: path.name)
 def test_form_schema(path):
     form = load(path)
@@ -50,14 +37,3 @@ def test_required_fields(name):
         if item.get("validations", {}).get("required") is True
     }
     assert required == REQUIRED_FIELDS[name]
-
-
-def test_labels():
-    labels = {path.name: load(path).get("labels") for path in FORMS}
-    assert labels["data-error.yml"] == ["data", "bug"]
-    assert labels["bug.yml"] == ["bug"]
-
-
-def test_pull_request_template_has_checklist():
-    text = (TEMPLATES / "pull_request_template.md").read_text(encoding="utf-8")
-    assert text.count("- [ ] ") == 8

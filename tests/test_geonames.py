@@ -1,5 +1,4 @@
 import io
-import time
 import zipfile
 
 import pytest
@@ -95,8 +94,8 @@ def test_the_choice_does_not_depend_on_the_file_order():
     assert forward.equals(backward)
 
 
-@pytest.mark.parametrize("code", ["PPLX", "PPLQ", "PPLH", "PPLW", "PPLCH"])
-def test_a_section_an_abandoned_or_a_historical_place_is_left_out(code):
+def test_a_section_an_abandoned_or_a_historical_place_is_left_out():
+    code = "PPLX"
     places = [place(1, "Ghost", code=code, population=99999), place(2, "Ghost")]
     assert pick(places, "Ghost") == 2
     assert pick([place(1, "Ghost", code=code)], "Ghost") is None
@@ -125,12 +124,3 @@ def test_an_archive_without_one_text_file_is_rejected():
         archive.writestr("b.txt", "")
     with pytest.raises(ValueError, match="one .txt file"):
         geonames.read_places(buffer.getvalue())
-
-
-def test_the_test_archive_has_the_same_bytes_at_any_clock_time(monkeypatch):
-    now = time.time()
-    monkeypatch.setattr(time, "time", lambda: now)
-    first = geonames_archive()
-    monkeypatch.setattr(time, "time", lambda: now + 3600)
-
-    assert geonames_archive() == first

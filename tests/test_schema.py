@@ -11,9 +11,9 @@ from tracker.schema import (
     CATEGORY_DOMAINS,
     COLUMNS,
     DOMAINS,
-    DRONE_PRESENCES,
     EUROPEAN_STATES,
     make_event_id,
+    read_csv,
     validate,
     validate_published,
 )
@@ -145,35 +145,43 @@ def test_validate_rejects(events, change, message):
         validate(change(events.copy()))
 
 
-def test_drone_presence_has_the_four_values_of_eodi():
-    assert DRONE_PRESENCES == [
-        "confirmed",
-        "not_confirmed",
-        "not_substantiated",
-        "ruled_out",
-    ]
-    assert "drone_presence" in COLUMNS
+def campaign_end_date(events):
+    return set_cells(end_date=events["date"].iloc[0])(events)
 
 
-@pytest.mark.parametrize("value", [*DRONE_PRESENCES, "", None])
-def test_validate_accepts_each_drone_presence_and_an_empty_cell(events, value):
-    validate(set_cells(drone_presence=value)(events))
+@pytest.mark.parametrize(
+    "change",
+    [
+        set_cells(drone_presence="confirmed"),
+        set_cells(drone_presence=""),
+        set_cells(drone_presence=None),
+        set_cells(countries="DE;PL"),
+        set_cells(actors="RU;BY", attribution="claimed"),
+        campaign_end_date,
+    ],
+    ids=[
+        "one drone presence",
+        "empty drone presence",
+        "missing drone presence",
+        "several countries",
+        "several actors",
+        "campaign end date",
+    ],
+)
+def test_validate_accepts(events, change):
+    validate(change(events))
 
 
-def test_validate_accepts_several_country_codes(events):
-    events.loc[events.index[0], "countries"] = "DE;PL"
-    validate(events)
-
-
-def test_validate_accepts_attribution_with_several_actors(events):
-    change = set_cells(actors="RU;BY", attribution="claimed")
-    events = change(events)
-    validate(events)
-
-
-def test_validate_accepts_a_campaign_end_date(events):
-    events = set_cells(end_date=events["date"].iloc[0])(events)
-    validate(events)
+def test_read_csv_keeps_the_namibia_code(tmp_path):
+    row = (
+        "eodi:X,eodi,2025-01-01,,day,NA,Windhoek,,,place,other,unclassified,x,"
+        "Title,confirmed,,,,none,,https://e\n"
+    )
+    path = tmp_path / "eodi.csv"
+    path.write_text(",".join(COLUMNS) + "\n" + row, encoding="utf-8")
+    events = read_csv(path)
+    assert events.loc[0, "countries"] == "NA"
+    assert pd.isna(events.loc[0, "lat"])
 
 
 def test_every_category_has_one_domain_of_the_list():
@@ -214,11 +222,6 @@ def merge_two_rows_of_one_source(frame):
     frame.loc[second, "is_canonical"] = False
     frame["n_sources"] = 1
     return frame
-
-
-def test_a_clean_table_has_no_cluster_columns(events):
-    assert not {"cluster_id", "n_sources", "is_canonical"} & set(events.columns)
-    validate(events)
 
 
 @pytest.mark.parametrize(

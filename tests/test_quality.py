@@ -313,6 +313,7 @@ def test_live_source_fetched_four_days_ago_is_reported_and_static_is_not(
 def test_live_source_fetched_three_days_ago_passes(store, out, monkeypatch):
     set_clock(monkeypatch, days_after(3))
     quality.run(store, out)
+    assert read_alerts(out) == {}
 
 
 def test_identical_payload_checked_again_counts_as_a_fetch(store, out, monkeypatch):
