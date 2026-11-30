@@ -56,7 +56,7 @@ flowchart LR
   image --> render
   nc --> render
   pipeline --> alerts
-  repo("Dépôt GitHub") --> docs
+  repo("Dépôt GitHub" --> docs
 ```
 ````
 
