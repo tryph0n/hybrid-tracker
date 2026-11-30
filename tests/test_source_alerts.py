@@ -157,6 +157,9 @@ def test_a_failed_download_is_no_cause_and_the_summary_names_it(
     entry = alert_of(tmp_path, live.name)
 
     assert entry == {"causes": [], "download_error": live.download_error}
+    table = quality.read_table(open_store(), quality.QUALITY_PATH)
+    assert table is not None
+    assert table[table["source"] == live.name]["cause"].isna().all()
 
 
 @LIVE
