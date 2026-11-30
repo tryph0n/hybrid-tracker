@@ -151,8 +151,12 @@ time, so one repository holds two publisher entries.
 - The data run needs `id-token: write` and must run the file `pipeline.yml` on
   `main`. Renaming the workflow file or the branch breaks the access until the
   publisher entries are changed.
-- A run from a fork or a pull request gets no OIDC token, so it cannot write
-  to a store.
+- A store accepts a token only from a run of `pipeline.yml` on `main`: the
+  claims `repository`, `branch` and `workflow` must match the publisher. A
+  pull request run can get a token, with the subject
+  `repo:<owner>/<repo>:pull_request`
+  ([GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc#filtering-for-pull_request-events)),
+  but it is not a run on `main`, so no store accepts it.
 - The raw store only grows: deleting a file does not free its storage, and the
   limit is 100 GB of private storage. Review the decision when the raw store
   reaches half of it, or if Hugging Face changes its limits.
