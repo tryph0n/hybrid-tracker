@@ -496,8 +496,9 @@ how they connect and when each one runs.
 
 The jobs of `ci.yml` have fixed names, and a branch rule can require them by
 name: `Lint`, `Tests`, `Docs`, `Changelog` and `Docker build check`. Do not add
-a `paths` filter, a matrix or an `if:` that skips one of them: a required check
-that never reports blocks the pull request.
+a `paths` filter or a matrix to them: a required check that never reports
+blocks the pull request. A job that an `if:` skips counts as passing, but
+keep `if:` out of these jobs, so a required check always runs.
 
 - On a scheduled or manual run, Data refreshes the live sources and builds the
   published tables. The bot writes nothing to `main`: the data goes to the raw
@@ -544,7 +545,7 @@ that never reports blocks the pull request.
   skipped with the deploy when the secret is not set.
 - The Docker build check builds the image
   without pushing it, starts the container, and waits for `/_stcore/health` to
-  answer 200. It needs no secret, and it is not a required check yet.
+  answer 200. It needs no secret, and it is a required check (see "Protect main").
 - On a new tag, the Docker image job builds the image, scans it with Trivy and
   writes the full report in the job summary. A critical finding that has a fix
   fails the job before the push. An unfixed finding does not. The job then
@@ -630,6 +631,60 @@ so the job has one step per dataset, each with its own `HF_OIDC_RESOURCE`.
 The docs are built on Read the Docs (project `hybrid-tracker`) from the `docs/`
 folder, with `.readthedocs.yaml`. It sets `fail_on_warning`, so a warning fails
 that build too. The project has pull request previews on.
+
+## Protect main
+
+The repository ruleset "Protect main" guards the default branch. It refuses a
+direct push, a force-push and the deletion of `main`. A change reaches `main`
+only through a pull request, merged by squash, with the required checks green.
+It asks for no approval, because a person cannot approve their own pull
+request. It has no bypass actor.
+
+Required checks, the jobs of `ci.yml`, by name:
+
+| Check | What it proves |
+|---|---|
+| `Lint` | Ruff and the type check. |
+| `Tests` | The test suite. |
+| `Docs` | The docs build, the French catalogues and the Mermaid diagrams. |
+| `Changelog` | The data entries and the commit links. |
+| `Docker build check` | The image builds and answers its health check. |
+
+Not required, on purpose:
+
+- `Analyze (python)`, `Analyze (actions)` and `CodeQL` come from code scanning.
+  A dynamic CodeQL run cannot be re-run, so a failed run could not be cleared.
+- `docs/readthedocs.org:hybrid-tracker` and
+  `docs/readthedocs.org:hybrid-tracker-fr` are commit statuses of an outside
+  service. An outage there would block every merge. The `Docs` job builds the
+  same pages with `-W`.
+- The jobs of `data.yml` and `deploy.yml` do not run on a pull request, so they
+  would wait for ever.
+
+The strict policy is off: a pull request need not be up to date with `main`,
+so Dependabot does not rebase its pull requests before each merge.
+
+A pull request that a workflow opens with `GITHUB_TOKEN` starts its runs in an
+approval-required state: a person with write access must approve them before
+the required checks report.
+
+### Merge a fix when a required check is broken
+
+With no bypass actor, a broken required check also blocks the pull request that
+fixes it. Only a repository admin can lift the block, by turning the ruleset
+off for the time of the fix:
+
+1. Find the id: `gh api repos/tryph0n/hybrid-tracker/rulesets --jq '.[] | {id, name, enforcement}'`.
+2. Disable it: `gh api -X PUT repos/tryph0n/hybrid-tracker/rulesets/<id> -f enforcement=disabled`.
+   The method is `PUT`, not `PATCH`.
+3. Merge the fix pull request by squash.
+4. Enable it again at once: the same command with `-f enforcement=active`.
+   Check the state: `gh api repos/tryph0n/hybrid-tracker/rulesets/<id> --jq '.enforcement, (.rules | map(.type))'`.
+   The rules must still be `deletion`, `non_fast_forward`, `pull_request` and
+   `required_status_checks`.
+
+While the ruleset is disabled, `main` accepts a direct push, a force-push and
+a deletion: keep this time short.
 
 ## Runbook
 
