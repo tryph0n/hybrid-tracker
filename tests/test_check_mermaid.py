@@ -1,6 +1,7 @@
 """The diagram finder and the version read of scripts/check_mermaid.py."""
 
 import importlib.util
+import json
 import subprocess
 from pathlib import Path
 
@@ -57,14 +58,74 @@ def test_only_a_parser_message_is_a_syntax_error(output, expected):
     assert check_mermaid.is_syntax_error(output) is expected
 
 
+def make_tool(tmp_path, pin="11.14.0", installed="11.14.0", override="11.14.0"):
+    """A check folder and a conf.py; mermaid-cli 11.17.1 declares ^11.14.0."""
+    conf = tmp_path / "conf.py"
+    conf.write_text(f'mermaid_version = "{pin}"\n')
+    for parts, content in (
+        (("mermaid",), {"version": installed}),
+        (
+            ("@mermaid-js", "mermaid-cli"),
+            {"version": "11.17.1", "dependencies": {"mermaid": "^11.14.0"}},
+        ),
+    ):
+        package = tmp_path.joinpath("node_modules", *parts, "package.json")
+        package.parent.mkdir(parents=True)
+        package.write_text(json.dumps(content))
+    overrides = {} if override is None else {"overrides": {"mermaid": override}}
+    (tmp_path / "package.json").write_text(json.dumps(overrides))
+    return conf
+
+
+@pytest.mark.parametrize(
+    ("pinned", "override", "cli_range", "fragment"),
+    [
+        ("12.4.0", "12.4.0", "^12.2.0", None),
+        ("12.2.0", "12.2.0", "^12.2.0", None),
+        ("11.16.1", "11.16.1", "^12.2.0", "needs mermaid ^12.2.0"),
+        ("13.0.0", "13.0.0", "^12.2.0", "needs mermaid ^12.2.0"),
+        ("12.4.0", "12.2.0", "^12.2.0", "is 12.2.0"),
+        ("12.4.0", None, "^12.2.0", "is None"),
+        ("12.4.0", "12.4.0", "latest", "Cannot read the mermaid range"),
+        ("12.4.0", "12.4.0", None, "Cannot read the mermaid range"),
+    ],
+)
+def test_pin_problem_decides_from_the_two_pins_and_the_range(
+    pinned, override, cli_range, fragment
+):
+    problem = check_mermaid.pin_problem(pinned, override, "12.2.0", cli_range)
+    if fragment is None:
+        assert problem is None
+    else:
+        assert fragment in problem
+
+
+def test_main_stops_when_the_pin_is_outside_the_range_of_mermaid_cli(
+    tmp_path, monkeypatch, capsys
+):
+    conf = make_tool(tmp_path, pin="11.16.1", installed="11.16.1", override="11.16.1")
+    package = tmp_path / "node_modules" / "@mermaid-js" / "mermaid-cli" / "package.json"
+    package.write_text('{"version": "12.2.0", "dependencies": {"mermaid": "^12.2.0"}}')
+    (tmp_path / "page.html").write_text('<pre class="mermaid">graph LR\n a --> b</pre>')
+    monkeypatch.setattr(check_mermaid, "CONF", conf)
+    monkeypatch.setattr(check_mermaid, "TOOL", tmp_path)
+    monkeypatch.setattr(check_mermaid, "HTML", tmp_path)
+
+    def no_parse(*args, **kwargs):
+        raise AssertionError("parsed with a Mermaid outside the range")
+
+    monkeypatch.setattr(check_mermaid.subprocess, "run", no_parse)
+    assert check_mermaid.main() == 1
+    out = capsys.readouterr().out
+    assert "mermaid-cli 12.2.0" in out
+    assert "^12.2.0" in out
+    assert "11.16.1" in out
+
+
 def test_main_stops_when_installed_mermaid_differs_from_the_pin(
     tmp_path, monkeypatch, capsys
 ):
-    conf = tmp_path / "conf.py"
-    conf.write_text('mermaid_version = "11.14.0"\n')
-    package = tmp_path / "node_modules" / "mermaid" / "package.json"
-    package.parent.mkdir(parents=True)
-    package.write_text('{"version": "11.15.0"}')
+    conf = make_tool(tmp_path, installed="11.15.0")
     (tmp_path / "page.html").write_text('<pre class="mermaid">graph LR\n a --> b</pre>')
     monkeypatch.setattr(check_mermaid, "CONF", conf)
     monkeypatch.setattr(check_mermaid, "TOOL", tmp_path)
@@ -81,11 +142,7 @@ def test_main_stops_when_installed_mermaid_differs_from_the_pin(
 def test_main_reads_the_english_and_the_french_build_and_names_both(
     tmp_path, monkeypatch, capsys
 ):
-    conf = tmp_path / "conf.py"
-    conf.write_text('mermaid_version = "11.14.0"\n')
-    package = tmp_path / "node_modules" / "mermaid" / "package.json"
-    package.parent.mkdir(parents=True)
-    package.write_text('{"version": "11.14.0"}')
+    conf = make_tool(tmp_path)
     for name in ("html", "html-fr"):
         (tmp_path / name).mkdir()
         (tmp_path / name / "page.html").write_text(
@@ -111,11 +168,7 @@ def test_main_reads_the_english_and_the_french_build_and_names_both(
 
 
 def test_main_fails_when_the_french_build_has_no_diagram(tmp_path, monkeypatch, capsys):
-    conf = tmp_path / "conf.py"
-    conf.write_text('mermaid_version = "11.14.0"\n')
-    package = tmp_path / "node_modules" / "mermaid" / "package.json"
-    package.parent.mkdir(parents=True)
-    package.write_text('{"version": "11.14.0"}')
+    conf = make_tool(tmp_path)
     (tmp_path / "html").mkdir()
     (tmp_path / "html" / "page.html").write_text('<pre class="mermaid">graph LR</pre>')
     monkeypatch.setattr(check_mermaid, "CONF", conf)
