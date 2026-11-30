@@ -1,0 +1,76 @@
+{
+  "id": 14965395,
+  "created": "2025-03-04T14:46:34.602146+00:00",
+  "metadata": {
+    "title": "Global Dataset of Cyber Incidents",
+    "version": "1.3.2",
+    "license": {
+      "id": "cc-by-nc-4.0"
+    }
+  },
+  "links": {
+    "latest": "https://zenodo.org/api/records/14965395/versions/latest"
+  },
+  "files": [
+    {
+      "key": "eurepoc_receiver_dataset_1.3.xlsx",
+      "size": 452779,
+      "checksum": "md5:c7e044272181a20da9aedfa5d1c8f1d4"
+    },
+    {
+      "key": "eurepoc_receiver_dataset_1.3.csv",
+      "size": 1192060,
+      "checksum": "md5:9368db87b618c3b70a245302b3c66d97"
+    },
+    {
+      "key": "eurepoc_codebook_1_2.pdf",
+      "size": 495631,
+      "checksum": "md5:90f2adcbdf3bc8964a33e1cd67682b87"
+    },
+    {
+      "key": "eurepoc_dataset_handbook_0_1.pdf",
+      "size": 906370,
+      "checksum": "md5:a442b387d00fdd59175e5bc68fe333e6"
+    },
+    {
+      "key": "version_changelog.txt",
+      "size": 1171,
+      "checksum": "md5:ff882d16cca03dd283ef985f8e59651c"
+    },
+    {
+      "key": "eurepoc_global_dataset_1_3.csv",
+      "size": 11454175,
+      "checksum": "md5:46d5006f6211d15c87fccb5a38b66626"
+    },
+    {
+      "key": "eurepoc_global_dataset_1_3.xlsx",
+      "size": 2575005,
+      "checksum": "md5:01eaab06d89e73ad482bcf77e674fd5b"
+    },
+    {
+      "key": "eurepoc_dyadic_dataset_0_1.xlsx",
+      "size": 1616551,
+      "checksum": "md5:f79c8979a8a536e1906ef9b0bc5760dc"
+    },
+    {
+      "key": "eurepoc_dyadic_dataset_0_1.csv",
+      "size": 6284797,
+      "checksum": "md5:1dcfc8af6c474e397dd890e3561feb9c"
+    },
+    {
+      "key": "eurepoc_attribution_dataset_1.3.xlsx",
+      "size": 350933,
+      "checksum": "md5:a88658ba1582e09031f65946aff2020b"
+    },
+    {
+      "key": "version.txt",
+      "size": 265,
+      "checksum": "md5:509b70814fea8bd1bc5aef5f1e308517"
+    },
+    {
+      "key": "eurepoc_attribution_dataset_1.3.csv",
+      "size": 1678335,
+      "checksum": "md5:49b1c49e4bec1bb0c326abbb31781321"
+    }
+  ]
+}

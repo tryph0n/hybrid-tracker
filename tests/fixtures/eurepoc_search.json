@@ -1,0 +1,27 @@
+{
+  "hits": {
+    "hits": [
+      {
+        "id": 14965395,
+        "created": "2025-03-04T14:46:34.602146+00:00",
+        "metadata": {
+          "title": "Global Dataset of Cyber Incidents"
+        }
+      },
+      {
+        "id": 11108195,
+        "created": "2024-05-03T09:00:38.877581+00:00",
+        "metadata": {
+          "title": "Global Dataset of Cyber Incidents V.1.2"
+        }
+      },
+      {
+        "id": 23751327,
+        "created": "2026-10-29T02:00:04.466364+00:00",
+        "metadata": {
+          "title": "Replication materials for: Quantitative Stratification of Technological Multi-Hazard Convergence"
+        }
+      }
+    ]
+  }
+}

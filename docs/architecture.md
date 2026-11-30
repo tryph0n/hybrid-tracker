@@ -206,6 +206,7 @@ flowchart TB
   module_tracker_dedup["tracker.dedup"]
   module_tracker_eodi["tracker.eodi"]
   module_tracker_errors["tracker.errors"]
+  module_tracker_eurepoc["tracker.eurepoc"]
   module_tracker_geonames["tracker.geonames"]
   module_tracker_hub["tracker.hub"]
   module_tracker_ingest["tracker.ingest"]
@@ -252,6 +253,8 @@ flowchart TB
   module_tracker_eodi --> module_tracker_errors
   module_tracker_eodi --> module_tracker_schema
   module_tracker_eodi --> module_tracker_store
+  module_tracker_eurepoc --> module_tracker_errors
+  module_tracker_eurepoc --> module_tracker_store
   module_tracker_geonames --> module_tracker_errors
   module_tracker_geonames --> module_tracker_store
   module_tracker_hub --> module_tracker_build
@@ -313,6 +316,7 @@ flowchart TB
 | `tracker.dedup` | `src/tracker/dedup.py` | Clusters of the rows that two sources record for one incident. | pandas, pycountry, rapidfuzz |
 | `tracker.eodi` | `src/tracker/eodi.py` | European Observatory of Drone Incidents (EODI) - live source. | pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |
+| `tracker.eurepoc` | `src/tracker/eurepoc.py` | EuRepoC, Global Dataset of Cyber Incidents - static source. |  |
 | `tracker.geonames` | `src/tracker/geonames.py` | GeoNames populated places - reference data, not an event source. | pandas |
 | `tracker.hub` | `src/tracker/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.ingest` | `src/tracker/ingest.py` | Download sources, keep their payloads in the raw store and write clean tables. | pandas |
