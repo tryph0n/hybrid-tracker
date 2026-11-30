@@ -1,6 +1,7 @@
 """The diagram finder and the version read of scripts/check_mermaid.py."""
 
 import importlib.util
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -75,3 +76,51 @@ def test_main_stops_when_installed_mermaid_differs_from_the_pin(
     monkeypatch.setattr(check_mermaid.subprocess, "run", no_parse)
     assert check_mermaid.main() == 1
     assert "11.15.0 is installed" in capsys.readouterr().out
+
+
+def test_main_reads_the_english_and_the_french_build_and_names_both(
+    tmp_path, monkeypatch, capsys
+):
+    conf = tmp_path / "conf.py"
+    conf.write_text('mermaid_version = "11.14.0"\n')
+    package = tmp_path / "node_modules" / "mermaid" / "package.json"
+    package.parent.mkdir(parents=True)
+    package.write_text('{"version": "11.14.0"}')
+    for name in ("html", "html-fr"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "page.html").write_text(
+            '<pre class="mermaid">graph LR\n a --> b</pre>'
+        )
+    monkeypatch.setattr(check_mermaid, "CONF", conf)
+    monkeypatch.setattr(check_mermaid, "TOOL", tmp_path)
+    monkeypatch.setattr(check_mermaid, "HTML", tmp_path / "html")
+    monkeypatch.setattr(check_mermaid, "FRENCH_HTML", tmp_path / "html-fr")
+    parsed = []
+
+    def parse(command, **kwargs):
+        parsed.append(command)
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(check_mermaid.subprocess, "run", parse)
+    assert check_mermaid.main() == 0
+    assert len(parsed) == 2
+    out = capsys.readouterr().out
+    assert "of the build html." in out
+    assert "of the build html-fr." in out
+    assert "parsed 2 of 2 diagrams" in out
+
+
+def test_main_fails_when_the_french_build_has_no_diagram(tmp_path, monkeypatch, capsys):
+    conf = tmp_path / "conf.py"
+    conf.write_text('mermaid_version = "11.14.0"\n')
+    package = tmp_path / "node_modules" / "mermaid" / "package.json"
+    package.parent.mkdir(parents=True)
+    package.write_text('{"version": "11.14.0"}')
+    (tmp_path / "html").mkdir()
+    (tmp_path / "html" / "page.html").write_text('<pre class="mermaid">graph LR</pre>')
+    monkeypatch.setattr(check_mermaid, "CONF", conf)
+    monkeypatch.setattr(check_mermaid, "TOOL", tmp_path)
+    monkeypatch.setattr(check_mermaid, "HTML", tmp_path / "html")
+    monkeypatch.setattr(check_mermaid, "FRENCH_HTML", tmp_path / "html-fr")
+    assert check_mermaid.main() == 1
+    assert "html-fr" in capsys.readouterr().out

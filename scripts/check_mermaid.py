@@ -3,11 +3,12 @@
 The docs build does not parse a diagram: the browser of the reader does. This
 script takes the text of each diagram out of the built HTML, so it sees every
 page, the generated architecture page and any translated page included, and
-parses each one with mermaid-cli. It first checks that the Mermaid that
-mermaid-cli installed is the `mermaid_version` of docs/conf.py, the version
-that the pages render with.
+parses each one with mermaid-cli. It reads the English build and the French
+build (docs/_build/html-fr, see scripts/check_translations.py). It first
+checks that the Mermaid that mermaid-cli installed is the `mermaid_version` of
+docs/conf.py, the version that the pages render with.
 
-Usage (from the repository root, after the docs build):
+Usage (from the repository root, after the English and the French docs builds):
     npm ci --prefix scripts/mermaid
     uv run python scripts/check_mermaid.py
 """
@@ -23,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONF = ROOT / "docs" / "conf.py"
 HTML = ROOT / "docs" / "_build" / "html"
+FRENCH_HTML = ROOT / "docs" / "_build" / "html-fr"
 TOOL = ROOT / "scripts" / "mermaid"
 PARSE_MARKERS = (
     "Parse error",
@@ -97,10 +99,14 @@ def main() -> int:
     if installed != pinned:
         print(f"Mermaid {installed} is installed, docs/conf.py pins {pinned}.")
         return 1
-    found = numbered_diagrams(HTML)
-    if not found:
-        print(f"No diagram found in {HTML}: build the docs first.")
-        return 1
+    found = []
+    for build in (HTML, FRENCH_HTML):
+        in_build = numbered_diagrams(build)
+        if not in_build:
+            print(f"No diagram found in {build}: build the docs first.")
+            return 1
+        print(f"Reading {len(in_build)} diagrams of the build {build.name}.")
+        found += [(build.name / page, number, text) for page, number, text in in_build]
     mmdc = TOOL / "node_modules" / ".bin" / "mmdc"
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
