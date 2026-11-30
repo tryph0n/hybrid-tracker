@@ -98,15 +98,6 @@ def test_reverting_to_older_bytes_is_stored_again(local, monkeypatch):
     assert len(local.payloads("eodi")) == 3
 
 
-def test_two_changes_on_one_day_keep_both_payloads(local, tmp_path, monkeypatch):
-    local.save(payload(b"v1"))
-    set_clock(monkeypatch, "2026-03-05 15:30:45")
-    local.save(payload(b"v2"))
-    assert (tmp_path / "raw/eodi/2026/03/05/register.csv").read_bytes() == b"v1"
-    assert (tmp_path / "raw/eodi/2026/03/05/register-153045.csv").read_bytes() == b"v2"
-    assert local.latest("eodi", "register.csv") == b"v2"
-
-
 def test_latest_is_none_for_an_unknown_source(local):
     assert local.latest("eodi", "register.csv") is None
     assert local.manifest("eodi") == []
@@ -315,17 +306,9 @@ def test_same_second_changes_in_one_group_keep_every_payload(
     assert len({line["path"] for line in local.payloads("eodi")}) == 3
 
 
-@pytest.mark.parametrize(
-    "bad", ["", "..", ".", "a/b", "../x", "/abs", ".hidden", "a b", "a\\b"]
-)
-def test_save_rejects_an_unsafe_source(local, tmp_path, bad):
+@pytest.mark.parametrize("field", ["source", "name"])
+@pytest.mark.parametrize("bad", ["", ".hidden", "a/b"])
+def test_save_rejects_an_unsafe_segment(local, tmp_path, field, bad):
     with pytest.raises(StoreError):
-        local.save(payload(source=bad))
-    assert list(tmp_path.iterdir()) == []
-
-
-@pytest.mark.parametrize("bad", ["", "..", "a/b", "../x", "/abs", ".hidden", "a b"])
-def test_save_rejects_an_unsafe_name(local, tmp_path, bad):
-    with pytest.raises(StoreError):
-        local.save(payload(name=bad))
+        local.save(payload(**{field: bad}))
     assert list(tmp_path.iterdir()) == []

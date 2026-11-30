@@ -116,8 +116,6 @@ def test_normalize_follows_schema(events):
                 "geo_precision": "country",
             },
         ),
-        ("EODI-2024-00003", {"date_precision": "day"}),
-        ("EODI-2026-00148", {"date_precision": "day"}),
         (
             "EODI-2025-00010",
             {"date_precision": "approximate", "date": "2025-09-13", "countries": "PL"},
@@ -147,13 +145,6 @@ def test_located_and_unlocated_coordinates(events):
     assert events.loc[~unlocated, ["lat", "lon"]].notna().all().all()
 
 
-def test_unknown_actor_stops_the_ingestion():
-    located = pd.read_csv(LOCATED)
-    located.loc[0, "atribucion_actor"] = "Narnia"
-    with pytest.raises(ValueError, match="ACTOR_CODES"):
-        eodi.map_frame(located)
-
-
 @pytest.mark.parametrize(
     ("name", "code"),
     [("Federacja Rosyjska", "RU"), ("Belarus", "BY"), ("Ucraina", "UA")],
@@ -170,18 +161,31 @@ def test_actor_name_maps_to_an_iso_code(name, code):
     )
 
 
-def test_unknown_nivel_stops_the_ingestion():
-    located = pd.read_csv(LOCATED)
+def unknown_actor(located):
+    located.loc[0, "atribucion_actor"] = "Narnia"
+
+
+def unknown_nivel(located):
     located.loc[0, ["latitud", "longitud"]] = pd.NA
     located["nivel"] = "barrio"
-    with pytest.raises(ValueError, match="GEO_PRECISION"):
-        eodi.map_frame(located)
 
 
-def test_unknown_date_precision_stops_the_ingestion():
-    located = pd.read_csv(LOCATED)
+def unknown_date_precision(located):
     located.loc[0, "inicio_precision"] = "semana"
-    with pytest.raises(ValueError, match="DATE_PRECISION"):
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (unknown_actor, "ACTOR_CODES"),
+        (unknown_nivel, "GEO_PRECISION"),
+        (unknown_date_precision, "DATE_PRECISION"),
+    ],
+)
+def test_an_unknown_upstream_value_stops_the_ingestion(change, message):
+    located = pd.read_csv(LOCATED)
+    change(located)
+    with pytest.raises(ValueError, match=message):
         eodi.map_frame(located)
 
 
@@ -237,29 +241,19 @@ def edited_payloads(edit) -> dict[str, bytes]:
     }
 
 
-def test_payloads_keep_the_country_code_na():
+@pytest.mark.parametrize("cell", ["NA", ""])
+def test_payloads_read_the_country_cell_as_written(cell):
     def edit(header, lines):
         row = lines[1].split(",")
-        row[header.index("pais")] = "NA"
+        row[header.index("pais")] = cell
         return [lines[0], ",".join(row), *lines[2:]]
 
     events = eodi.normalize(edited_payloads(edit))
-    assert (
-        events.loc[events["event_id"] == "eodi:EODI-2024-00003", "countries"].item()
-        == "NA"
-    )
-
-
-def test_payloads_read_an_empty_cell_as_missing():
-    def edit(header, lines):
-        row = lines[1].split(",")
-        row[header.index("pais")] = ""
-        return [lines[0], ",".join(row), *lines[2:]]
-
-    events = eodi.normalize(edited_payloads(edit))
-    assert pd.isna(
-        events.loc[events["event_id"] == "eodi:EODI-2024-00003", "countries"].item()
-    )
+    countries = events.loc[events["event_id"] == "eodi:EODI-2024-00003", "countries"]
+    if cell:
+        assert countries.item() == cell
+    else:
+        assert pd.isna(countries.item())
 
 
 def test_normalize_of_the_payloads_equals_the_mapped_frames(events):

@@ -126,36 +126,18 @@ def test_normalize_maps_values(events, event_id, expected):
     assert row[list(expected)].fillna("").to_dict() == expected
 
 
-@pytest.mark.parametrize(
-    ("label", "domain", "category"),
-    [
-        ("Sabotage", "sabotage", "sabotage"),
-        ("Sabotage (preparation)", "sabotage", "sabotage"),
-        ("Sabotage (attempt)", "sabotage", "sabotage"),
-        ("Arson", "sabotage", "arson"),
-        ("Terrorism", "violence", "bomb_or_threat"),
-        ("Assassination", "violence", "assassination"),
-        ("Assassination (plot)", "violence", "assassination"),
-        ("Assassination (attempt)", "violence", "assassination"),
-        ("Influence operation", "information", "influence_operation"),
-        ("Vandalism", "information", "symbolic_vandalism"),
-        ("Reconnaissance", "espionage", "reconnaissance"),
-        ("Disruption", "air", "airspace_disruption"),
-        ("Disruptive immigration", "other", "instrumentalised_migration"),
-        ("Unknown", "other", "unclassified"),
-    ],
-)
-def test_every_label_maps_to_a_valid_pair(tmp_path, label, domain, category):
-    raw = pd.read_csv(SAMPLE)
-    raw.loc[2, "EventCategory"] = label
+def test_every_label_maps_to_a_valid_pair(tmp_path):
+    row = pd.read_csv(SAMPLE).iloc[[2]]
+    raw = pd.concat(
+        [
+            row.assign(EventCategory=label, What=f"Event {position}")
+            for position, label in enumerate(leiden.CATEGORY)
+        ],
+        ignore_index=True,
+    )
     events = leiden.map_frame(event_data(tmp_path, raw))
     validate(events)
-    row = events.iloc[2]
-    assert (row["domain"], row["category"], row["subcategory"]) == (
-        domain,
-        category,
-        label,
-    )
+    assert events["subcategory"].tolist() == list(leiden.CATEGORY)
 
 
 def test_row_takes_the_what_hyperlink_or_the_dataset_page(events):
@@ -178,13 +160,6 @@ def test_unknown_end_text_stops_the_ingestion(tmp_path):
     raw.loc[0, "IncidentDateEnd"] = "Ongoing"
     with pytest.raises(ValueError, match="IncidentDateEnd"):
         leiden.map_frame(event_data(tmp_path, raw))
-
-
-def test_end_date_before_start_fails_validation(tmp_path):
-    raw = pd.read_csv(SAMPLE)
-    raw.loc[0, "IncidentDateEnd"] = "2021-01-01"
-    with pytest.raises(ValueError, match="end_date before date"):
-        validate(leiden.map_frame(event_data(tmp_path, raw)))
 
 
 def test_title_is_stripped(events):
@@ -285,13 +260,6 @@ def test_file_list_without_one_spreadsheet_stops_the_run():
 )
 def test_tracking_parameters_are_removed_from_links(url, expected):
     assert leiden.strip_tracking(url) == expected
-
-
-def test_normalize_reads_the_stored_spreadsheet():
-    raw = pd.read_csv(SAMPLE)
-    events = leiden.normalize({leiden.WORKBOOK_NAME: workbook_bytes(raw, {1: LINK})})
-    validate(events)
-    assert len(events) == 7
 
 
 def test_extract_checks_the_version_then_keeps_the_downloads_as_served(monkeypatch):

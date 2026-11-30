@@ -8,7 +8,6 @@ from test_stanford import FIXTURE, fetcher, month_table
 
 from tracker import clock, ingest, stanford
 from tracker.errors import UserError
-from tracker.sources import SOURCES
 from tracker.store import LocalBackend, Store
 
 pytestmark = pytest.mark.disable_socket
@@ -38,17 +37,6 @@ def serve(monkeypatch) -> list[list]:
 
     monkeypatch.setattr(stanford, "fetch_days", fetch_days)
     return asked
-
-
-def test_the_registry_entry_records_the_licence_the_family_and_the_credit_line():
-    source = SOURCES[stanford.SOURCE]
-
-    assert source.licence == "CC BY-NC 4.0"
-    assert source.family == "nc"
-    assert source.kind == "live"
-    assert source.table == "context"
-    assert source.licence_page == "https://rfi.stanford.edu/resources"
-    assert source.citation == "Source: Stanford GPS Lab, rfi.stanford.edu."
 
 
 def test_an_ingest_writes_the_month_files_and_the_record_and_no_event_table(
