@@ -9,7 +9,9 @@ and the attribution CSV files and checks their md5 against the record. Only
 `extract` uses the network. `select_incidents` applies the scope rule of the
 sources: European receivers from 1 January 2022, and no incident whose
 initiators are all out of scope. `incident_attribution` gives the level,
-`actors` and `attributed_by` of an incident from its attribution rows. When
+`actors` and `attributed_by` of an incident from its attribution rows, and
+the raw initiator names that `canonical_names` turns into group names at
+build time (the clean table is private). When
 a new version is published: check its licence, read its handbook for new
 labels, set `PINNED_VERSION` and `RECORD_ID`, run `tracker ingest`, and update
 the citation (see docs/maintainer.md). Add each new `attributing_actor` value
@@ -23,6 +25,7 @@ import hashlib
 import io
 import json
 import logging
+import re
 import urllib.parse
 import urllib.request
 from collections.abc import Mapping
@@ -32,6 +35,7 @@ from typing import Any, NamedTuple
 import pandas as pd
 import pycountry
 
+from tracker import actors
 from tracker.errors import UserError
 from tracker.schema import COLUMNS, EUROPEAN_STATES
 from tracker.store import Payload
@@ -544,11 +548,17 @@ OFFICIAL_ACTORS = {
 
 
 class Attribution(NamedTuple):
-    """The three attribution values of one incident."""
+    """The attribution values of one incident.
+
+    `initiators` are the raw `initiator_name` values of the rows that give the
+    level, each once: they stay in the private clean table, and the build
+    replaces them with group names (see `canonical_names`).
+    """
 
     level: str
     actors: list[str]
     attributed_by: str
+    initiators: list[str]
 
 
 def row_states(row: pd.Series) -> list[str]:
@@ -695,12 +705,58 @@ def incident_attribution(rows: pd.DataFrame) -> Attribution:
     levels = [row_level(row) for row in chosen]
     level = min(levels, key=LEVELS.index, default="none")
     if level == "none":
-        return Attribution("none", [], "")
+        return Attribution("none", [], "", [])
     given = [row for row, own in zip(chosen, levels, strict=True) if own == level]
     actors = sorted({state for row in given for state in row_states(row)})
-    return Attribution(level, actors, attributed_by(level, given))
+    names = dict.fromkeys(
+        name for row in given if (name := row["initiator_name"].strip())
+    )
+    return Attribution(level, actors, attributed_by(level, given), list(names))
 
 
+RAW_SEPARATOR = "\n"
+PARENT_GROUP = re.compile(r"\s<\s")
+FINAL_PARENTHESIS = re.compile(r"\s\((?:[^()]|\([^()]*\))*\)$")
+ALIAS_SEPARATORS = re.compile(r"/|\sfka\s")
+
+
+def name_parts(raw: str) -> list[str]:
+    """The names inside one raw `initiator_name`.
+
+    The parent group (after the sign "<") and a final parenthesis that follows
+    a space (a unit, an agency or a person) are dropped, so `NoName057(16)`
+    keeps its own. The rest is split on "/" and on the word "fka", and each
+    part loses the spaces at its ends, non-breaking spaces included.
+    """
+    head = PARENT_GROUP.split(raw)[0].strip()
+    head = FINAL_PARENTHESIS.sub("", head)
+    parts = (part.strip() for part in ALIAS_SEPARATORS.split(head))
+    return [part for part in parts if part]
+
+
+def canonical_names(raw: str, lookup: actors.Lookup) -> str:
+    """The group names of the raw initiator names of one incident.
+
+    A name resolves to a group only when exactly one group of the lookup
+    carries one of its parts. A name with no group, or with several, gives
+    nothing: the raw name is never kept, because it can name a person.
+
+    Args:
+        raw: The names joined by `RAW_SEPARATOR` (may be empty).
+        lookup: The threat-group lookup.
+
+    Returns:
+        The canonical names, each once, sorted and joined by "; ".
+    """
+    found: set[str] = set()
+    for name in filter(None, raw.split(RAW_SEPARATOR)):
+        groups = set().union(*(lookup.groups(part) for part in name_parts(name)))
+        if len(groups) == 1:
+            found |= groups
+    return "; ".join(sorted(found))
+
+
+SOURCE = "eurepoc"
 DOI_URL = "https://doi.org/10.5281/zenodo.14965395"
 CATEGORY_BY_TYPE = {
     "Disruption": "service_disruption",
@@ -801,7 +857,7 @@ def event_row(
     start = datetime.strptime(incident["start_date"], "%d.%m.%Y").date()
     return {
         "event_id": f"eurepoc:{incident_id}",
-        "source": "eurepoc",
+        "source": SOURCE,
         "date": start.isoformat(),
         "end_date": end_date(incident_id, incident["end_date"], start),
         "date_precision": date_precision(start),
@@ -817,7 +873,7 @@ def event_row(
         "event_status": "confirmed",
         "drone_presence": None,
         "actors": ";".join(attribution.actors),
-        "actor_name": None,
+        "actor_name": RAW_SEPARATOR.join(attribution.initiators) or None,
         "attribution": attribution.level,
         "attributed_by": attribution.attributed_by,
         "url": first_link(incident["source_url"]),

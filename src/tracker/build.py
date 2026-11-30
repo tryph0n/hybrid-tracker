@@ -45,7 +45,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from duckdb.sqltypes import VARCHAR
 
-from tracker import actors, dedup, geonames, stanford
+from tracker import actors, dedup, eurepoc, geonames, stanford
 from tracker.errors import UserError
 from tracker.ingest import clean_path
 from tracker.schema import (
@@ -330,6 +330,25 @@ def prepare(
     con.unregister("registry_frame")
 
 
+def resolve_actor_names(con: duckdb.DuckDBPyConnection, lookup: actors.Lookup) -> None:
+    """Replace the raw initiator names of the EuRepoC rows of `clean`.
+
+    The clean table holds the raw names, which are private and can name a
+    person; the published `actor_name` holds the group names that the lookup
+    resolves, or nothing.
+    """
+    rows = con.execute(
+        "SELECT event_id, actor_name FROM clean "
+        "WHERE source = ? AND actor_name IS NOT NULL",
+        [eurepoc.SOURCE],
+    ).fetchall()
+    for event_id, raw in rows:
+        con.execute(
+            "UPDATE clean SET actor_name = ? WHERE event_id = ?",
+            [eurepoc.canonical_names(raw, lookup) or None, event_id],
+        )
+
+
 def check_coordinates(con: duckdb.DuckDBPyConnection) -> None:
     """Check that the SQL files kept the coordinates that a source gives.
 
@@ -518,6 +537,7 @@ def build(
         con = duckdb.connect(":memory:")
         try:
             prepare(con, work, geocode, built, context)
+            resolve_actor_names(con, actors.Lookup(threat_actors))
             for file in files:
                 logger.info("Running %s", file.name)
                 con.execute(file.read_text())

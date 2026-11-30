@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from conftest import FIXTURES
 
-from tracker import eurepoc
+from tracker import actors, eurepoc
 from tracker.errors import UserError
 from tracker.schema import COLUMNS
 
@@ -282,6 +282,7 @@ ATTRIBUTION_ROW = {
     "attributing_actor": "Not available",
     "attributing_company": "Not available",
     "settled_attribution": "True",
+    "initiator_name": "Group A",
     "initiator_alpha_2": "RU",
     "initiator_category": "State",
     "initiator_subcategory": "Not available",
@@ -377,7 +378,7 @@ def test_the_level_of_one_row(changes, level):
 
 def test_an_incident_with_no_attribution_row_has_no_attribution():
     empty = pd.DataFrame(columns=list(ATTRIBUTION_ROW))
-    assert eurepoc.incident_attribution(empty) == ("none", [], "")
+    assert eurepoc.incident_attribution(empty) == ("none", [], "", [])
 
 
 UNSETTLED = {"settled_attribution": "False"}
@@ -443,6 +444,19 @@ def test_the_actors_come_from_the_rows_that_have_the_level():
         {"initiator_alpha_2": "UA"}, {"initiator_alpha_2": "RU", **CLAIM}
     )
     assert mixed.actors == ["UA"]
+
+
+def test_the_initiator_names_come_from_the_rows_that_have_the_level():
+    result = attribution(
+        {"initiator_name": "Group A\u00a0"},
+        {"initiator_name": "Group B", **CLAIM},
+        {"initiator_name": "Group C"},
+        {"initiator_name": "Group A"},
+    )
+    assert result.initiators == ["Group A", "Group C"]
+    none = attribution({"initiator_category": "Not attributed"})
+    assert none.level == "none"
+    assert none.initiators == []
 
 
 def test_the_note_on_the_country_of_origin():
@@ -618,3 +632,33 @@ def test_updated_by_source_is_the_record_creation_time():
     assert stamp is not None
     assert stamp.endswith("Z")
     assert eurepoc.updated_by_source({}) is None
+
+
+GROUPS = pd.DataFrame(
+    {
+        "actor": ["Alpha", "Delta", "Beta", "Gamma", "NoName057(16)"],
+        "aliases": [["Alpha Bear"], ["Delta Crew"], ["Shared"], ["Shared"], []],
+    }
+)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("Alpha Bear < Parent Group", "Alpha"),
+        ("Other/Delta Crew fka Old Name", "Delta"),
+        ("Alpha Bear (Li Xiaoyu)", "Alpha"),
+        ("Alpha Bear (Unit 1 (GRU), Centre)", "Alpha"),
+        ("NoName057(16)", "NoName057(16)"),
+        ("Shared", ""),
+        ("Unknown Crew (Li Xiaoyu)", ""),
+        ("Alpha Bear/Delta Crew", ""),
+        ("Parent Group < Alpha Bear", ""),
+        ("Other/\u00a0Alpha Bear\u00a0/ Another", "Alpha"),
+        ("Alpha Bear\nDelta Crew\nAlpha Bear", "Alpha; Delta"),
+        ("Alpha Bear\nShared", "Alpha"),
+        ("", ""),
+    ],
+)
+def test_the_raw_names_resolve_to_one_group_each(raw, expected):
+    assert eurepoc.canonical_names(raw, actors.Lookup(GROUPS)) == expected

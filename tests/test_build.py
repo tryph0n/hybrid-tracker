@@ -579,6 +579,24 @@ def test_the_threat_actors_never_change_the_events(store, tmp_path):
             assert one[f"{family}/{name}"] == two[f"{family}/{name}"]
 
 
+def test_the_published_actor_name_holds_group_names_only(store, tmp_path):
+    out = tmp_path / "out"
+    build.build(store, out)
+    nc = pd.read_parquet(out / "nc" / "events.parquet").set_index("event_id")
+    names = nc["actor_name"].fillna("")
+    assert not names.str.contains(r" < | fka | \(|\n").any(), names[
+        names != ""
+    ].to_dict()
+    assert names["eurepoc:1703"] == "Killnet"
+    assert names["eurepoc:3839"] == "APT28"
+    assert names["eurepoc:4039"] == "Killnet; NoName057(16)"
+    assert names["eurepoc:4161"] == ""
+    published = pd.read_csv(out / "nc" / "events.csv", dtype=str, keep_default_na=False)
+    assert "Li Xiaoyu" not in " ".join(published["actor_name"])
+    for source in ("eodi", "leiden"):
+        assert (names[nc["source"] == source] == "").all()
+
+
 def test_the_build_logs_the_digest_and_the_date_of_the_geonames_file(
     store, tmp_path, caplog
 ):

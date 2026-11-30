@@ -237,6 +237,7 @@ flowchart TB
   module_tracker_build --> module_tracker_actors
   module_tracker_build --> module_tracker_dedup
   module_tracker_build --> module_tracker_errors
+  module_tracker_build --> module_tracker_eurepoc
   module_tracker_build --> module_tracker_geonames
   module_tracker_build --> module_tracker_ingest
   module_tracker_build --> module_tracker_schema
@@ -256,6 +257,7 @@ flowchart TB
   module_tracker_eodi --> module_tracker_errors
   module_tracker_eodi --> module_tracker_schema
   module_tracker_eodi --> module_tracker_store
+  module_tracker_eurepoc --> module_tracker_actors
   module_tracker_eurepoc --> module_tracker_errors
   module_tracker_eurepoc --> module_tracker_schema
   module_tracker_eurepoc --> module_tracker_store
