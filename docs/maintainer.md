@@ -20,7 +20,7 @@ run `uv sync --locked --group docs`. Run every command below with `uv run`
 (for example `uv run pytest`). No environment variable is needed.
 
 The Mermaid check of the docs (see "Run the checks") also needs Node.js
-(version 18.19 or later) and npm.
+(version 22.13 or later) and npm.
 
 One more command installs the Git hooks. They run Ruff (check with `--fix`,
 then format) and file checks before each commit, with the same Ruff version as
@@ -455,6 +455,8 @@ npm ci --prefix scripts/mermaid && uv run python scripts/check_mermaid.py
 standard mode; an ignore needs its error code and a reason on the same line.
 `uv run pytest` includes the dashboard, run headless on samples. The check of `docs/architecture.md` prints the command that fixes it.
 The Mermaid check runs after the docs build: it parses each diagram of the built pages with the Mermaid version of `mermaid_version` in `docs/conf.py`.
+
+A new Mermaid major comes in by hand: Dependabot opens no update for a major of `@mermaid-js/mermaid-cli`. Move `mermaid_version` in `docs/conf.py`, `overrides.mermaid` in `scripts/mermaid/package.json` and `@mermaid-js/mermaid-cli` together, to a mermaid-cli whose `mermaid` range includes the pinned version (`npm view @mermaid-js/mermaid-cli@<version> dependencies.mermaid`). Then run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid` and commit the lockfile with the three versions. Check that the diagrams keep their layout and look (`mermaid_init_config` in `docs/conf.py`).
 
 To print the branch coverage of `src/tracker` with the missing lines, run
 `uv run pytest --cov`. The run fails when the total is under `fail_under` in

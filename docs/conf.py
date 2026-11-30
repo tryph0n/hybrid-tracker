@@ -23,7 +23,17 @@ myst_enable_extensions = ["substitution"]
 myst_heading_anchors = 3
 myst_fence_as_directive = ["mermaid"]
 # Pinned so that the diagrams render the same way at each build.
-mermaid_version = "11.16.1"
+mermaid_version = "12.4.0"
+# Mermaid 12 defaults to the ELK layout and the neo look for flowcharts; keep
+# the Dagre layout and the classic look of Mermaid 11. The extension sets the
+# theme. startOnLoad stays false: the extension starts the render itself.
+# wrappingWidth stops Mermaid 12 from wrapping the labels that 11 kept on one line.
+mermaid_init_config = {
+    "startOnLoad": False,
+    "layout": "dagre",
+    "look": "classic",
+    "flowchart": {"wrappingWidth": 1000},
+}
 exclude_patterns = ["_build"]
 # Docstrings use single backticks for code, as Markdown does.
 default_role = "literal"
