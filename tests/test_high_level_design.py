@@ -30,9 +30,13 @@ def permissions_table() -> dict[str, set[str]]:
 
 
 def test_page_names_every_job_source_and_reference():
-    names = [*workflow_jobs(), *SOURCES, *REFERENCES]
-    assert names
-    assert [name for name in names if name not in TEXT] == []
+    jobs = list(workflow_jobs())
+    keys = [*SOURCES, *REFERENCES]
+    assert jobs
+    assert keys
+    missing_jobs = [name for name in jobs if name not in TEXT]
+    missing_keys = [key for key in keys if f"`{key}`" not in TEXT]
+    assert missing_jobs + missing_keys == []
 
 
 def test_permissions_table_equals_the_workflow_permissions():
