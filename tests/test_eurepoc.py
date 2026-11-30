@@ -682,6 +682,8 @@ GROUPS = pd.DataFrame(
         ("Alpha Bear (Unit 1 (GRU), Centre)", "Alpha"),
         ("NoName057(16)", "NoName057(16)"),
         ("Shared", ""),
+        ("Alpha Bear/Shared", "Alpha"),
+        ("Shared fka Delta Crew", "Delta"),
         ("Unknown Crew (Li Xiaoyu)", ""),
         ("Alpha Bear/Delta Crew", ""),
         ("Parent Group < Alpha Bear", ""),

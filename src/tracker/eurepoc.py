@@ -737,9 +737,10 @@ def name_parts(raw: str) -> list[str]:
 def canonical_names(raw: str, lookup: actors.Lookup) -> str:
     """The group names of the raw initiator names of one incident.
 
-    A name resolves to a group only when exactly one group of the lookup
-    carries one of its parts. A name with no group, or with several, gives
-    nothing: the raw name is never kept, because it can name a person.
+    A part that two groups carry is skipped, as `actors.Lookup.resolve` does.
+    A name resolves to a group only when the other parts give exactly one
+    group. A name with no group, or with several, gives nothing: the raw name
+    is never kept, because it can name a person.
 
     Args:
         raw: The names joined by `RAW_SEPARATOR` (may be empty).
@@ -750,7 +751,12 @@ def canonical_names(raw: str, lookup: actors.Lookup) -> str:
     """
     found: set[str] = set()
     for name in filter(None, raw.split(RAW_SEPARATOR)):
-        groups = set().union(*(lookup.groups(part) for part in name_parts(name)))
+        groups = {
+            group
+            for part in name_parts(name)
+            if len(lookup.groups(part)) == 1
+            for group in lookup.groups(part)
+        }
         if len(groups) == 1:
             found |= groups
     return "; ".join(sorted(found))

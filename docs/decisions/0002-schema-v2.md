@@ -109,7 +109,10 @@ column order is the order of this table.
   sources.
 - Records never name a private individual, suspects included. Reason: a wrong
   attribution can harm a person. The credited author of a published dataset is
-  not a private individual named in a record.
+  not a private individual named in a record. A title taken from a source is
+  kept as the source writes it, even when it names a victim; the project adds
+  no name of its own and no column names a suspect. Reason: owner decision of
+  2026-11-30, the source already publishes these titles.
 - States outside RU, BY, CN, IR and KP: a row that names another state as the
   actor keeps that state. `actors` holds its code (for example `UA`) and
   `attribution` follows the source. Reason: nothing disappears in v2, and the
