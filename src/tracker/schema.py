@@ -31,7 +31,7 @@ COLUMNS = [
     "event_status",  # one of EVENT_STATUSES: is the event itself established?
     "drone_presence",  # one of DRONE_PRESENCES: does an authority attribute it to a drone? Empty when the source has no such field
     "actors",  # linked states, ISO 3166-1 alpha-2 codes joined by ";", empty when attribution is none
-    "actor_name",  # canonical name of the threat_actors table (for example "APT28"), empty when no single group matches
+    "actor_name",  # canonical names of the threat_actors table (for example "APT28") joined by "; ", empty when no name matches a single group
     "attribution",  # one of ATTRIBUTIONS: who attributes the event to the actors?
     "attributed_by",  # who made the link between the event and the actors
     "url",  # page with details and references

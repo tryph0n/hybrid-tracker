@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 from copy import deepcopy
+from datetime import date
 
 import pandas as pd
 import pytest
@@ -559,7 +560,7 @@ def test_the_category_follows_the_most_visible_effect(types, category):
 @pytest.mark.parametrize(
     ("types", "message"),
     [
-        ("Ransomware", "gives no category"),
+        ("Ransomware", r"Incident 7: the incident_type 'Ransomware' gives no category"),
         ("Disruption;Defacement", "unknown incident_type"),
     ],
 )
@@ -610,6 +611,36 @@ def test_the_attribution_of_an_incident_reaches_its_row():
     assert rows.loc["eurepoc:1703", "attribution"] == "assessed"
     assert rows.loc["eurepoc:1703", "actors"] == "RU"
     assert rows.loc["eurepoc:3839", "attribution"] == "official"
+    assert rows.loc["eurepoc:1703", "actor_name"] == "Killnet"
+    assert pd.isna(rows.loc["eurepoc:4161", "actor_name"])
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("01.06.2024", ""),
+        ("31.05.2024", ""),
+        ("02.06.2024", "2024-06-02"),
+        ("Not available", ""),
+    ],
+)
+def test_the_end_date_is_kept_only_after_the_start(text, expected):
+    assert eurepoc.end_date("1", text, date(2024, 6, 1)) == expected
+
+
+def test_the_title_loses_its_spaces_and_an_empty_link_gives_the_dataset_page():
+    data = recorded()
+    table = pd.read_csv(
+        io.BytesIO(data[eurepoc.GLOBAL_NAME]), dtype=str, keep_default_na=False
+    )
+    row = table["incident_id"] == "4039"
+    title = table.loc[row, "name"].iloc[0]
+    table.loc[row, "name"] = "  " + table.loc[row, "name"] + " \t"
+    table.loc[row, "source_url"] = ""
+    data[eurepoc.GLOBAL_NAME] = table.to_csv(index=False).encode()
+    rows = eurepoc.normalize(data).set_index("event_id")
+    assert rows.loc["eurepoc:4039", "title"] == title
+    assert rows.loc["eurepoc:4039", "url"] == eurepoc.DOI_URL
 
 
 def test_an_incident_of_type_not_available_is_dropped_and_logged(caplog):
