@@ -23,7 +23,7 @@ myst_enable_extensions = ["substitution"]
 myst_heading_anchors = 3
 myst_fence_as_directive = ["mermaid"]
 # Pinned so that the diagrams render the same way at each build.
-mermaid_version = "11.14.0"
+mermaid_version = "11.16.1"
 exclude_patterns = ["_build"]
 # Docstrings use single backticks for code, as Markdown does.
 default_role = "literal"
