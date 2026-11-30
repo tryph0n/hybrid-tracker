@@ -174,9 +174,9 @@ pair to the matched pairs, and it joins clusters before the pairs of the rule
 The files do not hold these pairs:
 
 - `eodi:EODI-2025-00005` and `leiden:018349739d34` (`unsure`). The EODI row
-  can be a copy of `eodi:EODI-2025-00335` in EODI. "Duplicates in
-  one source" keeps the two EODI rows apart, so the pair stays out of the
-  files.
+  can be a copy of `eodi:EODI-2025-00335` in EODI.
+  "Duplicates in one source" keeps the two EODI rows apart, so the pair stays
+  out of the files.
 - `eodi:EODI-2025-00309` (Skrydstrup) and `leiden:eddd659ee167` (`no_match`).
   The news puts the Skrydstrup sightings on another night. The rule joins the
   Leiden row to `eodi:EODI-2025-00015` (Karup), the incident of its night.
@@ -495,7 +495,8 @@ Reasons:
   incident: the precision is 0.12 to 0.25, and the target is 0.95. No
   setting of the rule can separate two closures of one site on two nights.
 - The cost of no join is small: the 3 pairs that look like one incident make
-  about 3 more rows of 435 (less than 1%).
+  about 3 more rows of 435 (less than 1%); the 2 unclear pairs could add up
+  to 2 more.
 
 ## Alternatives rejected
 
