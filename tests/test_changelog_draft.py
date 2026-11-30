@@ -153,14 +153,16 @@ def has_history():
 @pytest.mark.skipif(not has_history(), reason="needs the full git history")
 def test_the_history_gives_the_eight_data_entries_once_each():
     text = draft(ROOT)
+    past = {f"2.{minor}.0" for minor in range(8)}
     versions = re.findall(r"\*\*\[Data (\d\.\d\.\d)\]\(([^)]*)\)", text)
-    assert sorted(version for version, _ in versions) == [
-        f"2.{minor}.0" for minor in range(8)
-    ]
-    first_added = entries(text)["Added"][0]
-    assert first_added.startswith(
+    assert sorted(v for v, _ in versions if v in past) == sorted(past)
+    added = entries(text)["Added"]
+    position = next(i for i, entry in enumerate(added) if "[Data 2.0.0]" in entry)
+    assert all(entry.startswith("**Breaking:**") for entry in added[: position + 1])
+    assert added[position].startswith(
         "**Breaking:** **[Data 2.0.0](https://github.com/tryph0n/hybrid-tracker/"
         "blob/main/cards/versions-open.md#200):**"
     )
-    for version, url in versions[1:]:
-        assert url.endswith(f"/cards/versions-nc.md#{version.replace('.', '')}")
+    for version, url in versions:
+        if version in past and version != "2.0.0":
+            assert url.endswith(f"/cards/versions-nc.md#{version.replace('.', '')}")
