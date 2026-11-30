@@ -1,6 +1,7 @@
 """The alert issues: one per source, open while a cause remains."""
 
 import json
+import subprocess
 
 import pandas as pd
 import pytest
@@ -185,6 +186,38 @@ def test_close_failure_and_heartbeat_skip_after_a_stop(name):
     )["jobs"]
     parts = top_level_parts(str(jobs[name]["if"]), "&&")
     assert "!contains(needs.*.result, 'cancelled')" in parts
+
+
+@pytest.mark.parametrize("name", ["close-failure", "heartbeat"])
+def test_close_failure_and_heartbeat_run_on_a_scheduled_run_only(name):
+    jobs = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")
+    )["jobs"]
+    condition = str(jobs[name]["if"]).removeprefix("${{").removesuffix("}}").strip()
+    parts = top_level_parts(condition, "&&")
+    assert "github.event_name == 'schedule'" in parts
+    assert "github.event_name == 'workflow_dispatch'" not in condition
+
+
+@pytest.mark.parametrize(
+    ("url", "pinged"), [("", False), ("https://monitor.example/ping", True)]
+)
+def test_the_heartbeat_step_pings_only_when_its_address_is_set(tmp_path, url, pinged):
+    jobs = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "pipeline.yml").read_text(encoding="utf-8")
+    )["jobs"]
+    script = jobs["heartbeat"]["steps"][0]["run"]
+    calls = tmp_path / "calls"
+    curl = tmp_path / "curl"
+    curl.write_text(f'#!/bin/sh\necho "$@" >> "{calls}"\n', encoding="utf-8")
+    curl.chmod(0o755)
+    env = {"PATH": f"{tmp_path}:/usr/bin:/bin", "HEARTBEAT_URL": url}
+    subprocess.run(
+        ["bash", "-e", "-c", script], check=True, env=env, capture_output=True
+    )
+    assert calls.exists() is pinged
+    if pinged:
+        assert url in calls.read_text(encoding="utf-8")
 
 
 def test_the_alert_job_runs_on_main_only():
