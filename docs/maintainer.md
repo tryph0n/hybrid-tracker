@@ -59,7 +59,9 @@ Each source goes through two steps. `extract()` downloads the files and saves
 them, as served, in the raw store with a manifest line each. `normalize()` maps
 the stored payloads to the unified schema and uses no network, so a mapping fix
 can be replayed on the stored payloads. The clean table is written to the raw
-store as `clean/<name>.parquet` (private), with a record `clean/<name>.json` in
+store as `clean/<name>.parquet` (private; for EuRepoC its `actor_name` holds the raw
+initiator names, which `tracker build` replaces with the names of the
+`threat_actors` table), with a record `clean/<name>.json` in
 the same commit: the path and SHA-256 of each payload that made the table, the
 row count, the code commit (from `GITHUB_SHA`, empty outside a workflow run) and
 `updated_by_source`, the date of the last change that the source gives (EODI:

@@ -64,7 +64,7 @@ flowchart LR
 
 A source is a dataset that gives events. The registry `SOURCES` in
 [`src/tracker/sources.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources.py)
-holds the sources, for example `eodi`, `leiden` and `stanford`. A source has a
+holds the sources, for example `eodi`, `leiden`, `eurepoc` and `stanford`. A source has a
 kind: `live` is downloaded again each day, `static` is a frozen snapshot. A
 source also has a table kind: `events` for event rows, `context` for the
 Stanford table of interference by cell and day, which holds no event.
@@ -82,8 +82,7 @@ page that states it, are in [sources](sources.md); the source table of the
 
 Planned: the news pipeline ([record 0006](decisions/0006-news.md), tickets
 [#51](https://github.com/tryph0n/hybrid-tracker/issues/51) and
-[#55](https://github.com/tryph0n/hybrid-tracker/issues/55)) and the EuRepoC cyber
-incidents ([#95](https://github.com/tryph0n/hybrid-tracker/issues/95)).
+[#55](https://github.com/tryph0n/hybrid-tracker/issues/55)).
 
 ## Pipeline and schedule
 

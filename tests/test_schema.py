@@ -158,6 +158,7 @@ def campaign_end_date(events):
         set_cells(countries="DE;PL"),
         set_cells(actors="RU;BY", attribution="claimed"),
         campaign_end_date,
+        set_cells(geo_precision="region", countries=""),
     ],
     ids=[
         "one drone presence",
@@ -166,6 +167,7 @@ def campaign_end_date(events):
         "several countries",
         "several actors",
         "campaign end date",
+        "region with no country",
     ],
 )
 def test_validate_accepts(events, change):

@@ -135,6 +135,7 @@ def test_the_check_fails_when_a_source_is_missing_from_a_card_where_it_must_be(
         "eodi is missing"
     ]
     assert sorted(card_problems("open", card)) == [
+        "eurepoc must be absent",
         "example_nc must be absent",
         "stanford must be absent",
     ]
@@ -257,7 +258,7 @@ def test_the_nc_card_says_which_sources_feed_events_and_which_the_context_table(
     nc = split(render_card("nc", FILES))[1]
     open_card = split(render_card("open", FILES))[1]
 
-    assert "`events` (one row per event, from EODI and Leiden)" in nc
+    assert "`events` (one row per event, from EODI, Leiden and EuRepoC)" in nc
     assert (
         "`gnss_interference` (month files, one row per cell and day, from Stanford"
         in nc

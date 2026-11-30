@@ -6,7 +6,14 @@ from datetime import date
 
 import pandas as pd
 import pytest
-from conftest import EVENT_SOURCES, FIXTURES, GEONAMES_PLACES, ROOT, geonames_archive
+from conftest import (
+    EVENT_SOURCES,
+    FIXTURES,
+    GEONAMES_PLACES,
+    OPEN_SOURCES,
+    ROOT,
+    geonames_archive,
+)
 from test_stanford import FIXTURE, seed
 
 from tracker import actors, build, cli, geonames, ingest, publish, sources, stanford
@@ -107,9 +114,8 @@ def test_build_writes_the_three_files_of_each_family(store, tmp_path):
         assert len(read_csv(out / family / "events.csv")) == len(events)
         assert events["event_id"].is_unique
         listed = pd.read_parquet(out / family / "sources.parquet")
-        assert sorted(listed["source"]) == sorted(EVENT_SOURCES)
-    total = sum(len(fixture_events(name)) for name in EVENT_SOURCES)
-    assert len(pd.read_parquet(out / "open" / "events.parquet")) == total
+        assert sorted(listed["source"]) == sorted(held(family))
+        assert len(events) == sum(len(fixture_events(name)) for name in held(family))
 
 
 def test_two_builds_give_the_same_bytes(store, tmp_path):
@@ -264,7 +270,9 @@ def test_a_nc_source_is_published_in_the_nc_family_only(store, tmp_path, monkeyp
     nc_events = pd.read_parquet(out / "nc" / "events.parquet")
     assert "fakenc" not in set(open_events["source"])
     assert set(fake["event_id"]) <= set(nc_events["event_id"])
-    assert len(nc_events) == len(open_events) + len(fake)
+    assert len(nc_events) == len(open_events) + len(fixture_events("eurepoc")) + len(
+        fake
+    )
     open_sources = pd.read_parquet(out / "open" / "sources.parquet")
     nc_sources = pd.read_parquet(out / "nc" / "sources.parquet")
     assert "fakenc" not in set(open_sources["source"])
@@ -289,13 +297,15 @@ def test_a_source_without_a_clean_table_is_left_out(
     assert "`leiden`" in summary.read_text(encoding="utf-8")
     for family in sources.FAMILIES:
         events = pd.read_parquet(out / family / "events.parquet")
-        assert set(events["source"]) == {"eodi"}
-        assert len(events) == len(fixture_events("eodi"))
+        assert set(events["source"]) == set(held(family)) - {"leiden"}
+        assert len(events) == sum(
+            len(fixture_events(name)) for name in set(held(family)) - {"leiden"}
+        )
         assert "leiden" not in read_csv(out / family / "events.csv")["source"].tolist()
         listed = pd.read_parquet(out / family / "sources.parquet")
-        assert list(listed["source"]) == ["eodi"]
+        assert sorted(listed["source"]) == sorted(set(held(family)) - {"leiden"})
     assert "open: 1 sources" in caplog.text
-    assert "nc: 1 sources" in caplog.text
+    assert "nc: 2 sources" in caplog.text
 
 
 def test_the_card_of_a_build_without_a_source_does_not_name_it(store, tmp_path):
@@ -320,7 +330,7 @@ def test_a_family_with_no_built_source_is_written_empty_and_named(
     store, tmp_path, monkeypatch
 ):
     add_nc_source(monkeypatch, store)
-    for name in ("eodi", "leiden"):
+    for name in ("eodi", "leiden", "eurepoc"):
         (store.backend.root / ingest.clean_path(name)).unlink()
     summary = tmp_path / "summary.md"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
@@ -569,6 +579,24 @@ def test_the_threat_actors_never_change_the_events(store, tmp_path):
             assert one[f"{family}/{name}"] == two[f"{family}/{name}"]
 
 
+def test_the_published_actor_name_holds_group_names_only(store, tmp_path):
+    out = tmp_path / "out"
+    build.build(store, out)
+    nc = pd.read_parquet(out / "nc" / "events.parquet").set_index("event_id")
+    names = nc["actor_name"].fillna("")
+    assert not names.str.contains(r" < | fka | \(|\n").any(), names[
+        names != ""
+    ].to_dict()
+    assert names["eurepoc:1703"] == "Killnet"
+    assert names["eurepoc:3839"] == "APT28"
+    assert names["eurepoc:4039"] == "Killnet; NoName057(16)"
+    assert names["eurepoc:4161"] == ""
+    published = pd.read_csv(out / "nc" / "events.csv", dtype=str, keep_default_na=False)
+    assert "Li Xiaoyu" not in " ".join(published["actor_name"])
+    for source in ("eodi", "leiden"):
+        assert (names[nc["source"] == source] == "").all()
+
+
 def test_the_build_logs_the_digest_and_the_date_of_the_geonames_file(
     store, tmp_path, caplog
 ):
@@ -723,7 +751,7 @@ def test_a_context_table_is_in_the_nc_build_folder_only_and_not_in_the_events(
     for family in sources.FAMILIES:
         events = pd.read_parquet(out / family / "events.parquet")
         assert stanford.SOURCE not in set(events["source"])
-        assert len(events) == sum(len(fixture_events(name)) for name in fixture_names())
+        assert len(events) == sum(len(fixture_events(name)) for name in held(family))
 
 
 def test_a_context_source_has_a_row_in_the_nc_sources_table_only(
@@ -753,8 +781,9 @@ def test_a_context_source_has_a_row_in_the_nc_sources_table_only(
     assert stanford.SOURCE not in set(open_listed["source"])
 
 
-def fixture_names() -> list[str]:
-    return [name for name in sources.SOURCES if name != stanford.SOURCE]
+def held(family: str) -> list[str]:
+    """The event sources whose rows the dataset of a family holds."""
+    return list(OPEN_SOURCES if family == "open" else EVENT_SOURCES)
 
 
 def test_a_context_source_with_no_month_file_is_left_out(store, tmp_path):

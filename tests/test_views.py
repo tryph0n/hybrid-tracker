@@ -2,7 +2,7 @@
 
 import pandas as pd
 import pytest
-from conftest import DATA_DIR
+from conftest import DATA_DIR, OPEN_SOURCES
 
 from tracker.schema import ATTRIBUTIONS, CATEGORIES, DOMAINS, read_csv
 from tracker.sources import SOURCES
@@ -417,7 +417,7 @@ def test_the_split_adds_up_to_the_incidents(events):
 
 
 def test_the_split_line_of_the_fixture_lines_is_the_text_of_the_first_box():
-    fixtures = [read_csv(path) for path in sorted(DATA_DIR.glob("*.csv"))]
+    fixtures = [read_csv(DATA_DIR / f"{name}.csv") for name in OPEN_SOURCES]
     events = pd.concat(fixtures, ignore_index=True)
     events["date"] = pd.to_datetime(events["date"])
     events = with_code_lists(with_clusters(events))
@@ -462,7 +462,10 @@ def test_an_empty_place_counts_under_no_place_in_the_source(events):
 
 
 def test_a_region_row_with_no_country_counts_as_with_no_country(events):
-    events.loc[events["event_id"] == "l3", "geo_precision"] = "region"
+    events.loc[events["event_id"] == "l3", ["geo_precision", "place"]] = [
+        "region",
+        "EUROPE",
+    ]
     lines, _ = lines_of(events)
 
     split = where_split(lines)
@@ -473,6 +476,7 @@ def test_a_region_row_with_no_country_counts_as_with_no_country(events):
     assert no_country_line(split, no_country_places(lines)).startswith(
         "With no country: "
     )
+    assert no_country_places(lines) == [("EUROPE", 1)]
 
 
 def test_the_places_of_the_incidents_at_sea_are_counted_in_a_fixed_order():
@@ -545,7 +549,7 @@ def test_split_by_scope_separates_the_list_and_applies_the_filter():
 
 
 def fixture_rows_and_lines(**filters):
-    fixtures = [read_csv(path) for path in sorted(DATA_DIR.glob("*.csv"))]
+    fixtures = [read_csv(DATA_DIR / f"{name}.csv") for name in OPEN_SOURCES]
     events = pd.concat(fixtures, ignore_index=True)
     events["date"] = pd.to_datetime(events["date"])
     events = with_code_lists(with_clusters(events))

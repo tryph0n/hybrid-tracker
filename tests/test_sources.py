@@ -33,3 +33,9 @@ def test_entry_records_its_licence(entry):
 @pytest.mark.parametrize("entry", ENTRIES.values(), ids=ENTRIES.keys())
 def test_entry_is_listed_in_the_use_now_group(entry):
     assert entry.licence_page in usable_group()
+
+
+def test_eurepoc_comes_after_the_sources_that_it_is_deduplicated_against():
+    order = list(SOURCES)
+    assert order.index("eurepoc") > order.index("eodi")
+    assert order.index("eurepoc") > order.index("leiden")

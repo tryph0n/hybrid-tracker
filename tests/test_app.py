@@ -18,8 +18,8 @@ import pytest
 import streamlit as st
 from conftest import (
     APP,
-    EVENT_SOURCES,
     FIXTURES,
+    OPEN_SOURCES,
     REVISION,
     REVISION_DATE,
     events_path,
@@ -123,8 +123,8 @@ def test_counts_on_the_samples(sample_data_dir):
 def test_each_filter_starts_with_its_default_selection(sample_data_dir):
     at = run_app()
     sources = at.multiselect(key="sources")
-    assert sources.options == [SOURCES[name].title for name in EVENT_SOURCES]
-    assert sources.value == list(EVENT_SOURCES)
+    assert sources.options == [SOURCES[name].title for name in OPEN_SOURCES]
+    assert sources.value == list(OPEN_SOURCES)
     domains = at.multiselect(key="domains")
     assert len(domains.options) == len(DOMAINS)
     assert domains.value == DOMAINS
@@ -239,12 +239,12 @@ def test_map_hover_of_an_unattributed_event_shows_the_data(sample_data_dir):
 
 def test_credits_every_source(sample_data_dir):
     at = run_app()
-    for source in EVENT_SOURCES.values():
+    for source in OPEN_SOURCES.values():
         assert source.citation in captions(at)
     table = at.dataframe[-1].value
-    assert list(table["Source"]) == [source.title for source in EVENT_SOURCES.values()]
+    assert list(table["Source"]) == [source.title for source in OPEN_SOURCES.values()]
     assert list(table["Licence"]) == [
-        source.licence for source in EVENT_SOURCES.values()
+        source.licence for source in OPEN_SOURCES.values()
     ]
 
 
@@ -513,7 +513,7 @@ def test_month_precision_note(sample_data_dir, setup, steps):
             continue
         assert len(notes) == 1
         assert SOURCES[named].title in notes[0]
-        for other in set(EVENT_SOURCES) - {named}:
+        for other in set(OPEN_SOURCES) - {named}:
             assert SOURCES[other].title not in notes[0]
         if period == "Last 30 days":
             assert at.info[0].value == "No event matches these filters."
@@ -696,7 +696,7 @@ def link_incidents(**changes):
     Brogel: EODI says `air` and Belgium, Leiden says `espionage`, Belgium and
     Sweden. `changes` maps an `event_id` to the fields to set on that row.
     """
-    eodi, leiden = (read_events(name) for name in EVENT_SOURCES)
+    eodi, leiden = (read_events(name) for name in OPEN_SOURCES)
     for table in (eodi, leiden):
         for column in ("date", "end_date"):
             stamps = pd.to_datetime(table[column])
@@ -737,7 +737,7 @@ def link_incidents(**changes):
     for event_id, fields in changes.items():
         for column, value in fields.items():
             both.loc[both["event_id"] == event_id, column] = value
-    for name in EVENT_SOURCES:
+    for name in OPEN_SOURCES:
         both[both["source"] == name].to_csv(events_path(name), index=False)
 
 
@@ -980,7 +980,7 @@ def test_the_table_has_a_link_column_for_each_selected_source(sample_data_dir):
     assert not at.exception
     assert link_columns(at) == {"link_eodi": "EODI"}
     assert links_of(at, BROGEL_TITLE) == {"link_eodi": rows.loc[BROGEL_EODI, "url"]}
-    at.multiselect(key="sources").set_value(list(EVENT_SOURCES)).run()
+    at.multiselect(key="sources").set_value(list(OPEN_SOURCES)).run()
     assert not at.exception
     assert app_state(at) == default
 
@@ -1000,7 +1000,7 @@ def quality_rows(**dates):
             "downloaded_at": "2026-11-25T02:00:00+00:00",
             "updated_by_source": "2026-11-01",
         }
-        for name in EVENT_SOURCES
+        for name in OPEN_SOURCES
     ]
     rows += [
         {"run_at": "2026-11-26T03:00:00+00:00", "source": name} | values
@@ -1044,7 +1044,7 @@ def test_sources_with_no_quality_table_show_empty_cells(sample_data_dir):
     table = at.dataframe[-1].value
     assert (table["Downloaded"] == "").all()
     assert (table["Updated by source"] == "").all()
-    assert len(table) == len(EVENT_SOURCES)
+    assert len(table) == len(OPEN_SOURCES)
 
 
 def drop_source(name: str) -> None:
