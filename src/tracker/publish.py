@@ -23,7 +23,7 @@ import logging
 import tempfile
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import pandas as pd
 
@@ -33,6 +33,9 @@ from tracker.errors import UserError
 from tracker.quality import write_summary
 from tracker.schema import SCHEMA_VERSION
 from tracker.sources import FAMILIES, REFERENCES, SOURCES
+
+if TYPE_CHECKING:
+    from huggingface_hub import HfApi
 
 logger = logging.getLogger(__name__)
 
@@ -318,7 +321,7 @@ def digest(content: bytes) -> str:
 
 
 def read_back(
-    api: Any, repo_id: str, oid: str, sent: dict[str, bytes], legacy: list[str]
+    api: "HfApi", repo_id: str, oid: str, sent: dict[str, bytes], legacy: list[str]
 ) -> None:
     """Download the commit `oid` and compare each sent file with it.
 
@@ -360,7 +363,9 @@ def month_files(folder: Path) -> dict[str, bytes]:
     }
 
 
-def changed_files(api: Any, repo_id: str, files: dict[str, bytes]) -> dict[str, bytes]:
+def changed_files(
+    api: "HfApi", repo_id: str, files: dict[str, bytes]
+) -> dict[str, bytes]:
     """The files that differ from the `main` branch of the dataset.
 
     A file is the same when its SHA-256 equals the one that the Hub keeps for
@@ -369,10 +374,12 @@ def changed_files(api: Any, repo_id: str, files: dict[str, bytes]) -> dict[str, 
     """
     if not files:
         return {}
+    from huggingface_hub.hf_api import RepoFolder
+
     known = {
         info.path: info.lfs.sha256
         for info in api.get_paths_info(repo_id, list(files), repo_type="dataset")
-        if info.lfs is not None
+        if not isinstance(info, RepoFolder) and info.lfs is not None
     }
     return {
         name: content
@@ -381,7 +388,7 @@ def changed_files(api: Any, repo_id: str, files: dict[str, bytes]) -> dict[str, 
     }
 
 
-def tag_commit(api: Any, repo_id: str, tag: str, oid: str) -> str:
+def tag_commit(api: "HfApi", repo_id: str, tag: str, oid: str) -> str:
     """Create the tag on the commit when it does not exist. Never move or delete one.
 
     Returns:
@@ -417,7 +424,7 @@ def tag_commit(api: Any, repo_id: str, tag: str, oid: str) -> str:
     return line
 
 
-def publish_family(api: Any, family: str, folder: Path) -> list[str]:
+def publish_family(api: "HfApi", family: str, folder: Path) -> list[str]:
     """Commit one family to its dataset, read it back and tag the version.
 
     Args:
@@ -472,7 +479,7 @@ def publish_family(api: Any, family: str, folder: Path) -> list[str]:
     ]
 
 
-def run(family: str, build: Path, api: Any = None) -> None:
+def run(family: str, build: Path, api: "HfApi | None" = None) -> None:
     """Publish one family and write the result in the run summary.
 
     Args:
