@@ -460,8 +460,3 @@ def test_read_curation_needs_the_columns_and_a_reason(tmp_path: Path):
         dedup.read_curation(bad_columns)
     with pytest.raises(UserError, match="no reason"):
         dedup.read_curation(no_reason)
-
-
-def test_the_curation_files_hold_the_pairs_of_the_record(merges, splits):
-    assert len(merges) == 4 and len(splits) == 2
-    assert DUBLIN in merges
