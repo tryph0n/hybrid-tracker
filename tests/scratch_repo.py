@@ -58,7 +58,7 @@ def new_repo(path: Path) -> Path:
 def draft(repo: Path, tag: str = "v0.2.0") -> str:
     """The draft of the commits after v0.1.0."""
     result = subprocess.run(
-        [str(CLIFF), "--unreleased", "--tag", tag],
+        [str(CLIFF), "v0.1.0..HEAD", "--tag", tag],
         cwd=repo,
         capture_output=True,
         text=True,

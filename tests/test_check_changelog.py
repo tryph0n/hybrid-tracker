@@ -4,7 +4,7 @@ import importlib.util
 
 import pytest
 from conftest import ROOT
-from scratch_repo import PYPROJECT, commit_file, new_repo
+from scratch_repo import PYPROJECT, commit_file, new_repo, run_git
 
 spec = importlib.util.spec_from_file_location(
     "check_changelog", ROOT / "scripts" / "check_changelog.py"
@@ -125,3 +125,27 @@ def test_a_data_version_after_the_release_waits_for_the_next_one(tmp_path):
     )
     schema_commit(repo, "2.1.0", "feat(x): add z\n\nData-Version: 2.1.0 add z")
     assert check_changelog.problems(repo) == []
+
+
+@pytest.mark.parametrize(
+    ("trailer_on_2_0_0", "later_commit", "expected"),
+    [
+        (True, False, []),
+        (True, True, []),
+        (False, False, ["Data 2.0.0: no data entry in the git-cliff draft"]),
+    ],
+)
+def test_the_draft_rule_reads_every_commit_after_v0_1_0_whatever_the_tags(
+    tmp_path, trailer_on_2_0_0, later_commit, expected
+):
+    repo = new_repo(tmp_path)
+    message = "feat(x): add y\n\n"
+    message += "Data-Version: 2.0.0 add y" if trailer_on_2_0_0 else "Closes #4"
+    schema_commit(repo, "2.0.0", message)
+    release_commit(
+        repo, "0.2.0", f"# Changelog\n\n- {DATA.replace('2.7.0', '2.0.0')}\n"
+    )
+    run_git(repo, "tag", "-a", "v0.2.0", "-m", "v0.2.0")
+    if later_commit:
+        schema_commit(repo, "2.1.0", "feat(x): add z\n\nData-Version: 2.1.0 add z")
+    assert check_changelog.problems(repo) == expected

@@ -122,7 +122,7 @@ def last_release_commit(root: Path) -> str:
 def draft(root: Path) -> str:
     """The git-cliff draft of the history after the base tag."""
     result = subprocess.run(
-        ["git-cliff", "--unreleased", "--tag", DRAFT_TAG],
+        ["git-cliff", f"{BASE_TAG}..HEAD", "--tag", DRAFT_TAG],
         cwd=root,
         capture_output=True,
         text=True,
