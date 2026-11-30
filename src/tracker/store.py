@@ -15,9 +15,12 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from tracker import clock
+
+if TYPE_CHECKING:
+    from huggingface_hub import HfApi
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +87,7 @@ class LocalBackend:
 class HfBackend:
     """Private Hugging Face dataset. `api` is an `HfApi`, or a fake in tests."""
 
-    def __init__(self, api: Any, repo_id: str) -> None:
+    def __init__(self, api: "HfApi", repo_id: str) -> None:
         self.api = api
         self.repo_id = repo_id
 
