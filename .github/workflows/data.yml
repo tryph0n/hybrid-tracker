@@ -1,0 +1,224 @@
+name: data
+
+# The daily data run and its alerts. It never runs on a pull request or a push,
+# and it needs no checks of the code: ci.yml has them. Only the jobs that write
+# to Hugging Face have id-token: write.
+on:
+  schedule:
+    - cron: "17 4 * * *" # every day at 04:17 UTC
+  workflow_dispatch:
+    inputs:
+      history:
+        description: Fetch the Stanford history before the daily refresh
+        type: boolean
+        default: false
+
+# One data run at a time: a scheduled run and a manual run must not publish, tag
+# and append to the quality table together.
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+# A job that needs more sets its own permissions, which replace these.
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  # A manual run on main only, after the Data job. The Hugging Face token lasts 60
+  # minutes, so the job stops at 60. Only report-failure needs it, to see a failed run or a stop
+  # at that limit: its result cannot skip or stop the jobs after Data, and the next
+  # build adds the history to the published files.
+  history:
+    name: Stanford history
+    needs: data
+    if: inputs.history && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write # the raw store signs in with the run OIDC token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install
+        run: uv sync --locked
+      - name: Fetch the history
+        env:
+          TRACKER_STORE: hf
+          HF_OIDC_RESOURCE: datasets/sam-bot/hybrid-tracker-raw
+        run: uv run tracker history
+
+  data:
+    name: Data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # a stalled download must not hold the group for hours
+    permissions:
+      contents: read
+      id-token: write # the raw store signs in with the run OIDC token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install
+        run: uv sync --locked
+      - name: Refresh live sources
+        env:
+          TRACKER_STORE: hf
+          HF_OIDC_RESOURCE: datasets/sam-bot/hybrid-tracker-raw
+        run: uv run tracker ingest live
+      - name: Ingest static sources missing from the store
+        env:
+          TRACKER_STORE: hf
+          HF_OIDC_RESOURCE: datasets/sam-bot/hybrid-tracker-raw
+        run: uv run tracker ingest static --if-missing
+      - name: Build the published tables
+        env:
+          TRACKER_STORE: hf
+          HF_OIDC_RESOURCE: datasets/sam-bot/hybrid-tracker-raw
+        run: uv run tracker build
+      - name: Write the quality table and the run summary
+        env:
+          TRACKER_STORE: hf
+          HF_OIDC_RESOURCE: datasets/sam-bot/hybrid-tracker-raw
+        run: uv run tracker quality
+      - name: Keep the published tables for the publish job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: published-tables
+          path: build
+          if-no-files-found: error
+          retention-days: 3
+
+  # One step per dataset: a Trusted Publisher token writes to one repository only.
+  publish:
+    name: Hugging Face publish
+    needs: data
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # the publisher signs in with the run OIDC token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install
+        run: uv sync --locked
+      - name: Get the published tables
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: published-tables
+          path: build
+      - name: Publish the open dataset
+        env:
+          HF_OIDC_RESOURCE: datasets/sam-bot/europe-hybrid-incidents
+        run: uv run tracker publish open
+      - name: Publish the NonCommercial dataset
+        env:
+          HF_OIDC_RESOURCE: datasets/sam-bot/europe-hybrid-incidents-nc
+        run: uv run tracker publish nc
+
+  # Alerts. Every job of the run is listed in needs of report-failure, so a failure
+  # in any of them is seen. Each job does nothing until its secret is set, where it needs one.
+  report-failure:
+    name: Report failure
+    needs: [data, publish, source-alerts, history]
+    # A job that reaches its timeout-minutes ends cancelled, not failed, while the run
+    # is not cancelled: the second part reports it. A cancel by hand makes cancelled() true.
+    if: failure() || (!cancelled() && contains(needs.*.result, 'cancelled'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open an issue, or comment on the open one
+        run: |
+          gh label create pipeline-failure --force --color B60205 --description "A scheduled or manual pipeline run failed"
+          open=$(gh issue list --label pipeline-failure --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "The pipeline failed again: $RUN_URL"
+          else
+            gh issue create --label pipeline-failure \
+              --title "Pipeline run failed" \
+              --body "A $GITHUB_EVENT_NAME run of the pipeline failed: $RUN_URL. See the runbook in the maintainer guide. The next successful scheduled run closes this issue."
+          fi
+
+  # One issue per source with a cause, with the label source-alert (not the label
+  # of close-failure, which would close it). It needs the data job to succeed:
+  # when that job fails, there is no alerts.json and report-failure speaks.
+  source-alerts:
+    name: Source alerts
+    needs: [data]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install
+        run: uv sync --locked
+      - name: Get the alerts of the quality check
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: published-tables
+          path: build
+      - name: Open, comment on or close the alert issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: uv run tracker alerts --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  close-failure:
+    name: Close failure issue
+    needs: [data, publish, source-alerts]
+    if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Close the open failure issues
+        run: |
+          for number in $(gh issue list --label pipeline-failure --state open --json number --jq '.[].number'); do
+            gh issue close "$number" --comment "The scheduled run succeeded: $RUN_URL"
+          done
+
+  heartbeat:
+    name: Heartbeat
+    needs: [data, publish, source-alerts]
+    if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the heartbeat monitor
+        env:
+          HEARTBEAT_URL: ${{ secrets.HEARTBEAT_URL }}
+        run: |
+          # A secret cannot gate a step: skip here until it is set.
+          if [ -z "$HEARTBEAT_URL" ]; then
+            echo "HEARTBEAT_URL is not set, heartbeat skipped"
+            exit 0
+          fi
+          curl -fsS --retry 3 -o /dev/null "$HEARTBEAT_URL"
+          echo "Heartbeat sent"

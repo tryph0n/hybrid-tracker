@@ -48,9 +48,9 @@ Dependabot bumps Ruff in `uv.lock`, set the `rev` of `ruff-pre-commit` in
 A source is live or static (`Source.kind` in `src/tracker/sources.py`).
 
 - A live source is fetched in full at each run and replaces the stored file.
-  The pipeline refreshes it each day.
+  The data run (`data.yml`) refreshes it each day.
 - A static source is a frozen historical snapshot, pinned to one upstream file
-  version. You re-ingest it by hand. The pipeline runs
+  version. You re-ingest it by hand. The data run runs
   `tracker ingest static --if-missing` before the build: it downloads only a
   static source that has no clean table or no lineage record in the raw store,
   so a new, reset or older store gets them with no manual step.
@@ -102,7 +102,7 @@ uv run tracker quality [--out build] # quality table and run summary
 ```
 
 `history` is a one-off run, started by hand with the `history` input of the
-`pipeline` workflow on `main`. It runs after the Data job, and no job needs
+`data.yml` workflow on `main`. It runs after the Data job, and no job needs
 it, except `report-failure`, which reports a failed run or a history run stopped at
 its 60-minute limit. The next build adds the history to the published files. It fetches the Stanford days newest first, at
 most 90 per commit and 25 commits that add payloads per run, and lists the days
@@ -326,8 +326,8 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
     `Data-Version` in the squash commit message. See
     [Change the schema](#change-the-schema).
 11. Run `uv run python scripts/architecture.py` and commit `docs/architecture.md`.
-12. Run the checks below. After the merge of a live source, run the pipeline
-    by hand (see "Run the pipeline by hand"): a pull request does not run the
+12. Run the checks below. After the merge of a live source, run the data run
+    by hand (see "Run the data run by hand"): a pull request does not run the
     refresh.
 
 ## Change the schema
@@ -405,7 +405,7 @@ reminds you of the checks.
   (NonCommercial dataset only)`. It gives the data entry of the changelog and
   replaces the usual entry of that commit. With two or more commits, the
   default squash message lists the commits: move the trailer to the last
-  paragraph before the merge. The Changelog job of the pipeline reports a
+  paragraph before the merge. The Changelog job of `ci.yml` reports a
   missing one.
 - A commit that users see but whose type is hidden in the changelog (`docs`,
   `ci`, `test`, `style`, `chore`) is marked breaking (`!`) when it breaks a
@@ -478,20 +478,39 @@ To print the branch coverage of `src/tracker` with the missing lines, run
 is not an imported module.
 The `docs/` build runs with `-W`: a warning fails it.
 
-A pull request runs the same checks, and the Docker build check builds the image
+A pull request runs the same checks (`ci.yml`), and the Docker build check builds the image
 and starts it. It does not refresh the data or deploy: a broken adapter fails
 on the next scheduled or manual run.
 
 ## Pipeline
 
-`.github/workflows/pipeline.yml` runs on each push to `main`, on each pull
-request, each day at 04:17 UTC, and by hand. The
+Three workflows in `.github/workflows/` run the system. The
 [job table of the architecture page](architecture.md#pipeline) lists the jobs,
 how they connect and when each one runs.
 
-- On a scheduled or manual run, Data refreshes the live sources, builds the
-  published tables and runs the tests. The bot writes nothing to `main`: the
-  data goes to the raw store and, with the publish job, to the two datasets.
+| File | Runs on | Does |
+|---|---|---|
+| `ci.yml` | each pull request, each push to `main`, and a call from `deploy.yml` | The checks. It needs no secret. |
+| `data.yml` | each day at 04:17 UTC, and by hand | Refresh, build, publish, quality, alerts and heartbeat. One run at a time (concurrency group `data`). |
+| `deploy.yml` | a push to `main` that changes a file of the image | Checks, then image, deploy and a health check. |
+
+The jobs of `ci.yml` have fixed names, and a branch rule can require them by
+name: `Lint`, `Tests`, `Docs`, `Changelog` and `Docker build check`. Do not add
+a `paths` filter, a matrix or an `if:` that skips one of them: a required check
+that never reports blocks the pull request.
+
+- On a scheduled or manual run, Data refreshes the live sources and builds the
+  published tables. The bot writes nothing to `main`: the data goes to the raw
+  store and, with the publish job, to the two datasets. The tests do not run
+  there: Tests runs in `ci.yml`.
+- A data run changes no file of the repository, so it starts no deploy. A new
+  snapshot of the published events reaches the image with the next change of an
+  image file. This is acceptable, because the app reads the Hub first.
+- `deploy.yml` starts on a push to `main` that changes `Dockerfile`,
+  `README.md`, `pyproject.toml`, `uv.lock`, `.streamlit`, `src` or the file
+  itself. Its first job, Checks, calls `ci.yml`, and the image job needs it: a
+  commit whose checks fail is never published. These checks also run in the
+  push run of `ci.yml`, so a push that changes an image file runs them twice.
 - The image tag is a hash of the `Dockerfile` and of every file the build
   reads: `README.md`, `pyproject.toml`, `uv.lock`, `.streamlit` and `src`.
   The packages come from `uv.lock`, so a lockfile change gives a new
@@ -499,15 +518,15 @@ how they connect and when each one runs.
   The tag also hashes the revision of the snapshot of the published events (see
   "Dashboard data" below), so a new publish gives a new tag.
   A new `COPY` line or a new bind mount in the `Dockerfile` must also go in
-  the `git ls-tree` line of the Docker image job (`tests/test_image.py` checks
-  it). The same inputs give
+  the `git ls-tree` line of the Docker image job and in the `paths` of
+  `deploy.yml` (`tests/test_image.py` checks both). The same inputs give
   the same tag, and nothing is pushed to Docker Hub. `latest` moves only when a
   new tag is built. After a revert to an earlier tag, `latest` stays on the
   newer image.
-- On a scheduled or manual run on `main`, the publish job takes the published
-  tables of the Data job (`tracker build` and `tracker quality`) and runs
+- The publish job takes the published tables of the Data job (`tracker build`
+  and `tracker quality`) and runs
   `tracker publish` once per dataset: `open` to `sam-bot/europe-hybrid-incidents`
-  and `nc` to `sam-bot/europe-hybrid-incidents-nc`. Each dataset gets one
+  and `nc` to `sam-bot/europe-hybrid-incidents-nc`. It runs on `main` only. Each dataset gets one
   commit with the tables, a card generated from the source registry and from
   `cards/versions-<family>.md`, and (for `open`) the deletion of `eodi.csv` and
   `leiden.csv`. The job then downloads that commit and compares each file
@@ -516,13 +535,14 @@ how they connect and when each one runs.
   tag `v<SCHEMA_VERSION>` when it does not exist, and never moves or deletes a
   tag. If the Hub refuses the tag, the job warns, goes on, and the run summary
   gives the tag and the commit: see [Change the schema](#change-the-schema).
-- Render redeploys the tag of the run on every `main` run, also when the tag
-  did not change. The job then polls
+- Render redeploys the tag of the run on every `deploy.yml` run, also when the
+  tag did not change. The job then polls
   `/app/static/version.txt` on the public address for 10 minutes at most, until
-  it shows that tag. The image writes the file from the build argument
+  it shows that tag, and a last step checks that `/_stcore/health` answers 200.
+  The image writes the file from the build argument
   `IMAGE_TAG`. The poll also wakes a sleeping free service, and the job is
   skipped with the deploy when the secret is not set.
-- The Docker build check runs on pull requests only. It builds the image
+- The Docker build check builds the image
   without pushing it, starts the container, and waits for `/_stcore/health` to
   answer 200. It needs no secret, and it is not a required check yet.
 - On a new tag, the Docker image job builds the image, scans it with Trivy and
@@ -534,18 +554,19 @@ how they connect and when each one runs.
   A tag that is already published and attested is not built again. A
   published tag without a valid attestation, such as a tag from before the
   attestation existed or after a failed attestation step, is built, scanned,
-  pushed and attested again from the new run. Run the pipeline again after a
-  failed attestation step: `latest` has not moved.
-- The Docker image and Deploy jobs run on `main` only, and the publish job on
-  `main` for a scheduled or manual run. The image and Deploy jobs do nothing
-  until their variable or secret is set.
+  pushed and attested again from the new run. After a failed attestation step,
+  re-run the failed `deploy.yml` run in Actions (`deploy.yml` has no
+  `workflow_dispatch`): `latest` has not moved.
+- The jobs of `deploy.yml` run on a push to `main` only. The image and Deploy
+  jobs do nothing until their variable or secret is set. A failed `deploy.yml`
+  run opens no issue: read it in Actions.
 
-### Run the pipeline by hand
+### Run the data run by hand
 
-Run `gh workflow run pipeline.yml`, or use Actions, pipeline, Run workflow. On
-a branch other than `main`, run `gh workflow run pipeline.yml --ref <branch>`.
+Run `gh workflow run data.yml`, or use Actions, data, Run workflow. On
+a branch other than `main`, run `gh workflow run data.yml --ref <branch>`.
 Such a run writes nothing to the raw store and publishes nothing: the store
-accepts only a run of `pipeline.yml` on `main`
+accepts only a run of `data.yml` on `main`
 ([record 0003](decisions/0003-storage.md)), and the publish job runs only on
 `main`. The [job table and the step table of the architecture
 page](architecture.md#pipeline) show which jobs and steps run on a branch.
@@ -555,8 +576,8 @@ page](architecture.md#pipeline) show which jobs and steps run on a branch.
 In a public repository, GitHub disables a scheduled workflow after 60 days
 without activity. The bot no longer commits to `main`, and it is not verified
 whether a commit of the bot counted as activity. The heartbeat alert shows a
-stopped schedule. Enable it again with `gh workflow enable pipeline.yml`, or in
-Actions, pipeline, Enable workflow.
+stopped schedule. Enable it again with `gh workflow enable data.yml`, or in
+Actions, data, Enable workflow.
 
 ## Dashboard data
 
@@ -578,8 +599,8 @@ commit.
   build (`SNAPSHOT_REVISION`, `SNAPSHOT_DATE`) and hashes it in the image tag.
   A local `docker build` with no argument bundles the head of `main`, and the
   footer then names the revision `main`.
-  On a scheduled run, the `image` job and the `publish` job run in parallel, so
-  the snapshot can be one publish behind: the app still reads the Hub at run time.
+  A data run does not start the image job, so the snapshot can be several
+  publishes behind: the app still reads the Hub at run time.
 
 ## Settings
 
@@ -596,12 +617,12 @@ The Render service is a web service created from the image
 `docker.io/<user>/<repository>:latest`. It runs on the free plan, with
 `PORT=8501` and the health check path `/_stcore/health`. It sleeps after 15
 minutes without visits. Set `DOCKER_IMAGE` and `DOCKERHUB_TOKEN`, and let one
-`main` run push the image, before you create the service. Then set
+`deploy.yml` run push the image, before you create the service. Then set
 `RENDER_DEPLOY_HOOK_URL`.
 
 The publish job needs no secret. Create the two public datasets on Hugging Face
 first. In the settings of each one, add a Trusted Publisher with repository `tryph0n/hybrid-tracker`,
-branch `main` and workflow `pipeline.yml`. Renaming the repository, the branch
+branch `main` and workflow `data.yml`. Renaming the repository, the branch
 or the workflow file breaks the trust: delete the Trusted Publisher and add it
 again with the new values. A Trusted Publisher token writes to one dataset only,
 so the job has one step per dataset, each with its own `HF_OIDC_RESOURCE`.
@@ -612,14 +633,15 @@ that build too. The project has pull request previews on.
 
 ## Runbook
 
-A failed run shows a red job in Actions. Read the log of that job first.
+A failed run shows a red job in Actions. Read the log of that job first. The jobs of a pull request come from `ci.yml`, the jobs of the daily run from `data.yml`, and the image and Deploy jobs from `deploy.yml`.
 
 | Failed job | Likely cause | Action |
 |---|---|---|
 | Lint | Style error | Run `uv run ruff check --fix . && uv run ruff format .` and commit. |
-| Data, refresh | The upstream format changed, an unknown label, the shrink guard, an outage | The source keeps its last clean table and the other sources go on: the run stays green and the run summary names the source with its error. Run `uv run tracker ingest <name>` locally and read the error. Fix the adapter, or wait for the upstream, then run the pipeline by hand. For a real correction, see [Sources and ingest](#sources-and-ingest). |
+| Data, refresh | The upstream format changed, an unknown label, the shrink guard, an outage | The source keeps its last clean table and the other sources go on: the run stays green and the run summary names the source with its error. Run `uv run tracker ingest <name>` locally and read the error. Fix the adapter, or wait for the upstream, then run the data run by hand. For a real correction, see [Sources and ingest](#sources-and-ingest). |
 | Data, a source alert | A cause of one source in the quality check: a refresh that failed after a successful download (for a static source, any failed refresh), no clean table, no row, no successful fetch for more than three days, or, for the Stanford source, no new day stored for more than 7 days. The run stays green. | Open the issue `Source alert: <source>` (label `source-alert`): it lists the causes of the last run. Fix each cause as in the row "Data, refresh". A failed download of a live source of less than three days is no cause: the issue lists it apart, under the heading `Failed download (not a cause by itself, it keeps no issue open):`, and this failure alone neither opens nor keeps the issue open. A cause that comes from an earlier run, when a later download failed, has the time of that run. The issue closes by itself on the first run where the source has no cause. |
-| Data, build or tests | An adapter bug, or a published table that breaks the schema. The error usually names the column. | Find the cause, fix it, push. |
+| Data, build | An adapter bug, or a published table that breaks the schema. The error usually names the column. | Find the cause, fix it, push. |
+| Tests | A failing test, or a coverage under the threshold. The job runs `uv run pytest`. | Run `uv run pytest` locally, find the cause, fix it, push. A failed Tests job in the Checks job of `deploy.yml` stops the deploy. A failed push run of `ci.yml` alone does not stop it. |
 | Docs, architecture | The page does not match the code | Run `uv run python scripts/architecture.py` and commit the page. |
 | Docs, build | A docstring or Markdown error, or a changed `schema.py` | Run the `uv run sphinx-build` command above and read the warning. |
 | Docs, Mermaid diagrams | A diagram has a syntax error: the build does not parse diagrams, this check does | Run the two commands of the check above (after the docs build). The log names the page and the diagram number in that page, with the parser error. Fix the diagram text. If the log says `mermaid-cli failed`, the cause is not the diagram text: read the error under it (for example, a missing Chromium: run `npm ci --prefix scripts/mermaid` again). |
@@ -628,13 +650,13 @@ A failed run shows a red job in Actions. Read the log of that job first.
 | Docs, Mermaid diagrams, range | The log says `mermaid-cli X needs mermaid R, docs/conf.py pins Y`: the pin is outside the range of the installed mermaid-cli | Move `@mermaid-js/mermaid-cli` to a version whose range includes the pin (`npm view @mermaid-js/mermaid-cli@<version> dependencies.mermaid`), or move the pin in `docs/conf.py` and the override together. Then run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid` and commit the lockfile. |
 | Docs, Mermaid diagrams, range unreadable | The log says `Cannot read the mermaid range of mermaid-cli X (R)`: mermaid-cli declares a range that is not a caret range of a version from 1.0.0. Or it says `Cannot read the pinned Mermaid version V: expected X.Y.Z`: `mermaid_version` in `docs/conf.py` is a pre-release or another form | Read the range (`npm view @mermaid-js/mermaid-cli@X dependencies.mermaid`). Pick a mermaid-cli version with a caret range, or extend `pin_problem` in `scripts/check_mermaid.py` to the new form. For the pin, set `mermaid_version` and `overrides.mermaid` to a release `X.Y.Z`. |
 | Docker build check | A broken `Dockerfile`, a missing file in a `COPY`, an app that does not start or does not answer on `/_stcore/health` | Read the log: it shows the build error or the container log. Run `docker build .` locally and fix it. |
-| Docker image | A broken `Dockerfile` that the check missed, an expired token, a wrong namespace, a Docker Hub outage | For a build error, run `docker build .` locally and fix it. Else check `DOCKERHUB_TOKEN` and `DOCKER_IMAGE`, then run the job again. |
-| Deploy to Render | Render rejected the hook call: 404, the hook URL is old or wrong; 400, the image is not in the repository of the Render service; 409, the service is suspended or the workspace cannot deploy. Or the step "Wait for the new image to answer" failed: the app did not serve the tag of the run at `/app/static/version.txt` within 10 minutes, because the new image does not start or Render keeps the old one | 404: copy the hook from Render (Settings, Deploy Hook) and set the secret again. 400: make `DOCKER_IMAGE` the repository of the Render service. 409: resume the service. Wait failure: read the deploy logs in Render, check `PORT` and the health check path, and open the app address to see which tag it serves. Then run the job again. |
+| Docker image | A broken `Dockerfile` that the check missed, an expired token, a wrong namespace, a Docker Hub outage | For a build error, run `docker build .` locally and fix it. Else check `DOCKERHUB_TOKEN` and `DOCKER_IMAGE`, then re-run the failed `deploy.yml` run. |
+| Deploy to Render | Render rejected the hook call: 404, the hook URL is old or wrong; 400, the image is not in the repository of the Render service; 409, the service is suspended or the workspace cannot deploy. Or the step "Wait for the new image to answer" failed: the app did not serve the tag of the run at `/app/static/version.txt` within 10 minutes, because the new image does not start or Render keeps the old one | 404: copy the hook from Render (Settings, Deploy Hook) and set the secret again. 400: make `DOCKER_IMAGE` the repository of the Render service. 409: resume the service. Wait failure: read the deploy logs in Render, check `PORT` and the health check path, and open the app address to see which tag it serves. Then re-run the failed `deploy.yml` run. |
 | Hugging Face publish | `invalid_grant`: the Trusted Publisher claims do not match, or one of the two datasets has no Trusted Publisher; or a Hugging Face outage | Check the Trusted Publisher settings, then run the job again. The upload is idempotent. |
 | Hugging Face publish | "Read-back failed": the downloaded dataset commit does not hold the same bytes as the build folder, or still holds a deleted file: a file that the upload skipped, or that differs on the Hub | Run the job again, then compare the files on the Hub. |
 | Hugging Face publish | A warning "Could not create the tag": the run token cannot create tags | Create the tag by hand, see [Change the schema](#change-the-schema). |
 | Read the Docs | A warning or error in the docs build on Read the Docs. On a pull request it shows as a failed check; for `latest`, see Builds in the Read the Docs project. | `latest` stays on the previous version. Fix the docs and push. |
-| Changelog | A data version has no data entry, or an entry of a release section has no commit link at its end. In the draft, the squash commit that changed `SCHEMA_VERSION` has no `Data-Version` trailer, or a trailer is wrong: more than one in a message, not in the last paragraph, not of the form `Data-Version: X.Y.Z <change>`, or on a commit that does not set `SCHEMA_VERSION` to its version (on a pull request, no commit of the branch sets it). In `CHANGELOG.md`, the release pull request lacks the entry. The job reads the full history. | Add or fix the trailer in the commit message of the pull request, or, for a commit already on `main`, add a `commit_preprocessors` line for that commit in `cliff.toml` (see [Release](#release)); or add the entry or the link to `CHANGELOG.md`, then push. On a pull request, the message `Cannot find the base of the pull request: <revision>; fetch it or pass a revision.` means the base is not in the clone: fetch the base branch or pass an existing revision. A failure does not stop the data refresh. |
+| Changelog | A data version has no data entry, or an entry of a release section has no commit link at its end. In the draft, the squash commit that changed `SCHEMA_VERSION` has no `Data-Version` trailer, or a trailer is wrong: more than one in a message, not in the last paragraph, not of the form `Data-Version: X.Y.Z <change>`, or on a commit that does not set `SCHEMA_VERSION` to its version (on a pull request, no commit of the branch sets it). In `CHANGELOG.md`, the release pull request lacks the entry. The job reads the full history. | Add or fix the trailer in the commit message of the pull request, or, for a commit already on `main`, add a `commit_preprocessors` line for that commit in `cliff.toml` (see [Release](#release)); or add the entry or the link to `CHANGELOG.md`, then push. On a pull request or on the push run of `ci.yml` for a squash message already on `main`, the message `Cannot find the base of the pull request: <revision>; fetch it or pass a revision.` means the base is not in the clone: fetch the base branch or pass an existing revision. A failure does not stop the data refresh. |
 
 A green Deploy job means that Render accepted the deploy and that the app
 serves the tag of the run. When the secret is not set, the job is green and
@@ -663,7 +685,7 @@ Three signals tell the owner that the data does not refresh.
 On a failure issue, open the linked run and follow the table above. On a
 heartbeat alert, check Actions: if the schedule is off, see "Schedule stops
 after 60 days". If the last scheduled run is green, check that
-`HEARTBEAT_URL` is the address of the monitor, then run the pipeline by hand
+`HEARTBEAT_URL` is the address of the monitor, then run the data run by hand
 on `main` and wait for the next scheduled run.
 
 ## Rotate a credential
@@ -685,8 +707,7 @@ on `main` and wait for the next scheduled run.
   Take the tag from Docker Hub: it also depends on the snapshot revision, which
   the git history does not hold. The "Name the image" step of the Docker image
   job prints it ("snapshot revision ...").
-  This lasts until the next `main` run that reaches the Deploy job, usually
-  the daily run at 04:17 UTC. To keep the earlier version, `git revert` the bad change on `main`.
+  This lasts until the next push to `main` that changes an image file and reaches the Deploy job. To keep the earlier version, `git revert` the bad change on `main`.
 - Data: set `HYBRID_TRACKER_REVISION` on the Render service to an earlier
   dataset revision (see [Dashboard data](#dashboard-data)). The app then
   reads that revision. For a live source, the next publish moves `main` of the

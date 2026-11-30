@@ -1,0 +1,217 @@
+name: deploy
+
+# Publish the image and deploy it, after a push to main that changes a file of
+# the image. A data run changes no file, so it starts no deploy. No check of this
+# workflow is required, so the paths filter is safe. The list is the files that
+# the image tag hashes (tests/test_image.py checks it) and this file.
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - README.md
+      - pyproject.toml
+      - uv.lock
+      - .streamlit/**
+      - src/**
+      - .github/workflows/deploy.yml
+
+# One deploy at a time: a second push waits and never cancels a deploy that runs.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  # The gate of the old pipeline: a commit whose checks fail is never published.
+  # The push run of ci.yml runs the same checks on this commit: the cost is a
+  # second run of them on each push that changes an image file.
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
+  # Each job below does nothing until its variable or secret is set.
+  image:
+    needs: checks
+    name: Docker image
+    if: vars.DOCKER_IMAGE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # the attestation is signed with the run OIDC token
+      attestations: write
+      artifact-metadata: write
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Name the image and check the registry
+        id: image
+        env:
+          DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The snapshot of the published events is an image input too, but not a
+          # file of the repository: pin the head of the NonCommercial dataset now,
+          # so the build and the tag use the same revision.
+          head=$(curl -fsS "https://huggingface.co/api/datasets/sam-bot/europe-hybrid-incidents-nc/commits/main" | jq -r '.[0] | "\(.id) \(.date[:10])"')
+          snapshot_revision=${head% *}
+          snapshot_date=${head#* }
+          echo "snapshot revision $snapshot_revision of $snapshot_date"
+          # Same image inputs (the files the Dockerfile copies and the snapshot), same tag.
+          files=$(git ls-tree HEAD Dockerfile README.md pyproject.toml uv.lock .streamlit src | sha256sum | cut -c1-64)
+          tag=$(echo "$files $snapshot_revision" | sha256sum | cut -c1-12)
+          echo "image=$DOCKER_IMAGE:$tag" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "snapshot_revision=$snapshot_revision" >> "$GITHUB_OUTPUT"
+          echo "snapshot_date=$snapshot_date" >> "$GITHUB_OUTPUT"
+          echo "$DOCKERHUB_TOKEN" | docker login -u "${DOCKER_IMAGE%%/*}" --password-stdin
+          # A tag counts as published only when it also has an attestation of
+          # this repository. Otherwise it is built again, from this run, so
+          # the provenance names this commit and this run.
+          if docker buildx imagetools inspect "$DOCKER_IMAGE:$tag" > /dev/null 2>&1 \
+            && gh attestation verify "oci://index.docker.io/$DOCKER_IMAGE:$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "$DOCKER_IMAGE:$tag is already published and attested"
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up Buildx
+        if: steps.image.outputs.published != 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Build once into the local daemon and scan it, so a vulnerable image is
+      # never pushed. A push straight to the registry is what carries the
+      # BuildKit attestations, so the image is built a second time for it (the
+      # cache makes that cheap).
+      - name: Build the image for the scan
+        if: steps.image.outputs.published != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          build-args: |
+            IMAGE_TAG=${{ steps.image.outputs.tag }}
+            SNAPSHOT_REVISION=${{ steps.image.outputs.snapshot_revision }}
+            SNAPSHOT_DATE=${{ steps.image.outputs.snapshot_date }}
+          tags: ${{ steps.image.outputs.image }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Scan the image and write the report
+        if: steps.image.outputs.published != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.image.outputs.image }}
+          format: table
+          output: trivy-report.txt
+          exit-code: "0"
+          scanners: vuln
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+      - name: Add the report to the job summary
+        if: steps.image.outputs.published != 'true'
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          {
+            echo "### Vulnerability report for $IMAGE"
+            echo
+            echo '```'
+            cat trivy-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail on a critical finding that has a fix
+        if: steps.image.outputs.published != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.image.outputs.image }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          scanners: vuln
+          severity: CRITICAL
+      # Only the tag is pushed here. latest moves after the attestation.
+      - name: Publish the image with its provenance
+        id: push
+        if: steps.image.outputs.published != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          provenance: mode=max
+          build-args: |
+            IMAGE_TAG=${{ steps.image.outputs.tag }}
+            SNAPSHOT_REVISION=${{ steps.image.outputs.snapshot_revision }}
+            SNAPSHOT_DATE=${{ steps.image.outputs.snapshot_date }}
+          tags: ${{ steps.image.outputs.image }}
+          cache-from: type=gha
+      - name: Attest the build provenance
+        if: steps.image.outputs.published != 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: index.docker.io/${{ vars.DOCKER_IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: Move latest to the attested image
+        if: steps.image.outputs.published != 'true'
+        env:
+          DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: docker buildx imagetools create --tag "$DOCKER_IMAGE:latest" "$DOCKER_IMAGE@$DIGEST"
+
+  deploy:
+    name: Deploy to Render
+    needs: image
+    if: needs.image.outputs.image != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # 10 minutes of polling, 5 for the deploy call
+    steps:
+      - name: Deploy to Render
+        id: deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          IMAGE: ${{ needs.image.outputs.image }}
+        run: |
+          # A secret cannot gate a step: skip here until it is set.
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL is not set, deploy skipped"
+            exit 0
+          fi
+          # The exact tag of this run, not whatever latest points to.
+          curl -fsS --get --data-urlencode "imgURL=docker.io/$IMAGE" -o /dev/null "$RENDER_DEPLOY_HOOK_URL"
+          echo "called=true" >> "$GITHUB_OUTPUT"
+      - name: Wait for the new image to answer
+        if: steps.deploy.outputs.called == 'true'
+        env:
+          APP_URL: https://hybrid-tracker.onrender.com
+          IMAGE: ${{ needs.image.outputs.image }}
+        run: |
+          # The image writes its tag to /app/static/version.txt. A free service
+          # sleeps and needs about a minute to start: early requests can fail.
+          tag="${IMAGE##*:}"
+          deadline=$((SECONDS + 600))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            served=$(curl -fsS --max-time 15 "$APP_URL/app/static/version.txt" 2>/dev/null | tr -d '[:space:]' || true)
+            echo "expected $tag, served '${served:0:40}'"
+            if [ "$served" = "$tag" ]; then
+              echo "$APP_URL serves $tag"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "$APP_URL did not serve $tag within 10 minutes"
+          exit 1
+      - name: Check the health path of the live app
+        if: steps.deploy.outputs.called == 'true'
+        env:
+          APP_URL: https://hybrid-tracker.onrender.com
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$APP_URL/_stcore/health" || true)
+          echo "$APP_URL/_stcore/health answered $code"
+          [ "$code" = 200 ]

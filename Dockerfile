@@ -1,6 +1,6 @@
 # Image published to Docker Hub and run by Render (port 8501).
-# The pipeline tags it with a hash of the files the build reads: keep that list
-# in .github/workflows/pipeline.yml in step with the COPY lines and with the
+# The deploy workflow tags it with a hash of the files the build reads: keep that list
+# in .github/workflows/deploy.yml in step with the COPY lines and with the
 # sources of the bind mounts.
 FROM python:3.13-slim AS builder
 

@@ -33,16 +33,16 @@ flowchart TB
   source_stanford("stanford<br/>live")
   ingest["tracker.ingest"]
   app["streamlit_app.py"]
-  service_Docker_Hub("Docker Hub")
-  service_Render("Render")
   service_Hugging_Face("Hugging Face")
   service_Heartbeat_monitor("Heartbeat monitor")
+  service_Docker_Hub("Docker Hub")
+  service_Render("Render")
   source_eodi -->|"Data job"| ingest
   source_leiden -->|"Data job"| ingest
   source_stanford -->|"Data job"| ingest
+  ingest -->|"Hugging Face publish job"| service_Hugging_Face
   app -->|"Docker image job"| service_Docker_Hub
   service_Docker_Hub -->|"Deploy to Render job"| service_Render
-  ingest -->|"Hugging Face publish job"| service_Hugging_Face
   service_Hugging_Face -->|read by the app| app
 ```
 
@@ -56,88 +56,35 @@ flowchart TB
 
 The jobs of each workflow in `.github/workflows/`. Jobs run from left to right: a job starts when the jobs it needs have passed. Dashed jobs run only when their `if` condition holds. Edge labels name the job outputs that the next job reads. Secrets and variables are set in the repository settings (Secrets and variables, Actions). The steps table leaves out the steps without a name, and shows "a script" for a `run` of several lines.
 
-`pipeline.yml` runs on `push` (`branches: main`), `pull_request`, `schedule` (`cron: 17 4 * * *`), `workflow_dispatch` (`inputs: history: description: Fetch the Stanford history before the daily refresh, type: boolean, default: false`).
+`ci.yml` runs on `pull_request`, `push` (`branches: main`), `workflow_call`.
 
 ```mermaid
 flowchart LR
   classDef conditional stroke-dasharray: 6 4
   job_lint["Lint"]
-  job_history["Stanford history"]:::conditional
-  job_data["Data"]
+  job_tests["Tests"]
   job_docs["Docs"]
   job_changelog["Changelog"]
-  job_image_check["Docker build check"]:::conditional
-  job_image["Docker image"]:::conditional
-  job_deploy["Deploy to Render"]:::conditional
-  job_publish["Hugging Face publish"]:::conditional
-  job_report_failure["Report failure"]:::conditional
-  job_source_alerts["Source alerts"]:::conditional
-  job_close_failure["Close failure issue"]:::conditional
-  job_heartbeat["Heartbeat"]:::conditional
-  job_data --> job_history
-  job_lint --> job_data
+  job_image_check["Docker build check"]
+  job_lint --> job_tests
   job_lint --> job_docs
-  job_data --> job_image
-  job_docs --> job_image
-  job_image -->|image| job_deploy
-  job_data --> job_publish
-  job_lint --> job_report_failure
-  job_data --> job_report_failure
-  job_docs --> job_report_failure
-  job_changelog --> job_report_failure
-  job_image --> job_report_failure
-  job_deploy --> job_report_failure
-  job_publish --> job_report_failure
-  job_source_alerts --> job_report_failure
-  job_history --> job_report_failure
-  job_data --> job_source_alerts
-  job_lint --> job_close_failure
-  job_data --> job_close_failure
-  job_docs --> job_close_failure
-  job_changelog --> job_close_failure
-  job_image --> job_close_failure
-  job_deploy --> job_close_failure
-  job_publish --> job_close_failure
-  job_source_alerts --> job_close_failure
-  job_lint --> job_heartbeat
-  job_data --> job_heartbeat
-  job_docs --> job_heartbeat
-  job_image --> job_heartbeat
-  job_deploy --> job_heartbeat
-  job_publish --> job_heartbeat
-  job_source_alerts --> job_heartbeat
 ```
 
 | Job | Runs if | Secrets and variables |
 | --- | --- | --- |
 | Lint |  |  |
-| Stanford history | `github.event_name == 'workflow_dispatch' && inputs.history && github.ref == 'refs/heads/main'` |  |
-| Data |  |  |
+| Tests |  |  |
 | Docs |  |  |
 | Changelog |  |  |
-| Docker build check | `github.event_name == 'pull_request'` |  |
-| Docker image | `github.ref == 'refs/heads/main' && vars.DOCKER_IMAGE != ''` | `DOCKERHUB_TOKEN` (secret), `DOCKER_IMAGE` (variable) |
-| Deploy to Render | `needs.image.outputs.image != ''` | `RENDER_DEPLOY_HOOK_URL` (secret) |
-| Hugging Face publish | `github.ref == 'refs/heads/main' && (github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch')` |  |
-| Report failure | `(failure() \|\| (!cancelled() && contains(needs.*.result, 'cancelled'))) && (github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch')` |  |
-| Source alerts | `github.ref == 'refs/heads/main' && (github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch')` |  |
-| Close failure issue | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}` |  |
-| Heartbeat | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}` | `HEARTBEAT_URL` (secret) |
+| Docker build check |  |  |
 
 | Job | Step | Runs if | Runs |
 | --- | --- | --- | --- |
 | Lint | Install |  | `uv sync --locked` |
 | Lint | Lint |  | `uv run ruff check . && uv run ruff format --check .` |
 | Lint | Type check |  | `uv run --locked mypy` |
-| Stanford history | Install |  | `uv sync --locked` |
-| Stanford history | Fetch the history |  | `uv run tracker history` |
-| Data | Install |  | `uv sync --locked` |
-| Data | Refresh live sources | `github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch'` | `uv run tracker ingest live` |
-| Data | Ingest static sources missing from the store | `github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch'` | `uv run tracker ingest static --if-missing` |
-| Data | Build the published tables | `github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch'` | `uv run tracker build` |
-| Data | Write the quality table and the run summary | `github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch'` | `uv run tracker quality` |
-| Data | Keep the published tables for the publish job | `github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch'` | `actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
-| Data | Run the tests |  | `uv run pytest --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"` |
+| Tests | Install |  | `uv sync --locked` |
+| Tests | Run the tests |  | `uv run pytest --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"` |
 | Docs | Install |  | `uv sync --locked --group docs` |
 | Docs | Check the architecture page |  | `uv run python scripts/architecture.py --check` |
 | Docs | Build docs |  | `uv run sphinx-build -W --keep-going -b html docs docs/_build/html` |
@@ -152,6 +99,85 @@ flowchart LR
 | Docker build check | Build the image |  | `docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc` |
 | Docker build check | Check the user and the health check |  | a script |
 | Docker build check | Start the container and wait for the health answer |  | a script |
+
+`data.yml` runs on `schedule` (`cron: 17 4 * * *`), `workflow_dispatch` (`inputs: history: description: Fetch the Stanford history before the daily refresh, type: boolean, default: false`).
+
+```mermaid
+flowchart LR
+  classDef conditional stroke-dasharray: 6 4
+  job_history["Stanford history"]:::conditional
+  job_data["Data"]
+  job_publish["Hugging Face publish"]:::conditional
+  job_report_failure["Report failure"]:::conditional
+  job_source_alerts["Source alerts"]:::conditional
+  job_close_failure["Close failure issue"]:::conditional
+  job_heartbeat["Heartbeat"]:::conditional
+  job_data --> job_history
+  job_data --> job_publish
+  job_data --> job_report_failure
+  job_publish --> job_report_failure
+  job_source_alerts --> job_report_failure
+  job_history --> job_report_failure
+  job_data --> job_source_alerts
+  job_data --> job_close_failure
+  job_publish --> job_close_failure
+  job_source_alerts --> job_close_failure
+  job_data --> job_heartbeat
+  job_publish --> job_heartbeat
+  job_source_alerts --> job_heartbeat
+```
+
+| Job | Runs if | Secrets and variables |
+| --- | --- | --- |
+| Stanford history | `inputs.history && github.ref == 'refs/heads/main'` |  |
+| Data |  |  |
+| Hugging Face publish | `github.ref == 'refs/heads/main'` |  |
+| Report failure | `failure() \|\| (!cancelled() && contains(needs.*.result, 'cancelled'))` |  |
+| Source alerts | `github.ref == 'refs/heads/main'` |  |
+| Close failure issue | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}` |  |
+| Heartbeat | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}` | `HEARTBEAT_URL` (secret) |
+
+| Job | Step | Runs if | Runs |
+| --- | --- | --- | --- |
+| Stanford history | Install |  | `uv sync --locked` |
+| Stanford history | Fetch the history |  | `uv run tracker history` |
+| Data | Install |  | `uv sync --locked` |
+| Data | Refresh live sources |  | `uv run tracker ingest live` |
+| Data | Ingest static sources missing from the store |  | `uv run tracker ingest static --if-missing` |
+| Data | Build the published tables |  | `uv run tracker build` |
+| Data | Write the quality table and the run summary |  | `uv run tracker quality` |
+| Data | Keep the published tables for the publish job |  | `actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| Hugging Face publish | Install |  | `uv sync --locked` |
+| Hugging Face publish | Get the published tables |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| Hugging Face publish | Publish the open dataset |  | `uv run tracker publish open` |
+| Hugging Face publish | Publish the NonCommercial dataset |  | `uv run tracker publish nc` |
+| Report failure | Open an issue, or comment on the open one |  | a script |
+| Source alerts | Install |  | `uv sync --locked` |
+| Source alerts | Get the alerts of the quality check |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| Source alerts | Open, comment on or close the alert issues |  | `uv run tracker alerts --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"` |
+| Close failure issue | Close the open failure issues |  | a script |
+| Heartbeat | Ping the heartbeat monitor |  | a script |
+
+`deploy.yml` runs on `push` (`branches: main, paths: Dockerfile, README.md, pyproject.toml, uv.lock, .streamlit/**, src/**, .github/workflows/deploy.yml`).
+
+```mermaid
+flowchart LR
+  classDef conditional stroke-dasharray: 6 4
+  job_checks["Checks"]
+  job_image["Docker image"]:::conditional
+  job_deploy["Deploy to Render"]:::conditional
+  job_checks --> job_image
+  job_image -->|image| job_deploy
+```
+
+| Job | Runs if | Secrets and variables |
+| --- | --- | --- |
+| Checks |  |  |
+| Docker image | `vars.DOCKER_IMAGE != ''` | `DOCKERHUB_TOKEN` (secret), `DOCKER_IMAGE` (variable) |
+| Deploy to Render | `needs.image.outputs.image != ''` | `RENDER_DEPLOY_HOOK_URL` (secret) |
+
+| Job | Step | Runs if | Runs |
+| --- | --- | --- | --- |
 | Docker image | Name the image and check the registry |  | a script |
 | Docker image | Set up Buildx | `steps.image.outputs.published != 'true'` | `docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069` |
 | Docker image | Build the image for the scan | `steps.image.outputs.published != 'true'` | `docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc` |
@@ -163,16 +189,7 @@ flowchart LR
 | Docker image | Move latest to the attested image | `steps.image.outputs.published != 'true'` | `docker buildx imagetools create --tag "$DOCKER_IMAGE:latest" "$DOCKER_IMAGE@$DIGEST"` |
 | Deploy to Render | Deploy to Render |  | a script |
 | Deploy to Render | Wait for the new image to answer | `steps.deploy.outputs.called == 'true'` | a script |
-| Hugging Face publish | Install |  | `uv sync --locked` |
-| Hugging Face publish | Get the published tables |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
-| Hugging Face publish | Publish the open dataset |  | `uv run tracker publish open` |
-| Hugging Face publish | Publish the NonCommercial dataset |  | `uv run tracker publish nc` |
-| Report failure | Open an issue, or comment on the open one |  | a script |
-| Source alerts | Install |  | `uv sync --locked` |
-| Source alerts | Get the alerts of the quality check |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
-| Source alerts | Open, comment on or close the alert issues |  | `uv run tracker alerts --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"` |
-| Close failure issue | Close the open failure issues |  | a script |
-| Heartbeat | Ping the heartbeat monitor |  | a script |
+| Deploy to Render | Check the health path of the live app | `steps.deploy.outputs.called == 'true'` | a script |
 
 ## Modules
 
