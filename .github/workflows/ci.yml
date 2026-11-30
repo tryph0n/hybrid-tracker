@@ -11,9 +11,10 @@ on:
     branches: [main]
   workflow_call:
 
-# A run waits for the earlier run of the same branch and the same caller, and never
-# cancels it. In a called workflow, github.workflow is the name of the caller, so the
-# run that deploy.yml starts and the push run of this file do not share a group.
+# A run waits for the running run of the same branch and the same caller, and never
+# cancels it. A newer run replaces a run that still waits, so the newest commit is
+# always checked. In a called workflow, github.workflow is the name of the caller, so
+# the run that deploy.yml starts and the push run of this file do not share a group.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
