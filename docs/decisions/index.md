@@ -20,4 +20,5 @@ template
 0004-deduplication
 0005-pages-and-design
 0006-news
+0007-changelog
 ```

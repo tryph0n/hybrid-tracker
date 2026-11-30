@@ -309,8 +309,11 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
    (`src/streamlit_app.py`). `tests/test_attribution.py` checks the credits.
 9. A live source that needs a secret: add `env:` to the "Refresh live
    sources" step and set the secret in the repository.
-10. Run `uv run python scripts/architecture.py` and commit `docs/architecture.md`.
-11. Run the checks below. After the merge of a live source, run the pipeline
+10. Raise `SCHEMA_VERSION`: a new source is a minor version, with the trailer
+    `Data-Version` in the squash commit message. See
+    [Change the schema](#change-the-schema).
+11. Run `uv run python scripts/architecture.py` and commit `docs/architecture.md`.
+12. Run the checks below. After the merge of a live source, run the pipeline
     by hand (see "Run the pipeline by hand"): a pull request does not run the
     refresh.
 
@@ -333,8 +336,17 @@ data no longer has: fix or remove that line.
 A renamed column also changes `src/streamlit_app.py`, and for `event_status`
 or `attribution`, the "Reading the data" section of `README.md`.
 
-Raise `SCHEMA_VERSION` in `src/tracker/schema.py`: a removed or renamed column
-is a major version. Add an entry with the mapping from the old version to the
+Raise `SCHEMA_VERSION` in `src/tracker/schema.py`. The data version changes
+by this rule (record 0007):
+
+- Major: a column, table, file or value is removed or renamed.
+- Minor: any other change of form, a new source included.
+- Patch: a fix of values that the processing of the project produced wrongly,
+  with the same columns, tables, types and allowed values.
+- A daily refresh changes no version.
+
+Write the trailer `Data-Version: <version> <change>` in the squash commit
+message (see [Contribution rules](#contribution-rules)). Add an entry with the mapping from the old version to the
 `Versions` section of `cards/versions-open.md`, and of `cards/versions-nc.md`
 for the new dataset. The publish job tags each dataset `v<SCHEMA_VERSION>` on
 the commit of the first upload with that version. Check the tags after the
@@ -373,6 +385,18 @@ reminds you of the checks.
 - Write each pull request title, and so each squash commit, as a
   [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/):
   `type(scope): description`.
+- A pull request that changes `SCHEMA_VERSION` needs the trailer
+  `Data-Version: <version> <change in the imperative mood>` in the last
+  paragraph of its squash commit message, with the other footers (`Closes #n`),
+  for example `Data-Version: 2.7.0 add the table gnss_interference
+  (NonCommercial dataset only)`. It gives the data entry of the changelog and
+  replaces the usual entry of that commit. With two or more commits, the
+  default squash message lists the commits: move the trailer to the last
+  paragraph before the merge. The merge script stops without it, and the
+  Changelog job of the pipeline reports a missing one.
+- A commit that users see but whose type is hidden in the changelog (`docs`,
+  `ci`, `test`, `style`, `chore`) is marked breaking (`!`) when it breaks a
+  reader. Else add its entry by hand in the release pull request.
 - Choose the simplest solution that works, one that a junior developer can
   read.
 - Add no new dependency without a reason in the pull request.
@@ -592,6 +616,7 @@ A failed run shows a red job in Actions. Read the log of that job first.
 | Hugging Face publish | "Read-back failed": the downloaded dataset commit does not hold the same bytes as the build folder, or still holds a deleted file: a file that the upload skipped, or that differs on the Hub | Run the job again, then compare the files on the Hub. |
 | Hugging Face publish | A warning "Could not create the tag": the run token cannot create tags | Create the tag by hand, see [Change the schema](#change-the-schema). |
 | Read the Docs | A warning or error in the docs build on Read the Docs. On a pull request it shows as a failed check; for `latest`, see Builds in the Read the Docs project. | `latest` stays on the previous version. Fix the docs and push. |
+| Changelog | A data version has no data entry, or an entry of a release section has no commit link at its end. In the draft, the squash commit that changed `SCHEMA_VERSION` has no `Data-Version` trailer. In `CHANGELOG.md`, the release pull request lacks the entry. The job reads the full history. | Add a `commit_preprocessors` line for the commit in `cliff.toml` (see [Release](#release)), or add the entry or the link to `CHANGELOG.md`, then push. A failure does not stop the data refresh. |
 
 A green Deploy job means that Render accepted the deploy and that the app
 serves the tag of the run. When the secret is not set, the job is green and
@@ -654,11 +679,56 @@ on `main` and wait for the next scheduled run.
 The version is written by hand in `pyproject.toml` only. The package reads it
 from its metadata (`tracker.__version__`).
 
-1. In one pull request, set `version` in `pyproject.toml`, run `uv lock`, move the `Unreleased` items of `CHANGELOG.md` under `## [X.Y.Z] - date`, and update the links at the end of that file.
-2. Squash-merge it with a Conventional Commits title, then pull `main`.
-3. Tag the squash commit: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`.
-4. Publish the release: `gh release create vX.Y.Z --generate-notes`.
-5. Check that the release page shows the notes. `.github/release.yml` sets their categories from the labels `enhancement` and `bug`.
+A release comes at the end of each milestone, when its last issue closes. It
+covers each change merged since the last release, from any milestone. Until
+1.0.0, each release raises the minor version (0.2.0, 0.3.0). The code version
+and the data version are two separate lines: a data version does not set the
+code version (records 0003 and 0007).
+
+`CHANGELOG.md` follows [Common Changelog](https://common-changelog.org/). The
+file changes only in a release pull request.
+
+- The file has the heading `# Changelog` and then only releases, newest first.
+  It has no `[Unreleased]` section. A release heading is `## [X.Y.Z] - YYYY-MM-DD`,
+  and the version links to its GitHub release.
+- The categories come in this order: Changed, Added, Removed, Fixed. In a
+  category, the breaking changes come first, then the data entries, then the
+  other changes, newest first. A breaking change has the prefix `**Breaking:** `.
+- An entry is the description of the commit in the imperative mood, and ends
+  with one link to its commit. It has no type, scope, pull request number or
+  author name.
+- A data entry has the prefix `**[Data X.Y.Z](<card section>):**`, from the
+  trailer `Data-Version` of the commit. A major data version also has the
+  prefix `**Breaking:** `.
+- The sections of the file are the notes of the GitHub release. They hold only
+  a notice and change groups. Facts that are not changes go after the section,
+  in the notes of the release only.
+
+Steps:
+
+1. In one pull request, set `version` in `pyproject.toml` and run `uv lock`.
+2. Write the draft of the new release and add it at the top of `CHANGELOG.md`:
+   `uv run git-cliff --unreleased --tag vX.Y.Z --prepend CHANGELOG.md`. The
+   draft reads the merged commits, and needs the full history and the tags.
+3. Edit the draft by hand: remove noise (a `build` commit that changes only
+   development dependencies), rephrase an unclear entry, merge related changes,
+   skip changes that cancel each other, move an entry whose category is wrong
+   (a `feat` that changes an existing behaviour), and add the entries of the
+   changes with a hidden type that users see (a `docs` commit for a new
+   documentation). Keep one commit link at the end of each entry.
+4. Run `uv run python scripts/check_changelog.py`. In this pull request it fails
+   until each data version up to this commit has its data entry in the file.
+5. Squash-merge it with a Conventional Commits title, then pull `main`.
+6. Tag the squash commit: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`.
+7. Publish the release with the section as its notes: copy the section of
+   `CHANGELOG.md` to a file, then run `gh release create vX.Y.Z --verify-tag --notes-file <file>`.
+8. Check that the release page shows the notes.
+
+To see the changes not yet released, run `uv run git-cliff --unreleased`.
+
+A trailer forgotten on `main` is fixed by a pull request that adds a
+`commit_preprocessors` line for that commit in `cliff.toml`, because the
+history of `main` is never rewritten.
 
 ## Security
 
