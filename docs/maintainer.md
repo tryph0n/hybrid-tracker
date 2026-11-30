@@ -710,14 +710,22 @@ Steps:
 2. Write the draft of the new release and add it at the top of `CHANGELOG.md`:
    `uv run git-cliff --unreleased --tag vX.Y.Z --prepend CHANGELOG.md`. The
    draft reads the merged commits, and needs the full history and the tags.
+   For the first release under these rules only: also remove the `[Unreleased]`
+   section, its link line at the end of the file, and the four lines of text
+   between the `# Changelog` heading and the first section. Take from the
+   `[Unreleased]` text the facts that a commit title lacks.
 3. Edit the draft by hand: remove noise (a `build` commit that changes only
    development dependencies), rephrase an unclear entry, merge related changes,
    skip changes that cancel each other, move an entry whose category is wrong
    (a `feat` that changes an existing behaviour), and add the entries of the
    changes with a hidden type that users see (a `docs` commit for a new
    documentation). Keep one commit link at the end of each entry.
-4. Run `uv run python scripts/check_changelog.py`. In this pull request it fails
-   until each data version up to this commit has its data entry in the file.
+4. Commit the change of `version`, `uv.lock` and `CHANGELOG.md`, with the commit
+   that sets the new version as the last commit. Then run
+   `uv run python scripts/check_changelog.py`. The check reads the committed
+   history, so it sees the new version only after this commit. In this pull
+   request it fails until each data version up to this commit has its data
+   entry in the file.
 5. Squash-merge it with a Conventional Commits title, then pull `main`.
 6. Tag the squash commit: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`.
 7. Publish the release with the section as its notes: copy the section of
