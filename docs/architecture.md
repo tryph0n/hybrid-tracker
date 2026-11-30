@@ -139,7 +139,7 @@ flowchart LR
 | Docs | Build docs |  | `uv run sphinx-build -W --keep-going -b html docs docs/_build/html` |
 | Docs | Extract the messages of the English pages |  | `uv run sphinx-build -W --keep-going -b gettext docs docs/_build/gettext` |
 | Docs | Check that the French catalogues follow the English pages |  | `uv run python scripts/check_translations.py sync` |
-| Docs | Build docs in French |  | `uv run sphinx-build -W --keep-going -b html -D language=fr -D locale_dirs=locale docs docs/_build/html-fr` |
+| Docs | Build docs in French |  | `uv run sphinx-build -W --keep-going -b html -D language=fr docs docs/_build/html-fr` |
 | Docs | Check that the French pages have the structure of the English pages |  | `uv run python scripts/check_translations.py structure` |
 | Docs | Check the Mermaid diagrams |  | a script |
 | Docker build check | Build the image |  | `docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc` |

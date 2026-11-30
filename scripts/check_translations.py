@@ -39,8 +39,7 @@ is a comment with the hash of the English diagram:
 Usage (from the repository root, with `uv sync --group docs`):
     uv run sphinx-build -W --keep-going -b gettext docs docs/_build/gettext
     uv run python scripts/check_translations.py sync
-    uv run sphinx-build -W --keep-going -b html -D language=fr \
-        -D locale_dirs=locale docs docs/_build/html-fr
+    uv run sphinx-build -W --keep-going -b html -D language=fr docs docs/_build/html-fr
     uv run python scripts/check_translations.py structure
     uv run python scripts/check_translations.py diagram-hash <diagram file>
 

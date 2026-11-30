@@ -8,3 +8,4 @@ docs/_build/
 .coverage
 build/
 node_modules/
+docs/locale/**/*.mo

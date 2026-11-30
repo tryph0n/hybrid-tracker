@@ -134,7 +134,7 @@ jobs:
       - name: Check that the French catalogues follow the English pages
         run: uv run python scripts/check_translations.py sync
       - name: Build docs in French
-        run: uv run sphinx-build -W --keep-going -b html -D language=fr -D locale_dirs=locale docs docs/_build/html-fr
+        run: uv run sphinx-build -W --keep-going -b html -D language=fr docs docs/_build/html-fr
       - name: Check that the French pages have the structure of the English pages
         run: uv run python scripts/check_translations.py structure
       - name: Check the Mermaid diagrams

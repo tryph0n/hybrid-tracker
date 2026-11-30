@@ -367,7 +367,9 @@ These rules are for the maintainer's own pull requests, one per issue. Outside
 pull requests are not accepted. The pull request template in `.github/`
 reminds you of the checks.
 
-- Write code, commits, issues and docs in English.
+- Write code, commits, issues and docs in English. The exception is a docs page
+  that has a French version, and that French version: see
+  [Update a French version](#update-a-french-version).
 - Write each pull request title, and so each squash commit, as a
   [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/):
   `type(scope): description`.
@@ -375,6 +377,41 @@ reminds you of the checks.
   read.
 - Add no new dependency without a reason in the pull request.
 - Use no emojis.
+
+## Update a French version
+
+A docs page has a French version when the catalogue
+`docs/locale/fr/LC_MESSAGES/<page>.po` exists (`<page>` is the file name
+without `.md`; the first page is `high-level-design`). English is the source
+text. A pull request that changes the English text or a diagram of such a page
+changes its French version in the same pull request, else the Docs job fails.
+
+1. Extract the English messages:
+   `uv run sphinx-build -W --keep-going -b gettext docs docs/_build/gettext`
+2. Update the catalogue:
+   `uv run pybabel update --ignore-obsolete -i docs/_build/gettext/<page>.pot -d docs/locale -l fr -D <page>`
+3. Open the catalogue. A new entry has an empty `msgstr`. A changed entry has
+   the flag `#, fuzzy`, which Sphinx ignores. Write the French in the `msgstr`
+   of each one, and delete its `#, fuzzy` line (and any `#| msgid` line).
+   Keep names from the code and the services as they are (modules, commands,
+   file paths, secret names, job display names, labels, dataset names), and keep
+   each link target.
+4. A diagram has one block in each language, `only lang_en` and `only lang_fr`.
+   Change the label in both. Then save the English diagram text (without the
+   fences) to a file and run
+   `uv run python scripts/check_translations.py diagram-hash <file>`; put the
+   result in the line `% translates: <hash>` of the French block.
+5. Build and check:
+   `uv run sphinx-build -W --keep-going -b html docs docs/_build/html`,
+   `uv run python scripts/check_translations.py sync` (after step 1),
+   `uv run sphinx-build -W --keep-going -b html -D language=fr docs docs/_build/html-fr`,
+   `uv run python scripts/check_translations.py structure`, and the Mermaid
+   check of "Run the checks".
+
+For a page with no French version yet, create the catalogue with
+`uv run pybabel init -i docs/_build/gettext/<page>.pot -d docs/locale -l fr -D <page>`
+and translate every entry. A page in a folder shares the catalogue of its
+folder (`gettext_compact`). Each version links the other at the top of the page.
 
 ## Run the checks
 
