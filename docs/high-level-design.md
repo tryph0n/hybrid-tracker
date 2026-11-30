@@ -62,7 +62,7 @@ flowchart LR
 
 ## Sources
 
-A source is a dataset that gives events. The registry `SOURCES` in
+A source is a dataset that gives incident events. The registry `SOURCES` in
 [`src/tracker/sources.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources.py)
 holds the sources, for example `eodi`, `leiden` and `stanford`. A source has a
 kind: `live` is downloaded again each day, `static` is a frozen snapshot. A
