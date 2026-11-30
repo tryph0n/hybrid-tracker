@@ -106,7 +106,7 @@ msgstr ""
 "BY ([fiche 0003](decisions/0003-storage.md)). La licence de chaque "
 "source, et la page qui l'indique, sont dans [sources](sources.md) ; le "
 "tableau des sources de la [page d'architecture](architecture.md) les "
-"liste comme le code les a."
+"liste telles que le code les contient."
 
 #: ../../high-level-design.md:83
 msgid ""
@@ -218,7 +218,7 @@ msgstr ""
 "Une seule exécution d'un groupe de concurrence tourne à la fois. Chaque "
 "pull request a son propre groupe, et toutes les autres exécutions "
 "partagent le groupe `pipeline`, car un rafraîchissement des données et un"
-" push de code ne doivent pas se concurrencer, et une pull request ne doit"
+" push de code ne doivent pas entrer en conflit, et une pull request ne doit"
 " jamais annuler une exécution en attente de `main` (commentaire sur "
 "`concurrency` dans `pipeline.yml`)."
 
@@ -367,7 +367,7 @@ msgstr ""
 "Une exécution planifiée réussie envoie un signal à un moniteur de "
 "heartbeat, qui alerte le propriétaire quand aucun signal n'arrive. Il "
 "détecte une exécution que GitHub abandonne ou désactive, ce qui ne fait "
-"échouer rien."
+"échouer aucun job."
 
 #: ../../high-level-design.md:172
 msgid ""
