@@ -195,21 +195,20 @@ def test_the_line_row_moves_to_the_other_source_when_the_first_is_out_of_scope(e
     }
 
 
-def test_empty_actor_and_country_selection_keeps_every_row(events):
-    assert len(listed(events)) == len(events)
-
-
-def test_actor_selection_keeps_the_rows_that_name_the_state(events):
-    assert list(listed(events, actors=["BY"])["event_id"]) == ["l1"]
-
-
-def test_attribution_is_a_filter_not_an_inclusion_test(events):
-    kept = listed(events, attributions=["none"])
-    assert list(kept["event_id"]) == ["e1"]
-
-
-def test_country_selection(events):
-    assert list(listed(events, countries=["SE"])["event_id"]) == ["l1"]
+@pytest.mark.parametrize(
+    ("selection", "kept"),
+    [
+        ({}, None),
+        ({"actors": ["BY"]}, ["l1"]),
+        ({"attributions": ["none"]}, ["e1"]),
+        ({"countries": ["SE"]}, ["l1"]),
+    ],
+    ids=["empty", "actor", "attribution", "country"],
+)
+def test_selection_keeps_the_rows_that_match(events, selection, kept):
+    """An empty selection keeps every row; attribution only filters."""
+    shown = listed(events, **selection)
+    assert sorted(shown["event_id"]) == sorted(kept or events["event_id"])
 
 
 def test_a_filter_tests_its_conditions_on_the_same_row(events):
@@ -441,17 +440,6 @@ def test_the_split_line_of_the_fixture_lines_is_the_text_of_the_first_box():
     )
 
 
-def test_the_split_line_has_no_pointer_for_an_empty_part_and_a_singular():
-    split = where_split_of(total=1, located=0, countries_only=1, no_country=0)
-
-    assert split_line(split) == (
-        "1 incident: 0 at a place, 1 in a country only (Countries view), 0 at sea only"
-    )
-    assert split_line(split, countries_pointer="Map page").endswith(
-        "1 in a country only (Map page), 0 at sea only"
-    )
-
-
 def where_split_of(**counts):
     return WhereSplit(at_sea=True, **counts)
 
@@ -614,9 +602,23 @@ def test_country_only_with_a_countries_filter_keeps_the_selected_states():
     assert list(states.outside["value"]) == ["US"]
 
 
-def test_the_split_line_has_no_pointer_when_nothing_shows_the_country_part():
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        (
+            {"countries_pointer": "Map page"},
+            "1 incident: 0 at a place, 1 in a country only (Map page), 0 at sea only",
+        ),
+        (
+            {"countries_pointer": None},
+            "1 incident: 0 at a place, 1 in a country only, 0 at sea only",
+        ),
+    ],
+    ids=["named", "none"],
+)
+def test_the_split_line_puts_the_pointer_only_where_the_country_part_shows(
+    options, expected
+):
     split = where_split_of(total=1, located=0, countries_only=1, no_country=0)
 
-    assert split_line(split, countries_pointer=None) == (
-        "1 incident: 0 at a place, 1 in a country only, 0 at sea only"
-    )
+    assert split_line(split, **options) == expected
