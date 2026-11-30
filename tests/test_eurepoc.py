@@ -99,6 +99,13 @@ def test_extract_returns_the_two_csv_files_and_the_record_answer(monkeypatch):
         eurepoc.RECORD_NAME: json.dumps(record()).encode(),
     }
     assert {payload.source for payload in payloads} == {"eurepoc"}
+    urls = {payload.name: payload.url for payload in payloads}
+    assert urls[eurepoc.GLOBAL_NAME] == eurepoc.FILE_URL.format(
+        record=eurepoc.RECORD_ID, name="eurepoc_global_dataset_1_3.csv"
+    )
+    assert urls[eurepoc.ATTRIBUTION_NAME] == eurepoc.FILE_URL.format(
+        record=eurepoc.RECORD_ID, name="eurepoc_attribution_dataset_1.3.csv"
+    )
 
 
 GLOBAL_COLUMNS = [
@@ -184,6 +191,24 @@ def test_scope_rule(start, codes, attributions, reason):
         assert result.counts[reason] == 1
 
 
+@pytest.mark.parametrize(
+    ("attributions", "hire_excluded"),
+    [
+        ([HIRE, ("RU", "State", "Not available")], False),
+        ([HIRE, ("CN", "State affiliated actor", "Not available")], False),
+        ([HIRE, ("US", "State", "Not available")], True),
+        ([HIRE], True),
+        ([("RU", "State affiliated actor", eurepoc.FOR_HIRE)], True),
+    ],
+    ids=["russian-state", "chinese-affiliate", "untracked-state", "alone", "self-link"],
+)
+def test_a_hire_row_is_kept_only_by_another_row_linked_to_a_state(
+    attributions, hire_excluded
+):
+    rows = pd.DataFrame(attributions, columns=ATTRIBUTION_COLUMNS[1:])
+    assert eurepoc.excluded_rows(rows)[0] is hire_excluded
+
+
 def test_the_counts_split_the_incidents_by_reason():
     incidents = [
         ("01.06.2023", "FR", "France"),
@@ -209,14 +234,24 @@ def test_the_counts_split_the_incidents_by_reason():
     [
         (("FR", "France"), None, None),
         (("ZZ", "Nowhere"), None, "unknown receiver code"),
+        (("fr", "France"), None, "unknown receiver code"),
         (("FR;DE;IT", "France;Germany"), None, "3 receiver codes for 2 names"),
         (("FR;DE", "France"), None, "2 receiver codes for 1 names"),
-        (("FR", "France"), ("RU", "Hunter", "Not available"), "initiator_category"),
-        (("FR", "France"), ("RU", "State", "Plumber(s)"), "initiator_subcategory"),
+        (
+            ("US", "United States"),
+            ("RU", "Hunter", "Not available"),
+            "initiator_category",
+        ),
+        (
+            ("US", "United States"),
+            ("RU", "State", "Plumber(s)"),
+            "initiator_subcategory",
+        ),
     ],
     ids=[
         "known",
         "unknown-code",
+        "lowercase-code",
         "more-codes",
         "more-names",
         "unknown-category",
@@ -369,6 +404,17 @@ OFFICIAL = {"attribution_basis": GOVERNMENT}
             ],
             "assessed",
         ),
+        (
+            [
+                UNSETTLED,
+                {
+                    **OFFICIAL,
+                    "initiator_category": "Non-state-group",
+                    "initiator_subcategory": "Criminal(s)",
+                },
+            ],
+            "assessed",
+        ),
     ],
     ids=[
         "settled-beats-unsettled",
@@ -377,6 +423,7 @@ OFFICIAL = {"attribution_basis": GOVERNMENT}
         "none-settled-uses-all",
         "empty-label-is-not-settled",
         "hack-for-hire-never-gives-the-level",
+        "excluded-row-never-gives-the-level",
     ],
 )
 def test_the_rows_that_give_the_level_of_an_incident(rows, level):
@@ -404,14 +451,18 @@ def test_the_note_on_the_country_of_origin():
         "initiator_subcategory": "Hacktivist(s)",
     }
     assert eurepoc.ORIGIN_NOTE in attribution(hacktivist).attributed_by
+    assert attribution(hacktivist).attributed_by.endswith(
+        f", {eurepoc.ORIGIN_NOTE}, {eurepoc.SUFFIX}"
+    )
     assert eurepoc.ORIGIN_NOTE not in attribution({}).attributed_by
 
 
 def test_an_official_row_with_no_actor_is_named_by_its_basis():
     row = {"attribution_basis": GOVERNMENT, "attributing_country": "Germany"}
-    text = attribution(row).attributed_by
+    france = {**row, "attributing_country": "France"}
+    text = attribution(row, france).attributed_by
     assert text.startswith(eurepoc.BASIS_WORDS[GOVERNMENT])
-    assert "Germany" in text
+    assert "France / Germany" in text
 
 
 def test_no_company_is_in_attributed_by():
@@ -458,6 +509,7 @@ def test_attributed_by_of_official_rows(actors, expected):
         ({"attribution_type": "Rumour"}, "attribution_type"),
         ({"attribution_subtype": "Duel"}, "attribution_subtype"),
         ({"initiator_alpha_2": "RU, ZZ"}, "initiator_alpha_2"),
+        ({"initiator_alpha_2": "Not available"}, "initiator_alpha_2"),
         ({"settled_attribution": "Maybe"}, "settled_attribution"),
     ],
 )
