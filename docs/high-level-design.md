@@ -101,23 +101,30 @@ the job graph and the condition of each job. The runs are:
   the image, `deploy.yml` also runs: Checks (a call of `ci.yml`), then Docker
   image and Deploy to Render, once the variable and the secret of each are set.
   A failed check stops the deploy.
-- A scheduled run (`data.yml`): Data, then Hugging Face publish, Source alerts,
-  Close failure issue and Heartbeat. Report failure runs on a failure. It
-  deploys nothing, because a data run changes no file of the repository.
-- A manual run of `data.yml` on `main`: as a scheduled run, except that it
-  never runs Close failure issue or Heartbeat. With the `history` input set, it
-  also runs Stanford history.
+- The daily run (`data.yml`): an external scheduler starts it at 04:17 UTC with
+  a dispatch call that sets the input `scheduled` to true. It runs Data, then
+  Hugging Face publish, Source alerts, Close failure issue and Heartbeat.
+  Report failure runs on a failure. It deploys nothing, because a data run
+  changes no file of the repository.
+- A manual run of `data.yml` on `main`: as the daily run, except that it never
+  runs Close failure issue or Heartbeat, because the input `scheduled` is false
+  by default. A manual run with `scheduled` true is the way to start a missed
+  daily run. With the `history` input set, it also runs Stanford history.
 - A manual run of `data.yml` on another branch: Data starts, but the raw store
   refuses its token, because the `branch` claim is not `main`. Hugging Face
   publish and Source alerts need the branch `main`, so they do not run. Report
   failure runs on a failure.
 
-The schedule time is not exact: "The `schedule` event can be delayed during
-periods of high loads of GitHub Actions workflow runs"
+`data.yml` has no `schedule` trigger, because GitHub does not start such a run
+on time: "The `schedule` event can be delayed during periods of high loads of
+GitHub Actions workflow runs"
 ([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
+The daily runs of 2026-11-24 to 2026-11-30 started between 13:08 and 15:35 UTC
+for a cron of 04:17 UTC. The external scheduler sends the dispatch call on
+time, and a late GitHub tick would also start a second run each day.
 
 Only one run of a concurrency group goes at a time, and no run cancels another.
-`data.yml` has the group `data`, because a scheduled run and a manual run
+`data.yml` has the group `data`, because the daily run and a manual run
 must not publish, tag and write the quality table together. `deploy.yml` has the
 group `deploy`. `ci.yml` has one group for each branch and each caller, so a
 pull request never holds back a run of `main`.
@@ -169,11 +176,14 @@ These signals tell the owner that the data does not refresh. The section
 [Alerts](maintainer.md#alerts) of the maintainer guide holds the detail and the
 actions.
 
-- A failed scheduled or manual run opens one issue with the label
-  `pipeline-failure`. The next successful scheduled run closes it.
-- A successful scheduled run pings a heartbeat monitor, which alerts the owner
-  when no ping arrives. It catches a run that GitHub drops or disables, which
-  fails nothing.
+- A failed daily or manual run opens one issue with the label
+  `pipeline-failure`. The next successful daily run closes it.
+- A successful daily run pings a heartbeat monitor, which alerts the owner
+  when no ping arrives. It catches a daily run that the external scheduler does
+  not start, which fails nothing. The scheduler holds a GitHub token with the
+  repository permission "Actions: write" on this repository only, because the
+  dispatch call needs it and nothing more
+  ([GitHub REST](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens)).
 - A source with a cause in the quality check gets its own issue, with the label
   `source-alert`.
 
@@ -213,6 +223,11 @@ request run does not run them, because `ci.yml` has no such job. A manual run on
 runs them with a token whose `branch` claim is not `main`. A pull request from
 a fork gets no repository secrets and a read-only token
 ([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)).
+
+The external scheduler that starts the daily run is outside this repository. It
+holds a GitHub token with the repository permission "Actions: write" on this
+repository only ([GitHub REST](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens)),
+because the dispatch call needs it and nothing more.
 
 The repository secrets are `DOCKERHUB_TOKEN`, `RENDER_DEPLOY_HOOK_URL` and
 `HEARTBEAT_URL`, and the repository variable is `DOCKER_IMAGE`; the section

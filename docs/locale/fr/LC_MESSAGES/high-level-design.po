@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Europe Hybrid Incidents Tracker \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 12:06+0100\n"
+"POT-Creation-Date: 2026-12-01 18:22+0100\n"
 "PO-Revision-Date: 2026-11-30 09:10+0100\n"
 "Last-Translator: tryph0n\n"
 "Language: fr\n"
@@ -66,19 +66,19 @@ msgid ""
 "A source is a dataset that gives events. The registry `SOURCES` in "
 "[`src/tracker/sources.py`](https://github.com/tryph0n/hybrid-"
 "tracker/blob/main/src/tracker/sources.py) holds the sources, for example "
-"`eodi`, `leiden`, `eurepoc` and `stanford`. A source has a kind: `live` is "
-"downloaded again each day, `static` is a frozen snapshot. A source also "
-"has a table kind: `events` for event rows, `context` for the Stanford "
-"table of interference by cell and day, which holds no event."
+"`eodi`, `leiden`, `eurepoc` and `stanford`. A source has a kind: `live` "
+"is downloaded again each day, `static` is a frozen snapshot. A source "
+"also has a table kind: `events` for event rows, `context` for the "
+"Stanford table of interference by cell and day, which holds no event."
 msgstr ""
 "Une source est un jeu de données qui fournit des événements. Le registre "
 "`SOURCES` de [`src/tracker/sources.py`](https://github.com/tryph0n"
 "/hybrid-tracker/blob/main/src/tracker/sources.py) contient les sources, "
-"par exemple `eodi`, `leiden`, `eurepoc` et `stanford`. Une source a un type : `live`"
-" est téléchargée de nouveau chaque jour, `static` est un instantané figé."
-" Une source a aussi un type de table : `events` pour des lignes "
-"d'événements, `context` pour la table de Stanford des interférences par "
-"cellule et par jour, qui ne contient aucun événement."
+"par exemple `eodi`, `leiden`, `eurepoc` et `stanford`. Une source a un "
+"type : `live` est téléchargée de nouveau chaque jour, `static` est un "
+"instantané figé. Une source a aussi un type de table : `events` pour des "
+"lignes d'événements, `context` pour la table de Stanford des "
+"interférences par cellule et par jour, qui ne contient aucun événement."
 
 #: ../../high-level-design.md:72
 msgid ""
@@ -118,56 +118,141 @@ msgstr ""
 " tickets [#51](https://github.com/tryph0n/hybrid-tracker/issues/51) et "
 "[#55](https://github.com/tryph0n/hybrid-tracker/issues/55))."
 
-#: ../../high-level-design.md:88
+#: ../../high-level-design.md:87
 msgid "Pipeline and schedule"
 msgstr "Pipeline et calendrier"
 
-#: ../../high-level-design.md:90
-msgid "Three workflows run the system: [`ci.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/ci.yml) checks the code, [`data.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/data.yml) refreshes and publishes the data, and [`deploy.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/deploy.yml) publishes and deploys the image. The [architecture page](architecture.md) shows the job graph and the condition of each job. The runs are:"
-msgstr "Trois workflows font tourner le système : [`ci.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/ci.yml) vérifie le code, [`data.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/data.yml) rafraîchit et publie les données, et [`deploy.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/deploy.yml) publie et déploie l'image. La [page d'architecture](architecture.md) montre le graphe des jobs et la condition de chacun. Les exécutions sont :"
+#: ../../high-level-design.md:89
+msgid ""
+"Three workflows run the system: [`ci.yml`](https://github.com/tryph0n"
+"/hybrid-tracker/blob/main/.github/workflows/ci.yml) checks the code, "
+"[`data.yml`](https://github.com/tryph0n/hybrid-"
+"tracker/blob/main/.github/workflows/data.yml) refreshes and publishes the"
+" data, and [`deploy.yml`](https://github.com/tryph0n/hybrid-"
+"tracker/blob/main/.github/workflows/deploy.yml) publishes and deploys the"
+" image. The [architecture page](architecture.md) shows the job graph and "
+"the condition of each job. The runs are:"
+msgstr ""
+"Trois workflows font tourner le système : "
+"[`ci.yml`](https://github.com/tryph0n/hybrid-"
+"tracker/blob/main/.github/workflows/ci.yml) vérifie le code, "
+"[`data.yml`](https://github.com/tryph0n/hybrid-"
+"tracker/blob/main/.github/workflows/data.yml) rafraîchit et publie les "
+"données, et [`deploy.yml`](https://github.com/tryph0n/hybrid-"
+"tracker/blob/main/.github/workflows/deploy.yml) publie et déploie "
+"l'image. La [page d'architecture](architecture.md) montre le graphe des "
+"jobs et la condition de chacun. Les exécutions sont :"
 
-#: ../../high-level-design.md:96
-msgid "A pull request run (`ci.yml`): Lint, Tests, Docs, Changelog and Docker build check. It refreshes no data, publishes nothing and deploys nothing."
-msgstr "Une exécution de pull request (`ci.yml`) : Lint, Tests, Docs, Changelog et Docker build check. Elle ne rafraîchit aucune donnée, ne publie rien et ne déploie rien."
+#: ../../high-level-design.md:98
+msgid ""
+"A pull request run (`ci.yml`): Lint, Tests, Docs, Changelog and Docker "
+"build check. It refreshes no data, publishes nothing and deploys nothing."
+msgstr ""
+"Une exécution de pull request (`ci.yml`) : Lint, Tests, Docs, Changelog "
+"et Docker build check. Elle ne rafraîchit aucune donnée, ne publie rien "
+"et ne déploie rien."
 
-#: ../../high-level-design.md:99
-msgid "A push to `main`: `ci.yml` runs all its jobs, the Docker build check included. When the push changes a file of the image, `deploy.yml` also runs: Checks (a call of `ci.yml`), then Docker image and Deploy to Render, once the variable and the secret of each are set. A failed check stops the deploy."
-msgstr "Un push sur `main` : `ci.yml` exécute tous ses jobs, Docker build check compris. Quand le push change un fichier de l'image, `deploy.yml` s'exécute aussi : Checks (un appel de `ci.yml`), puis Docker image et Deploy to Render, une fois la variable et le secret de chacun définis. Une vérification en échec arrête le déploiement."
-
-#: ../../high-level-design.md:101
-msgid "A scheduled run (`data.yml`): Data, then Hugging Face publish, Source alerts, Close failure issue and Heartbeat. Report failure runs on a failure. It deploys nothing, because a data run changes no file of the repository."
-msgstr "Une exécution planifiée (`data.yml`) : Data, puis Hugging Face publish, Source alerts, Close failure issue et Heartbeat. Report failure s'exécute en cas d'échec. Elle ne déploie rien, car une exécution des données ne change aucun fichier du dépôt."
+#: ../../high-level-design.md:100
+msgid ""
+"A push to `main`: `ci.yml` runs all its jobs, the Docker build check "
+"included. When the push changes a file of the image, `deploy.yml` also "
+"runs: Checks (a call of `ci.yml`), then Docker image and Deploy to "
+"Render, once the variable and the secret of each are set. A failed check "
+"stops the deploy."
+msgstr ""
+"Un push sur `main` : `ci.yml` exécute tous ses jobs, Docker build check "
+"compris. Quand le push change un fichier de l'image, `deploy.yml` "
+"s'exécute aussi : Checks (un appel de `ci.yml`), puis Docker image et "
+"Deploy to Render, une fois la variable et le secret de chacun définis. "
+"Une vérification en échec arrête le déploiement."
 
 #: ../../high-level-design.md:104
-msgid "A manual run of `data.yml` on `main`: as a scheduled run, except that it never runs Close failure issue or Heartbeat. With the `history` input set, it also runs Stanford history."
-msgstr "Une exécution manuelle de `data.yml` sur `main` : comme une exécution planifiée, mais elle n'exécute jamais Close failure issue ni Heartbeat. Si l'entrée `history` est définie, elle exécute aussi Stanford history."
+msgid ""
+"The daily run (`data.yml`): an external scheduler starts it at 04:17 UTC "
+"with a dispatch call that sets the input `scheduled` to true. It runs "
+"Data, then Hugging Face publish, Source alerts, Close failure issue and "
+"Heartbeat. Report failure runs on a failure. It deploys nothing, because "
+"a data run changes no file of the repository."
+msgstr ""
+"L'exécution quotidienne (`data.yml`) : un planificateur externe la "
+"démarre à 04:17 UTC avec un appel de dispatch qui met l'entrée "
+"`scheduled` à vrai. Elle exécute Data, puis Hugging Face publish, Source "
+"alerts, Close failure issue et Heartbeat. Report failure s'exécute en cas"
+" d'échec. Elle ne déploie rien, car une exécution des données ne change "
+"aucun fichier du dépôt."
 
-#: ../../high-level-design.md:107
-msgid "A manual run of `data.yml` on another branch: Data starts, but the raw store refuses its token, because the `branch` claim is not `main`. Hugging Face publish and Source alerts need the branch `main`, so they do not run. Report failure runs on a failure."
-msgstr "Une exécution manuelle de `data.yml` sur une autre branche : Data démarre, mais le stockage brut refuse son jeton, car la revendication `branch` n'est pas `main`. Hugging Face publish et Source alerts exigent la branche `main`, donc ils ne s'exécutent pas. Report failure s'exécute en cas d'échec."
+#: ../../high-level-design.md:109
+msgid ""
+"A manual run of `data.yml` on `main`: as the daily run, except that it "
+"never runs Close failure issue or Heartbeat, because the input "
+"`scheduled` is false by default. A manual run with `scheduled` true is "
+"the way to start a missed daily run. With the `history` input set, it "
+"also runs Stanford history."
+msgstr ""
+"Une exécution manuelle de `data.yml` sur `main` : comme l'exécution "
+"quotidienne, mais elle n'exécute jamais Close failure issue ni Heartbeat,"
+" car l'entrée `scheduled` est fausse par défaut. Une exécution manuelle "
+"avec `scheduled` vrai est le moyen de démarrer une exécution quotidienne "
+"manquée. Si l'entrée `history` est définie, elle exécute aussi Stanford "
+"history."
 
 #: ../../high-level-design.md:113
 msgid ""
-"The schedule time is not exact: \"The `schedule` event can be delayed "
-"during periods of high loads of GitHub Actions workflow runs\" ([GitHub "
-"Docs](https://docs.github.com/en/actions/reference/workflows-and-actions"
-"/events-that-trigger-workflows#schedule))."
+"A manual run of `data.yml` on another branch: Data starts, but the raw "
+"store refuses its token, because the `branch` claim is not `main`. "
+"Hugging Face publish and Source alerts need the branch `main`, so they do"
+" not run. Report failure runs on a failure."
 msgstr ""
-"L'heure planifiée n'est pas exacte : « L'événement `schedule` peut être "
+"Une exécution manuelle de `data.yml` sur une autre branche : Data "
+"démarre, mais le stockage brut refuse son jeton, car la revendication "
+"`branch` n'est pas `main`. Hugging Face publish et Source alerts exigent "
+"la branche `main`, donc ils ne s'exécutent pas. Report failure s'exécute "
+"en cas d'échec."
+
+#: ../../high-level-design.md:118
+msgid ""
+"`data.yml` has no `schedule` trigger, because GitHub does not start such "
+"a run on time: \"The `schedule` event can be delayed during periods of "
+"high loads of GitHub Actions workflow runs\" ([GitHub "
+"Docs](https://docs.github.com/en/actions/reference/workflows-and-actions"
+"/events-that-trigger-workflows#schedule)). The daily runs of 2026-11-24 "
+"to 2026-11-30 started between 13:08 and 15:35 UTC for a cron of 04:17 "
+"UTC. The external scheduler sends the dispatch call on time, and a late "
+"GitHub tick would also start a second run each day."
+msgstr ""
+"`data.yml` n'a pas de déclencheur `schedule`, car GitHub ne démarre pas "
+"une telle exécution à l'heure : « L'événement `schedule` peut être "
 "retardé pendant les périodes de forte charge des exécutions de workflows "
 "GitHub Actions » (citation traduite, [GitHub "
 "Docs](https://docs.github.com/en/actions/reference/workflows-and-actions"
-"/events-that-trigger-workflows#schedule))."
+"/events-that-trigger-workflows#schedule)). Les exécutions quotidiennes du"
+" 2026-11-24 au 2026-11-30 ont démarré entre 13:08 et 15:35 UTC pour un "
+"cron à 04:17 UTC. Le planificateur externe envoie l'appel de dispatch à "
+"l'heure, et un top tardif de GitHub démarrerait en plus une seconde "
+"exécution chaque jour."
 
-#: ../../high-level-design.md:117
-msgid "Only one run of a concurrency group goes at a time, and no run cancels another. `data.yml` has the group `data`, because a scheduled run and a manual run must not publish, tag and write the quality table together. `deploy.yml` has the group `deploy`. `ci.yml` has one group for each branch and each caller, so a pull request never holds back a run of `main`."
-msgstr "Une seule exécution d'un groupe de concurrence tourne à la fois, et aucune exécution n'en annule une autre. `data.yml` a le groupe `data`, car une exécution planifiée et une exécution manuelle ne doivent pas publier, étiqueter et écrire la table de qualité en même temps. `deploy.yml` a le groupe `deploy`. `ci.yml` a un groupe par branche et par appelant, donc une pull request ne retient jamais une exécution de `main`."
+#: ../../high-level-design.md:126
+msgid ""
+"Only one run of a concurrency group goes at a time, and no run cancels "
+"another. `data.yml` has the group `data`, because the daily run and a "
+"manual run must not publish, tag and write the quality table together. "
+"`deploy.yml` has the group `deploy`. `ci.yml` has one group for each "
+"branch and each caller, so a pull request never holds back a run of "
+"`main`."
+msgstr ""
+"Une seule exécution d'un groupe de concurrence tourne à la fois, et "
+"aucune exécution n'en annule une autre. `data.yml` a le groupe `data`, "
+"car l'exécution quotidienne et une exécution manuelle ne doivent pas "
+"publier, étiqueter et écrire la table de qualité en même temps. "
+"`deploy.yml` a le groupe `deploy`. `ci.yml` a un groupe par branche et "
+"par appelant, donc une pull request ne retient jamais une exécution de "
+"`main`."
 
-#: ../../high-level-design.md:122
+#: ../../high-level-design.md:132
 msgid "Stores and published datasets"
 msgstr "Stockages et jeux de données publiés"
 
-#: ../../high-level-design.md:124
+#: ../../high-level-design.md:134
 msgid ""
 "The data lives in three Hugging Face stores ([record "
 "0003](decisions/0003-storage.md)):"
@@ -175,7 +260,7 @@ msgstr ""
 "Les données vivent dans trois stockages Hugging Face ([fiche "
 "0003](decisions/0003-storage.md)) :"
 
-#: ../../high-level-design.md:127
+#: ../../high-level-design.md:137
 msgid ""
 "a private raw store, with no licence, because it holds third-party "
 "payloads that the project does not republish: each payload as fetched, "
@@ -185,11 +270,11 @@ msgstr ""
 "tiers que le projet ne republie pas : chaque donnée telle qu'elle a été "
 "récupérée, et la table nettoyée de chaque source ;"
 
-#: ../../high-level-design.md:130
+#: ../../high-level-design.md:140
 msgid "a public open dataset under CC BY 4.0;"
 msgstr "un jeu de données ouvert public sous CC BY 4.0 ;"
 
-#: ../../high-level-design.md:131
+#: ../../high-level-design.md:141
 msgid ""
 "a public NonCommercial dataset under CC BY-NC 4.0. It holds the rows of "
 "both families, and the open dataset holds the `open` rows only."
@@ -198,7 +283,7 @@ msgstr ""
 "les lignes des deux familles, et le jeu ouvert contient seulement les "
 "lignes `open`."
 
-#: ../../high-level-design.md:134
+#: ../../high-level-design.md:144
 msgid ""
 "There are two public datasets because \"A source under a NonCommercial "
 "licence cannot be merged into a CC BY table, so the public data is split "
@@ -212,7 +297,7 @@ msgstr ""
 "récupérées, pour qu'une correction de correspondance puisse être rejouée "
 "et qu'une modification en amont laisse une trace."
 
-#: ../../high-level-design.md:139
+#: ../../high-level-design.md:149
 msgid ""
 "A schema change creates a version tag on the datasets. A tag is never "
 "moved or recreated, because a reader who pins a tag must get the same "
@@ -223,11 +308,11 @@ msgstr ""
 "qui fixe une étiquette doit obtenir les mêmes données. Les colonnes sont "
 "dans le [dictionnaire de données](data-dictionary.md)."
 
-#: ../../high-level-design.md:143
+#: ../../high-level-design.md:153
 msgid "App and docs"
 msgstr "Application et documentation"
 
-#: ../../high-level-design.md:145
+#: ../../high-level-design.md:155
 msgid ""
 "The dashboard is a Streamlit app in a Docker image. The pipeline pushes "
 "the image to Docker Hub and tells Render to deploy it. The app reads "
@@ -250,7 +335,7 @@ msgstr ""
 "trafic et met environ une minute à redémarrer ([fiche "
 "0005](decisions/0005-pages-and-design.md))."
 
-#: ../../high-level-design.md:154
+#: ../../high-level-design.md:164
 msgid ""
 "The docs are the `docs/` folder. Read the Docs builds them with Sphinx. "
 "The API pages come from the docstrings, and the architecture page comes "
@@ -268,7 +353,7 @@ msgstr ""
 "traitant les avertissements comme des erreurs, donc une page cassée "
 "échoue avant la fusion."
 
-#: ../../high-level-design.md:160
+#: ../../high-level-design.md:170
 msgid ""
 "Planned: a static front page that the data run builds "
 "([#73](https://github.com/tryph0n/hybrid-tracker/issues/73))."
@@ -276,11 +361,11 @@ msgstr ""
 "Prévu : une page d'accueil statique que l'exécution des données construit"
 " ([#73](https://github.com/tryph0n/hybrid-tracker/issues/73))."
 
-#: ../../high-level-design.md:163
+#: ../../high-level-design.md:173
 msgid "Alerts"
 msgstr "Alertes"
 
-#: ../../high-level-design.md:165
+#: ../../high-level-design.md:175
 msgid ""
 "These signals tell the owner that the data does not refresh. The section "
 "[Alerts](maintainer.md#alerts) of the maintainer guide holds the detail "
@@ -290,27 +375,35 @@ msgstr ""
 "pas. La section [Alerts](maintainer.md#alerts) du guide du mainteneur "
 "donne le détail et les actions."
 
-#: ../../high-level-design.md:169
+#: ../../high-level-design.md:179
 msgid ""
-"A failed scheduled or manual run opens one issue with the label "
-"`pipeline-failure`. The next successful scheduled run closes it."
+"A failed daily or manual run opens one issue with the label `pipeline-"
+"failure`. The next successful daily run closes it."
 msgstr ""
-"Une exécution planifiée ou manuelle qui échoue ouvre une issue avec le "
-"label `pipeline-failure`. L'exécution planifiée réussie suivante la "
+"Une exécution quotidienne ou manuelle qui échoue ouvre une issue avec le "
+"label `pipeline-failure`. L'exécution quotidienne réussie suivante la "
 "ferme."
 
-#: ../../high-level-design.md:171
+#: ../../high-level-design.md:181
 msgid ""
-"A successful scheduled run pings a heartbeat monitor, which alerts the "
-"owner when no ping arrives. It catches a run that GitHub drops or "
-"disables, which fails nothing."
+"A successful daily run pings a heartbeat monitor, which alerts the owner "
+"when no ping arrives. It catches a daily run that the external scheduler "
+"does not start, which fails nothing. The scheduler holds a GitHub token "
+"with the repository permission \"Actions: write\" on this repository "
+"only, because the dispatch call needs it and nothing more ([GitHub "
+"REST](https://docs.github.com/en/rest/authentication/permissions-"
+"required-for-fine-grained-personal-access-tokens))."
 msgstr ""
-"Une exécution planifiée réussie envoie un signal à un moniteur de "
+"Une exécution quotidienne réussie envoie un signal à un moniteur de "
 "heartbeat, qui alerte le propriétaire quand aucun signal n'arrive. Il "
-"détecte une exécution que GitHub abandonne ou désactive, ce qui ne fait "
-"échouer aucun job."
+"détecte une exécution quotidienne que le planificateur externe ne démarre"
+" pas, ce qui ne fait échouer aucun job. Le planificateur détient un jeton"
+" GitHub avec la permission de dépôt « Actions: write » sur ce dépôt "
+"seulement, car l'appel de dispatch en a besoin et de rien de plus "
+"([GitHub REST](https://docs.github.com/en/rest/authentication"
+"/permissions-required-for-fine-grained-personal-access-tokens))."
 
-#: ../../high-level-design.md:174
+#: ../../high-level-design.md:187
 msgid ""
 "A source with a cause in the quality check gets its own issue, with the "
 "label `source-alert`."
@@ -318,11 +411,11 @@ msgstr ""
 "Une source avec une cause dans le contrôle de qualité reçoit sa propre "
 "issue, avec le label `source-alert`."
 
-#: ../../high-level-design.md:177
+#: ../../high-level-design.md:190
 msgid "Trust boundaries and permissions"
 msgstr "Limites de confiance et permissions"
 
-#: ../../high-level-design.md:179
+#: ../../high-level-design.md:192
 msgid ""
 "A job gets `contents: read` by default. A job that needs more sets its "
 "own permissions, which replace the default. Each job below adds what its "
@@ -333,52 +426,52 @@ msgstr ""
 " job ci-dessous ajoute ce que son commentaire ou son travail exige. Les "
 "jobs sans bloc gardent la valeur par défaut."
 
-#: ../../high-level-design.md:183
+#: ../../high-level-design.md:196
 msgid "Job"
 msgstr "Job"
 
-#: ../../high-level-design.md:183
+#: ../../high-level-design.md:196
 msgid "Permissions"
 msgstr "Permissions"
 
-#: ../../high-level-design.md:183
+#: ../../high-level-design.md:196
 msgid "Why"
 msgstr "Pourquoi"
 
-#: ../../high-level-design.md:183
+#: ../../high-level-design.md:196
 msgid "Data"
 msgstr "Data"
 
-#: ../../high-level-design.md:183 ../../high-level-design.md:185
-#: ../../high-level-design.md:186
+#: ../../high-level-design.md:196 ../../high-level-design.md:198
+#: ../../high-level-design.md:199
 msgid "`contents: read`, `id-token: write`"
 msgstr "`contents: read`, `id-token: write`"
 
-#: ../../high-level-design.md:185
+#: ../../high-level-design.md:198
 msgid "The raw store signs in with the OIDC token of the run."
 msgstr "Le stockage brut s'authentifie avec le jeton OIDC de l'exécution."
 
-#: ../../high-level-design.md:185
+#: ../../high-level-design.md:198
 msgid "Stanford history"
 msgstr "Stanford history"
 
-#: ../../high-level-design.md:186
+#: ../../high-level-design.md:199
 msgid "The same, for the history run."
 msgstr "La même chose, pour l'exécution de l'historique."
 
-#: ../../high-level-design.md:186
+#: ../../high-level-design.md:199
 msgid "Hugging Face publish"
 msgstr "Hugging Face publish"
 
-#: ../../high-level-design.md:187
+#: ../../high-level-design.md:200
 msgid "The publisher signs in with the OIDC token of the run."
 msgstr "Le publieur s'authentifie avec le jeton OIDC de l'exécution."
 
-#: ../../high-level-design.md:187
+#: ../../high-level-design.md:200
 msgid "Docker image"
 msgstr "Docker image"
 
-#: ../../high-level-design.md:187
+#: ../../high-level-design.md:200
 msgid ""
 "`contents: read`, `id-token: write`, `attestations: write`, `artifact-"
 "metadata: write`"
@@ -386,7 +479,7 @@ msgstr ""
 "`contents: read`, `id-token: write`, `attestations: write`, `artifact-"
 "metadata: write`"
 
-#: ../../high-level-design.md:188
+#: ../../high-level-design.md:201
 msgid ""
 "The attestation of the build provenance is signed with the OIDC token of "
 "the run (step \"Attest the build provenance\")."
@@ -394,50 +487,52 @@ msgstr ""
 "L'attestation de la provenance de la construction est signée avec le "
 "jeton OIDC de l'exécution (étape « Attest the build provenance »)."
 
-#: ../../high-level-design.md:188
+#: ../../high-level-design.md:201
 msgid "Lint"
 msgstr "Lint"
 
-#: ../../high-level-design.md:188 ../../high-level-design.md:189
-#: ../../high-level-design.md:190 ../../high-level-design.md:191
-#: ../../high-level-design.md:192 ../../high-level-design.md:193
+#: ../../high-level-design.md:201 ../../high-level-design.md:202
+#: ../../high-level-design.md:203 ../../high-level-design.md:204
+#: ../../high-level-design.md:205 ../../high-level-design.md:206
+#: ../../high-level-design.md:207 ../../high-level-design.md:208
 msgid "`contents: read`"
 msgstr "`contents: read`"
 
-#: ../../high-level-design.md:189 ../../high-level-design.md:190
-#: ../../high-level-design.md:191 ../../high-level-design.md:192
+#: ../../high-level-design.md:202 ../../high-level-design.md:203
+#: ../../high-level-design.md:205 ../../high-level-design.md:206
+#: ../../high-level-design.md:207
 msgid "The default: it only reads the repository."
 msgstr "La valeur par défaut : il lit seulement le dépôt."
 
-#: ../../high-level-design.md:189
+#: ../../high-level-design.md:202
 msgid "Tests"
 msgstr "Tests"
 
-#: ../../high-level-design.md:190
+#: ../../high-level-design.md:203
 msgid "Checks"
 msgstr "Checks"
 
-#: ../../high-level-design.md:190
+#: ../../high-level-design.md:204
 msgid "It calls `ci.yml`, whose jobs only read the repository."
 msgstr "Il appelle `ci.yml`, dont les jobs lisent seulement le dépôt."
 
-#: ../../high-level-design.md:189
+#: ../../high-level-design.md:204
 msgid "Docs"
 msgstr "Docs"
 
-#: ../../high-level-design.md:190
+#: ../../high-level-design.md:205
 msgid "Changelog"
 msgstr "Changelog"
 
-#: ../../high-level-design.md:191
+#: ../../high-level-design.md:206
 msgid "Docker build check"
 msgstr "Docker build check"
 
-#: ../../high-level-design.md:192
+#: ../../high-level-design.md:207
 msgid "Deploy to Render"
 msgstr "Deploy to Render"
 
-#: ../../high-level-design.md:193
+#: ../../high-level-design.md:208
 msgid ""
 "The default: it calls the deploy hook with a secret and needs nothing "
 "more."
@@ -445,59 +540,103 @@ msgstr ""
 "La valeur par défaut : il appelle le hook de déploiement avec un secret "
 "et n'a besoin de rien de plus."
 
-#: ../../high-level-design.md:193
+#: ../../high-level-design.md:208
 msgid "Heartbeat"
 msgstr "Heartbeat"
 
-#: ../../high-level-design.md:194
+#: ../../high-level-design.md:209
 msgid "The default: it pings the monitor with a secret and needs nothing more."
 msgstr ""
 "La valeur par défaut : il envoie un signal au moniteur avec un secret et "
 "n'a besoin de rien de plus."
 
-#: ../../high-level-design.md:194
+#: ../../high-level-design.md:209
 msgid "Report failure"
 msgstr "Report failure"
 
-#: ../../high-level-design.md:194 ../../high-level-design.md:196
+#: ../../high-level-design.md:209 ../../high-level-design.md:211
 msgid "`issues: write`"
 msgstr "`issues: write`"
 
-#: ../../high-level-design.md:195
+#: ../../high-level-design.md:210
 msgid "It opens or comments on the failure issue."
 msgstr "Il ouvre l'issue d'échec ou y ajoute un commentaire."
 
-#: ../../high-level-design.md:195
+#: ../../high-level-design.md:210
 msgid "Source alerts"
 msgstr "Source alerts"
 
-#: ../../high-level-design.md:195
+#: ../../high-level-design.md:210
 msgid "`contents: read`, `issues: write`"
 msgstr "`contents: read`, `issues: write`"
 
-#: ../../high-level-design.md:196
+#: ../../high-level-design.md:211
 msgid "It opens, comments on or closes the source alert issues."
 msgstr ""
 "Il ouvre les issues d'alerte de source, y ajoute un commentaire ou les "
 "ferme."
 
-#: ../../high-level-design.md:196
+#: ../../high-level-design.md:211
 msgid "Close failure issue"
 msgstr "Close failure issue"
 
-#: ../../high-level-design.md:197
+#: ../../high-level-design.md:212
 msgid "It closes the failure issue."
 msgstr "Il ferme l'issue d'échec."
 
-#: ../../high-level-design.md:199
-msgid "A test compares this table with the workflow files, so a change of the permissions of one job fails until the table follows."
-msgstr "Un test compare ce tableau avec les fichiers de workflow, donc un changement des permissions d'un job échoue tant que le tableau ne suit pas."
+#: ../../high-level-design.md:214
+msgid ""
+"A test compares this table with the workflow files, so a change of the "
+"permissions of one job fails until the table follows."
+msgstr ""
+"Un test compare ce tableau avec les fichiers de workflow, donc un "
+"changement des permissions d'un job échoue tant que le tableau ne suit "
+"pas."
 
-#: ../../high-level-design.md:202
-msgid "Access to the stores is keyless. Each store has a Trusted Publisher with the repository `tryph0n/hybrid-tracker`, the branch `main` and the workflow `data.yml`, and it accepts a token only when these claims match exactly ([record 0003](decisions/0003-storage.md)). The steps of the Data job that use the raw store run in each run of `data.yml`, with no branch condition. A pull request run does not run them, because `ci.yml` has no such job. A manual run on another branch runs them with a token whose `branch` claim is not `main`. A pull request from a fork gets no repository secrets and a read-only token ([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request))."
-msgstr "L'accès aux stockages se fait sans clé. Chaque stockage a un Trusted Publisher avec le dépôt `tryph0n/hybrid-tracker`, la branche `main` et le workflow `data.yml`, et il n'accepte un jeton que si ces revendications correspondent exactement ([fiche 0003](decisions/0003-storage.md)). Les étapes du job Data qui utilisent le stockage brut s'exécutent à chaque exécution de `data.yml`, sans condition de branche. Une exécution de pull request ne les exécute pas, car `ci.yml` n'a pas de tel job. Une exécution manuelle sur une autre branche les exécute avec un jeton dont la revendication `branch` n'est pas `main`. Une pull request depuis un fork n'obtient aucun secret du dépôt et un jeton en lecture seule ([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request))."
+#: ../../high-level-design.md:217
+msgid ""
+"Access to the stores is keyless. Each store has a Trusted Publisher with "
+"the repository `tryph0n/hybrid-tracker`, the branch `main` and the "
+"workflow `data.yml`, and it accepts a token only when these claims match "
+"exactly ([record 0003](decisions/0003-storage.md)). The steps of the Data"
+" job that use the raw store run in each run of `data.yml`, with no branch"
+" condition. A pull request run does not run them, because `ci.yml` has no"
+" such job. A manual run on another branch runs them with a token whose "
+"`branch` claim is not `main`. A pull request from a fork gets no "
+"repository secrets and a read-only token ([GitHub "
+"Docs](https://docs.github.com/en/actions/reference/workflows-and-actions"
+"/events-that-trigger-workflows#pull_request))."
+msgstr ""
+"L'accès aux stockages se fait sans clé. Chaque stockage a un Trusted "
+"Publisher avec le dépôt `tryph0n/hybrid-tracker`, la branche `main` et le"
+" workflow `data.yml`, et il n'accepte un jeton que si ces revendications "
+"correspondent exactement ([fiche 0003](decisions/0003-storage.md)). Les "
+"étapes du job Data qui utilisent le stockage brut s'exécutent à chaque "
+"exécution de `data.yml`, sans condition de branche. Une exécution de pull"
+" request ne les exécute pas, car `ci.yml` n'a pas de tel job. Une "
+"exécution manuelle sur une autre branche les exécute avec un jeton dont "
+"la revendication `branch` n'est pas `main`. Une pull request depuis un "
+"fork n'obtient aucun secret du dépôt et un jeton en lecture seule "
+"([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-"
+"and-actions/events-that-trigger-workflows#pull_request))."
 
-#: ../../high-level-design.md:212
+#: ../../high-level-design.md:227
+msgid ""
+"The external scheduler that starts the daily run is outside this "
+"repository. It holds a GitHub token with the repository permission "
+"\"Actions: write\" on this repository only ([GitHub "
+"REST](https://docs.github.com/en/rest/authentication/permissions-"
+"required-for-fine-grained-personal-access-tokens)), because the dispatch "
+"call needs it and nothing more."
+msgstr ""
+"Le planificateur externe qui démarre l'exécution quotidienne est hors de "
+"ce dépôt. Il détient un jeton GitHub avec la permission de dépôt « "
+"Actions: write » sur ce dépôt seulement ([GitHub "
+"REST](https://docs.github.com/en/rest/authentication/permissions-"
+"required-for-fine-grained-personal-access-tokens)), car l'appel de "
+"dispatch en a besoin et de rien de plus."
+
+#: ../../high-level-design.md:232
 msgid ""
 "The repository secrets are `DOCKERHUB_TOKEN`, `RENDER_DEPLOY_HOOK_URL` "
 "and `HEARTBEAT_URL`, and the repository variable is `DOCKER_IMAGE`; the "
@@ -511,15 +650,15 @@ msgstr ""
 "contient chacun. Les jeux de données, la documentation et l'application "
 "sont publics et ne demandent aucun identifiant pour être lus."
 
-#: ../../high-level-design.md:217
+#: ../../high-level-design.md:237
 msgid "Main decisions"
 msgstr "Décisions principales"
 
-#: ../../high-level-design.md:219
+#: ../../high-level-design.md:239
 msgid "Each record holds the reason and the alternatives rejected."
 msgstr "Chaque fiche contient la raison et les alternatives écartées."
 
-#: ../../high-level-design.md:221
+#: ../../high-level-design.md:241
 msgid ""
 "[Record 0001](decisions/0001-record-decisions.md): each decision of "
 "service, storage or framework gets a short record, so that a later reader"
@@ -529,7 +668,7 @@ msgstr ""
 "service, de stockage ou de framework reçoit une fiche courte, pour qu'un "
 "lecteur ultérieur puisse savoir quand sa raison ne tient plus."
 
-#: ../../high-level-design.md:224
+#: ../../high-level-design.md:244
 msgid ""
 "[Record 0002](decisions/0002-schema-v2.md): schema v2 keeps every in-"
 "scope event whatever its attribution, and a state link is a statement of "
@@ -539,7 +678,7 @@ msgstr ""
 "événement du périmètre quelle que soit son attribution, et un lien d'État"
 " est une déclaration d'une source, jamais une déduction."
 
-#: ../../high-level-design.md:227
+#: ../../high-level-design.md:247
 msgid ""
 "[Record 0003](decisions/0003-storage.md): three Hugging Face stores, two "
 "licence families and keyless access through Trusted Publishers."
@@ -548,7 +687,7 @@ msgstr ""
 "deux familles de licence et un accès sans clé grâce aux Trusted "
 "Publishers."
 
-#: ../../high-level-design.md:229
+#: ../../high-level-design.md:249
 msgid ""
 "[Record 0004](decisions/0004-deduplication.md): rows of different sources"
 " that match make a cluster, which counts as one incident."
@@ -557,7 +696,7 @@ msgstr ""
 "différentes qui correspondent forment un groupe, qui compte pour un seul "
 "incident."
 
-#: ../../high-level-design.md:231
+#: ../../high-level-design.md:251
 msgid ""
 "[Record 0005](decisions/0005-pages-and-design.md): Streamlit stays the "
 "front end, with the design and wording rules for the pages."
@@ -565,7 +704,7 @@ msgstr ""
 "[Fiche 0005](decisions/0005-pages-and-design.md) : Streamlit reste "
 "l'interface, avec les règles de conception et de rédaction des pages."
 
-#: ../../high-level-design.md:233
+#: ../../high-level-design.md:253
 msgid ""
 "[Record 0006](decisions/0006-news.md): new events come from the news in "
 "two stages, and nothing is published that a person has not approved "
@@ -575,7 +714,7 @@ msgstr ""
 "de l'actualité en deux étapes, et rien n'est publié sans l'approbation "
 "d'une personne (prévu, voir Sources)."
 
-#: ../../high-level-design.md:237
+#: ../../high-level-design.md:257
 msgid ""
 "The hosts (Render, Docker Hub, the heartbeat monitor and Read the Docs) "
 "have no record: the page states them as facts, and no record gives the "

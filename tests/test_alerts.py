@@ -290,11 +290,14 @@ def top_level_parts(condition, operator):
     return parts
 
 
-def test_report_failure_reads_a_stop_and_the_workflow_runs_on_schedule_or_by_hand():
+def test_report_failure_reads_a_stop_and_the_workflow_runs_by_dispatch_only():
     workflow = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
     )
-    assert set(workflow[True]) == {"schedule", "workflow_dispatch"}
+    assert set(workflow[True]) == {"workflow_dispatch"}
+    scheduled = workflow[True]["workflow_dispatch"]["inputs"]["scheduled"]
+    assert scheduled["type"] == "boolean"
+    assert scheduled["default"] is False
     condition = str(workflow["jobs"]["report-failure"]["if"])
     parts = top_level_parts(condition, "||")
     assert len(parts) == 2
@@ -314,14 +317,14 @@ def test_close_failure_and_heartbeat_skip_after_a_stop(name):
 
 
 @pytest.mark.parametrize("name", ["close-failure", "heartbeat"])
-def test_close_failure_and_heartbeat_run_on_a_scheduled_run_only(name):
+def test_close_failure_and_heartbeat_run_on_a_daily_run_only(name):
     jobs = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
     )["jobs"]
     condition = str(jobs[name]["if"]).removeprefix("${{").removesuffix("}}").strip()
     parts = top_level_parts(condition, "&&")
-    assert "github.event_name == 'schedule'" in parts
-    assert "github.event_name == 'workflow_dispatch'" not in condition
+    assert "inputs.scheduled" in parts
+    assert "schedule" not in condition.replace("inputs.scheduled", "")
 
 
 @pytest.mark.parametrize(

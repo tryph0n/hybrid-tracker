@@ -103,7 +103,7 @@ flowchart LR
 | Docker build check | Check the user and the health check |  | a script |
 | Docker build check | Start the container and wait for the health answer |  | a script |
 
-`data.yml` runs on `schedule` (`cron: 17 4 * * *`), `workflow_dispatch` (`inputs: history: description: Fetch the Stanford history before the daily refresh, type: boolean, default: false`).
+`data.yml` runs on `workflow_dispatch` (`inputs: history: description: Fetch the Stanford history before the daily refresh, type: boolean, default: false, scheduled: description: Mark the daily run, started by the external scheduler at 04:17 UTC, type: boolean, default: false`).
 
 ```mermaid
 flowchart LR
@@ -137,8 +137,8 @@ flowchart LR
 | Hugging Face publish | `github.ref == 'refs/heads/main'` |  |
 | Report failure | `failure() \|\| (!cancelled() && contains(needs.*.result, 'cancelled'))` |  |
 | Source alerts | `github.ref == 'refs/heads/main'` |  |
-| Close failure issue | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}` |  |
-| Heartbeat | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}` | `HEARTBEAT_URL` (secret) |
+| Close failure issue | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && inputs.scheduled }}` |  |
+| Heartbeat | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && inputs.scheduled }}` | `HEARTBEAT_URL` (secret) |
 
 | Job | Step | Runs if | Runs |
 | --- | --- | --- | --- |
