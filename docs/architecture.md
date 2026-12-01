@@ -264,9 +264,7 @@ flowchart TB
   module_tracker_eurepoc --> module_tracker_store
   module_tracker_geonames --> module_tracker_errors
   module_tracker_geonames --> module_tracker_store
-  module_tracker_hub --> module_tracker_build
   module_tracker_hub --> module_tracker_errors
-  module_tracker_hub --> module_tracker_publish
   module_tracker_hub --> module_tracker_sources
   module_tracker_ingest --> module_tracker_clock
   module_tracker_ingest --> module_tracker_errors
@@ -306,6 +304,7 @@ flowchart TB
   module_tracker_stanford --> module_tracker_errors
   module_tracker_stanford --> module_tracker_ingest
   module_tracker_stanford --> module_tracker_quality
+  module_tracker_stanford --> module_tracker_sources
   module_tracker_stanford --> module_tracker_store
   module_tracker_store --> module_tracker_clock
   module_tracker_views --> module_tracker_schema

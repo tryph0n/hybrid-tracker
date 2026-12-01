@@ -18,7 +18,6 @@ import warnings
 from collections.abc import Mapping
 from typing import Any
 
-import openpyxl
 import pandas as pd
 import pycountry
 
@@ -205,6 +204,8 @@ def read_workbook(book: io.BytesIO | str) -> pd.DataFrame:
     Raises:
         KeyError: The sheet `EventData` is missing.
     """
+    import openpyxl  # here: the dashboard imports this module and does not need it
+
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         sheet = openpyxl.load_workbook(book)["EventData"]
