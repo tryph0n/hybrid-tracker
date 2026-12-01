@@ -1544,3 +1544,16 @@ def test_the_download_builds_its_csv_only_when_the_reader_clicks(
     assert kwargs["on_click"] == "ignore"
     assert len(read_csv(io.StringIO(data()))) > 0
     assert built == [1]
+
+
+def test_the_download_callable_keeps_the_selection_of_the_run_that_drew_it(
+    sample_data_dir, downloads
+):
+    at = run_app()
+    first_callable = downloads[-1]
+    first_csv = first_callable()
+    at.multiselect(key="sources").set_value(["leiden"]).run()
+    assert not at.exception
+    second_csv = downloads[-1]()
+    assert second_csv != first_csv
+    assert first_callable() == first_csv
