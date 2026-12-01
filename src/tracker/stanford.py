@@ -449,6 +449,71 @@ class MonthCommit(NamedTuple):
     left_out: dict[date, int]
 
 
+class BuiltMonth(NamedTuple):
+    """One month, read from the store and reduced."""
+
+    path: str
+    content: bytes
+    files: dict[str, bytes]
+    rows: int
+    left_out: dict[date, int]
+
+
+def build_month(store: Store, month: str) -> BuiltMonth:
+    """Read the stored days of a month and reduce them to the month file.
+
+    Args:
+        store: The raw store.
+        month: The month, as `YYYY-MM`.
+
+    Raises:
+        UserError: A stored day fails `reduce_day`, or a payload is not in the
+            manifest of the store.
+    """
+    files = decoded_files(store, {month})
+    table, left_out = context_table(files)
+    lineage(SOURCE, files, store, len(table))
+    content = io.BytesIO()
+    table.to_parquet(content, index=False, schema=MONTH_SCHEMA if table.empty else None)
+    return BuiltMonth(
+        month_path(month), content.getvalue(), files, len(table), left_out
+    )
+
+
+def commit_built(store: Store, built: Collection[BuiltMonth]) -> MonthCommit:
+    """The files to commit for months that `build_month` returned.
+
+    It reads no stored day. See `month_commit` for the rules of the result.
+
+    Args:
+        store: The raw store, which holds the clean store.
+        built: The built months.
+
+    Raises:
+        UserError: A payload is not in the manifest of the store.
+    """
+    if not built:
+        return MonthCommit({}, {})
+    files: dict[str, bytes] = {}
+    left_out: dict[date, int] = {}
+    rows = 0
+    for month in built:
+        left_out.update(month.left_out)
+        files.update(month.files)
+        rows += month.rows
+    written = {
+        month.path: month.content
+        for month in built
+        if store.backend.read(month.path) != month.content
+    }
+    record = lineage(SOURCE, files, store, rows)
+    if written or without_commit(read_lineage(SOURCE, store)) != without_commit(record):
+        return MonthCommit(
+            {**written, lineage_path(SOURCE): encode_lineage(record)}, left_out
+        )
+    return MonthCommit({}, left_out)
+
+
 def month_commit(store: Store, months: Collection[str]) -> MonthCommit:
     """The files to commit for the month files of the context table and its lineage record.
 
@@ -476,34 +541,7 @@ def month_commit(store: Store, months: Collection[str]) -> MonthCommit:
     Raises:
         UserError: A stored day fails `reduce_day`.
     """
-    if not months:
-        return MonthCommit({}, {})
-    files: dict[str, bytes] = {}
-    contents: dict[str, bytes] = {}
-    left_out: dict[date, int] = {}
-    rows = 0
-    for month in sorted(months):
-        month_files = decoded_files(store, {month})
-        table, month_left_out = context_table(month_files)
-        left_out.update(month_left_out)
-        content = io.BytesIO()
-        table.to_parquet(
-            content, index=False, schema=MONTH_SCHEMA if table.empty else None
-        )
-        contents[month_path(month)] = content.getvalue()
-        files.update(month_files)
-        rows += len(table)
-    written = {
-        path: content
-        for path, content in contents.items()
-        if store.backend.read(path) != content
-    }
-    record = lineage(SOURCE, files, store, rows)
-    if written or without_commit(read_lineage(SOURCE, store)) != without_commit(record):
-        return MonthCommit(
-            {**written, lineage_path(SOURCE): encode_lineage(record)}, left_out
-        )
-    return MonthCommit({}, left_out)
+    return commit_built(store, [build_month(store, month) for month in sorted(months)])
 
 
 def commit_months(
@@ -522,7 +560,26 @@ def commit_months(
     Raises:
         UserError: A stored day fails `reduce_day`.
     """
-    files, left_out = month_commit(store, months)
+    return write_built(store, [build_month(store, month) for month in sorted(months)])
+
+
+def write_built(
+    store: Store, built: Collection[BuiltMonth]
+) -> tuple[list[str], dict[date, int]]:
+    """Write the month files of `commit_built` in one commit.
+
+    Args:
+        store: The raw store, which holds the clean store.
+        built: The built months.
+
+    Returns:
+        The month file paths written, sorted, and the rows left out of each day
+        of these months.
+
+    Raises:
+        UserError: A payload is not in the manifest of the store.
+    """
+    files, left_out = commit_built(store, built)
     written = sorted(path for path in files if path != lineage_path(SOURCE))
     if files:
         store.backend.commit(
@@ -597,15 +654,19 @@ def write_accepted_months(store: Store, months: Collection[str]) -> dict[date, i
     Returns:
         The rows left out of each day of the months written.
     """
-    accepted = []
+    left_out: dict[date, int] = {}
+    batch: list[BuiltMonth] = []
     for month in sorted(months):
         try:
-            month_commit(store, [month])
+            batch.append(build_month(store, month))
         except UserError as error:
             logger.warning("stanford: month %s left with no file: %s", month, error)
-        else:
-            accepted.append(month)
-    return commit_months_in_batches(store, accepted)
+        if len(batch) == REPAIR_MONTHS_PER_COMMIT:
+            left_out.update(write_built(store, batch)[1])
+            batch = []
+    if batch:
+        left_out.update(write_built(store, batch)[1])
+    return left_out
 
 
 def stored_months(store: Store) -> list[str]:

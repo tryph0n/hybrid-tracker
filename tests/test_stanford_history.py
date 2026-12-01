@@ -2,6 +2,7 @@
 
 import functools
 import http.client
+import io
 import json
 from datetime import date, timedelta
 
@@ -573,3 +574,90 @@ def test_a_store_that_refuses_the_month_files_too_gives_the_first_error_not_the_
     assert "Days stored: 89" in text
     assert "Missing days (404): 1 (2022-06-01)" in text
     assert len(stanford.stored_days(held)) == 3 + 89
+
+
+def stop_write_store(local):
+    """Eight accepted months of one day each, and the month 2022-03 that is refused."""
+    refused = date(2022, 3, 10)
+    seed(local, {refused: changed(10**6)})
+    days = [date(2022, month, 10) for month in (1, 2, 4, 5, 6, 8, 9, 10)]
+    seed(local, dict.fromkeys(days, FIXTURE))
+    return refused, days
+
+
+@pytest.mark.disable_socket
+def test_the_stop_write_reads_each_stored_day_once(local, monkeypatch):
+    refused, days = stop_write_store(local)
+    months = {stanford.month_of(day) for day in [refused, *days]}
+    reads = []
+    latest = Store.latest
+
+    def counting_latest(self, source, name):
+        reads.append(name)
+        return latest(self, source, name)
+
+    monkeypatch.setattr(Store, "latest", counting_latest)
+
+    stanford.write_accepted_months(local, months)
+
+    assert sorted(reads) == sorted(
+        stanford.payload_name(day) for day in [refused, *days]
+    )
+
+
+@pytest.mark.disable_socket
+def test_the_stop_write_commits_at_most_6_months_with_the_record_of_each_commit(
+    local, monkeypatch
+):
+    refused, days = stop_write_store(local)
+    months = {stanford.month_of(day) for day in [refused, *days]}
+    commits = []
+    commit = local.backend.commit
+    monkeypatch.setattr(
+        local.backend,
+        "commit",
+        lambda files, message: commits.append(files) or commit(files, message),
+    )
+
+    stanford.write_accepted_months(local, months)
+
+    records = [
+        json.loads(files[stanford.lineage_path(stanford.SOURCE)]) for files in commits
+    ]
+    assert [len(files) - 1 for files in commits] == [6, 2]
+    assert [
+        sorted(line["name"] for line in record["payloads"]) for record in records
+    ] == [
+        sorted(stanford.payload_name(day) for day in days[:6]),
+        sorted(stanford.payload_name(day) for day in days[6:]),
+    ]
+    assert [record["rows"] for record in records] == [
+        sum(
+            len(pd.read_parquet(io.BytesIO(content)))
+            for path, content in files.items()
+            if path.startswith("clean/") and path.endswith(".parquet")
+        )
+        for files in commits
+    ]
+
+
+@pytest.mark.disable_socket
+def test_a_month_whose_payload_hash_is_not_in_the_manifest_is_skipped_and_the_others_are_written(
+    local, monkeypatch
+):
+    _, days = stop_write_store(local)
+    bad = stanford.payload_name(days[0])
+    manifest = Store.manifest
+
+    def partial(self, source):
+        return [
+            {**line, "sha256": "0" * 64} if line["name"] == bad else line
+            for line in manifest(self, source)
+        ]
+
+    monkeypatch.setattr(Store, "manifest", partial)
+    months = {stanford.month_of(day) for day in days}
+
+    stanford.write_accepted_months(local, months)
+
+    assert month_files(local) == months - {stanford.month_of(days[0])}
