@@ -23,6 +23,51 @@ EMPTY = "—"
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
+@dataclass(frozen=True)
+class Filters:
+    """The values of the filters as one hashable state: the key of the shared tables.
+
+    Each selection is sorted. No table of the page depends on the order in which
+    a reader picked the values (`scope_rows` orders the sources by the source
+    order, and the other filters test membership), so one state gives one key.
+    An empty selection and a selection of every value stay two states.
+    """
+
+    days: int | None
+    sources: tuple[str, ...]
+    domains: tuple[str, ...]
+    categories: tuple[str, ...]
+    statuses: tuple[str, ...]
+    attributions: tuple[str, ...]
+    actors: tuple[str, ...]
+    countries: tuple[str, ...]
+
+    @classmethod
+    def of(
+        cls,
+        *,
+        days: int | None,
+        sources: Collection[str],
+        domains: Collection[str],
+        categories: Collection[str],
+        statuses: Collection[str],
+        attributions: Collection[str],
+        actors: Collection[str],
+        countries: Collection[str],
+    ) -> "Filters":
+        """Build the state from the selections, given in any order."""
+        return cls(
+            days,
+            tuple(sorted(sources)),
+            tuple(sorted(domains)),
+            tuple(sorted(categories)),
+            tuple(sorted(statuses)),
+            tuple(sorted(attributions)),
+            tuple(sorted(actors)),
+            tuple(sorted(countries)),
+        )
+
+
 def split_codes(cells: pd.Series) -> pd.Series:
     """Split cells of ISO codes joined by ";" into lists. An empty cell gives []."""
     return cells.fillna("").map(lambda cell: [code for code in cell.split(";") if code])

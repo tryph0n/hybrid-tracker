@@ -34,7 +34,17 @@ from conftest import (
 from streamlit.elements.lib import policies
 from streamlit.testing.v1 import AppTest
 
-from tracker import actors, build, clock, geonames, hub, ingest, quality, stanford
+from tracker import (
+    actors,
+    build,
+    clock,
+    geonames,
+    hub,
+    ingest,
+    quality,
+    stanford,
+    views,
+)
 from tracker.clock import utc_today
 from tracker.schema import (
     ATTRIBUTIONS,
@@ -1557,3 +1567,70 @@ def test_the_download_callable_keeps_the_selection_of_the_run_that_drew_it(
     second_csv = downloads[-1]()
     assert second_csv != first_csv
     assert first_callable() == first_csv
+
+
+@pytest.fixture
+def table_runs(monkeypatch):
+    """The number of times that the filtered tables are computed."""
+    runs = []
+    scope_rows = views.scope_rows
+
+    def counted(*args, **kwargs):
+        runs.append(1)
+        return scope_rows(*args, **kwargs)
+
+    monkeypatch.setattr(views, "scope_rows", counted)
+    return runs
+
+
+def test_two_sessions_in_the_default_state_compute_the_tables_once(
+    sample_data_dir, table_runs
+):
+    first = run_app()
+    assert table_runs == [1]
+    second = run_app()
+    assert table_runs == [1]
+    assert app_state(second) == app_state(first)
+
+
+def test_a_new_day_or_revision_computes_the_tables_again(
+    sample_data_dir, table_runs, monkeypatch
+):
+    run_app()
+    monkeypatch.setattr(clock, "utc_today", lambda: utc_today() + pd.Timedelta(days=1))
+    run_app()
+    assert table_runs == [1, 1]
+    fetch = hub.fetch
+    monkeypatch.setattr(
+        hub, "fetch", lambda revision: (fetch(revision)[0], "other" * 8, REVISION_DATE)
+    )
+    monkeypatch.setenv(hub.REVISION_VARIABLE, "v2.1.0")
+    run_app()
+    assert table_runs == [1, 1, 1]
+
+
+def test_values_picked_in_another_order_share_the_tables_and_the_page(
+    sample_data_dir, table_runs, downloads
+):
+    link_incidents()
+    at = run_app()
+    at.multiselect(key="countries").set_value(["SE", "BE"]).run()
+    ordered = app_state(at, downloads)
+    runs = len(table_runs)
+    at.multiselect(key="countries").set_value(["BE", "SE"]).run()
+    assert not at.exception
+    assert len(table_runs) == runs
+    assert app_state(at, downloads) == ordered
+
+
+def test_a_session_does_not_change_the_tables_that_another_one_shares(
+    sample_data_dir, downloads
+):
+    link_incidents()
+    first = run_app()
+    before = app_state(first, downloads)
+    other = run_app()
+    other.multiselect(key="sources").set_value(["leiden"]).run()
+    first.multiselect(key="domains").set_value(["espionage"]).run()
+    first.multiselect(key="domains").set_value(DOMAINS).run()
+    assert app_state(first, downloads) == before

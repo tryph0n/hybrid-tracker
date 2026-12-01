@@ -143,7 +143,11 @@ def wait_done(page: Page, started: float) -> tuple[float, float]:
         if probe["charts"] != charts:
             charts = probe["charts"]
             charts_changed = now
-        if done is not None and now - charts_changed >= CHART_QUIET_SECONDS:
+        if (
+            done is not None
+            and charts > 0
+            and now - charts_changed >= CHART_QUIET_SECONDS
+        ):
             return done, charts_changed - started
         time.sleep(POLL_SECONDS)
     raise TimeoutError("The page was not done in time.")

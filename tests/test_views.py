@@ -7,6 +7,7 @@ from conftest import DATA_DIR, OPEN_SOURCES
 from tracker.schema import ATTRIBUTIONS, CATEGORIES, DOMAINS, read_csv
 from tracker.sources import SOURCES
 from tracker.views import (
+    Filters,
     WhereSplit,
     coordinate_coverage,
     country_only,
@@ -626,3 +627,34 @@ def test_the_split_line_puts_the_pointer_only_where_the_country_part_shows(
     split = where_split_of(total=1, located=0, countries_only=1, no_country=0)
 
     assert split_line(split, **options) == expected
+
+
+FILTER_VALUES = {
+    "days": None,
+    "sources": ["eodi", "leiden"],
+    "domains": ["air", "espionage"],
+    "categories": ["reconnaissance", "airspace_violation"],
+    "statuses": ["confirmed", "unconfirmed"],
+    "attributions": ["assessed", "official"],
+    "actors": ["RU", "BY"],
+    "countries": ["SE", "BE"],
+}
+
+
+@pytest.mark.parametrize(
+    ("changes", "same"),
+    [
+        ({}, True),
+        ({"sources": ["leiden", "eodi"], "countries": ["BE", "SE"]}, True),
+        ({"days": 30}, False),
+        ({"sources": ["eodi"]}, False),
+        ({"actors": []}, False),
+        ({"actors": ["BY", "RU", "SE"]}, False),
+    ],
+    ids=["same values", "other order", "other period", "fewer", "empty", "more"],
+)
+def test_one_filter_state_gives_one_key(changes, same):
+    first = Filters.of(**FILTER_VALUES)
+    second = Filters.of(**FILTER_VALUES | changes)
+    assert (first == second) == same
+    assert (hash(first) == hash(second)) == same
