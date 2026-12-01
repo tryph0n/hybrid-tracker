@@ -170,7 +170,7 @@ row count for a source than its clean table (the message names the source),
 or if an output breaks the schema (column types, then `validate`). The output
 is sorted by `source, event_id`, so the same input gives the same bytes. A
 Parquet file holds the DuckDB version: after an upgrade, compare contents, not
-hashes. The data job runs the command after the refresh, on a scheduled or
+hashes. The data job runs the command after the refresh, on the daily or a
 manual run.
 
 The build also gives approximate coordinates (`sql/02_geocode.sql`). An event
@@ -482,7 +482,7 @@ The `docs/` build runs with `-W`: a warning fails it.
 
 A pull request runs the same checks (`ci.yml`), and the Docker build check builds the image
 and starts it. It does not refresh the data or deploy: a broken adapter fails
-on the next scheduled or manual run.
+on the next daily or manual run.
 
 ## Pipeline
 
@@ -493,7 +493,7 @@ how they connect and when each one runs.
 | File | Runs on | Does |
 |---|---|---|
 | `ci.yml` | each pull request, each push to `main`, and a call from `deploy.yml` | The checks. It needs no secret. |
-| `data.yml` | each day at 04:17 UTC, and by hand | Refresh, build, publish, quality, alerts and heartbeat. One run at a time (concurrency group `data`). |
+| `data.yml` | a dispatch call of the external scheduler each day at 04:17 UTC (input `scheduled` true), and by hand | Refresh, build, publish, quality, alerts and heartbeat. One run at a time (concurrency group `data`). |
 | `deploy.yml` | a push to `main` that changes a file of the image | Checks, then image, deploy and a health check. |
 
 The jobs of `ci.yml` have fixed names, and a branch rule can require them by
@@ -502,7 +502,7 @@ a `paths` filter or a matrix to them: a required check that never reports
 blocks the pull request. A job that an `if:` skips counts as passing, but
 keep `if:` out of these jobs, so a required check always runs.
 
-- On a scheduled or manual run, Data refreshes the live sources and builds the
+- On the daily or a manual run, Data refreshes the live sources and builds the
   published tables. The bot writes nothing to `main`: the data goes to the raw
   store and, with the publish job, to the two datasets. The tests do not run
   there: Tests runs in `ci.yml`.
@@ -534,7 +534,7 @@ keep `if:` out of these jobs, so a required check always runs.
   `cards/versions-<family>.md`, and (for `open`) the deletion of `eodi.csv` and
   `leiden.csv`. The job then downloads that commit and compares each file
   byte for byte. A missing or different file fails the job. A push to `main`
-  does not publish: the next scheduled or manual run does. The job creates the
+  does not publish: the next daily or manual run does. The job creates the
   tag `v<SCHEMA_VERSION>` when it does not exist, and never moves or deletes a
   tag. If the Hub refuses the tag, the job warns, goes on, and the run summary
   gives the tag and the commit: see [Change the schema](#change-the-schema).
@@ -566,21 +566,15 @@ keep `if:` out of these jobs, so a required check always runs.
 
 ### Run the data run by hand
 
-Run `gh workflow run data.yml`, or use Actions, data, Run workflow. On
-a branch other than `main`, run `gh workflow run data.yml --ref <branch>`.
+Run `gh workflow run data.yml`, or use Actions, data, Run workflow. A run
+with no input never runs Close failure issue or Heartbeat. To start a missed
+daily run, run `gh workflow run data.yml -f scheduled=true`: it runs both jobs,
+like the daily run. On a branch other than `main`, run `gh workflow run data.yml --ref <branch>`.
 Such a run writes nothing to the raw store and publishes nothing: the store
 accepts only a run of `data.yml` on `main`
 ([record 0003](decisions/0003-storage.md)), and the publish job runs only on
 `main`. The [job table and the step table of the architecture
 page](architecture.md#pipeline) show which jobs and steps run on a branch.
-
-### Schedule stops after 60 days
-
-In a public repository, GitHub disables a scheduled workflow after 60 days
-without activity. The bot no longer commits to `main`, and it is not verified
-whether a commit of the bot counted as activity. The heartbeat alert shows a
-stopped schedule. Enable it again with `gh workflow enable data.yml`, or in
-Actions, data, Enable workflow.
 
 ## Dashboard data
 
@@ -725,27 +719,34 @@ checks nothing.
 
 Three signals tell the owner that the data does not refresh.
 
-- A failed scheduled or manual run opens one issue with the label
+- A failed daily or manual run opens one issue with the label
   `pipeline-failure` and the link of the run. While that issue is open, each
-  new failure adds a comment to it. The next successful scheduled run closes
-  it. A green manual run does not. A pull request or a push never opens or
+  new failure adds a comment to it. The next successful daily run closes
+  it. A green manual run without the input `scheduled` does not. A pull request or a push never opens or
   closes it.
 - A job that GitHub stops at its time limit counts as a failure for this issue:
   it opens the issue or adds a comment, and that run does not close the issue
   or ping the heartbeat monitor. A cancel by hand in a run with no failed job
   opens no issue, closes none and sends no ping.
-- A successful scheduled run pings a heartbeat monitor (an OpenStatus heartbeat
+- A successful daily run pings a heartbeat monitor (an OpenStatus heartbeat
   with a period of 1 day and a grace of 1 day), with the address in
-  `HEARTBEAT_URL`. A manual run does not ping. The monitor alerts the owner
-  when no ping arrives for 48 hours. A run that GitHub drops or disables fails
+  `HEARTBEAT_URL`. A manual run without the input `scheduled` does not ping. The monitor alerts the owner
+  when no ping arrives for 48 hours. A daily run that the external scheduler does not start fails
   nothing and opens no issue: only this alert shows it.
-- A source with a cause in the quality check has its own issue, titled `Source alert: <source>`, with the label `source-alert`. The Source alerts job of a scheduled or manual run opens it, or comments on it when it is already open, with the causes of that run. The comment lists the causes first, each one keeps the issue open. When a live source has a failed download in the run, a second part follows with the heading `Failed download (not a cause by itself, it keeps no issue open):` and the error: a failed download of less than three days opens no issue and keeps none open, and after more than three days it is also the cause "no successful fetch ... (more than 3 days)". A cause that a later failed download left in place (a refresh that failed after a download) names the run where it failed. The closing comment `No cause remains for this source in the run <url>.` carries the second part too when the download still fails. The job closes the issue only on the first run where the source has no cause: a source with two causes stays open until both end. When a source has two or more open alert issues (for example one opened by hand with the same title and label), the job keeps the one with the lowest number, because it holds the history. In the same run it closes each other one with a comment that names the kept issue (`#<number>`) and says that the alert goes on there, with or without a cause. A successful fetch ends only the cause "no successful fetch for more than three days", not "no new day stored" of the Stanford source, which ends when a run stores a new day. The job needs the Data job to succeed, and the Close failure job does not touch this label. The heartbeat pings after a green run even when a source has a cause: it shows that a run succeeded, not that each source is fresh.
+- A source with a cause in the quality check has its own issue, titled `Source alert: <source>`, with the label `source-alert`. The Source alerts job of a daily or manual run opens it, or comments on it when it is already open, with the causes of that run. The comment lists the causes first, each one keeps the issue open. When a live source has a failed download in the run, a second part follows with the heading `Failed download (not a cause by itself, it keeps no issue open):` and the error: a failed download of less than three days opens no issue and keeps none open, and after more than three days it is also the cause "no successful fetch ... (more than 3 days)". A cause that a later failed download left in place (a refresh that failed after a download) names the run where it failed. The closing comment `No cause remains for this source in the run <url>.` carries the second part too when the download still fails. The job closes the issue only on the first run where the source has no cause: a source with two causes stays open until both end. When a source has two or more open alert issues (for example one opened by hand with the same title and label), the job keeps the one with the lowest number, because it holds the history. In the same run it closes each other one with a comment that names the kept issue (`#<number>`) and says that the alert goes on there, with or without a cause. A successful fetch ends only the cause "no successful fetch for more than three days", not "no new day stored" of the Stanford source, which ends when a run stores a new day. The job needs the Data job to succeed, and the Close failure job does not touch this label. The heartbeat pings after a green run even when a source has a cause: it shows that a run succeeded, not that each source is fresh.
 
 On a failure issue, open the linked run and follow the table above. On a
-heartbeat alert, check Actions: if the schedule is off, see "Schedule stops
-after 60 days". If the last scheduled run is green, check that
-`HEARTBEAT_URL` is the address of the monitor, then run the data run by hand
-on `main` and wait for the next scheduled run.
+heartbeat alert, check the run list of `data.yml` in Actions, the invocation log
+of the external scheduler and the expiry of its token. If the last daily run is
+green, check that `HEARTBEAT_URL` is the address of the monitor. A manual run
+with `scheduled` true (`gh workflow run data.yml -f scheduled=true`) starts a
+missed daily run.
+
+The external scheduler lives outside this repository. It sends the dispatch
+call of `data.yml` with `scheduled` true at 04:17 UTC. Its GitHub token has the
+repository permission "Actions: write" on this repository only. Create a new
+token before the old one expires, and put it in the scheduler, not in the
+repository settings.
 
 ## Rotate a credential
 

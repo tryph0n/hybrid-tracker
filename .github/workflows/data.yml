@@ -4,16 +4,18 @@ name: data
 # and it needs no checks of the code: ci.yml has them. Only the jobs that write
 # to Hugging Face have id-token: write.
 on:
-  schedule:
-    - cron: "17 4 * * *" # every day at 04:17 UTC
   workflow_dispatch:
     inputs:
       history:
         description: Fetch the Stanford history before the daily refresh
         type: boolean
         default: false
+      scheduled:
+        description: Mark the daily run, started by the external scheduler at 04:17 UTC
+        type: boolean
+        default: false
 
-# One data run at a time: a scheduled run and a manual run must not publish, tag
+# One data run at a time: the daily run and a manual run must not publish, tag
 # and append to the quality table together.
 concurrency:
   group: data
@@ -145,14 +147,14 @@ jobs:
     steps:
       - name: Open an issue, or comment on the open one
         run: |
-          gh label create pipeline-failure --force --color B60205 --description "A scheduled or manual pipeline run failed"
+          gh label create pipeline-failure --force --color B60205 --description "The daily or a manual pipeline run failed"
           open=$(gh issue list --label pipeline-failure --state open --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then
             gh issue comment "$open" --body "The pipeline failed again: $RUN_URL"
           else
             gh issue create --label pipeline-failure \
               --title "Pipeline run failed" \
-              --body "A $GITHUB_EVENT_NAME run of the pipeline failed: $RUN_URL. See the runbook in the maintainer guide. The next successful scheduled run closes this issue."
+              --body "A $GITHUB_EVENT_NAME run of the pipeline failed: $RUN_URL. See the runbook in the maintainer guide. The next successful daily run closes this issue."
           fi
 
   # One issue per source with a cause, with the label source-alert (not the label
@@ -188,7 +190,7 @@ jobs:
   close-failure:
     name: Close failure issue
     needs: [data, publish, source-alerts]
-    if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}
+    if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && inputs.scheduled }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -201,13 +203,13 @@ jobs:
       - name: Close the open failure issues
         run: |
           for number in $(gh issue list --label pipeline-failure --state open --json number --jq '.[].number'); do
-            gh issue close "$number" --comment "The scheduled run succeeded: $RUN_URL"
+            gh issue close "$number" --comment "The daily run succeeded: $RUN_URL"
           done
 
   heartbeat:
     name: Heartbeat
     needs: [data, publish, source-alerts]
-    if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'schedule' }}
+    if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && inputs.scheduled }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
