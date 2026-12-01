@@ -137,6 +137,10 @@ BLUE_RAMP = [
     "#0d366b",
 ]
 
+# Figures that the sessions share, keyed by all their inputs: the cache is bounded
+# because the host has 512 MB.
+FIGURE_CACHE_ENTRIES = 64
+
 EUROPE_CENTER = {"lat": 53, "lon": 14}
 
 POINT_SOURCES = {
@@ -249,6 +253,7 @@ def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
     return counts
 
 
+@st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def timeline_chart(
     in_domain: pd.DataFrame, colors: dict[str, str], weekly: bool, surface: str
 ) -> go.Figure:
@@ -278,6 +283,7 @@ def timeline_chart(
     return fig
 
 
+@st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def points_map(
     located: pd.DataFrame, in_domain: pd.DataFrame, colors: dict[str, str], dark: bool
 ) -> go.Figure:
@@ -338,6 +344,7 @@ def points_map(
     return fig
 
 
+@st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def countries_map(counts: pd.DataFrame, dark: bool) -> go.Figure:
     fig = px.choropleth(
         counts.dropna(subset=["iso3"]),
@@ -364,6 +371,7 @@ def countries_map(counts: pd.DataFrame, dark: bool) -> go.Figure:
     return fig
 
 
+@st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def countries_bar(counts: pd.DataFrame) -> go.Figure:
     top = counts.nlargest(15, "events", keep="all")
     fig = px.bar(
@@ -442,6 +450,7 @@ def country_only_caption(
     return f"{text} {note}".strip()
 
 
+@st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def country_only_chart(
     counts: pd.DataFrame, colors: dict[str, str], surface: str
 ) -> go.Figure:
@@ -872,14 +881,22 @@ st.dataframe(
         },
     },
 )
-st.download_button(
-    "Download selection (CSV)",
-    data=listed.assign(
+
+
+def selection_csv() -> str:
+    """The CSV of the selection of this run, built when the reader clicks."""
+    return listed.assign(
         date=listed["date"].dt.strftime("%Y-%m-%d"),
         end_date=listed["end_date"].dt.strftime("%Y-%m-%d"),
-    )[PUBLISHED_COLUMNS].to_csv(index=False),
+    )[PUBLISHED_COLUMNS].to_csv(index=False)
+
+
+st.download_button(
+    "Download selection (CSV)",
+    data=selection_csv,
     file_name="hybrid_incidents.csv",
     mime="text/csv",
+    on_click="ignore",
 )
 
 st.subheader("Sources")

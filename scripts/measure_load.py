@@ -1,0 +1,279 @@
+"""Measure the load and interaction times of the dashboard in a limited process.
+
+Method (the same for each change, so the numbers compare): the app runs in one
+local process limited to 10% of one CPU, which emulates the free host. A new
+browser context (headless Chromium, 1366 x 900) serves each run. A page is done
+when `data-test-script-state` of the app goes from `running` to `notRunning` and
+at least one element container exists. The charts are drawn at the last change of
+the number of drawn charts, once that number has not changed for 4 s.
+
+Playwright is not a project dependency. Install the browser once, then run:
+
+    uv run --with playwright playwright install chromium
+    uv run --with playwright python scripts/measure_load.py --runs 5
+
+Use `--root` to measure another checkout (for example the base commit).
+"""
+
+import argparse
+import logging
+import os
+import shutil
+import socket
+import statistics
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from urllib.parse import urlparse
+
+from playwright.sync_api import Page, sync_playwright
+
+logger = logging.getLogger(__name__)
+
+STATE = '[data-testid="stApp"]'
+CONTAINER = '[data-testid="stElementContainer"]'
+CHARTS = ".js-plotly-plot"
+CHART_QUIET_SECONDS = 4
+START_TIMEOUT_SECONDS = 180
+RUN_TIMEOUT_SECONDS = 180
+POLL_SECONDS = 0.05
+PERIOD_AFTER = "Last 12 months"
+
+PROBE = """() => {
+    const app = document.querySelector('[data-testid="stApp"]');
+    return {
+        state: app ? app.getAttribute('data-test-script-state') : null,
+        containers: document.querySelectorAll('[data-testid="stElementContainer"]').length,
+        charts: document.querySelectorAll('.js-plotly-plot').length,
+    };
+}"""
+
+
+def port_answers(port: int) -> bool:
+    """Whether something listens on the local port."""
+    with socket.socket() as probe:
+        probe.settimeout(1)
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
+def start_server(root: Path, port: int, quota: str, hf_home: str) -> subprocess.Popen:
+    """Start the app in a CPU-limited scope and wait until it answers."""
+    if port_answers(port):
+        raise SystemExit(f"Port {port} is taken: stop that server first.")
+    command = [
+        "uv",
+        "run",
+        "--no-dev",
+        "streamlit",
+        "run",
+        "src/streamlit_app.py",
+        "--server.headless=true",
+        "--server.fileWatcherType=none",
+        "--server.address=127.0.0.1",
+        f"--server.port={port}",
+    ]
+    if quota:
+        command = [
+            "systemd-run",
+            "--user",
+            "--scope",
+            "--quiet",
+            "-p",
+            f"CPUQuota={quota}",
+            *command,
+        ]
+    process = subprocess.Popen(
+        command,
+        cwd=root,
+        env={**os.environ, "HF_HOME": hf_home},
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    deadline = time.monotonic() + START_TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/_stcore/health", timeout=2)
+            return process
+        except (urllib.error.URLError, OSError):
+            time.sleep(1)
+    stop_server(process)
+    raise SystemExit("The app did not start in time.")
+
+
+def stop_server(process: subprocess.Popen) -> None:
+    """Stop the app and the processes it started."""
+    try:
+        os.killpg(process.pid, 15)
+    except ProcessLookupError:
+        return
+    try:
+        process.wait(timeout=20)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, 9)
+        process.wait()
+
+
+def wait_done(page: Page, started: float) -> tuple[float, float]:
+    """Seconds from `started` to the page done and to the charts drawn.
+
+    Raises:
+        TimeoutError: The page is not done within `RUN_TIMEOUT_SECONDS`.
+    """
+    seen_running = False
+    done = None
+    charts = 0
+    charts_changed = started
+    deadline = time.monotonic() + RUN_TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        probe = page.evaluate(PROBE)
+        now = time.monotonic()
+        if probe["state"] == "running":
+            seen_running = True
+        elif (
+            probe["state"] == "notRunning"
+            and seen_running
+            and probe["containers"] > 0
+            and done is None
+        ):
+            done = now - started
+        if probe["charts"] != charts:
+            charts = probe["charts"]
+            charts_changed = now
+        if done is not None and now - charts_changed >= CHART_QUIET_SECONDS:
+            return done, charts_changed - started
+        time.sleep(POLL_SECONDS)
+    raise TimeoutError("The page was not done in time.")
+
+
+def change_period(page: Page) -> float:
+    """Select another Period and return the seconds until the page is done."""
+    page.locator('[data-testid="stSelectbox"]').filter(has_text="Period").click()
+    started = time.monotonic()
+    page.get_by_role("option", name=PERIOD_AFTER).click()
+    return wait_done(page, started)[0]
+
+
+def one_run(browser, url: str, first_load_only: bool) -> dict[str, float]:
+    """One new browser context: a load, a repeat visit and a Period change."""
+    context = browser.new_context(viewport={"width": 1366, "height": 900})
+    try:
+        page = context.new_page()
+        started = time.monotonic()
+        page.goto(url)
+        done, charts = wait_done(page, started)
+        times = {"load": done, "load_charts": charts}
+        if first_load_only:
+            return times
+        started = time.monotonic()
+        page.reload()
+        times["repeat"], times["repeat_charts"] = wait_done(page, started)
+        times["period"] = change_period(page)
+        return times
+    finally:
+        context.close()
+
+
+def check_download(browser, url: str) -> None:
+    """Log the CSV requests of a load, then click the download and watch the runs."""
+    context = browser.new_context(viewport={"width": 1366, "height": 900})
+    try:
+        page = context.new_page()
+        requests = []
+        page.on("request", lambda request: requests.append(request.url))
+        started = time.monotonic()
+        page.goto(url)
+        wait_done(page, started)
+        media = [a for a in requests if urlparse(a).path.startswith("/media/")]
+        logger.info("media requests during the load: %s", media)
+        with page.expect_download() as download:
+            page.get_by_test_id("stDownloadButton").locator("button").click()
+        text = Path(download.value.path()).read_text(encoding="utf-8")
+        logger.info(
+            "downloaded %s, %s lines",
+            download.value.suggested_filename,
+            len(text.splitlines()),
+        )
+        states = set()
+        end = time.monotonic() + 3
+        while time.monotonic() < end:
+            states.add(page.evaluate(PROBE)["state"])
+            time.sleep(POLL_SECONDS)
+        logger.info("script states within 3 s after the click: %s", sorted(states))
+    finally:
+        context.close()
+
+
+def summary(values: list[float]) -> str:
+    """Median and range of the runs, in seconds."""
+    return f"{statistics.median(values):.1f} s ({min(values):.1f} to {max(values):.1f})"
+
+
+def main() -> None:
+    """Run the scenarios and print the median and the range of each measure."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parents[1]
+    )
+    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--port", type=int, default=8601)
+    parser.add_argument("--quota", default="10%", help="CPUQuota, empty for none")
+    parser.add_argument(
+        "--first-session",
+        action="store_true",
+        help="Measure the first load after a start, with an empty HF_HOME",
+    )
+    parser.add_argument(
+        "--check-download",
+        action="store_true",
+        help="Instead of the times: check the CSV requests and the download click",
+    )
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    url = f"http://127.0.0.1:{args.port}"
+    results: dict[str, list[float]] = {}
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            if args.check_download:
+                home = tempfile.mkdtemp(prefix="hf-home-")
+                server = start_server(args.root, args.port, args.quota, home)
+                try:
+                    check_download(browser, url)
+                finally:
+                    stop_server(server)
+                    shutil.rmtree(home, ignore_errors=True)
+            elif args.first_session:
+                for _ in range(args.runs):
+                    home = tempfile.mkdtemp(prefix="hf-home-")
+                    server = start_server(args.root, args.port, args.quota, home)
+                    try:
+                        for name, value in one_run(browser, url, True).items():
+                            results.setdefault(name, []).append(value)
+                    finally:
+                        stop_server(server)
+                        shutil.rmtree(home, ignore_errors=True)
+            else:
+                home = tempfile.mkdtemp(prefix="hf-home-")
+                server = start_server(args.root, args.port, args.quota, home)
+                try:
+                    one_run(browser, url, False)
+                    for _ in range(args.runs):
+                        for name, value in one_run(browser, url, False).items():
+                            results.setdefault(name, []).append(value)
+                finally:
+                    stop_server(server)
+                    shutil.rmtree(home, ignore_errors=True)
+        finally:
+            browser.close()
+    for name, values in results.items():
+        logger.info(
+            "%s: %s, runs %s", name, summary(values), [round(v, 1) for v in values]
+        )
+
+
+if __name__ == "__main__":
+    main()

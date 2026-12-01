@@ -226,6 +226,7 @@ flowchart TB
   module_check_changelog_py["check_changelog.py"]
   module_check_mermaid_py["check_mermaid.py"]
   module_check_translations_py["check_translations.py"]
+  module_measure_load_py["measure_load.py"]
   module_streamlit_app_py --> module_tracker_clock
   module_streamlit_app_py --> module_tracker_hub
   module_streamlit_app_py --> module_tracker_schema
@@ -340,3 +341,4 @@ flowchart TB
 | `check_changelog.py` | `scripts/check_changelog.py` | Check that the changelog names each data version and links each entry to its commit. |  |
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |
 | `check_translations.py` | `scripts/check_translations.py` | Fail when a French version of a docs page does not follow its English page. | babel |
+| `measure_load.py` | `scripts/measure_load.py` | Measure the load and interaction times of the dashboard in a limited process. | playwright |

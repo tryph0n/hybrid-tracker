@@ -1,6 +1,7 @@
 """The dashboard run headless with AppTest, on samples."""
 
 import base64
+import collections
 import dataclasses
 import importlib
 import io
@@ -12,6 +13,8 @@ from datetime import date
 
 import numpy as np
 import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
 import plotly.io as pio
 import pyarrow as pa
 import pytest
@@ -47,8 +50,9 @@ from tracker.store import LocalBackend, Payload, Store
 
 @pytest.fixture(autouse=True)
 def clear_streamlit_cache():
-    """The app caches the loaded events: every run must read the files again."""
+    """The app caches the events and the figures: every test starts with none."""
     st.cache_data.clear()
+    st.cache_resource.clear()
 
 
 @pytest.fixture(autouse=True)
@@ -340,6 +344,7 @@ def test_caption_counts_events_sharing_their_place(sample_data_dir):
     assert "share their place" not in captions(run_app())
     share_places(3)
     st.cache_data.clear()
+    st.cache_resource.clear()
     at = run_app()
     assert "3 of the incidents on the map share their place with other events" in (
         captions(at)
@@ -743,7 +748,10 @@ def link_incidents(**changes):
 
 @pytest.fixture
 def downloads(monkeypatch):
-    """The CSV texts that the app gave to `st.download_button`, latest last."""
+    """The CSV builders that the app gave to `st.download_button`, latest last.
+
+    The list holds the `data` callables, which the app must not call itself.
+    """
     given = []
 
     def record(label, data, **kwargs):
@@ -755,7 +763,7 @@ def downloads(monkeypatch):
 
 
 def csv_of(downloads) -> pd.DataFrame:
-    return read_csv(io.StringIO(downloads[-1]))
+    return read_csv(io.StringIO(downloads[-1]()))
 
 
 def event_table(at: AppTest) -> pd.DataFrame:
@@ -778,7 +786,7 @@ def numbers(array) -> list:
     return list(array)
 
 
-def app_state(at: AppTest, downloads: list[str] | None = None) -> dict:
+def app_state(at: AppTest, downloads: list | None = None) -> dict:
     """Figures, charts, table values, captions and CSV that a filter can change."""
     return {
         "figures": metrics(at),
@@ -791,7 +799,7 @@ def app_state(at: AppTest, downloads: list[str] | None = None) -> dict:
             else None
         ),
         "texts": captions(at) + " ".join(info.value for info in at.info),
-        "csv": downloads[-1] if downloads else None,
+        "csv": downloads[-1]() if downloads else None,
     }
 
 
@@ -1178,6 +1186,7 @@ def test_the_hover_says_where_the_point_comes_from(sample_data_dir):
     eodi.loc[located.index[0], "geo_precision"] = "place"
     eodi.to_csv(events_path("eodi"), index=False)
     st.cache_data.clear()
+    st.cache_resource.clear()
     assert "Town centre (GeoNames) of the place that the source names" in hover_point(
         run_app()
     )
@@ -1450,3 +1459,88 @@ def test_a_context_source_with_no_month_file_on_the_hub_is_not_listed(
 
     assert CONTEXT_TITLE not in set(at.dataframe[-1].value["Source"])
     assert CONTEXT_CITATION not in captions(at)
+
+
+@pytest.fixture
+def built_figures(monkeypatch):
+    """Count of the figures built, by builder (the Plotly calls of the app)."""
+    built = collections.Counter()
+
+    def counted(function, label):
+        def count(*args, **kwargs):
+            built[label(kwargs)] += 1
+            return function(*args, **kwargs)
+
+        return count
+
+    def bar_label(kwargs):
+        return "timeline" if kwargs["x"] == "period" else "countries_bar"
+
+    monkeypatch.setattr(px, "bar", counted(px.bar, bar_label))
+    monkeypatch.setattr(
+        px, "scatter_map", counted(px.scatter_map, lambda kwargs: "points_map")
+    )
+    monkeypatch.setattr(
+        px, "choropleth", counted(px.choropleth, lambda kwargs: "countries_map")
+    )
+    monkeypatch.setattr(
+        go.Figure, "add_bar", counted(go.Figure.add_bar, lambda kwargs: "country_only")
+    )
+    return built
+
+
+def test_a_second_session_with_the_same_filters_builds_no_figure(
+    sample_data_dir, built_figures
+):
+    first = run_app()
+    first_specs = [item.proto.spec for item in first.get("plotly_chart")]
+    assert set(built_figures) == {
+        "timeline",
+        "points_map",
+        "country_only",
+        "countries_bar",
+    }
+    built_figures.clear()
+    second = run_app()
+    assert not built_figures
+    assert [item.proto.spec for item in second.get("plotly_chart")] == first_specs
+
+
+def test_a_change_builds_only_the_figures_whose_inputs_change(
+    sample_data_dir, built_figures
+):
+    at = run_app()
+    built_figures.clear()
+    at.segmented_control[0].set_value("Countries").run()
+    assert built_figures == {"countries_map": 1}
+    built_figures.clear()
+    at.segmented_control[0].set_value("Incidents").run()
+    assert not built_figures
+    at.multiselect(key="domains").set_value(["espionage"]).run()
+    assert {"timeline", "countries_bar"} <= set(built_figures)
+
+
+def test_the_download_builds_its_csv_only_when_the_reader_clicks(
+    sample_data_dir, monkeypatch
+):
+    given = []
+    built = []
+    to_csv = pd.DataFrame.to_csv
+
+    def count_to_csv(self, *args, **kwargs):
+        built.append(1)
+        return to_csv(self, *args, **kwargs)
+
+    def record(label, data, **kwargs):
+        given.append((data, kwargs))
+        return False
+
+    monkeypatch.setattr(st, "download_button", record)
+    monkeypatch.setattr(pd.DataFrame, "to_csv", count_to_csv)
+    run_app()
+    assert not built
+    data, kwargs = given[-1]
+    assert callable(data)
+    assert kwargs["on_click"] == "ignore"
+    assert len(read_csv(io.StringIO(data()))) > 0
+    assert built == [1]
