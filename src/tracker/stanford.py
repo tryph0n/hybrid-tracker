@@ -467,10 +467,12 @@ def build_month(store: Store, month: str) -> BuiltMonth:
         month: The month, as `YYYY-MM`.
 
     Raises:
-        UserError: A stored day fails `reduce_day`.
+        UserError: A stored day fails `reduce_day`, or a payload is not in the
+            manifest of the store.
     """
     files = decoded_files(store, {month})
     table, left_out = context_table(files)
+    lineage(SOURCE, files, store, len(table))
     content = io.BytesIO()
     table.to_parquet(content, index=False, schema=MONTH_SCHEMA if table.empty else None)
     return BuiltMonth(
@@ -486,6 +488,9 @@ def commit_built(store: Store, built: Collection[BuiltMonth]) -> MonthCommit:
     Args:
         store: The raw store, which holds the clean store.
         built: The built months.
+
+    Raises:
+        UserError: A payload is not in the manifest of the store.
     """
     if not built:
         return MonthCommit({}, {})
@@ -570,6 +575,9 @@ def write_built(
     Returns:
         The month file paths written, sorted, and the rows left out of each day
         of these months.
+
+    Raises:
+        UserError: A payload is not in the manifest of the store.
     """
     files, left_out = commit_built(store, built)
     written = sorted(path for path in files if path != lineage_path(SOURCE))

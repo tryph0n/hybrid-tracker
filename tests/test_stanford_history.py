@@ -624,7 +624,7 @@ def test_the_stop_write_commits_at_most_6_months_with_the_record_of_each_commit(
     records = [
         json.loads(files[stanford.lineage_path(stanford.SOURCE)]) for files in commits
     ]
-    assert [len(commit) - 1 for commit in commits] == [6, 2]
+    assert [len(files) - 1 for files in commits] == [6, 2]
     assert [
         sorted(line["name"] for line in record["payloads"]) for record in records
     ] == [
@@ -639,3 +639,25 @@ def test_the_stop_write_commits_at_most_6_months_with_the_record_of_each_commit(
         )
         for files in commits
     ]
+
+
+@pytest.mark.disable_socket
+def test_a_month_whose_payload_hash_is_not_in_the_manifest_is_skipped_and_the_others_are_written(
+    local, monkeypatch
+):
+    _, days = stop_write_store(local)
+    bad = stanford.payload_name(days[0])
+    manifest = Store.manifest
+
+    def partial(self, source):
+        return [
+            {**line, "sha256": "0" * 64} if line["name"] == bad else line
+            for line in manifest(self, source)
+        ]
+
+    monkeypatch.setattr(Store, "manifest", partial)
+    months = {stanford.month_of(day) for day in days}
+
+    stanford.write_accepted_months(local, months)
+
+    assert month_files(local) == months - {stanford.month_of(days[0])}
