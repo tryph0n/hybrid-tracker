@@ -156,6 +156,9 @@ POINT_SOURCES = {
 }
 
 SOURCE_NAMES = {name: source.short_name for name, source in SOURCES.items()}
+CONTEXT_HOLDS = {"stanford": "GNSS interference by day"}
+"""What the table of each context source holds, for the note under the Sources
+table."""
 # The fields of one source: a line shows each of them for each source.
 LINE_FIELDS = [
     "domain_label",
@@ -1072,6 +1075,10 @@ st.dataframe(
     placeholder="",
     hide_index=True,
     column_config={
+        "Events": st.column_config.NumberColumn(
+            "Events",
+            help="Blank: the source holds no incidents (see the note below).",
+        ),
         "Downloaded": st.column_config.TextColumn(
             "Downloaded",
             help="Time of the download whose data this table shows.",
@@ -1080,12 +1087,21 @@ st.dataframe(
             "Updated by source",
             help=(
                 "Date of the last change that the source gives. "
-                "Blank: the source gives no date."
+                "Blank: the source gives no date. The To column gives the "
+                "newest day of its data."
             ),
         ),
         "Link": st.column_config.LinkColumn("Link"),
     },
 )
+context_notes = [
+    f"{SOURCES[name].title} holds {CONTEXT_HOLDS[name]}, no incidents: its "
+    "Events cell is blank."
+    for name in listed_sources
+    if SOURCES[name].table == "context"
+]
+if context_notes:
+    st.caption(" ".join(context_notes))
 st.caption(
     " ".join(
         f"{SOURCES[name].citation} {SOURCES[name].licence}." for name in listed_sources

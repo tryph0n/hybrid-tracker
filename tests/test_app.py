@@ -1515,6 +1515,21 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
 
 
+@pytest.mark.allow_hosts(["127.0.0.1"])
+def test_the_sources_section_explains_the_blank_cells_of_a_context_source(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    add_context_source(monkeypatch, tmp_path)
+    at = run_app()
+
+    columns = json.loads(at.dataframe[-1].proto.columns)
+    assert "no incidents" in columns["Events"]["help"]
+    assert "To column" in columns["Updated by source"]["help"]
+    assert f"{CONTEXT_TITLE} holds GNSS interference by day, no incidents" in (
+        captions(at)
+    )
+
+
 def refuse(*args):
     raise ConnectionError("no network")
 
