@@ -80,10 +80,6 @@ cannot be merged into a CC BY table
 page that states it, are in [sources](sources.md); the source table of the
 [architecture page](architecture.md) lists them as the code has them.
 
-Planned: the news pipeline ([record 0006](decisions/0006-news.md), tickets
-[#51](https://github.com/tryph0n/hybrid-tracker/issues/51) and
-[#55](https://github.com/tryph0n/hybrid-tracker/issues/55)).
-
 ## Pipeline and schedule
 
 Three workflows run the system:
@@ -250,9 +246,8 @@ Each record holds the reason and the alternatives rejected.
   that match make a cluster, which counts as one incident.
 - [Record 0005](decisions/0005-pages-and-design.md): Streamlit stays the front
   end, with the design and wording rules for the pages.
-- [Record 0006](decisions/0006-news.md): new events come from the news in two
-  stages, and nothing is published that a person has not approved (planned, see
-  Sources).
+- [Record 0008](decisions/0008-no-news-pipeline.md): the project builds no news
+  pipeline, so new events come only from the event sources of the registry.
 
 The hosts (Render, Docker Hub, the heartbeat monitor and Read the Docs) have no
 record: the page states them as facts, and no record gives the reason of the

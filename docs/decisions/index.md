@@ -21,4 +21,5 @@ template
 0005-pages-and-design
 0006-news
 0007-changelog
+0008-no-news-pipeline
 ```

@@ -1,7 +1,8 @@
 # 0003. Storage layout, licence families and access
 
 Status: Accepted. Its sentence that the code changelog is kept by hand is
-replaced by record 0007.
+replaced by record 0007. Its parts on news article metadata no longer apply:
+record 0008 drops the news pipeline.
 Date: 2026-11-25.
 
 2026-11-30: issue #92 split the workflow file `pipeline.yml` into `ci.yml`,
