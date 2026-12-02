@@ -5,10 +5,11 @@ import zipfile
 from datetime import datetime
 
 import openpyxl
+import pandas as pd
 import pytest
 from conftest import FIXTURES
 
-from tracker import cedb
+from tracker import cedb, schema
 from tracker.errors import UserError
 
 pytestmark = pytest.mark.disable_socket
@@ -292,3 +293,221 @@ def test_unknown_actor_country_stops(iso3):
     rows = [sheet_row(actor_country_iso3=iso3, slug="BADSLUG000000001")]
     with pytest.raises(UserError, match="BADSLUG000000001"):
         slugs(rows)
+
+
+def normalized(**changes: object) -> pd.DataFrame:
+    row = sheet_row(**{"event_type": "Disruptive", "industry": "Energy", **changes})
+    return cedb.normalize({cedb.WORKBOOK_NAME: workbook([row])})
+
+
+def only(**changes: object) -> dict[str, object]:
+    [row] = normalized(**changes).to_dict("records")
+    return row
+
+
+def test_normalize_row_follows_the_schema():
+    frame = normalized(
+        slug="AbCd000000000001", event_subtype="Defacement,Other", source_url="NA"
+    )
+    schema.validate(frame)
+    row = frame.iloc[0]
+    assert row["event_id"] == "cedb:AbCd000000000001"
+    assert (row["source"], row["domain"], row["event_status"]) == (
+        "cedb",
+        "cyber",
+        "confirmed",
+    )
+    assert (row["date"], row["end_date"], row["date_precision"]) == (
+        "2023-05-17",
+        "",
+        "day",
+    )
+    assert (row["countries"], row["place"], row["geo_precision"]) == (
+        "PL",
+        "Poland",
+        "country",
+    )
+    assert row["subcategory"] == "Defacement,Other"
+    assert pd.isna(row["lat"]) and pd.isna(row["lon"])
+    assert row["drone_presence"] is None and row["actor_name"] is None
+
+
+def test_european_union_row_is_a_region_row():
+    row = only(country="European Union", country_iso3="Undetermined")
+    assert (row["countries"], row["place"], row["geo_precision"]) == (
+        "",
+        "European Union",
+        "region",
+    )
+
+
+def test_normalize_carries_the_attribution():
+    row = only(actor_type="Nation-State", actor_country_iso3="RUS")
+    assert (row["actors"], row["attribution"]) == ("RU", "assessed")
+    assert str(row["attributed_by"]).endswith(SUFFIX)
+
+
+@pytest.mark.parametrize(
+    ("event_type", "category"),
+    [
+        ("Disruptive", "service_disruption"),
+        ("Mixed", "service_disruption"),
+        ("Exploitive", "data_theft_or_leak"),
+    ],
+)
+def test_category_from_event_type(event_type, category):
+    assert only(event_type=event_type)["category"] == category
+
+
+def test_undetermined_event_type_is_dropped():
+    rows = [
+        sheet_row(slug="a", event_type="Undetermined"),
+        sheet_row(slug="b", event_type="Disruptive"),
+    ]
+    frame = cedb.normalize({cedb.WORKBOOK_NAME: workbook(rows)})
+    assert list(frame["event_id"]) == ["cedb:b"]
+
+
+@pytest.mark.parametrize("event_type", ["Wizard", "NA", "disruptive"])
+def test_unknown_event_type_stops(event_type):
+    with pytest.raises(UserError, match="BADSLUG000000001"):
+        normalized(event_type=event_type, slug="BADSLUG000000001")
+
+
+@pytest.mark.parametrize(
+    ("cell", "url"),
+    [
+        ("https://a.example/x?y=1", "https://a.example/x?y=1"),
+        ("http://a.example/x; https://b.example/y", "http://a.example/x"),
+        ("https://a.example/x ; https://b.example/y", "https://a.example/x"),
+        ("https://a.example/x, https://b.example/y", "https://a.example/x"),
+        ("https://a.example/x,https://b.example/y", "https://a.example/x"),
+        ("https://a.example/x (accessed in May)", "https://a.example/x"),
+        ('Read <a href="https://a.example/x">here</a>', "https://a.example/x"),
+        ("see 'https://a.example/x' now", "https://a.example/x"),
+        ("NA", cedb.HOME_URL),
+        ("ftp://a.example/x", cedb.HOME_URL),
+        ("", cedb.HOME_URL),
+    ],
+)
+def test_url_is_the_first_link(cell, url):
+    assert only(source_url=cell)["url"] == url
+
+
+GARBLED = "The groupâ€™s site\nwas down "
+GARBLED_TWICE = (
+    GARBLED.encode("utf-8").decode("cp1252").encode("utf-8").decode("cp1252")
+)
+
+
+@pytest.mark.parametrize(
+    ("actor", "description", "title"),
+    [
+        ("Undetermined", "A site was down", "A site was down"),
+        ("Undetermined", "A site\nwas\r\ndown\rtoday", "A site was down today"),
+        ("Undetermined", "  padded  ", "padded"),
+        ("Undetermined", GARBLED, "The group’s site was down"),
+        ("Undetermined", GARBLED_TWICE, "The group’s site was down"),
+        ("Undetermined", "café Ã left", "café Ã left"),
+        ("Undetermined", "x â€ yœ", "x â€ yœ"),
+        (
+            "Made-up Crew 7",
+            "A site was down",
+            "Disruptive cyber event against Energy in Poland",
+        ),
+        (
+            "undetermined",
+            "A site was down",
+            "Disruptive cyber event against Energy in Poland",
+        ),
+        (
+            "Undetermined ",
+            "A site was down",
+            "Disruptive cyber event against Energy in Poland",
+        ),
+        ("", "A site was down", "Disruptive cyber event against Energy in Poland"),
+        ("NA", "A site was down", "Disruptive cyber event against Energy in Poland"),
+    ],
+)
+def test_title_of_listed_and_other_actors(actor, description, title):
+    assert only(actor=actor, description=description)["title"] == title
+
+
+@pytest.mark.parametrize(
+    ("industry", "title"),
+    [
+        (
+            "Public Administration",
+            "Disruptive cyber event against Public Administration in Poland",
+        ),
+        ("Undetermined", "Disruptive cyber event in Poland"),
+        ("NA", "Disruptive cyber event in Poland"),
+        ("", "Disruptive cyber event in Poland"),
+    ],
+)
+def test_built_title_uses_event_type_industry_and_country(industry, title):
+    frame = cedb.normalize(
+        {
+            cedb.WORKBOOK_NAME: workbook(
+                [sheet_row(event_type="Disruptive", industry=industry, actor="Made-up")]
+            )
+        }
+    )
+    assert frame.loc[0, "title"] == title
+
+
+def test_built_title_names_no_actor_or_description():
+    row = only(actor="Made-up Crew 7", description="Jane Doe was arrested")
+    assert "Made-up" not in row["title"] and "Jane" not in row["title"]
+
+
+def test_date_cell_that_is_not_a_date_stops():
+    with pytest.raises(UserError, match="BADSLUG000000001"):
+        normalized(event_date="last week", slug="BADSLUG000000001")
+
+
+def test_curation_file_is_read_by_normalize():
+    assert "Undetermined" in cedb.read_title_actors()
+    assert only(actor="Undetermined", description="Listed")["title"] == "Listed"
+
+
+def write_list(tmp_path, text: str):
+    path = tmp_path / "cedb_title_actors.csv"
+    path.write_text(text, encoding="utf-8", newline="")
+    return path
+
+
+def test_title_actors_are_read_exactly(tmp_path):
+    path = write_list(
+        tmp_path,
+        'actor\nNoName057(16)\nNoname057(16)\n"SVR (A, B)"\nPeople\'s Army\n'
+        '"SVR (A, B)"\n',
+    )
+    assert cedb.read_title_actors(path) == {
+        "NoName057(16)",
+        "Noname057(16)",
+        "SVR (A, B)",
+        "People's Army",
+    }
+
+
+def test_missing_list_stops_and_names_the_file(tmp_path):
+    with pytest.raises(UserError, match="cedb_title_actors.csv"):
+        cedb.read_title_actors(tmp_path / "cedb_title_actors.csv")
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("name\nA\n", r"cedb_title_actors\.csv.*header"),
+        ("", r"cedb_title_actors\.csv.*header"),
+        ("actor,x\nA,1\n", r"cedb_title_actors\.csv.*header"),
+        ("actor\nA\n\nB\n", r"cedb_title_actors\.csv line 3"),
+        ("actor\nA\n  \n", r"cedb_title_actors\.csv line 3"),
+        ('actor\n""\n', r"cedb_title_actors\.csv line 2"),
+        ("actor\nA,B\n", r"cedb_title_actors\.csv line 2"),
+    ],
+)
+def test_broken_list_stops_and_names_file_and_line(tmp_path, text, message):
+    with pytest.raises(UserError, match=message):
+        cedb.read_title_actors(write_list(tmp_path, text))

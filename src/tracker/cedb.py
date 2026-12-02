@@ -7,8 +7,18 @@ reads every cell as text, stops on a changed header, and keeps the rows in
 scope: a European target (or the European Union) on or after 2022-01-01, and an
 actor type that the project keeps. Non-commercial use only, with credit to the
 site in each record (`docs/permissions.md`).
+
+`normalize` maps the kept rows to the unified schema. The source `description`
+is the title only for a row whose `actor` value is on `curation/cedb_title_actors.csv`
+(one column, header `actor`, one raw value per line). A value goes on that file
+only after a person reads it in a pull request and finds that it names a state
+or a state body, a group, a company, or no one in particular. A value that names
+or describes a person, or a handle that may stand for one person, stays off. The
+match is exact (case and spaces included), so a new or changed value is off the
+list and its row gets a built title that names no actor, until a person adds it.
 """
 
+import csv
 import io
 import logging
 import re
@@ -20,6 +30,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from html.parser import HTMLParser
+from pathlib import Path
 from typing import cast
 from xml.etree import ElementTree
 
@@ -27,7 +38,7 @@ import pandas as pd
 import pycountry
 
 from tracker.errors import UserError
-from tracker.schema import EUROPEAN_STATES
+from tracker.schema import COLUMNS, EUROPEAN_STATES, make_event_id
 from tracker.store import Payload
 
 logger = logging.getLogger(__name__)
@@ -105,6 +116,21 @@ ATTRIBUTED_BY = "Media and web sources"
 SUFFIX = "as recorded in the Cyber Events Database (C. Harry and N. Gallagher)"
 EUROPEAN_UNION = "European Union"
 NOT_LOCATED = frozenset([UNDETERMINED, "Saint Thomas", "Micronesia"])
+
+CATEGORIES = {
+    "Disruptive": "service_disruption",
+    "Mixed": "service_disruption",
+    "Exploitive": "data_theft_or_leak",
+}
+HOME_URL = "https://cybereventsdatabase.org"
+LINK = re.compile(r"https?://[^\s,;\"']+")
+WRONG_CODE_PAGE = re.compile("Ã|â€")
+LINE_BREAK = re.compile(r"\r\n|\r|\n")
+NO_INDUSTRY = frozenset([UNDETERMINED, "", "NA"])
+
+TITLE_ACTORS_PATH = (
+    Path(__file__).resolve().parents[2] / "curation" / "cedb_title_actors.csv"
+)
 
 CORE_PROPERTIES = "docProps/core.xml"
 DCTERMS = "{http://purl.org/dc/terms/}"
@@ -436,3 +462,175 @@ def updated_by_source(files: Mapping[str, bytes]) -> str | None:
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=UTC)
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def read_title_actors(path: Path = TITLE_ACTORS_PATH) -> frozenset[str]:
+    """Read the reviewed list of `actor` values whose description is a title.
+
+    Args:
+        path: The CSV file: one column, header `actor`, one raw value per line.
+
+    Returns:
+        The values, each as the file writes it. A repeated value counts once.
+
+    Raises:
+        UserError: The file is missing, its header is not `actor`, or a line
+            has an empty value or more than one column. The message names the
+            file and, for a line, its number.
+    """
+    try:
+        handle = path.open(encoding="utf-8", newline="")
+    except FileNotFoundError:
+        raise UserError(
+            f"{path.name} is missing (the reviewed list of actors)."
+        ) from None
+    with handle:
+        reader = csv.reader(handle)
+        if next(reader, None) != ["actor"]:
+            raise UserError(f"{path.name}: the header must be the one column `actor`.")
+        values: set[str] = set()
+        for row in reader:
+            if len(row) != 1 or not row[0].strip():
+                raise UserError(
+                    f"{path.name} line {reader.line_num}: an actor value is needed, "
+                    "in one column."
+                )
+            values.add(row[0])
+    return frozenset(values)
+
+
+def repair_text(text: str) -> str:
+    """Give back the characters of a text decoded with the wrong code page.
+
+    Each round encodes the text as Windows-1252 and decodes it as UTF-8, while
+    the text holds a marker of the wrong decoding (`Ã` or `â€`), so a text
+    encoded twice is repaired in two rounds.
+
+    Args:
+        text: A text of the source.
+
+    Returns:
+        The repaired text, or `text` unchanged when a round fails or a marker
+        is left after the last round.
+    """
+    repaired = text
+    while WRONG_CODE_PAGE.search(repaired):
+        try:
+            repaired = repaired.encode("cp1252").decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            return text
+    return repaired
+
+
+def one_line(text: str) -> str:
+    """Replace each line break by a space and strip the ends."""
+    return LINE_BREAK.sub(" ", text).strip()
+
+
+def built_title(row: Mapping[str, str]) -> str:
+    """The title of a row whose actor is not on the reviewed list.
+
+    It uses `event_type`, `industry` and `country` as the source writes them,
+    and no free text.
+    """
+    kind, industry, country = row["event_type"], row["industry"], row["country"]
+    if industry in NO_INDUSTRY:
+        return f"{kind} cyber event in {country}"
+    return f"{kind} cyber event against {industry} in {country}"
+
+
+def first_link(cell: str) -> str:
+    """The first `http(s)` link of a `source_url` cell, or `HOME_URL`.
+
+    The link ends at the first space, comma, semicolon or quote.
+    """
+    found = LINK.search(cell)
+    return found.group(0) if found else HOME_URL
+
+
+def event_row(row: Mapping[str, str], listed: frozenset[str]) -> dict[str, object]:
+    """One unified row from one kept row.
+
+    Args:
+        row: A kept row of `select`, with its `country_code`, `actors`,
+            `attribution` and `attributed_by`.
+        listed: The reviewed actor values (see `read_title_actors`).
+
+    Returns:
+        The values of `COLUMNS`.
+
+    Raises:
+        UserError: An `event_type` that is neither `Undetermined` nor in
+            `CATEGORIES`.
+    """
+    code = row["country_code"]
+    title = (
+        one_line(repair_text(row["description"]))
+        if row["actor"] in listed
+        else built_title(row)
+    )
+    return {
+        "event_id": make_event_id(SOURCE, row["slug"]),
+        "source": SOURCE,
+        "date": event_date(row).isoformat(),
+        "end_date": "",
+        "date_precision": "day",
+        "countries": code,
+        "place": row["country"],
+        "lat": float("nan"),
+        "lon": float("nan"),
+        "geo_precision": "country" if code else "region",
+        "domain": "cyber",
+        "category": CATEGORIES[row["event_type"]],
+        "subcategory": row["event_subtype"],
+        "title": title,
+        "event_status": "confirmed",
+        "drone_presence": None,
+        "actors": row["actors"],
+        "actor_name": None,
+        "attribution": row["attribution"],
+        "attributed_by": row["attributed_by"],
+        "url": first_link(row["source_url"]),
+    }
+
+
+def normalize(files: Mapping[str, bytes]) -> pd.DataFrame:
+    """Map the stored workbook to the unified schema.
+
+    Reads the workbook of `files` and the reviewed list of actors in the
+    `curation` folder: no network. The rows are those that `select` keeps,
+    except those with `event_type` `Undetermined`: `category` is required, so
+    they are dropped and counted in the log.
+
+    Args:
+        files: The bytes of the payloads, by name: `WORKBOOK_NAME`.
+
+    Returns:
+        One row per kept row with a category, with exactly the columns of
+        `tracker.schema.COLUMNS`.
+
+    Raises:
+        KeyError: The workbook is missing.
+        UserError: See `read_rows` and `read_title_actors`; an `event_type`
+            that is not `Disruptive`, `Mixed`, `Exploitive` or `Undetermined`
+            (the message gives the slug).
+    """
+    kept = read_rows(files).kept
+    listed = read_title_actors()
+    rows = []
+    built = 0
+    for row in cast("list[dict[str, str]]", kept.to_dict("records")):
+        kind = row["event_type"]
+        if kind == UNDETERMINED:
+            continue
+        if kind not in CATEGORIES:
+            raise UserError(f"Unknown event type {kind!r} (slug {row['slug']}).")
+        built += row["actor"] not in listed
+        rows.append(event_row(row, listed))
+    logger.info(
+        "CEDB: %d rows dropped, the event type is %s; %d rows with a built title",
+        len(kept) - len(rows),
+        UNDETERMINED,
+        built,
+    )
+    return pd.DataFrame(rows, columns=COLUMNS)
