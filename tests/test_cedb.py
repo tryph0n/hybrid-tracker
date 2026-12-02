@@ -90,6 +90,12 @@ def test_target_codes_and_counts():
         sheet_row(slug="c", country="Kosovo", country_iso3="Undetermined"),
         sheet_row(slug="d", actor_type="Criminal"),
         sheet_row(slug="e", event_date=datetime(2021, 12, 31)),
+        sheet_row(
+            slug="f",
+            country="Japan",
+            country_iso3="JPN",
+            event_date=datetime(2015, 1, 1),
+        ),
     ]
     selection = cedb.read_rows({cedb.WORKBOOK_NAME: workbook(rows)})
     assert dict(zip(selection.kept["slug"], selection.kept["country_code"])) == {
@@ -98,7 +104,11 @@ def test_target_codes_and_counts():
         "c": "XK",
     }
     assert selection.in_scope == {"Hacktivist": 3, "Criminal": 1}
-    assert selection.dropped == {"before 2022": 1, "actor type Criminal": 1}
+    assert selection.dropped == {
+        "before 2022": 1,
+        "actor type Criminal": 1,
+        "not European": 1,
+    }
 
 
 @pytest.mark.parametrize(
@@ -114,6 +124,17 @@ def test_target_codes_and_counts():
         ),
         ([{"slug": ""}], "empty slug"),
         ([{"slug": "SAME"}, {"slug": "SAME"}], "SAME"),
+        (
+            [{"actor_type": "Wizard", "country": "Japan", "country_iso3": "JPN"}],
+            "Wizard",
+        ),
+        (
+            [
+                {"slug": "SAME"},
+                {"slug": "SAME", "country": "Japan", "country_iso3": "JPN"},
+            ],
+            "SAME",
+        ),
     ],
 )
 def test_scope_stops(rows, message):
@@ -150,8 +171,19 @@ def test_na_and_none_stay_text():
     assert frame.loc[0, "description"] == "None"
 
 
-def test_workbook_url_from_relative_href_with_white_space():
-    assert cedb.workbook_url(PAGE) == WORKBOOK_URL
+@pytest.mark.parametrize(
+    "page",
+    [
+        PAGE,
+        (
+            '<a href="\n  /sites/default/files/2026-11/'
+            "Cyber%20Events%20Database%20-%202014-October2026.xlsx  \n  "
+            '">File</a>'
+        ),
+    ],
+)
+def test_workbook_url_from_relative_href_with_white_space(page):
+    assert cedb.workbook_url(page) == WORKBOOK_URL
 
 
 @pytest.mark.parametrize(
@@ -209,7 +241,7 @@ def with_core(content: bytes, properties: str) -> bytes:
     [
         (
             (
-                "<dc:creator>Someone</dc:creator>"
+                "<dcterms:created>2014-01-01T00:00:00Z</dcterms:created>"
                 "<dcterms:modified>2026-11-18T21:56:27Z</dcterms:modified>"
             ),
             "2026-11-18T21:56:27Z",
@@ -218,7 +250,7 @@ def with_core(content: bytes, properties: str) -> bytes:
             "<dcterms:modified>2026-11-18T23:56:27+02:00</dcterms:modified>",
             "2026-11-18T21:56:27Z",
         ),
-        ("<dc:creator>Someone</dc:creator>", None),
+        ("<dcterms:created>2014-01-01T00:00:00Z</dcterms:created>", None),
     ],
 )
 def test_updated_by_source_reads_the_modified_property(properties, expected):
