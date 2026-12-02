@@ -15,6 +15,7 @@ from unittest.mock import create_autospec
 import pandas as pd
 import pytest
 from conftest import recorded_payloads
+from test_ingest import serve_recorded
 from test_stanford import FIXTURE, fetcher
 from test_stanford_quality import bad
 
@@ -131,12 +132,14 @@ def start(summary, monkeypatch):
     """A good `tracker ingest live` of both live sources at the start time."""
     for live in (EODI_LIVE, STANFORD_LIVE):
         live.good(monkeypatch)
+    serve_recorded(monkeypatch, "cedb")
     cli.main(["ingest", "live"])
 
 
 def ingest_at(monkeypatch, days_later: float, live: Live, step: Callable) -> None:
     for other in (EODI_LIVE, STANFORD_LIVE):
         other.good(monkeypatch)
+    serve_recorded(monkeypatch, "cedb")
     step(monkeypatch)
     set_clock(monkeypatch, days_later)
     cli.main(["ingest", "live"])
@@ -193,6 +196,7 @@ def test_a_failed_download_of_a_static_source_is_a_cause_at_the_first_run(
 
     eodi_good(monkeypatch)
     serve_days(monkeypatch, FIXTURE)
+    serve_recorded(monkeypatch, "cedb")
     monkeypatch.setitem(
         sources.SOURCES, "leiden", dataclasses.replace(LEIDEN, extract=extract)
     )
@@ -253,6 +257,7 @@ def test_a_first_run_with_no_day_published_is_a_failed_download(
     summary, tmp_path, monkeypatch
 ):
     eodi_good(monkeypatch)
+    serve_recorded(monkeypatch, "cedb")
     fake_fetch_days(monkeypatch, lambda days, *args, **kwargs: [])
     cli.main(["ingest", "live"])
 
