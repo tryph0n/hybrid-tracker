@@ -831,19 +831,28 @@ link_sources = [name for name in published if name in source_names]
 countries_help = tables.shown.countries_help
 last_30, previous_30 = tables.shown.last_30, tables.shown.previous_30
 
-kpi_events, kpi_countries, kpi_recent, kpi_official = st.columns(4)
-kpi_events.metric(
+
+def chart_note(text: str) -> None:
+    """Show the note of a chart as body text in a bordered block."""
+    with st.container(border=True):
+        st.markdown(text)
+
+
+tiles = st.container(horizontal=True)
+tiles.metric(
     "Incidents",
     f"{len(lines):,}",
     help="Events that more than one source reports count once.",
+    border=True,
 )
-kpi_countries.metric("Countries", len(by_country), help=countries_help)
-kpi_recent.metric(
+tiles.metric("Countries", len(by_country), help=countries_help, border=True)
+tiles.metric(
     "Last 30 days",
     int(last_30),
     delta=int(last_30 - previous_30),
     delta_color="inverse",
     help="Compared with the 30 days before. Ignores the period filter.",
+    border=True,
 )
 if official:
     official_help = "Events a public authority attributed to a state, by state: " + (
@@ -851,29 +860,32 @@ if official:
     )
 else:
     official_help = "No event of this selection has an official attribution."
-kpi_official.metric(
+tiles.metric(
     "Officially attributed",
     int(rows.loc[rows["attribution"] == "official", "cluster_id"].nunique()),
     help=official_help + " An attribution is a statement of its author, not a fact.",
+    border=True,
 )
 
 weekly = days is not None and days <= 90
+st.divider()
 st.subheader(f"Events per {'week' if weekly else 'month'}")
 st.plotly_chart(timeline_chart(in_domain, colors, weekly, surface))
-st.caption(
+chart_note(
     "Counts follow source coverage, not only reality: each source covers its own "
     "period (see the Sources table). An incident counts in each domain that one "
     "of its sources gives it, so the counts by domain can add up to more than "
     "the number of incidents."
 )
 
+st.divider()
 st.subheader("Where")
 located = lines.dropna(subset=["lat", "lon"])
 coverage = coordinate_coverage(listed)
 split = where_split(lines)
 without_titles = ", ".join(SOURCES[name].title for name in coverage.sources_without)
 bars = tables.shown.bars
-st.caption(
+st.markdown(
     split_line(split, countries_pointer="bars" if not bars.counts.empty else None)
 )
 
@@ -906,7 +918,7 @@ with map_column:
         if without_titles:
             sources_note += f" Sources with no coordinates: {without_titles}."
         st.plotly_chart(points_map(located, in_domain, colors, dark))
-        st.caption(
+        chart_note(
             stacked_note.strip()
             + sources_note
             + " An event has one marker for each domain that one of its sources "
@@ -920,12 +932,12 @@ if split.countries_only:
         )
         if not bars.counts.empty:
             st.plotly_chart(country_only_chart(bars.counts, colors, surface))
-        st.caption(country_only_caption(split.countries_only, bars, countries))
+        chart_note(country_only_caption(split.countries_only, bars, countries))
 
 no_country_heading = no_country_title(split)
 if no_country_heading:
     st.markdown(f"#### {no_country_heading}")
-    st.caption(no_country_line(split, no_country_places(lines)))
+    st.markdown(no_country_line(split, no_country_places(lines)))
     st.dataframe(
         without_place(lines)[
             [
@@ -949,23 +961,25 @@ if no_country_heading:
         },
     )
 
+st.divider()
 st.subheader("Incidents per country")
 countries_column, top_column = st.columns([3, 2])
 with countries_column:
     st.markdown("#### Incidents per country, states of the European list")
     st.plotly_chart(countries_map(by_country, dark))
-    st.caption(
+    chart_note(
         "Incidents per country, states of the European list only. An incident "
         "counts once in each country that one of its sources gives it."
     )
 with top_column:
     st.markdown("#### Most affected countries (top 15, ties kept)")
     st.plotly_chart(countries_bar(by_country))
-    st.caption(
+    chart_note(
         "Counts every selected incident that names the country, with or without a "
         "point on the map."
     )
 
+st.divider()
 st.subheader("Events")
 st.caption(
     "One line for each incident. A value that the sources do not share is "
@@ -1028,6 +1042,7 @@ st.download_button(
     on_click="ignore",
 )
 
+st.divider()
 st.subheader("Sources")
 st.dataframe(
     sources_table(all_events, quality, listed_sources, context),

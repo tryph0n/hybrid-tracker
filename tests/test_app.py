@@ -90,8 +90,14 @@ def chart(at: AppTest, index: int):
     return pio.from_json(at.get("plotly_chart")[index].proto.spec)
 
 
+def body_notes(at: AppTest) -> list[str]:
+    """The chart notes and count lines: body text, not headings."""
+    return [md.value for md in at.markdown if not md.value.startswith("#")]
+
+
 def captions(at: AppTest) -> str:
-    return " ".join(caption.value for caption in at.caption)
+    """Every caption and every note of a chart, whatever its element."""
+    return " ".join([caption.value for caption in at.caption] + body_notes(at))
 
 
 def counts(bar) -> list[int]:
@@ -1710,3 +1716,78 @@ def test_a_session_does_not_change_the_tables_that_another_one_shares(
     first.multiselect(key="domains").set_value(["espionage"]).run()
     first.multiselect(key="domains").set_value(DOMAINS).run()
     assert app_state(first, downloads) == before
+
+
+def bordered_notes(at: AppTest) -> list[str]:
+    """The body text of the bordered blocks of the page."""
+    found = []
+
+    def walk(block):
+        for child in block.children.values():
+            if hasattr(child, "children"):
+                if child.type == "flex_container" and child.proto.flex_container.border:
+                    found.extend(
+                        md.value
+                        for md in child.children.values()
+                        if hasattr(md, "value")
+                    )
+                walk(child)
+
+    walk(at.main)
+    return found
+
+
+@pytest.mark.parametrize(
+    ("sentence", "bordered"),
+    [
+        ("Counts follow source coverage, not only reality", True),
+        ("An event has one marker for each domain", True),
+        ("Incidents with a country and no point on the map", True),
+        ("An incident counts once in each country that one of its sources", True),
+        ("Counts every selected incident that names the country", True),
+        ("9 in a country only (bars)", False),
+        ("At sea only, no country: North Sea", False),
+    ],
+)
+def test_a_chart_note_is_body_text_and_not_a_caption(
+    sample_data_dir, sentence, bordered
+):
+    at = run_app()
+    assert any(sentence in note for note in body_notes(at))
+    assert not any(sentence in caption.value for caption in at.caption)
+    assert any(sentence in note for note in bordered_notes(at)) == bordered
+
+
+def test_the_key_figures_are_bordered_tiles_in_one_wrapping_row(sample_data_dir):
+    at = run_app()
+    row = next(
+        child
+        for child in at.main.children.values()
+        if hasattr(child, "children")
+        and any(item.type == "metric" for item in child.children.values())
+    )
+    assert row.proto.flex_container.wrap
+    assert [item.label for item in row.children.values()] == [
+        "Incidents",
+        "Countries",
+        "Last 30 days",
+        "Officially attributed",
+    ]
+    assert all(item.proto.show_border for item in row.children.values())
+
+
+def test_a_separator_sits_before_each_section_after_the_key_figures(sample_data_dir):
+    at = run_app()
+    kinds = [type(child).__name__ for child in at.main.children.values()]
+    headings = [
+        child.value
+        for child in at.main.children.values()
+        if type(child).__name__ == "Subheader"
+    ]
+    assert headings[1:] == ["Where", "Incidents per country", "Events", "Sources"]
+    assert len(at.divider) == len(headings) == 5
+    assert all(
+        kinds[index - 1] == "Divider"
+        for index, kind in enumerate(kinds)
+        if kind == "Subheader"
+    )
