@@ -16,6 +16,7 @@ from tracker.views import (
     memberships,
     no_country_line,
     no_country_places,
+    no_country_title,
     official_by_actor,
     passing_rows,
     per_source_values,
@@ -412,7 +413,7 @@ def test_the_split_adds_up_to_the_incidents(events):
     )
     assert not split.at_sea
     assert split_line(split) == (
-        "4 incidents: 2 at a place (map), 1 in a country only (Countries view), "
+        "4 incidents: 2 at a place (map), 1 in a country only (bars), "
         "1 with no country (listed below)"
     )
 
@@ -436,7 +437,7 @@ def test_the_split_line_of_the_fixture_lines_is_the_text_of_the_first_box():
     lines = incident_lines(scope, passing, fields=[], names=names)
 
     assert split_line(where_split(lines)) == (
-        "18 incidents: 8 at a place (map), 9 in a country only (Countries view), "
+        "18 incidents: 8 at a place (map), 9 in a country only (bars), "
         "1 at sea only (listed below)"
     )
 
@@ -658,3 +659,24 @@ def test_one_filter_state_gives_one_key(changes, same):
     second = Filters.of(**FILTER_VALUES | changes)
     assert (first == second) == same
     assert (hash(first) == hash(second)) == same
+
+
+@pytest.mark.parametrize(
+    ("count", "at_sea", "title"),
+    [
+        (0, True, None),
+        (0, False, None),
+        (3, True, "3 incidents at sea only, no country (no point on the map, no bar)"),
+        (3, False, "3 incidents with no country (no point on the map, no bar)"),
+        (1, True, "1 incident at sea only, no country (no point on the map, no bar)"),
+        (1, False, "1 incident with no country (no point on the map, no bar)"),
+    ],
+)
+def test_the_block_of_the_incidents_with_no_country_has_a_heading_only_when_filled(
+    count, at_sea, title
+):
+    split = WhereSplit(
+        total=count + 5, located=3, countries_only=2, no_country=count, at_sea=at_sea
+    )
+
+    assert no_country_title(split) == title
