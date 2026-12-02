@@ -511,3 +511,15 @@ def test_missing_list_stops_and_names_the_file(tmp_path):
 def test_broken_list_stops_and_names_file_and_line(tmp_path, text, message):
     with pytest.raises(UserError, match=message):
         cedb.read_title_actors(write_list(tmp_path, text))
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"actor_type": "Criminal"},
+        {"country": "Japan", "country_iso3": "JPN"},
+        {"event_date": datetime(2021, 12, 31)},
+    ],
+)
+def test_attribution_check_skips_rows_that_are_not_kept(changes):
+    assert slugs([sheet_row(actor_country_iso3="ZZZ", **changes)]) == []
