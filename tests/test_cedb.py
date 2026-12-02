@@ -27,7 +27,11 @@ BASE_ROW = {
     "country": "Poland",
     "country_iso3": "POL",
     "description": "None",
+    "actor_country_iso3": "Undetermined",
 }
+
+SUFFIX = "as recorded in the Cyber Events Database (C. Harry and N. Gallagher)"
+ORIGIN = "the state being the country of origin of the group"
 
 
 def sheet_row(**changes: object) -> dict[str, object]:
@@ -256,3 +260,35 @@ def with_core(content: bytes, properties: str) -> bytes:
 def test_updated_by_source_reads_the_modified_property(properties, expected):
     files = {cedb.WORKBOOK_NAME: with_core(workbook([sheet_row()]), properties)}
     assert cedb.updated_by_source(files) == expected
+
+
+@pytest.mark.parametrize(
+    ("actor_type", "iso3", "expected"),
+    [
+        ("Nation-State", "RUS", ("RU", "assessed", f"Media and web sources, {SUFFIX}")),
+        (
+            "Hacktivist",
+            "RUS",
+            ("RU", "assessed", f"Media and web sources, {ORIGIN}, {SUFFIX}"),
+        ),
+        (
+            "Undetermined",
+            "CHN",
+            ("CN", "assessed", f"Media and web sources, {ORIGIN}, {SUFFIX}"),
+        ),
+        ("Nation-State", "Undetermined", ("", "none", "")),
+        ("Hacktivist", "Undetermined", ("", "none", "")),
+        ("Nation-state", "ITA", ("IT", "assessed", f"Media and web sources, {SUFFIX}")),
+    ],
+)
+def test_attribution_of_kept_rows(actor_type, iso3, expected):
+    row = sheet_row(actor_type=actor_type, actor_country_iso3=iso3)
+    kept = cedb.read_rows({cedb.WORKBOOK_NAME: workbook([row])}).kept
+    assert tuple(kept.loc[0, ["actors", "attribution", "attributed_by"]]) == expected
+
+
+@pytest.mark.parametrize("iso3", ["ZZZ", "", "RU"])
+def test_unknown_actor_country_stops(iso3):
+    rows = [sheet_row(actor_country_iso3=iso3, slug="BADSLUG000000001")]
+    with pytest.raises(UserError, match="BADSLUG000000001"):
+        slugs(rows)

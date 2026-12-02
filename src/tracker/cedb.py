@@ -99,6 +99,10 @@ DROPPED_ACTOR_TYPES = frozenset(["Criminal", "Terrorist", "Hobbyist"])
 UNDEFINED_ACTOR_TYPES = frozenset(["Language Model", "Large Language Model"])
 
 UNDETERMINED = "Undetermined"
+ORIGIN_ACTOR_TYPES = frozenset(["Hacktivist", UNDETERMINED])
+ORIGIN_NOTE = "the state being the country of origin of the group"
+ATTRIBUTED_BY = "Media and web sources"
+SUFFIX = "as recorded in the Cyber Events Database (C. Harry and N. Gallagher)"
 EUROPEAN_UNION = "European Union"
 NOT_LOCATED = frozenset([UNDETERMINED, "Saint Thomas", "Micronesia"])
 
@@ -240,13 +244,50 @@ def target(row: Mapping[str, str]) -> str | None:
     )
 
 
+def attribution(row: Mapping[str, str]) -> tuple[str, str, str]:
+    """The `actors`, `attribution` and `attributed_by` values of a row.
+
+    A state code is the state that the database records: the level is
+    `assessed`, because the methodology takes attributions from news and web
+    pages without independent validation. `Undetermined` gives the level
+    `none` and empty values. The levels `official` and `claimed` are not used:
+    the database does not say who made the attribution.
+
+    Args:
+        row: A row of the sheet, with `actor_type`, `actor_country_iso3` and
+            `slug`.
+
+    Returns:
+        The alpha-2 code, the level, and `attributed_by` (empty for `none`).
+        For a `Hacktivist` or `Undetermined` actor type, `attributed_by` says
+        that the state is the country of origin of the group.
+
+    Raises:
+        UserError: An empty `actor_country_iso3`, or a value that is neither
+            `Undetermined` nor an alpha-3 code that `pycountry` knows.
+    """
+    iso3 = row["actor_country_iso3"]
+    if iso3 == UNDETERMINED:
+        return "", "none", ""
+    found = pycountry.countries.get(alpha_3=iso3) if iso3.strip() else None
+    if found is None:
+        raise UserError(
+            f"Unknown actor country alpha-3 code {iso3!r} (slug {row['slug']})."
+        )
+    who = ATTRIBUTED_BY
+    if row["actor_type"] in ORIGIN_ACTOR_TYPES:
+        who += f", {ORIGIN_NOTE}"
+    return str(found.alpha_2), "assessed", f"{who}, {SUFFIX}"
+
+
 @dataclass
 class Selection:
     """The rows in scope, with the counts of the run."""
 
     kept: pd.DataFrame
     """Rows in scope with a kept actor type. `country_code` is the alpha-2 code
-    of the target, empty for a European Union row (a region row)."""
+    of the target, empty for a European Union row (a region row). `actors`,
+    `attribution` and `attributed_by` come from `attribution`."""
 
     in_scope: Counter[str]
     """Rows with a European target on or after `START`, by actor type."""
@@ -281,8 +322,9 @@ def select(frame: pd.DataFrame) -> Selection:
 
     Raises:
         UserError: An empty or repeated slug, an unknown target, an unknown
-            actor type, an unreadable date, or a `Language Model` row in scope
-            (the message gives its slug).
+            actor type, an unreadable date, a `Language Model` row in scope, or
+            a kept row with an unknown actor country (see `attribution`). The
+            message gives the slug.
     """
     check_slugs(frame)
     codes: list[str] = []
@@ -323,7 +365,14 @@ def select(frame: pd.DataFrame) -> Selection:
     kept["country_code"] = [
         code for code, flag in zip(codes, keep, strict=True) if flag
     ]
-    return Selection(kept.reset_index(drop=True), in_scope, dropped)
+    kept = kept.reset_index(drop=True)
+    values = [
+        attribution(row)
+        for row in cast("list[dict[str, str]]", kept.to_dict("records"))
+    ]
+    for position, column in enumerate(("actors", "attribution", "attributed_by")):
+        kept[column] = [value[position] for value in values]
+    return Selection(kept, in_scope, dropped)
 
 
 def event_date(row: Mapping[str, str]) -> date:
