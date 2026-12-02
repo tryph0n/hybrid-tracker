@@ -243,6 +243,7 @@ flowchart TB
   module_tracker_actors --> module_tracker_store
   module_tracker_alerts --> module_tracker_errors
   module_tracker_build --> module_tracker_actors
+  module_tracker_build --> module_tracker_cedb
   module_tracker_build --> module_tracker_dedup
   module_tracker_build --> module_tracker_errors
   module_tracker_build --> module_tracker_eurepoc
@@ -252,6 +253,7 @@ flowchart TB
   module_tracker_build --> module_tracker_sources
   module_tracker_build --> module_tracker_stanford
   module_tracker_build --> module_tracker_store
+  module_tracker_cedb --> module_tracker_actors
   module_tracker_cedb --> module_tracker_errors
   module_tracker_cedb --> module_tracker_schema
   module_tracker_cedb --> module_tracker_store

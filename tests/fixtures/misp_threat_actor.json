@@ -173,6 +173,16 @@
    },
    "uuid": "ad2d6946-1ec2-4d77-b864-39980af4e103",
    "value": "Killnet"
+  },
+  {
+   "meta": {
+    "country": "RU",
+    "synonyms": [
+     "COZYBEAR"
+    ]
+   },
+   "uuid": "0d2c4a0e-4b58-4f0a-9a4c-5d1d2f6a8e31",
+   "value": "APT29"
   }
  ]
 }

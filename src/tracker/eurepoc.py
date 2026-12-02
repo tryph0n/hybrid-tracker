@@ -749,17 +749,8 @@ def canonical_names(raw: str, lookup: actors.Lookup) -> str:
     Returns:
         The canonical names, each once, sorted and joined by "; ".
     """
-    found: set[str] = set()
-    for name in filter(None, raw.split(RAW_SEPARATOR)):
-        groups = {
-            group
-            for part in name_parts(name)
-            if len(lookup.groups(part)) == 1
-            for group in lookup.groups(part)
-        }
-        if len(groups) == 1:
-            found |= groups
-    return "; ".join(sorted(found))
+    names = filter(None, raw.split(RAW_SEPARATOR))
+    return lookup.canonical_names(name_parts(name) for name in names)
 
 
 SOURCE = "eurepoc"

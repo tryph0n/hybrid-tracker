@@ -8,7 +8,10 @@ scope: a European target (or the European Union) on or after 2022-01-01, and an
 actor type that the project keeps. Non-commercial use only, with credit to the
 site in each record (`docs/permissions.md`).
 
-`normalize` maps the kept rows to the unified schema. The source `description`
+`normalize` maps the kept rows to the unified schema. `actor_name` holds the raw
+`actor` value, and nothing when `attribution` is `none`: the clean table is private,
+and the build replaces the value with the group names that `canonical_names`
+resolves from the threat-group lookup, or with nothing. The source `description`
 is the title only for a row whose `actor` value is on `curation/cedb_title_actors.csv`
 (one column, header `actor`, one raw value per line). A value goes on that file
 only after a person reads it in a pull request and finds that it names a state
@@ -37,6 +40,7 @@ from xml.etree import ElementTree
 import pandas as pd
 import pycountry
 
+from tracker.actors import Lookup
 from tracker.errors import UserError
 from tracker.schema import COLUMNS, EUROPEAN_STATES, make_event_id
 from tracker.store import Payload
@@ -126,6 +130,8 @@ HOME_URL = "https://cybereventsdatabase.org"
 LINK = re.compile(r"https?://[^\s,;\"']+")
 WRONG_CODE_PAGE = re.compile("Ã|â€")
 LINE_BREAK = re.compile(r"\r\n|\r|\n")
+NAME_SEPARATORS = re.compile(r" and | / ")
+ALIAS_SEPARATORS = re.compile(r",|a\.k\.a\.")
 NO_INDUSTRY = frozenset([UNDETERMINED, "", "NA"])
 
 TITLE_ACTORS_PATH = (
@@ -527,6 +533,88 @@ def one_line(text: str) -> str:
     return LINE_BREAK.sub(" ", text).strip()
 
 
+def parenthesis_spans(text: str) -> list[tuple[int, int]]:
+    """The start and end of each outer parenthesis of `text`.
+
+    A parenthesis that is never closed ends at the end of the text.
+    """
+    spans = []
+    depth = start = 0
+    for position, char in enumerate(text):
+        if char == "(":
+            start = position if depth == 0 else start
+            depth += 1
+        elif char == ")" and depth:
+            depth -= 1
+            if depth == 0:
+                spans.append((start, position + 1))
+    if depth:
+        spans.append((start, len(text)))
+    return spans
+
+
+def split_names(raw: str) -> list[str]:
+    """The names of an `actor` value.
+
+    The text is repaired first (`repair_text`) and its line breaks become
+    spaces. The names are split on ` and ` and ` / ` outside parentheses.
+    """
+    text = one_line(repair_text(raw))
+    inside = {i for start, end in parenthesis_spans(text) for i in range(start, end)}
+    names = []
+    last = 0
+    for found in NAME_SEPARATORS.finditer(text):
+        if found.start() not in inside:
+            names.append(text[last : found.start()])
+            last = found.end()
+    names.append(text[last:])
+    stripped = (name.strip() for name in names)
+    return [name for name in stripped if name]
+
+
+def name_parts(name: str) -> list[str]:
+    """The parts of one name, to look up one by one.
+
+    The parts are the text before the first parenthesis, and the content of
+    each parenthesis split on `,` and `a.k.a.`. A parenthesis that follows a
+    character with no space (`NoName057(16)`) stays in the text of the name.
+    """
+    head = ""
+    contents = []
+    last = 0
+    for start, end in parenthesis_spans(name):
+        head += name[last:start]
+        if start > 0 and not name[start - 1].isspace():
+            head += name[start:end]
+        else:
+            contents.append(name[start + 1 : end].removesuffix(")"))
+        last = end
+    head += name[last:]
+    parts = [
+        head,
+        *(part for text in contents for part in ALIAS_SEPARATORS.split(text)),
+    ]
+    stripped = (part.strip() for part in parts)
+    return [part for part in stripped if part]
+
+
+def canonical_names(raw: str, lookup: Lookup) -> str:
+    """The group names of a raw `actor` value.
+
+    A name resolves only when its parts give exactly one group; a name with no
+    group, or with several, gives nothing, and the raw value is never kept,
+    because it can name a person.
+
+    Args:
+        raw: The `actor` value as the clean table stores it.
+        lookup: The threat-group lookup.
+
+    Returns:
+        The canonical names, each once, sorted and joined by "; ".
+    """
+    return lookup.canonical_names(name_parts(name) for name in split_names(raw))
+
+
 def built_title(row: Mapping[str, str]) -> str:
     """The title of a row whose actor is not on the reviewed list.
 
@@ -587,7 +675,7 @@ def event_row(row: Mapping[str, str], listed: frozenset[str]) -> dict[str, objec
         "event_status": "confirmed",
         "drone_presence": None,
         "actors": row["actors"],
-        "actor_name": None,
+        "actor_name": row["actor"] if row["attribution"] != "none" else None,
         "attribution": row["attribution"],
         "attributed_by": row["attributed_by"],
         "url": first_link(row["source_url"]),

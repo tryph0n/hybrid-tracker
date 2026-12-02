@@ -543,7 +543,7 @@ def test_the_open_family_gets_the_threat_actors_table_and_the_nc_family_does_not
 
     table = pd.read_parquet(out / "open" / "threat_actors.parquet")
     assert list(table.columns) == actors.COLUMNS
-    assert len(table) == 7
+    assert len(table) == 8
     assert table["actor"].is_unique
     assert table.set_index("actor").loc["NoName057(16)", "country"] == "RU"
     assert table.set_index("actor").loc["Killnet", "country"] == "RU"
@@ -592,6 +592,9 @@ def test_the_published_actor_name_holds_group_names_only(store, tmp_path):
     assert names["eurepoc:4161"] == ""
     published = pd.read_csv(out / "nc" / "events.csv", dtype=str, keep_default_na=False)
     assert "Li Xiaoyu" not in " ".join(published["actor_name"])
+    assert "COZYBEAR" not in " ".join(published["actor_name"])
+    assert names["cedb:FIXTUREAAAAAAA02"] == "APT29"
+    assert names["cedb:FIXTUREAAAAAAA01"] == ""
     for source in ("eodi", "leiden"):
         assert (names[nc["source"] == source] == "").all()
 

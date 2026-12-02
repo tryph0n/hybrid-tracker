@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from conftest import FIXTURES
 
-from tracker import cedb, schema
+from tracker import actors, cedb, schema
 from tracker.errors import UserError
 
 pytestmark = pytest.mark.disable_socket
@@ -347,6 +347,19 @@ def test_normalize_carries_the_attribution():
     assert str(row["attributed_by"]).endswith(SUFFIX)
 
 
+def test_normalize_keeps_the_raw_actor_value_for_the_build():
+    row = only(
+        actor="SVR (COZYBEAR)", actor_type="Nation-State", actor_country_iso3="RUS"
+    )
+    assert row["actor_name"] == "SVR (COZYBEAR)"
+
+
+def test_normalize_gives_no_actor_name_when_there_is_no_attribution():
+    row = only(actor="SVR (COZYBEAR)", actor_country_iso3="Undetermined")
+    assert row["attribution"] == "none"
+    assert row["actor_name"] is None
+
+
 @pytest.mark.parametrize(
     ("event_type", "category"),
     [
@@ -516,3 +529,94 @@ def test_broken_list_stops_and_names_file_and_line(tmp_path, text, message):
 )
 def test_attribution_check_skips_rows_that_are_not_kept(changes):
     assert slugs([sheet_row(actor_country_iso3="ZZZ", **changes)]) == []
+
+
+PITFALL = "Ministry of Intelligence and Security (MOIS) (EUROPIUM / Homeland Justice)"
+
+
+@pytest.mark.parametrize(
+    ("raw", "names", "parts"),
+    [
+        ("Killnet", ["Killnet"], [["Killnet"]]),
+        ("SVR (COZYBEAR)", ["SVR (COZYBEAR)"], [["SVR", "COZYBEAR"]]),
+        ("NoName057(16)", ["NoName057(16)"], [["NoName057(16)"]]),
+        (
+            "Ministry of State Security (MSS) (Salt Typhoon)",
+            ["Ministry of State Security (MSS) (Salt Typhoon)"],
+            [["Ministry of State Security", "MSS", "Salt Typhoon"]],
+        ),
+        (
+            "SVR (Midnight Blizzard,APT29,NOBELIUM)",
+            ["SVR (Midnight Blizzard,APT29,NOBELIUM)"],
+            [["SVR", "Midnight Blizzard", "APT29", "NOBELIUM"]],
+        ),
+        (
+            "Sandworm (APT44 a.k.a. Seashell Blizzard)",
+            ["Sandworm (APT44 a.k.a. Seashell Blizzard)"],
+            [["Sandworm", "APT44", "Seashell Blizzard"]],
+        ),
+        ("Killnet and XakNet", ["Killnet", "XakNet"], [["Killnet"], ["XakNet"]]),
+        ("Killnet / XakNet", ["Killnet", "XakNet"], [["Killnet"], ["XakNet"]]),
+        (
+            PITFALL,
+            [
+                "Ministry of Intelligence",
+                "Security (MOIS) (EUROPIUM / Homeland Justice)",
+            ],
+            [
+                ["Ministry of Intelligence"],
+                ["Security", "MOIS", "EUROPIUM / Homeland Justice"],
+            ],
+        ),
+        (
+            "Cyber Av\u00c3\u00a9ngers (IRGC)",
+            ["Cyber Av\u00e9ngers (IRGC)"],
+            [["Cyber Av\u00e9ngers", "IRGC"]],
+        ),
+    ],
+    ids=[
+        "plain group",
+        "agency and group",
+        "parenthesis with no space",
+        "two parentheses",
+        "comma list",
+        "a.k.a.",
+        "joined by and",
+        "joined by slash",
+        "and inside an agency name",
+        "wrong code page",
+    ],
+)
+def test_actor_value_splits_into_names_and_parts(raw, names, parts):
+    assert cedb.split_names(raw) == names
+    assert [cedb.name_parts(name) for name in names] == parts
+
+
+LOOKUP = actors.Lookup(
+    pd.DataFrame(
+        {
+            "actor": ["APT29", "Killnet", "XakNet", "Alpha", "Beta"],
+            "aliases": [["COZYBEAR"], [], [], ["Shared"], ["Shared"]],
+        }
+    )
+)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("SVR (COZYBEAR)", "APT29"),
+        ("SVR (Midnight Blizzard,cozybear,NOBELIUM)", "APT29"),
+        ("Killnet and XakNet", "Killnet; XakNet"),
+        ("Killnet and Unknown Crew", "Killnet"),
+        (PITFALL, ""),
+        ("Ministry of Intelligence and Security (MOIS) (Killnet)", "Killnet"),
+        ("Shared", ""),
+        ("Alpha (Shared)", "Alpha"),
+        ("Alpha (Killnet)", ""),
+        ("Unknown Crew (Li Xiaoyu)", ""),
+        ("", ""),
+    ],
+)
+def test_actor_value_resolves_to_one_group_per_name_or_to_nothing(raw, expected):
+    assert cedb.canonical_names(raw, LOOKUP) == expected
