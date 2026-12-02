@@ -113,9 +113,8 @@ More detail:
 and [permissions](https://hybrid-tracker.readthedocs.io/en/latest/permissions.html)
 of the sources.
 
-Planned, not built yet: the news pipeline
-([M4](https://github.com/tryph0n/hybrid-tracker/milestone/5)), a dashboard of
-several pages in English and French
+Planned, not built yet: a dashboard of several pages in English
+and French
 ([M5](https://github.com/tryph0n/hybrid-tracker/milestone/6)), a static front
 page that the data run builds
 ([#73](https://github.com/tryph0n/hybrid-tracker/issues/73)), an adapter for
