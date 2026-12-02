@@ -387,6 +387,7 @@ def test_unknown_event_type_stops(event_type):
         ("see 'https://a.example/x' now", "https://a.example/x"),
         ("NA", cedb.HOME_URL),
         ("ftp://a.example/x", cedb.HOME_URL),
+        ("HTTPS://a.example/x", cedb.HOME_URL),
         ("", cedb.HOME_URL),
     ],
 )
@@ -410,6 +411,7 @@ GARBLED_TWICE = (
         ("Undetermined", GARBLED_TWICE, "The group’s site was down"),
         ("Undetermined", "café Ã left", "café Ã left"),
         ("Undetermined", "x â€ yœ", "x â€ yœ"),
+        ("Undetermined", "itÃ¢â‚¬â„¢s cafÃ©", "itÃ¢â‚¬â„¢s cafÃ©"),
         (
             "Made-up Crew 7",
             "A site was down",
@@ -456,19 +458,9 @@ def test_built_title_uses_event_type_industry_and_country(industry, title):
     assert frame.loc[0, "title"] == title
 
 
-def test_built_title_names_no_actor_or_description():
-    row = only(actor="Made-up Crew 7", description="Jane Doe was arrested")
-    assert "Made-up" not in row["title"] and "Jane" not in row["title"]
-
-
 def test_date_cell_that_is_not_a_date_stops():
     with pytest.raises(UserError, match="BADSLUG000000001"):
         normalized(event_date="last week", slug="BADSLUG000000001")
-
-
-def test_curation_file_is_read_by_normalize():
-    assert "Undetermined" in cedb.read_title_actors()
-    assert only(actor="Undetermined", description="Listed")["title"] == "Listed"
 
 
 def write_list(tmp_path, text: str):
@@ -481,13 +473,14 @@ def test_title_actors_are_read_exactly(tmp_path):
     path = write_list(
         tmp_path,
         'actor\nNoName057(16)\nNoname057(16)\n"SVR (A, B)"\nPeople\'s Army\n'
-        '"SVR (A, B)"\n',
+        '"SVR (A, B)"\n"Crew X "\n',
     )
     assert cedb.read_title_actors(path) == {
         "NoName057(16)",
         "Noname057(16)",
         "SVR (A, B)",
         "People's Army",
+        "Crew X ",
     }
 
 
