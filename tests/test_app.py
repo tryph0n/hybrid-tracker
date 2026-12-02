@@ -1,6 +1,7 @@
 """The dashboard run headless with AppTest, on samples."""
 
 import base64
+import collections
 import dataclasses
 import importlib
 import io
@@ -12,6 +13,8 @@ from datetime import date
 
 import numpy as np
 import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
 import plotly.io as pio
 import pyarrow as pa
 import pytest
@@ -31,7 +34,17 @@ from conftest import (
 from streamlit.elements.lib import policies
 from streamlit.testing.v1 import AppTest
 
-from tracker import actors, build, clock, geonames, hub, ingest, quality, stanford
+from tracker import (
+    actors,
+    build,
+    clock,
+    geonames,
+    hub,
+    ingest,
+    quality,
+    stanford,
+    views,
+)
 from tracker.clock import utc_today
 from tracker.schema import (
     ATTRIBUTIONS,
@@ -47,8 +60,9 @@ from tracker.store import LocalBackend, Payload, Store
 
 @pytest.fixture(autouse=True)
 def clear_streamlit_cache():
-    """The app caches the loaded events: every run must read the files again."""
+    """The app caches the events and the figures: every test starts with none."""
     st.cache_data.clear()
+    st.cache_resource.clear()
 
 
 @pytest.fixture(autouse=True)
@@ -340,6 +354,7 @@ def test_caption_counts_events_sharing_their_place(sample_data_dir):
     assert "share their place" not in captions(run_app())
     share_places(3)
     st.cache_data.clear()
+    st.cache_resource.clear()
     at = run_app()
     assert "3 of the incidents on the map share their place with other events" in (
         captions(at)
@@ -743,7 +758,10 @@ def link_incidents(**changes):
 
 @pytest.fixture
 def downloads(monkeypatch):
-    """The CSV texts that the app gave to `st.download_button`, latest last."""
+    """The CSV builders that the app gave to `st.download_button`, latest last.
+
+    The list holds the `data` callables, which the app must not call itself.
+    """
     given = []
 
     def record(label, data, **kwargs):
@@ -755,7 +773,7 @@ def downloads(monkeypatch):
 
 
 def csv_of(downloads) -> pd.DataFrame:
-    return read_csv(io.StringIO(downloads[-1]))
+    return read_csv(io.StringIO(downloads[-1]()))
 
 
 def event_table(at: AppTest) -> pd.DataFrame:
@@ -778,7 +796,7 @@ def numbers(array) -> list:
     return list(array)
 
 
-def app_state(at: AppTest, downloads: list[str] | None = None) -> dict:
+def app_state(at: AppTest, downloads: list | None = None) -> dict:
     """Figures, charts, table values, captions and CSV that a filter can change."""
     return {
         "figures": metrics(at),
@@ -791,7 +809,7 @@ def app_state(at: AppTest, downloads: list[str] | None = None) -> dict:
             else None
         ),
         "texts": captions(at) + " ".join(info.value for info in at.info),
-        "csv": downloads[-1] if downloads else None,
+        "csv": downloads[-1]() if downloads else None,
     }
 
 
@@ -1178,6 +1196,7 @@ def test_the_hover_says_where_the_point_comes_from(sample_data_dir):
     eodi.loc[located.index[0], "geo_precision"] = "place"
     eodi.to_csv(events_path("eodi"), index=False)
     st.cache_data.clear()
+    st.cache_resource.clear()
     assert "Town centre (GeoNames) of the place that the source names" in hover_point(
         run_app()
     )
@@ -1450,3 +1469,168 @@ def test_a_context_source_with_no_month_file_on_the_hub_is_not_listed(
 
     assert CONTEXT_TITLE not in set(at.dataframe[-1].value["Source"])
     assert CONTEXT_CITATION not in captions(at)
+
+
+@pytest.fixture
+def built_figures(monkeypatch):
+    """Count of the figures built, by builder (the Plotly calls of the app)."""
+    built = collections.Counter()
+
+    def counted(function, label):
+        def count(*args, **kwargs):
+            built[label(kwargs)] += 1
+            return function(*args, **kwargs)
+
+        return count
+
+    def bar_label(kwargs):
+        return "timeline" if kwargs["x"] == "period" else "countries_bar"
+
+    monkeypatch.setattr(px, "bar", counted(px.bar, bar_label))
+    monkeypatch.setattr(
+        px, "scatter_map", counted(px.scatter_map, lambda kwargs: "points_map")
+    )
+    monkeypatch.setattr(
+        px, "choropleth", counted(px.choropleth, lambda kwargs: "countries_map")
+    )
+    monkeypatch.setattr(
+        go.Figure, "add_bar", counted(go.Figure.add_bar, lambda kwargs: "country_only")
+    )
+    return built
+
+
+def test_a_second_session_with_the_same_filters_builds_no_figure(
+    sample_data_dir, built_figures
+):
+    first = run_app()
+    first_specs = [item.proto.spec for item in first.get("plotly_chart")]
+    assert set(built_figures) == {
+        "timeline",
+        "points_map",
+        "country_only",
+        "countries_bar",
+    }
+    built_figures.clear()
+    second = run_app()
+    assert not built_figures
+    assert [item.proto.spec for item in second.get("plotly_chart")] == first_specs
+
+
+def test_a_change_builds_only_the_figures_whose_inputs_change(
+    sample_data_dir, built_figures
+):
+    at = run_app()
+    built_figures.clear()
+    at.segmented_control[0].set_value("Countries").run()
+    assert built_figures == {"countries_map": 1}
+    built_figures.clear()
+    at.segmented_control[0].set_value("Incidents").run()
+    assert not built_figures
+    at.multiselect(key="domains").set_value(["espionage"]).run()
+    assert {"timeline", "countries_bar"} <= set(built_figures)
+
+
+def test_the_download_builds_its_csv_only_when_the_reader_clicks(
+    sample_data_dir, monkeypatch
+):
+    given = []
+    built = []
+    to_csv = pd.DataFrame.to_csv
+
+    def count_to_csv(self, *args, **kwargs):
+        built.append(1)
+        return to_csv(self, *args, **kwargs)
+
+    def record(label, data, **kwargs):
+        given.append((data, kwargs))
+        return False
+
+    monkeypatch.setattr(st, "download_button", record)
+    monkeypatch.setattr(pd.DataFrame, "to_csv", count_to_csv)
+    run_app()
+    assert not built
+    data, kwargs = given[-1]
+    assert callable(data)
+    assert kwargs["on_click"] == "ignore"
+    assert len(read_csv(io.StringIO(data()))) > 0
+    assert built == [1]
+
+
+def test_the_download_callable_keeps_the_selection_of_the_run_that_drew_it(
+    sample_data_dir, downloads
+):
+    at = run_app()
+    first_callable = downloads[-1]
+    first_csv = first_callable()
+    at.multiselect(key="sources").set_value(["leiden"]).run()
+    assert not at.exception
+    second_csv = downloads[-1]()
+    assert second_csv != first_csv
+    assert first_callable() == first_csv
+
+
+@pytest.fixture
+def table_runs(monkeypatch):
+    """The number of times that the filtered tables are computed."""
+    runs = []
+    scope_rows = views.scope_rows
+
+    def counted(*args, **kwargs):
+        runs.append(1)
+        return scope_rows(*args, **kwargs)
+
+    monkeypatch.setattr(views, "scope_rows", counted)
+    return runs
+
+
+def test_two_sessions_in_the_default_state_compute_the_tables_once(
+    sample_data_dir, table_runs
+):
+    first = run_app()
+    assert table_runs == [1]
+    second = run_app()
+    assert table_runs == [1]
+    assert app_state(second) == app_state(first)
+
+
+def test_a_new_day_or_revision_computes_the_tables_again(
+    sample_data_dir, table_runs, monkeypatch
+):
+    run_app()
+    monkeypatch.setattr(clock, "utc_today", lambda: utc_today() + pd.Timedelta(days=1))
+    run_app()
+    assert table_runs == [1, 1]
+    fetch = hub.fetch
+    monkeypatch.setattr(
+        hub, "fetch", lambda revision: (fetch(revision)[0], "other" * 8, REVISION_DATE)
+    )
+    monkeypatch.setenv(hub.REVISION_VARIABLE, "v2.1.0")
+    run_app()
+    assert table_runs == [1, 1, 1]
+
+
+def test_values_picked_in_another_order_share_the_tables_and_the_page(
+    sample_data_dir, table_runs, downloads
+):
+    link_incidents()
+    at = run_app()
+    at.multiselect(key="countries").set_value(["SE", "BE"]).run()
+    ordered = app_state(at, downloads)
+    runs = len(table_runs)
+    at.multiselect(key="countries").set_value(["BE", "SE"]).run()
+    assert not at.exception
+    assert len(table_runs) == runs
+    assert app_state(at, downloads) == ordered
+
+
+def test_a_session_does_not_change_the_tables_that_another_one_shares(
+    sample_data_dir, downloads
+):
+    link_incidents()
+    first = run_app()
+    before = app_state(first, downloads)
+    other = run_app()
+    other.multiselect(key="sources").set_value(["leiden"]).run()
+    first.multiselect(key="domains").set_value(["espionage"]).run()
+    first.multiselect(key="domains").set_value(DOMAINS).run()
+    assert app_state(first, downloads) == before

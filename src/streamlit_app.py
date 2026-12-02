@@ -4,6 +4,7 @@ Run from the repository root: streamlit run src/streamlit_app.py
 """
 
 from collections.abc import Collection
+from dataclasses import dataclass
 from datetime import date
 
 import pandas as pd
@@ -31,6 +32,7 @@ from tracker.schema import (
 from tracker.sources import SOURCES
 from tracker.views import (
     CountryOnly,
+    Filters,
     coordinate_coverage,
     country_only,
     incident_lines,
@@ -136,6 +138,13 @@ BLUE_RAMP = [
     "#184f95",
     "#0d366b",
 ]
+
+# Figures that the sessions share, keyed by all their inputs: the cache is bounded
+# because the host has 512 MB.
+FIGURE_CACHE_ENTRIES = 64
+
+# Tables that the sessions share, one for each filter state: bounded for the same reason.
+TABLE_CACHE_ENTRIES = 32
 
 EUROPE_CENTER = {"lat": 53, "lon": 14}
 
@@ -249,6 +258,7 @@ def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
     return counts
 
 
+@st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def timeline_chart(
     in_domain: pd.DataFrame, colors: dict[str, str], weekly: bool, surface: str
 ) -> go.Figure:
@@ -278,6 +288,7 @@ def timeline_chart(
     return fig
 
 
+@st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def points_map(
     located: pd.DataFrame, in_domain: pd.DataFrame, colors: dict[str, str], dark: bool
 ) -> go.Figure:
@@ -338,6 +349,7 @@ def points_map(
     return fig
 
 
+@st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def countries_map(counts: pd.DataFrame, dark: bool) -> go.Figure:
     fig = px.choropleth(
         counts.dropna(subset=["iso3"]),
@@ -364,6 +376,7 @@ def countries_map(counts: pd.DataFrame, dark: bool) -> go.Figure:
     return fig
 
 
+@st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def countries_bar(counts: pd.DataFrame) -> go.Figure:
     top = counts.nlargest(15, "events", keep="all")
     fig = px.bar(
@@ -442,6 +455,7 @@ def country_only_caption(
     return f"{text} {note}".strip()
 
 
+@st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def country_only_chart(
     counts: pd.DataFrame, colors: dict[str, str], surface: str
 ) -> go.Figure:
@@ -561,6 +575,116 @@ def sources_table(
     return table.astype({"Events": "Int64"}) if rows else table
 
 
+@dataclass(frozen=True)
+class Shown:
+    """The tables of one filter state when at least one event passes."""
+
+    rows: pd.DataFrame
+    lines: pd.DataFrame
+    listed: pd.DataFrame
+    in_domain: pd.DataFrame
+    by_country: pd.DataFrame
+    official: dict[str, int]
+    countries_help: str
+    last_30: int
+    previous_30: int
+    bars: CountryOnly
+
+
+@dataclass(frozen=True)
+class Tables:
+    """What the page shows for one filter state: shared by the sessions, read only."""
+
+    month_sources: list[str]
+    shown: Shown | None
+
+
+@st.cache_resource(max_entries=TABLE_CACHE_ENTRIES, show_spinner=False)
+def filtered_tables(
+    _events: pd.DataFrame,
+    revision: str,
+    today: date,
+    filters: Filters,
+    order: list[str],
+) -> Tables:
+    """Compute the tables of the page for one filter state.
+
+    The cache key is the data revision, the day and the filters: `_events` is
+    the table of `load_events(revision)`, so it is not hashed. The result is
+    shared by all sessions and is never changed after it is built: the link
+    columns are added here, before the tables are cached.
+
+    Args:
+        _events: The prepared events of the revision.
+        revision: The data revision.
+        today: The UTC day: the period filter and the "Last 30 days" figure depend
+            on it.
+        filters: The values of the filters.
+        order: The sources that the data holds, first in the source order first.
+
+    Returns:
+        The tables, with `shown` None when no event passes.
+    """
+    scope = scope_rows(_events, sources=filters.sources, order=order)
+    # Every filter except the period: used for the "last 30 days" figure.
+    passing = passing_rows(
+        scope,
+        domains=filters.domains,
+        categories=filters.categories,
+        statuses=filters.statuses,
+        attributions=filters.attributions,
+        actors=filters.actors,
+        countries=filters.countries,
+    )
+    line_dates = passing.drop_duplicates("cluster_id")["line_date"]
+    month_lines = incident_lines(scope, passing, fields=[], names=SOURCE_NAMES)
+    month_sources = month_lines.loc[
+        month_lines["date_precision"].isin(["month", "year"]), "line_source"
+    ].unique()
+    rows = (
+        passing
+        if filters.days is None
+        else passing[passing["line_date"] > today - pd.Timedelta(days=filters.days)]
+    )
+    if rows.empty:
+        return Tables(list(month_sources), None)
+    lines = incident_lines(
+        scope, rows, fields=LINE_FIELDS, names=SOURCE_NAMES
+    ).sort_values("date", ascending=False, kind="stable")
+    listed = scope[scope["cluster_id"].isin(lines["cluster_id"])]
+    for name in [name for name in order if name in filters.sources]:
+        own = listed[listed["source"] == name].drop_duplicates("cluster_id")
+        links = own.set_index("cluster_id")["url"].to_dict()
+        lines[f"link_{name}"] = [
+            links.get(cluster, "") for cluster in lines["cluster_id"]
+        ]
+    in_list, outside = split_by_scope(
+        memberships(rows, "country_codes"), filters.countries
+    )
+    by_country = count_by_country(in_list)
+    countries_help = (
+        f"{COUNTRIES_HELP} {outside_note(outside, filters.countries, by_country.empty)}"
+    ).strip()
+    last_30 = (line_dates > today - pd.Timedelta(days=30)).sum()
+    previous_30 = (
+        (line_dates > today - pd.Timedelta(days=60))
+        & (line_dates <= today - pd.Timedelta(days=30))
+    ).sum()
+    shown = Shown(
+        rows=rows,
+        lines=lines,
+        listed=listed,
+        in_domain=memberships(rows, "domain_label"),
+        by_country=by_country,
+        official=official_by_actor(rows),
+        countries_help=countries_help,
+        last_30=int(last_30),
+        previous_30=int(previous_30),
+        bars=country_only(rows, lines, filters.countries),
+    )
+    return Tables(list(month_sources), shown)
+
+
 st.set_page_config(page_title="Europe Hybrid Incidents Tracker", layout="wide")
 
 dark = st.context.theme.type == "dark"
@@ -661,27 +785,28 @@ with st.sidebar:
         key="countries",
     )
 
-scope = scope_rows(all_events, sources=source_names, order=published)
-# Every filter except the period: used for the "last 30 days" figure.
-passing = passing_rows(
-    scope,
-    domains=domains,
-    categories=categories,
-    statuses=statuses,
-    attributions=attributions,
-    actors=actors,
-    countries=countries,
-)
-
 today = utc_today()
 days = PERIODS[period_label]
-line_dates = passing.drop_duplicates("cluster_id")["line_date"]
-month_lines = incident_lines(scope, passing, fields=[], names=SOURCE_NAMES)
-month_sources = month_lines.loc[
-    month_lines["date_precision"].isin(["month", "year"]), "line_source"
-].unique()
-if days is not None and len(month_sources):
-    titles = ", ".join(SOURCES[name].title for name in SOURCES if name in month_sources)
+tables = filtered_tables(
+    all_events,
+    data_revision,
+    today,
+    Filters.of(
+        days=days,
+        sources=source_names,
+        domains=domains,
+        categories=categories,
+        statuses=statuses,
+        attributions=attributions,
+        actors=actors,
+        countries=countries,
+    ),
+    list(published),
+)
+if days is not None and len(tables.month_sources):
+    titles = ", ".join(
+        SOURCES[name].title for name in SOURCES if name in tables.month_sources
+    )
     period_note.caption(
         f"Some dates are known to the month or year only ({titles}): the event "
         "is dated the 1st of the month the source gives, or 1 January when it "
@@ -689,36 +814,20 @@ if days is not None and len(month_sources):
         "date falls inside it, so an event of the month that contains the "
         "period start can be left out."
     )
-rows = (
-    passing
-    if days is None
-    else passing[passing["line_date"] > today - pd.Timedelta(days=days)]
-)
-
-if rows.empty:
+if tables.shown is None:
     st.info("No event matches these filters.")
     st.stop()
-
-lines = incident_lines(scope, rows, fields=LINE_FIELDS, names=SOURCE_NAMES).sort_values(
-    "date", ascending=False, kind="stable"
+rows, lines, listed, in_domain, by_country, official = (
+    tables.shown.rows,
+    tables.shown.lines,
+    tables.shown.listed,
+    tables.shown.in_domain,
+    tables.shown.by_country,
+    tables.shown.official,
 )
-listed = scope[scope["cluster_id"].isin(lines["cluster_id"])]
 link_sources = [name for name in published if name in source_names]
-for name in link_sources:
-    own = listed[listed["source"] == name].drop_duplicates("cluster_id")
-    links = own.set_index("cluster_id")["url"].to_dict()
-    lines[f"link_{name}"] = [links.get(cluster, "") for cluster in lines["cluster_id"]]
-in_domain = memberships(rows, "domain_label")
-in_list, outside = split_by_scope(memberships(rows, "country_codes"), countries)
-by_country = count_by_country(in_list)
-countries_help = (
-    f"{COUNTRIES_HELP} {outside_note(outside, countries, by_country.empty)}".strip()
-)
-last_30 = (line_dates > today - pd.Timedelta(days=30)).sum()
-previous_30 = (
-    (line_dates > today - pd.Timedelta(days=60))
-    & (line_dates <= today - pd.Timedelta(days=30))
-).sum()
+countries_help = tables.shown.countries_help
+last_30, previous_30 = tables.shown.last_30, tables.shown.previous_30
 
 kpi_events, kpi_countries, kpi_recent, kpi_official = st.columns(4)
 kpi_events.metric(
@@ -734,7 +843,6 @@ kpi_recent.metric(
     delta_color="inverse",
     help="Compared with the 30 days before. Ignores the period filter.",
 )
-official = official_by_actor(rows)
 if official:
     official_help = "Events a public authority attributed to a state, by state: " + (
         ", ".join(f"{country_name(code)} {n:,}" for code, n in official.items()) + "."
@@ -775,7 +883,7 @@ if map_view == "Countries":
         "counts once in each country that one of its sources gives it."
     )
 else:
-    bars = country_only(rows, lines, countries)
+    bars = tables.shown.bars
     st.caption(
         split_line(
             split, countries_pointer="bars below" if not bars.counts.empty else None
@@ -872,14 +980,22 @@ st.dataframe(
         },
     },
 )
-st.download_button(
-    "Download selection (CSV)",
-    data=listed.assign(
+
+
+def selection_csv() -> str:
+    """The CSV of the selection of this run, built when the reader clicks."""
+    return listed.assign(
         date=listed["date"].dt.strftime("%Y-%m-%d"),
         end_date=listed["end_date"].dt.strftime("%Y-%m-%d"),
-    )[PUBLISHED_COLUMNS].to_csv(index=False),
+    )[PUBLISHED_COLUMNS].to_csv(index=False)
+
+
+st.download_button(
+    "Download selection (CSV)",
+    data=selection_csv,
     file_name="hybrid_incidents.csv",
     mime="text/csv",
+    on_click="ignore",
 )
 
 st.subheader("Sources")

@@ -2,6 +2,8 @@
 
 import datetime
 import json
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pandas as pd
@@ -249,3 +251,17 @@ def test_fetch_month_ends_downloads_the_oldest_and_the_newest_month_file(monkeyp
         ("t/2026-09.parquet", SHA),
         ("t/2026-11.parquet", SHA),
     ]
+
+
+@pytest.mark.parametrize("heavy", ["openpyxl", "duckdb"])
+def test_dashboard_modules_do_not_import_pipeline_readers(heavy):
+    """The dashboard reads Parquet files: it must not pay for the data run's readers."""
+    code = (
+        "import sys\n"
+        "import tracker.hub, tracker.views, tracker.sources, tracker.schema, tracker.clock\n"
+        f"sys.exit(1 if {heavy!r} in sys.modules else 0)\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", code], capture_output=True, check=False
+    )
+    assert result.returncode == 0, result.stderr.decode()

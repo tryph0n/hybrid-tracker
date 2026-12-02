@@ -28,22 +28,16 @@ from typing import TYPE_CHECKING
 import pandas as pd
 
 from tracker import actors, provenance, stanford
-from tracker.build import CONTEXT_TABLES, CURATION_DIR, family_sources
+from tracker.build import CURATION_DIR, family_sources
 from tracker.errors import UserError
 from tracker.quality import write_summary
 from tracker.schema import SCHEMA_VERSION
-from tracker.sources import FAMILIES, REFERENCES, SOURCES
+from tracker.sources import CONTEXT_TABLES, DATASETS, FAMILIES, REFERENCES, SOURCES
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi
 
 logger = logging.getLogger(__name__)
-
-DATASETS = {
-    "open": "sam-bot/europe-hybrid-incidents",
-    "nc": "sam-bot/europe-hybrid-incidents-nc",
-}
-"""Hugging Face dataset of each licence family."""
 
 LICENCES = {"open": "cc-by-4.0", "nc": "cc-by-nc-4.0"}
 """Licence keyword of the card of each family."""

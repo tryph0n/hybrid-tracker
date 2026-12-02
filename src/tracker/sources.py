@@ -121,6 +121,15 @@ class Reference:
 
 FAMILIES = ("open", "nc")
 
+DATASETS = {
+    "open": "sam-bot/europe-hybrid-incidents",
+    "nc": "sam-bot/europe-hybrid-incidents-nc",
+}
+"""Hugging Face dataset of each licence family."""
+
+CONTEXT_TABLES = {"stanford": "gnss_interference"}
+"""Folder of the month files of each context source in a published dataset."""
+
 
 SOURCES = {
     "eodi": Source(

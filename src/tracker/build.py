@@ -55,7 +55,7 @@ from tracker.schema import (
     read_csv,
     validate_published,
 )
-from tracker.sources import FAMILIES, SOURCES
+from tracker.sources import CONTEXT_TABLES, FAMILIES, SOURCES
 from tracker.store import Store
 
 logger = logging.getLogger(__name__)
@@ -78,9 +78,6 @@ CLUSTER_SQL_TYPES = {
 ACTORS_FILE = "threat_actors.parquet"
 ACTORS_FAMILY = "open"
 """The family whose dataset holds the `threat_actors` table."""
-
-CONTEXT_TABLES = {stanford.SOURCE: stanford.TABLE}
-"""Folder of the month files of each context source in a published dataset."""
 
 SOURCE_COLUMNS = ["source", "title", "kind", "homepage", "licence", "citation"]
 

@@ -40,12 +40,13 @@ from tracker.ingest import (
     read_lineage,
     without_commit,
 )
+from tracker.sources import CONTEXT_TABLES
 from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
 
 logger = logging.getLogger(__name__)
 
 SOURCE = "stanford"
-TABLE = "gnss_interference"
+TABLE = CONTEXT_TABLES[SOURCE]
 """Folder of the month files in the published datasets: `<TABLE>/<YYYY>-<MM>.parquet`."""
 HOST = "waas-nas.stanford.edu"
 HEATMAP_PATH = "/data/jamming/{day:%Y/%m/%d}/heatmap.json"

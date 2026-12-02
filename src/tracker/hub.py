@@ -25,10 +25,8 @@ from pathlib import Path
 import pandas as pd
 import pyarrow.parquet as pq
 
-from tracker.build import CONTEXT_TABLES
 from tracker.errors import UserError
-from tracker.publish import DATASETS
-from tracker.sources import SOURCES
+from tracker.sources import CONTEXT_TABLES, DATASETS, SOURCES
 
 logger = logging.getLogger(__name__)
 

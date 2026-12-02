@@ -102,6 +102,7 @@ flowchart LR
 | Docker build check | Build the image |  | `docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc` |
 | Docker build check | Check the user and the health check |  | a script |
 | Docker build check | Start the container and wait for the health answer |  | a script |
+| Docker build check | Check that the container runs the entry with the warm-up |  | a script |
 
 `data.yml` runs on `workflow_dispatch` (`inputs: history: description: Fetch the Stanford history before the daily refresh, type: boolean, default: false, scheduled: description: Mark the daily run, started by the external scheduler at 04:17 UTC, type: boolean, default: false`).
 
@@ -200,6 +201,7 @@ Python files and their imports: an arrow points to the imported module.
 
 ```mermaid
 flowchart TB
+  module_start_py["start.py"]
   module_streamlit_app_py["streamlit_app.py"]
   module_tracker_actors["tracker.actors"]
   module_tracker_alerts["tracker.alerts"]
@@ -226,6 +228,8 @@ flowchart TB
   module_check_changelog_py["check_changelog.py"]
   module_check_mermaid_py["check_mermaid.py"]
   module_check_translations_py["check_translations.py"]
+  module_measure_load_py["measure_load.py"]
+  module_start_py --> module_tracker_hub
   module_streamlit_app_py --> module_tracker_clock
   module_streamlit_app_py --> module_tracker_hub
   module_streamlit_app_py --> module_tracker_schema
@@ -263,9 +267,7 @@ flowchart TB
   module_tracker_eurepoc --> module_tracker_store
   module_tracker_geonames --> module_tracker_errors
   module_tracker_geonames --> module_tracker_store
-  module_tracker_hub --> module_tracker_build
   module_tracker_hub --> module_tracker_errors
-  module_tracker_hub --> module_tracker_publish
   module_tracker_hub --> module_tracker_sources
   module_tracker_ingest --> module_tracker_clock
   module_tracker_ingest --> module_tracker_errors
@@ -305,6 +307,7 @@ flowchart TB
   module_tracker_stanford --> module_tracker_errors
   module_tracker_stanford --> module_tracker_ingest
   module_tracker_stanford --> module_tracker_quality
+  module_tracker_stanford --> module_tracker_sources
   module_tracker_stanford --> module_tracker_store
   module_tracker_store --> module_tracker_clock
   module_tracker_views --> module_tracker_schema
@@ -314,6 +317,7 @@ flowchart TB
 
 | Module | File | Purpose | Third-party imports |
 | --- | --- | --- | --- |
+| `start.py` | `src/start.py` | Entry of the image: serves the dashboard and warms the process in the background. | streamlit |
 | `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | pandas, plotly, pycountry, streamlit |
 | `tracker.actors` | `src/tracker/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas, pycountry |
 | `tracker.alerts` | `src/tracker/alerts.py` | One alert issue per source, kept open while the source has a cause. |  |
@@ -340,3 +344,4 @@ flowchart TB
 | `check_changelog.py` | `scripts/check_changelog.py` | Check that the changelog names each data version and links each entry to its commit. |  |
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |
 | `check_translations.py` | `scripts/check_translations.py` | Fail when a French version of a docs page does not follow its English page. | babel |
+| `measure_load.py` | `scripts/measure_load.py` | Measure the load and interaction times of the dashboard in a limited process. | playwright |

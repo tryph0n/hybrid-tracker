@@ -38,10 +38,16 @@ Dependabot bumps Ruff in `uv.lock`, set the `rev` of `ruff-pre-commit` in
 
 - `src/tracker/` is the package. It holds the sources, the schema and the
   ingest. It does not import Streamlit.
-- Only the app imports Streamlit (`src/streamlit_app.py`). Keep it so: the
-  front end must stay easy to replace later.
+- Only the app imports Streamlit (`src/streamlit_app.py`, and `src/start.py`,
+  the entry of the image). Keep it so: the front end must stay easy to replace
+  later.
 - `src/streamlit_app.py` is a script, not part of the package. The image copies
   `src/`.
+- The image starts `src/start.py`. Its `st.App` runs `src/streamlit_app.py`, and
+  a lifespan hook starts a warm-up thread that imports the dashboard modules and
+  downloads the published files into the Hub disk cache. The server answers at
+  once while it runs. A warm-up that fails logs a warning and stops nothing.
+  `streamlit run src/streamlit_app.py` still runs the dashboard alone.
 
 ## Sources and ingest
 
