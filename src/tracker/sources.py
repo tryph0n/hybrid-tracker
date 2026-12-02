@@ -6,7 +6,7 @@ from typing import NoReturn
 
 import pandas as pd
 
-from tracker import actors, eodi, eurepoc, geonames, leiden
+from tracker import actors, cedb, eodi, eurepoc, geonames, leiden
 from tracker.errors import UserError
 from tracker.store import Payload
 
@@ -188,6 +188,31 @@ SOURCES = {
         normalize=eurepoc.normalize,
         updated_by_source=eurepoc.updated_by_source,
         gap_reason="Its newer data are not yet fully reviewed by EuRepoC.",
+    ),
+    # The University of Maryland database said yes on 2 December 2026
+    # (docs/permissions.md). Granted: non-commercial use, credit to the site in
+    # each record, written reports cite the paper named on the home page, no
+    # commercial use. So the family is nc.
+    "cedb": Source(
+        title="University of Maryland, Cyber Events Database",
+        short_name="CEDB",
+        kind="live",
+        homepage="https://cybereventsdatabase.org",
+        licence="Non-commercial use, by written permission of 2 December 2026",
+        licence_page=(
+            "https://github.com/tryph0n/hybrid-tracker/blob/main/docs/permissions.md"
+        ),
+        family="nc",
+        citation=(
+            "University of Maryland, Center for Governance of Technology and "
+            "Systems (GoTech), Cyber Events Database, "
+            "https://cybereventsdatabase.org. Cite: Harry, C., & Gallagher, N. "
+            "(2018). Classifying cyber events. Journal of Information Warfare, "
+            "17(3), 17-31."
+        ),
+        extract=cedb.extract,
+        normalize=cedb.normalize,
+        updated_by_source=cedb.updated_by_source,
     ),
     "stanford": Source(
         title="Stanford GNSS interference",

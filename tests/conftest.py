@@ -12,7 +12,7 @@ import openpyxl
 import pandas as pd
 import pytest
 
-from tracker import eurepoc, hub
+from tracker import cedb, eurepoc, hub
 from tracker.schema import read_csv
 from tracker.sources import SOURCES
 
@@ -64,6 +64,70 @@ def workbook_bytes(raw: pd.DataFrame, links: dict[int, str] | None = None) -> by
     return buffer.getvalue()
 
 
+CEDB_ROWS = [
+    {
+        "slug": "FIXTUREAAAAAAA01",
+        "event_date": datetime(2023, 5, 17),
+        "actor": "Undetermined",
+        "actor_type": "Hacktivist",
+        "organization": "Ministry example",
+        "industry": "Government",
+        "event_type": "Disruptive",
+        "event_subtype": "Denial of Service",
+        "description": "Sites of a ministry were unreachable for a day",
+        "source_url": "https://example.org/cedb-a",
+        "country": "Poland",
+        "country_iso3": "POL",
+        "actor_country_iso3": "Undetermined",
+    },
+    {
+        "slug": "FIXTUREAAAAAAA02",
+        "event_date": datetime(2024, 2, 10),
+        "actor": "SVR (COZYBEAR)",
+        "actor_type": "Nation-State",
+        "organization": "Operator example",
+        "industry": "Telecommunications",
+        "event_type": "Exploitive",
+        "event_subtype": "Exploitation of Application Server",
+        "description": "A telecom operator lost data",
+        "source_url": "https://example.org/cedb-b; https://example.org/cedb-c",
+        "country": "Germany",
+        "country_iso3": "DEU",
+        "actor_country_iso3": "RUS",
+    },
+    {
+        "slug": "FIXTUREAAAAAAA03",
+        "event_date": datetime(2025, 1, 5),
+        "actor": "NA",
+        "actor_type": "Hacktivist",
+        "organization": "Agency example",
+        "industry": "Undetermined",
+        "event_type": "Mixed",
+        "event_subtype": "Defacement",
+        "description": "Pages of an agency were changed",
+        "source_url": "NA",
+        "country": "European Union",
+        "country_iso3": "Undetermined",
+        "actor_country_iso3": "Undetermined",
+    },
+]
+"""Rows of the recorded CEDB workbook. Other cells hold `NA`, as the source does."""
+
+
+def cedb_workbook() -> bytes:
+    """The bytes of a small CEDB workbook with the rows of `CEDB_ROWS`."""
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = cedb.SHEET
+    names = sorted(cedb.SOURCE_COLUMNS)
+    sheet.append(names)
+    for row in CEDB_ROWS:
+        sheet.append([row.get(name, "NA") for name in names])
+    buffer = io.BytesIO()
+    book.save(buffer)
+    return buffer.getvalue()
+
+
 def recorded_payloads(name: str) -> dict[str, bytes]:
     """The recorded upstream files of a source, by payload name."""
     if name == "eodi":
@@ -84,6 +148,8 @@ def recorded_payloads(name: str) -> dict[str, bytes]:
             ).read_bytes(),
             eurepoc.RECORD_NAME: (FIXTURES / "eurepoc_record.json").read_bytes(),
         }
+    if name == "cedb":
+        return {cedb.WORKBOOK_NAME: cedb_workbook()}
     raise KeyError(name)
 
 

@@ -41,6 +41,12 @@ def test_eurepoc_comes_after_the_sources_that_it_is_deduplicated_against():
     assert order.index("eurepoc") > order.index("leiden")
 
 
+def test_cedb_comes_after_the_sources_that_it_is_deduplicated_against():
+    order = list(SOURCES)
+    assert order.index("cedb") > order.index("eurepoc")
+    assert order.index("cedb") < order.index("stanford")
+
+
 @pytest.mark.parametrize(
     "source",
     [source for source in SOURCES.values() if source.kind == "static"],

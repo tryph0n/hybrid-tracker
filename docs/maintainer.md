@@ -287,10 +287,10 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
    the published data of each family carries its licence. Write down the
    citation, the licence and the page that states it.
    Add no adapter for a source that `docs/sources.md` does not list as
-   usable. Usable means "Use now", or "Ask first" with a yes in
-   `docs/permissions.md`: no source is collected without a recorded licence,
-   and an "Ask first" source waits for a written yes. Record the source in
-   `docs/sources.md` first.
+   usable. Usable means "Use now". A yes in `docs/permissions.md` moves the
+   row of a source from "Ask first" to "Use now": no source is collected without
+   a recorded licence or permission.
+   Record the source in `docs/sources.md` first.
 2. Write `src/tracker/<name>.py`. It defines `extract()`, which only downloads
    and returns a list of `tracker.store.Payload` (file name, bytes as served,
    URL, HTTP status), and `normalize(files)`, which takes a mapping of file

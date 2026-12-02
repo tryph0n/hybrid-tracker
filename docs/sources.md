@@ -6,21 +6,24 @@ source enters the data without a licence recorded here.
 
 The groups are the verdicts:
 
-- Use now: the licence allows redistribution under CC BY 4.0 or CC BY-NC 4.0.
+- Use now: the licence allows redistribution under CC BY 4.0 or CC BY-NC 4.0, or a
+  written permission, recorded in [permissions](permissions.md), allows the
+  NonCommercial dataset.
 - Official feed: checked and not used. Governments publish attributions as
   press releases, not as incident tables, so each item needs a review by a
   person before it is published, and [record 0008](decisions/0008-no-news-pipeline.md)
   drops that review. The table keeps the licence and the date of each check, so
   nobody checks these feeds again.
 - Ask first: no licence, or no bulk republication. The source waits for a
-  written permission that allows redistribution under CC BY or CC BY-NC.
+  written permission that allows redistribution under CC BY or CC BY-NC. A yes
+  moves its row to "Use now".
   Answers are in [permissions](permissions.md).
 - Link only: the terms forbid derivatives or redistribution, so the source is
   linked and never copied.
 - Set aside: checked and not used, with the reason.
 
-Usable means "Use now", or "Ask first" with a yes in
-[permissions](permissions.md).
+Usable means "Use now". A yes in [permissions](permissions.md) moves the row of a
+source from "Ask first" to "Use now".
 
 ## Use now
 
@@ -29,6 +32,7 @@ Usable means "Use now", or "Ask first" with a yes in
 | European Observatory of Drone Incidents | CC BY 4.0 | https://droneobservatory.eu/en | 24 November 2026 |
 | Leiden, Russian Operations Against Europe | CC BY 4.0 | https://doi.org/10.7910/DVN/TQ0FMQ | 24 November 2026 |
 | EuRepoC, Global Dataset of Cyber Incidents 1.3.2 | CC BY-NC 4.0 | https://zenodo.org/records/14965395 | 24 November 2026 |
+| University of Maryland, Cyber Events Database (live; the source states no licence, so the NonCommercial dataset only; the collection method changed in January 2025, and a GDELT network outage in June 2025 left an estimated 40-60 fewer June records than expected) | Non-commercial use, by written permission of 2 December 2026 | https://github.com/tryph0n/hybrid-tracker/blob/main/docs/permissions.md | 2 December 2026 |
 | MISP galaxy, threat-actor cluster (lookup; used under CC0 1.0) | CC0 1.0 or BSD 2-clause | https://github.com/MISP/misp-galaxy/blob/main/LICENSE.md | 24 November 2026 |
 | OpenSanctions (context) | CC BY-NC 4.0 | https://www.opensanctions.org/docs/commercial/exemption/ | 24 November 2026 |
 | Stanford RFI, GNSS interference (context; daily JSON files at waas-nas.stanford.edu; the GitHub gist only points to a Python package) | CC BY-NC 4.0 | https://rfi.stanford.edu/resources | 24 November 2026 |
@@ -56,7 +60,6 @@ Official feeds that are not usable:
 
 | Source | Licence | Licence page | Checked |
 | --- | --- | --- | --- |
-| University of Maryland, Cyber Events Database | None stated | https://gotech.umd.edu/research-impact/publications/cyber-events-database-home | 24 November 2026 |
 | ISD, Authoritarian Interference Tracker | Terms: no bulk republication without written permission | https://interference.isdglobal.org/terms | 24 November 2026 |
 | Sahaidachnyi Security Center, Everywhere War tracker | None; prior written permission for any reuse | https://sahasec.org/privacy-policy/ | 24 November 2026 |
 | EUvsDisinfo | None stated | https://euvsdisinfo.eu/about/ | 24 November 2026 |

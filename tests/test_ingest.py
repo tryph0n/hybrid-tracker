@@ -225,6 +225,7 @@ def test_the_rebuild_command_runs_without_sockets(tmp_path, monkeypatch):
     serve_recorded(monkeypatch, "eodi")
     serve_recorded(monkeypatch, "leiden")
     serve_recorded(monkeypatch, "eurepoc")
+    serve_recorded(monkeypatch, "cedb")
     serve_geonames(monkeypatch)
     cli.main(["ingest", "live"])
     cli.main(["ingest", "static"])

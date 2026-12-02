@@ -306,6 +306,7 @@ def test_live_source_fetched_four_days_ago_is_reported_and_static_is_not(
     fetch(store, "leiden")
     put_context(store)
     set_clock(monkeypatch, days_after(4))
+    fetch(store, "cedb")
     current = quality.run(store, out)
 
     alerts = read_alerts(out)
@@ -347,6 +348,7 @@ def test_live_source_without_a_successful_fetch_is_reported(tmp_path, out, monke
     for name in EVENT_SOURCES:
         put_clean(store, name, fixture_events(name))
     fetch(store, "eodi", status=503)
+    fetch(store, "cedb")
     put_context(store)
 
     quality.run(store, out)
