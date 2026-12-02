@@ -105,7 +105,8 @@ def scope_rows(
 
     The source filter sets the scope: a row of another source is in no line and
     in no count. Each row gets `is_line`, true on the first row of its incident
-    in the source order, and `line_date`, the date of that row. This row gives
+    in the source order, and `line_date` and `line_precision`, the date and its
+    precision on that row. This row gives
     the line its title, date and place (record 0004, Source order). A source
     that is not in `order` comes last.
 
@@ -119,10 +120,14 @@ def scope_rows(
     places = rows["source"].map(lambda name: rank.get(name, len(rank)))
     rows = rows.iloc[places.to_numpy().argsort(kind="stable")]
     is_line = ~rows["cluster_id"].duplicated()
-    line_date = (
-        rows["date"].where(is_line).groupby(rows["cluster_id"]).transform("first")
+    by_cluster = rows["cluster_id"]
+    line_date = rows["date"].where(is_line).groupby(by_cluster).transform("first")
+    line_precision = (
+        rows["date_precision"].where(is_line).groupby(by_cluster).transform("first")
     )
-    return rows.assign(is_line=is_line, line_date=line_date)
+    return rows.assign(
+        is_line=is_line, line_date=line_date, line_precision=line_precision
+    )
 
 
 def passing_rows(
@@ -248,17 +253,73 @@ def memberships(rows: pd.DataFrame, column: str) -> pd.DataFrame:
     value is no value.
 
     Args:
-        rows: The passing rows, with `line_date`.
+        rows: The passing rows, with `line_date` and `line_precision`.
         column: The column to read.
 
     Returns:
         One line for each incident and value, with `cluster_id`, `value` and the
-        `line_date` of the incident.
+        `line_date` and `line_precision` of the incident.
     """
-    found = rows[["cluster_id", "line_date", column]].rename(columns={column: "value"})
+    found = rows[["cluster_id", "line_date", "line_precision", column]].rename(
+        columns={column: "value"}
+    )
     found = found.explode("value").dropna(subset=["value"])
     found = found[found["value"] != ""]
     return found.drop_duplicates(["cluster_id", "value"])
+
+
+def is_weekly(days: int | None) -> bool:
+    """True when the timeline uses weekly bins: a period of 90 days or less."""
+    return days is not None and days <= 90
+
+
+def split_timeline(
+    in_domain: pd.DataFrame, weekly: bool
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Split the memberships of the timeline into the drawn and the left-out ones.
+
+    A date known to the year only has no month, and a date known to the month
+    only has no week: a bar of that bin would show a false peak. The precision
+    is the one of the row that gives `line_date`.
+
+    Args:
+        in_domain: The memberships, from `memberships`.
+        weekly: True for weekly bins, False for monthly bins.
+
+    Returns:
+        The memberships to draw, and those whose date is coarser than the bin.
+    """
+    coarse = ["month", "year"] if weekly else ["year"]
+    left_out = in_domain["line_precision"].isin(coarse)
+    return in_domain[~left_out], in_domain[left_out]
+
+
+def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
+    """Say how many incidents the bars leave out, and why. Empty when none.
+
+    Args:
+        left_out: The left-out memberships, from `split_timeline`.
+        weekly: True for weekly bins, False for monthly bins.
+    """
+    incidents = left_out.drop_duplicates("cluster_id")
+    if incidents.empty:
+        return ""
+    precisions = set(incidents["line_precision"])
+    known = {
+        frozenset({"year"}): "the year only",
+        frozenset({"month"}): "the month only",
+    }.get(frozenset(precisions), "the month or the year only")
+    years = incidents["line_date"].dt.year.value_counts().sort_index()
+    per_year = ", ".join(f"{year}: {count}" for year, count in years.items())
+    count = len(incidents)
+    return (
+        f"{count} incident{'s' if count > 1 else ''} of this selection "
+        f"{'are' if count > 1 else 'is'} left out of the bars, because the date "
+        f"is known to {known} and the bars are "
+        f"{'weekly' if weekly else 'monthly'} ({per_year}). "
+        "They still count in the totals, so the incident total of the page "
+        "exceeds the sum of the bars."
+    )
 
 
 def split_by_scope(

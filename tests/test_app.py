@@ -1963,3 +1963,51 @@ def test_the_note_names_the_stop_when_no_event_is_left_in_the_period(
     (note,) = [text for text in body_notes(at) if "covers events up to" in text]
     assert SOURCES["leiden"].title in note
     assert SOURCES["leiden"].gap_reason in note
+
+
+def add_year_dated_incident():
+    """Add a located EODI incident that the source dates to 2024 only."""
+    eodi = read_events("eodi")
+    year = eodi.iloc[0].to_dict() | {
+        "event_id": "eodi:YEAR",
+        "date": "2024-01-01",
+        "date_precision": "year",
+        "lat": 50.0,
+        "lon": 8.0,
+        "geo_precision": "exact",
+    }
+    pd.concat([eodi, pd.DataFrame([year])]).to_csv(events_path("eodi"), index=False)
+
+
+def bar_heights(fig) -> list[tuple[str, pd.Timestamp, int]]:
+    return sorted(
+        (trace.name, pd.Timestamp(x), n)
+        for trace in fig.data
+        for x, n in zip(trace.x, decoded(trace.y), strict=True)
+    )
+
+
+def marker_count(at: AppTest) -> int:
+    return sum(
+        len(decoded(trace.lat)) for trace in chart(at, 1).data if trace.lat is not None
+    )
+
+
+def test_a_year_dated_incident_counts_and_shows_on_the_map_but_in_no_bar(
+    sample_data_dir,
+):
+    before = run_app()
+    add_year_dated_incident()
+    st.cache_data.clear()
+    st.cache_resource.clear()
+    after = run_app()
+
+    assert int(metrics(after)["Incidents"]) == int(metrics(before)["Incidents"]) + 1
+    assert marker_count(after) == marker_count(before) + 1
+    assert bar_heights(chart(after, 0)) == bar_heights(chart(before, 0))
+    (note,) = [text for text in body_notes(after) if "left out of the bars" in text]
+    assert "1 incident" in note
+    assert "2024: 1" in note
+    assert "year only" in note
+    assert "still count in the totals" in note
+    assert not [text for text in body_notes(before) if "left out of the bars" in text]

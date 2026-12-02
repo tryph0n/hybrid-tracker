@@ -13,6 +13,7 @@ from tracker.views import (
     country_only,
     incident_lines,
     latest_dates,
+    left_out_note,
     memberships,
     no_country_line,
     no_country_places,
@@ -25,6 +26,7 @@ from tracker.views import (
     source_date,
     split_by_scope,
     split_line,
+    split_timeline,
     static_stops,
     where_split,
     with_clusters,
@@ -770,3 +772,144 @@ def test_static_stops(rows, sources, domains, expected):
     assert [
         (s.source, s.last_day.strftime("%Y-%m-%d"), s.covers, s.shown) for s in stops
     ] == expected
+
+
+def timeline_rows(rows, **filters):
+    """The memberships of the timeline for rows of (id, source, date, precision, cluster)."""
+    table = frame(
+        [
+            (
+                event_id,
+                source,
+                date,
+                "air" if source == "eodi" else "espionage",
+                "drone_overflight",
+                "confirmed",
+                "none",
+                "",
+                "DE",
+                cluster,
+            )
+            for event_id, source, date, _, cluster in rows
+        ]
+    )
+    table["date_precision"] = [precision for _, _, _, precision, _ in rows]
+    return memberships(listed(table, **filters), "domain")
+
+
+@pytest.mark.parametrize(
+    ("rows", "filters", "weekly", "drawn"),
+    [
+        pytest.param(
+            [("a", "eodi", "2022-01-01", "year", "a")],
+            {},
+            False,
+            False,
+            id="year-month",
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-03-01", "month", "a")],
+            {},
+            False,
+            True,
+            id="month-month",
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-03-01", "month", "a")],
+            {},
+            True,
+            False,
+            id="month-week",
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-01-01", "year", "a")], {}, True, False, id="year-week"
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-03-05", "day", "a")], {}, False, True, id="day-month"
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-03-05", "day", "a")], {}, True, True, id="day-week"
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-03-05", "approximate", "a")],
+            {},
+            False,
+            True,
+            id="approximate-month",
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-03-05", "approximate", "a")],
+            {},
+            True,
+            True,
+            id="approximate-week",
+        ),
+        pytest.param(
+            [
+                ("a", "eodi", "2022-01-01", "year", "a"),
+                ("b", "leiden", "2022-03-05", "day", "a"),
+            ],
+            {},
+            False,
+            False,
+            id="the-first-row-decides-year",
+        ),
+        pytest.param(
+            [
+                ("a", "eodi", "2022-03-05", "day", "a"),
+                ("b", "leiden", "2022-01-01", "year", "a"),
+            ],
+            {"domains": ["espionage"]},
+            False,
+            True,
+            id="the-line-row-decides-when-another-row-passes",
+        ),
+    ],
+)
+def test_the_timeline_leaves_out_a_date_coarser_than_the_bin(
+    rows, filters, weekly, drawn
+):
+    found = timeline_rows(rows, **filters)
+
+    kept, left_out = split_timeline(found, weekly)
+
+    assert (kept["cluster_id"].nunique(), left_out["cluster_id"].nunique()) == (
+        (1, 0) if drawn else (0, 1)
+    )
+
+
+def left_out_of(dates, precision, weekly):
+    rows = [(f"e{n}", "eodi", date, precision, f"e{n}") for n, date in enumerate(dates)]
+    return split_timeline(timeline_rows(rows), weekly)[1]
+
+
+@pytest.mark.parametrize(
+    ("dates", "precision", "weekly", "present", "absent"),
+    [
+        pytest.param(
+            ["2022-01-01", "2022-01-01", "2023-01-01"],
+            "year",
+            False,
+            ["3 incidents", "2022: 2, 2023: 1", "year only", "monthly", "still count"],
+            ["month only"],
+            id="years-with-monthly-bins",
+        ),
+        pytest.param(
+            ["2022-03-01"],
+            "month",
+            True,
+            ["1 incident ", "2022: 1", "month only", "weekly", "still count"],
+            ["year only"],
+            id="months-with-weekly-bins",
+        ),
+        pytest.param([], "year", False, [], ["incident", "bars"], id="none"),
+    ],
+)
+def test_the_note_gives_the_figures_and_the_reason(
+    dates, precision, weekly, present, absent
+):
+    note = left_out_note(left_out_of(dates, precision, weekly), weekly)
+
+    assert all(text in note for text in present)
+    assert not any(text in note for text in absent)
+    assert bool(note) is bool(dates)

@@ -37,7 +37,9 @@ from tracker.views import (
     coordinate_coverage,
     country_only,
     incident_lines,
+    is_weekly,
     latest_dates,
+    left_out_note,
     memberships,
     no_country_line,
     no_country_places,
@@ -48,6 +50,7 @@ from tracker.views import (
     scope_rows,
     split_by_scope,
     split_line,
+    split_timeline,
     static_stops,
     stop_mark,
     where_split,
@@ -293,7 +296,7 @@ def timeline_chart(
     """Incidents per week or month of their date, once in each of their domains.
 
     Args:
-        in_domain: The incidents, once in each of their domains.
+        in_domain: The incidents to draw, once in each of their domains.
         colors: The colour of each domain.
         weekly: True for weekly bins, False for monthly bins.
         surface: The background colour of the page.
@@ -646,6 +649,8 @@ class Shown:
     lines: pd.DataFrame
     listed: pd.DataFrame
     in_domain: pd.DataFrame
+    timeline: pd.DataFrame
+    timeline_note: str
     by_country: pd.DataFrame
     official: dict[str, int]
     countries_help: str
@@ -741,11 +746,16 @@ def filtered_tables(
         (line_dates > today - pd.Timedelta(days=60))
         & (line_dates <= today - pd.Timedelta(days=30))
     ).sum()
+    in_domain = memberships(rows, "domain_label")
+    weekly = is_weekly(filters.days)
+    timeline, left_out = split_timeline(in_domain, weekly)
     shown = Shown(
         rows=rows,
         lines=lines,
         listed=listed,
-        in_domain=memberships(rows, "domain_label"),
+        in_domain=in_domain,
+        timeline=timeline,
+        timeline_note=left_out_note(left_out, weekly),
         by_country=by_country,
         official=official_by_actor(rows),
         countries_help=countries_help,
@@ -956,7 +966,7 @@ tiles.metric(
     border=True,
 )
 
-weekly = days is not None and days <= 90
+weekly = is_weekly(days)
 st.divider()
 st.subheader(f"Events per {'week' if weekly else 'month'}")
 marks = tuple(
@@ -965,7 +975,8 @@ marks = tuple(
     if stop.shown
 )
 st.plotly_chart(
-    timeline_chart(in_domain, colors, weekly, surface, marks), config=CHART_CONFIG
+    timeline_chart(tables.shown.timeline, colors, weekly, surface, marks),
+    config=CHART_CONFIG,
 )
 note_parts = [
     (
@@ -976,6 +987,8 @@ note_parts = [
     )
 ]
 note_parts += [stop_text(stop) for stop in tables.stops]
+if tables.shown.timeline_note:
+    note_parts.append(tables.shown.timeline_note)
 chart_note("\n\n".join(note_parts))
 
 st.divider()
