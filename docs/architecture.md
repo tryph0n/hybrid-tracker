@@ -200,6 +200,7 @@ Python files and their imports: an arrow points to the imported module.
 
 ```mermaid
 flowchart TB
+  module_start_py["start.py"]
   module_streamlit_app_py["streamlit_app.py"]
   module_tracker_actors["tracker.actors"]
   module_tracker_alerts["tracker.alerts"]
@@ -227,6 +228,7 @@ flowchart TB
   module_check_mermaid_py["check_mermaid.py"]
   module_check_translations_py["check_translations.py"]
   module_measure_load_py["measure_load.py"]
+  module_start_py --> module_tracker_hub
   module_streamlit_app_py --> module_tracker_clock
   module_streamlit_app_py --> module_tracker_hub
   module_streamlit_app_py --> module_tracker_schema
@@ -314,6 +316,7 @@ flowchart TB
 
 | Module | File | Purpose | Third-party imports |
 | --- | --- | --- | --- |
+| `start.py` | `src/start.py` | Entry of the image: serves the dashboard and warms the process in the background. | streamlit |
 | `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | pandas, plotly, pycountry, streamlit |
 | `tracker.actors` | `src/tracker/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas, pycountry |
 | `tracker.alerts` | `src/tracker/alerts.py` | One alert issue per source, kept open while the source has a cause. |  |

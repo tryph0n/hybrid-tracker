@@ -59,8 +59,14 @@ def port_answers(port: int) -> bool:
         return probe.connect_ex(("127.0.0.1", port)) == 0
 
 
-def start_server(root: Path, port: int, quota: str, hf_home: str) -> subprocess.Popen:
-    """Start the app in a CPU-limited scope and wait until it answers."""
+def start_server(
+    root: Path, port: int, quota: str, hf_home: str, entry: str, ready_text: str
+) -> subprocess.Popen:
+    """Start the app in a CPU-limited scope and wait until it answers.
+
+    When `ready_text` is not empty, also wait until the server log has it (the
+    end of the warm-up), so that the session starts after it.
+    """
     if port_answers(port):
         raise SystemExit(f"Port {port} is taken: stop that server first.")
     command = [
@@ -69,7 +75,7 @@ def start_server(root: Path, port: int, quota: str, hf_home: str) -> subprocess.
         "--no-dev",
         "streamlit",
         "run",
-        "src/streamlit_app.py",
+        entry,
         "--server.headless=true",
         "--server.fileWatcherType=none",
         "--server.address=127.0.0.1",
@@ -85,21 +91,26 @@ def start_server(root: Path, port: int, quota: str, hf_home: str) -> subprocess.
             f"CPUQuota={quota}",
             *command,
         ]
-    process = subprocess.Popen(
-        command,
-        cwd=root,
-        env={**os.environ, "HF_HOME": hf_home},
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        start_new_session=True,
-    )
+    log = Path(hf_home) / "server.log"
+    with log.open("wb") as sink:
+        process = subprocess.Popen(
+            command,
+            cwd=root,
+            env={**os.environ, "HF_HOME": hf_home},
+            stdout=sink,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
     deadline = time.monotonic() + START_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
         try:
             urllib.request.urlopen(f"http://127.0.0.1:{port}/_stcore/health", timeout=2)
-            return process
         except (urllib.error.URLError, OSError):
             time.sleep(1)
+            continue
+        if not ready_text or ready_text in log.read_text(errors="replace"):
+            return process
+        time.sleep(1)
     stop_server(process)
     raise SystemExit("The app did not start in time.")
 
@@ -223,6 +234,17 @@ def main() -> None:
         "--root", type=Path, default=Path(__file__).resolve().parents[1]
     )
     parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument(
+        "--entry",
+        default="src/start.py",
+        help="Script to run, relative to the root (the base commit has only "
+        "src/streamlit_app.py)",
+    )
+    parser.add_argument(
+        "--ready-text",
+        default="",
+        help="Log text to wait for before a session starts (the end of the warm-up)",
+    )
     parser.add_argument("--port", type=int, default=8601)
     parser.add_argument("--quota", default="10%", help="CPUQuota, empty for none")
     parser.add_argument(
@@ -244,7 +266,14 @@ def main() -> None:
         try:
             if args.check_download:
                 home = tempfile.mkdtemp(prefix="hf-home-")
-                server = start_server(args.root, args.port, args.quota, home)
+                server = start_server(
+                    args.root,
+                    args.port,
+                    args.quota,
+                    home,
+                    args.entry,
+                    args.ready_text,
+                )
                 try:
                     check_download(browser, url)
                 finally:
@@ -253,7 +282,14 @@ def main() -> None:
             elif args.first_session:
                 for _ in range(args.runs):
                     home = tempfile.mkdtemp(prefix="hf-home-")
-                    server = start_server(args.root, args.port, args.quota, home)
+                    server = start_server(
+                        args.root,
+                        args.port,
+                        args.quota,
+                        home,
+                        args.entry,
+                        args.ready_text,
+                    )
                     try:
                         for name, value in one_run(browser, url, True).items():
                             results.setdefault(name, []).append(value)
@@ -262,7 +298,14 @@ def main() -> None:
                         shutil.rmtree(home, ignore_errors=True)
             else:
                 home = tempfile.mkdtemp(prefix="hf-home-")
-                server = start_server(args.root, args.port, args.quota, home)
+                server = start_server(
+                    args.root,
+                    args.port,
+                    args.quota,
+                    home,
+                    args.entry,
+                    args.ready_text,
+                )
                 try:
                     one_run(browser, url, False)
                     for _ in range(args.runs):
