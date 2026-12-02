@@ -317,8 +317,7 @@ def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
         f"{'are' if count > 1 else 'is'} left out of the bars, because the date "
         f"is known to {known} and the bars are "
         f"{'weekly' if weekly else 'monthly'} ({per_year}). "
-        "They still count in the totals, so the incident total of the page "
-        "exceeds the sum of the bars."
+        "They still count in the totals."
     )
 
 
