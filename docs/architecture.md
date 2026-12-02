@@ -206,6 +206,7 @@ flowchart TB
   module_tracker_actors["tracker.actors"]
   module_tracker_alerts["tracker.alerts"]
   module_tracker_build["tracker.build"]
+  module_tracker_cedb["tracker.cedb"]
   module_tracker_cli["tracker.cli"]
   module_tracker_clock["tracker.clock"]
   module_tracker_dedup["tracker.dedup"]
@@ -248,6 +249,9 @@ flowchart TB
   module_tracker_build --> module_tracker_sources
   module_tracker_build --> module_tracker_stanford
   module_tracker_build --> module_tracker_store
+  module_tracker_cedb --> module_tracker_errors
+  module_tracker_cedb --> module_tracker_schema
+  module_tracker_cedb --> module_tracker_store
   module_tracker_cli --> module_tracker_alerts
   module_tracker_cli --> module_tracker_build
   module_tracker_cli --> module_tracker_errors
@@ -322,6 +326,7 @@ flowchart TB
 | `tracker.actors` | `src/tracker/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas, pycountry |
 | `tracker.alerts` | `src/tracker/alerts.py` | One alert issue per source, kept open while the source has a cause. |  |
 | `tracker.build` | `src/tracker/build.py` | Build the published tables from the clean tables of the raw store. | duckdb, pandas, pyarrow |
+| `tracker.cedb` | `src/tracker/cedb.py` | University of Maryland, Cyber Events Database - live source. | pandas, pycountry |
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
 | `tracker.dedup` | `src/tracker/dedup.py` | Clusters of the rows that two sources record for one incident. | pandas, pycountry, rapidfuzz |

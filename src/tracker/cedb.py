@@ -1,0 +1,389 @@
+"""University of Maryland, Cyber Events Database - live source.
+
+`extract` reads the GoTech page of the database and downloads the one workbook
+that it links. The file name holds the last month, so the payload name is fixed
+(`WORKBOOK_NAME`) and the store keeps the workbook once a month. `read_rows`
+reads every cell as text, stops on a changed header, and keeps the rows in
+scope: a European target (or the European Union) on or after 2022-01-01, and an
+actor type that the project keeps. Non-commercial use only, with credit to the
+site in each record (`docs/permissions.md`).
+"""
+
+import io
+import logging
+import re
+import urllib.parse
+import urllib.request
+import zipfile
+from collections import Counter
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from html.parser import HTMLParser
+from typing import cast
+from xml.etree import ElementTree
+
+import pandas as pd
+import pycountry
+
+from tracker.errors import UserError
+from tracker.schema import EUROPEAN_STATES
+from tracker.store import Payload
+
+logger = logging.getLogger(__name__)
+
+SOURCE = "cedb"
+PAGE_URL = (
+    "https://gotech.umd.edu/research-impact/publications/cyber-events-database-home"
+)
+HEADERS = {"User-Agent": "hybrid-tracker (open-data dashboard)"}
+WORKBOOK_NAME = "cedb.xlsx"
+SHEET = "Cyber Events Database"
+START = date(2022, 1, 1)
+
+SOURCE_COLUMNS = frozenset(
+    [
+        "slug",
+        "original_method",
+        "event_date",
+        "reported_date",
+        "year",
+        "month",
+        "actor",
+        "actor_type",
+        "organization",
+        "industry_code",
+        "industry",
+        "motive",
+        "event_type",
+        "event_subtype",
+        "magnitude",
+        "duration",
+        "scope",
+        "ip",
+        "org_data",
+        "cust_data",
+        "description",
+        "source_url",
+        "country",
+        "country_iso3",
+        "actor_country",
+        "actor_country_iso3",
+        "state",
+        "county",
+        "nato",
+        "eu",
+        "shanghai_coop",
+        "oas",
+        "mercosur",
+        "au",
+        "ecowas",
+        "asean",
+        "opec",
+        "gulf_coop",
+        "g7",
+        "g20",
+        "aukus",
+        "csto",
+        "oecd",
+        "osce",
+        "five_eyes",
+        "change_log",
+    ]
+)
+
+KEPT_ACTOR_TYPES = frozenset(
+    ["Nation-State", "Nation-state", "Hacktivist", "Undetermined"]
+)
+DROPPED_ACTOR_TYPES = frozenset(["Criminal", "Terrorist", "Hobbyist"])
+UNDEFINED_ACTOR_TYPES = frozenset(["Language Model", "Large Language Model"])
+
+UNDETERMINED = "Undetermined"
+EUROPEAN_UNION = "European Union"
+NOT_LOCATED = frozenset([UNDETERMINED, "Saint Thomas", "Micronesia"])
+
+CORE_PROPERTIES = "docProps/core.xml"
+DCTERMS = "{http://purl.org/dc/terms/}"
+
+
+class LinkParser(HTMLParser):
+    """Collects the `href` of each link of a page."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.hrefs: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "a":
+            self.hrefs.extend(
+                value for name, value in attrs if name == "href" and value
+            )
+
+
+def workbook_url(page: str, base: str = PAGE_URL) -> str:
+    """Find the one workbook that a page links.
+
+    Each `href` loses its white space (the page puts a line break and spaces
+    around a relative path) and is resolved against `base`.
+
+    Args:
+        page: The HTML of the page.
+        base: The URL of the page.
+
+    Returns:
+        The URL of the `.xlsx` target.
+
+    Raises:
+        UserError: The page links no `.xlsx` target, or more than one
+            different one. The message names the targets found.
+    """
+    parser = LinkParser()
+    parser.feed(page)
+    targets = {
+        urllib.parse.urljoin(base, "".join(href.split())) for href in parser.hrefs
+    }
+    found = sorted(
+        target
+        for target in targets
+        if urllib.parse.urlsplit(target).path.lower().endswith(".xlsx")
+    )
+    if len(found) != 1:
+        raise UserError(
+            f"The page {base} must link exactly one .xlsx file; "
+            f"targets found: {found or 'none'}."
+        )
+    return found[0]
+
+
+def download(url: str) -> tuple[bytes, int]:
+    """Download one file (60 s timeout), as it is served."""
+    request = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return response.read(), response.status
+
+
+def extract() -> list[Payload]:
+    """Download the workbook that the GoTech page links.
+
+    Returns:
+        One payload, named `WORKBOOK_NAME`, with the URL that was downloaded.
+
+    Raises:
+        OSError: A download failed.
+        UserError: The page does not link exactly one workbook (see
+            `workbook_url`).
+    """
+    page, _ = download(PAGE_URL)
+    url = workbook_url(page.decode("utf-8"))
+    content, status = download(url)
+    return [Payload(SOURCE, WORKBOOK_NAME, content, url, status)]
+
+
+def read_workbook(content: bytes) -> pd.DataFrame:
+    """Read the sheet with every cell as text and no missing value.
+
+    `NA` and `None` are values of the source, so nothing becomes missing. A
+    date cell becomes `YYYY-MM-DD HH:MM:SS`.
+
+    Args:
+        content: The bytes of the workbook.
+
+    Returns:
+        One row per sheet row. An empty cell is an empty text.
+
+    Raises:
+        UserError: A column of `SOURCE_COLUMNS` is missing, or the sheet has a
+            column that is not in it. The message names the columns.
+    """
+    frame = pd.read_excel(
+        io.BytesIO(content), sheet_name=SHEET, dtype=str, keep_default_na=False
+    )
+    columns = set(frame.columns)
+    if missing := SOURCE_COLUMNS - columns:
+        raise UserError(f"Columns missing from the CEDB workbook: {sorted(missing)}.")
+    if new := columns - SOURCE_COLUMNS:
+        raise UserError(
+            f"New columns in the CEDB workbook: {sorted(new)}. Read what they "
+            "change before the rows are published."
+        )
+    return frame
+
+
+def target(row: Mapping[str, str]) -> str | None:
+    """The alpha-2 code of the target of a row.
+
+    Args:
+        row: A row of the sheet, with `country_iso3` and `country`.
+
+    Returns:
+        The alpha-2 code (`XK` for Kosovo), an empty text for a European Union
+        row, or None when the database gives no country.
+
+    Raises:
+        UserError: An alpha-3 code that `pycountry` does not know, or a country
+            name that the rules do not know for `Undetermined`.
+    """
+    iso3, name = row["country_iso3"], row["country"]
+    if iso3 != UNDETERMINED:
+        found = pycountry.countries.get(alpha_3=iso3)
+        if found is None:
+            raise UserError(f"Unknown alpha-3 code {iso3!r} (slug {row['slug']}).")
+        return str(found.alpha_2)
+    if name == "Kosovo":
+        return "XK"
+    if name == EUROPEAN_UNION:
+        return ""
+    if name in NOT_LOCATED:
+        return None
+    raise UserError(
+        f"Unknown target {name!r} with no alpha-3 code (slug {row['slug']})."
+    )
+
+
+@dataclass
+class Selection:
+    """The rows in scope, with the counts of the run."""
+
+    kept: pd.DataFrame
+    """Rows in scope with a kept actor type. `country_code` is the alpha-2 code
+    of the target, empty for a European Union row (a region row)."""
+
+    in_scope: Counter[str]
+    """Rows with a European target on or after `START`, by actor type."""
+
+    dropped: Counter[str]
+    """Dropped rows, by reason: `not located`, `not European`, `before 2022`
+    or `actor type` followed by the type (for example `actor type Criminal`)."""
+
+
+def check_slugs(frame: pd.DataFrame) -> None:
+    """Stop on an empty or repeated slug, because it becomes the event id."""
+    if (frame["slug"].str.strip() == "").any():
+        raise UserError("A row of the CEDB workbook has an empty slug.")
+    repeated = sorted(frame.loc[frame["slug"].duplicated(), "slug"].unique())
+    if repeated:
+        raise UserError(f"Repeated slugs in the CEDB workbook: {repeated}.")
+
+
+def select(frame: pd.DataFrame) -> Selection:
+    """Keep the rows in scope.
+
+    A row is in scope when its target is in `EUROPEAN_STATES` or is the European
+    Union, and its `event_date` is on or after `START`. Attribution never
+    decides: only the actor type does. The reasons are checked in the order of
+    `Selection.dropped`.
+
+    Args:
+        frame: The rows of `read_workbook`.
+
+    Returns:
+        The kept rows and the counts.
+
+    Raises:
+        UserError: An empty or repeated slug, an unknown target, an unknown
+            actor type, an unreadable date, or a `Language Model` row in scope
+            (the message gives its slug).
+    """
+    check_slugs(frame)
+    codes: list[str] = []
+    in_scope: Counter[str] = Counter()
+    dropped: Counter[str] = Counter()
+    keep: list[bool] = []
+    for row in cast("list[dict[str, str]]", frame.to_dict("records")):
+        actor_type = row["actor_type"]
+        if (
+            actor_type
+            not in KEPT_ACTOR_TYPES | DROPPED_ACTOR_TYPES | UNDEFINED_ACTOR_TYPES
+        ):
+            raise UserError(f"Unknown actor type {actor_type!r} (slug {row['slug']}).")
+        code = target(row)
+        reason = None
+        if code is None:
+            reason = "not located"
+        elif code and code not in EUROPEAN_STATES:
+            reason = "not European"
+        elif event_date(row) < START:
+            reason = "before 2022"
+        if reason:
+            dropped[reason] += 1
+            codes.append("")
+            keep.append(False)
+            continue
+        if actor_type in UNDEFINED_ACTOR_TYPES:
+            raise UserError(
+                f"Actor type {actor_type!r} is not defined by the methodology "
+                f"(slug {row['slug']})."
+            )
+        in_scope[actor_type] += 1
+        codes.append(code or "")
+        if actor_type in DROPPED_ACTOR_TYPES:
+            dropped[f"actor type {actor_type}"] += 1
+        keep.append(actor_type in KEPT_ACTOR_TYPES)
+    kept = frame.loc[keep].copy()
+    kept["country_code"] = [
+        code for code, flag in zip(codes, keep, strict=True) if flag
+    ]
+    return Selection(kept.reset_index(drop=True), in_scope, dropped)
+
+
+def event_date(row: Mapping[str, str]) -> date:
+    """The `event_date` of a row, as a date."""
+    try:
+        return datetime.fromisoformat(row["event_date"]).date()
+    except ValueError:
+        raise UserError(
+            f"Unreadable event_date {row['event_date']!r} (slug {row['slug']})."
+        ) from None
+
+
+def read_rows(files: Mapping[str, bytes]) -> Selection:
+    """Read the stored workbook and keep the rows in scope.
+
+    Reads nothing but `files`: no network. The counts go to the log.
+
+    Args:
+        files: The bytes of the payloads, by name: `WORKBOOK_NAME`.
+
+    Returns:
+        The kept rows and the counts (see `select`).
+
+    Raises:
+        KeyError: The workbook is missing.
+        UserError: See `read_workbook` and `select`.
+    """
+    selection = select(read_workbook(files[WORKBOOK_NAME]))
+    logger.info(
+        "CEDB: %d rows in scope %s, %d kept, dropped %s",
+        sum(selection.in_scope.values()),
+        dict(selection.in_scope),
+        len(selection.kept),
+        dict(selection.dropped),
+    )
+    return selection
+
+
+def updated_by_source(files: Mapping[str, bytes]) -> str | None:
+    """The `dcterms:modified` property of the stored workbook.
+
+    No other property is read: `dc:creator` and `cp:lastModifiedBy` name
+    persons.
+
+    Args:
+        files: The bytes of the payloads, by name: `WORKBOOK_NAME`.
+
+    Returns:
+        The date in UTC as ISO 8601 text with a `Z`, or None when the workbook
+        has no such property.
+
+    Raises:
+        KeyError: The workbook is missing.
+    """
+    with zipfile.ZipFile(io.BytesIO(files[WORKBOOK_NAME])) as book:
+        root = ElementTree.fromstring(book.read(CORE_PROPERTIES))
+    modified = root.findtext(f"{DCTERMS}modified")
+    if not modified:
+        return None
+    moment = datetime.fromisoformat(re.sub(r"Z$", "+00:00", modified.strip()))
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
