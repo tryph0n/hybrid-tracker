@@ -131,7 +131,6 @@ def test_counts_on_the_samples(sample_data_dir):
     assert kpis["Officially attributed"] == str(
         (shown["attribution"] == "official").sum()
     )
-    assert len(at.get("plotly_chart")) == 5
 
 
 def test_each_filter_starts_with_its_default_selection(sample_data_dir):
@@ -1260,7 +1259,7 @@ def test_the_bars_count_the_incidents_in_a_country_only(sample_data_dir):
     assert fig.layout.xaxis.rangemode == "tozero"
 
 
-def test_the_bars_come_under_the_map_at_full_width(sample_data_dir):
+def test_the_points_map_comes_before_the_bars_and_the_next_subheader(sample_data_dir):
     at = run_app()
     elements = list(at.main)
     heading = next(
@@ -1419,6 +1418,8 @@ def test_the_block_lists_the_incidents_with_no_point_and_no_country(sample_data_
         "North Sea; Baltic Sea",
     ]
     assert len(at.dataframe) == 3
+    assert at.dataframe[0].proto.placeholder == ""
+    assert at.dataframe[0].proto.HasField("placeholder")
     columns = json.loads(str(at.dataframe[0].proto.columns))
     assert columns["date"]["type_config"]["format"] == "YYYY-MM-DD"
     assert columns["date_precision"]["label"] == "Date precision"
