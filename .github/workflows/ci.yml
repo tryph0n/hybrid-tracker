@@ -150,3 +150,16 @@ jobs:
           done
           docker logs check
           exit 1
+      - name: Check that the container runs the entry with the warm-up
+        run: |
+          # src/start.py logs one line when the warm-up ends. It logs "done" or
+          # "failed", so the check does not depend on the network of the runner.
+          for i in $(seq 1 30); do
+            if docker logs check 2>&1 | grep -qE 'start: Warm-up (done|failed)'; then
+              echo "the warm-up line is in the container log"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs check
+          exit 1
