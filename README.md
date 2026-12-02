@@ -2,8 +2,8 @@
 
 [![ci](https://github.com/tryph0n/hybrid-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/ci.yml)
 
-Maps and charts of drone incidents, sabotage and other hybrid operations in
-Europe since 2022, from open datasets.
+Maps and charts of drone incidents, sabotage, cyber incidents and other events
+in Europe since 2022, as open and NonCommercial datasets record them.
 
 - Dashboard: [hybrid-tracker.onrender.com](https://hybrid-tracker.onrender.com).
   It sleeps when nobody visits: the first load can take about a minute.

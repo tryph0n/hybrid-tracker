@@ -780,8 +780,9 @@ listed_sources = published_sources(all_events, list(SOURCES), context)
 
 st.title("Europe Hybrid Incidents Tracker")
 st.caption(
-    "Drone incidents, sabotage and other hybrid operations in Europe since 2022, "
-    "compiled from open datasets. A reported incident is not a confirmed one, "
+    "Maps and charts of drone incidents, sabotage, cyber incidents and other "
+    "events in Europe since 2022, as open and NonCommercial datasets record them. "
+    "A reported incident is not a confirmed one, "
     "and a confirmed one is not an attribution. An attribution is a statement "
     "of the source named in each event, not an established fact: use the filters."
 )

@@ -326,7 +326,7 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
    (`src/tracker/publish.py`): an `open` source is credited in both cards, an
    `nc` source in the `nc` card only. If the scope grows, update the card
    intros in `publish.py`. If its events start before 2022, also update "since
-   2022" in the README description, the card intros and the app caption
+   2022" in the README description, `pyproject.toml`, the card intros and the app caption
    (`src/streamlit_app.py`). `tests/test_attribution.py` checks the credits.
 9. A live source that needs a secret: add `env:` to the "Refresh live
    sources" step and set the secret in the repository.

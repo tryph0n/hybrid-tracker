@@ -62,12 +62,12 @@ TITLES = {
 
 INTRO = {
     "open": (
-        "Drone incidents, sabotage and other hybrid operations in Europe since "
-        "2022, compiled from open datasets into one event table."
+        "Drone incidents, sabotage and other events in Europe since 2022, "
+        "compiled from open datasets into one event table."
     ),
     "nc": (
-        "Drone incidents, sabotage and other hybrid operations in Europe since "
-        "2022, compiled from open and NonCommercial datasets into one event "
+        "Drone incidents, sabotage, cyber incidents and other events in Europe "
+        "since 2022, compiled from open and NonCommercial datasets into one event "
         "table. It holds every row of the [open dataset]"
         "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents) "
         "and the rows of the sources whose licence forbids commercial use."

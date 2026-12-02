@@ -1,7 +1,7 @@
 [project]
 name = "hybrid-tracker"
 version = "0.1.0"
-description = "Open data on events of the hybrid war against Europe since 2022, with a dashboard."
+description = "Maps and charts of drone incidents, sabotage, cyber incidents and other events in Europe since 2022, as open and NonCommercial datasets record them."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
