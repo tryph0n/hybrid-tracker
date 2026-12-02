@@ -120,8 +120,9 @@ several pages in English and French
 page that the data run builds
 ([#73](https://github.com/tryph0n/hybrid-tracker/issues/73)), an adapter for
 each source that gives its permission
-([#97](https://github.com/tryph0n/hybrid-tracker/issues/97)), and the docs in
-French ([M6](https://github.com/tryph0n/hybrid-tracker/milestone/7)). All open
+([#97](https://github.com/tryph0n/hybrid-tracker/issues/97)), and the rest of
+the docs in French ([M6](https://github.com/tryph0n/hybrid-tracker/milestone/7)).
+All open
 work is in the [milestones](https://github.com/tryph0n/hybrid-tracker/milestones).
 
 ## Reading the data
