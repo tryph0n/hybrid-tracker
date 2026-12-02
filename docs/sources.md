@@ -7,9 +7,11 @@ source enters the data without a licence recorded here.
 The groups are the verdicts:
 
 - Use now: the licence allows redistribution under CC BY 4.0 or CC BY-NC 4.0.
-- Official feed: no adapter. The items go to the review queue of official
-  feeds (#61 and #57), because governments publish attributions as press
-  releases, not as incident tables.
+- Official feed: checked and not used. Governments publish attributions as
+  press releases, not as incident tables, so each item needs a review by a
+  person before it is published, and [record 0008](decisions/0008-no-news-pipeline.md)
+  drops that review. The table keeps the licence and the date of each check, so
+  nobody checks these feeds again.
 - Ask first: no licence, or no bulk republication. The source waits for a
   written permission that allows redistribution under CC BY or CC BY-NC.
   Answers are in [permissions](permissions.md).
@@ -28,7 +30,6 @@ Usable means "Use now", or "Ask first" with a yes in
 | Leiden, Russian Operations Against Europe | CC BY 4.0 | https://doi.org/10.7910/DVN/TQ0FMQ | 24 November 2026 |
 | EuRepoC, Global Dataset of Cyber Incidents 1.3.2 | CC BY-NC 4.0 | https://zenodo.org/records/14965395 | 24 November 2026 |
 | MISP galaxy, threat-actor cluster (lookup; used under CC0 1.0) | CC0 1.0 or BSD 2-clause | https://github.com/MISP/misp-galaxy/blob/main/LICENSE.md | 24 November 2026 |
-| GDELT (news discovery, not published as such) | Free reuse with citation | https://www.gdeltproject.org/about.html#termsofuse | 24 November 2026 |
 | OpenSanctions (context) | CC BY-NC 4.0 | https://www.opensanctions.org/docs/commercial/exemption/ | 24 November 2026 |
 | Stanford RFI, GNSS interference (context; daily JSON files at waas-nas.stanford.edu; the GitHub gist only points to a Python package) | CC BY-NC 4.0 | https://rfi.stanford.edu/resources | 24 November 2026 |
 | GeoNames, populated places `cities500` (reference data for the approximate coordinates) | CC BY 4.0 | https://download.geonames.org/export/dump/readme.txt | 25 November 2026 |
@@ -45,8 +46,7 @@ Usable means "Use now", or "Ask first" with a yes in
 | CERT-EU, threat intelligence | CC BY 4.0 | https://cert.europa.eu/legal-notice | 24 November 2026 |
 | EU Financial Sanctions Files (a lead only: rows name people) | Commission reuse notice | https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions | 24 November 2026 |
 
-Official feeds not usable yet (their statements still reach the project
-through the news):
+Official feeds that are not usable:
 
 - The German federal prosecutor: no feed.
 - CISA and OFAC: they blocked the automated checks.
@@ -71,12 +71,15 @@ through the news):
 | CFR Cyber Operations Tracker | CC BY-NC-ND 4.0 (no derivatives) | https://www.cfr.org/cyber-operations | 24 November 2026 |
 | ACLED, "suspected Russian activity" tag | Institutional account; terms restrict redistribution | page to record | 24 November 2026 |
 | UCDP | CC BY 4.0, but armed-conflict deaths are out of scope | https://ucdp.uu.se/downloads/ | 24 November 2026 |
-| IISS, CSIS, GLOBSEC, PISM, AP and Guardian maps | Reports and graphics without a data file; leads for the news review | page to record | 24 November 2026 |
-| Wikipedia: [sabotage operations](https://en.wikipedia.org/wiki/Russian_sabotage_operations_in_Europe), [airspace violations](https://en.wikipedia.org/wiki/Violations_of_non-combatant_airspace_during_the_Russo-Ukrainian_war_(2022%E2%80%93present)), [assassination attempts](https://en.wikipedia.org/wiki/List_of_Russian_assassination_attempts_since_2022) | ShareAlike: leads for the backfill, never copied | the pages | 24 November 2026 |
+| IISS, CSIS, GLOBSEC, PISM, AP and Guardian maps | Reports and graphics without a data file | page to record | 24 November 2026 |
+| Wikipedia: [sabotage operations](https://en.wikipedia.org/wiki/Russian_sabotage_operations_in_Europe), [airspace violations](https://en.wikipedia.org/wiki/Violations_of_non-combatant_airspace_during_the_Russo-Ukrainian_war_(2022%E2%80%93present)), [assassination attempts](https://en.wikipedia.org/wiki/List_of_Russian_assassination_attempts_since_2022) | ShareAlike: never copied | the pages | 24 November 2026 |
 | Safeguard Defenders, Chinese overseas police stations | PDF under NonCommercial-ShareAlike | page to record | 24 November 2026 |
 
 ## Set aside
 
+- GDELT: free reuse with citation (https://www.gdeltproject.org/about.html#termsofuse,
+  checked 24 November 2026), but it finds news, and the project collects no
+  news ([record 0008](decisions/0008-no-news-pipeline.md)).
 - Hackmageddon and the CyberPeace Institute conflict tracker: no open licence,
   no download.
 - The Dyadic Cyber Incident Dataset: ends in 2020, no licence.
