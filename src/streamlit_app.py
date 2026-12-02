@@ -260,6 +260,20 @@ def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
     return counts
 
 
+CHART_CONFIG = {"scrollZoom": False}
+
+
+def lock_zoom(fig: go.Figure) -> None:
+    """Turns off drag and zoom on a 2D figure, so a swipe over it scrolls the page.
+
+    Args:
+        fig: The figure to lock, changed in place.
+    """
+    fig.update_layout(dragmode=False)
+    fig.update_xaxes(fixedrange=True)
+    fig.update_yaxes(fixedrange=True)
+
+
 @st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def timeline_chart(
     in_domain: pd.DataFrame, colors: dict[str, str], weekly: bool, surface: str
@@ -287,6 +301,7 @@ def timeline_chart(
         margin={"l": 0, "r": 0, "t": 10, "b": 0},
         height=420,
     )
+    lock_zoom(fig)
     return fig
 
 
@@ -374,7 +389,7 @@ def countries_map(counts: pd.DataFrame, dark: bool) -> go.Figure:
         lataxis_range=[34, 72],
         lonaxis_range=[-25, 45],
     )
-    fig.update_layout(margin={"l": 0, "r": 0, "t": 10, "b": 0})
+    fig.update_layout(margin={"l": 0, "r": 0, "t": 10, "b": 0}, dragmode=False)
     return fig
 
 
@@ -398,6 +413,7 @@ def countries_bar(counts: pd.DataFrame) -> go.Figure:
         margin={"l": 0, "r": 30, "t": 10, "b": 0},
         height=30 * len(top) + 60,
     )
+    lock_zoom(fig)
     return fig
 
 
@@ -536,6 +552,7 @@ def country_only_chart(
         margin={"l": 0, "r": 30, "t": 10, "b": 0},
         height=30 * len(order) + 100,
     )
+    lock_zoom(fig)
     return fig
 
 
@@ -870,7 +887,7 @@ tiles.metric(
 weekly = days is not None and days <= 90
 st.divider()
 st.subheader(f"Events per {'week' if weekly else 'month'}")
-st.plotly_chart(timeline_chart(in_domain, colors, weekly, surface))
+st.plotly_chart(timeline_chart(in_domain, colors, weekly, surface), config=CHART_CONFIG)
 chart_note(
     "Counts follow source coverage, not only reality: each source covers its own "
     "period (see the Sources table). An incident counts in each domain that one "
@@ -917,7 +934,9 @@ with map_column:
         sources_note = f" Sources with coordinates: {with_titles}."
         if without_titles:
             sources_note += f" Sources with no coordinates: {without_titles}."
-        st.plotly_chart(points_map(located, in_domain, colors, dark))
+        st.plotly_chart(
+            points_map(located, in_domain, colors, dark), config=CHART_CONFIG
+        )
         chart_note(
             stacked_note.strip()
             + sources_note
@@ -931,7 +950,9 @@ if split.countries_only:
             count_title(split.countries_only, "in a country only (no point on the map)")
         )
         if not bars.counts.empty:
-            st.plotly_chart(country_only_chart(bars.counts, colors, surface))
+            st.plotly_chart(
+                country_only_chart(bars.counts, colors, surface), config=CHART_CONFIG
+            )
         chart_note(country_only_caption(split.countries_only, bars, countries))
 
 no_country_heading = no_country_title(split)
@@ -966,14 +987,14 @@ st.subheader("Incidents per country")
 countries_column, top_column = st.columns([3, 2])
 with countries_column:
     st.markdown("#### Incidents per country, states of the European list")
-    st.plotly_chart(countries_map(by_country, dark))
+    st.plotly_chart(countries_map(by_country, dark), config=CHART_CONFIG)
     chart_note(
         "Incidents per country, states of the European list only. An incident "
         "counts once in each country that one of its sources gives it."
     )
 with top_column:
     st.markdown("#### Most affected countries (top 15, ties kept)")
-    st.plotly_chart(countries_bar(by_country))
+    st.plotly_chart(countries_bar(by_country), config=CHART_CONFIG)
     chart_note(
         "Counts every selected incident that names the country, with or without a "
         "point on the map."

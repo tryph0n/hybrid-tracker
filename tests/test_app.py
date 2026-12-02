@@ -1791,3 +1791,32 @@ def test_a_separator_sits_before_each_section_after_the_key_figures(sample_data_
         for index, kind in enumerate(kinds)
         if kind == "Subheader"
     )
+
+
+def locked_figures(at: AppTest) -> dict[str, go.Figure]:
+    """The five figures of the page with the default filters, by name."""
+    assert len(at.get("plotly_chart")) == 5
+    return {
+        "timeline": chart(at, 0),
+        "bars": bars_chart(at),
+        "top15": chart(at, -1),
+        "countries_map": chart(at, -2),
+    }
+
+
+@pytest.mark.parametrize("name", ["timeline", "bars", "top15"])
+def test_bar_charts_do_not_take_drag_or_zoom(name):
+    fig = locked_figures(run_app())[name]
+    assert fig.layout.dragmode is False
+    assert fig.layout.xaxis.fixedrange is True
+    assert fig.layout.yaxis.fixedrange is True
+
+
+def test_countries_map_does_not_take_drag():
+    assert locked_figures(run_app())["countries_map"].layout.dragmode is False
+
+
+def test_every_chart_turns_scroll_zoom_off():
+    configs = [json.loads(item.proto.config) for item in run_app().get("plotly_chart")]
+    assert len(configs) == 5
+    assert all(config["scrollZoom"] is False for config in configs)
