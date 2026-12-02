@@ -268,6 +268,7 @@ def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
 CHART_CONFIG = {"scrollZoom": False}
 STOP_COLOR = "#898781"
 STOP_LABEL_STEP = 0.08
+BAR_FILL = 0.8
 
 
 def lock_zoom(fig: go.Figure) -> None:
@@ -299,6 +300,7 @@ def timeline_chart(
         marks: The short name and the date of each line that shows where a frozen
             source stops. The lines change no bar.
     """
+    bin_ms = (7 if weekly else 28) * 86_400_000
     period = in_domain["line_date"].dt.to_period("W" if weekly else "M").dt.start_time
     counts = (
         in_domain.groupby([period.rename("period"), "value"])
@@ -314,7 +316,9 @@ def timeline_chart(
         color_discrete_map=colors,
         labels={"period": "", "events": "Events", "value": ""},
     )
-    fig.update_traces(marker_line_color=surface, marker_line_width=1)
+    fig.update_traces(
+        marker_line_color=surface, marker_line_width=1, width=BAR_FILL * bin_ms
+    )
     fig.update_layout(
         barcornerradius=3,
         legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
@@ -881,20 +885,6 @@ if days is not None and len(tables.month_sources):
         "date falls inside it, so an event of the month that contains the "
         "period start can be left out."
     )
-if tables.shown is None:
-    st.info("No event matches these filters.")
-    st.stop()
-rows, lines, listed, in_domain, by_country, official = (
-    tables.shown.rows,
-    tables.shown.lines,
-    tables.shown.listed,
-    tables.shown.in_domain,
-    tables.shown.by_country,
-    tables.shown.official,
-)
-link_sources = [name for name in published if name in source_names]
-countries_help = tables.shown.countries_help
-last_30, previous_30 = tables.shown.last_30, tables.shown.previous_30
 
 
 def chart_note(text: str) -> None:
@@ -917,6 +907,24 @@ def stop_text(stop: SourceStop) -> str:
         "that date the bars leave out this source, so a lower bar after it does "
         "not mean fewer incidents."
     )
+
+
+if tables.shown is None:
+    st.info("No event matches these filters.")
+    if tables.stops:
+        chart_note("\n\n".join(stop_text(stop) for stop in tables.stops))
+    st.stop()
+rows, lines, listed, in_domain, by_country, official = (
+    tables.shown.rows,
+    tables.shown.lines,
+    tables.shown.listed,
+    tables.shown.in_domain,
+    tables.shown.by_country,
+    tables.shown.official,
+)
+link_sources = [name for name in published if name in source_names]
+countries_help = tables.shown.countries_help
+last_30, previous_30 = tables.shown.last_30, tables.shown.previous_30
 
 
 tiles = st.container(horizontal=True)

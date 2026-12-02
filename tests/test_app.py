@@ -1864,19 +1864,22 @@ def set_today(monkeypatch, day: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("period", "today", "weekly"),
+    ("period", "today", "weekly", "countries"),
     [
-        pytest.param("All time", None, False, id="monthly-bins"),
-        pytest.param("Last 90 days", "2023-09-20", True, id="weekly-bins"),
+        pytest.param("All time", None, False, [], id="monthly-bins"),
+        pytest.param("Last 90 days", "2023-09-20", True, [], id="weekly-bins"),
+        pytest.param("All time", None, False, ["Bulgaria"], id="sparse-bars"),
     ],
 )
 def test_the_timeline_marks_the_gap_between_the_bin_of_the_last_day_and_the_next(
-    sample_data_dir, monkeypatch, period, today, weekly
+    sample_data_dir, monkeypatch, period, today, weekly, countries
 ):
     if today:
         set_today(monkeypatch, today)
     at = run_app()
     at.selectbox(key="period").set_value(period).run()
+    if countries:
+        at.multiselect(key="countries").set_value(countries).run()
     fig = chart(at, 0)
     (label, mark) = stop_marks(fig)[0]
     assert "Leiden" in label
@@ -1885,8 +1888,9 @@ def test_the_timeline_marks_the_gap_between_the_bin_of_the_last_day_and_the_next
     start, following = current.start_time, (current + 1).start_time
     half = (following - start) / 2
     assert start + half <= mark <= following - half
-    bar_starts = {pd.Timestamp(x) for trace in fig.data for x in trace.x}
-    assert all(abs(x - mark) >= half for x in bar_starts)
+    for trace in fig.data:
+        reach = pd.Timedelta(milliseconds=trace.width) / 2
+        assert all(abs(pd.Timestamp(x) - mark) >= reach for x in trace.x)
 
 
 def test_the_marks_change_no_bar(sample_data_dir, monkeypatch):
@@ -1909,18 +1913,53 @@ def test_the_marks_change_no_bar(sample_data_dir, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("period", "marked"),
-    [("All time", True), ("Last 12 months", False)],
+    ("period", "marked", "only", "year_date", "when"),
+    [
+        pytest.param("All time", True, "leiden", False, "August 2023", id="month"),
+        pytest.param(
+            "Last 12 months", False, None, False, "August 2023", id="off-chart"
+        ),
+        pytest.param("All time", True, "eodi", False, "26 September 2026", id="day"),
+        pytest.param("All time", True, "leiden", True, "2023", id="year"),
+    ],
 )
 def test_the_note_names_the_stop_of_a_frozen_source_also_when_it_is_off_the_chart(
-    sample_data_dir, monkeypatch, period, marked
+    sample_data_dir, monkeypatch, period, marked, only, year_date, when
 ):
     set_today(monkeypatch, "2026-12-02")
+    if only == "eodi":
+        monkeypatch.setitem(
+            SOURCES,
+            "eodi",
+            dataclasses.replace(SOURCES["eodi"], kind="static", gap_reason="Frozen."),
+        )
+    if year_date:
+        path = sample_data_dir / "leiden.csv"
+        path.write_text(
+            path.read_text().replace("2023-08-01,,month", "2023-01-01,,year")
+        )
     at = run_app()
+    if only:
+        at.multiselect(key="sources").set_value([only])
     at.selectbox(key="period").set_value(period).run()
     assert bool(stop_marks(chart(at, 0))) is marked
     (note,) = [text for text in body_notes(at) if "covers events up to" in text]
-    assert SOURCES["leiden"].title in note
-    assert "up to August 2023" in note
-    assert SOURCES["leiden"].gap_reason in note
+    source = SOURCES[only or "leiden"]
+    assert f"{source.title} covers events up to {when}." in note
+    assert source.gap_reason in note
     assert "does not mean fewer incidents" in note
+
+
+def test_the_note_names_the_stop_when_no_event_is_left_in_the_period(
+    sample_data_dir, monkeypatch
+):
+    set_today(monkeypatch, "2026-12-02")
+    at = run_app()
+    at.multiselect(key="sources").set_value(["leiden"])
+    at.selectbox(key="period").set_value("Last 12 months").run()
+    assert not at.exception
+    assert at.info[0].value == "No event matches these filters."
+    assert not at.get("plotly_chart")
+    (note,) = [text for text in body_notes(at) if "covers events up to" in text]
+    assert SOURCES["leiden"].title in note
+    assert SOURCES["leiden"].gap_reason in note
