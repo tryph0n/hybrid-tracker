@@ -15,9 +15,14 @@ import streamlit as st
 
 from tracker.hub import configured_revision, load_published, snapshot_dir
 
-logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
+if not logger.handlers:
+    handler = logging.StreamHandler()
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+    )
+    logger.addHandler(handler)
 
 DASHBOARD_MODULES = (
     "pandas",

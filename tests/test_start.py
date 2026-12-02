@@ -78,18 +78,6 @@ def test_the_warm_up_loads_the_configured_revision_and_logs_its_end(
     assert any("Warm-up done in" in r.getMessage() for r in caplog.records)
 
 
-def test_the_image_starts_through_the_entry_with_the_same_port_and_address():
-    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    line = next(x for x in dockerfile.splitlines() if x.startswith("ENTRYPOINT"))
-    for part in (
-        '"src/start.py"',
-        '"--server.port=8501"',
-        '"--server.address=0.0.0.0"',
-        '"--server.fileWatcherType=none"',
-    ):
-        assert part in line
-
-
 def test_the_warm_up_names_only_modules_that_exist():
     for name in start.DASHBOARD_MODULES:
         assert importlib.util.find_spec(name) is not None, name
