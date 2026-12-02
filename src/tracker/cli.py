@@ -25,13 +25,13 @@ def build_parser() -> argparse.ArgumentParser:
         "target",
         choices=[*SOURCES, *REFERENCES, *ingest.TARGETS],
         help="a source or reference dataset, every `live` source, every `static` "
-        "source with the reference datasets, or `check` to validate the stored "
-        "files without a download",
+        "source with the reference datasets",
     )
     ingest_parser.add_argument(
         "--if-missing",
         action="store_true",
-        help="skip a source that already has a clean table in the raw store",
+        help="skip each source that already has a clean table and a lineage record, "
+        "and each reference dataset that already has a payload",
     )
     commands.add_parser(
         "history",
@@ -62,9 +62,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path("build"),
         help="folder that gets one subfolder per family (default: build)",
     )
+    quality_help = (
+        "write the quality table, the run summary and the alerts file; a problem "
+        "of one source does not fail the run, but it fails when no source has a "
+        "clean table"
+    )
     quality_cmd = commands.add_parser(
-        "quality",
-        help="write the quality table and the run summary, and fail on a stale source",
+        "quality", help=quality_help, description=quality_help
     )
     quality_cmd.add_argument(
         "--out",
