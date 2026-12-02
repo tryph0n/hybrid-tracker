@@ -1836,3 +1836,91 @@ def test_every_chart_turns_scroll_zoom_off():
     configs = [json.loads(item.proto.config) for item in run_app().get("plotly_chart")]
     assert len(configs) == 5
     assert all(config["scrollZoom"] is False for config in configs)
+
+
+LEIDEN_LAST_DAY = pd.Timestamp("2023-08-31")
+
+
+def decoded(values) -> list:
+    """The values of a trace: Plotly 7 sends numeric arrays as base64."""
+    if isinstance(values, dict):
+        return np.frombuffer(
+            base64.b64decode(values["bdata"]), dtype=values["dtype"]
+        ).tolist()
+    return list(values)
+
+
+def stop_marks(fig) -> list[tuple[str, pd.Timestamp]]:
+    """The label and the date of each line that marks a source stop."""
+    lines = [pd.Timestamp(shape.x0) for shape in fig.layout.shapes]
+    labels = [note.text for note in fig.layout.annotations]
+    assert [pd.Timestamp(note.x) for note in fig.layout.annotations] == lines
+    return list(zip(labels, lines, strict=True))
+
+
+def set_today(monkeypatch, day: str) -> None:
+    now = pd.Timestamp(day, tz="UTC")
+    monkeypatch.setattr(clock, "utc_now", lambda: now)
+
+
+@pytest.mark.parametrize(
+    ("period", "today", "weekly"),
+    [
+        pytest.param("All time", None, False, id="monthly-bins"),
+        pytest.param("Last 90 days", "2023-09-20", True, id="weekly-bins"),
+    ],
+)
+def test_the_timeline_marks_the_gap_between_the_bin_of_the_last_day_and_the_next(
+    sample_data_dir, monkeypatch, period, today, weekly
+):
+    if today:
+        set_today(monkeypatch, today)
+    at = run_app()
+    at.selectbox(key="period").set_value(period).run()
+    fig = chart(at, 0)
+    (label, mark) = stop_marks(fig)[0]
+    assert "Leiden" in label
+    freq = "W" if weekly else "M"
+    current = LEIDEN_LAST_DAY.to_period(freq)
+    start, following = current.start_time, (current + 1).start_time
+    half = (following - start) / 2
+    assert start + half <= mark <= following - half
+    bar_starts = {pd.Timestamp(x) for trace in fig.data for x in trace.x}
+    assert all(abs(x - mark) >= half for x in bar_starts)
+
+
+def test_the_marks_change_no_bar(sample_data_dir, monkeypatch):
+    def heights(fig):
+        return sorted(
+            (trace.name, pd.Timestamp(x), n)
+            for trace in fig.data
+            for x, n in zip(trace.x, decoded(trace.y), strict=True)
+        )
+
+    marked = chart(run_app(), 0)
+    assert stop_marks(marked)
+    monkeypatch.setitem(
+        SOURCES, "leiden", dataclasses.replace(SOURCES["leiden"], kind="live")
+    )
+    st.cache_resource.clear()
+    plain = chart(run_app(), 0)
+    assert not stop_marks(plain)
+    assert heights(marked) == heights(plain)
+
+
+@pytest.mark.parametrize(
+    ("period", "marked"),
+    [("All time", True), ("Last 12 months", False)],
+)
+def test_the_note_names_the_stop_of_a_frozen_source_also_when_it_is_off_the_chart(
+    sample_data_dir, monkeypatch, period, marked
+):
+    set_today(monkeypatch, "2026-12-02")
+    at = run_app()
+    at.selectbox(key="period").set_value(period).run()
+    assert bool(stop_marks(chart(at, 0))) is marked
+    (note,) = [text for text in body_notes(at) if "covers events up to" in text]
+    assert SOURCES["leiden"].title in note
+    assert "up to August 2023" in note
+    assert SOURCES["leiden"].gap_reason in note
+    assert "does not mean fewer incidents" in note

@@ -523,3 +523,86 @@ def published_sources(
     """
     present = set(events["source"]) | set(tables)
     return [name for name in order if name in present]
+
+
+COVERS = {"day": "day", "approximate": "day", "month": "month", "year": "year"}
+"""What a date of each precision covers."""
+
+WIDTH = {"day": 0, "month": 1, "year": 2}
+
+
+@dataclass(frozen=True)
+class SourceStop:
+    """The last day that a frozen source covers: after it, the bars leave it out."""
+
+    source: str
+    last_day: pd.Timestamp
+    covers: str
+    """What the date that sets `last_day` covers: "day", "month" or "year"."""
+
+    shown: bool
+    """True when `last_day` is inside the shown period."""
+
+
+def last_covered_days(own: pd.DataFrame) -> pd.Series:
+    """The last day that each row covers: a month or year date covers its whole span."""
+    precision = own["date_precision"]
+    return (
+        own["date"]
+        .mask(precision == "month", own["date"] + pd.offsets.MonthEnd(0))
+        .mask(precision == "year", own["date"] + pd.offsets.YearEnd(0))
+    )
+
+
+def static_stops(
+    events: pd.DataFrame,
+    passing: pd.DataFrame,
+    *,
+    static: Sequence[str],
+    today: pd.Timestamp,
+    days: int | None,
+) -> list[SourceStop]:
+    """Find the frozen sources whose end can make the bars look lower.
+
+    A source is concerned when it is static, has a row in `passing` (the rows of
+    the selected sources that pass every filter except the period) and covers no
+    day from today on. Its last covered day reads every row of the source in
+    `events`, whatever the filters are.
+
+    Args:
+        events: Every published event, with a `date` column of timestamps.
+        passing: The result of `passing_rows`.
+        static: The static sources, in the order of the result.
+        today: The UTC day.
+        days: Length of the period filter in days, None for all time.
+
+    Returns:
+        One stop for each concerned source.
+    """
+    present = set(passing["source"])
+    stops = []
+    for name in static:
+        own = events[events["source"] == name]
+        if name not in present or own.empty:
+            continue
+        ends = last_covered_days(own)
+        last = ends.max()
+        if last >= today:
+            continue
+        covers = max(
+            own.loc[ends == last, "date_precision"].map(COVERS), key=WIDTH.__getitem__
+        )
+        shown = days is None or last > today - pd.Timedelta(days=days)
+        stops.append(SourceStop(name, last, covers, shown))
+    return stops
+
+
+def stop_mark(last_day: pd.Timestamp, weekly: bool) -> pd.Timestamp:
+    """The date between the bar of the bin that holds `last_day` and the next bar.
+
+    Each bar is drawn centred on the first day of its bin, so the gap between two
+    bars is centred on the middle of the bin.
+    """
+    current = last_day.to_period("W" if weekly else "M")
+    start, following = current.start_time, (current + 1).start_time
+    return start + (following - start) / 2

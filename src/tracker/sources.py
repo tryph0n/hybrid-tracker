@@ -81,6 +81,10 @@ class Source:
     that only tells when a server cache took the file. Define it in the adapter
     module of the source."""
 
+    gap_reason: str = ""
+    """For a static source, a short sentence that says why its events stop, shown
+    in the note under the timeline. Empty for a live source."""
+
 
 @dataclass(frozen=True)
 class Reference:
@@ -163,6 +167,7 @@ SOURCES = {
         extract=leiden.extract,
         normalize=leiden.normalize,
         updated_by_source=leiden.updated_by_source,
+        gap_reason="The dataset covers 2022 to 2025.",
     ),
     "eurepoc": Source(
         title="EuRepoC, Global Dataset of Cyber Incidents",
@@ -182,6 +187,7 @@ SOURCES = {
         extract=eurepoc.extract,
         normalize=eurepoc.normalize,
         updated_by_source=eurepoc.updated_by_source,
+        gap_reason="Its newer data are not yet fully reviewed by EuRepoC.",
     ),
     "stanford": Source(
         title="Stanford GNSS interference",

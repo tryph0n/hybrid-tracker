@@ -25,6 +25,7 @@ from tracker.views import (
     source_date,
     split_by_scope,
     split_line,
+    static_stops,
     where_split,
     with_clusters,
     with_code_lists,
@@ -680,3 +681,92 @@ def test_the_block_of_the_incidents_with_no_country_has_a_heading_only_when_fill
     )
 
     assert no_country_title(split) == title
+
+
+TODAY = pd.Timestamp("2026-12-02")
+STOP_ROWS = {
+    "day-in-period": [("eurepoc", "2026-06-15", "day", "cyber")],
+    "before-period": [("eurepoc", "2024-12-17", "day", "cyber")],
+    "month": [("leiden", "2025-12-01", "month", "air")],
+    "year-over-day": [
+        ("eurepoc", "2024-12-17", "day", "cyber"),
+        ("eurepoc", "2024-01-01", "year", "cyber"),
+    ],
+    "year": [("eurepoc", "2024-01-01", "year", "cyber")],
+    "live": [("eodi", "2026-11-30", "day", "air")],
+}
+
+
+@pytest.mark.parametrize(
+    ("rows", "sources", "domains", "expected"),
+    [
+        pytest.param(
+            "day-in-period",
+            ["eurepoc"],
+            ["cyber"],
+            [("eurepoc", "2026-06-15", "day", True)],
+            id="last-day-inside-the-period-gets-a-mark",
+        ),
+        pytest.param(
+            "before-period",
+            ["eurepoc"],
+            ["cyber"],
+            [("eurepoc", "2024-12-17", "day", False)],
+            id="last-day-before-the-period-gets-no-mark",
+        ),
+        pytest.param(
+            "before-period",
+            ["eodi"],
+            ["cyber"],
+            [],
+            id="source-left-out-by-the-source-filter",
+        ),
+        pytest.param(
+            "before-period",
+            ["eurepoc"],
+            ["air"],
+            [],
+            id="source-with-no-event-passing-the-domain-filter",
+        ),
+        pytest.param(
+            "month",
+            ["leiden"],
+            ["air"],
+            [("leiden", "2025-12-31", "month", True)],
+            id="month-date-covers-the-whole-month",
+        ),
+        pytest.param(
+            "live",
+            ["eodi"],
+            ["air"],
+            [],
+            id="live-source-is-not-concerned",
+        ),
+        pytest.param(
+            "year-over-day",
+            ["eurepoc"],
+            ["cyber"],
+            [("eurepoc", "2024-12-31", "year", False)],
+            id="year-date-covers-more-than-a-day-of-the-same-year",
+        ),
+        pytest.param(
+            "year",
+            ["eurepoc"],
+            ["cyber"],
+            [("eurepoc", "2024-12-31", "year", False)],
+            id="year-date-covers-the-whole-year",
+        ),
+    ],
+)
+def test_static_stops(rows, sources, domains, expected):
+    table = pd.DataFrame(
+        STOP_ROWS[rows], columns=["source", "date", "date_precision", "domain"]
+    )
+    table["date"] = pd.to_datetime(table["date"])
+    passing = table[table["source"].isin(sources) & table["domain"].isin(domains)]
+    stops = static_stops(
+        table, passing, static=["leiden", "eurepoc"], today=TODAY, days=365
+    )
+    assert [
+        (s.source, s.last_day.strftime("%Y-%m-%d"), s.covers, s.shown) for s in stops
+    ] == expected

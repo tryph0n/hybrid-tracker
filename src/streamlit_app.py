@@ -33,6 +33,7 @@ from tracker.sources import SOURCES
 from tracker.views import (
     CountryOnly,
     Filters,
+    SourceStop,
     coordinate_coverage,
     country_only,
     incident_lines,
@@ -47,6 +48,8 @@ from tracker.views import (
     scope_rows,
     split_by_scope,
     split_line,
+    static_stops,
+    stop_mark,
     where_split,
     with_clusters,
     with_code_lists,
@@ -263,6 +266,8 @@ def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
 
 
 CHART_CONFIG = {"scrollZoom": False}
+STOP_COLOR = "#898781"
+STOP_LABEL_STEP = 0.08
 
 
 def lock_zoom(fig: go.Figure) -> None:
@@ -278,9 +283,22 @@ def lock_zoom(fig: go.Figure) -> None:
 
 @st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def timeline_chart(
-    in_domain: pd.DataFrame, colors: dict[str, str], weekly: bool, surface: str
+    in_domain: pd.DataFrame,
+    colors: dict[str, str],
+    weekly: bool,
+    surface: str,
+    marks: tuple[tuple[str, pd.Timestamp], ...],
 ) -> go.Figure:
-    """Incidents per week or month of their date, once in each of their domains."""
+    """Incidents per week or month of their date, once in each of their domains.
+
+    Args:
+        in_domain: The incidents, once in each of their domains.
+        colors: The colour of each domain.
+        weekly: True for weekly bins, False for monthly bins.
+        surface: The background colour of the page.
+        marks: The short name and the date of each line that shows where a frozen
+            source stops. The lines change no bar.
+    """
     period = in_domain["line_date"].dt.to_period("W" if weekly else "M").dt.start_time
     counts = (
         in_domain.groupby([period.rename("period"), "value"])
@@ -303,6 +321,26 @@ def timeline_chart(
         margin={"l": 0, "r": 0, "t": 10, "b": 0},
         height=420,
     )
+    for place, (name, day) in enumerate(marks):
+        fig.add_shape(
+            type="line",
+            x0=day,
+            x1=day,
+            y0=0,
+            y1=1,
+            yref="paper",
+            line={"color": STOP_COLOR, "width": 2, "dash": "dash"},
+        )
+        fig.add_annotation(
+            x=day,
+            y=1 - STOP_LABEL_STEP * place,
+            yref="paper",
+            text=f"{name} ends",
+            showarrow=False,
+            xanchor="left",
+            yanchor="top",
+            xshift=4,
+        )
     lock_zoom(fig)
     return fig
 
@@ -617,6 +655,7 @@ class Tables:
     """What the page shows for one filter state: shared by the sessions, read only."""
 
     month_sources: list[str]
+    stops: list[SourceStop]
     shown: Shown | None
 
 
@@ -662,13 +701,20 @@ def filtered_tables(
     month_sources = month_lines.loc[
         month_lines["date_precision"].isin(["month", "year"]), "line_source"
     ].unique()
+    stops = static_stops(
+        _events,
+        passing,
+        static=[name for name in order if SOURCES[name].kind == "static"],
+        today=today,
+        days=filters.days,
+    )
     rows = (
         passing
         if filters.days is None
         else passing[passing["line_date"] > today - pd.Timedelta(days=filters.days)]
     )
     if rows.empty:
-        return Tables(list(month_sources), None)
+        return Tables(list(month_sources), stops, None)
     lines = incident_lines(
         scope, rows, fields=LINE_FIELDS, names=SOURCE_NAMES
     ).sort_values("date", ascending=False, kind="stable")
@@ -703,7 +749,7 @@ def filtered_tables(
         previous_30=int(previous_30),
         bars=country_only(rows, lines, filters.countries),
     )
-    return Tables(list(month_sources), shown)
+    return Tables(list(month_sources), stops, shown)
 
 
 st.set_page_config(page_title="Europe Hybrid Incidents Tracker", layout="wide")
@@ -857,6 +903,22 @@ def chart_note(text: str) -> None:
         st.markdown(text)
 
 
+def stop_text(stop: SourceStop) -> str:
+    """Say where a frozen source stops, why, and what the bars do after that."""
+    last = stop.last_day
+    when = {
+        "day": f"{last.day} {last:%B %Y}",
+        "month": f"{last:%B %Y}",
+        "year": f"{last:%Y}",
+    }[stop.covers]
+    source = SOURCES[stop.source]
+    return (
+        f"{source.title} covers events up to {when}. {source.gap_reason} After "
+        "that date the bars leave out this source, so a lower bar after it does "
+        "not mean fewer incidents."
+    )
+
+
 tiles = st.container(horizontal=True)
 tiles.metric(
     "Incidents",
@@ -889,13 +951,24 @@ tiles.metric(
 weekly = days is not None and days <= 90
 st.divider()
 st.subheader(f"Events per {'week' if weekly else 'month'}")
-st.plotly_chart(timeline_chart(in_domain, colors, weekly, surface), config=CHART_CONFIG)
-chart_note(
-    "Counts follow source coverage, not only reality: each source covers its own "
-    "period (see the Sources table). An incident counts in each domain that one "
-    "of its sources gives it, so the counts by domain can add up to more than "
-    "the number of incidents."
+marks = tuple(
+    (SOURCES[stop.source].short_name, stop_mark(stop.last_day, weekly))
+    for stop in tables.stops
+    if stop.shown
 )
+st.plotly_chart(
+    timeline_chart(in_domain, colors, weekly, surface, marks), config=CHART_CONFIG
+)
+note_parts = [
+    (
+        "Counts follow source coverage, not only reality: each source covers its "
+        "own period (see the Sources table). An incident counts in each domain "
+        "that one of its sources gives it, so the counts by domain can add up to "
+        "more than the number of incidents."
+    )
+]
+note_parts += [stop_text(stop) for stop in tables.stops]
+chart_note("\n\n".join(note_parts))
 
 st.divider()
 st.subheader("Where")
