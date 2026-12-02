@@ -13,6 +13,7 @@ from tracker.views import (
     country_only,
     incident_lines,
     latest_dates,
+    left_out_note,
     memberships,
     no_country_line,
     no_country_places,
@@ -25,6 +26,8 @@ from tracker.views import (
     source_date,
     split_by_scope,
     split_line,
+    split_timeline,
+    static_stops,
     where_split,
     with_clusters,
     with_code_lists,
@@ -680,3 +683,233 @@ def test_the_block_of_the_incidents_with_no_country_has_a_heading_only_when_fill
     )
 
     assert no_country_title(split) == title
+
+
+TODAY = pd.Timestamp("2026-12-02")
+STOP_ROWS = {
+    "day-in-period": [("eurepoc", "2026-06-15", "day", "cyber")],
+    "before-period": [("eurepoc", "2024-12-17", "day", "cyber")],
+    "month": [("leiden", "2025-12-01", "month", "air")],
+    "year-over-day": [
+        ("eurepoc", "2024-12-17", "day", "cyber"),
+        ("eurepoc", "2024-01-01", "year", "cyber"),
+    ],
+    "year": [("eurepoc", "2024-01-01", "year", "cyber")],
+    "live": [("eodi", "2026-11-30", "day", "air")],
+}
+
+
+@pytest.mark.parametrize(
+    ("rows", "sources", "domains", "expected"),
+    [
+        pytest.param(
+            "day-in-period",
+            ["eurepoc"],
+            ["cyber"],
+            [("eurepoc", "2026-06-15", "day", True)],
+            id="last-day-inside-the-period-gets-a-mark",
+        ),
+        pytest.param(
+            "before-period",
+            ["eurepoc"],
+            ["cyber"],
+            [("eurepoc", "2024-12-17", "day", False)],
+            id="last-day-before-the-period-gets-no-mark",
+        ),
+        pytest.param(
+            "before-period",
+            ["eodi"],
+            ["cyber"],
+            [],
+            id="source-left-out-by-the-source-filter",
+        ),
+        pytest.param(
+            "before-period",
+            ["eurepoc"],
+            ["air"],
+            [],
+            id="source-with-no-event-passing-the-domain-filter",
+        ),
+        pytest.param(
+            "month",
+            ["leiden"],
+            ["air"],
+            [("leiden", "2025-12-31", "month", True)],
+            id="month-date-covers-the-whole-month",
+        ),
+        pytest.param(
+            "live",
+            ["eodi"],
+            ["air"],
+            [],
+            id="live-source-is-not-concerned",
+        ),
+        pytest.param(
+            "year-over-day",
+            ["eurepoc"],
+            ["cyber"],
+            [("eurepoc", "2024-12-31", "year", False)],
+            id="year-date-covers-more-than-a-day-of-the-same-year",
+        ),
+        pytest.param(
+            "year",
+            ["eurepoc"],
+            ["cyber"],
+            [("eurepoc", "2024-12-31", "year", False)],
+            id="year-date-covers-the-whole-year",
+        ),
+    ],
+)
+def test_static_stops(rows, sources, domains, expected):
+    table = pd.DataFrame(
+        STOP_ROWS[rows], columns=["source", "date", "date_precision", "domain"]
+    )
+    table["date"] = pd.to_datetime(table["date"])
+    passing = table[table["source"].isin(sources) & table["domain"].isin(domains)]
+    stops = static_stops(
+        table, passing, static=["leiden", "eurepoc"], today=TODAY, days=365
+    )
+    assert [
+        (s.source, s.last_day.strftime("%Y-%m-%d"), s.covers, s.shown) for s in stops
+    ] == expected
+
+
+def timeline_rows(rows, **filters):
+    """The memberships of the timeline for rows of (id, source, date, precision, cluster)."""
+    table = frame(
+        [
+            (
+                event_id,
+                source,
+                date,
+                "air" if source == "eodi" else "espionage",
+                "drone_overflight",
+                "confirmed",
+                "none",
+                "",
+                "DE",
+                cluster,
+            )
+            for event_id, source, date, _, cluster in rows
+        ]
+    )
+    table["date_precision"] = [precision for _, _, _, precision, _ in rows]
+    return memberships(listed(table, **filters), "domain")
+
+
+@pytest.mark.parametrize(
+    ("rows", "filters", "weekly", "drawn"),
+    [
+        pytest.param(
+            [("a", "eodi", "2022-01-01", "year", "a")],
+            {},
+            False,
+            False,
+            id="year-month",
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-03-01", "month", "a")],
+            {},
+            False,
+            True,
+            id="month-month",
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-03-01", "month", "a")],
+            {},
+            True,
+            False,
+            id="month-week",
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-01-01", "year", "a")], {}, True, False, id="year-week"
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-03-05", "day", "a")], {}, False, True, id="day-month"
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-03-05", "day", "a")], {}, True, True, id="day-week"
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-03-05", "approximate", "a")],
+            {},
+            False,
+            True,
+            id="approximate-month",
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-03-05", "approximate", "a")],
+            {},
+            True,
+            True,
+            id="approximate-week",
+        ),
+        pytest.param(
+            [
+                ("a", "eodi", "2022-01-01", "year", "a"),
+                ("b", "leiden", "2022-03-05", "day", "a"),
+            ],
+            {},
+            False,
+            False,
+            id="the-first-row-decides-year",
+        ),
+        pytest.param(
+            [
+                ("a", "eodi", "2022-03-05", "day", "a"),
+                ("b", "leiden", "2022-01-01", "year", "a"),
+            ],
+            {"domains": ["espionage"]},
+            False,
+            True,
+            id="the-line-row-decides-when-another-row-passes",
+        ),
+    ],
+)
+def test_the_timeline_leaves_out_a_date_coarser_than_the_bin(
+    rows, filters, weekly, drawn
+):
+    found = timeline_rows(rows, **filters)
+
+    kept, left_out = split_timeline(found, weekly)
+
+    assert (kept["cluster_id"].nunique(), left_out["cluster_id"].nunique()) == (
+        (1, 0) if drawn else (0, 1)
+    )
+
+
+def left_out_of(dates, precision, weekly):
+    rows = [(f"e{n}", "eodi", date, precision, f"e{n}") for n, date in enumerate(dates)]
+    return split_timeline(timeline_rows(rows), weekly)[1]
+
+
+@pytest.mark.parametrize(
+    ("dates", "precision", "weekly", "present", "absent"),
+    [
+        pytest.param(
+            ["2022-01-01", "2022-01-01", "2023-01-01"],
+            "year",
+            False,
+            ["3 incidents", "2022: 2, 2023: 1", "year only", "monthly", "still count"],
+            ["month only"],
+            id="years-with-monthly-bins",
+        ),
+        pytest.param(
+            ["2022-03-01"],
+            "month",
+            True,
+            ["1 incident ", "2022: 1", "month only", "weekly", "still count"],
+            ["year only"],
+            id="months-with-weekly-bins",
+        ),
+        pytest.param([], "year", False, [], ["incident", "bars"], id="none"),
+    ],
+)
+def test_the_note_gives_the_figures_and_the_reason(
+    dates, precision, weekly, present, absent
+):
+    note = left_out_note(left_out_of(dates, precision, weekly), weekly)
+
+    assert all(text in note for text in present)
+    assert not any(text in note for text in absent)
+    assert bool(note) is bool(dates)

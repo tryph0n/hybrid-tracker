@@ -1515,6 +1515,22 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
 
 
+@pytest.mark.allow_hosts(["127.0.0.1"])
+def test_the_sources_section_explains_the_blank_cells_of_a_context_source(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    add_context_source(monkeypatch, tmp_path)
+    at = run_app()
+
+    columns = json.loads(at.dataframe[-1].proto.columns)
+    assert "no incidents" in columns["Events"]["help"]
+    assert "To column" in columns["Updated by source"]["help"]
+    note = captions(at)
+    name = SOURCES[stanford.SOURCE].short_name
+    assert f"{name} holds GNSS interference by day" in note
+    assert "no incidents" in note
+
+
 def refuse(*args):
     raise ConnectionError("no network")
 
@@ -1820,3 +1836,178 @@ def test_every_chart_turns_scroll_zoom_off():
     configs = [json.loads(item.proto.config) for item in run_app().get("plotly_chart")]
     assert len(configs) == 5
     assert all(config["scrollZoom"] is False for config in configs)
+
+
+LEIDEN_LAST_DAY = pd.Timestamp("2023-08-31")
+
+
+def decoded(values) -> list:
+    """The values of a trace: Plotly 7 sends numeric arrays as base64."""
+    if isinstance(values, dict):
+        return np.frombuffer(
+            base64.b64decode(values["bdata"]), dtype=values["dtype"]
+        ).tolist()
+    return list(values)
+
+
+def stop_marks(fig) -> list[tuple[str, pd.Timestamp]]:
+    """The label and the date of each line that marks a source stop."""
+    lines = [pd.Timestamp(shape.x0) for shape in fig.layout.shapes]
+    labels = [note.text for note in fig.layout.annotations]
+    assert [pd.Timestamp(note.x) for note in fig.layout.annotations] == lines
+    return list(zip(labels, lines, strict=True))
+
+
+def set_today(monkeypatch, day: str) -> None:
+    now = pd.Timestamp(day, tz="UTC")
+    monkeypatch.setattr(clock, "utc_now", lambda: now)
+
+
+@pytest.mark.parametrize(
+    ("period", "today", "weekly", "countries"),
+    [
+        pytest.param("All time", None, False, [], id="monthly-bins"),
+        pytest.param("Last 90 days", "2023-09-20", True, [], id="weekly-bins"),
+        pytest.param("All time", None, False, ["Bulgaria"], id="sparse-bars"),
+    ],
+)
+def test_the_timeline_marks_the_gap_between_the_bin_of_the_last_day_and_the_next(
+    sample_data_dir, monkeypatch, period, today, weekly, countries
+):
+    if today:
+        set_today(monkeypatch, today)
+    at = run_app()
+    at.selectbox(key="period").set_value(period).run()
+    if countries:
+        at.multiselect(key="countries").set_value(countries).run()
+    fig = chart(at, 0)
+    (label, mark) = stop_marks(fig)[0]
+    assert "Leiden" in label
+    freq = "W" if weekly else "M"
+    current = LEIDEN_LAST_DAY.to_period(freq)
+    start, following = current.start_time, (current + 1).start_time
+    half = (following - start) / 2
+    assert start + half <= mark <= following - half
+    for trace in fig.data:
+        reach = pd.Timedelta(milliseconds=trace.width) / 2
+        assert all(abs(pd.Timestamp(x) - mark) >= reach for x in trace.x)
+
+
+def test_the_marks_change_no_bar(sample_data_dir, monkeypatch):
+    def heights(fig):
+        return sorted(
+            (trace.name, pd.Timestamp(x), n)
+            for trace in fig.data
+            for x, n in zip(trace.x, decoded(trace.y), strict=True)
+        )
+
+    marked = chart(run_app(), 0)
+    assert stop_marks(marked)
+    monkeypatch.setitem(
+        SOURCES, "leiden", dataclasses.replace(SOURCES["leiden"], kind="live")
+    )
+    st.cache_resource.clear()
+    plain = chart(run_app(), 0)
+    assert not stop_marks(plain)
+    assert heights(marked) == heights(plain)
+
+
+@pytest.mark.parametrize(
+    ("period", "marked", "only", "year_date", "when"),
+    [
+        pytest.param("All time", True, "leiden", False, "August 2023", id="month"),
+        pytest.param(
+            "Last 12 months", False, None, False, "August 2023", id="off-chart"
+        ),
+        pytest.param("All time", True, "eodi", False, "26 September 2026", id="day"),
+        pytest.param("All time", True, "leiden", True, "2023", id="year"),
+    ],
+)
+def test_the_note_names_the_stop_of_a_frozen_source_also_when_it_is_off_the_chart(
+    sample_data_dir, monkeypatch, period, marked, only, year_date, when
+):
+    set_today(monkeypatch, "2026-12-02")
+    if only == "eodi":
+        monkeypatch.setitem(
+            SOURCES,
+            "eodi",
+            dataclasses.replace(SOURCES["eodi"], kind="static", gap_reason="Frozen."),
+        )
+    if year_date:
+        path = sample_data_dir / "leiden.csv"
+        path.write_text(
+            path.read_text().replace("2023-08-01,,month", "2023-01-01,,year")
+        )
+    at = run_app()
+    if only:
+        at.multiselect(key="sources").set_value([only])
+    at.selectbox(key="period").set_value(period).run()
+    assert bool(stop_marks(chart(at, 0))) is marked
+    (note,) = [text for text in body_notes(at) if "covers events up to" in text]
+    source = SOURCES[only or "leiden"]
+    assert f"{source.title} covers events up to {when}." in note
+    assert source.gap_reason in note
+    assert "does not mean fewer incidents" in note
+
+
+def test_the_note_names_the_stop_when_no_event_is_left_in_the_period(
+    sample_data_dir, monkeypatch
+):
+    set_today(monkeypatch, "2026-12-02")
+    at = run_app()
+    at.multiselect(key="sources").set_value(["leiden"])
+    at.selectbox(key="period").set_value("Last 12 months").run()
+    assert not at.exception
+    assert at.info[0].value == "No event matches these filters."
+    assert not at.get("plotly_chart")
+    (note,) = [text for text in body_notes(at) if "covers events up to" in text]
+    assert SOURCES["leiden"].title in note
+    assert SOURCES["leiden"].gap_reason in note
+
+
+def add_year_dated_incident():
+    """Add a located EODI incident that the source dates to 2024 only."""
+    eodi = read_events("eodi")
+    year = eodi.iloc[0].to_dict() | {
+        "event_id": "eodi:YEAR",
+        "date": "2024-01-01",
+        "date_precision": "year",
+        "lat": 50.0,
+        "lon": 8.0,
+        "geo_precision": "exact",
+    }
+    pd.concat([eodi, pd.DataFrame([year])]).to_csv(events_path("eodi"), index=False)
+
+
+def bar_heights(fig) -> list[tuple[str, pd.Timestamp, int]]:
+    return sorted(
+        (trace.name, pd.Timestamp(x), n)
+        for trace in fig.data
+        for x, n in zip(trace.x, decoded(trace.y), strict=True)
+    )
+
+
+def marker_count(at: AppTest) -> int:
+    return sum(
+        len(decoded(trace.lat)) for trace in chart(at, 1).data if trace.lat is not None
+    )
+
+
+def test_a_year_dated_incident_counts_and_shows_on_the_map_but_in_no_bar(
+    sample_data_dir,
+):
+    before = run_app()
+    add_year_dated_incident()
+    st.cache_data.clear()
+    st.cache_resource.clear()
+    after = run_app()
+
+    assert int(metrics(after)["Incidents"]) == int(metrics(before)["Incidents"]) + 1
+    assert marker_count(after) == marker_count(before) + 1
+    assert bar_heights(chart(after, 0)) == bar_heights(chart(before, 0))
+    (note,) = [text for text in body_notes(after) if "left out of the bars" in text]
+    assert "1 incident" in note
+    assert "2024: 1" in note
+    assert "year only" in note
+    assert "still count in the totals" in note
+    assert not [text for text in body_notes(before) if "left out of the bars" in text]

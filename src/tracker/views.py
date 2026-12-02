@@ -105,7 +105,8 @@ def scope_rows(
 
     The source filter sets the scope: a row of another source is in no line and
     in no count. Each row gets `is_line`, true on the first row of its incident
-    in the source order, and `line_date`, the date of that row. This row gives
+    in the source order, and `line_date` and `line_precision`, the date and its
+    precision on that row. This row gives
     the line its title, date and place (record 0004, Source order). A source
     that is not in `order` comes last.
 
@@ -119,10 +120,14 @@ def scope_rows(
     places = rows["source"].map(lambda name: rank.get(name, len(rank)))
     rows = rows.iloc[places.to_numpy().argsort(kind="stable")]
     is_line = ~rows["cluster_id"].duplicated()
-    line_date = (
-        rows["date"].where(is_line).groupby(rows["cluster_id"]).transform("first")
+    by_cluster = rows["cluster_id"]
+    line_date = rows["date"].where(is_line).groupby(by_cluster).transform("first")
+    line_precision = (
+        rows["date_precision"].where(is_line).groupby(by_cluster).transform("first")
     )
-    return rows.assign(is_line=is_line, line_date=line_date)
+    return rows.assign(
+        is_line=is_line, line_date=line_date, line_precision=line_precision
+    )
 
 
 def passing_rows(
@@ -248,17 +253,72 @@ def memberships(rows: pd.DataFrame, column: str) -> pd.DataFrame:
     value is no value.
 
     Args:
-        rows: The passing rows, with `line_date`.
+        rows: The passing rows, with `line_date` and `line_precision`.
         column: The column to read.
 
     Returns:
         One line for each incident and value, with `cluster_id`, `value` and the
-        `line_date` of the incident.
+        `line_date` and `line_precision` of the incident.
     """
-    found = rows[["cluster_id", "line_date", column]].rename(columns={column: "value"})
+    found = rows[["cluster_id", "line_date", "line_precision", column]].rename(
+        columns={column: "value"}
+    )
     found = found.explode("value").dropna(subset=["value"])
     found = found[found["value"] != ""]
     return found.drop_duplicates(["cluster_id", "value"])
+
+
+def is_weekly(days: int | None) -> bool:
+    """True when the timeline uses weekly bins: a period of 90 days or less."""
+    return days is not None and days <= 90
+
+
+def split_timeline(
+    in_domain: pd.DataFrame, weekly: bool
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Split the memberships of the timeline into the drawn and the left-out ones.
+
+    A date known to the year only has no month, and a date known to the month
+    only has no week: a bar of that bin would show a false peak. The precision
+    is the one of the row that gives `line_date`.
+
+    Args:
+        in_domain: The memberships, from `memberships`.
+        weekly: True for weekly bins, False for monthly bins.
+
+    Returns:
+        The memberships to draw, and those whose date is coarser than the bin.
+    """
+    coarse = ["month", "year"] if weekly else ["year"]
+    left_out = in_domain["line_precision"].isin(coarse)
+    return in_domain[~left_out], in_domain[left_out]
+
+
+def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
+    """Say how many incidents the bars leave out, and why. Empty when none.
+
+    Args:
+        left_out: The left-out memberships, from `split_timeline`.
+        weekly: True for weekly bins, False for monthly bins.
+    """
+    incidents = left_out.drop_duplicates("cluster_id")
+    if incidents.empty:
+        return ""
+    precisions = set(incidents["line_precision"])
+    known = {
+        frozenset({"year"}): "the year only",
+        frozenset({"month"}): "the month only",
+    }.get(frozenset(precisions), "the month or the year only")
+    years = incidents["line_date"].dt.year.value_counts().sort_index()
+    per_year = ", ".join(f"{year}: {count}" for year, count in years.items())
+    count = len(incidents)
+    return (
+        f"{count} incident{'s' if count > 1 else ''} of this selection "
+        f"{'are' if count > 1 else 'is'} left out of the bars, because the date "
+        f"is known to {known} and the bars are "
+        f"{'weekly' if weekly else 'monthly'} ({per_year}). "
+        "They still count in the totals."
+    )
 
 
 def split_by_scope(
@@ -523,3 +583,86 @@ def published_sources(
     """
     present = set(events["source"]) | set(tables)
     return [name for name in order if name in present]
+
+
+COVERS = {"day": "day", "approximate": "day", "month": "month", "year": "year"}
+"""What a date of each precision covers."""
+
+WIDTH = {"day": 0, "month": 1, "year": 2}
+
+
+@dataclass(frozen=True)
+class SourceStop:
+    """The last day that a frozen source covers: after it, the bars leave it out."""
+
+    source: str
+    last_day: pd.Timestamp
+    covers: str
+    """What the date that sets `last_day` covers: "day", "month" or "year"."""
+
+    shown: bool
+    """True when `last_day` is inside the shown period."""
+
+
+def last_covered_days(own: pd.DataFrame) -> pd.Series:
+    """The last day that each row covers: a month or year date covers its whole span."""
+    precision = own["date_precision"]
+    return (
+        own["date"]
+        .mask(precision == "month", own["date"] + pd.offsets.MonthEnd(0))
+        .mask(precision == "year", own["date"] + pd.offsets.YearEnd(0))
+    )
+
+
+def static_stops(
+    events: pd.DataFrame,
+    passing: pd.DataFrame,
+    *,
+    static: Sequence[str],
+    today: pd.Timestamp,
+    days: int | None,
+) -> list[SourceStop]:
+    """Find the frozen sources whose end can make the bars look lower.
+
+    A source is concerned when it is static, has a row in `passing` (the rows of
+    the selected sources that pass every filter except the period) and covers no
+    day from today on. Its last covered day reads every row of the source in
+    `events`, whatever the filters are.
+
+    Args:
+        events: Every published event, with a `date` column of timestamps.
+        passing: The result of `passing_rows`.
+        static: The static sources, in the order of the result.
+        today: The UTC day.
+        days: Length of the period filter in days, None for all time.
+
+    Returns:
+        One stop for each concerned source.
+    """
+    present = set(passing["source"])
+    stops = []
+    for name in static:
+        own = events[events["source"] == name]
+        if name not in present or own.empty:
+            continue
+        ends = last_covered_days(own)
+        last = ends.max()
+        if last >= today:
+            continue
+        covers = max(
+            own.loc[ends == last, "date_precision"].map(COVERS), key=WIDTH.__getitem__
+        )
+        shown = days is None or last > today - pd.Timedelta(days=days)
+        stops.append(SourceStop(name, last, covers, shown))
+    return stops
+
+
+def stop_mark(last_day: pd.Timestamp, weekly: bool) -> pd.Timestamp:
+    """The date between the bar of the bin that holds `last_day` and the next bar.
+
+    Each bar is drawn centred on the first day of its bin, so the gap between two
+    bars is centred on the middle of the bin.
+    """
+    current = last_day.to_period("W" if weekly else "M")
+    start, following = current.start_time, (current + 1).start_time
+    return start + (following - start) / 2
