@@ -1525,9 +1525,10 @@ def test_the_sources_section_explains_the_blank_cells_of_a_context_source(
     columns = json.loads(at.dataframe[-1].proto.columns)
     assert "no incidents" in columns["Events"]["help"]
     assert "To column" in columns["Updated by source"]["help"]
-    assert f"{CONTEXT_TITLE} holds GNSS interference by day, no incidents" in (
-        captions(at)
-    )
+    note = captions(at)
+    name = SOURCES[stanford.SOURCE].short_name
+    assert f"{name} holds GNSS interference by day" in note
+    assert "no incidents" in note
 
 
 def refuse(*args):

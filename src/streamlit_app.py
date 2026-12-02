@@ -156,9 +156,8 @@ POINT_SOURCES = {
 }
 
 SOURCE_NAMES = {name: source.short_name for name, source in SOURCES.items()}
+# What the table of each context source holds, for the note under the Sources table.
 CONTEXT_HOLDS = {"stanford": "GNSS interference by day"}
-"""What the table of each context source holds, for the note under the Sources
-table."""
 # The fields of one source: a line shows each of them for each source.
 LINE_FIELDS = [
     "domain_label",
@@ -1095,7 +1094,7 @@ st.dataframe(
     },
 )
 context_notes = [
-    f"{SOURCES[name].title} holds {CONTEXT_HOLDS[name]}, no incidents: its "
+    f"{SOURCES[name].short_name} holds {CONTEXT_HOLDS[name]}, no incidents: its "
     "Events cell is blank."
     for name in listed_sources
     if SOURCES[name].table == "context"
