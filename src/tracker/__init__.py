@@ -1,4 +1,4 @@
-"""Ingestion and storage of hybrid-incident events from open datasets."""
+"""Ingestion and storage of incident events from open and NonCommercial datasets."""
 
 from importlib.metadata import version
 

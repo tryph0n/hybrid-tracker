@@ -1,12 +1,46 @@
 # Europe Hybrid Incidents Tracker
 
+Maps and charts of drone incidents, sabotage, cyber incidents and other events
+in Europe since 2022, as open and NonCommercial datasets record them.
+
 [![ci](https://github.com/tryph0n/hybrid-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/ci.yml)
+[![data](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml/badge.svg)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml)
+[![docs](https://readthedocs.org/projects/hybrid-tracker/badge/?version=latest)](https://hybrid-tracker.readthedocs.io/en/latest/)
 
-Maps and charts of drone incidents, sabotage and other hybrid operations in
-Europe since 2022, from open datasets.
+Dashboard: [hybrid-tracker.onrender.com](https://hybrid-tracker.onrender.com).
+It sleeps when nobody visits: the first load can take about a minute.
 
-- Dashboard: [hybrid-tracker.onrender.com](https://hybrid-tracker.onrender.com).
-  It sleeps when nobody visits: the first load can take about a minute.
+![Top of the dashboard: the title, the project sentence, four counts and the chart of events per month](docs/img/dashboard.png)
+
+The project is a daily data pipeline, two public datasets and a dashboard. It
+records what each source states, and it holds to these rules:
+
+- **One schema.** Each event source is mapped to the same
+  [columns](https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html),
+  and every row is checked before it is published. An unknown label of a source
+  stops its refresh.
+- **No inferred attribution.** A reported incident, a confirmed one and an
+  attribution stay apart. A link between an event and a state is the statement
+  of a source, never an inference of the project, and `attributed_by` names
+  who made it ([record 0002](https://hybrid-tracker.readthedocs.io/en/latest/decisions/0002-schema-v2.html)).
+- **Two datasets, split by licence.** The rows of a NonCommercial source go to
+  the NonCommercial dataset only. The code makes the split, and tests check it
+  ([record 0003](https://hybrid-tracker.readthedocs.io/en/latest/decisions/0003-storage.html)).
+- **One incident, counted once across sources.** Rows of different sources that
+  record one incident are joined, and rows of one source are not. The rule was
+  measured on a labelled sample of 130 pairs
+  ([record 0004](https://hybrid-tracker.readthedocs.io/en/latest/decisions/0004-deduplication.html)).
+- **Versions and traces.** A schema change gets a version tag that is never
+  moved. Each file that a source serves is kept in a private store, with its
+  SHA-256, so that a mapping fix can be replayed
+  ([stores](https://hybrid-tracker.readthedocs.io/en/latest/high-level-design.html#stores-and-published-datasets)).
+- **A daily run that reports its failures.** A source that fails keeps its last
+  data, and the other sources go on. Each source with a problem in the quality
+  check, for example no successful download for more than three days, gets its
+  own [alert issue](https://hybrid-tracker.readthedocs.io/en/latest/maintainer.html#alerts).
+
+## Where each part is
+
 - Data: [sam-bot/europe-hybrid-incidents](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents)
   on Hugging Face (CC BY 4.0), and
   [sam-bot/europe-hybrid-incidents-nc](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc)
@@ -25,7 +59,7 @@ context table, in the NonCommercial dataset only.
 | Source | Content | Updates | Licence |
 |---|---|---|---|
 | [European Observatory of Drone Incidents](https://droneobservatory.eu) | Drone incidents in Europe | Daily refresh | CC BY 4.0 |
-| [Russian Operations Against Europe Dataset, 2022-2025](https://doi.org/10.7910/DVN/TQ0FMQ) | Operations that the author judges Russian | Frozen snapshot | CC BY 4.0 |
+| [Russian Operations Against Europe Dataset, 2022-2025](https://doi.org/10.7910/DVN/TQ0FMQ) | Operations that the author of the dataset judges Russian | Frozen snapshot | CC BY 4.0 |
 | [EuRepoC, Global Dataset of Cyber Incidents](https://doi.org/10.5281/zenodo.14965395) | Cyber incidents with a European target since 2022, in the NonCommercial dataset only | Frozen snapshot | CC BY-NC 4.0 |
 | [Stanford GNSS interference](https://rfi.stanford.edu) | Daily share of aircraft with a low navigation integrity category, by H3 cell (a context table, in the NonCommercial dataset only). Source: Stanford GPS Lab, rfi.stanford.edu. | Daily refresh | CC BY-NC 4.0 |
 
@@ -33,48 +67,71 @@ Each day at 04:17 UTC, the pipeline downloads each daily source again, checks ev
 publishes the two datasets, then updates the dashboard. See the
 [architecture page](https://hybrid-tracker.readthedocs.io/en/latest/architecture.html).
 
+## How it is built
+
+Python 3.13, with pandas, DuckDB, Streamlit, Plotly, huggingface_hub,
+RapidFuzz, h3, pycountry, openpyxl and brotli at run time, each pinned to an
+exact version in `pyproject.toml`, with the lockfile `uv.lock`.
+
+The parts of the system, as the
+[high-level design](https://hybrid-tracker.readthedocs.io/en/latest/high-level-design.html)
+shows them:
+
+```mermaid
+flowchart LR
+  sources("Sources and references")
+  pipeline["Pipeline (GitHub Actions)"]
+  raw[("Private raw store")]
+  open[("Open dataset, CC BY 4.0")]
+  nc[("NonCommercial dataset, CC BY-NC 4.0")]
+  image("Docker image on Docker Hub")
+  render("App on Render")
+  docs("Docs on Read the Docs")
+  alerts("Alerts to the owner")
+  sources --> pipeline
+  pipeline <--> raw
+  pipeline --> open
+  pipeline --> nc
+  pipeline --> image
+  image --> render
+  nc --> render
+  pipeline --> alerts
+  repo("GitHub repository") --> docs
+```
+
+The five required checks of a pull request are `Lint`, `Tests`, `Docs`,
+`Changelog` and `Docker build check`
+([Protect main](https://hybrid-tracker.readthedocs.io/en/latest/maintainer.html#protect-main)).
+
+I take every design decision. AI agents, in a workflow that I designed, write the issues with me, then the code, the tests and the documents. I read each issue, and I review each pull request before it merges. A separate verifier agent checks each commit against its issue, and a corrector fixes what it finds. The five required checks must pass before the squash merge.
+
+More detail:
+[high-level design](https://hybrid-tracker.readthedocs.io/en/latest/high-level-design.html),
+[architecture](https://hybrid-tracker.readthedocs.io/en/latest/architecture.html),
+[decision records](https://hybrid-tracker.readthedocs.io/en/latest/decisions/index.html),
+[maintainer guide](https://hybrid-tracker.readthedocs.io/en/latest/maintainer.html)
+and [permissions](https://hybrid-tracker.readthedocs.io/en/latest/permissions.html)
+of the sources.
+
+Planned, not built yet: the news pipeline
+([M4](https://github.com/tryph0n/hybrid-tracker/milestone/5)), a dashboard of
+several pages in English and French
+([M5](https://github.com/tryph0n/hybrid-tracker/milestone/6)), a static front
+page that the data run builds
+([#73](https://github.com/tryph0n/hybrid-tracker/issues/73)), an adapter for
+each source that gives its permission
+([#97](https://github.com/tryph0n/hybrid-tracker/issues/97)), and the rest of
+the docs in French ([M6](https://github.com/tryph0n/hybrid-tracker/milestone/7)).
+All open
+work is in the [milestones](https://github.com/tryph0n/hybrid-tracker/milestones).
+
 ## Reading the data
 
 A reported incident is not a confirmed one, and a confirmed one is not an
-attribution. Four fields keep these questions apart:
-
-- `event_status`: is the event itself established (`confirmed`, `unconfirmed`,
-  `dismissed`)? For EODI it comes from the field `estado`.
-- `drone_presence`: does an authority attribute the incident to a drone
-  (`confirmed`, `not_confirmed`, `not_substantiated`, `ruled_out`)? It is a fact
-  apart from `event_status`, and it is empty for a source with no such field.
-- `actors`: which states a source links to the event (ISO codes joined by ";").
-  It is empty when nobody attributes the event.
-- `attribution`: how strong that link is (`official` authority, `assessed` by
-  the source's analysts, `claimed` by a group, `none`). `attributed_by` names
-  who made the link.
-
-`domain` groups the events (air, sabotage, violence, maritime, cyber,
-information, espionage, other), and `category` refines it.
-
-The data has a version, 2.8.0 today. The first version (1.0.0) used other
-column names. It stays readable at the tag `v1.0.0` of the dataset, for example
-`pd.read_csv("hf://datasets/sam-bot/europe-hybrid-incidents@v1.0.0/eodi.csv")`.
-See the
-[`Versions` section](https://github.com/tryph0n/hybrid-tracker/blob/main/cards/versions-open.md)
-of the dataset card (its source is `cards/versions-open.md`) for the mapping.
-
-The dashboard hides `dismissed` events by default: add "Dismissed by the
-source" to the Event status filter to show them. The Sources table counts all
-stored events, whatever the filters.
-
-Known limits: counts are de-duplicated across sources only, not inside one
-source ([#147](https://github.com/tryph0n/hybrid-tracker/issues/147)), and
-counts over time follow each source's coverage period (see the Sources table of the
-dashboard). Some sources give a date to the month or year only (`date_precision` is
-`month` or, since version 2.1.0, `year`) and the event is dated the 1st of the
-month the source gives, or 1 January when the source gives the year only. The period filter places an
-event by that date, so for a period other than "All time" an event of the
-month that contains the period start can be left out, even if it took place
-inside the period. The dashboard shows a note when this can apply.
-
-All columns and values are in the
-[data dictionary](https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html).
+attribution. The section
+[Reading the data](https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html#reading-the-data)
+of the data dictionary gives the fields that keep these questions apart, the
+version of the data and the known limits.
 
 ## Run locally
 
@@ -95,16 +152,13 @@ uv run --no-dev streamlit run src/streamlit_app.py
 
 ## Contributing
 
-Issues are welcome. Pull requests are not accepted.
+Issues are welcome. Pull requests are not accepted: each change starts from an issue that I decide, and goes through the workflow above.
 
 To report a wrong mapping, such as a category, a country or a status that does
 not match the source, [open an issue](https://github.com/tryph0n/hybrid-tracker/issues).
 Report an error in the source data to that source. For a daily source, the
 next refresh brings the fix. A frozen snapshot changes only with a new version
 of the source.
-
-The [maintainer guide](https://hybrid-tracker.readthedocs.io/en/latest/maintainer.html)
-covers the checks, the pipeline and the settings.
 
 To report a vulnerability, read the [security policy](https://github.com/tryph0n/hybrid-tracker/blob/main/SECURITY.md).
 

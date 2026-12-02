@@ -1,4 +1,7 @@
-"""The high-level design page, in English and in French, names every job, source and permission of the code."""
+"""The high-level design page, in English and in French, names every job, source and permission of the code.
+
+The README copies the English figure of the page.
+"""
 
 import importlib.util
 import re
@@ -77,6 +80,14 @@ def test_french_version_exists_and_leaves_no_sentence_in_english():
     assert left_in_english == []
     assert check.diagram_problems("high-level-design", PAGE) == []
     assert check.only_blocks(PAGE)["fr"]
+
+
+def test_the_readme_figure_is_the_english_figure_of_the_page():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    figures = re.findall(r"^```mermaid\n(.*?)^```$", readme, re.MULTILINE | re.DOTALL)
+    english = check.only_blocks(PAGE)["en"]
+
+    assert [figure.strip() for figure in figures] == [check.mermaid_text(english[0])]
 
 
 def test_permissions_table_equals_the_workflow_permissions():
