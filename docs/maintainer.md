@@ -312,7 +312,9 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
    `src/tracker/schema.py` and to the labels of `src/streamlit_app.py` (for a
    domain, also the two colour lists, in the same order, and run the
    colour-blind check again). For a status or attribution value, also update
-   the list in `README.md`, "Reading the data".
+   the list in the section
+   [Reading the data](data-dictionary.md#reading-the-data) of the data
+   dictionary.
 6. If the source needs a secret, export it locally first. Run
    `uv run tracker ingest <name>`, then `uv run tracker build` to validate
    the published tables. Commit no data file.
@@ -326,8 +328,9 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
    (`src/tracker/publish.py`): an `open` source is credited in both cards, an
    `nc` source in the `nc` card only. If the scope grows, update the card
    intros in `publish.py`. If its events start before 2022, also update "since
-   2022" in the README description, `pyproject.toml`, the card intros and the app caption
-   (`src/streamlit_app.py`). `tests/test_attribution.py` checks the credits.
+   2022" in the README description, `pyproject.toml`, the card intros and the
+   app caption (`src/streamlit_app.py`). `tests/test_attribution.py` checks the
+   credits.
 9. A live source that needs a secret: add `env:` to the "Refresh live
    sources" step and set the secret in the repository.
 10. Raise `SCHEMA_VERSION`: a new source is a minor version, with the trailer
@@ -355,7 +358,8 @@ separate rows that the match rule of record 0004 gets wrong. Each line has two
 event ids and a reason. The build fails when a line names an event id that the
 data no longer has: fix or remove that line.
 A renamed column also changes `src/streamlit_app.py`, and for `event_status`
-or `attribution`, the "Reading the data" section of `README.md`.
+or `attribution`, the section
+[Reading the data](data-dictionary.md#reading-the-data) of the data dictionary.
 
 Raise `SCHEMA_VERSION` in `src/tracker/schema.py`. The data version changes
 by this rule (record 0007):

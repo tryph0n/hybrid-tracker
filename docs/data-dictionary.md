@@ -2,6 +2,48 @@
 
 Schema version: {{ schema_version }}.
 
+## Reading the data
+
+A reported incident is not a confirmed one, and a confirmed one is not an
+attribution. Four fields keep these questions apart:
+
+- `event_status`: is the event itself established (`confirmed`, `unconfirmed`,
+  `dismissed`)? For EODI it comes from the field `estado`.
+- `drone_presence`: does an authority attribute the incident to a drone
+  (`confirmed`, `not_confirmed`, `not_substantiated`, `ruled_out`)? It is a fact
+  apart from `event_status`, and it is empty for a source with no such field.
+- `actors`: which states a source links to the event (ISO codes joined by ";").
+  It is empty when nobody attributes the event.
+- `attribution`: how strong that link is (`official` authority, `assessed` by
+  the source's analysts, `claimed` by a group, `none`). `attributed_by` names
+  who made the link.
+
+`domain` groups the events (air, sabotage, violence, maritime, cyber,
+information, espionage, other), and `category` refines it.
+
+The data has a version, {{ schema_version }} today. The first version (1.0.0) used other
+column names. It stays readable at the tag `v1.0.0` of the dataset, for example
+`pd.read_csv("hf://datasets/sam-bot/europe-hybrid-incidents@v1.0.0/eodi.csv")`.
+See the
+[`Versions` section](https://github.com/tryph0n/hybrid-tracker/blob/main/cards/versions-open.md)
+of the dataset card (its source is `cards/versions-open.md`) for the mapping.
+
+The dashboard hides `dismissed` events by default: add "Dismissed by the
+source" to the Event status filter to show them. The Sources table counts all
+stored events, whatever the filters.
+
+Known limits: counts are de-duplicated across sources only, not inside one
+source ([#147](https://github.com/tryph0n/hybrid-tracker/issues/147)), and
+counts over time follow each source's coverage period (see the Sources table of the
+dashboard). Some sources give a date to the month or year only (`date_precision` is
+`month` or, since version 2.1.0, `year`) and the event is dated the 1st of the
+month the source gives, or 1 January when the source gives the year only. The period filter places an
+event by that date, so for a period other than "All time" an event of the
+month that contains the period start can be left out, even if it took place
+inside the period. The dashboard shows a note when this can apply.
+
+## Columns
+
 Every table of the two public datasets has these columns, in this order. This table is
 built from `src/tracker/schema.py` at each docs build, so it follows the code.
 {py:func}`tracker.schema.validate` checks the clean tables against it.
