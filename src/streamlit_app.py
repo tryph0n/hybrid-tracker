@@ -40,6 +40,7 @@ from tracker.views import (
     memberships,
     no_country_line,
     no_country_places,
+    no_country_title,
     official_by_actor,
     passing_rows,
     published_sources,
@@ -49,6 +50,7 @@ from tracker.views import (
     where_split,
     with_clusters,
     with_code_lists,
+    without_place,
 )
 
 DOMAIN_LABELS = {
@@ -866,29 +868,24 @@ st.caption(
 )
 
 st.subheader("Where")
-map_view = st.segmented_control(
-    "Map view",
-    ["Incidents", "Countries"],
-    default="Incidents",
-    label_visibility="collapsed",
-)
 located = lines.dropna(subset=["lat", "lon"])
 coverage = coordinate_coverage(listed)
 split = where_split(lines)
 without_titles = ", ".join(SOURCES[name].title for name in coverage.sources_without)
-if map_view == "Countries":
-    st.plotly_chart(countries_map(by_country, dark))
-    st.caption(
-        "Incidents per country, states of the European list only. An incident "
-        "counts once in each country that one of its sources gives it."
-    )
-else:
-    bars = tables.shown.bars
-    st.caption(
-        split_line(
-            split, countries_pointer="bars below" if not bars.counts.empty else None
-        )
-    )
+bars = tables.shown.bars
+st.caption(
+    split_line(split, countries_pointer="bars" if not bars.counts.empty else None)
+)
+
+
+def count_title(count: int, text: str) -> str:
+    """The level 4 heading of a chart: the count, "incident(s)", then the text."""
+    return f"#### {count:,} {'incident' if count == 1 else 'incidents'} {text}"
+
+
+map_column, bars_column = st.columns([3, 2])
+with map_column:
+    st.markdown(count_title(split.located, "at a place"))
     if located.empty:
         st.info(
             "None of the selected events has coordinates. Sources with no "
@@ -916,25 +913,58 @@ else:
             "gives it, at the same place. The legend lists only the domains of the "
             "events that have coordinates: it is not the Domain filter."
         )
-    if split.countries_only:
-        bars_title = (
-            f"{split.countries_only:,} "
-            f"{'incident' if split.countries_only == 1 else 'incidents'} "
-            "in a country only (no point on the map)"
+if split.countries_only:
+    with bars_column:
+        st.markdown(
+            count_title(split.countries_only, "in a country only (no point on the map)")
         )
-        st.markdown(f"##### {bars_title}")
         if not bars.counts.empty:
             st.plotly_chart(country_only_chart(bars.counts, colors, surface))
         st.caption(country_only_caption(split.countries_only, bars, countries))
-    if split.no_country:
-        st.caption(no_country_line(split, no_country_places(lines)))
 
-st.subheader("Most affected countries (top 15, ties kept)")
-st.plotly_chart(countries_bar(by_country))
-st.caption(
-    "Counts every selected incident that names the country, with or without a "
-    "point on the map."
-)
+no_country_heading = no_country_title(split)
+if no_country_heading:
+    st.markdown(f"#### {no_country_heading}")
+    st.caption(no_country_line(split, no_country_places(lines)))
+    st.dataframe(
+        without_place(lines)[
+            [
+                "date",
+                "date_precision",
+                "place",
+                "domain_label",
+                "category_label",
+                "title",
+            ]
+        ],
+        hide_index=True,
+        placeholder="",
+        column_config={
+            "date": st.column_config.DateColumn("Date", format="YYYY-MM-DD"),
+            "date_precision": "Date precision",
+            "place": "Place",
+            "domain_label": "Domain",
+            "category_label": "Category",
+            "title": st.column_config.TextColumn("What", width="large"),
+        },
+    )
+
+st.subheader("Incidents per country")
+countries_column, top_column = st.columns([3, 2])
+with countries_column:
+    st.markdown("#### Incidents per country, states of the European list")
+    st.plotly_chart(countries_map(by_country, dark))
+    st.caption(
+        "Incidents per country, states of the European list only. An incident "
+        "counts once in each country that one of its sources gives it."
+    )
+with top_column:
+    st.markdown("#### Most affected countries (top 15, ties kept)")
+    st.plotly_chart(countries_bar(by_country))
+    st.caption(
+        "Counts every selected incident that names the country, with or without a "
+        "point on the map."
+    )
 
 st.subheader("Events")
 st.caption(

@@ -333,8 +333,8 @@ def coordinate_coverage(scope: pd.DataFrame) -> CoordinateCoverage:
     )
 
 
-def _without_place(lines: pd.DataFrame) -> pd.DataFrame:
-    """The lines with no coordinates and no country."""
+def without_place(lines: pd.DataFrame) -> pd.DataFrame:
+    """The lines with no coordinates and no country, in the order of `lines`."""
     has_coordinates = lines["lat"].notna() & lines["lon"].notna()
     return lines[~has_coordinates & ~lines["has_country"]]
 
@@ -346,7 +346,7 @@ def where_split(lines: pd.DataFrame) -> WhereSplit:
         lines: The lines from `incident_lines`.
     """
     has_coordinates = lines["lat"].notna() & lines["lon"].notna()
-    nowhere = _without_place(lines)
+    nowhere = without_place(lines)
     return WhereSplit(
         total=len(lines),
         located=int(has_coordinates.sum()),
@@ -356,9 +356,7 @@ def where_split(lines: pd.DataFrame) -> WhereSplit:
     )
 
 
-def split_line(
-    split: WhereSplit, *, countries_pointer: str | None = "Countries view"
-) -> str:
+def split_line(split: WhereSplit, *, countries_pointer: str | None = "bars") -> str:
     """The line that says where each listed incident is shown.
 
     A part with no incident has no pointer.
@@ -448,11 +446,24 @@ def no_country_places(lines: pd.DataFrame) -> list[tuple[str, int]]:
         Each place with its number of incidents, the largest count first, then
         by place from A to Z. An empty place reads `NO_PLACE`.
     """
-    places = _without_place(lines)["place"].fillna("").replace("", NO_PLACE)
+    places = without_place(lines)["place"].fillna("").replace("", NO_PLACE)
     counts = places.value_counts()
     return sorted(
         ((str(p), int(n)) for p, n in counts.items()), key=lambda x: (-x[1], x[0])
     )
+
+
+def no_country_title(split: WhereSplit) -> str | None:
+    """The heading of the block of the incidents with no point and no country.
+
+    Returns:
+        The heading, or None when no incident is in that block.
+    """
+    if not split.no_country:
+        return None
+    unit = "incident" if split.no_country == 1 else "incidents"
+    kind = "at sea only, no country" if split.at_sea else "with no country"
+    return f"{split.no_country:,} {unit} {kind} (no point on the map, no bar)"
 
 
 def no_country_line(split: WhereSplit, places: Sequence[tuple[str, int]]) -> str:
