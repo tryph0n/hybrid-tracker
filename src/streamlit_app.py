@@ -672,7 +672,7 @@ class Tables:
 def filtered_tables(
     _events: pd.DataFrame,
     revision: str,
-    today: date,
+    today: pd.Timestamp,
     filters: Filters,
     order: list[str],
 ) -> Tables:
