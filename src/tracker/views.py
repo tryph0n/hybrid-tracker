@@ -710,3 +710,93 @@ def stop_mark(last_day: pd.Timestamp, weekly: bool) -> pd.Timestamp:
     current = last_day.to_period("W" if weekly else "M")
     start, following = current.start_time, (current + 1).start_time
     return start + (following - start) / 2
+
+
+@dataclass(frozen=True)
+class ChartNotes:
+    """The text of a chart split in a warning and details.
+
+    `visible` is the warning, shown as body text (empty when there is none).
+    `blocks` are the details, as pairs of a label and its paragraphs: each pair
+    is one block that opens on a tap, closed when the page loads.
+    """
+
+    visible: str
+    blocks: tuple[tuple[str, tuple[str, ...]], ...]
+
+
+def timeline_notes(stop_texts: Sequence[str], left_out: str) -> ChartNotes:
+    """Split the note of the timeline in its warning and its blocks.
+
+    Args:
+        stop_texts: One paragraph for each source that stops.
+        left_out: The note on the incidents that the bars leave out, or an empty
+            string.
+
+    Returns:
+        The warning, then "How to read the counts", then "Where each source
+        stops" when at least one source stops.
+    """
+    visible = (
+        "Counts follow source coverage, not only reality: each source covers its "
+        "own period (see the Sources table)."
+    )
+    if stop_texts:
+        visible += " A lower bar after a source stops does not mean fewer incidents."
+    reading = [
+        (
+            "An incident counts in each domain that one of its sources gives it, "
+            "so the counts by domain can add up to more than the number of "
+            "incidents."
+        )
+    ]
+    if left_out:
+        reading.append(left_out)
+    blocks = [("How to read the counts", tuple(reading))]
+    if stop_texts:
+        blocks.append(("Where each source stops", tuple(stop_texts)))
+    return ChartNotes(visible, tuple(blocks))
+
+
+def map_notes(
+    stacked: int, titles_with: Sequence[str], titles_without: Sequence[str]
+) -> ChartNotes:
+    """Split the note of the points map in its two blocks, with no warning.
+
+    Args:
+        stacked: The count of incidents on the map that share their place with
+            other events.
+        titles_with: The titles of the sources with coordinates.
+        titles_without: The titles of the sources with no coordinates.
+
+    Returns:
+        The blocks "Markers and legend" and "Sources with and without
+        coordinates".
+    """
+    markers = []
+    if stacked:
+        markers.append(
+            f"{stacked:,} of the incidents on the map share their place with "
+            "other events: hover over a marker to see how many are there. "
+            "The Events table lists them all."
+        )
+    markers += [
+        (
+            "An event has one marker for each domain that one of its sources "
+            "gives it, at the same place."
+        ),
+        (
+            "The legend lists only the domains of the events that have "
+            "coordinates: it is not the Domain filter."
+        ),
+    ]
+    sources = [f"Sources with coordinates: {', '.join(titles_with)}."]
+    if titles_without:
+        sources.append(f"Sources with no coordinates: {', '.join(titles_without)}.")
+    return ChartNotes(
+        "",
+        (
+            ("Markers and legend", tuple(markers)),
+            ("Sources with and without coordinates", tuple(sources)),
+        ),
+    )
