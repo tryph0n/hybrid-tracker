@@ -61,6 +61,7 @@ context table, in the NonCommercial dataset only.
 | [European Observatory of Drone Incidents](https://droneobservatory.eu) | Drone incidents in Europe | Daily refresh | CC BY 4.0 |
 | [Russian Operations Against Europe Dataset, 2022-2025](https://doi.org/10.7910/DVN/TQ0FMQ) | Operations that the author of the dataset judges Russian | Frozen snapshot | CC BY 4.0 |
 | [EuRepoC, Global Dataset of Cyber Incidents](https://doi.org/10.5281/zenodo.14965395) | Cyber incidents with a European target since 2022, in the NonCommercial dataset only | Frozen snapshot | CC BY-NC 4.0 |
+| [University of Maryland, Cyber Events Database](https://cybereventsdatabase.org) | Cyber events with a European target since 2022, in the NonCommercial dataset only | Monthly refresh | Non-commercial use, by written permission of 2 December 2026 |
 | [Stanford GNSS interference](https://rfi.stanford.edu) | Daily share of aircraft with a low navigation integrity category, by H3 cell (a context table, in the NonCommercial dataset only). Source: Stanford GPS Lab, rfi.stanford.edu. | Daily refresh | CC BY-NC 4.0 |
 
 Each day at 04:17 UTC, the pipeline downloads each daily source again, checks every row,
@@ -167,7 +168,9 @@ Code: Copyright 2026 Samy Antoine SAAD, licensed under the Apache License,
 Version 2.0 (see [LICENSE](https://github.com/tryph0n/hybrid-tracker/blob/main/LICENSE)).
 
 Data in the two public datasets: derived from the sources below and distributed
-under their licences (CC BY 4.0, or CC BY-NC 4.0 for the NonCommercial dataset). Changes: the events of each source are mapped to one schema. Reuse
+under their licences (CC BY 4.0, or CC BY-NC 4.0 for the NonCommercial dataset;
+the Cyber Events Database is in the NonCommercial dataset by written
+permission). Changes: the events of each source are mapped to one schema. Reuse
 must credit the original sources:
 
 - Lucas Alaniz Pintos, European Observatory of Drone Incidents (EODI): drone
@@ -179,6 +182,11 @@ must credit the original sources:
   (2025). Global Dataset of Cyber Incidents (Version 1.3.2) [Dataset]. European
   Repository of Cyber Incidents. https://doi.org/10.5281/zenodo.14965395. CC BY-NC
   4.0.
+- University of Maryland, Center for Governance of Technology and Systems (GoTech),
+  Cyber Events Database, https://cybereventsdatabase.org. Cite: Harry, C., &
+  Gallagher, N. (2018). Classifying cyber events. Journal of Information
+  Warfare, 17(3), 17-31. Non-commercial use, by written permission of 2
+  December 2026. <https://cybereventsdatabase.org>
 
 Approximate coordinates: an event that has a place and no coordinates gets those of
 the town of that name in its country, with `geo_precision` `place`. The town

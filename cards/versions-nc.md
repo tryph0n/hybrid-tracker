@@ -7,6 +7,14 @@ never moved.
 
 This dataset starts with schema 2.1.0. It has no earlier version.
 
+### 2.9.0
+
+The rows of the Cyber Events Database of the University of Maryland (CEDB,
+non-commercial use by written permission) join this dataset: cyber events with
+a European target since 2022, `domain` `cyber`, `source` `cedb`. The `sources`
+table has a row for the source. No column and no value of a column changes. The
+tag `v2.9.0` is on the commit of the first upload.
+
 ### 2.8.0
 
 One new value of an existing column: `region` of `geo_precision`. It marks a row

@@ -1,0 +1,4 @@
+event_id,source,date,end_date,date_precision,countries,place,lat,lon,geo_precision,domain,category,subcategory,title,event_status,drone_presence,actors,actor_name,attribution,attributed_by,url
+cedb:FIXTUREAAAAAAA01,cedb,2023-05-17,,day,PL,Poland,,,country,cyber,service_disruption,Denial of Service,Sites of a ministry were unreachable for a day,confirmed,,,Killnet,none,,https://example.org/cedb-a
+cedb:FIXTUREAAAAAAA02,cedb,2024-02-10,,day,DE,Germany,,,country,cyber,data_theft_or_leak,Exploitation of Application Server,A telecom operator lost data,confirmed,,RU,SVR (COZYBEAR),assessed,"Media and web sources, as recorded in the Cyber Events Database (C. Harry and N. Gallagher)",https://example.org/cedb-b
+cedb:FIXTUREAAAAAAA03,cedb,2025-01-05,,day,,European Union,,,region,cyber,service_disruption,Defacement,Mixed cyber event in European Union,confirmed,,,,none,,https://cybereventsdatabase.org

@@ -270,9 +270,8 @@ def test_a_nc_source_is_published_in_the_nc_family_only(store, tmp_path, monkeyp
     nc_events = pd.read_parquet(out / "nc" / "events.parquet")
     assert "fakenc" not in set(open_events["source"])
     assert set(fake["event_id"]) <= set(nc_events["event_id"])
-    assert len(nc_events) == len(open_events) + len(fixture_events("eurepoc")) + len(
-        fake
-    )
+    nc_only = sum(len(fixture_events(name)) for name in ("eurepoc", "cedb"))
+    assert len(nc_events) == len(open_events) + nc_only + len(fake)
     open_sources = pd.read_parquet(out / "open" / "sources.parquet")
     nc_sources = pd.read_parquet(out / "nc" / "sources.parquet")
     assert "fakenc" not in set(open_sources["source"])
@@ -305,7 +304,7 @@ def test_a_source_without_a_clean_table_is_left_out(
         listed = pd.read_parquet(out / family / "sources.parquet")
         assert sorted(listed["source"]) == sorted(set(held(family)) - {"leiden"})
     assert "open: 1 sources" in caplog.text
-    assert "nc: 2 sources" in caplog.text
+    assert "nc: 3 sources" in caplog.text
 
 
 def test_the_card_of_a_build_without_a_source_does_not_name_it(store, tmp_path):
@@ -330,7 +329,7 @@ def test_a_family_with_no_built_source_is_written_empty_and_named(
     store, tmp_path, monkeypatch
 ):
     add_nc_source(monkeypatch, store)
-    for name in ("eodi", "leiden", "eurepoc"):
+    for name in ("eodi", "leiden", "eurepoc", "cedb"):
         (store.backend.root / ingest.clean_path(name)).unlink()
     summary = tmp_path / "summary.md"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
@@ -544,7 +543,7 @@ def test_the_open_family_gets_the_threat_actors_table_and_the_nc_family_does_not
 
     table = pd.read_parquet(out / "open" / "threat_actors.parquet")
     assert list(table.columns) == actors.COLUMNS
-    assert len(table) == 7
+    assert len(table) == 8
     assert table["actor"].is_unique
     assert table.set_index("actor").loc["NoName057(16)", "country"] == "RU"
     assert table.set_index("actor").loc["Killnet", "country"] == "RU"
@@ -593,6 +592,9 @@ def test_the_published_actor_name_holds_group_names_only(store, tmp_path):
     assert names["eurepoc:4161"] == ""
     published = pd.read_csv(out / "nc" / "events.csv", dtype=str, keep_default_na=False)
     assert "Li Xiaoyu" not in " ".join(published["actor_name"])
+    assert "COZYBEAR" not in " ".join(published["actor_name"])
+    assert names["cedb:FIXTUREAAAAAAA02"] == "APT29"
+    assert names["cedb:FIXTUREAAAAAAA01"] == ""
     for source in ("eodi", "leiden"):
         assert (names[nc["source"] == source] == "").all()
 

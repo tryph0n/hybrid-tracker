@@ -6,7 +6,7 @@ from typing import NoReturn
 
 import pandas as pd
 
-from tracker import actors, eodi, eurepoc, geonames, leiden
+from tracker import actors, cedb, eodi, eurepoc, geonames, leiden
 from tracker.errors import UserError
 from tracker.store import Payload
 
@@ -82,8 +82,15 @@ class Source:
     module of the source."""
 
     gap_reason: str = ""
-    """For a static source, a short sentence that says why its events stop, shown
-    in the note under the timeline. Empty for a live source."""
+    """A short sentence that says why the events of the source stop before today,
+    shown in the note under the timeline. Set for a static source, and for a live
+    source that publishes its events with a delay. Empty for a live source with
+    no such delay. The "Last 30 days" tile leaves out each source that has one."""
+
+    refresh: str = ""
+    """Text of the Update column of the Sources table when the default for the
+    kind ("Daily refresh" for a live source, "Frozen snapshot" for a static one)
+    is wrong, for example "Monthly refresh"."""
 
 
 @dataclass(frozen=True)
@@ -188,6 +195,35 @@ SOURCES = {
         normalize=eurepoc.normalize,
         updated_by_source=eurepoc.updated_by_source,
         gap_reason="Its newer data are not yet fully reviewed by EuRepoC.",
+    ),
+    # The University of Maryland database said yes on 2 December 2026
+    # (docs/permissions.md). Granted: non-commercial use, credit to the site in
+    # each record, written reports cite the paper named on the home page, no
+    # commercial use. So the family is nc.
+    "cedb": Source(
+        title="University of Maryland, Cyber Events Database",
+        short_name="CEDB",
+        kind="live",
+        homepage="https://cybereventsdatabase.org",
+        licence="Non-commercial use, by written permission of 2 December 2026",
+        licence_page=(
+            "https://github.com/tryph0n/hybrid-tracker/blob/main/docs/permissions.md"
+        ),
+        family="nc",
+        citation=(
+            "University of Maryland, Center for Governance of Technology and "
+            "Systems (GoTech), Cyber Events Database, "
+            "https://cybereventsdatabase.org. Cite: Harry, C., & Gallagher, N. "
+            "(2018). Classifying cyber events. Journal of Information Warfare, "
+            "17(3), 17-31."
+        ),
+        extract=cedb.extract,
+        normalize=cedb.normalize,
+        updated_by_source=cedb.updated_by_source,
+        gap_reason=(
+            "It publishes the events of a month about two weeks after the month ends."
+        ),
+        refresh="Monthly refresh",
     ),
     "stanford": Source(
         title="Stanford GNSS interference",

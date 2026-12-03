@@ -45,7 +45,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from duckdb.sqltypes import VARCHAR
 
-from tracker import actors, dedup, eurepoc, geonames, stanford
+from tracker import actors, cedb, dedup, eurepoc, geonames, stanford
 from tracker.errors import UserError
 from tracker.ingest import clean_path
 from tracker.schema import (
@@ -327,22 +327,30 @@ def prepare(
     con.unregister("registry_frame")
 
 
+RAW_NAME_RESOLVERS = {
+    eurepoc.SOURCE: eurepoc.canonical_names,
+    cedb.SOURCE: cedb.canonical_names,
+}
+"""The sources whose clean table holds raw names, with the function that resolves them."""
+
+
 def resolve_actor_names(con: duckdb.DuckDBPyConnection, lookup: actors.Lookup) -> None:
-    """Replace the raw initiator names of the EuRepoC rows of `clean`.
+    """Replace the raw actor names of the EuRepoC and CEDB rows of `clean`.
 
     The clean table holds the raw names, which are private and can name a
     person; the published `actor_name` holds the group names that the lookup
-    resolves, or nothing.
+    resolves, or nothing. A row with `attribution` `none` gets nothing.
     """
     rows = con.execute(
-        "SELECT event_id, actor_name FROM clean "
-        "WHERE source = ? AND actor_name IS NOT NULL",
-        [eurepoc.SOURCE],
+        "SELECT event_id, source, actor_name, attribution FROM clean "
+        "WHERE source IN (SELECT unnest(?)) AND actor_name IS NOT NULL",
+        [list(RAW_NAME_RESOLVERS)],
     ).fetchall()
-    for event_id, raw in rows:
+    for event_id, source, raw, attribution in rows:
+        names = RAW_NAME_RESOLVERS[source](raw, lookup)
         con.execute(
             "UPDATE clean SET actor_name = ? WHERE event_id = ?",
-            [eurepoc.canonical_names(raw, lookup) or None, event_id],
+            [None if attribution == "none" else names or None, event_id],
         )
 
 

@@ -2,8 +2,9 @@
 
 This page records each written permission request to a source: a source of
 the "Ask first" group in [sources](sources.md), or a source in use whose terms
-leave out a part of its data. A source of the "Ask first" group is usable only
-when its entry holds a yes that allows redistribution under CC BY or CC BY-NC.
+leave out a part of its data. A yes that allows redistribution under CC BY or
+CC BY-NC moves the row of the source from "Ask first" to "Use now" in
+[sources](sources.md).
 
 One entry per request: the source, the date sent, the answer and what was
 granted. The requests went through the contact route that each source gives on

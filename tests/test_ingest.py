@@ -151,6 +151,7 @@ def test_run_ingests_every_source_of_a_kind(tmp_path, monkeypatch, eodi_events):
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     serve(monkeypatch, "eodi", eodi_events)
+    serve_recorded(monkeypatch, "cedb")
     ingest.run("live")
     store = open_store()
     assert clean_bytes(store, "eodi") is not None
@@ -225,6 +226,7 @@ def test_the_rebuild_command_runs_without_sockets(tmp_path, monkeypatch):
     serve_recorded(monkeypatch, "eodi")
     serve_recorded(monkeypatch, "leiden")
     serve_recorded(monkeypatch, "eurepoc")
+    serve_recorded(monkeypatch, "cedb")
     serve_geonames(monkeypatch)
     cli.main(["ingest", "live"])
     cli.main(["ingest", "static"])
@@ -434,6 +436,7 @@ def test_the_live_target_does_not_download_geonames(tmp_path, monkeypatch):
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     serve_recorded(monkeypatch, "eodi")
+    serve_recorded(monkeypatch, "cedb")
     calls = serve_geonames(monkeypatch)
 
     cli.main(["ingest", "live"])
@@ -560,6 +563,7 @@ def two_live_sources(tmp_path, monkeypatch):
     )
     serve_recorded(monkeypatch, "eodi")
     serve_recorded(monkeypatch, "leiden")
+    serve_recorded(monkeypatch, "cedb")
     cli.main(["ingest", "live"])
     return open_store()
 
@@ -644,6 +648,7 @@ def one_live_source(tmp_path, monkeypatch):
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "summary.md"))
     monkeypatch.delitem(sources.SOURCES, "stanford")
+    monkeypatch.delitem(sources.SOURCES, "cedb")
     serve_recorded(monkeypatch, "eodi")
     cli.main(["ingest", "live"])
     return open_store()

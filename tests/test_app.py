@@ -1056,6 +1056,51 @@ def test_sources_show_the_two_dates_and_blank_cells(sample_data_dir, monkeypatch
     assert "None" not in table.astype(str).to_string()
 
 
+def publish_with_cedb(monkeypatch, tmp_path, day=None):
+    """Serve the open samples and the CEDB samples, optionally all dated `day`."""
+    cedb = read_events("cedb")
+    if day is not None:
+        cedb["date"] = day
+        cedb["date_precision"] = "day"
+    path = tmp_path / "with-cedb.parquet"
+    pd.concat([read_all_events(), cedb], ignore_index=True).to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
+
+
+def test_the_update_column_tells_a_daily_a_monthly_and_a_frozen_source(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_cedb(monkeypatch, tmp_path)
+    table = run_app().dataframe[-1].value.set_index("Source")
+    assert table.loc[SOURCES["eodi"].title, "Update"] == "Daily refresh"
+    assert table.loc[SOURCES["cedb"].title, "Update"] == "Monthly refresh"
+    assert table.loc[SOURCES["leiden"].title, "Update"] == "Frozen snapshot"
+
+
+def last_30_tile(at):
+    tile = next(m for m in at.metric if m.label == "Last 30 days")
+    return tile.value, tile.delta, tile.help
+
+
+def test_last_30_days_leaves_out_a_source_that_publishes_with_a_delay(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    set_today(monkeypatch, "2026-12-02")
+    recent = (utc_today() - pd.Timedelta(days=5)).strftime("%Y-%m-%d")
+    link_incidents(**{BROGEL_EODI: {"date": recent}})
+    publish_with_cedb(
+        monkeypatch,
+        tmp_path,
+        (utc_today() - pd.Timedelta(days=45)).strftime("%Y-%m-%d"),
+    )
+    at = run_app()
+    value, delta, help_text = last_30_tile(at)
+    assert (value, delta) == ("1", "1")
+    assert SOURCES["cedb"].short_name in help_text
+    at.multiselect(key="sources").set_value(["eodi", "leiden"]).run()
+    assert last_30_tile(at)[:2] == (value, delta)
+
+
 def test_sources_with_no_quality_table_show_empty_cells(sample_data_dir):
     at = run_app()
     table = at.dataframe[-1].value
@@ -1904,7 +1949,7 @@ def test_the_marks_change_no_bar(sample_data_dir, monkeypatch):
     marked = chart(run_app(), 0)
     assert stop_marks(marked)
     monkeypatch.setitem(
-        SOURCES, "leiden", dataclasses.replace(SOURCES["leiden"], kind="live")
+        SOURCES, "leiden", dataclasses.replace(SOURCES["leiden"], gap_reason="")
     )
     st.cache_resource.clear()
     plain = chart(run_app(), 0)

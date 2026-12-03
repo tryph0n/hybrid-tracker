@@ -19,6 +19,7 @@ import json
 import logging
 import urllib.request
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -313,6 +314,28 @@ class Lookup:
     def groups(self, name: str) -> frozenset[str]:
         """The groups that carry `name`, without case. Empty if none does."""
         return self.index.get(fold(name), frozenset())
+
+    def canonical_names(self, names: Iterable[Iterable[str]]) -> str:
+        """The group names of several names, each given as its parts.
+
+        A part that two groups carry is skipped. A name resolves to a group
+        only when its other parts give exactly one group; a name with no group,
+        or with several, gives nothing.
+
+        Returns:
+            The groups, each once, sorted and joined by "; " (empty if none).
+        """
+        found: set[str] = set()
+        for parts in names:
+            groups = {
+                group
+                for part in parts
+                if len(self.groups(part)) == 1
+                for group in self.groups(part)
+            }
+            if len(groups) == 1:
+                found |= groups
+        return "; ".join(sorted(found))
 
     def resolve(self, name: str) -> str | None:
         """The canonical name of the group, or None.

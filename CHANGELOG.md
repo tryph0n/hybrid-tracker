@@ -10,6 +10,10 @@ The version number is set by hand in `pyproject.toml` only.
 
 ### Added
 
+- Schema 2.9.0: the NonCommercial dataset has a new source, the Cyber Events
+  Database of the University of Maryland (non-commercial use by written
+  permission): cyber events with a European target since 2022, updated each
+  month. The open dataset does not change.
 - Schema 2.8.0: the column `geo_precision` has a new value, `region`, for a
   row that names only a region or an organisation of states (for example
   `EUROPE`, `EU`, `NATO`) and no country. Its `countries` is empty. No column

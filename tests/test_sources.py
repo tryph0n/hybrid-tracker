@@ -35,10 +35,12 @@ def test_entry_is_listed_in_the_use_now_group(entry):
     assert entry.licence_page in usable_group()
 
 
-def test_eurepoc_comes_after_the_sources_that_it_is_deduplicated_against():
+def test_eurepoc_and_cedb_come_after_the_sources_that_they_are_deduplicated_against():
     order = list(SOURCES)
     assert order.index("eurepoc") > order.index("eodi")
     assert order.index("eurepoc") > order.index("leiden")
+    assert order.index("cedb") > order.index("eurepoc")
+    assert order.index("cedb") < order.index("stanford")
 
 
 @pytest.mark.parametrize(

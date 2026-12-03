@@ -65,8 +65,8 @@ Each source goes through two steps. `extract()` downloads the files and saves
 them, as served, in the raw store with a manifest line each. `normalize()` maps
 the stored payloads to the unified schema and uses no network, so a mapping fix
 can be replayed on the stored payloads. The clean table is written to the raw
-store as `clean/<name>.parquet` (private; for EuRepoC its `actor_name` holds the raw
-initiator names, which `tracker build` replaces with the names of the
+store as `clean/<name>.parquet` (private; for EuRepoC and CEDB its `actor_name` holds the raw
+initiator or actor names, which `tracker build` replaces with the names of the
 `threat_actors` table), with a record `clean/<name>.json` in
 the same commit: the path and SHA-256 of each payload that made the table, the
 row count, the code commit (from `GITHUB_SHA`, empty outside a workflow run) and
@@ -287,10 +287,10 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
    the published data of each family carries its licence. Write down the
    citation, the licence and the page that states it.
    Add no adapter for a source that `docs/sources.md` does not list as
-   usable. Usable means "Use now", or "Ask first" with a yes in
-   `docs/permissions.md`: no source is collected without a recorded licence,
-   and an "Ask first" source waits for a written yes. Record the source in
-   `docs/sources.md` first.
+   usable. Usable means "Use now". A yes in `docs/permissions.md` moves the
+   row of a source from "Ask first" to "Use now": no source is collected without
+   a recorded licence or permission.
+   Record the source in `docs/sources.md` first.
 2. Write `src/tracker/<name>.py`. It defines `extract()`, which only downloads
    and returns a list of `tracker.store.Payload` (file name, bytes as served,
    URL, HTTP status), and `normalize(files)`, which takes a mapping of file

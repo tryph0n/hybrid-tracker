@@ -48,10 +48,10 @@ from tracker.views import (
     passing_rows,
     published_sources,
     scope_rows,
+    source_stops,
     split_by_scope,
     split_line,
     split_timeline,
-    static_stops,
     stop_mark,
     where_split,
     with_clusters,
@@ -625,9 +625,8 @@ def sources_table(
         rows.append(
             {
                 "Source": source.title,
-                "Update": "Daily refresh"
-                if source.kind == "live"
-                else "Frozen snapshot",
+                "Update": source.refresh
+                or ("Daily refresh" if source.kind == "live" else "Frozen snapshot"),
                 "Events": count,
                 "Downloaded": dates.get(name, ("", ""))[0],
                 "Updated by source": dates.get(name, ("", ""))[1],
@@ -705,15 +704,18 @@ def filtered_tables(
         actors=filters.actors,
         countries=filters.countries,
     )
-    line_dates = passing.drop_duplicates("cluster_id")["line_date"]
+    delayed = [name for name in order if SOURCES[name].gap_reason]
+    line_dates = passing[~passing["source"].isin(delayed)].drop_duplicates(
+        "cluster_id"
+    )["line_date"]
     month_lines = incident_lines(scope, passing, fields=[], names=SOURCE_NAMES)
     month_sources = month_lines.loc[
         month_lines["date_precision"].isin(["month", "year"]), "line_source"
     ].unique()
-    stops = static_stops(
+    stops = source_stops(
         _events,
         passing,
-        static=[name for name in order if SOURCES[name].kind == "static"],
+        reasons={name: SOURCES[name].gap_reason for name in order},
         today=today,
         days=filters.days,
     )
@@ -946,12 +948,23 @@ tiles.metric(
     border=True,
 )
 tiles.metric("Countries", len(by_country), help=countries_help, border=True)
+delayed_names = [
+    SOURCES[name].short_name
+    for name in published
+    if name in source_names and SOURCES[name].gap_reason
+]
+last_30_help = "Compared with the 30 days before. Ignores the period filter."
+if delayed_names:
+    last_30_help += (
+        f" Leaves out {', '.join(delayed_names)}: a source that publishes with a "
+        "delay or has stopped always has fewer events in the last 30 days."
+    )
 tiles.metric(
     "Last 30 days",
     int(last_30),
     delta=int(last_30 - previous_30),
     delta_color="inverse",
-    help="Compared with the 30 days before. Ignores the period filter.",
+    help=last_30_help,
     border=True,
 )
 if official:

@@ -261,18 +261,32 @@ dataset clusters its own rows. The `nc` dataset holds the rows of every
 source, and the open dataset holds the rows of the open sources only. When the
 canonical row of a cluster is from a NonCommercial source, the `nc` cluster
 takes the id of that row, and the open cluster takes the id of another row. Do
-not join the two datasets on `cluster_id`. Today every source is open, so the
-two datasets give the same ids.
+not join the two datasets on `cluster_id`. Today the NonCommercial sources
+(`eurepoc`, `cedb`) come after the open sources in the source order, and a
+EuRepoC or CEDB row can pair only with an EODI row, so it joins at most one
+cluster of open rows and is never its canonical record. So a row of an open
+source has the same `cluster_id` in both datasets, unless a curation line names
+a NonCommercial row.
 
 ### Source order
 
 The canonical record of a cluster is its row from the first source in this
-order: `eodi`, `leiden`. A new source gets its place in the ticket that adds
-it.
+order: `eodi`, `leiden`, `eurepoc`, `cedb`. A new source gets its place in the
+ticket that adds it.
 
-Reason: the canonical record gives the date and the place of the incident.
-EODI gives a day for each row, and coordinates for 365 of its 431 rows. Leiden
-gives a month (one row: a year) and a country or a sea, and no coordinates.
+Reasons:
+
+- `eodi` first: the canonical record gives the date and the place of the
+  incident. EODI gives a day for each row, and coordinates for 365 of its 431
+  rows.
+- `leiden` second: Leiden gives a month (one row: a year) and a country or a
+  sea, and no coordinates.
+- `eurepoc` third: a EuRepoC row never takes the canonical record, and so the
+  `cluster_id`, of a cluster that holds an EODI or a Leiden row.
+- `cedb` last: a EuRepoC row is one incident, and a CEDB row is one affected
+  organisation, so the EuRepoC row is the better canonical record of an
+  incident. A source that is last in the order changes no canonical record, and
+  so no `cluster_id`, of a cluster that exists.
 
 ### Counts
 
@@ -365,6 +379,54 @@ must fail when a pair of the sample or a line of the curation files names an
 | All | 130 | 22 | 107 | 1 |
 
 All 22 matches have dates that match under the date rule.
+
+### Labelled sample of the Cyber Events Database
+
+`tests/fixtures/dedup_pairs_cedb.csv` holds 20 pairs of a EuRepoC row and a CEDB
+row, from 2022 to 2024, with the columns of `dedup_pairs.csv` (`event_id_a` is
+the EuRepoC row, `event_id_b` the CEDB row). EuRepoC is the only other source
+with cyber rows. The sample is separate from the one above for two reasons:
+the rule cannot match two such rows, so these pairs in the shared sample would
+only lower a measure of a rule that does not change; and a curation merge of the
+20 pairs would make the measure true for the sample only. The floors and
+targets of the EODI and Leiden sample do not change.
+
+The 20 CEDB rows were chosen by hand in the pool of the CEDB rows that have a EuRepoC
+candidate (a EuRepoC row of a shared country, with date intervals at most 1 day
+apart; a EuRepoC row of `month` or `year` precision covers its month or year).
+On the workbook of 2 December 2026 (the file name holds October 2026) and the
+NonCommercial data downloaded on 3 December 2026 (Hub commit `6f2b8c5`), the pool
+is 294 of the 791 CEDB rows that the adapter publishes. The labels
+come from the date, the country, the target and the kind of event that both
+rows record. A pair is a `match` when the CEDB row is the incident, or one
+target of the incident, that the EuRepoC row records (a EuRepoC row can group
+the websites of one wave, and CEDB has one row for each site). 9 of the 20
+EuRepoC rows have several CEDB candidates in the pool, and 11 have one.
+
+| Pairs | Total | `match` | `no_match` | `unsure` |
+| --- | --- | --- | --- | --- |
+| EuRepoC and CEDB | 20 | 12 | 8 | 0 |
+
+Results:
+
+- The match rule accepts none of the 20 pairs. All 20 are candidates. So the
+  recall by pairs is 0 of 12, and the precision has no matched pair to count.
+- The rule makes no pair between a CEDB row and another row on the 791 CEDB
+  rows. A CEDB row has no coordinates, and 789 of the 791 have a `country`
+  place, which has no place words. The 2 others are rows of the European
+  Union, which share no country with another row. A EuRepoC row has no
+  coordinates either, and a EuRepoC row of `region` precision (29 rows) has no
+  country, so it is never a candidate: the rule cannot match a CEDB row with a
+  EuRepoC row.
+- 12 of the 20 CEDB rows duplicate a EuRepoC row (60%). The sample is chosen
+  by hand, so the share does not estimate the share of the 294 rows of the
+  pool.
+- The NonCommercial `cluster_id` of the 1,038 EODI, Leiden and EuRepoC rows is
+  the same before and after the 791 CEDB rows, and equals the published ids. No
+  curation line is added.
+- The matched pairs of different domains on the same data are 8, all of an EODI
+  row (`air`) and a Leiden row (`espionage` 7, `other` 1). None has a CEDB or a
+  EuRepoC row.
 
 ### Measures and targets
 
@@ -560,5 +622,11 @@ Reasons:
   6 November 2025. "Duplicates in one source" keeps such rows apart. The README
   text that #94 writes says "de-duplicated across sources only" and links to
   #147.
+- The match rule does not join a CEDB row and a EuRepoC row of one incident:
+  12 of the 20 pairs of the CEDB sample are one incident, and the rule accepts
+  none. A EuRepoC incident can match several CEDB rows, and a cluster holds at
+  most one row of each source, so a curation merge cannot join them all. The
+  counts of incidents count such a CEDB row and its EuRepoC row twice. A match
+  rule for the cyber rows of two sources is a follow-up.
 - The sample covers one period and two sources. Extend it when a source is
   added.
