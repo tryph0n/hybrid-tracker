@@ -74,6 +74,8 @@ commit_preprocessors = [
     { pattern = '(?s)\A([^\n]*\(#193\).*)\z', replace = "${1}\n\nData-Version: 2.5.0 add the column `cause` to the table `quality`" },
     { pattern = '(?s)\A([^\n]*\(#220\).*)\z', replace = "${1}\n\nData-Version: 2.6.0 add the column `drone_presence` and take `event_status` of the EODI rows from the field `estado`" },
     { pattern = '(?s)\A([^\n]*\(#222\).*)\z', replace = "${1}\n\nData-Version: 2.7.0 add the table `gnss_interference` (NonCommercial dataset only)" },
+    # A squash message put its trailer before the closing footers; move it to the last paragraph.
+    { pattern = '(?s)\A([^\n]*\(#351\).*?)\n\n(Data-Version: 2\.9\.0 [^\n]*)\n\n(.*?)\s*\z', replace = "${1}\n\n${3}\n\n${2}" },
     { pattern = '\A([^\n]*?)\s*\(#\d+\)', replace = "${1}" },
 ]
 commit_parsers = [
