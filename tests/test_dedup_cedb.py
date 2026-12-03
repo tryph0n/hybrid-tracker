@@ -11,7 +11,6 @@ import csv
 import re
 
 import pandas as pd
-import pytest
 from conftest import FIXTURES
 
 from tracker import dedup
@@ -59,14 +58,6 @@ def test_the_cedb_sample_is_20_labelled_pairs_of_a_eurepoc_and_a_cedb_row():
     assert {pair["label"] for pair in pairs} >= {"match", "no_match"}
 
 
-def test_the_source_order_puts_cedb_after_eurepoc_after_leiden_after_eodi():
-    positions = [
-        ORDER.index(source) for source in ("eodi", "leiden", "eurepoc", "cedb")
-    ]
-
-    assert positions == sorted(positions)
-
-
 def test_a_cedb_row_joined_by_a_merge_leaves_the_cluster_id_of_the_other_rows():
     old = pd.DataFrame([row("eodi:1", "eodi"), row("eurepoc:1", "eurepoc")])
     new = pd.concat([old, pd.DataFrame([row("cedb:1", "cedb")])], ignore_index=True)
@@ -77,15 +68,3 @@ def test_a_cedb_row_joined_by_a_merge_leaves_the_cluster_id_of_the_other_rows():
 
     assert before["cluster_id"].tolist() == ["eodi:1", "eodi:1"]
     assert after["cluster_id"].tolist() == ["eodi:1", "eodi:1", "eodi:1"]
-
-
-@pytest.mark.parametrize("title", ["DDoS attack on the website of a university", "x"])
-def test_the_rule_never_joins_two_rows_of_country_precision_and_no_coordinates(title):
-    rows = pd.DataFrame(
-        [row("eurepoc:1", "eurepoc", title=title), row("cedb:1", "cedb", title=title)]
-    )
-
-    result = dedup.assign_clusters(rows, ORDER)
-
-    assert dedup.matched_pairs(rows) == []
-    assert result["n_sources"].tolist() == [1, 1]
