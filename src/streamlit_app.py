@@ -53,6 +53,7 @@ from tracker.views import (
     split_line,
     split_timeline,
     stop_mark,
+    tile_helps,
     where_split,
     with_clusters,
     with_code_lists,
@@ -941,44 +942,40 @@ last_30, previous_30 = tables.shown.last_30, tables.shown.previous_30
 
 
 tiles = st.container(horizontal=True)
-tiles.metric(
-    "Incidents",
-    f"{len(lines):,}",
-    help="Events that more than one source reports count once.",
-    border=True,
-)
-tiles.metric("Countries", len(by_country), help=countries_help, border=True)
 delayed_names = [
     SOURCES[name].short_name
     for name in published
     if name in source_names and SOURCES[name].gap_reason
 ]
-last_30_help = "Compared with the 30 days before. Ignores the period filter."
-if delayed_names:
-    last_30_help += (
-        f" Leaves out {', '.join(delayed_names)}: a source that publishes with a "
-        "delay or has stopped always has fewer events in the last 30 days."
-    )
+tile_help = tile_helps(
+    countries_help,
+    delayed_names,
+    {country_name(code): n for code, n in official.items()},
+)
+tiles.metric(
+    "Incidents",
+    f"{len(lines):,}",
+    help=tile_help["Incidents"],
+    border=True,
+)
+tiles.metric("Countries", len(by_country), help=tile_help["Countries"], border=True)
 tiles.metric(
     "Last 30 days",
     int(last_30),
     delta=int(last_30 - previous_30),
     delta_color="inverse",
-    help=last_30_help,
+    help=tile_help["Last 30 days"],
     border=True,
 )
-if official:
-    official_help = "Events a public authority attributed to a state, by state: " + (
-        ", ".join(f"{country_name(code)} {n:,}" for code, n in official.items()) + "."
-    )
-else:
-    official_help = "No event of this selection has an official attribution."
 tiles.metric(
     "Officially attributed",
     int(rows.loc[rows["attribution"] == "official", "cluster_id"].nunique()),
-    help=official_help + " An attribution is a statement of its author, not a fact.",
+    help=tile_help["Officially attributed"],
     border=True,
 )
+with st.expander("What these numbers mean"):
+    for label, text in tile_help.items():
+        st.markdown(f"**{label}:** {text}")
 
 weekly = is_weekly(days)
 st.divider()
