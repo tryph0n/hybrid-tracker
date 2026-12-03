@@ -129,7 +129,7 @@ def summary(tmp_path, monkeypatch):
 
 @pytest.fixture
 def start(summary, monkeypatch):
-    """A good `tracker ingest live` of both live sources at the start time."""
+    """A good `tracker ingest live` of the live sources at the start time (`cedb` from its recorded workbook)."""
     for live in (EODI_LIVE, STANFORD_LIVE):
         live.good(monkeypatch)
     serve_recorded(monkeypatch, "cedb")

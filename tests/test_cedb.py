@@ -347,17 +347,20 @@ def test_normalize_carries_the_attribution():
     assert str(row["attributed_by"]).endswith(SUFFIX)
 
 
-def test_normalize_keeps_the_raw_actor_value_for_the_build():
-    row = only(
-        actor="SVR (COZYBEAR)", actor_type="Nation-State", actor_country_iso3="RUS"
-    )
-    assert row["actor_name"] == "SVR (COZYBEAR)"
-
-
-def test_normalize_gives_no_actor_name_when_there_is_no_attribution():
-    row = only(actor="SVR (COZYBEAR)", actor_country_iso3="Undetermined")
-    assert row["attribution"] == "none"
-    assert row["actor_name"] is None
+@pytest.mark.parametrize(
+    ("actor_type", "iso3", "attribution", "actor_name"),
+    [
+        ("Nation-State", "RUS", "assessed", "SVR (COZYBEAR)"),
+        ("Hacktivist", "Undetermined", "none", None),
+    ],
+    ids=["raw value kept for the build", "no attribution, no name"],
+)
+def test_normalize_keeps_the_raw_actor_value_unless_there_is_no_attribution(
+    actor_type, iso3, attribution, actor_name
+):
+    row = only(actor="SVR (COZYBEAR)", actor_type=actor_type, actor_country_iso3=iso3)
+    assert row["attribution"] == attribution
+    assert row["actor_name"] == actor_name
 
 
 @pytest.mark.parametrize(
@@ -539,7 +542,14 @@ PITFALL = "Ministry of Intelligence and Security (MOIS) (EUROPIUM / Homeland Jus
     [
         ("Killnet", ["Killnet"], [["Killnet"]]),
         ("SVR (COZYBEAR)", ["SVR (COZYBEAR)"], [["SVR", "COZYBEAR"]]),
-        ("NoName057(16)", ["NoName057(16)"], [["NoName057(16)"]]),
+        ("NoName057(16)", ["NoName057(16)"], [["NoName057", "16"]]),
+        ("Killnet,XakNet", ["Killnet,XakNet"], [["Killnet,XakNet"]]),
+        ("SVR(COZYBEAR)", ["SVR(COZYBEAR)"], [["SVR", "COZYBEAR"]]),
+        (
+            "Ministry of State Security (MSS)(APT31)",
+            ["Ministry of State Security (MSS)(APT31)"],
+            [["Ministry of State Security", "MSS", "APT31"]],
+        ),
         (
             "Ministry of State Security (MSS) (Salt Typhoon)",
             ["Ministry of State Security (MSS) (Salt Typhoon)"],
@@ -578,6 +588,9 @@ PITFALL = "Ministry of Intelligence and Security (MOIS) (EUROPIUM / Homeland Jus
         "plain group",
         "agency and group",
         "parenthesis with no space",
+        "comma outside a parenthesis",
+        "no space, a group",
+        "two parentheses with no space between",
         "two parentheses",
         "comma list",
         "a.k.a.",

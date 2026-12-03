@@ -576,20 +576,12 @@ def name_parts(name: str) -> list[str]:
     """The parts of one name, to look up one by one.
 
     The parts are the text before the first parenthesis, and the content of
-    each parenthesis split on `,` and `a.k.a.`. A parenthesis that follows a
-    character with no space (`NoName057(16)`) stays in the text of the name.
+    each parenthesis split on `,` and `a.k.a.`. Text after a parenthesis is
+    not a part.
     """
-    head = ""
-    contents = []
-    last = 0
-    for start, end in parenthesis_spans(name):
-        head += name[last:start]
-        if start > 0 and not name[start - 1].isspace():
-            head += name[start:end]
-        else:
-            contents.append(name[start + 1 : end].removesuffix(")"))
-        last = end
-    head += name[last:]
+    spans = parenthesis_spans(name)
+    head = name[: spans[0][0]] if spans else name
+    contents = (name[start + 1 : end].removesuffix(")") for start, end in spans)
     parts = [
         head,
         *(part for text in contents for part in ALIAS_SEPARATORS.split(text)),
