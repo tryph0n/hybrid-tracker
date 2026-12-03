@@ -352,6 +352,48 @@ def official_by_actor(rows: pd.DataFrame) -> dict[str, int]:
     return {str(code): int(n) for code, n in counts.items()}
 
 
+def tile_helps(
+    countries_help: str,
+    delayed_names: Sequence[str],
+    official: Mapping[str, int],
+) -> dict[str, str]:
+    """Build the help text of each summary tile, in tile order.
+
+    One value feeds the help icon of a tile and its entry in the block that
+    explains the tiles, so the two cannot differ.
+
+    Args:
+        countries_help: The help text of the Countries tile.
+        delayed_names: The short names of the selected sources that publish with
+            a delay or have stopped.
+        official: The count of official attributions by state name.
+
+    Returns:
+        The help text by tile label, in the order of the tiles.
+    """
+    last_30 = "Compared with the 30 days before. Ignores the period filter."
+    if delayed_names:
+        last_30 += (
+            f" Leaves out {', '.join(delayed_names)}: a source that publishes "
+            "with a delay or has stopped always has fewer events in the last "
+            "30 days."
+        )
+    if official:
+        attributed = "Events a public authority attributed to a state, by state: " + (
+            ", ".join(f"{name} {n:,}" for name, n in official.items()) + "."
+        )
+    else:
+        attributed = "No event of this selection has an official attribution."
+    return {
+        "Incidents": "Events that more than one source reports count once.",
+        "Countries": countries_help,
+        "Last 30 days": last_30,
+        "Officially attributed": (
+            attributed + " An attribution is a statement of its author, not a fact."
+        ),
+    }
+
+
 @dataclass(frozen=True)
 class CoordinateCoverage:
     """Where the listed incidents can be seen, and which sources give coordinates.

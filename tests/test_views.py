@@ -28,6 +28,7 @@ from tracker.views import (
     split_by_scope,
     split_line,
     split_timeline,
+    tile_helps,
     where_split,
     with_clusters,
     with_code_lists,
@@ -922,3 +923,68 @@ def test_the_note_gives_the_figures_and_the_reason(
     assert all(text in note for text in present)
     assert not any(text in note for text in absent)
     assert bool(note) is bool(dates)
+
+
+@pytest.mark.parametrize(
+    ("countries_help", "delayed", "official", "key", "present", "absent"),
+    [
+        pytest.param(
+            "Outside: Ukraine (1).",
+            [],
+            {},
+            "Countries",
+            ["Outside: Ukraine (1)."],
+            [],
+            id="countries-outside-the-selection",
+        ),
+        pytest.param(
+            "",
+            ["EuRepoC"],
+            {},
+            "Last 30 days",
+            ["Leaves out EuRepoC"],
+            [],
+            id="delayed-source",
+        ),
+        pytest.param(
+            "",
+            [],
+            {},
+            "Last 30 days",
+            ["30 days before"],
+            ["Leaves out"],
+            id="no-delayed-source",
+        ),
+        pytest.param(
+            "",
+            [],
+            {},
+            "Officially attributed",
+            ["No event of this selection"],
+            ["by state"],
+            id="no-official-attribution",
+        ),
+        pytest.param(
+            "",
+            [],
+            {"Russia": 1200},
+            "Officially attributed",
+            ["Russia 1,200"],
+            ["No event of this selection"],
+            id="official-by-state",
+        ),
+    ],
+)
+def test_tile_helps_follow_the_selection(
+    countries_help, delayed, official, key, present, absent
+):
+    helps = tile_helps(countries_help, delayed, official)
+
+    assert list(helps) == [
+        "Incidents",
+        "Countries",
+        "Last 30 days",
+        "Officially attributed",
+    ]
+    assert all(text in helps[key] for text in present)
+    assert not any(text in helps[key] for text in absent)

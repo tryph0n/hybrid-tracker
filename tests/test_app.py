@@ -2056,3 +2056,19 @@ def test_a_year_dated_incident_counts_and_shows_on_the_map_but_in_no_bar(
     assert "year only" in note
     assert "still count in the totals" in note
     assert not [text for text in body_notes(before) if "left out of the bars" in text]
+
+
+def test_the_block_under_the_tiles_repeats_the_help_icons(sample_data_dir):
+    at = run_app()
+    block = at.expander[0]
+    assert block.label == "What these numbers mean"
+    assert len(at.metric) == len(block.markdown) == 4
+    for metric, line in zip(at.metric, block.markdown, strict=True):
+        assert line.value == f"**{metric.label}:** {metric.help}"
+
+
+def test_the_empty_selection_shows_no_block(sample_data_dir):
+    at = run_app()
+    at.multiselect(key="sources").set_value([]).run()
+    assert not at.exception
+    assert not at.expander
