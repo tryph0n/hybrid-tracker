@@ -14,6 +14,7 @@ from tracker.views import (
     incident_lines,
     latest_dates,
     left_out_note,
+    map_notes,
     memberships,
     no_country_line,
     no_country_places,
@@ -29,6 +30,7 @@ from tracker.views import (
     split_line,
     split_timeline,
     tile_helps,
+    timeline_notes,
     where_split,
     with_clusters,
     with_code_lists,
@@ -988,3 +990,51 @@ def test_tile_helps_follow_the_selection(
     ]
     assert all(text in helps[key] for text in present)
     assert not any(text in helps[key] for text in absent)
+
+
+@pytest.mark.parametrize(
+    ("stops", "left_out", "labels", "stop_sentence"),
+    [
+        ([], "", ["How to read the counts"], False),
+        (
+            ["A stops."],
+            "Left out.",
+            ["How to read the counts", "Where each source stops"],
+            True,
+        ),
+    ],
+)
+def test_the_timeline_warning_and_blocks_follow_the_stops(
+    stops, left_out, labels, stop_sentence
+):
+    notes = timeline_notes(stops, left_out)
+
+    assert notes.visible.startswith("Counts follow source coverage")
+    assert ("does not mean fewer incidents" in notes.visible) is stop_sentence
+    assert [label for label, _ in notes.blocks] == labels
+    reading = dict(notes.blocks)["How to read the counts"]
+    assert (reading[-1] == "Left out.") is bool(left_out)
+    assert len(reading) == 1 + bool(left_out)
+    if stops:
+        assert dict(notes.blocks)["Where each source stops"] == tuple(stops)
+
+
+def test_the_map_blocks_hold_the_details_and_no_warning():
+    plain = map_notes(0, ["A", "B"], [])
+    shared = map_notes(5, ["A"], ["C"])
+
+    assert plain.visible == ""
+    assert [label for label, _ in plain.blocks] == [
+        "Markers and legend",
+        "Sources with and without coordinates",
+    ]
+    assert len(dict(plain.blocks)["Markers and legend"]) == 2
+    assert dict(plain.blocks)["Sources with and without coordinates"] == (
+        "Sources with coordinates: A, B.",
+    )
+    assert dict(shared.blocks)["Markers and legend"][0].startswith(
+        "5 of the incidents on the map share their place"
+    )
+    assert dict(shared.blocks)["Sources with and without coordinates"][1] == (
+        "Sources with no coordinates: C."
+    )

@@ -50,7 +50,7 @@ def test_the_app_starts_on_the_snapshot_and_shows_the_notice(snapshot, monkeypat
     at = AppTest.from_file(str(APP), default_timeout=30)
     at.run()
     assert not at.exception, [error.value for error in at.exception]
-    footer = at.caption[-1].value
+    footer = at.markdown[-1].value
     assert "The Hub could not be reached" in footer
     assert "could not be read" not in footer
     assert "snapshot" in footer
@@ -67,7 +67,7 @@ def test_an_unknown_revision_says_the_data_could_not_be_read(snapshot, monkeypat
     at = AppTest.from_file(str(APP), default_timeout=30)
     at.run()
     assert not at.exception, [error.value for error in at.exception]
-    footer = at.caption[-1].value
+    footer = at.markdown[-1].value
     assert "The data could not be read at revision nosuchtag" in footer
     assert "could not be reached" not in footer
     assert "snapshot bundled with the app" in footer

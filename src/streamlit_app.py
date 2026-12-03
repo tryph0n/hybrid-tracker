@@ -31,6 +31,7 @@ from tracker.schema import (
 )
 from tracker.sources import SOURCES
 from tracker.views import (
+    ChartNotes,
     CountryOnly,
     Filters,
     SourceStop,
@@ -40,6 +41,7 @@ from tracker.views import (
     is_weekly,
     latest_dates,
     left_out_note,
+    map_notes,
     memberships,
     no_country_line,
     no_country_places,
@@ -54,6 +56,7 @@ from tracker.views import (
     split_timeline,
     stop_mark,
     tile_helps,
+    timeline_notes,
     where_split,
     with_clusters,
     with_code_lists,
@@ -782,7 +785,7 @@ published = published_sources(all_events, list(SOURCES))
 listed_sources = published_sources(all_events, list(SOURCES), context)
 
 st.title("Europe Hybrid Incidents Tracker")
-st.caption(
+st.markdown(
     "Maps and charts of drone incidents, sabotage, cyber incidents and other "
     "events in Europe since 2022, as open and NonCommercial datasets record them. "
     "A reported incident is not a confirmed one, "
@@ -907,6 +910,14 @@ def chart_note(text: str) -> None:
         st.markdown(text)
 
 
+def chart_blocks(notes: ChartNotes) -> None:
+    """Show the details of a chart, one block each, closed when the page loads."""
+    for label, paragraphs in notes.blocks:
+        with st.expander(label):
+            for paragraph in paragraphs:
+                st.markdown(paragraph)
+
+
 def stop_text(stop: SourceStop) -> str:
     """Say where a frozen source stops, why, and what the bars do after that."""
     last = stop.last_day
@@ -989,18 +1000,11 @@ st.plotly_chart(
     timeline_chart(tables.shown.timeline, colors, weekly, surface, marks),
     config=CHART_CONFIG,
 )
-note_parts = [
-    (
-        "Counts follow source coverage, not only reality: each source covers its "
-        "own period (see the Sources table). An incident counts in each domain "
-        "that one of its sources gives it, so the counts by domain can add up to "
-        "more than the number of incidents."
-    )
-]
-note_parts += [stop_text(stop) for stop in tables.stops]
-if tables.shown.timeline_note:
-    note_parts.append(tables.shown.timeline_note)
-chart_note("\n\n".join(note_parts))
+timeline_text = timeline_notes(
+    [stop_text(stop) for stop in tables.stops], tables.shown.timeline_note
+)
+chart_note(timeline_text.visible)
+chart_blocks(timeline_text)
 
 st.divider()
 st.subheader("Where")
@@ -1029,27 +1033,15 @@ with map_column:
         )
     else:
         stacked = int(located.duplicated(["lat", "lon"], keep=False).sum())
-        if stacked:
-            stacked_note = (
-                f" {stacked:,} of the incidents on the map share their place with "
-                "other events: hover over a marker to see how many are there. "
-                "The Events table lists them all."
-            )
-        else:
-            stacked_note = ""
-        with_titles = ", ".join(SOURCES[name].title for name in coverage.sources_with)
-        sources_note = f" Sources with coordinates: {with_titles}."
-        if without_titles:
-            sources_note += f" Sources with no coordinates: {without_titles}."
         st.plotly_chart(
             points_map(located, in_domain, colors, dark), config=CHART_CONFIG
         )
-        chart_note(
-            stacked_note.strip()
-            + sources_note
-            + " An event has one marker for each domain that one of its sources "
-            "gives it, at the same place. The legend lists only the domains of the "
-            "events that have coordinates: it is not the Domain filter."
+        chart_blocks(
+            map_notes(
+                stacked,
+                [SOURCES[name].title for name in coverage.sources_with],
+                [SOURCES[name].title for name in coverage.sources_without],
+            )
         )
 if split.countries_only:
     with bars_column:
@@ -1220,7 +1212,7 @@ if hub_failure:
         if hub_failure == UNREACHABLE
         else f"The data could not be read at revision {configured_revision()}"
     )
-    st.caption(
+    st.markdown(
         f"{cause}: showing the snapshot bundled with the app "
         f"({revision_note}). The data may be older than the published tables."
     )

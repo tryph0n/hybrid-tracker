@@ -1802,7 +1802,7 @@ def bordered_notes(at: AppTest) -> list[str]:
     ("sentence", "bordered"),
     [
         ("Counts follow source coverage, not only reality", True),
-        ("An event has one marker for each domain", True),
+        ("A reported incident is not a confirmed one", False),
         ("Incidents with a country and no point on the map", True),
         ("An incident counts once in each country that one of its sources", True),
         ("Counts every selected incident that names the country", True),
@@ -2072,3 +2072,92 @@ def test_the_empty_selection_shows_no_block(sample_data_dir):
     at.multiselect(key="sources").set_value([]).run()
     assert not at.exception
     assert not at.expander
+
+
+BLOCKS_UNDER_CHARTS = [
+    "What these numbers mean",
+    "How to read the counts",
+    "Where each source stops",
+    "Markers and legend",
+    "Sources with and without coordinates",
+]
+
+
+def blocks(at: AppTest) -> dict[str, list[str]]:
+    return {block.label: [md.value for md in block.markdown] for block in at.expander}
+
+
+def test_the_chart_details_sit_in_blocks_closed_on_load(sample_data_dir, monkeypatch):
+    set_today(monkeypatch, "2026-12-02")
+    at = run_app()
+    assert [block.label for block in at.expander] == BLOCKS_UNDER_CHARTS
+    assert not any(block.proto.expanded for block in at.expander)
+    kinds = [type(child).__name__ for child in at.main.children.values()]
+    order = [
+        child.label if kind == "Expander" else None
+        for kind, child in zip(kinds, at.main.children.values(), strict=True)
+    ]
+    shown = [label for label in order if label]
+    assert shown[:3] == BLOCKS_UNDER_CHARTS[:3]
+    details = blocks(at)
+    assert any(
+        "share their place" in text for text in details["Markers and legend"]
+    ) is (False)
+    assert any(
+        "it is not the Domain filter" in text for text in details["Markers and legend"]
+    )
+    assert any(
+        EODI_TITLE in text for text in details["Sources with and without coordinates"]
+    )
+    bordered = " ".join(bordered_notes(at))
+    assert "A lower bar after a source stops does not mean fewer incidents." in bordered
+    assert "Counts follow source coverage" in bordered
+    assert not any(
+        "Counts follow source coverage" in text
+        for texts in details.values()
+        for text in texts
+    )
+
+
+def test_a_selection_with_no_stopped_source_has_no_stop_block(
+    sample_data_dir, monkeypatch
+):
+    set_today(monkeypatch, "2026-12-02")
+    at = run_app()
+    at.multiselect(key="sources").set_value(["eodi"]).run()
+    assert not at.exception
+    assert "Where each source stops" not in [block.label for block in at.expander]
+    bordered = " ".join(bordered_notes(at))
+    assert "Counts follow source coverage" in bordered
+    assert "does not mean fewer incidents" not in bordered
+
+
+def test_the_map_blocks_do_not_show_when_no_selected_event_has_coordinates(
+    sample_data_dir,
+):
+    at = run_app()
+    at.multiselect(key="sources").set_value(["leiden"]).run()
+    assert not at.exception
+    labels = [block.label for block in at.expander]
+    assert "Markers and legend" not in labels
+    assert "Sources with and without coordinates" not in labels
+    assert "How to read the counts" in labels
+
+
+def test_the_blocks_show_the_shared_place_sentence_only_when_places_are_shared(
+    sample_data_dir,
+):
+    share_places(3)
+    at = run_app()
+    markers = blocks(at)["Markers and legend"]
+    assert markers[0].startswith("3 of the incidents on the map share their place")
+
+
+def test_the_page_with_no_matching_event_has_no_block(sample_data_dir, monkeypatch):
+    set_today(monkeypatch, "2026-12-02")
+    at = run_app()
+    at.multiselect(key="sources").set_value(["leiden"])
+    at.selectbox(key="period").set_value("Last 12 months").run()
+    assert at.info[0].value == "No event matches these filters."
+    assert not at.expander
+    assert any("covers events up to" in note for note in bordered_notes(at))
