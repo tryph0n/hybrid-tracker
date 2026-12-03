@@ -82,8 +82,15 @@ class Source:
     module of the source."""
 
     gap_reason: str = ""
-    """For a static source, a short sentence that says why its events stop, shown
-    in the note under the timeline. Empty for a live source."""
+    """A short sentence that says why the events of the source stop before today,
+    shown in the note under the timeline. Set for a static source, and for a live
+    source that publishes its events with a delay. Empty for a live source with
+    no such delay. The "Last 30 days" tile leaves out each source that has one."""
+
+    refresh: str = ""
+    """Text of the Update column of the Sources table when the default for the
+    kind ("Daily refresh" for a live source, "Frozen snapshot" for a static one)
+    is wrong, for example "Monthly refresh"."""
 
 
 @dataclass(frozen=True)
@@ -213,6 +220,10 @@ SOURCES = {
         extract=cedb.extract,
         normalize=cedb.normalize,
         updated_by_source=cedb.updated_by_source,
+        gap_reason=(
+            "It publishes the events of a month about two weeks after the month ends."
+        ),
+        refresh="Monthly refresh",
     ),
     "stanford": Source(
         title="Stanford GNSS interference",

@@ -614,17 +614,18 @@ def last_covered_days(own: pd.DataFrame) -> pd.Series:
     )
 
 
-def static_stops(
+def source_stops(
     events: pd.DataFrame,
     passing: pd.DataFrame,
     *,
-    static: Sequence[str],
+    reasons: Mapping[str, str],
     today: pd.Timestamp,
     days: int | None,
 ) -> list[SourceStop]:
-    """Find the frozen sources whose end can make the bars look lower.
+    """Find the sources whose end can make the bars look lower.
 
-    A source is concerned when it is static, has a row in `passing` (the rows of
+    A source is concerned when it has a `gap_reason` (a static source, or a live
+    source that publishes with a delay), has a row in `passing` (the rows of
     the selected sources that pass every filter except the period) and covers no
     day from today on. Its last covered day reads every row of the source in
     `events`, whatever the filters are.
@@ -632,7 +633,8 @@ def static_stops(
     Args:
         events: Every published event, with a `date` column of timestamps.
         passing: The result of `passing_rows`.
-        static: The static sources, in the order of the result.
+        reasons: The `gap_reason` of each source, in the order of the result. A
+            source with an empty reason is never concerned.
         today: The UTC day.
         days: Length of the period filter in days, None for all time.
 
@@ -641,9 +643,9 @@ def static_stops(
     """
     present = set(passing["source"])
     stops = []
-    for name in static:
+    for name, reason in reasons.items():
         own = events[events["source"] == name]
-        if name not in present or own.empty:
+        if not reason or name not in present or own.empty:
             continue
         ends = last_covered_days(own)
         last = ends.max()

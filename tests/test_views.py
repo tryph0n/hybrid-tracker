@@ -24,10 +24,10 @@ from tracker.views import (
     published_sources,
     scope_rows,
     source_date,
+    source_stops,
     split_by_scope,
     split_line,
     split_timeline,
-    static_stops,
     where_split,
     with_clusters,
     with_code_lists,
@@ -696,12 +696,23 @@ STOP_ROWS = {
     ],
     "year": [("eurepoc", "2024-01-01", "year", "cyber")],
     "live": [("eodi", "2026-11-30", "day", "air")],
+    "delayed": [("cedb", "2026-10-30", "day", "cyber")],
 }
+
+
+STOP_REASONS = {"leiden": "Frozen.", "eurepoc": "Frozen.", "cedb": "Late.", "eodi": ""}
 
 
 @pytest.mark.parametrize(
     ("rows", "sources", "domains", "expected"),
     [
+        pytest.param(
+            "delayed",
+            ["cedb"],
+            ["cyber"],
+            [("cedb", "2026-10-30", "day", True)],
+            id="live-source-with-a-gap-reason-gets-a-stop",
+        ),
         pytest.param(
             "day-in-period",
             ["eurepoc"],
@@ -760,15 +771,13 @@ STOP_ROWS = {
         ),
     ],
 )
-def test_static_stops(rows, sources, domains, expected):
+def test_source_stops(rows, sources, domains, expected):
     table = pd.DataFrame(
         STOP_ROWS[rows], columns=["source", "date", "date_precision", "domain"]
     )
     table["date"] = pd.to_datetime(table["date"])
     passing = table[table["source"].isin(sources) & table["domain"].isin(domains)]
-    stops = static_stops(
-        table, passing, static=["leiden", "eurepoc"], today=TODAY, days=365
-    )
+    stops = source_stops(table, passing, reasons=STOP_REASONS, today=TODAY, days=365)
     assert [
         (s.source, s.last_day.strftime("%Y-%m-%d"), s.covers, s.shown) for s in stops
     ] == expected
