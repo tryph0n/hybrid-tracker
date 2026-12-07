@@ -231,6 +231,7 @@ def test_a_curated_row_has_its_sources_and_a_cluster_row_has_none():
         name for name in actors.COLUMNS if name.startswith(("country_", "stance_"))
     ]
     other = [name for name in source_columns if name != "country_source"]
+    assert rows.loc["Alpha", source_columns].notna().all()
     assert rows.loc["Beta", other].isna().all()
     assert actors.Lookup(table).state("alpha") == "RU"
 
