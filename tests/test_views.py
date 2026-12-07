@@ -235,17 +235,24 @@ def test_an_incident_stays_when_one_source_dismisses_it_and_another_does_not(eve
     assert set(kept["cluster_id"]) == {"e1", "e2", "l3", "l4"}
 
 
-def test_values_that_agree_show_once():
+@pytest.mark.parametrize(
+    ("column", "actors", "expected"),
+    [
+        pytest.param("domain", "", "air", id="same-value"),
+        pytest.param("actors", None, "", id="every-row-empty"),
+    ],
+)
+def test_values_that_agree_show_once(column, actors, expected):
     rows = frame(
         [
-            ("a", "eodi", "2025-10-04", "air", "x", "s", "none", "", "DE", "a"),
-            ("b", "leiden", "2025-10-04", "air", "x", "s", "none", "", "DE", "a"),
+            ("a", "eodi", "2025-10-04", "air", "x", "s", "none", actors, "DE", "a"),
+            ("b", "leiden", "2025-10-04", "air", "x", "s", "none", actors, "DE", "a"),
         ]
     )
 
-    values = per_source_values(scope_of(rows), "domain", NAMES)
+    values = per_source_values(scope_of(rows), column, NAMES)
 
-    assert values["a"] == "air"
+    assert values["a"] == expected
 
 
 def test_values_that_differ_show_with_the_name_of_each_source(events):
