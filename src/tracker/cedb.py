@@ -149,6 +149,7 @@ class LinkParser(HTMLParser):
         self.hrefs: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Record the `href` of an `a` tag."""
         if tag == "a":
             self.hrefs.extend(
                 value for name, value in attrs if name == "href" and value

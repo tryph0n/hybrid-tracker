@@ -81,6 +81,7 @@ SERVICES = {
 
 
 def node_id(*parts: str) -> str:
+    """Mermaid node ID made of the parts, with each run of non-word characters as `_`."""
     return re.sub(r"\W+", "_", "_".join(parts)).strip("_")
 
 
@@ -108,6 +109,7 @@ def condition(spec: dict) -> str:
 
 
 def table(header: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
+    """Markdown table with a header row and the given rows."""
     lines = [header, ("---",) * len(header), *rows]
     return "\n".join("| " + " | ".join(cells) + " |" for cells in lines)
 
@@ -130,6 +132,7 @@ def summary(path: Path) -> str:
 
 
 def rel(path: Path) -> str:
+    """The path relative to the repository root, with `/` separators."""
     return path.relative_to(ROOT).as_posix()
 
 
@@ -180,6 +183,7 @@ def image_paths() -> list[str]:
 
 
 def overview(workflows: dict, copied: list[str]) -> list[str]:
+    """Lines of the overview diagram: sources, ingest, services, jobs and the app."""
     ingest = module_name(INGEST)
     lines = ["flowchart TB"]
     lines += [
@@ -245,6 +249,7 @@ def overview(workflows: dict, copied: list[str]) -> list[str]:
 
 
 def sources_table() -> str:
+    """Markdown table of the data sources, from the registry of sources."""
     rows = [
         (
             code(key),
@@ -276,6 +281,7 @@ def triggers(file: str, workflow: dict) -> str:
 
 
 def pipeline(workflow: dict) -> list[str]:
+    """Lines of the flowchart of the jobs of a workflow and their `needs` links."""
     lines = ["flowchart LR", "  classDef conditional stroke-dasharray: 6 4"]
     edges = []
     for job, spec in workflow["jobs"].items():
@@ -289,6 +295,7 @@ def pipeline(workflow: dict) -> list[str]:
 
 
 def jobs_table(workflow: dict) -> str:
+    """Markdown table of the jobs of a workflow: condition, secrets and variables."""
     rows = [
         (
             plain(spec.get("name", job)),
@@ -304,6 +311,7 @@ def jobs_table(workflow: dict) -> str:
 
 
 def steps_table(workflow: dict) -> str:
+    """Markdown table of the named steps of a workflow: command and condition."""
     rows = []
     for job, spec in workflow["jobs"].items():
         for step in spec.get("steps", []):
@@ -366,6 +374,7 @@ def python_modules() -> list[tuple[str, Path, set[str], set[str]]]:
 
 
 def modules(found: list[tuple[str, Path, set[str], set[str]]]) -> list[str]:
+    """Lines of the flowchart of the Python modules and their internal imports."""
     lines = ["flowchart TB"]
     lines += [f"  {node_id('module', name)}[{label(name)}]" for name, *_ in found]
     return lines + [
@@ -376,6 +385,7 @@ def modules(found: list[tuple[str, Path, set[str], set[str]]]) -> list[str]:
 
 
 def modules_table(found: list[tuple[str, Path, set[str], set[str]]]) -> str:
+    """Markdown table of the Python modules: purpose and third-party imports."""
     rows = [
         (code(name), code(rel(path)), plain(summary(path)), ", ".join(sorted(packages)))
         for name, path, _, packages in found
@@ -384,10 +394,12 @@ def modules_table(found: list[tuple[str, Path, set[str], set[str]]]) -> str:
 
 
 def fence(diagram: list[str]) -> str:
+    """The diagram lines inside a Mermaid code fence."""
     return "\n".join(["```mermaid", *diagram, "```"])
 
 
 def render() -> str:
+    """The text of the whole architecture page, built from the code and the workflows."""
     workflows = {
         path.name: yaml.safe_load(path.read_text(encoding="utf-8"))
         for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
@@ -425,6 +437,7 @@ def render() -> str:
 
 
 def main() -> None:
+    """Write the architecture page, or with `--check` fail when it is out of date."""
     text = render()
     if sys.argv[1:] == ["--check"]:
         committed = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""

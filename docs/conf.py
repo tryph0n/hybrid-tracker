@@ -1,4 +1,7 @@
-"""Sphinx configuration, https://www.sphinx-doc.org/en/master/usage/configuration.html"""
+"""Sphinx configuration.
+
+See https://www.sphinx-doc.org/en/master/usage/configuration.html
+"""
 
 import ast
 import io
@@ -61,6 +64,7 @@ def add_language_tag(app, config):
 
 
 def setup(app):
+    """Register the hook that adds the language tag."""
     app.connect("config-inited", add_language_tag)
 
 

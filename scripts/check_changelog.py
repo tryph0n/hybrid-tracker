@@ -65,6 +65,7 @@ def missing_data_versions(required: set[str], text: str) -> list[str]:
 
 
 def version_key(version: str) -> tuple[int, ...]:
+    """The version as a tuple of integers, which sorts in version order."""
     return tuple(int(part) for part in version.split("."))
 
 
@@ -146,6 +147,7 @@ def place_problem(version: str, before: str | None, after: str | None) -> str | 
 
 
 def git(root: Path, *args: str) -> str:
+    """The standard output of a git command run in the root, raising on failure."""
     result = subprocess.run(
         ["git", *args], cwd=root, capture_output=True, text=True, check=True
     )
@@ -258,6 +260,7 @@ def trailer_problems(root: Path, base: str | None) -> list[str]:
 
 
 def problems(root: Path, base: str | None = None) -> list[str]:
+    """The problems of the changelog and of the commit trailers, as messages."""
     found = []
     changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     for version in missing_data_versions(
@@ -297,6 +300,7 @@ def pull_request_base(root: Path, argument: str | None) -> str | None:
 
 
 def main() -> int:
+    """Print the problems of the changelog check and give the exit status."""
     try:
         base = pull_request_base(ROOT, sys.argv[1] if len(sys.argv) > 1 else None)
     except LookupError as error:

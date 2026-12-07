@@ -42,6 +42,8 @@ class StoreQuotaError(StoreError):
 
 
 class Backend(Protocol):
+    """Where the store keeps its files: a local folder or a Hugging Face dataset."""
+
     def read(self, path: str) -> bytes | None:
         """Return the file at `path`, or None if it does not exist."""
 
@@ -54,6 +56,8 @@ class Backend(Protocol):
 
 @dataclass(frozen=True)
 class Payload:
+    """One downloaded file of a source, with the HTTP status of its download."""
+
     source: str
     name: str
     content: bytes
@@ -66,18 +70,23 @@ class Payload:
 
 
 class LocalBackend:
+    """Files in a folder on disk."""
+
     def __init__(self, root: Path) -> None:
         self.root = root
 
     def read(self, path: str) -> bytes | None:
+        """Return the file at `path`, or None if it does not exist."""
         target = self.root / path
         return target.read_bytes() if target.is_file() else None
 
     def children(self, prefix: str) -> list[str]:
+        """Return the sorted names of the entries directly under the folder `prefix`."""
         folder = self.root / prefix
         return sorted(p.name for p in folder.iterdir()) if folder.is_dir() else []
 
     def commit(self, files: Mapping[str, bytes], message: str) -> None:
+        """Write all `files` (path to bytes) to the folder. `message` is not used."""
         for path, content in files.items():
             target = self.root / path
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -92,6 +101,7 @@ class HfBackend:
         self.repo_id = repo_id
 
     def read(self, path: str) -> bytes | None:
+        """Return the file at `path`, or None if it does not exist."""
         from huggingface_hub.errors import EntryNotFoundError
 
         try:
@@ -101,6 +111,7 @@ class HfBackend:
         return Path(local).read_bytes()
 
     def children(self, prefix: str) -> list[str]:
+        """Return the sorted names of the entries directly under the folder `prefix`."""
         from huggingface_hub.errors import EntryNotFoundError
 
         try:
@@ -114,6 +125,11 @@ class HfBackend:
         return sorted(entry.path.rsplit("/", 1)[-1] for entry in entries)
 
     def commit(self, files: Mapping[str, bytes], message: str) -> None:
+        """Write all `files` (path to bytes) in one commit with `message`.
+
+        Raises:
+            StoreQuotaError: The hub refused the commit with HTTP 403.
+        """
         from huggingface_hub import CommitOperationAdd
         from huggingface_hub.errors import HfHubHTTPError
 
@@ -139,6 +155,8 @@ class HfBackend:
 
 
 class Store:
+    """The raw files of the sources and their manifests, on a backend."""
+
     def __init__(self, backend: Backend) -> None:
         self.backend = backend
 
@@ -273,6 +291,7 @@ def _check_segment(label: str, value: str) -> None:
 
 
 def manifests_path(month_folder: str) -> str:
+    """Path of the manifest file in a month folder."""
     return f"{month_folder}/{MANIFEST_NAME}"
 
 

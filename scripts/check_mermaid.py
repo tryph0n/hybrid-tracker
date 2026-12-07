@@ -45,15 +45,18 @@ class DiagramParser(HTMLParser):
         self.inside = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Start a new diagram at each `<pre class="mermaid">`."""
         if tag == "pre" and "mermaid" in (dict(attrs).get("class") or "").split():
             self.inside = True
             self.diagrams.append("")
 
     def handle_endtag(self, tag: str) -> None:
+        """Leave the diagram at the end of a `<pre>` element."""
         if tag == "pre":
             self.inside = False
 
     def handle_data(self, data: str) -> None:
+        """Add the text to the current diagram."""
         if self.inside:
             self.diagrams[-1] += data
 
@@ -133,6 +136,7 @@ def is_syntax_error(output: str) -> bool:
 
 
 def main() -> int:
+    """Parse each diagram of the built docs with mermaid-cli and give the exit status."""
     pinned = pinned_version(CONF.read_text(encoding="utf-8"))
     installed = installed_version()
     if installed != pinned:

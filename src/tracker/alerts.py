@@ -35,9 +35,11 @@ Gh = Callable[[Sequence[str]], str]
 
 @dataclass(frozen=True)
 class Action:
-    """One step on the alert issues: `open` a new one, `comment` on an open one,
-    `close` one, or `close-duplicate` for an open issue of a source that has a
-    lower-numbered open issue, for a source, with its causes in this run (empty
+    """One step on the alert issues of a source.
+
+    The step is `open` a new issue, `comment` on an open one, `close` one, or
+    `close-duplicate` for an open issue of a source that has a
+    lower-numbered open issue. It carries the causes in this run (empty
     for `close` and `close-duplicate`), the number of the open issue (None for
     `open`), the error of a failed download of a live source in this run, which
     is no cause, and the number of the kept issue (only for `close-duplicate`).

@@ -70,8 +70,11 @@ ALL = {
 
 
 def frame(rows):
-    """Rows of (event_id, source, date, domain, category, status, attribution,
-    actors, countries, cluster_id), with a title, a place and a date typed."""
+    """A table from rows with a title, a place and a date typed.
+
+    Each row is (event_id, source, date, domain, category, status, attribution,
+    actors, countries, cluster_id).
+    """
     table = pd.DataFrame(
         [
             (*row, f"title of {row[0]}", 1.0 if row[1] == "eodi" else None, 2.0)
