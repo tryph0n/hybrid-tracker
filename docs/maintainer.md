@@ -563,6 +563,8 @@ keep `if:` out of these jobs, so a required check always runs.
 - On a new tag, the Docker image job builds the image, scans it with Trivy and
   writes the full report in the job summary. A critical finding that has a fix
   fails the job before the push. An unfixed finding does not. The job then
+  logs in to Docker Hub (after the scan, so the token is not on the runner while
+  the scan runs),
   pushes the tag with a build provenance attestation, and moves `latest` to
   it only after the attestation succeeds. To check it, run
   `gh attestation verify oci://index.docker.io/<DOCKER_IMAGE>:<tag> --repo tryph0n/hybrid-tracker`.

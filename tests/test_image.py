@@ -76,3 +76,15 @@ def test_the_image_is_published_only_after_the_checks_of_ci_pass():
     assert "workflow_call" in triggers
     assert "paths" not in triggers["push"]
     assert triggers["push"]["branches"] == ["main"]
+
+
+def test_no_step_before_the_last_scan_holds_the_docker_hub_login():
+    steps = workflow("deploy.yml")["jobs"]["image"]["steps"]
+    last_scan = max(
+        i
+        for i, step in enumerate(steps)
+        if step.get("uses", "").startswith("aquasecurity/trivy-action@")
+    )
+    for step in steps[: last_scan + 1]:
+        assert "DOCKERHUB_TOKEN" not in step.get("env", {}), step["name"]
+        assert "docker login" not in step.get("run", ""), step["name"]
