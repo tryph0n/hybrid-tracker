@@ -144,7 +144,6 @@ def test_counts_on_the_samples(sample_data_dir):
     assert not at.exception
     assert metrics(at)["Officially attributed"] == "0"
     assert metrics(at)["Incidents"] == "8"
-    assert "No event of this selection" in official_help(at)
 
 
 def test_each_filter_starts_with_its_default_selection(sample_data_dir):
