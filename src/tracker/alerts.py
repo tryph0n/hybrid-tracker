@@ -194,8 +194,25 @@ def sync(alerts_path: Path, run_url: str, gh: Gh) -> list[Action]:
 
 
 def run_gh(arguments: Sequence[str]) -> str:
-    """Run `gh` and return its output, raise when it fails."""
+    """Run `gh` and return its output.
+
+    Args:
+        arguments: The arguments of `gh`.
+
+    Returns:
+        The standard output of `gh`.
+
+    Raises:
+        UserError: `gh` exited with a code that is not 0. The message names
+            the subcommand and holds the `stderr` of `gh`, or its exit code
+            when `stderr` is empty. It never holds the arguments, which can
+            hold the text of an alert.
+    """
     done = subprocess.run(
-        ["gh", *arguments], check=True, capture_output=True, text=True
+        ["gh", *arguments], check=False, capture_output=True, text=True
     )
+    if done.returncode != 0:
+        subcommand = " ".join(["gh", *arguments[:2]])
+        reason = done.stderr.strip() or f"exit code {done.returncode}"
+        raise UserError(f"{subcommand} failed: {reason}")
     return done.stdout
