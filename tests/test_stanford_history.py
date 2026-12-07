@@ -10,18 +10,30 @@ from datetime import date, timedelta
 import brotli
 import pandas as pd
 import pytest
-import test_stanford
-from test_stanford import FIXTURE, changed, fetcher, heatmap_path, seed, served
-from test_stanford_left_out import all_zero, in_area_rows, listed_days
-from test_stanford_quality import read_alerts, set_clock
-from test_stanford_quality import store as quality_store
+from stanford_helpers import (
+    FIXTURE,
+    all_zero,
+    changed,
+    fetcher,
+    heatmap_path,
+    in_area_rows,
+    listed_days,
+    read_alerts,
+    seed,
+    served,
+    set_clock,
+    stanford_store,
+)
 
 from tracker import cli, clock, quality, stanford
 from tracker.errors import UserError
 from tracker.store import LocalBackend, Store, StoreQuotaError
 
-tls_server = test_stanford.tls_server
-store = quality_store
+
+@pytest.fixture
+def store(tmp_path, monkeypatch):
+    return stanford_store(tmp_path, monkeypatch)
+
 
 FIRST_STORED = date(2022, 7, 20)
 YEAR_START = date(2022, 1, 1)

@@ -14,7 +14,7 @@ from conftest import (
     ROOT,
     geonames_archive,
 )
-from test_stanford import FIXTURE, seed
+from stanford_helpers import FIXTURE, seed
 
 from tracker import actors, build, cli, geonames, ingest, publish, sources, stanford
 from tracker.errors import UserError

@@ -7,7 +7,7 @@ from unittest.mock import create_autospec
 import pandas as pd
 import pytest
 from conftest import EVENT_SOURCES, FIXTURES, recorded_payloads
-from test_stanford import FIXTURE, fetcher
+from stanford_helpers import FIXTURE, fetcher
 
 from tracker import cli, clock, eodi, ingest, sources, stanford
 from tracker.store import LocalBackend, Payload, Store, StoreError, open_store
