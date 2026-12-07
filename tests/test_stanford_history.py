@@ -401,7 +401,7 @@ def month_files(held):
 def test_a_refused_stored_day_stops_the_run_but_the_other_month_files_and_the_summary_are_written(
     local, monkeypatch, tmp_path
 ):
-    short_history(monkeypatch, 70)
+    short_history(monkeypatch, 90, per_save=45)
     refused = date(2022, 6, 10)
     seed(local, {refused: changed(10**6)})
     missing = date(2022, 6, 1)
@@ -411,8 +411,8 @@ def test_a_refused_stored_day_stops_the_run_but_the_other_month_files_and_the_su
 
     assert f"{refused} cell " in str(stop.code)
     assert "lowQualityCount is above totalAircraftCount" in str(stop.code)
-    assert month_files(local) == {"2022-07", "2022-05"}
-    assert "Days stored: 9" in text
+    assert month_files(local) == {"2022-07", "2022-05", "2022-04"}
+    assert "Days stored: 44" in text
     assert "Missing days (404): 1 (2022-06-01)" in text
     assert f"{refused} cell " in text
 
@@ -443,11 +443,11 @@ def test_the_summary_of_a_stopped_run_lists_the_days_of_no_aircraft_that_earlier
     zero = date(2022, 7, 15)
     days = YEAR | {zero: all_zero()}
 
-    stop, text = run_command(local, monkeypatch, tmp_path, stops_on_call(3, days))
+    stop, text = run_command(local, monkeypatch, tmp_path, stops_on_call(4, days))
 
     assert "HTTP 500" in str(stop.code)
     assert listed_days(text) == [f"- {zero}: {in_area_rows()}"]
-    assert "Days stored: 20" in text
+    assert "Days stored: 30" in text
     assert "Time: " in text
     assert "Added to the raw store: " in text
 
