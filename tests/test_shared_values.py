@@ -1,0 +1,88 @@
+"""Values that several files share must agree: the files are compared, none is copied."""
+
+import re
+import tomllib
+
+import pytest
+import yaml
+from conftest import ROOT
+from test_image import workflow
+
+from tracker.sources import DATASETS
+from tracker.store import DEFAULT_HF_REPO, HF_REPO_VAR
+
+OIDC = "HF_OIDC_RESOURCE"
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def oidc_steps():
+    """Each step of data.yml that signs in to Hugging Face, as (job/step, step)."""
+    return [
+        (f"{job_name}/{step['name']}", step)
+        for job_name, job in workflow("data.yml")["jobs"].items()
+        for step in job.get("steps", [])
+        if OIDC in step.get("env", {})
+    ]
+
+
+def expected_repository(step):
+    publish = re.search(r"tracker publish (\w+)", step.get("run", ""))
+    if publish:
+        return DATASETS[publish.group(1)]
+    return step["env"].get(HF_REPO_VAR, DEFAULT_HF_REPO)
+
+
+@pytest.mark.parametrize(
+    ("path", "pattern"),
+    [
+        ("Dockerfile", r"huggingface\.co/datasets/([^/\s]+/[^/\s]+)/resolve/"),
+        (
+            ".github/workflows/deploy.yml",
+            r"huggingface\.co/api/datasets/([^/\s]+/[^/\s]+)/commits/",
+        ),
+    ],
+)
+def test_the_image_reads_the_nc_dataset_of_the_code(path, pattern):
+    assert re.findall(pattern, read(path)) == [DATASETS["nc"]]
+
+
+@pytest.mark.parametrize(
+    ("name", "step"), oidc_steps(), ids=[name for name, _ in oidc_steps()]
+)
+def test_each_hf_sign_in_of_data_names_the_repository_the_step_uses(name, step):
+    assert step["env"][OIDC] == f"datasets/{expected_repository(step)}"
+
+
+def minor(version):
+    return tuple(int(part) for part in version.split(".")[:2])
+
+
+def python_minors():
+    """Python version of each file that names one, other than .python-version."""
+    from_lines = re.findall(
+        r"^FROM python:(\d+\.\d+)", read("Dockerfile"), re.MULTILINE
+    )
+    assert len(from_lines) == 2, "expected a builder stage and a runtime stage"
+    readthedocs = yaml.safe_load(read(".readthedocs.yaml"))
+    return {
+        "Dockerfile builder": from_lines[0],
+        "Dockerfile runtime": from_lines[1],
+        ".readthedocs.yaml": readthedocs["build"]["tools"]["python"],
+    }
+
+
+@pytest.mark.parametrize("file", list(python_minors()))
+def test_python_minor_of_each_file_is_the_one_of_python_version(file):
+    local = read(".python-version").strip()
+    assert minor(python_minors()[file]) == minor(local)
+
+
+def test_requires_python_floor_is_not_above_python_version():
+    local = read(".python-version").strip()
+    requires = tomllib.loads(read("pyproject.toml"))["project"]["requires-python"]
+    floor = re.fullmatch(r">=(\d+\.\d+)", requires)
+    assert floor, "expected a '>=X.Y' floor in requires-python"
+    assert minor(floor.group(1)) <= minor(local)
