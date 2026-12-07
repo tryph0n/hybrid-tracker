@@ -4,7 +4,7 @@ from datetime import date
 
 import pandas as pd
 import pytest
-from test_stanford import FIXTURE, fetcher, month_table
+from stanford_helpers import FIXTURE, fetcher, month_table
 
 from tracker import clock, ingest, stanford
 from tracker.errors import UserError
