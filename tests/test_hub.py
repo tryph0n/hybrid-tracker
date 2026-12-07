@@ -62,6 +62,12 @@ def no_quality(monkeypatch):
 
 
 @pytest.fixture
+def no_months(monkeypatch):
+    """The Hub has no month file at the commit of the read."""
+    monkeypatch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
+
+
+@pytest.fixture
 def snapshot(tmp_path):
     folder = tmp_path / "snapshot"
     folder.mkdir()
@@ -72,7 +78,9 @@ def snapshot(tmp_path):
     return folder
 
 
-def test_a_good_read_gives_the_revision_and_the_date(tmp_path, monkeypatch, snapshot):
+def test_a_good_read_gives_the_revision_and_the_date(
+    tmp_path, monkeypatch, snapshot, no_months
+):
     path = tmp_path / "events.parquet"
     pd.DataFrame({"event_id": ["new:1", "new:2"]}).to_parquet(path)
     monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
@@ -130,7 +138,7 @@ def test_the_client_connection_errors_are_recognised(error_class):
     assert hub.is_connection_failure(TimeoutError())
 
 
-def test_a_good_read_has_no_failure(tmp_path, monkeypatch, snapshot):
+def test_a_good_read_has_no_failure(tmp_path, monkeypatch, snapshot, no_months):
     path = tmp_path / "events.parquet"
     pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)
     monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
@@ -176,7 +184,9 @@ def test_the_snapshot_folder_follows_its_variable(monkeypatch, tmp_path):
     assert hub.snapshot_dir() == tmp_path
 
 
-def test_a_good_read_carries_the_quality_table(tmp_path, monkeypatch, snapshot):
+def test_a_good_read_carries_the_quality_table(
+    tmp_path, monkeypatch, snapshot, no_months
+):
     path = tmp_path / "events.parquet"
     pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)
     quality = pd.DataFrame({"source": ["eodi"]})
@@ -186,7 +196,7 @@ def test_a_good_read_carries_the_quality_table(tmp_path, monkeypatch, snapshot):
 
 
 def test_a_missing_quality_table_does_not_fail_the_read(
-    tmp_path, monkeypatch, snapshot
+    tmp_path, monkeypatch, snapshot, no_months
 ):
     path = tmp_path / "events.parquet"
     pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)

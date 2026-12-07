@@ -1,12 +1,22 @@
 """Shared paths, recorded payloads and an isolated data directory for the tests."""
 
+import atexit
 import io
+import os
 import re
 import shutil
 import sys
+import tempfile
+import warnings
 import zipfile
 from datetime import datetime
 from pathlib import Path
+
+HUB_CACHE = tempfile.mkdtemp(prefix="hub-cache-")
+atexit.register(shutil.rmtree, HUB_CACHE, ignore_errors=True)
+# huggingface_hub reads this variable when it is first imported, so it must be
+# set before any import below.
+os.environ["HF_HUB_CACHE"] = HUB_CACHE
 
 import openpyxl
 import pandas as pd
@@ -32,6 +42,37 @@ LEIDEN_LINK = "https://example.org/report"
 REVISION = "4a22c978a3094102a3487dab5cdbdb4c52d6600d"
 REVISION_DATE = "2026-11-26"
 DATA_DIR = FIXTURES / "events"
+
+SOCKET_WARNING = "A test tried to use socket"
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_setup(item):
+    return (yield from fail_on_blocked_socket("setup"))
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    return (yield from fail_on_blocked_socket("call"))
+
+
+def fail_on_blocked_socket(phase: str):
+    """Fail the test when a network call was blocked, even if the code caught it.
+
+    pytest-socket warns each time it blocks a call, so the warnings of the phase
+    show a call that the code under test swallowed.
+    """
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = yield
+    blocked = [str(w.message) for w in caught if SOCKET_WARNING in str(w.message)]
+    if blocked:
+        pytest.fail(
+            f"{len(blocked)} blocked network call(s) in {phase}: fake the call "
+            f"in the test or its fixtures. First: {blocked[0]}",
+            pytrace=False,
+        )
+    return result
 
 
 def workbook_bytes(raw: pd.DataFrame, links: dict[int, str] | None = None) -> bytes:
@@ -222,7 +263,8 @@ def hub_fetches(tmp_path, monkeypatch):
     """Serve the Hub read from the sample CSV files of the data directory.
 
     Each call writes the current rows as a Parquet file, so a test that edits the
-    CSV files before the run still sees its edit. The value is the list of the
+    CSV files before the run still sees its edit. The Hub has no month file at
+    `REVISION`, so the month read gives nothing. The value is the list of the
     revisions asked for.
     """
     fetches = []
@@ -238,4 +280,5 @@ def hub_fetches(tmp_path, monkeypatch):
 
     monkeypatch.setattr(hub, "fetch", fake_fetch)
     monkeypatch.setattr(hub, "fetch_quality", no_quality)
+    monkeypatch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
     return fetches

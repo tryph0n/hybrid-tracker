@@ -197,6 +197,7 @@ def test_a_failed_download_of_a_static_source_is_a_cause_at_the_first_run(
     eodi_good(monkeypatch)
     serve_days(monkeypatch, FIXTURE)
     serve_recorded(monkeypatch, "cedb")
+    serve_recorded(monkeypatch, "eurepoc")
     monkeypatch.setitem(
         sources.SOURCES, "leiden", dataclasses.replace(LEIDEN, extract=extract)
     )
