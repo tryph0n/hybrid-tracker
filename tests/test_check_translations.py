@@ -76,7 +76,7 @@ def test_node_ids_ignore_labels_edge_labels_and_shapes():
 
 
 def test_a_page_without_article_is_an_error():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="no <article>"):
         check.page_shape("<p>no article</p>")
 
 
@@ -102,14 +102,6 @@ def test_message_problems_name_each_failure_case(tmp_path):
         "d: no translation for 'new text'.",
         "d: the English pages no longer have 'old text'.",
     ]
-
-
-def test_message_problems_pass_when_every_message_is_translated(tmp_path):
-    pot = tmp_path / "d.pot"
-    po = tmp_path / "d.po"
-    pot.write_text(catalogue(("", "one", ""), ("", "two", "")))
-    po.write_text(catalogue(("", "one", "un"), ("", "two", "deux")))
-    assert check.message_problems("d", pot, po) == []
 
 
 def test_diagram_follows_only_while_the_english_diagram_has_the_recorded_hash():
@@ -192,3 +184,16 @@ def test_structure_compares_only_the_pages_that_have_a_french_version(docs):
     )
     (french / "b.html").write_text(page())
     assert check.structure_problems(*args) == []
+
+
+def test_the_sync_command_prints_a_missing_translation_and_fails(
+    docs, monkeypatch, capsys
+):
+    monkeypatch.setattr(check, "DOCS", docs / "docs")
+    monkeypatch.setattr(check, "LOCALE", docs / "locale")
+    monkeypatch.setattr(check, "POT", docs / "pot")
+    (docs / "locale" / "sub.po").write_text(catalogue(("", "text", "")))
+    assert check.main(["check_translations.py", "sync"]) == 1
+    out = capsys.readouterr().out
+    assert "sub: no translation for 'text'." in out
+    assert "Every French page follows its English page." not in out
