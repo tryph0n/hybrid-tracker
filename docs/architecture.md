@@ -37,7 +37,6 @@ flowchart TB
   app["streamlit_app.py"]
   service_Hugging_Face("Hugging Face")
   service_Heartbeat_monitor("Heartbeat monitor")
-  service_Docker_image("Docker image")
   service_Docker_Hub("Docker Hub")
   service_Render("Render")
   source_eodi -->|"Data job"| ingest
@@ -46,9 +45,7 @@ flowchart TB
   source_cedb -->|"Data job"| ingest
   source_stanford -->|"Data job"| ingest
   ingest -->|"Hugging Face publish job"| service_Hugging_Face
-  app -->|"Docker image job"| service_Docker_image
   app -->|"Docker image job"| service_Docker_Hub
-  service_Docker_image -->|"Deploy to Render job"| service_Render
   service_Docker_Hub -->|"Deploy to Render job"| service_Render
   service_Hugging_Face -->|read by the app| app
 ```
