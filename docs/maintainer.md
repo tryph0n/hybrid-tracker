@@ -86,10 +86,11 @@ them (brotli, as served), and writes one month file per calendar month,
 `tracker rebuild stanford` writes the month files again from the stored days,
 and gives no event row. `--if-missing` finds the source by its month files. A
 fetch error (HTTP 500, a timeout, a TLS error) fails this source only, and the
-month files keep their last data. The server sends no intermediate certificate,
-so the fetch trusts the copy in `src/tracker/certs/`; the server certificate
-expires on 6 December 2026, and a TLS error after that date means that the
-intermediate certificate changed.
+month files keep their last data. The fetch trusts the system roots. On 2026-12-07
+the server sent its full chain, and its certificate is valid to 16 June 2027.
+A TLS error can mean that the server no longer sends the intermediate
+certificate; `openssl s_client -connect waas-nas.stanford.edu:443 -servername
+waas-nas.stanford.edu -showcerts` shows the chain.
 
 The commands need a raw store. Set `TRACKER_STORE=local` and
 `TRACKER_STORE_DIR=<folder>` to work on a local folder, or `TRACKER_STORE=hf`
