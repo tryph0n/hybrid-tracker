@@ -201,6 +201,7 @@ class PageParser(HTMLParser):
         self.seen_article = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Record the heading, ID, link or diagram that a tag opens inside the article."""
         values = dict(attrs)
         if tag == "article":
             self.inside_article = self.seen_article = True
@@ -218,12 +219,14 @@ class PageParser(HTMLParser):
             self.diagrams.append("")
 
     def handle_endtag(self, tag: str) -> None:
+        """Leave the article or the diagram at the end of its element."""
         if tag == "article":
             self.inside_article = False
         if tag == "pre":
             self.inside_diagram = False
 
     def handle_data(self, data: str) -> None:
+        """Add the text to the current diagram."""
         if self.inside_diagram:
             self.diagrams[-1] += data
 
@@ -306,6 +309,7 @@ def report(problems: list[str], ok: str) -> int:
 
 
 def main(argv: list[str]) -> int:
+    """Run the check that the first argument names and give the exit status."""
     command = argv[1] if len(argv) > 1 else ""
     if command == "sync":
         return report(
