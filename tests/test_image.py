@@ -15,10 +15,12 @@ def build_lines() -> list[str]:
 def read_by_dockerfile() -> set[str]:
     """Sources of the COPY lines and of the bind mounts, plus the Dockerfile.
 
+    .dockerignore is read too: it decides which files a COPY line copies.
+
     A COPY from another stage or image reads no file of the repository, and
     flags such as --chown are not paths.
     """
-    paths = {"Dockerfile"}
+    paths = {"Dockerfile", ".dockerignore"}
     for line in build_lines():
         if line.startswith("COPY "):
             words = line.split()[1:]

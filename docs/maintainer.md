@@ -520,19 +520,21 @@ keep `if:` out of these jobs, so a required check always runs.
   snapshot of the published events reaches the image with the next change of an
   image file. This is acceptable, because the app reads the Hub first.
 - `deploy.yml` starts on a push to `main` that changes `Dockerfile`,
-  `README.md`, `pyproject.toml`, `uv.lock`, `.streamlit`, `src` or the file
-  itself. Its first job, Checks, calls `ci.yml`, and the image job needs it: a
+  `.dockerignore`, `README.md`, `pyproject.toml`, `uv.lock`, `.streamlit`,
+  `src` or the file itself. Its first job, Checks, calls `ci.yml`, and the image job needs it: a
   commit whose checks fail is never published. These checks also run in the
   push run of `ci.yml`, so a push that changes an image file runs them twice.
 - The image tag is a hash of the `Dockerfile` and of every file the build
-  reads: `README.md`, `pyproject.toml`, `uv.lock`, `.streamlit` and `src`.
+  reads: `.dockerignore`, `README.md`, `pyproject.toml`, `uv.lock`,
+  `.streamlit` and `src`.
   The packages come from `uv.lock`, so a lockfile change gives a new
   tag. A change to any of them gives a new tag.
   The tag also hashes the revision of the snapshot of the published events (see
   "Dashboard data" below), so a new publish gives a new tag.
-  A new `COPY` line or a new bind mount in the `Dockerfile` must also go in
-  the `git ls-tree` line of the Docker image job and in the `paths` of
-  `deploy.yml` (`tests/test_image.py` checks both). The same inputs give
+  `.dockerignore` is one of them, because it decides which files a `COPY`
+  line puts in the image. A new `COPY` line or a new bind mount in the
+  `Dockerfile` must also go in the `git ls-tree` line of the Docker image
+  job and in the `paths` of `deploy.yml` (`tests/test_image.py` checks both). The same inputs give
   the same tag, and nothing is pushed to Docker Hub. `latest` moves only when a
   new tag is built. After a revert to an earlier tag, `latest` stays on the
   newer image.

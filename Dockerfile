@@ -1,7 +1,7 @@
 # Image published to Docker Hub and run by Render (port 8501).
 # The deploy workflow tags it with a hash of the files the build reads: keep that list
-# in .github/workflows/deploy.yml in step with the COPY lines and with the
-# sources of the bind mounts.
+# in .github/workflows/deploy.yml in step with the COPY lines, with the sources of
+# the bind mounts and with .dockerignore, which decides what a COPY line copies.
 FROM python:3.13-slim AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /uvx /bin/
@@ -50,7 +50,7 @@ RUN printf '{"revision": "%s", "date": "%s"}\n' "$SNAPSHOT_REVISION" "$SNAPSHOT_
 # After the COPY lines: the tag is not a file of the repository, so it stays out of
 # the tag hash. Streamlit serves it at /app/static/version.txt.
 ARG IMAGE_TAG=dev
-RUN mkdir src/static && echo "$IMAGE_TAG" > src/static/version.txt && chown -R app:app src/static
+RUN mkdir -p src/static && echo "$IMAGE_TAG" > src/static/version.txt && chown -R app:app src/static
 
 USER app
 

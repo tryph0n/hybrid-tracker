@@ -166,7 +166,7 @@ flowchart LR
 | Close failure issue | Close the open failure issues |  | a script |
 | Heartbeat | Ping the heartbeat monitor |  | a script |
 
-`deploy.yml` runs on `push` (`branches: main, paths: Dockerfile, README.md, pyproject.toml, uv.lock, .streamlit/**, src/**, .github/workflows/deploy.yml`).
+`deploy.yml` runs on `push` (`branches: main, paths: Dockerfile, .dockerignore, README.md, pyproject.toml, uv.lock, .streamlit/**, src/**, .github/workflows/deploy.yml`).
 
 ```mermaid
 flowchart LR

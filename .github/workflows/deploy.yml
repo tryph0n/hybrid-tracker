@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - Dockerfile
+      - .dockerignore
       - README.md
       - pyproject.toml
       - uv.lock
@@ -73,7 +74,7 @@ jobs:
           snapshot_date=${head#* }
           echo "snapshot revision $snapshot_revision of $snapshot_date"
           # Same image inputs (the files the Dockerfile copies and the snapshot), same tag.
-          files=$(git ls-tree HEAD Dockerfile README.md pyproject.toml uv.lock .streamlit src | sha256sum | cut -c1-64)
+          files=$(git ls-tree HEAD Dockerfile .dockerignore README.md pyproject.toml uv.lock .streamlit src | sha256sum | cut -c1-64)
           tag=$(echo "$files $snapshot_revision" | sha256sum | cut -c1-12)
           echo "image=$DOCKER_IMAGE:$tag" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -184,6 +185,10 @@ jobs:
     if: needs.image.outputs.image != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15 # 10 minutes of polling, 5 for the deploy call
+    # No checkout and no GitHub API call: the job needs no token scope.
+    permissions: {}
+    env:
+      APP_URL: https://hybrid-tracker.onrender.com
     steps:
       - name: Deploy to Render
         id: deploy
@@ -202,7 +207,6 @@ jobs:
       - name: Wait for the new image to answer
         if: steps.deploy.outputs.called == 'true'
         env:
-          APP_URL: https://hybrid-tracker.onrender.com
           IMAGE: ${{ needs.image.outputs.image }}
         run: |
           # The image writes its tag to /app/static/version.txt. A free service
@@ -222,8 +226,6 @@ jobs:
           exit 1
       - name: Check the health path of the live app
         if: steps.deploy.outputs.called == 'true'
-        env:
-          APP_URL: https://hybrid-tracker.onrender.com
         run: |
           code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$APP_URL/_stcore/health" || true)
           echo "$APP_URL/_stcore/health answered $code"
