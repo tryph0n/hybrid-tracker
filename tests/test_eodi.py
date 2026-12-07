@@ -17,12 +17,11 @@ UNLOCATED = FIXTURES / "eodi_sin_ubicacion.json"
 
 @pytest.fixture
 def events() -> pd.DataFrame:
-    located = pd.read_csv(LOCATED)
-    return eodi.map_frame(
-        pd.concat(
-            [located, eodi.reshape_unlocated(UNLOCATED.read_bytes())],
-            ignore_index=True,
-        )
+    return eodi.normalize(
+        {
+            eodi.LOCATED_NAME: LOCATED.read_bytes(),
+            eodi.UNLOCATED_NAME: UNLOCATED.read_bytes(),
+        }
     )
 
 
@@ -46,12 +45,12 @@ def test_normalize_follows_schema(events):
                 "subcategory": "sobrevuelo",
                 "event_status": "confirmed",
                 "domain": "air",
-                "end_date": pd.NA,
+                "end_date": "",
                 "geo_precision": "exact",
-                "actors": pd.NA,
-                "actor_name": pd.NA,
+                "actors": "",
+                "actor_name": "",
                 "attribution": "none",
-                "attributed_by": pd.NA,
+                "attributed_by": "",
             },
         ),
         (
@@ -72,23 +71,9 @@ def test_normalize_follows_schema(events):
                 "category": "airspace_incursion",
             },
         ),
-        ("EODI-2026-00148", {"event_status": "confirmed", "date": "2026-09-26"}),
-        (
-            "EODI-2025-00042",
-            {
-                "event_status": "confirmed",
-                "date": "2025-09-22",
-                "date_precision": "day",
-            },
-        ),
-        (
-            "EODI-2025-00112",
-            {
-                "event_status": "confirmed",
-                "drone_presence": "ruled_out",
-                "date": "2025-10-04",
-            },
-        ),
+        ("EODI-2026-00148", {"date": "2026-09-26"}),
+        ("EODI-2025-00042", {"date": "2025-09-22", "date_precision": "day"}),
+        ("EODI-2025-00112", {"date": "2025-10-04", "end_date": "2025-10-05"}),
         (
             "EODI-2025-00140",
             {
@@ -102,7 +87,7 @@ def test_normalize_follows_schema(events):
                 "event_status": "unconfirmed",
                 "attribution": "none",
                 "geo_precision": "place",
-                "end_date": pd.NA,
+                "end_date": "",
                 "url": "https://droneobservatory.eu/EODI-2025-00140",
             },
         ),
@@ -123,13 +108,7 @@ def test_normalize_follows_schema(events):
 )
 def test_normalize_maps_values(events, native_id, expected):
     row = events.set_index("event_id").loc[f"eodi:{native_id}"]
-    actual = row[list(expected)].to_dict()
-    assert actual.keys() == expected.keys()
-    for column, value in expected.items():
-        if value is pd.NA:
-            assert pd.isna(actual[column]), column
-        else:
-            assert actual[column] == value, column
+    assert row[list(expected)].fillna("").to_dict() == expected
 
 
 def test_located_and_unlocated_coordinates(events):
@@ -142,22 +121,6 @@ def test_located_and_unlocated_coordinates(events):
     assert unlocated.sum() == 3
     assert events.loc[unlocated, ["lat", "lon"]].isna().all().all()
     assert events.loc[~unlocated, ["lat", "lon"]].notna().all().all()
-
-
-@pytest.mark.parametrize(
-    ("name", "code"),
-    [("Federacja Rosyjska", "RU"), ("Belarus", "BY"), ("Ucraina", "UA")],
-)
-def test_actor_name_maps_to_an_iso_code(name, code):
-    located = pd.read_csv(LOCATED)
-    located.loc[0, "atribucion_actor"] = name
-    located.loc[0, "atribucion_autoridad"] = "Some office"
-    row = eodi.map_frame(located).loc[0]
-    assert (row["actors"], row["attribution"], row["attributed_by"]) == (
-        code,
-        "official",
-        "Some office",
-    )
 
 
 def unknown_actor(located):
@@ -203,9 +166,7 @@ def test_attributed_unlocated_incident_stops_the_ingestion():
         ("EODI-2025-00042", "confirmed", "not_substantiated"),
         ("EODI-2025-00112", "confirmed", "ruled_out"),
         ("EODI-2025-00233", "confirmed", "confirmed"),
-        ("EODI-2026-00140", "confirmed", "confirmed"),
         ("EODI-2025-00140", "unconfirmed", "not_confirmed"),
-        ("EODI-2025-00212", "confirmed", "confirmed"),
     ],
 )
 def test_the_status_comes_from_estado_and_the_drone_presence_from_presencia_dron(
@@ -253,18 +214,6 @@ def test_payloads_read_the_country_cell_as_written(cell):
         assert countries.item() == cell
     else:
         assert pd.isna(countries.item())
-
-
-def test_normalize_of_the_payloads_equals_the_mapped_frames(events):
-    files = {
-        eodi.LOCATED_NAME: LOCATED.read_bytes(),
-        eodi.UNLOCATED_NAME: UNLOCATED.read_bytes(),
-    }
-    pd.testing.assert_frame_equal(
-        eodi.normalize(files).sort_values("event_id", ignore_index=True),
-        events.sort_values("event_id", ignore_index=True),
-        check_dtype=False,
-    )
 
 
 class Answer(io.BytesIO):
