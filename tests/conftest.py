@@ -22,7 +22,7 @@ import openpyxl
 import pandas as pd
 import pytest
 
-from tracker import cedb, eurepoc, hub
+from tracker import cedb, eurepoc, hub, leiden
 from tracker.schema import read_csv
 from tracker.sources import SOURCES
 
@@ -180,7 +180,12 @@ def recorded_payloads(name: str) -> dict[str, bytes]:
         }
     if name == "leiden":
         raw = pd.read_csv(FIXTURES / "leiden_eventdata.csv")
-        return {"eventdata.xlsx": workbook_bytes(raw, {1: LEIDEN_LINK})}
+        return {
+            "eventdata.xlsx": workbook_bytes(raw, {1: LEIDEN_LINK}),
+            leiden.VERSION_NAME: (
+                FIXTURES / "leiden_dataverse_version.json"
+            ).read_bytes(),
+        }
     if name == "eurepoc":
         return {
             eurepoc.GLOBAL_NAME: (FIXTURES / "eurepoc_global_dataset.csv").read_bytes(),

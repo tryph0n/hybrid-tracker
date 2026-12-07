@@ -465,15 +465,9 @@ def fixture_normalize():
 def ingested(tmp_path, monkeypatch) -> Store:
     """A store where each source was ingested from its recorded files at T1."""
     store = Store(LocalBackend(tmp_path / "ingested"))
-    ingest_at(monkeypatch, store, "leiden", 0, leiden_files())
+    ingest_at(monkeypatch, store, "leiden", 0, recorded_payloads("leiden"))
     ingest_at(monkeypatch, store, "eodi", 0, recorded_payloads("eodi"))
     return store
-
-
-def leiden_files() -> dict[str, bytes]:
-    files = recorded_payloads("leiden")
-    files["version.json"] = (FIXTURES / "leiden_dataverse_version.json").read_bytes()
-    return files
 
 
 @pytest.mark.parametrize("rejected", [b"malformed", b"invalid", b"short"])

@@ -416,7 +416,7 @@ def run(target: str, if_missing: bool = False) -> dict[str, str]:
     named_alone = target in SOURCES or target in REFERENCES
     if named_alone:
         names = [target]
-    elif target in ("live", "static"):
+    elif target in TARGETS:
         names = [n for n, source in SOURCES.items() if source.kind == target]
         if target == "static":
             names += list(REFERENCES)

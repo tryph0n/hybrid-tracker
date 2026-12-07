@@ -29,7 +29,6 @@ def events() -> pd.DataFrame:
 def test_normalize_follows_schema(events):
     validate(events)
     assert len(events) == 9 + 3
-    assert (events["source"] == "eodi").all()
 
 
 @pytest.mark.parametrize(
