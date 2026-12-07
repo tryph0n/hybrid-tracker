@@ -130,6 +130,7 @@ flowchart LR
   job_data --> job_close_failure
   job_publish --> job_close_failure
   job_source_alerts --> job_close_failure
+  job_history --> job_close_failure
   job_data --> job_heartbeat
   job_publish --> job_heartbeat
   job_source_alerts --> job_heartbeat

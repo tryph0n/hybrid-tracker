@@ -240,23 +240,24 @@ def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():
     assert alerts.LABEL not in closing
 
 
-def test_the_close_failure_and_heartbeat_jobs_wait_for_the_source_alerts_job():
+def test_the_heartbeat_job_waits_for_the_source_alerts_job_and_not_for_history():
     jobs = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
     )["jobs"]
-    for name in ("close-failure", "heartbeat"):
-        assert "source-alerts" in jobs[name]["needs"], name
+    assert "source-alerts" in jobs["heartbeat"]["needs"]
+    assert "history" not in jobs["heartbeat"]["needs"]
 
 
 NOT_REPORTED = {"report-failure", "close-failure", "heartbeat"}
 
 
-def test_report_failure_waits_for_every_job_that_it_must_see():
+@pytest.mark.parametrize("name", ["report-failure", "close-failure"])
+def test_the_alert_and_close_jobs_wait_for_every_job_that_they_must_see(name):
     jobs = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
     )["jobs"]
     seen = set(jobs) - NOT_REPORTED
-    assert seen - set(jobs["report-failure"]["needs"]) == set()
+    assert seen - set(jobs[name]["needs"]) == set()
 
 
 def reads_every_need(condition, needs):
@@ -314,6 +315,17 @@ def test_close_failure_and_heartbeat_skip_after_a_stop(name):
     )["jobs"]
     parts = top_level_parts(str(jobs[name]["if"]), "&&")
     assert "!contains(needs.*.result, 'cancelled')" in parts
+
+
+@pytest.mark.parametrize("name", ["close-failure", "heartbeat"])
+def test_close_failure_and_heartbeat_run_when_a_needed_job_is_skipped(name):
+    jobs = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
+    )["jobs"]
+    condition = str(jobs[name]["if"]).removeprefix("${{").removesuffix("}}").strip()
+    parts = top_level_parts(condition, "&&")
+    assert "!failure()" in parts
+    assert "!cancelled()" in parts
 
 
 @pytest.mark.parametrize("name", ["close-failure", "heartbeat"])

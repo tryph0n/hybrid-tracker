@@ -30,9 +30,10 @@ env:
 
 jobs:
   # A manual run on main only, after the Data job. The Hugging Face token lasts 60
-  # minutes, so the job stops at 60. Only report-failure needs it, to see a failed run or a stop
-  # at that limit: its result cannot skip or stop the jobs after Data, and the next
-  # build adds the history to the published files.
+  # minutes, so the job stops at 60. Only report-failure and close-failure need it: the first
+  # sees a failed run or a stop at that limit, the second must not close the failure issue
+  # before this job ends. The heartbeat does not wait for it, because the next build adds
+  # the history to the published files.
   history:
     name: Stanford history
     needs: data
@@ -128,8 +129,8 @@ jobs:
           HF_OIDC_RESOURCE: datasets/sam-bot/europe-hybrid-incidents-nc
         run: uv run tracker publish nc
 
-  # Alerts. Every job of the run is listed in needs of report-failure, so a failure
-  # in any of them is seen. Each job does nothing until its secret is set, where it needs one.
+  # Alerts. Every job of the run is listed in needs of report-failure and close-failure, so a
+  # failure in any of them is seen. Each job does nothing until its secret is set, where it needs one.
   report-failure:
     name: Report failure
     needs: [data, publish, source-alerts, history]
@@ -189,7 +190,7 @@ jobs:
 
   close-failure:
     name: Close failure issue
-    needs: [data, publish, source-alerts]
+    needs: [data, publish, source-alerts, history]
     if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && inputs.scheduled }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
