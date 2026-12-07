@@ -48,6 +48,7 @@ from duckdb.sqltypes import VARCHAR
 from tracker import actors, cedb, dedup, eurepoc, geonames, stanford
 from tracker.errors import UserError
 from tracker.ingest import clean_path
+from tracker.paths import CURATION_DIR, SQL_DIR
 from tracker.schema import (
     CLUSTER_COLUMNS,
     COLUMNS,
@@ -59,10 +60,6 @@ from tracker.sources import CONTEXT_TABLES, FAMILIES, SOURCES
 from tracker.store import Store
 
 logger = logging.getLogger(__name__)
-
-SQL_DIR = Path(__file__).resolve().parents[2] / "sql"
-
-CURATION_DIR = Path(__file__).resolve().parents[2] / "curation"
 
 NUMERIC_COLUMNS = ("lat", "lon")
 
