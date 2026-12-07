@@ -50,7 +50,7 @@ def run_day(
     Args:
         store: The store that holds the raw files.
         monkeypatch: The pytest fixture that sets the clock.
-        days_later: The days between the last stored day and this run.
+        days_later: The days from `START` to this run.
         served: The days that the server has, with the file of each (the
             fixture for a list).
         refused: The mapping refuses a file of this run, as `ingest` sees it.

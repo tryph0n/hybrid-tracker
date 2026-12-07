@@ -449,7 +449,7 @@ def countries_map(counts: pd.DataFrame, dark: bool) -> go.Figure:
 
 @st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def countries_bar(counts: pd.DataFrame) -> go.Figure:
-    """The bar chart of the 15 countries with the most events."""
+    """The bar chart of the 15 countries with the most events, ties kept."""
     top = counts.nlargest(15, "events", keep="all")
     fig = px.bar(
         top,
