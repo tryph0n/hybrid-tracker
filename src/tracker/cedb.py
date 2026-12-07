@@ -42,6 +42,7 @@ import pycountry
 
 from tracker.actors import Lookup
 from tracker.errors import UserError
+from tracker.paths import CURATION_DIR
 from tracker.schema import COLUMNS, EUROPEAN_STATES, make_event_id
 from tracker.store import Payload
 
@@ -134,9 +135,7 @@ NAME_SEPARATORS = re.compile(r" and | / ")
 ALIAS_SEPARATORS = re.compile(r",|a\.k\.a\.")
 NO_INDUSTRY = frozenset([UNDETERMINED, "", "NA"])
 
-TITLE_ACTORS_PATH = (
-    Path(__file__).resolve().parents[2] / "curation" / "cedb_title_actors.csv"
-)
+TITLE_ACTORS_PATH = CURATION_DIR / "cedb_title_actors.csv"
 
 CORE_PROPERTIES = "docProps/core.xml"
 DCTERMS = "{http://purl.org/dc/terms/}"

@@ -28,8 +28,9 @@ from typing import TYPE_CHECKING
 import pandas as pd
 
 from tracker import actors, provenance, stanford
-from tracker.build import CURATION_DIR, family_sources
+from tracker.build import family_sources
 from tracker.errors import UserError
+from tracker.paths import CARDS_DIR, CURATION_DIR
 from tracker.quality import write_summary
 from tracker.schema import SCHEMA_VERSION
 from tracker.sources import CONTEXT_TABLES, DATASETS, FAMILIES, REFERENCES, SOURCES
@@ -51,7 +52,6 @@ LEGACY_FILES = {"open": ("eodi.csv", "leiden.csv"), "nc": ()}
 """Files that earlier versions of a dataset held on `main`. They stay readable
 at the tags of those versions."""
 
-CARDS_DIR = Path(__file__).resolve().parents[2] / "cards"
 CARD_FILE = "README.md"
 VERSIONS_HEADING = "## Versions"
 

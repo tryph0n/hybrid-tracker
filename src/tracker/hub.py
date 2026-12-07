@@ -26,6 +26,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from tracker.errors import UserError
+from tracker.paths import SNAPSHOT_DIR
 from tracker.sources import CONTEXT_TABLES, DATASETS, SOURCES
 
 logger = logging.getLogger(__name__)
@@ -39,7 +40,6 @@ SNAPSHOT_INFO = "snapshot.json"
 DEFAULT_REVISION = "main"
 REVISION_VARIABLE = "HYBRID_TRACKER_REVISION"
 SNAPSHOT_VARIABLE = "HYBRID_TRACKER_SNAPSHOT_DIR"
-SNAPSHOT_DIR = Path(__file__).resolve().parents[2] / "data" / "snapshot"
 
 UNREACHABLE = "unreachable"
 UNREADABLE = "unreadable"
