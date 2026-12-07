@@ -4,6 +4,7 @@ import functools
 import http.client
 import io
 import json
+import ssl
 from datetime import date, timedelta
 
 import brotli
@@ -219,7 +220,7 @@ def test_the_run_asks_for_brotli_and_stores_each_day_compressed(
         "fetch_days",
         functools.partial(
             stanford.fetch_days,
-            context=stanford.tls_context(cert),
+            context=ssl.create_default_context(cafile=cert),
             host="localhost",
             port=port,
         ),
@@ -245,7 +246,7 @@ def test_a_http_500_names_the_day_and_stops_the_run(tls_server, local, monkeypat
         "fetch_days",
         functools.partial(
             stanford.fetch_days,
-            context=stanford.tls_context(cert),
+            context=ssl.create_default_context(cafile=cert),
             host="localhost",
             port=port,
         ),
@@ -320,7 +321,6 @@ def test_a_timeout_a_cut_answer_or_a_bad_body_stops_the_run_with_the_day(
 ):
     monkeypatch.setattr(FakeConnection, "fail", fail)
     monkeypatch.setattr(stanford.http.client, "HTTPSConnection", FakeConnection)
-    monkeypatch.setattr(stanford, "tls_context", lambda: None)
     day = FIRST_STORED - timedelta(days=1)
 
     with pytest.raises(UserError, match=f"{day}: .*{text}"):

@@ -1,10 +1,8 @@
 """Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table.
 
 Licence: CC BY-NC 4.0. One file per day, `jamming/YYYY/MM/DD/heatmap.json`,
-for the whole world. The server sends only its own certificate, not the
-intermediate "InCommon RSA Server CA 2", so the fetch trusts the copy that this
-package holds (`CA_FILE`) and always checks TLS. The server compresses only
-with brotli, so the fetch asks for it and keeps the body as sent.
+for the whole world. The fetch trusts the system roots and always checks the
+certificate and the host name. The server compresses only with brotli, so the fetch asks for it and keeps the body as sent.
 
 The raw store keeps the brotli bytes, but its manifest holds the SHA-256 of the
 decoded file. So `ingest.lineage` gets the decoded files (`decoded_files`), not
@@ -22,7 +20,6 @@ import time
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
-from pathlib import Path
 from typing import Any, NamedTuple
 
 import brotli
@@ -50,7 +47,6 @@ TABLE = CONTEXT_TABLES[SOURCE]
 """Folder of the month files in the published datasets: `<TABLE>/<YYYY>-<MM>.parquet`."""
 HOST = "waas-nas.stanford.edu"
 HEATMAP_PATH = "/data/jamming/{day:%Y/%m/%d}/heatmap.json"
-CA_FILE = Path(__file__).parent / "certs" / "incommon-rsa-server-ca-2.pem"
 HEADERS = {
     "User-Agent": "hybrid-tracker (open-data dashboard, daily refresh)",
     "Accept-Encoding": "br",
@@ -93,22 +89,6 @@ MONTH_SCHEMA = pa.schema(
 )
 """Types of a month file with no row, the same as those of a month file with rows
 (pandas cannot infer them from an empty table)."""
-
-
-def tls_context(extra_ca: Path = CA_FILE) -> ssl.SSLContext:
-    """TLS context that checks the server, with `extra_ca` added to the system roots.
-
-    The addition is for this context only, not for the system.
-
-    Args:
-        extra_ca: A PEM file with the intermediate certificate to trust.
-
-    Returns:
-        A context that verifies the certificate and the host name.
-    """
-    context = ssl.create_default_context()
-    context.load_verify_locations(cafile=str(extra_ca))
-    return context
 
 
 def payload_name(day: date) -> str:
@@ -163,7 +143,8 @@ def fetch_days(
 
     Args:
         days: The days to fetch.
-        context: The TLS context. Default: `tls_context()`.
+        context: The TLS context. Default: the system roots, with the
+            certificate and the host name checked.
         host: The server.
         port: The server port.
         skip_missing: Leave out a day that the server answers with 404 (not
@@ -181,7 +162,7 @@ def fetch_days(
     """
     started = time.monotonic()
     connection = http.client.HTTPSConnection(
-        host, port, timeout=TIMEOUT, context=context or tls_context()
+        host, port, timeout=TIMEOUT, context=context or ssl.create_default_context()
     )
     payloads = []
     try:
