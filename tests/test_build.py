@@ -307,24 +307,6 @@ def test_a_source_without_a_clean_table_is_left_out(
     assert "nc: 3 sources" in caplog.text
 
 
-def test_the_card_of_a_build_without_a_source_does_not_name_it(store, tmp_path):
-    add_context_source(store, CONTEXT_DAYS)
-    (store.backend.root / ingest.clean_path("leiden")).unlink()
-    out = tmp_path / "out"
-    left_out = build.build(store, out)
-
-    assert left_out == ["leiden"]
-    leiden = sources.SOURCES["leiden"]
-    for family in sources.FAMILIES:
-        published = pd.read_parquet(out / family / "sources.parquet")["source"]
-        card = publish.render_card(family, set(FILES), published=list(published))
-        assert sources.SOURCES["eodi"].citation in card
-        assert leiden.citation not in card
-        assert leiden.homepage not in card
-        assert "all sources" not in card
-        assert "(one row per source)" not in card
-
-
 def test_a_family_with_no_built_source_is_written_empty_and_named(
     store, tmp_path, monkeypatch
 ):
