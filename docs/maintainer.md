@@ -30,9 +30,9 @@ the lockfile:
 uv run pre-commit install
 ```
 
-Run all hooks on every file with `uv run pre-commit run --all-files`. When
-Dependabot bumps Ruff in `uv.lock`, set the `rev` of `ruff-pre-commit` in
-`.pre-commit-config.yaml` to the same version. A test fails if they differ.
+Run all hooks on every file with `uv run pre-commit run --all-files`. The Ruff
+hooks run the Ruff of the project environment, so the Ruff version is only in
+`uv.lock`. They need uv on the `PATH`.
 
 ## Layout
 
