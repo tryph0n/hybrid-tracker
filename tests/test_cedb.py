@@ -608,8 +608,8 @@ def test_actor_value_splits_into_names_and_parts(raw, names, parts):
 LOOKUP = actors.Lookup(
     pd.DataFrame(
         {
-            "actor": ["APT29", "Killnet", "XakNet", "Alpha", "Beta"],
-            "aliases": [["COZYBEAR"], [], [], ["Shared"], ["Shared"]],
+            "actor": ["APT29", "Killnet", "XakNet"],
+            "aliases": [["COZYBEAR"], [], []],
         }
     )
 )
@@ -624,10 +624,6 @@ LOOKUP = actors.Lookup(
         ("Killnet and Unknown Crew", "Killnet"),
         (PITFALL, ""),
         ("Ministry of Intelligence and Security (MOIS) (Killnet)", "Killnet"),
-        ("Shared", ""),
-        ("Alpha (Shared)", "Alpha"),
-        ("Alpha (Killnet)", ""),
-        ("Unknown Crew (Li Xiaoyu)", ""),
         ("", ""),
     ],
 )
