@@ -15,10 +15,12 @@ def build_lines() -> list[str]:
 def read_by_dockerfile() -> set[str]:
     """Sources of the COPY lines and of the bind mounts, plus the Dockerfile.
 
+    .dockerignore is read too: it decides which files a COPY line copies.
+
     A COPY from another stage or image reads no file of the repository, and
     flags such as --chown are not paths.
     """
-    paths = {"Dockerfile"}
+    paths = {"Dockerfile", ".dockerignore"}
     for line in build_lines():
         if line.startswith("COPY "):
             words = line.split()[1:]
@@ -76,3 +78,15 @@ def test_the_image_is_published_only_after_the_checks_of_ci_pass():
     assert "workflow_call" in triggers
     assert "paths" not in triggers["push"]
     assert triggers["push"]["branches"] == ["main"]
+
+
+def test_no_step_before_the_last_scan_holds_the_docker_hub_login():
+    steps = workflow("deploy.yml")["jobs"]["image"]["steps"]
+    last_scan = max(
+        i
+        for i, step in enumerate(steps)
+        if step.get("uses", "").startswith("aquasecurity/trivy-action@")
+    )
+    for step in steps[: last_scan + 1]:
+        assert "DOCKERHUB_TOKEN" not in step.get("env", {}), step["name"]
+        assert "docker login" not in step.get("run", ""), step["name"]

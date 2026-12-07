@@ -201,7 +201,7 @@ its work needs. The jobs with no block keep the default.
 | Docs | `contents: read` | The default: it only reads the repository. |
 | Changelog | `contents: read` | The default: it only reads the repository. |
 | Docker build check | `contents: read` | The default: it only reads the repository. |
-| Deploy to Render | `contents: read` | The default: it calls the deploy hook with a secret and needs nothing more. |
+| Deploy to Render | none | It has no checkout and calls no GitHub API: it calls the deploy hook with a secret. |
 | Heartbeat | `contents: read` | The default: it pings the monitor with a secret and needs nothing more. |
 | Report failure | `issues: write` | It opens or comments on the failure issue. |
 | Source alerts | `contents: read`, `issues: write` | It opens, comments on or closes the source alert issues. |

@@ -106,6 +106,7 @@ flowchart LR
 | Docker build check | Check the user and the health check |  | a script |
 | Docker build check | Start the container and wait for the health answer |  | a script |
 | Docker build check | Check that the container runs the entry with the warm-up |  | a script |
+| Docker build check | Check that the warm-up reads the snapshot with no network |  | a script |
 
 `data.yml` runs on `workflow_dispatch` (`inputs: history: description: Fetch the Stanford history before the daily refresh, type: boolean, default: false, scheduled: description: Mark the daily run, started by the external scheduler at 04:17 UTC, type: boolean, default: false`).
 
@@ -165,7 +166,7 @@ flowchart LR
 | Close failure issue | Close the open failure issues |  | a script |
 | Heartbeat | Ping the heartbeat monitor |  | a script |
 
-`deploy.yml` runs on `push` (`branches: main, paths: Dockerfile, README.md, pyproject.toml, uv.lock, .streamlit/**, src/**, .github/workflows/deploy.yml`).
+`deploy.yml` runs on `push` (`branches: main, paths: Dockerfile, .dockerignore, README.md, pyproject.toml, uv.lock, .streamlit/**, src/**, .github/workflows/deploy.yml`).
 
 ```mermaid
 flowchart LR
@@ -191,6 +192,7 @@ flowchart LR
 | Docker image | Scan the image and write the report | `steps.image.outputs.published != 'true'` | `aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25` |
 | Docker image | Add the report to the job summary | `steps.image.outputs.published != 'true'` | a script |
 | Docker image | Fail on a critical finding that has a fix | `steps.image.outputs.published != 'true'` | `aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25` |
+| Docker image | Log in to Docker Hub | `steps.image.outputs.published != 'true'` | `echo "$DOCKERHUB_TOKEN" \| docker login -u "${DOCKER_IMAGE%%/*}" --password-stdin` |
 | Docker image | Publish the image with its provenance | `steps.image.outputs.published != 'true'` | `docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc` |
 | Docker image | Attest the build provenance | `steps.image.outputs.published != 'true'` | `actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6` |
 | Docker image | Move latest to the attested image | `steps.image.outputs.published != 'true'` | `docker buildx imagetools create --tag "$DOCKER_IMAGE:latest" "$DOCKER_IMAGE@$DIGEST"` |

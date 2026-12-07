@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - Dockerfile
+      - .dockerignore
       - README.md
       - pyproject.toml
       - uv.lock
@@ -57,27 +58,32 @@ jobs:
         id: image
         env:
           DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: |
           # The snapshot of the published events is an image input too, but not a
           # file of the repository: pin the head of the NonCommercial dataset now,
           # so the build and the tag use the same revision.
-          head=$(curl -fsS "https://huggingface.co/api/datasets/sam-bot/europe-hybrid-incidents-nc/commits/main" | jq -r '.[0] | "\(.id) \(.date[:10])"')
+          # The step runs with bash -e and no pipefail: keep curl out of a pipe, so
+          # a failed call stops the step with its own error. The Hub gets 3 retries.
+          answer=$(curl -fsS --retry 3 --max-time 30 "https://huggingface.co/api/datasets/sam-bot/europe-hybrid-incidents-nc/commits/main")
+          head=$(echo "$answer" | jq -er '.[0] | select(.id and .date) | "\(.id) \(.date[:10])"') || {
+            echo "the Hub answer has no commit: $answer" >&2
+            exit 1
+          }
           snapshot_revision=${head% *}
           snapshot_date=${head#* }
           echo "snapshot revision $snapshot_revision of $snapshot_date"
           # Same image inputs (the files the Dockerfile copies and the snapshot), same tag.
-          files=$(git ls-tree HEAD Dockerfile README.md pyproject.toml uv.lock .streamlit src | sha256sum | cut -c1-64)
+          files=$(git ls-tree HEAD Dockerfile .dockerignore README.md pyproject.toml uv.lock .streamlit src | sha256sum | cut -c1-64)
           tag=$(echo "$files $snapshot_revision" | sha256sum | cut -c1-12)
           echo "image=$DOCKER_IMAGE:$tag" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "snapshot_revision=$snapshot_revision" >> "$GITHUB_OUTPUT"
           echo "snapshot_date=$snapshot_date" >> "$GITHUB_OUTPUT"
-          echo "$DOCKERHUB_TOKEN" | docker login -u "${DOCKER_IMAGE%%/*}" --password-stdin
           # A tag counts as published only when it also has an attestation of
           # this repository. Otherwise it is built again, from this run, so
-          # the provenance names this commit and this run.
+          # the provenance names this commit and this run. The image is public:
+          # the read needs no login, and a failed read gives a rebuild.
           if docker buildx imagetools inspect "$DOCKER_IMAGE:$tag" > /dev/null 2>&1 \
             && gh attestation verify "oci://index.docker.io/$DOCKER_IMAGE:$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "$DOCKER_IMAGE:$tag is already published and attested"
@@ -89,7 +95,8 @@ jobs:
       # Build once into the local daemon and scan it, so a vulnerable image is
       # never pushed. A push straight to the registry is what carries the
       # BuildKit attestations, so the image is built a second time for it (the
-      # cache makes that cheap).
+      # local cache of the builder makes that cheap). This build exports no
+      # cache: its last layers change at each deploy and no later run reads them.
       - name: Build the image for the scan
         if: steps.image.outputs.published != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -103,7 +110,6 @@ jobs:
             SNAPSHOT_DATE=${{ steps.image.outputs.snapshot_date }}
           tags: ${{ steps.image.outputs.image }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
       - name: Scan the image and write the report
         if: steps.image.outputs.published != 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -136,6 +142,14 @@ jobs:
           ignore-unfixed: true
           scanners: vuln
           severity: CRITICAL
+      # The login comes after the third-party scan steps, so the token is not
+      # in ~/.docker/config.json while they run.
+      - name: Log in to Docker Hub
+        if: steps.image.outputs.published != 'true'
+        env:
+          DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: echo "$DOCKERHUB_TOKEN" | docker login -u "${DOCKER_IMAGE%%/*}" --password-stdin
       # Only the tag is pushed here. latest moves after the attestation.
       - name: Publish the image with its provenance
         id: push
@@ -171,6 +185,10 @@ jobs:
     if: needs.image.outputs.image != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15 # 10 minutes of polling, 5 for the deploy call
+    # No checkout and no GitHub API call: the job needs no token scope.
+    permissions: {}
+    env:
+      APP_URL: https://hybrid-tracker.onrender.com
     steps:
       - name: Deploy to Render
         id: deploy
@@ -189,7 +207,6 @@ jobs:
       - name: Wait for the new image to answer
         if: steps.deploy.outputs.called == 'true'
         env:
-          APP_URL: https://hybrid-tracker.onrender.com
           IMAGE: ${{ needs.image.outputs.image }}
         run: |
           # The image writes its tag to /app/static/version.txt. A free service
@@ -209,8 +226,6 @@ jobs:
           exit 1
       - name: Check the health path of the live app
         if: steps.deploy.outputs.called == 'true'
-        env:
-          APP_URL: https://hybrid-tracker.onrender.com
         run: |
           code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$APP_URL/_stcore/health" || true)
           echo "$APP_URL/_stcore/health answered $code"

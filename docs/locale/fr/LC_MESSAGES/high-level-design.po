@@ -523,12 +523,16 @@ msgid "Deploy to Render"
 msgstr "Deploy to Render"
 
 #: ../../high-level-design.md:204
+msgid "none"
+msgstr "aucune"
+
+#: ../../high-level-design.md:204
 msgid ""
-"The default: it calls the deploy hook with a secret and needs nothing "
-"more."
+"It has no checkout and calls no GitHub API: it calls the deploy hook with"
+" a secret."
 msgstr ""
-"La valeur par défaut : il appelle le hook de déploiement avec un secret "
-"et n'a besoin de rien de plus."
+"Il n'a pas de checkout et n'appelle aucune API GitHub : il appelle le "
+"hook de déploiement avec un secret."
 
 #: ../../high-level-design.md:204
 msgid "Heartbeat"
