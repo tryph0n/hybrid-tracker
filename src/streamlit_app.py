@@ -244,6 +244,7 @@ COUNTRIES_HELP = (
 
 
 def country_name(code: str) -> str:
+    """The common name of a country from its ISO 3166-1 alpha-2 code, or the code if unknown."""
     country = pycountry.countries.get(alpha_2=code)
     if country is None:
         return code
@@ -251,6 +252,7 @@ def country_name(code: str) -> str:
 
 
 def country_iso3(code: str) -> str | None:
+    """The ISO 3166-1 alpha-3 code of a country from its alpha-2 code, or None if unknown."""
     country = pycountry.countries.get(alpha_2=code)
     return country.alpha_3 if country else None
 
@@ -419,6 +421,7 @@ def points_map(
 
 @st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def countries_map(counts: pd.DataFrame, dark: bool) -> go.Figure:
+    """The world map that colours each country by its number of events."""
     fig = px.choropleth(
         counts.dropna(subset=["iso3"]),
         locations="iso3",
@@ -446,6 +449,7 @@ def countries_map(counts: pd.DataFrame, dark: bool) -> go.Figure:
 
 @st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def countries_bar(counts: pd.DataFrame) -> go.Figure:
+    """The bar chart of the 15 countries with the most events."""
     top = counts.nlargest(15, "events", keep="all")
     fig = px.bar(
         top,
@@ -613,9 +617,12 @@ def sources_table(
     listed: list[str],
     context: dict[str, tuple[date, date] | None],
 ) -> pd.DataFrame:
-    """One row per listed source. A context source has no event: its Events cell
-    is empty, and its From and To are the first and the newest day of its table,
-    empty when its month files cannot be read. Events stays a number column."""
+    """One row per listed source.
+
+    A context source has no event: its Events cell is empty, and its From and To
+    are the first and the newest day of its table, empty when its month files
+    cannot be read. Events stays a number column.
+    """
     dates = latest_dates(quality)
     rows = []
     for name in listed:

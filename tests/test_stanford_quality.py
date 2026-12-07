@@ -48,6 +48,9 @@ def run_day(
     """One scheduled run: catch up, write the month files, run `tracker quality`.
 
     Args:
+        store: The store that holds the raw files.
+        monkeypatch: The pytest fixture that sets the clock.
+        days_later: The days between the last stored day and this run.
         served: The days that the server has, with the file of each (the
             fixture for a list).
         refused: The mapping refuses a file of this run, as `ingest` sees it.

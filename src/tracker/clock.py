@@ -4,6 +4,7 @@ import pandas as pd
 
 
 def utc_now() -> pd.Timestamp:
+    """The current time, in UTC."""
     return pd.Timestamp.now(tz="UTC")
 
 

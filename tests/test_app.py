@@ -1522,9 +1522,11 @@ def add_context_source(monkeypatch, tmp_path) -> None:
 
 
 def sources_sent(at: AppTest) -> tuple[pa.Schema, str | None]:
-    """The Arrow schema of the Sources section, as the app sends it to the
-    browser, and the text that the browser draws for a missing value (None:
-    the Streamlit default, "None")."""
+    """The Arrow schema of the Sources section, and its missing-value text.
+
+    The schema is as the app sends it to the browser. The text is what the
+    browser draws for a missing value (None: the Streamlit default, "None").
+    """
     proto = at.dataframe[-1].proto
     schema = pa.ipc.open_stream(proto.arrow_data.data).schema
     return schema, proto.placeholder if proto.HasField("placeholder") else None
