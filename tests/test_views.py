@@ -1066,9 +1066,9 @@ def test_the_timeline_warning_and_blocks_follow_the_stops(
     assert ("does not mean fewer incidents" in notes.visible) is stop_sentence
     assert [label for label, _ in notes.blocks] == labels
     reading = dict(notes.blocks)["How to read the counts"]
-    assert ("Left out." in reading) is bool(left_out)
+    assert (reading[-1] == "Left out.") is bool(left_out)
     assert len(reading) == 1 + bool(left_out)
-    assert ("Where each source stops" in dict(notes.blocks)) is bool(stops)
+    assert dict(notes.blocks).get("Where each source stops", ()) == tuple(stops)
 
 
 def test_the_map_blocks_hold_the_details_and_no_warning():
