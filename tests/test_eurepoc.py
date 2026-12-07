@@ -273,9 +273,7 @@ def test_the_counts_split_the_incidents_by_reason():
     ],
 )
 def test_unknown_input_stops_the_ingest(receivers, attribution, message):
-    stored = files(
-        [("01.06.2023", *receivers)], [(0, attribution)] if attribution else []
-    )
+    stored = files([("01.06.2023", *receivers)], [(0, attribution)])
     with pytest.raises(UserError, match=message):
         eurepoc.select_incidents(stored)
 
