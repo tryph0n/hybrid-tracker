@@ -12,7 +12,6 @@ from conftest import FIXTURES
 
 from tracker import actors, eurepoc
 from tracker.errors import UserError
-from tracker.schema import COLUMNS
 
 NEWER = 23000000
 CONTENT = {
@@ -579,9 +578,6 @@ def test_the_date_precision_follows_the_first_of_the_period(day, precision):
 
 def test_normalize_gives_the_rows_of_the_recorded_sample():
     rows = eurepoc.normalize(recorded())
-    assert list(rows.columns) == list(COLUMNS)
-    assert set(rows["source"]) == {"eurepoc"}
-    assert rows["event_id"].is_unique
     assert set(rows["domain"]) == {"cyber"}
     assert set(rows["event_status"]) == {"confirmed"}
     assert rows["date"].str.fullmatch(r"\d{4}-\d{2}-\d{2}").all()

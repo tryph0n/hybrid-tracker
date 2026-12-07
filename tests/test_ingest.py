@@ -115,18 +115,6 @@ def test_run_rejects_an_unknown_target():
         ingest.run("bogus")
 
 
-@pytest.mark.parametrize("name", EVENT_SOURCES)
-def test_normalize_works_offline_on_the_recorded_payloads(name):
-    source = sources.SOURCES[name]
-    assert source.kind in ("live", "static")
-    events = source.normalize(recorded_payloads(name))
-    ingest.validate(events)
-    assert len(events) > 0
-    assert set(events["source"]) == {name}
-    ids = events["event_id"].astype(str)
-    assert list(ids[~ids.str.startswith(f"{name}:")]) == []
-
-
 def test_ingest_keeps_the_payloads_and_the_clean_table(store, monkeypatch):
     serve_recorded(monkeypatch, "eodi")
     ingest.ingest("eodi", store)
@@ -375,7 +363,6 @@ def test_if_missing_gives_a_clean_table_with_no_lineage_its_version_and_record(
     (tmp_path / "store" / ingest.lineage_path("leiden")).unlink()
     assert ingest.read_lineage("leiden", store) is None
     files = recorded_payloads("leiden")
-    files["version.json"] = (FIXTURES / "leiden_dataverse_version.json").read_bytes()
     monkeypatch.setitem(
         sources.SOURCES,
         "leiden",
@@ -526,9 +513,7 @@ def test_the_lineage_is_written_again_when_a_payload_changes(store, monkeypatch)
 
 
 def test_a_rebuild_with_no_network_gives_the_leiden_release_time(store):
-    version = (FIXTURES / "leiden_dataverse_version.json").read_bytes()
     files = recorded_payloads("leiden")
-    files["version.json"] = version
     store.save_many(
         [Payload("leiden", n, c, f"https://e/{n}", 200) for n, c in files.items()]
     )

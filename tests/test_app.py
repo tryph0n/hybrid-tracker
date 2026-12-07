@@ -1163,7 +1163,6 @@ def test_a_source_that_keeps_its_last_data_shows_the_dates_of_its_accepted_downl
         (curation / name).write_text("event_id_a,event_id_b,reason\n")
     (curation / "actors.csv").write_text(",".join(actors.CURATION_COLUMNS) + "\n")
     good = recorded_payloads("leiden")
-    good["version.json"] = (FIXTURES / "leiden_dataverse_version.json").read_bytes()
     version = json.loads(good["version.json"])
     version["data"]["releaseTime"] = "2026-03-06T08:00:00Z"
     malformed = {
