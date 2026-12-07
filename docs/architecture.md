@@ -72,7 +72,6 @@ flowchart LR
   job_docs["Docs"]
   job_changelog["Changelog"]
   job_image_check["Docker build check"]
-  job_lint --> job_tests
   job_lint --> job_docs
 ```
 

@@ -230,6 +230,31 @@ def test_a_second_open_issue_of_a_source_closes_and_names_the_lowest_number(
     assert "No cause remains" not in duplicate[0]
 
 
+@pytest.mark.parametrize(
+    ("script", "message"),
+    [
+        ("echo out", None),
+        ("echo 'HTTP 401: bad credentials' >&2; exit 1", "HTTP 401: bad credentials"),
+        ("exit 3", "exit code 3"),
+    ],
+    ids=["success", "stderr", "empty-stderr"],
+)
+def test_run_gh_returns_the_output_or_raises_with_the_gh_message(
+    tmp_path, monkeypatch, script, message
+):
+    gh = tmp_path / "gh"
+    gh.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+    gh.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    arguments = ["issue", "create", "--body", "ALERT TEXT"]
+    if message is None:
+        assert alerts.run_gh(arguments) == "out\n"
+        return
+    with pytest.raises(UserError) as error:
+        alerts.run_gh(arguments)
+    assert str(error.value) == f"gh issue create failed: {message}"
+
+
 def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():
     workflow = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
