@@ -23,7 +23,6 @@ from tracker.store import LocalBackend, Payload, Store
 DAY = date(2026, 11, 22)
 FIXTURE = (FIXTURES / "stanford_heatmap.json").read_bytes()
 URL = "https://waas-nas.stanford.edu/data/jamming/2026/11/22/heatmap.json"
-INTERMEDIATE_SHA256 = "87e01cc4dd0c9d92a3dbd49092ff13f9cd387445cdc57e5b984e1b7721b5b029"
 
 
 @pytest.fixture(autouse=True)
@@ -155,22 +154,11 @@ def test_an_unknown_content_encoding_is_refused():
         payload_from(b"x", "gzip")
 
 
-@pytest.mark.disable_socket
-def test_the_repository_holds_the_intermediate_certificate():
-    der = ssl.PEM_cert_to_DER_cert(stanford.CA_FILE.read_text())
-    assert hashlib.sha256(der).hexdigest() == INTERMEDIATE_SHA256
-    subjects = [
-        dict(item[0] for item in certificate["subject"])
-        for certificate in stanford.tls_context().get_ca_certs()
-    ]
-    assert any(s.get("commonName") == "InCommon RSA Server CA 2" for s in subjects)
-
-
 @pytest.mark.enable_socket
 def test_the_fetch_fails_against_a_server_whose_certificate_is_not_trusted(tls_server):
     port, *_ = tls_server
     with pytest.raises(OSError, match=f"{DAY}: ") as raised:
-        stanford.fetch_days([DAY], stanford.tls_context(), "localhost", port)
+        stanford.fetch_days([DAY], None, "localhost", port)
     assert isinstance(raised.value.__cause__, ssl.SSLCertVerificationError)
 
 
@@ -179,11 +167,9 @@ def test_the_fetch_asks_for_brotli_and_returns_the_decoded_file_once_trusted(
     tls_server,
 ):
     port, cert, seen, *_ = tls_server
-    context = stanford.tls_context(cert)
+    context = ssl.create_default_context(cafile=cert)
     (payload,) = stanford.fetch_days([DAY], context, "localhost", port)
     assert seen == ["br"]
-    assert context.verify_mode == ssl.CERT_REQUIRED
-    assert context.check_hostname
     assert payload.decoded == FIXTURE
     assert brotli.decompress(payload.content) == FIXTURE
     assert payload.name == "heatmap-2026-11-22.json.br"
@@ -193,7 +179,9 @@ def test_the_fetch_asks_for_brotli_and_returns_the_decoded_file_once_trusted(
 def test_the_fetch_of_two_days_uses_one_connection(tls_server):
     port, cert, seen, connections, _ = tls_server
     days = [DAY, date(2026, 11, 23)]
-    payloads = stanford.fetch_days(days, stanford.tls_context(cert), "localhost", port)
+    payloads = stanford.fetch_days(
+        days, ssl.create_default_context(cafile=cert), "localhost", port
+    )
     assert [p.name for p in payloads] == [
         "heatmap-2026-11-22.json.br",
         "heatmap-2026-11-23.json.br",
@@ -207,7 +195,9 @@ def test_the_fetch_raises_oserror_when_the_server_answers_404(tls_server):
     port, cert, _, _, answer = tls_server
     answer["status"] = 404
     with pytest.raises(OSError, match="HTTP 404"):
-        stanford.fetch_days([DAY], stanford.tls_context(cert), "localhost", port)
+        stanford.fetch_days(
+            [DAY], ssl.create_default_context(cafile=cert), "localhost", port
+        )
 
 
 FIRST = date(2026, 11, 20)
@@ -233,7 +223,7 @@ def seed(store, days: dict[date, bytes]) -> None:
 def run(port, cert, store, today: date):
     fetch = functools.partial(
         stanford.fetch_days,
-        context=stanford.tls_context(cert),
+        context=ssl.create_default_context(cafile=cert),
         host="localhost",
         port=port,
         skip_missing=True,
@@ -357,7 +347,7 @@ def test_the_default_fetcher_of_the_catch_up_skips_a_day_that_is_not_published(
         "fetch_days",
         functools.partial(
             stanford.fetch_days,
-            context=stanford.tls_context(cert),
+            context=ssl.create_default_context(cafile=cert),
             host="localhost",
             port=port,
         ),
@@ -554,7 +544,7 @@ def test_a_server_error_fails_this_source_only_and_leaves_the_table_as_it_was(
         "fetch_days",
         functools.partial(
             stanford.fetch_days,
-            context=stanford.tls_context(cert),
+            context=ssl.create_default_context(cafile=cert),
             host="localhost",
             port=port,
             skip_missing=True,

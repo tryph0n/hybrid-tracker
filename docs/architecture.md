@@ -72,7 +72,6 @@ flowchart LR
   job_docs["Docs"]
   job_changelog["Changelog"]
   job_image_check["Docker build check"]
-  job_lint --> job_tests
   job_lint --> job_docs
 ```
 
@@ -130,6 +129,7 @@ flowchart LR
   job_data --> job_close_failure
   job_publish --> job_close_failure
   job_source_alerts --> job_close_failure
+  job_history --> job_close_failure
   job_data --> job_heartbeat
   job_publish --> job_heartbeat
   job_source_alerts --> job_heartbeat
