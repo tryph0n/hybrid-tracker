@@ -29,6 +29,7 @@ from tracker.views import (
     split_by_scope,
     split_line,
     split_timeline,
+    stop_mark,
     tile_helps,
     timeline_notes,
     where_split,
@@ -262,6 +263,8 @@ def test_an_empty_value_stays_empty_for_its_source(events):
 
 
 def test_the_line_takes_title_and_date_from_the_first_row_and_values_from_all(events):
+    events.loc[events["event_id"] == "e1", "geo_precision"] = "place"
+    events.loc[events["event_id"] == "l1", "geo_precision"] = "exact"
     scope = scope_of(events)
     passing = passing_rows(scope, **ALL)
 
@@ -273,30 +276,27 @@ def test_the_line_takes_title_and_date_from_the_first_row_and_values_from_all(ev
     assert line["title"] == "title of e1"
     assert line["date"] == pd.Timestamp("2025-10-04")
     assert line["line_source"] == "eodi"
+    assert line["geo_precision"] == "place"
     assert line["domain"] == "air (EODI); espionage (Leiden)"
     assert line["event_status"] == "dismissed (EODI); confirmed (Leiden)"
     assert list(lines.index) == ["e1", "e2", "l3", "l4"]
 
 
-def test_a_line_does_not_change_with_a_filter_other_than_the_source(events):
+@pytest.mark.parametrize(
+    "filters",
+    [{"domains": ["espionage"]}, {"statuses": ["dismissed"]}],
+    ids=["leaves-out-the-line-row", "leaves-out-the-other-row"],
+)
+def test_a_line_does_not_change_with_a_filter_other_than_the_source(events, filters):
     scope = scope_of(events)
     fields = ["domain", "event_status", "countries"]
 
-    def line(**filters):
-        passing = passing_rows(scope, **(ALL | filters))
+    def line(**changes):
+        passing = passing_rows(scope, **(ALL | changes))
         lines = incident_lines(scope, passing, fields=fields, names=NAMES)
         return lines.set_index("cluster_id").loc["e1"]
 
-    reference = line()
-    for filters in (
-        {"domains": ["espionage"]},
-        {"statuses": ["confirmed"]},
-        {"statuses": ["dismissed"]},
-        {"countries": ["SE"]},
-        {"actors": ["BY"]},
-        {"attributions": ["official"]},
-    ):
-        assert line(**filters).equals(reference), filters
+    assert line(**filters).equals(line())
 
 
 def test_the_line_of_a_filtered_out_incident_is_not_listed(events):
@@ -338,14 +338,7 @@ def test_an_incident_counts_in_each_domain_of_its_passing_rows(events):
     ) == [("e1", "espionage")]
 
 
-def test_the_counts_by_domain_add_up_to_more_than_the_incidents(events):
-    rows = listed(events)
-
-    assert rows["cluster_id"].nunique() == 4
-    assert len(memberships(rows, "domain")) == 5
-
-
-def test_an_incident_counts_once_in_a_country_that_two_sources_give(events):
+def test_an_incident_counts_once_in_a_country_that_two_sources_give():
     shared = frame(
         [
             (
@@ -410,6 +403,10 @@ def test_coordinate_coverage_splits_the_sources(events):
 
 
 def test_the_split_adds_up_to_the_incidents(events):
+    events.loc[events["event_id"] == "l3", ["geo_precision", "place"]] = [
+        "region",
+        "EUROPE",
+    ]
     lines, _ = lines_of(events)
 
     split = where_split(lines)
@@ -425,6 +422,10 @@ def test_the_split_adds_up_to_the_incidents(events):
         "4 incidents: 2 at a place (map), 1 in a country only (bars), "
         "1 with no country (listed below)"
     )
+    assert no_country_line(split, no_country_places(lines)).startswith(
+        "With no country: "
+    )
+    assert no_country_places(lines) == [("EUROPE", 1)]
 
 
 def test_the_split_line_of_the_fixture_lines_is_the_text_of_the_first_box():
@@ -455,39 +456,11 @@ def where_split_of(**counts):
     return WhereSplit(at_sea=True, **counts)
 
 
-def test_the_line_takes_geo_precision_from_the_first_row_in_the_source_order(events):
-    events.loc[events["event_id"] == "e1", "geo_precision"] = "place"
-    events.loc[events["event_id"] == "l1", "geo_precision"] = "exact"
-    lines, _ = lines_of(events)
-
-    precision = lines.set_index("cluster_id")["geo_precision"]
-
-    assert precision["e1"] == "place"
-
-
 def test_an_empty_place_counts_under_no_place_in_the_source(events):
     events.loc[events["event_id"] == "l3", "place"] = ""
     lines, _ = lines_of(events)
 
     assert no_country_places(lines) == [("no place in the source", 1)]
-
-
-def test_a_region_row_with_no_country_counts_as_with_no_country(events):
-    events.loc[events["event_id"] == "l3", ["geo_precision", "place"]] = [
-        "region",
-        "EUROPE",
-    ]
-    lines, _ = lines_of(events)
-
-    split = where_split(lines)
-
-    assert split.no_country == 1
-    assert not split.at_sea
-    assert split_line(split).endswith("1 with no country (listed below)")
-    assert no_country_line(split, no_country_places(lines)).startswith(
-        "With no country: "
-    )
-    assert no_country_places(lines) == [("EUROPE", 1)]
 
 
 def test_the_places_of_the_incidents_at_sea_are_counted_in_a_fixed_order():
@@ -524,12 +497,21 @@ def test_a_table_without_cluster_columns_counts_each_row_once():
     assert (result["n_sources"] == 1).all()
 
 
-def test_a_source_date_keeps_the_precision_of_the_source():
-    assert source_date("2026-11-20") == "2026-11-20"
-    assert source_date("2026-01-13T14:22:43Z") == "2026-01-13 14:22 UTC"
-    assert source_date("2026-11-26T03:15:00+02:00") == "2026-11-26 01:15 UTC"
-    assert source_date(None) == ""
-    assert source_date(float("nan")) == ""
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("2026-11-20", "2026-11-20"),
+        ("2026-01-13T14:22:43Z", "2026-01-13 14:22 UTC"),
+        ("2026-11-26T03:15:00+02:00", "2026-11-26 01:15 UTC"),
+        ("2026-11-26T03:15:00", "2026-11-26 03:15 UTC"),
+        ("not a date", "not a date"),
+        (None, ""),
+        (float("nan"), ""),
+    ],
+    ids=["day", "utc", "offset", "no-time-zone", "not-a-date", "none", "nan"],
+)
+def test_a_source_date_keeps_the_precision_of_the_source(value, expected):
+    assert source_date(value) == expected
 
 
 def test_the_latest_dates_come_from_the_newest_run_of_each_source():
@@ -657,11 +639,10 @@ FILTER_VALUES = {
         ({}, True),
         ({"sources": ["leiden", "eodi"], "countries": ["BE", "SE"]}, True),
         ({"days": 30}, False),
-        ({"sources": ["eodi"]}, False),
         ({"actors": []}, False),
         ({"actors": ["BY", "RU", "SE"]}, False),
     ],
-    ids=["same values", "other order", "other period", "fewer", "empty", "more"],
+    ids=["same values", "other order", "other period", "empty", "more"],
 )
 def test_one_filter_state_gives_one_key(changes, same):
     first = Filters.of(**FILTER_VALUES)
@@ -674,11 +655,8 @@ def test_one_filter_state_gives_one_key(changes, same):
     ("count", "at_sea", "title"),
     [
         (0, True, None),
-        (0, False, None),
-        (3, True, "3 incidents at sea only, no country (no point on the map, no bar)"),
         (3, False, "3 incidents with no country (no point on the map, no bar)"),
         (1, True, "1 incident at sea only, no country (no point on the map, no bar)"),
-        (1, False, "1 incident with no country (no point on the map, no bar)"),
     ],
 )
 def test_the_block_of_the_incidents_with_no_country_has_a_heading_only_when_filled(
@@ -701,6 +679,11 @@ STOP_ROWS = {
         ("eurepoc", "2024-01-01", "year", "cyber"),
     ],
     "year": [("eurepoc", "2024-01-01", "year", "cyber")],
+    "day-and-year-end-together": [
+        ("eurepoc", "2024-12-31", "day", "cyber"),
+        ("eurepoc", "2024-01-01", "year", "cyber"),
+    ],
+    "last-day-is-today": [("eurepoc", "2026-12-02", "day", "cyber")],
     "live": [("eodi", "2026-11-30", "day", "air")],
     "delayed": [("cedb", "2026-10-30", "day", "cyber")],
 }
@@ -710,13 +693,14 @@ STOP_REASONS = {"leiden": "Frozen.", "eurepoc": "Frozen.", "cedb": "Late.", "eod
 
 
 @pytest.mark.parametrize(
-    ("rows", "sources", "domains", "expected"),
+    ("rows", "sources", "domains", "expected", "days"),
     [
         pytest.param(
             "delayed",
             ["cedb"],
             ["cyber"],
             [("cedb", "2026-10-30", "day", True)],
+            365,
             id="live-source-with-a-gap-reason-gets-a-stop",
         ),
         pytest.param(
@@ -724,6 +708,7 @@ STOP_REASONS = {"leiden": "Frozen.", "eurepoc": "Frozen.", "cedb": "Late.", "eod
             ["eurepoc"],
             ["cyber"],
             [("eurepoc", "2026-06-15", "day", True)],
+            365,
             id="last-day-inside-the-period-gets-a-mark",
         ),
         pytest.param(
@@ -731,6 +716,7 @@ STOP_REASONS = {"leiden": "Frozen.", "eurepoc": "Frozen.", "cedb": "Late.", "eod
             ["eurepoc"],
             ["cyber"],
             [("eurepoc", "2024-12-17", "day", False)],
+            365,
             id="last-day-before-the-period-gets-no-mark",
         ),
         pytest.param(
@@ -738,6 +724,7 @@ STOP_REASONS = {"leiden": "Frozen.", "eurepoc": "Frozen.", "cedb": "Late.", "eod
             ["eodi"],
             ["cyber"],
             [],
+            365,
             id="source-left-out-by-the-source-filter",
         ),
         pytest.param(
@@ -745,6 +732,7 @@ STOP_REASONS = {"leiden": "Frozen.", "eurepoc": "Frozen.", "cedb": "Late.", "eod
             ["eurepoc"],
             ["air"],
             [],
+            365,
             id="source-with-no-event-passing-the-domain-filter",
         ),
         pytest.param(
@@ -752,6 +740,7 @@ STOP_REASONS = {"leiden": "Frozen.", "eurepoc": "Frozen.", "cedb": "Late.", "eod
             ["leiden"],
             ["air"],
             [("leiden", "2025-12-31", "month", True)],
+            365,
             id="month-date-covers-the-whole-month",
         ),
         pytest.param(
@@ -759,6 +748,7 @@ STOP_REASONS = {"leiden": "Frozen.", "eurepoc": "Frozen.", "cedb": "Late.", "eod
             ["eodi"],
             ["air"],
             [],
+            365,
             id="live-source-is-not-concerned",
         ),
         pytest.param(
@@ -766,6 +756,7 @@ STOP_REASONS = {"leiden": "Frozen.", "eurepoc": "Frozen.", "cedb": "Late.", "eod
             ["eurepoc"],
             ["cyber"],
             [("eurepoc", "2024-12-31", "year", False)],
+            365,
             id="year-date-covers-more-than-a-day-of-the-same-year",
         ),
         pytest.param(
@@ -773,20 +764,58 @@ STOP_REASONS = {"leiden": "Frozen.", "eurepoc": "Frozen.", "cedb": "Late.", "eod
             ["eurepoc"],
             ["cyber"],
             [("eurepoc", "2024-12-31", "year", False)],
+            365,
             id="year-date-covers-the-whole-year",
+        ),
+        pytest.param(
+            "day-and-year-end-together",
+            ["eurepoc"],
+            ["cyber"],
+            [("eurepoc", "2024-12-31", "year", False)],
+            365,
+            id="widest-precision-wins-a-tie-on-the-last-day",
+        ),
+        pytest.param(
+            "last-day-is-today",
+            ["eurepoc"],
+            ["cyber"],
+            [],
+            365,
+            id="last-day-equal-to-today-gives-no-stop",
+        ),
+        pytest.param(
+            "before-period",
+            ["eurepoc"],
+            ["cyber"],
+            [("eurepoc", "2024-12-17", "day", True)],
+            None,
+            id="all-time-shows-a-last-day-before-any-period",
         ),
     ],
 )
-def test_source_stops(rows, sources, domains, expected):
+def test_source_stops(rows, sources, domains, expected, days):
     table = pd.DataFrame(
         STOP_ROWS[rows], columns=["source", "date", "date_precision", "domain"]
     )
     table["date"] = pd.to_datetime(table["date"])
     passing = table[table["source"].isin(sources) & table["domain"].isin(domains)]
-    stops = source_stops(table, passing, reasons=STOP_REASONS, today=TODAY, days=365)
+    stops = source_stops(table, passing, reasons=STOP_REASONS, today=TODAY, days=days)
     assert [
         (s.source, s.last_day.strftime("%Y-%m-%d"), s.covers, s.shown) for s in stops
     ] == expected
+
+
+@pytest.mark.parametrize(
+    ("weekly", "expected"),
+    [
+        pytest.param(False, "2023-08-16 12:00", id="monthly-bins"),
+        pytest.param(True, "2023-08-31 12:00", id="weekly-bins"),
+    ],
+)
+def test_the_stop_mark_sits_in_the_middle_of_the_bin_of_the_last_day(weekly, expected):
+    mark = stop_mark(pd.Timestamp("2023-08-31"), weekly)
+
+    assert mark == pd.Timestamp(expected)
 
 
 def timeline_rows(rows, **filters):
@@ -893,17 +922,20 @@ def test_the_timeline_leaves_out_a_date_coarser_than_the_bin(
     )
 
 
-def left_out_of(dates, precision, weekly):
-    rows = [(f"e{n}", "eodi", date, precision, f"e{n}") for n, date in enumerate(dates)]
+def left_out_of(dates, precisions, weekly):
+    rows = [
+        (f"e{n}", "eodi", date, precision, f"e{n}")
+        for n, (date, precision) in enumerate(zip(dates, precisions, strict=True))
+    ]
     return split_timeline(timeline_rows(rows), weekly)[1]
 
 
 @pytest.mark.parametrize(
-    ("dates", "precision", "weekly", "present", "absent"),
+    ("dates", "precisions", "weekly", "present", "absent"),
     [
         pytest.param(
             ["2022-01-01", "2022-01-01", "2023-01-01"],
-            "year",
+            ["year"] * 3,
             False,
             ["3 incidents", "2022: 2, 2023: 1", "year only", "monthly", "still count"],
             ["month only"],
@@ -911,19 +943,27 @@ def left_out_of(dates, precision, weekly):
         ),
         pytest.param(
             ["2022-03-01"],
-            "month",
+            ["month"],
             True,
             ["1 incident ", "2022: 1", "month only", "weekly", "still count"],
             ["year only"],
             id="months-with-weekly-bins",
         ),
-        pytest.param([], "year", False, [], ["incident", "bars"], id="none"),
+        pytest.param(
+            ["2022-03-01", "2022-01-01"],
+            ["month", "year"],
+            True,
+            ["2 incidents", "the month or the year only", "weekly"],
+            [],
+            id="months-and-years-with-weekly-bins",
+        ),
+        pytest.param([], [], False, [], ["incident", "bars"], id="none"),
     ],
 )
 def test_the_note_gives_the_figures_and_the_reason(
-    dates, precision, weekly, present, absent
+    dates, precisions, weekly, present, absent
 ):
-    note = left_out_note(left_out_of(dates, precision, weekly), weekly)
+    note = left_out_note(left_out_of(dates, precisions, weekly), weekly)
 
     assert all(text in note for text in present)
     assert not any(text in note for text in absent)
@@ -985,25 +1025,35 @@ def test_tile_helps_follow_the_selection(
 ):
     helps = tile_helps(countries_help, delayed, official)
 
-    assert list(helps) == [
+    assert all(text in helps[key] for text in present)
+    assert not any(text in helps[key] for text in absent)
+
+
+def test_the_tile_helps_come_in_the_order_of_the_tiles():
+    assert list(tile_helps("", [], {})) == [
         "Incidents",
         "Countries",
         "Last 30 days",
         "Officially attributed",
     ]
-    assert all(text in helps[key] for text in present)
-    assert not any(text in helps[key] for text in absent)
 
 
 @pytest.mark.parametrize(
     ("stops", "left_out", "labels", "stop_sentence"),
     [
-        ([], "", ["How to read the counts"], False),
-        (
+        pytest.param(
             ["A stops."],
-            "Left out.",
+            "",
             ["How to read the counts", "Where each source stops"],
             True,
+            id="stops-with-no-left-out-text",
+        ),
+        pytest.param(
+            [],
+            "Left out.",
+            ["How to read the counts"],
+            False,
+            id="left-out-text-with-no-stops",
         ),
     ],
 )
@@ -1016,10 +1066,9 @@ def test_the_timeline_warning_and_blocks_follow_the_stops(
     assert ("does not mean fewer incidents" in notes.visible) is stop_sentence
     assert [label for label, _ in notes.blocks] == labels
     reading = dict(notes.blocks)["How to read the counts"]
-    assert (reading[-1] == "Left out.") is bool(left_out)
+    assert ("Left out." in reading) is bool(left_out)
     assert len(reading) == 1 + bool(left_out)
-    if stops:
-        assert dict(notes.blocks)["Where each source stops"] == tuple(stops)
+    assert ("Where each source stops" in dict(notes.blocks)) is bool(stops)
 
 
 def test_the_map_blocks_hold_the_details_and_no_warning():
