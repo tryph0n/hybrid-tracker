@@ -89,7 +89,7 @@ flowchart LR
 | Lint | Lint |  | `uv run ruff check . && uv run ruff format --check .` |
 | Lint | Type check |  | `uv run --locked mypy` |
 | Tests | Install |  | `uv sync --locked` |
-| Tests | Run the tests |  | `uv run pytest --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"` |
+| Tests | Run the tests |  | `uv run pytest -n auto --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"` |
 | Docs | Install |  | `uv sync --locked --group docs` |
 | Docs | Check the architecture page |  | `uv run python scripts/architecture.py --check` |
 | Docs | Build docs |  | `uv run sphinx-build -W --keep-going -b html docs docs/_build/html` |

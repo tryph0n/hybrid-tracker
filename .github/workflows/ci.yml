@@ -54,7 +54,7 @@ jobs:
       - name: Install
         run: uv sync --locked
       - name: Run the tests
-        run: uv run pytest --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
+        run: uv run pytest -n auto --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
 
   # Independent of the data run (data.yml), so a stale page or broken docs never block a refresh.
   docs:
