@@ -164,3 +164,21 @@ jobs:
           done
           docker logs check
           exit 1
+      - name: Check that the warm-up reads the snapshot with no network
+        run: |
+          # With no network the Hub read fails after about 23 s, then the app reads
+          # its snapshot. The line must be "done": an import error, a wrong snapshot
+          # folder or no snapshot logs "failed".
+          docker run -d --network none --name offline hybrid-tracker:check
+          for i in $(seq 1 45); do
+            logs=$(docker logs offline 2>&1)
+            if grep -q 'start: Warm-up done' <<<"$logs"; then
+              echo "the offline container logged the warm-up done line"
+              exit 0
+            fi
+            if grep -q 'start: Warm-up failed' <<<"$logs"; then break; fi
+            sleep 2
+          done
+          echo "no good warm-up line from the offline container"
+          docker logs offline
+          exit 1

@@ -106,6 +106,7 @@ flowchart LR
 | Docker build check | Check the user and the health check |  | a script |
 | Docker build check | Start the container and wait for the health answer |  | a script |
 | Docker build check | Check that the container runs the entry with the warm-up |  | a script |
+| Docker build check | Check that the warm-up reads the snapshot with no network |  | a script |
 
 `data.yml` runs on `workflow_dispatch` (`inputs: history: description: Fetch the Stanford history before the daily refresh, type: boolean, default: false, scheduled: description: Mark the daily run, started by the external scheduler at 04:17 UTC, type: boolean, default: false`).
 
