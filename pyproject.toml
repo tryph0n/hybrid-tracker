@@ -50,6 +50,7 @@ module-name = "tracker"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--disable-socket --allow-unix-socket"
 
 [tool.mypy]
 files = ["src"]

@@ -336,6 +336,7 @@ def test_if_missing_writes_the_missing_clean_table_and_skips_a_stored_one(
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     serve_recorded(monkeypatch, "leiden")
+    serve_recorded(monkeypatch, "eurepoc")
     serve_geonames(monkeypatch)
     store = open_store()
     assert store.backend.read(ingest.clean_path("leiden")) is None
@@ -351,6 +352,7 @@ def test_if_missing_downloads_again_when_the_clean_table_is_gone(tmp_path, monke
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     serve_recorded(monkeypatch, "leiden")
+    serve_recorded(monkeypatch, "eurepoc")
     serve_geonames(monkeypatch)
     cli.main(["ingest", "static"])
     store = open_store()
@@ -366,6 +368,7 @@ def test_if_missing_gives_a_clean_table_with_no_lineage_its_version_and_record(
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     serve_recorded(monkeypatch, "leiden")
+    serve_recorded(monkeypatch, "eurepoc")
     serve_geonames(monkeypatch)
     cli.main(["ingest", "static"])
     store = open_store()
@@ -423,6 +426,7 @@ def test_the_static_target_downloads_geonames_again_only_by_hand(
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     serve_recorded(monkeypatch, "leiden")
+    serve_recorded(monkeypatch, "eurepoc")
     calls = serve_geonames(monkeypatch)
 
     cli.main(["ingest", "static", *arguments])
