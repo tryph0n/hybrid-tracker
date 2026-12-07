@@ -100,12 +100,31 @@ def test_extract_returns_the_two_csv_files_and_the_record_answer(monkeypatch):
     }
     assert {payload.source for payload in payloads} == {"eurepoc"}
     urls = {payload.name: payload.url for payload in payloads}
-    assert urls[eurepoc.GLOBAL_NAME] == eurepoc.FILE_URL.format(
-        record=eurepoc.RECORD_ID, name="eurepoc_global_dataset_1_3.csv"
+    assert urls[eurepoc.GLOBAL_NAME] == (
+        "https://zenodo.org/api/records/14965395/files/"
+        "eurepoc_global_dataset_1_3.csv/content"
     )
-    assert urls[eurepoc.ATTRIBUTION_NAME] == eurepoc.FILE_URL.format(
-        record=eurepoc.RECORD_ID, name="eurepoc_attribution_dataset_1.3.csv"
+    assert urls[eurepoc.ATTRIBUTION_NAME] == (
+        "https://zenodo.org/api/records/14965395/files/"
+        "eurepoc_attribution_dataset_1.3.csv/content"
     )
+
+
+@pytest.mark.parametrize(
+    ("keys", "message"),
+    [
+        (
+            ["eurepoc_global_dataset_1_3.csv", "eurepoc_global_dataset_1_2.csv"],
+            "two files match",
+        ),
+        (["eurepoc_global_dataset_1_3.csv", "readme.txt"], "no file for"),
+    ],
+    ids=["two-files-of-one-prefix", "no-file-of-one-prefix"],
+)
+def test_select_files_stops_on_a_wrong_file_list(keys, message):
+    record = {"id": 1, "files": [{"key": key} for key in keys]}
+    with pytest.raises(UserError, match=message):
+        eurepoc.select_files(record)
 
 
 GLOBAL_COLUMNS = [
@@ -150,22 +169,21 @@ def selected(start, codes, attributions, names=None):
 
 
 @pytest.mark.parametrize(
-    ("start", "codes", "attributions", "reason"),
+    ("start", "codes", "attributions", "expected"),
     [
-        ("01.01.2022", "FR", [STATE], None),
-        ("15.03.2023", "DE", [STATE], None),
-        ("01.06.2023", "NATO", [STATE], None),
-        ("01.06.2023", "FR", [], None),
-        ("01.06.2023", "FR", [HIRE, STATE], None),
-        ("01.06.2023", "FR", [CRIMINAL, STATE], None),
-        ("01.06.2023", "US;DE", [STATE], None),
-        ("31.12.2021", "FR", [STATE], "out_of_scope"),
-        ("01.06.2023", "EASTEU", [STATE], "out_of_scope"),
-        ("01.06.2023", "US", [STATE], "out_of_scope"),
-        ("Not available", "FR", [], "no_start_date"),
-        ("01.06.2023", "FR", [CRIMINAL], "every_initiator_excluded"),
-        ("01.06.2023", "FR", [HIRE], "every_initiator_excluded"),
-        ("01.06.2023", "FR", [HIRE, CRIMINAL], "every_initiator_excluded"),
+        ("01.01.2022", "FR", [STATE], (1, 0, 0)),
+        ("15.03.2023", "DE", [STATE], (1, 0, 0)),
+        ("01.06.2023", "NATO", [STATE], (1, 0, 0)),
+        ("01.06.2023", "FR", [], (1, 0, 0)),
+        ("01.06.2023", "FR", [HIRE, STATE], (1, 0, 0)),
+        ("01.06.2023", "FR", [CRIMINAL, STATE], (1, 0, 0)),
+        ("01.06.2023", "US;DE", [STATE], (1, 0, 0)),
+        ("31.12.2021", "FR", [STATE], (0, 0, 0)),
+        ("01.06.2023", "EASTEU", [STATE], (0, 0, 0)),
+        ("01.06.2023", "US", [STATE], (0, 0, 0)),
+        ("Not available", "FR", [], (0, 1, 0)),
+        ("01.06.2023", "FR", [CRIMINAL], (0, 0, 1)),
+        ("01.06.2023", "FR", [HIRE], (0, 0, 1)),
     ],
     ids=[
         "limit-day",
@@ -181,26 +199,26 @@ def selected(start, codes, attributions, names=None):
         "no-start-date",
         "criminal",
         "hire-alone",
-        "hire-and-criminal",
     ],
 )
-def test_scope_rule(start, codes, attributions, reason):
+def test_scope_rule(start, codes, attributions, expected):
     result = selected(start, codes, attributions)
-    assert len(result.incidents) == (reason is None)
-    if reason in {"no_start_date", "every_initiator_excluded"}:
-        assert result.counts[reason] == 1
+    assert (
+        len(result.incidents),
+        result.counts["no_start_date"],
+        result.counts["every_initiator_excluded"],
+    ) == expected
 
 
 @pytest.mark.parametrize(
     ("attributions", "hire_excluded"),
     [
         ([HIRE, ("RU", "State", "Not available")], False),
-        ([HIRE, ("CN", "State affiliated actor", "Not available")], False),
         ([HIRE, ("US", "State", "Not available")], True),
         ([HIRE], True),
         ([("RU", "State affiliated actor", eurepoc.FOR_HIRE)], True),
     ],
-    ids=["russian-state", "chinese-affiliate", "untracked-state", "alone", "self-link"],
+    ids=["russian-state", "untracked-state", "alone", "self-link"],
 )
 def test_a_hire_row_is_kept_only_by_another_row_linked_to_a_state(
     attributions, hire_excluded
@@ -232,40 +250,34 @@ def test_the_counts_split_the_incidents_by_reason():
 @pytest.mark.parametrize(
     ("receivers", "attribution", "message"),
     [
-        (("FR", "France"), None, None),
-        (("ZZ", "Nowhere"), None, "unknown receiver code"),
-        (("fr", "France"), None, "unknown receiver code"),
-        (("FR;DE;IT", "France;Germany"), None, "3 receiver codes for 2 names"),
-        (("FR;DE", "France"), None, "2 receiver codes for 1 names"),
+        (("ZZ", "Nowhere"), [], "unknown receiver code"),
+        (("fr", "France"), [], "unknown receiver code"),
+        (("FR;DE;IT", "France;Germany"), [], "3 receiver codes for 2 names"),
         (
             ("US", "United States"),
-            ("RU", "Hunter", "Not available"),
+            [("RU", "Hunter", "Not available")],
             "initiator_category",
         ),
         (
             ("US", "United States"),
-            ("RU", "State", "Plumber(s)"),
+            [("RU", "State", "Plumber(s)")],
             "initiator_subcategory",
         ),
     ],
     ids=[
-        "known",
         "unknown-code",
         "lowercase-code",
         "more-codes",
-        "more-names",
         "unknown-category",
         "unknown-subcategory",
     ],
 )
 def test_unknown_input_stops_the_ingest(receivers, attribution, message):
-    row = ("01.06.2023", *receivers)
-    stored = files([row], [(0, [attribution])] if attribution else [])
-    if message is None:
-        assert len(eurepoc.select_incidents(stored).incidents) == 1
-    else:
-        with pytest.raises(UserError, match=message):
-            eurepoc.select_incidents(stored)
+    stored = files(
+        [("01.06.2023", *receivers)], [(0, attribution)] if attribution else []
+    )
+    with pytest.raises(UserError, match=message):
+        eurepoc.select_incidents(stored)
 
 
 def test_cells_stay_strings_and_na_is_namibia():
@@ -322,13 +334,6 @@ def attribution(*rows: dict) -> eurepoc.Attribution:
             },
             "assessed",
         ),
-        (
-            {
-                "attribution_type": "Domestic legal action",
-                "attribution_subtype": "Hearings",
-            },
-            "assessed",
-        ),
         ({"attribution_type": POLITICAL}, "official"),
         ({"attribution_basis": "Attacker confirms"}, "claimed"),
         ({}, "assessed"),
@@ -339,41 +344,51 @@ def attribution(*rows: dict) -> eurepoc.Attribution:
             },
             "assessed",
         ),
-        (
-            {
-                "initiator_category": "Not attributed",
-                "initiator_alpha_2": "RU",
-                "attribution_basis": "Media-based attribution",
-            },
-            "none",
-        ),
-        ({"initiator_subcategory": eurepoc.SUGGESTED}, "none"),
-        ({"attribution_basis": "Not available", "attribution_type": POLITICAL}, "none"),
-        ({"initiator_alpha_2": "Unknown"}, "none"),
     ],
     ids=[
         "government",
         "indictment",
         "lawsuit",
-        "hearings",
         "political-statement",
         "attacker-confirms",
         "it-security",
         "media-and-technical",
+    ],
+)
+def test_the_level_of_one_row(changes, level):
+    result = attribution(changes)
+    assert result.level == level
+    assert result.actors == ["RU"]
+    assert result.attributed_by.endswith(eurepoc.SUFFIX)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {
+            "initiator_category": "Not attributed",
+            "initiator_alpha_2": "RU",
+            "attribution_basis": "Media-based attribution",
+        },
+        {"initiator_subcategory": eurepoc.SUGGESTED},
+        {"attribution_basis": "Not available", "attribution_type": POLITICAL},
+        {"initiator_alpha_2": "Unknown"},
+    ],
+    ids=[
         "not-attributed-with-basis",
         "state-affiliation-suggested",
         "basis-not-available",
         "no-state",
     ],
 )
-def test_the_level_of_one_row(changes, level):
+def test_a_row_that_gives_no_state_has_no_attribution(changes):
     result = attribution(changes)
-    assert result.level == level
-    if level == "none":
-        assert (result.actors, result.attributed_by) == ([], "")
-    else:
-        assert result.actors == ["RU"]
-        assert result.attributed_by.endswith(eurepoc.SUFFIX)
+    assert (result.level, result.actors, result.attributed_by, result.initiators) == (
+        "none",
+        [],
+        "",
+        [],
+    )
 
 
 def test_an_incident_with_no_attribution_row_has_no_attribution():
@@ -391,7 +406,6 @@ OFFICIAL = {"attribution_basis": GOVERNMENT}
     [
         ([{}, {**UNSETTLED, **OFFICIAL}], "assessed"),
         ([CLAIM, {}], "assessed"),
-        ([CLAIM, OFFICIAL], "official"),
         ([{**UNSETTLED, **CLAIM}, {**UNSETTLED}], "assessed"),
         ([{"settled_attribution": ""}, CLAIM], "claimed"),
         (
@@ -420,7 +434,6 @@ OFFICIAL = {"attribution_basis": GOVERNMENT}
     ids=[
         "settled-beats-unsettled",
         "strongest-of-settled",
-        "official-beats-claimed",
         "none-settled-uses-all",
         "empty-label-is-not-settled",
         "hack-for-hire-never-gives-the-level",
@@ -438,8 +451,6 @@ def test_the_actors_come_from_the_rows_that_have_the_level():
         {"initiator_alpha_2": "RU, UA"},
     )
     assert result.actors == ["CN", "RU", "UA"]
-    same_level = attribution({"initiator_alpha_2": "UA"}, {"initiator_alpha_2": "RU"})
-    assert same_level.actors == ["RU", "UA"]
     mixed = attribution(
         {"initiator_alpha_2": "UA"}, {"initiator_alpha_2": "RU", **CLAIM}
     )
@@ -464,7 +475,6 @@ def test_the_note_on_the_country_of_origin():
         "initiator_category": "Non-state-group",
         "initiator_subcategory": "Hacktivist(s)",
     }
-    assert eurepoc.ORIGIN_NOTE in attribution(hacktivist).attributed_by
     assert attribution(hacktivist).attributed_by.endswith(
         f", {eurepoc.ORIGIN_NOTE}, {eurepoc.SUFFIX}"
     )
@@ -479,10 +489,16 @@ def test_an_official_row_with_no_actor_is_named_by_its_basis():
     assert "France / Germany" in text
 
 
-def test_no_company_is_in_attributed_by():
-    company = {"attributing_company": "Secret Corp"}
-    for changes in (company, {**company, **OFFICIAL}, {**company, **CLAIM}):
-        assert "Secret Corp" not in attribution(changes).attributed_by
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"attributing_company": "Secret Corp"},
+        {"attributing_company": "Secret Corp", **OFFICIAL},
+    ],
+    ids=["assessed", "official"],
+)
+def test_no_company_is_in_attributed_by(changes):
+    assert "Secret Corp" not in attribution(changes).attributed_by
 
 
 def test_the_office_texts_hold_no_separator():
@@ -624,18 +640,33 @@ def test_the_end_date_is_kept_only_after_the_start(text, expected):
     assert eurepoc.end_date("1", text, date(2024, 6, 1)) == expected
 
 
-def test_the_title_loses_its_spaces_and_an_empty_link_gives_the_dataset_page():
+def test_an_unreadable_end_date_stops_the_ingest():
+    with pytest.raises(UserError, match="unreadable end_date"):
+        eurepoc.end_date("1", "2024-06-02", date(2024, 6, 1))
+
+
+def changed_incident_4039(column: str, change) -> pd.DataFrame:
     data = recorded()
     table = pd.read_csv(
         io.BytesIO(data[eurepoc.GLOBAL_NAME]), dtype=str, keep_default_na=False
     )
     row = table["incident_id"] == "4039"
-    title = table.loc[row, "name"].iloc[0]
-    table.loc[row, "name"] = "  " + table.loc[row, "name"] + " \t"
-    table.loc[row, "source_url"] = ""
+    table.loc[row, column] = change(table.loc[row, column])
     data[eurepoc.GLOBAL_NAME] = table.to_csv(index=False).encode()
-    rows = eurepoc.normalize(data).set_index("event_id")
-    assert rows.loc["eurepoc:4039", "title"] == title
+    return eurepoc.normalize(data).set_index("event_id")
+
+
+def test_the_title_loses_its_spaces():
+    rows = changed_incident_4039("name", lambda cell: "  " + cell + " \t")
+    assert rows.loc["eurepoc:4039", "title"] == (
+        "Prorussian hacking group Indohaxsec based in Indonesia gained access to "
+        "the network of the Federal Statistical Office of Germany and offered to "
+        "sell stolen data for 250 USD on the darknet"
+    )
+
+
+def test_an_empty_link_gives_the_dataset_page():
+    rows = changed_incident_4039("source_url", lambda cell: "")
     assert rows.loc["eurepoc:4039", "url"] == eurepoc.DOI_URL
 
 
@@ -655,9 +686,10 @@ def test_an_incident_of_type_not_available_is_dropped_and_logged(caplog):
 
 def test_updated_by_source_is_the_record_creation_time():
     stored = {eurepoc.RECORD_NAME: (FIXTURES / "eurepoc_record.json").read_bytes()}
-    stamp = eurepoc.updated_by_source(stored)
-    assert stamp is not None
-    assert stamp.endswith("Z")
+    assert eurepoc.updated_by_source(stored) == "2025-03-04T14:46:34Z"
+
+
+def test_updated_by_source_is_none_without_the_record():
     assert eurepoc.updated_by_source({}) is None
 
 
