@@ -10,16 +10,14 @@ import dataclasses
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
-from unittest.mock import create_autospec
 
 import pandas as pd
 import pytest
 from conftest import recorded_payloads
+from stanford_helpers import FIXTURE, bad, fake_fetch_days, fetcher
 from test_ingest import serve_recorded
-from test_stanford import FIXTURE, fetcher
-from test_stanford_quality import bad
 
-from tracker import cli, clock, ingest, quality, sources, stanford
+from tracker import cli, clock, ingest, quality, sources
 from tracker.store import LocalBackend, Payload, Store, open_store
 
 pytestmark = pytest.mark.disable_socket
@@ -27,7 +25,6 @@ pytestmark = pytest.mark.disable_socket
 START = "2026-03-05 10:00:00"
 EODI = sources.SOURCES["eodi"]
 LEIDEN = sources.SOURCES["leiden"]
-FETCH_DAYS = stanford.fetch_days
 
 
 def set_clock(monkeypatch, days_later: float) -> None:
@@ -66,12 +63,6 @@ def eodi_mapping_fails(monkeypatch):
         raise ValueError("Unknown category 'balloon'")
 
     set_eodi(monkeypatch, sources.SOURCES["eodi"].extract, broken)
-
-
-def fake_fetch_days(monkeypatch, side_effect: Callable):
-    """Replace `stanford.fetch_days` with a fake that has its real signature."""
-    fake = create_autospec(FETCH_DAYS, side_effect=side_effect)
-    monkeypatch.setattr(stanford, "fetch_days", fake)
 
 
 def serve_days(monkeypatch, content: bytes):

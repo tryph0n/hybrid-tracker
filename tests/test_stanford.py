@@ -3,26 +3,30 @@
 import dataclasses
 import functools
 import hashlib
-import http.server
 import ssl
-import subprocess
-import threading
 from datetime import date, timedelta
 
 import brotli
 import pandas as pd
 import pytest
-from conftest import FIXTURES, recorded_payloads
+from conftest import recorded_payloads
+from stanford_helpers import (
+    DAY,
+    FIXTURE,
+    URL,
+    changed,
+    fetcher,
+    heatmap_path,
+    month_table,
+    seed,
+    served,
+)
 
 from tracker import clock, ingest, stanford
 from tracker.errors import UserError
 from tracker.ingest import lineage
 from tracker.sources import SOURCES
 from tracker.store import LocalBackend, Payload, Store
-
-DAY = date(2026, 11, 22)
-FIXTURE = (FIXTURES / "stanford_heatmap.json").read_bytes()
-URL = "https://waas-nas.stanford.edu/data/jamming/2026/11/22/heatmap.json"
 
 
 @pytest.fixture(autouse=True)
@@ -38,64 +42,6 @@ def local(tmp_path):
 
 def payload_from(body: bytes, encoding: str = "br"):
     return stanford.make_payload(DAY, URL, 200, body, encoding)
-
-
-@pytest.fixture
-def tls_server(tmp_path):
-    """A local HTTPS server with a throwaway certificate, serving the fixture in brotli."""
-    cert = tmp_path / "server.pem"
-    key = tmp_path / "server.key"
-    subprocess.run(
-        [
-            "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
-            "-keyout", str(key), "-out", str(cert), "-days", "1",
-            "-subj", "/CN=localhost",
-            "-addext", "subjectAltName=DNS:localhost",
-            "-addext", "basicConstraints=critical,CA:TRUE",
-        ],
-        check=True,
-        capture_output=True,
-    )  # fmt: skip
-    seen: list[str] = []
-    connections: list[str] = []
-    answer: dict = {"status": 200, "files": None, "paths": []}
-
-    class Handler(http.server.BaseHTTPRequestHandler):
-        protocol_version = "HTTP/1.1"
-
-        def setup(self):
-            connections.append(self.client_address[0])
-            super().setup()
-
-        def do_GET(self):
-            seen.append(self.headers["Accept-Encoding"])
-            answer["paths"].append(self.path)
-            status = answer["status"]
-            content = FIXTURE
-            if answer["files"] is not None:
-                content = answer["files"].get(self.path)
-                status = 200 if content is not None else 404
-            body = brotli.compress(content or b"")
-            self.send_response(status)
-            self.send_header("Content-Encoding", "br")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, *args):
-            pass
-
-    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
-    context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
-    context.minimum_version = ssl.TLSVersion.TLSv1_2
-    context.load_cert_chain(cert, key)
-    server.socket = context.wrap_socket(server.socket, server_side=True)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    yield server.server_address[1], cert, seen, connections, answer
-    server.shutdown()
-    thread.join()
-    server.server_close()
 
 
 @pytest.mark.disable_socket
@@ -201,23 +147,6 @@ def test_the_fetch_raises_oserror_when_the_server_answers_404(tls_server):
 
 
 FIRST = date(2026, 11, 20)
-
-
-def heatmap_path(day: date) -> str:
-    return stanford.HEATMAP_PATH.format(day=day)
-
-
-def served(days: dict[date, bytes]) -> dict[str, bytes]:
-    return {heatmap_path(day): content for day, content in days.items()}
-
-
-def changed(low: int) -> bytes:
-    return FIXTURE.replace(b'"lowQualityCount":5', f'"lowQualityCount":{low}'.encode())
-
-
-def seed(store, days: dict[date, bytes]) -> None:
-    for day, content in days.items():
-        store.save(stanford.make_payload(day, URL, 200, brotli.compress(content), "br"))
 
 
 def run(port, cert, store, today: date):
@@ -428,23 +357,6 @@ def test_the_lineage_takes_the_decoded_files_and_refuses_the_stored_bytes(
     stored = (tmp_path / entry["path"]).read_bytes()
     with pytest.raises(UserError, match="not in the manifest"):
         lineage(stanford.SOURCE, {"heatmap-2026-11-22.json.br": stored}, local, rows=4)
-
-
-def fetcher(days: dict[date, bytes]):
-    """A fetch function that serves `days` and leaves out the others (404)."""
-
-    def fetch(requested):
-        return [
-            stanford.make_payload(day, URL, 200, brotli.compress(days[day]), "br")
-            for day in requested
-            if day in days
-        ]
-
-    return fetch
-
-
-def month_table(store, month: str) -> pd.DataFrame:
-    return pd.read_parquet(store.backend.root / stanford.month_path(month))
 
 
 @pytest.mark.disable_socket
