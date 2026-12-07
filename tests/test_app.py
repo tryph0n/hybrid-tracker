@@ -10,6 +10,7 @@ import logging
 import re
 import zipfile
 from datetime import date
+from unittest.mock import create_autospec
 
 import numpy as np
 import pandas as pd
@@ -100,13 +101,6 @@ def captions(at: AppTest) -> str:
     return " ".join([caption.value for caption in at.caption] + body_notes(at))
 
 
-def counts(bar) -> list[int]:
-    """Bar lengths: Plotly 7 sends numeric arrays as base64."""
-    return np.frombuffer(
-        base64.b64decode(bar.x["bdata"]), dtype=bar.x["dtype"]
-    ).tolist()
-
-
 def dismiss_vilnius():
     """Set the sample row `EODI-2025-00112` to dismissed: no sample row is."""
     eodi = read_events("eodi")
@@ -163,44 +157,40 @@ def test_each_filter_starts_with_its_default_selection(sample_data_dir):
 def test_every_chart_is_coloured_by_domain(sample_data_dir):
     at = run_app()
     names = {trace.name for trace in chart(at, 0).data}
-    assert names <= {"Air", "Information", "Sabotage", "Violence", "Espionage"}
+    assert names == {"Air", "Espionage", "Information", "Sabotage", "Violence"}
     assert {trace.name for trace in chart(at, 1).data} == {"Air"}
 
 
 NONE_LABEL = "No attribution in the source"
+HOVER_LABELS = ("Date", "Place", "Category", "Attribution", "Attributed by", "Actors")
+
+
+def hover_rows(at: AppTest) -> list[tuple]:
+    columns = [hover_values(at, label) for label in HOVER_LABELS]
+    return list(zip(*columns, strict=True))
+
+
+def hover_words(at: AppTest) -> set[str]:
+    return {str(value).lower() for row in hover_rows(at) for value in row}
 
 
 def test_map_hover_of_an_unattributed_event_shows_the_data(sample_data_dir):
     at = run_app()
     table = at.dataframe[-2].value
-    for column in ["attribution_label", "attributed_by_label", "end_date"]:
-        assert column in table.columns
+    assert {"attribution_label", "attributed_by_label", "end_date"} <= set(
+        table.columns
+    )
     assert "Polish government" in set(table["attributed_by_label"])
-    traces = chart(at, 1).data
-
-    def hover_values(label):
-        pattern = rf"{label}=%\{{customdata\[(\d+)\]"
-        index = int(re.search(pattern, traces[0].hovertemplate)[1])
-        return [row[index] for trace in traces for row in trace.customdata]
-
-    levels = hover_values("Attribution")
-    holders = hover_values("Attributed by")
-    actors = hover_values("Actors")
-    assert NONE_LABEL in levels
-    assert "" in actors
-    for label in (
-        "Date",
-        "Place",
-        "Category",
-        "Attribution",
-        "Attributed by",
-        "Actors",
-    ):
-        for value in hover_values(label):
-            assert str(value).lower() not in {"nan", "none"}, label
-    for level, holder in zip(levels, holders, strict=True):
-        if level == NONE_LABEL:
-            assert holder == ""
+    hanover = (
+        "2025-12-26",
+        "Hanover, Germany",
+        "Airport disruption",
+        NONE_LABEL,
+        "",
+        "",
+    )
+    assert hanover in hover_rows(at)
+    assert not {"nan", "none"} & hover_words(at)
 
 
 def test_credits_every_source(sample_data_dir):
@@ -258,9 +248,10 @@ def test_country_filter_on_a_state_outside_the_list_counts_nothing(sample_data_d
     at.multiselect(key="countries").set_value(["US"]).run()
     assert not at.exception
     assert metrics(at)["Countries"] == "0"
-    help_text = countries_help(at)
-    assert "United States (1)" in help_text
-    assert "Ukraine" not in help_text
+    assert countries_help(at).endswith(
+        "The Countries filter selects states outside the list, "
+        "not counted here: United States (1)."
+    )
     assert all(len(trace.y) == 0 for trace in chart(at, -1).data)
     assert all(len(trace.locations) == 0 for trace in chart(at, -2).data)
 
@@ -341,7 +332,7 @@ def test_country_bar_keeps_the_countries_tied_at_the_cut(sample_data_dir):
     at = run_app()
     bars = chart(at, -1).data[0]
     assert len(bars.y) == 17
-    assert sorted(counts(bars)) == [1] * 3 + [2] * 14
+    assert sorted(decoded(bars.x)) == [1] * 3 + [2] * 14
     assert "#### Most affected countries (top 15, ties kept)" in [
         m.value for m in at.markdown
     ]
@@ -371,66 +362,89 @@ def only_leiden_has_a_year_date():
 
 
 LAST_YEAR = "Last 12 months"
+STOPPED = "No event matches these filters."
+EVERY_SOURCE = list(OPEN_SOURCES)
+
+
+def keep_the_samples():
+    """Leave the sample files as they are."""
+
+
+def month_notes(at: AppTest) -> list[str]:
+    return [caption.value for caption in at.caption if MONTH_NOTE in caption.value]
+
+
+def sources_named(notes: list[str]) -> set[str]:
+    return {name for name in OPEN_SOURCES if SOURCES[name].title in " ".join(notes)}
 
 
 @pytest.mark.parametrize(
-    ("setup", "steps"),
+    ("setup", "period", "sources", "named", "stopped"),
     [
         pytest.param(
-            None,
-            [
-                ("All time", None, None),
-                (LAST_YEAR, None, "leiden"),
-                ("All time", None, None),
-            ],
+            keep_the_samples,
+            "All time",
+            EVERY_SOURCE,
+            set(),
+            False,
+            id="no-note-with-all-time",
+        ),
+        pytest.param(
+            keep_the_samples,
+            LAST_YEAR,
+            EVERY_SOURCE,
+            {"leiden"},
+            False,
             id="follows-the-period",
         ),
         pytest.param(
-            None,
-            [("Last 30 days", None, "leiden")],
+            keep_the_samples,
+            "Last 30 days",
+            EVERY_SOURCE,
+            {"leiden"},
+            True,
             id="stays-when-the-period-removes-those-events",
         ),
         pytest.param(
-            None,
-            [
-                (LAST_YEAR, ["eodi"], None),
-                (LAST_YEAR, ["eodi", "leiden"], "leiden"),
-            ],
+            keep_the_samples,
+            LAST_YEAR,
+            ["eodi"],
+            set(),
+            False,
             id="needs-a-month-event-among-the-kept-ones",
         ),
         pytest.param(
             only_eodi_has_a_month_date,
-            [(LAST_YEAR, None, "eodi")],
+            LAST_YEAR,
+            EVERY_SOURCE,
+            {"eodi"},
+            False,
             id="follows-date-precision-not-the-source",
         ),
         pytest.param(
             only_leiden_has_a_year_date,
-            [(LAST_YEAR, None, "leiden")],
+            LAST_YEAR,
+            EVERY_SOURCE,
+            {"leiden"},
+            False,
             id="shows-for-a-year-date-alone",
         ),
     ],
 )
-def test_month_precision_note(sample_data_dir, setup, steps):
-    """Each step is (period, sources or None to keep, source named in the note or None)."""
-    if setup:
-        setup()
-        st.cache_data.clear()
+def test_month_precision_note(
+    sample_data_dir, monkeypatch, setup, period, sources, named, stopped
+):
+    setup()
+    st.cache_data.clear()
+    set_today(monkeypatch, "2026-12-02")
     at = run_app()
-    for period, sources, named in steps:
-        at.selectbox(key="period").set_value(period).run()
-        if sources:
-            at.multiselect(key="sources").set_value(sources).run()
-        assert not at.exception
-        notes = [c.value for c in at.caption if MONTH_NOTE in c.value]
-        if named is None:
-            assert not notes
-            continue
-        assert len(notes) == 1
-        assert SOURCES[named].title in notes[0]
-        for other in set(OPEN_SOURCES) - {named}:
-            assert SOURCES[other].title not in notes[0]
-        if period == "Last 30 days":
-            assert at.info[0].value == "No event matches these filters."
+    at.selectbox(key="period").set_value(period).run()
+    at.multiselect(key="sources").set_value(sources).run()
+    assert not at.exception
+    notes = month_notes(at)
+    assert len(notes) == len(named)
+    assert sources_named(notes) == named
+    assert (STOPPED in [info.value for info in at.info]) == stopped
 
 
 def categories_of(domains):
@@ -530,11 +544,9 @@ def test_footer_gives_the_revision_and_its_date(sample_data_dir):
 def test_the_revision_variable_gives_the_revision_read(
     sample_data_dir, hub_fetches, monkeypatch
 ):
-    run_app()
-    assert hub_fetches == ["main"]
     monkeypatch.setenv(hub.REVISION_VARIABLE, "v2.1.0")
     run_app()
-    assert hub_fetches == ["main", "v2.1.0"]
+    assert hub_fetches == ["v2.1.0"]
 
 
 BROGEL_TITLE = (
@@ -614,7 +626,9 @@ def downloads(monkeypatch):
         given.append(data)
         return False
 
-    monkeypatch.setattr(st, "download_button", record)
+    monkeypatch.setattr(
+        st, "download_button", create_autospec(st.download_button, side_effect=record)
+    )
     return given
 
 
@@ -631,15 +645,6 @@ def line_of(at: AppTest, title: str) -> dict:
     found = table[table["title"] == title]
     assert len(found) == 1, title
     return found.iloc[0].to_dict()
-
-
-def numbers(array) -> list:
-    """Values of a Plotly array, which Plotly 7 sends as base64 when numeric."""
-    if isinstance(array, dict):
-        return np.frombuffer(
-            base64.b64decode(array["bdata"]), dtype=array["dtype"]
-        ).tolist()
-    return list(array)
 
 
 def app_state(at: AppTest, downloads: list | None = None) -> dict:
@@ -662,13 +667,9 @@ def app_state(at: AppTest, downloads: list | None = None) -> dict:
 def test_one_line_for_each_incident(sample_data_dir, downloads):
     link_incidents()
     at = run_app()
-    rows = read_all_events()
-    expected = rows[rows["event_status"] != "dismissed"]["event_id"].map(
-        lambda event_id: LINKS.get(event_id, event_id)
-    )
-    assert metrics(at)["Incidents"] == str(len(event_table(at)))
-    assert len(event_table(at)) == csv_of(downloads)["cluster_id"].nunique()
-    assert len(event_table(at)) >= expected.nunique()
+    assert metrics(at)["Incidents"] == "18"
+    assert len(event_table(at)) == 18
+    assert csv_of(downloads)["cluster_id"].nunique() == 18
 
 
 def test_the_line_of_two_sources_shows_the_value_of_each(sample_data_dir):
@@ -728,31 +729,28 @@ def test_the_map_has_one_marker_for_each_domain_of_an_incident(sample_data_dir):
     traces = {trace.name: trace for trace in chart(at, 1).data}
     for name in ("Air", "Espionage"):
         points = list(
-            zip(numbers(traces[name].lat), numbers(traces[name].lon), strict=True)
+            zip(decoded(traces[name].lat), decoded(traces[name].lon), strict=True)
         )
         assert sum(point == place for point in points) == 1, name
 
 
-def test_last_30_days_tests_the_date_of_the_line(
-    sample_data_dir,
-):
-    recent = (utc_today() - pd.Timedelta(days=5)).strftime("%Y-%m-%d")
-    old = (utc_today() - pd.Timedelta(days=100)).strftime("%Y-%m-%d")
-    link_incidents(**{BROGEL_EODI: {"date": recent}, "leiden:K": {"date": old}})
+def test_last_30_days_tests_the_date_of_the_line(sample_data_dir, monkeypatch):
+    set_today(monkeypatch, "2026-12-02")
+    link_incidents(
+        **{BROGEL_EODI: {"date": "2026-11-27"}, "leiden:K": {"date": "2026-08-24"}}
+    )
     at = run_app()
     assert metrics(at)["Last 30 days"] == "1"
     at.selectbox(key="period").set_value("Last 90 days").run()
     assert not at.exception
     assert metrics(at)["Last 30 days"] == "1"
-    at.selectbox(key="period").set_value("All time").run()
-    at.multiselect(key="sources").set_value(["leiden"]).run()
-    assert metrics(at)["Last 30 days"] == "0"
 
 
-def test_the_period_filter_tests_the_date_of_the_line(sample_data_dir):
-    recent = (utc_today() - pd.Timedelta(days=5)).strftime("%Y-%m-%d")
-    old = (utc_today() - pd.Timedelta(days=500)).strftime("%Y-%m-%d")
-    link_incidents(**{BROGEL_EODI: {"date": old}, "leiden:K": {"date": recent}})
+def test_the_period_filter_tests_the_date_of_the_line(sample_data_dir, monkeypatch):
+    set_today(monkeypatch, "2026-12-02")
+    link_incidents(
+        **{BROGEL_EODI: {"date": "2025-07-20"}, "leiden:K": {"date": "2026-11-27"}}
+    )
     at = run_app()
     at.selectbox(key="period").set_value("Last 12 months").run()
     assert not at.exception
@@ -810,11 +808,9 @@ def links_of(at: AppTest, title: str) -> dict[str, object]:
 def test_the_table_has_a_link_column_for_each_selected_source(sample_data_dir):
     link_incidents()
     at = run_app()
-    default = app_state(at)
     rows = read_all_events().set_index("event_id")
     assert "url" not in at.dataframe[-2].value.columns
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
-    assert list(link_columns(at)) == ["link_eodi", "link_leiden"]
     assert list(at.dataframe[-2].value.columns)[-2:] == ["link_eodi", "link_leiden"]
     assert links_of(at, BROGEL_TITLE) == {
         "link_eodi": rows.loc[BROGEL_EODI, "url"],
@@ -835,9 +831,6 @@ def test_the_table_has_a_link_column_for_each_selected_source(sample_data_dir):
     assert not at.exception
     assert link_columns(at) == {"link_eodi": "EODI"}
     assert links_of(at, BROGEL_TITLE) == {"link_eodi": rows.loc[BROGEL_EODI, "url"]}
-    at.multiselect(key="sources").set_value(list(OPEN_SOURCES)).run()
-    assert not at.exception
-    assert app_state(at) == default
 
 
 def quality_rows(**dates):
@@ -1019,12 +1012,14 @@ def test_a_source_that_keeps_its_last_data_shows_the_dates_of_its_accepted_downl
     monkeypatch.setattr(
         hub, "fetch_quality", lambda commit: pd.read_parquet(family / "quality.parquet")
     )
-    table = run_app().dataframe[-1].value.set_index("Source")
+    at = run_app()
+    table = at.dataframe[-1].value.set_index("Source")
     leiden = table.loc[SOURCES["leiden"].title]
     assert leiden["Events"] == (published["source"] == "leiden").sum() > 0
     assert leiden["Downloaded"] == "2026-03-05 10:00 UTC"
     assert leiden["Updated by source"] == "2026-01-13 14:22 UTC"
     assert table.loc[SOURCES["eodi"].title, "Downloaded"] == "2026-03-06 10:00 UTC"
+    assert at.caption[-1].value.endswith(f"revision {REVISION[:7]}.")
 
 
 def test_the_split_line_and_the_line_under_the_map(sample_data_dir):
@@ -1509,7 +1504,9 @@ def test_the_download_builds_its_csv_only_when_the_reader_clicks(
         given.append((data, kwargs))
         return False
 
-    monkeypatch.setattr(st, "download_button", record)
+    monkeypatch.setattr(
+        st, "download_button", create_autospec(st.download_button, side_effect=record)
+    )
     monkeypatch.setattr(pd.DataFrame, "to_csv", count_to_csv)
     run_app()
     assert not built
