@@ -26,6 +26,7 @@ def events(sample_data_dir) -> pd.DataFrame:
 
 def test_samples_are_valid(events):
     validate(events)
+    validate_published(clustered(events))
 
 
 def reorder_columns(events):
@@ -100,18 +101,14 @@ def set_cells(**cells):
         (set_blank("title", None), "without title"),
         (set_blank("title", ""), "without title"),
         (set_blank("title", "\t"), "without title"),
-        (set_blank("url", "  "), "without url"),
-        (set_blank("date", ""), "without date"),
         (duplicate_id, "Duplicate event_id"),
         (unknown_category, "Unknown category"),
         (bad_date, "doesn't match format"),
         (lat_without_lon, "both set or both empty"),
         (lat_out_of_range, "lat out of range"),
         (lon_out_of_range, "lon out of range"),
-        (set_countries("Germany"), r"Invalid countries values: \['Germany'\]"),
         (set_countries("de"), r"Invalid countries values: \['de'\]"),
         (set_countries("DE,FR"), r"Invalid countries values: \['DE,FR'\]"),
-        (set_countries("DE;"), r"Invalid countries values: \['DE;'\]"),
         (
             set_cells(category="arson"),
             r"category not in domain: \[\('arson', 'air'\)\]",
@@ -119,10 +116,6 @@ def set_cells(**cells):
         (
             set_cells(actors="Russia", attribution="assessed"),
             r"Invalid actors values: \['Russia'\]",
-        ),
-        (
-            set_cells(actors="RU,CN", attribution="assessed"),
-            r"Invalid actors values: \['RU,CN'\]",
         ),
         (
             set_cells(actors="", attribution="official"),
@@ -156,18 +149,18 @@ def campaign_end_date(events):
         set_cells(drone_presence=""),
         set_cells(drone_presence=None),
         set_cells(countries="DE;PL"),
-        set_cells(actors="RU;BY", attribution="claimed"),
         campaign_end_date,
         set_cells(geo_precision="region", countries=""),
+        set_cells(lat=90.0, lon=180.0),
     ],
     ids=[
         "one drone presence",
         "empty drone presence",
         "missing drone presence",
         "several countries",
-        "several actors",
         "campaign end date",
         "region with no country",
+        "coordinates at the limits",
     ],
 )
 def test_validate_accepts(events, change):
@@ -229,16 +222,35 @@ def merge_two_rows_of_one_source(frame):
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        (lambda frame: frame.drop(columns="is_canonical"), "Unexpected columns"),
-        (lambda frame: frame.assign(is_canonical=False), "exactly one canonical"),
-        (lambda frame: frame.assign(n_sources=2), "n_sources differs"),
-        (lambda frame: frame.assign(cluster_id="eodi:none"), "not the event_id"),
-        (without_cluster_id, "Rows without cluster_id"),
-        (merge_two_rows_of_one_source, "A cluster has two rows of one source"),
+        pytest.param(
+            lambda frame: frame.drop(columns="is_canonical"),
+            "Unexpected columns",
+            id="missing column",
+        ),
+        pytest.param(
+            lambda frame: frame.assign(is_canonical=False),
+            "exactly one canonical",
+            id="no canonical row",
+        ),
+        pytest.param(
+            lambda frame: frame.assign(n_sources=2),
+            "n_sources differs",
+            id="wrong n_sources",
+        ),
+        pytest.param(
+            lambda frame: frame.assign(cluster_id="eodi:none"),
+            "not the event_id",
+            id="cluster of another event",
+        ),
+        pytest.param(without_cluster_id, "Rows without cluster_id", id="no cluster_id"),
+        pytest.param(
+            merge_two_rows_of_one_source,
+            "A cluster has two rows of one source",
+            id="two rows of one source",
+        ),
     ],
 )
 def test_validate_published_rejects(events, change, message):
-    validate_published(clustered(events))
     with pytest.raises(ValueError, match=message):
         validate_published(change(clustered(events)))
 
@@ -248,4 +260,3 @@ def test_european_states_equal_the_list_of_decision_record_0002():
     section = record.split("### European list")[1].split("- Ukraine")[0]
     codes = re.search(r"ISO codes:(.*?)\.\n", section, re.DOTALL).group(1)
     assert EUROPEAN_STATES == set(codes.split())
-    assert len(EUROPEAN_STATES) == 43

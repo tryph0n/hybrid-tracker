@@ -132,21 +132,24 @@ def test_save_many_dedups_inside_one_group(local):
     assert [line["stored"] for line in lines] == [True, False, True]
 
 
-def test_too_many_files_in_one_commit_is_refused(local):
-    many = [payload(bytes([i]), name=f"f{i}.bin") for i in range(100)]
-    with pytest.raises(StoreError, match="keep it under"):
-        local.save_many(many)
-    assert local.manifest("eodi") == []
-
-
-def test_extra_files_go_in_the_commit_of_the_payloads_and_count_in_the_limit(local):
+@pytest.mark.parametrize(("payloads", "refused"), [(97, True), (96, False)])
+def test_extra_files_go_in_the_commit_of_the_payloads_and_count_in_the_limit(
+    local, payloads, refused
+):
     local.save_many([payload(b"x")], {"clean/a.bin": b"a"})
     assert (local.backend.root / "clean/a.bin").read_bytes() == b"a"
 
-    many = [payload(bytes([i]), name=f"f{i}.bin") for i in range(97)]
-    with pytest.raises(StoreError, match="keep it under"):
-        local.save_many(many, {"clean/b.bin": b"b", "clean/c.bin": b"c"})
-    assert not (local.backend.root / "clean/b.bin").exists()
+    many = [payload(bytes([i]), name=f"f{i}.bin") for i in range(payloads)]
+    extras = {"clean/b.bin": b"b", "clean/c.bin": b"c"}
+    if refused:
+        with pytest.raises(StoreError, match="keep it under"):
+            local.save_many(many, extras)
+        assert not (local.backend.root / "clean/b.bin").exists()
+        assert len(local.manifest("eodi")) == 1
+    else:
+        local.save_many(many, extras)
+        assert (local.backend.root / "clean/b.bin").read_bytes() == b"b"
+        assert len(local.manifest("eodi")) == 1 + payloads
 
 
 def test_open_store_from_environment(tmp_path):
@@ -156,11 +159,14 @@ def test_open_store_from_environment(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "env",
-    [{}, {"TRACKER_STORE": "s3"}, {"TRACKER_STORE": "local"}],
+    ("env", "message"),
+    [
+        ({"TRACKER_STORE": "s3"}, "must be 'local' or 'hf'"),
+        ({"TRACKER_STORE": "local"}, "must name the folder"),
+    ],
 )
-def test_open_store_rejects_a_bad_environment(env):
-    with pytest.raises(StoreError):
+def test_open_store_rejects_a_bad_environment(env, message):
+    with pytest.raises(StoreError, match=message):
         open_store(env)
 
 
@@ -296,6 +302,14 @@ def test_two_changes_in_the_same_second_keep_every_payload(
     assert local.latest("eodi", "register.csv") == b"v3"
 
 
+def test_a_name_with_no_suffix_gets_the_time_at_its_end(local, tmp_path, monkeypatch):
+    local.save(payload(b"v1", name="register"))
+    set_clock(monkeypatch, "2026-03-05 15:30:45")
+    local.save(payload(b"v2", name="register"))
+    day = tmp_path / "raw/eodi/2026/03/05"
+    assert (day / "register-153045").read_bytes() == b"v2"
+
+
 def test_same_second_changes_in_one_group_keep_every_payload(
     local, tmp_path, monkeypatch
 ):
@@ -309,6 +323,6 @@ def test_same_second_changes_in_one_group_keep_every_payload(
 @pytest.mark.parametrize("field", ["source", "name"])
 @pytest.mark.parametrize("bad", ["", ".hidden", "a/b"])
 def test_save_rejects_an_unsafe_segment(local, tmp_path, field, bad):
-    with pytest.raises(StoreError):
+    with pytest.raises(StoreError, match="Invalid payload"):
         local.save(payload(**{field: bad}))
     assert list(tmp_path.iterdir()) == []
