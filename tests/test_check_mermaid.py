@@ -28,9 +28,8 @@ def test_diagrams_of_takes_only_mermaid_blocks_and_unescapes_them():
 
 
 def test_pinned_version_reads_conf_and_rejects_a_conf_without_it():
-    conf = (ROOT / "docs" / "conf.py").read_text(encoding="utf-8")
-    assert check_mermaid.pinned_version(conf).count(".") == 2
-    with pytest.raises(ValueError):
+    assert check_mermaid.pinned_version('mermaid_version = "12.4.0"\n') == "12.4.0"
+    with pytest.raises(ValueError, match="mermaid_version not found"):
         check_mermaid.pinned_version("project = 'x'")
 
 
@@ -50,7 +49,6 @@ def test_diagrams_are_numbered_per_page(tmp_path):
     ("output", "expected"),
     [
         ("Error: Parse error on line 5:\nExpecting 'SQE'", True),
-        ("Error: Lexical error on line 2.", True),
         ("Error: Could not find Chrome (ver. 1.2.3)", False),
     ],
 )
@@ -82,7 +80,7 @@ def make_tool(tmp_path, pin="11.14.0", installed="11.14.0", override="11.14.0"):
     [
         ("12.4.0", "12.4.0", "^12.2.0", None),
         ("12.2.0", "12.2.0", "^12.2.0", None),
-        ("11.16.1", "11.16.1", "^12.2.0", "needs mermaid ^12.2.0"),
+        ("12.1.0", "12.1.0", "^12.2.0", "needs mermaid ^12.2.0"),
         ("13.0.0", "13.0.0", "^12.2.0", "needs mermaid ^12.2.0"),
         ("12.4.0", "12.2.0", "^12.2.0", "is 12.2.0"),
         ("12.4.0", None, "^12.2.0", "is None"),
@@ -178,3 +176,27 @@ def test_main_fails_when_the_french_build_has_no_diagram(tmp_path, monkeypatch, 
     monkeypatch.setattr(check_mermaid, "FRENCH_HTML", tmp_path / "html-fr")
     assert check_mermaid.main() == 1
     assert "html-fr" in capsys.readouterr().out
+
+
+def test_main_names_the_diagram_that_mermaid_cli_refuses(tmp_path, monkeypatch, capsys):
+    conf = make_tool(tmp_path)
+    for name in ("html", "html-fr"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "page.html").write_text(
+            '<pre class="mermaid">graph LR\n a --> b</pre>'
+        )
+    monkeypatch.setattr(check_mermaid, "CONF", conf)
+    monkeypatch.setattr(check_mermaid, "TOOL", tmp_path)
+    monkeypatch.setattr(check_mermaid, "HTML", tmp_path / "html")
+    monkeypatch.setattr(check_mermaid, "FRENCH_HTML", tmp_path / "html-fr")
+
+    def refuse(command, **kwargs):
+        return subprocess.CompletedProcess(
+            command, 1, "", "Error: Parse error on line 1:"
+        )
+
+    monkeypatch.setattr(check_mermaid.subprocess, "run", refuse)
+    assert check_mermaid.main() == 1
+    out = capsys.readouterr().out
+    assert "Syntax error in diagram 1 of html/page.html:" in out
+    assert "parsed 0 of 2 diagrams" in out

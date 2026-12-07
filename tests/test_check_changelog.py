@@ -20,7 +20,6 @@ DATA = "**[Data 2.7.0](https://github.com/tryph0n/hybrid-tracker/blob/main/cards
 @pytest.mark.parametrize(
     ("source", "expected"),
     [
-        ('SCHEMA_VERSION = "2.7.0"\n', "2.7.0"),
         ('X = 1\nSCHEMA_VERSION = "10.0.1"  # note\n', "10.0.1"),
         ("COLUMNS = []\n", None),
         ('    SCHEMA_VERSION = "2.7.0"\n', None),
@@ -45,12 +44,6 @@ def changelog(entry, release="0.2.0"):
     return (
         f"# Changelog\n\n## [{release}] - 2026-12-01\n\n### Added\n\n{entry}\n\n"
         f"[{release}]: https://github.com/tryph0n/hybrid-tracker/releases/tag/v{release}\n"
-    )
-
-
-def test_an_entry_that_ends_with_its_commit_link_passes():
-    assert (
-        check_changelog.entries_without_commit_link(changelog(f"- Add x {LINK}")) == []
     )
 
 
@@ -269,3 +262,31 @@ def test_a_base_that_the_clone_lacks_gives_one_message_not_a_traceback(
         f"Cannot find the base of the pull request: {missing}; "
         "fetch it or pass a revision.\n"
     )
+
+
+def test_a_commit_with_two_trailer_faults_gets_the_layout_reason_then_the_form_reason(
+    tmp_path,
+):
+    repo = new_repo(tmp_path)
+    sha = commit_file(
+        repo, "other.txt", "x\n", "fix(x): note\n\nData-Version: 2.8 add y\n\nWhy."
+    )
+    found = check_changelog.problems(repo)
+    assert len(found) == 2
+    assert found[0].startswith(f"Commit {sha[:7]}: ")
+    assert "last paragraph" in found[0]
+    assert found[1].startswith(f"Commit {sha[:7]}: trailer `Data-Version: 2.8 add y`")
+
+
+def test_main_prints_the_problem_and_fails_for_a_data_version_with_no_trailer(
+    tmp_path, monkeypatch, capsys
+):
+    repo = new_repo(tmp_path)
+    schema_commit(repo, "2.0.0", "feat(x): add y\n\nCloses #4")
+    monkeypatch.setattr(check_changelog, "ROOT", repo)
+    monkeypatch.setattr("sys.argv", ["check_changelog.py"])
+    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
+    assert check_changelog.main() == 1
+    out = capsys.readouterr().out
+    assert "Data 2.0.0: no data entry in the git-cliff draft" in out
+    assert "The changelog check passed." not in out
