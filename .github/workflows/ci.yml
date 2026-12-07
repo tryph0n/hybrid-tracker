@@ -124,7 +124,7 @@ jobs:
           load: true
           tags: hybrid-tracker:check
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max' || '' }}
       - name: Check the user and the health check
         run: |
           docker inspect hybrid-tracker:check --format 'User={{.Config.User}} Healthcheck={{json .Config.Healthcheck}}'

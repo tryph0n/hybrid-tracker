@@ -89,7 +89,8 @@ jobs:
       # Build once into the local daemon and scan it, so a vulnerable image is
       # never pushed. A push straight to the registry is what carries the
       # BuildKit attestations, so the image is built a second time for it (the
-      # cache makes that cheap).
+      # local cache of the builder makes that cheap). This build exports no
+      # cache: its last layers change at each deploy and no later run reads them.
       - name: Build the image for the scan
         if: steps.image.outputs.published != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -103,7 +104,6 @@ jobs:
             SNAPSHOT_DATE=${{ steps.image.outputs.snapshot_date }}
           tags: ${{ steps.image.outputs.image }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
       - name: Scan the image and write the report
         if: steps.image.outputs.published != 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
