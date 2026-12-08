@@ -2,6 +2,7 @@
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
+from datetime import date
 
 import pandas as pd
 
@@ -92,6 +93,10 @@ class ContextSource(ABC):
     table: str
     """The folder of the month files in a published dataset."""
 
+    columns: list[str]
+    """The columns of a month file, in order. A month file with other columns
+    fails the build."""
+
     @abstractmethod
     def ingest(self, store: Store) -> None:
         """Download what is new, keep the payloads, then write the clean table.
@@ -117,4 +122,57 @@ class ContextSource(ABC):
 
         Args:
             store: The raw store.
+        """
+
+    @abstractmethod
+    def stored_months(self, store: Store) -> list[str]:
+        """The months of the stored days, oldest first.
+
+        Args:
+            store: The raw store.
+
+        Returns:
+            The months as `YYYY-MM`.
+        """
+
+    @abstractmethod
+    def read_month(self, store: Store, month: str) -> bytes | None:
+        """Read the month file of the clean store.
+
+        Args:
+            store: The raw store.
+            month: The month, as `YYYY-MM`.
+
+        Returns:
+            The bytes of the file, or None when the clean store holds none.
+        """
+
+    @abstractmethod
+    def table_days(self, store: Store) -> pd.DataFrame | None:
+        """Read the `day` column of the month files in the clean store.
+
+        Args:
+            store: The raw store.
+
+        Returns:
+            The column `day`, or None when the clean store holds no month file.
+        """
+
+    @abstractmethod
+    def stored_days(self, store: Store) -> list[date]:
+        """The days that the raw store holds, oldest first.
+
+        Args:
+            store: The raw store.
+        """
+
+    @abstractmethod
+    def new_day_stored_at(self, store: Store) -> pd.Timestamp | None:
+        """Time of the latest run that stored a day newer than all earlier days.
+
+        Args:
+            store: The raw store.
+
+        Returns:
+            The time, or None when no run did.
         """

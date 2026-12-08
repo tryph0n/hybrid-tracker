@@ -1,18 +1,17 @@
 """The Stanford source in the registry: ingest, rebuild and `--if-missing`."""
 
-import dataclasses
 from datetime import date
 
 import pandas as pd
 import pytest
+from second_context import register_second
 from stanford_helpers import FIXTURE, fake_fetch_days, fetcher, month_table
 
 from tracker import clock, records
 from tracker.errors import UserError
 from tracker.layout import clean_path, lineage_path
 from tracker.pipeline import ingest
-from tracker.sources import SOURCES, stanford
-from tracker.sources.base import ContextSource
+from tracker.sources import stanford
 from tracker.store import LocalBackend, Store
 
 pytestmark = pytest.mark.disable_socket
@@ -95,48 +94,21 @@ def test_if_missing_finds_the_month_files_and_skips_the_fetch(tmp_path, monkeypa
     assert (tmp_path / "store" / MONTH_FILE).exists()
 
 
-class SecondContext(ContextSource):
-    """A context source other than Stanford, which records the calls it gets."""
-
-    key = "second"
-    table = "second_table"
-
-    def __init__(self, stored_days: bool = True, table_written: bool = True):
-        self.calls: list[str] = []
-        self.stored_days = stored_days
-        self.table_written = table_written
-
-    def ingest(self, store):
-        self.calls.append("ingest")
-
-    def rebuild(self, store):
-        self.calls.append("rebuild")
-        return self.stored_days
-
-    def has_table(self, store):
-        self.calls.append("has_table")
-        return self.table_written
+def second(monkeypatch, **options):
+    forbid_stanford_steps(monkeypatch)
+    return register_second(monkeypatch, **options)
 
 
-def register_second(monkeypatch, **options) -> SecondContext:
-    """Add a second context source to the registry and forbid the Stanford steps."""
-
+def forbid_stanford_steps(monkeypatch) -> None:
     def forbidden(*args, **kwargs):
         raise AssertionError("the ingest called a Stanford function")
 
     for step in ("ingest_days", "rebuild_months", "has_table"):
         monkeypatch.setattr(stanford, step, forbidden)
-    adapter = SecondContext(**options)
-    monkeypatch.setitem(
-        SOURCES,
-        "second",
-        dataclasses.replace(SOURCES[stanford.SOURCE], adapter=adapter),
-    )
-    return adapter
 
 
 def test_ingest_calls_the_ingest_of_a_context_adapter(local, monkeypatch):
-    adapter = register_second(monkeypatch)
+    adapter = second(monkeypatch)
 
     ingest.ingest("second", local)
 
@@ -146,7 +118,7 @@ def test_ingest_calls_the_ingest_of_a_context_adapter(local, monkeypatch):
 def test_rebuild_calls_the_rebuild_of_a_context_adapter_and_stops_when_it_has_no_day(
     local, monkeypatch
 ):
-    adapter = register_second(monkeypatch, stored_days=False)
+    adapter = second(monkeypatch, stored_days=False)
 
     with pytest.raises(UserError, match="second: no stored payload"):
         ingest.rebuild("second", local)
@@ -162,7 +134,7 @@ def test_rebuild_calls_the_rebuild_of_a_context_adapter_and_stops_when_it_has_no
 def test_has_clean_table_asks_the_context_adapter_and_the_lineage(
     local, monkeypatch, table_written, lineage_written, expected
 ):
-    adapter = register_second(monkeypatch, table_written=table_written)
+    adapter = second(monkeypatch, table_written=table_written)
     if lineage_written:
         local.backend.commit({lineage_path("second"): b"{}"}, "lineage")
 

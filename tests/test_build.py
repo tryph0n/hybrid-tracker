@@ -14,6 +14,7 @@ from conftest import (
     ROOT,
     geonames_archive,
 )
+from second_context import MONTH, put_month, register_second
 from stanford_helpers import FIXTURE, seed
 
 from tracker import cli, sources
@@ -821,3 +822,22 @@ def test_a_month_file_with_other_columns_fails_the_build_and_writes_nothing(
         build.build(store, tmp_path / "out")
 
     assert not (tmp_path / "out").exists()
+
+
+def test_a_second_context_source_gets_its_own_month_files_in_its_own_table_folder(
+    store, tmp_path, monkeypatch
+):
+    add_context_source(store, CONTEXT_DAYS)
+    adapter = register_second(monkeypatch)
+    stored = put_month(store, adapter, [1, 2])
+
+    build.build(store, tmp_path / "out")
+
+    nc = tmp_path / "out" / "nc"
+    assert (nc / adapter.table / f"{MONTH}.parquet").read_bytes() == stored
+    assert sorted(path.name for path in (nc / adapter.table).iterdir()) == [
+        f"{MONTH}.parquet"
+    ]
+    assert sorted(path.name for path in (nc / stanford.TABLE).iterdir()) == [
+        f"{month}.parquet" for month in MONTHS
+    ]

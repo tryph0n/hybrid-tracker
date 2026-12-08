@@ -138,7 +138,7 @@ def make_payload(
         The payload, with the decoded file in `decoded`.
 
     Raises:
-        OSError: The encoding is neither brotli nor empty.
+        OSError: The encoding is neither brotli nor empty, or the body is not valid brotli.
     """
     if encoding == "br":
         decoded = decompress(body)
@@ -916,6 +916,7 @@ class Stanford(ContextSource):
 
     key = SOURCE
     table = TABLE
+    columns = COLUMNS
 
     @override
     def ingest(self, store: Store) -> None:
@@ -931,6 +932,31 @@ class Stanford(ContextSource):
     def has_table(self, store: Store) -> bool:
         """Whether the clean store holds a month file (see the function `has_table`)."""
         return has_table(store)
+
+    @override
+    def stored_months(self, store: Store) -> list[str]:
+        """The months of the stored days (see the function `stored_months`)."""
+        return stored_months(store)
+
+    @override
+    def read_month(self, store: Store, month: str) -> bytes | None:
+        """Read the month file of the clean store (see `month_path`)."""
+        return store.backend.read(month_path(month))
+
+    @override
+    def table_days(self, store: Store) -> pd.DataFrame | None:
+        """The `day` column of the month files (see the function `table_days`)."""
+        return table_days(store)
+
+    @override
+    def stored_days(self, store: Store) -> list[date]:
+        """The days that the raw store holds (see the function `stored_days`)."""
+        return stored_days(store)
+
+    @override
+    def new_day_stored_at(self, store: Store) -> pd.Timestamp | None:
+        """Time of the latest run that stored a new day (see the function)."""
+        return new_day_stored_at(store)
 
 
 ADAPTER = Stanford()

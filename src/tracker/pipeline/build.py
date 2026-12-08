@@ -72,8 +72,8 @@ from tracker.sources import (
     cedb,
     eurepoc,
     family_sources,
-    stanford,
 )
+from tracker.sources.base import ContextSource
 from tracker.store import Store
 
 logger = logging.getLogger(__name__)
@@ -152,17 +152,18 @@ def load_context(store: Store, work: Path) -> dict[str, list[str]]:
     """
     months: dict[str, list[str]] = {}
     for name, source in SOURCES.items():
-        if source.table != "context":
+        adapter = source.adapter
+        if not isinstance(adapter, ContextSource):
             continue
         folder = work / CONTEXT_TABLES[name]
         found = []
-        for month in stanford.stored_months(store):
-            content = store.backend.read(stanford.month_path(month))
+        for month in adapter.stored_months(store):
+            content = adapter.read_month(store, month)
             if content is None:
                 continue
             folder.mkdir(exist_ok=True)
             (folder / month_file(month)).write_bytes(content)
-            if pq.read_schema(folder / month_file(month)).names != stanford.COLUMNS:
+            if pq.read_schema(folder / month_file(month)).names != adapter.columns:
                 raise UserError(f"{name}: month file {month} breaks the schema")
             found.append(month)
         if found:

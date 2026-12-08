@@ -5,6 +5,7 @@ import json
 import pandas as pd
 import pytest
 from conftest import EVENT_SOURCES, FIXTURES, OPEN_SOURCES, recorded_payloads
+from second_context import put_month, register_second
 from stanford_helpers import DAY, FIXTURE, seed
 
 from tracker import clock, records, sources
@@ -582,3 +583,18 @@ def test_the_rows_of_an_older_history_get_blank_values_in_the_new_columns(
     assert older[new].isna().all().all()
     newest = table[table["run_at"] == table["run_at"].max()].set_index("source")
     assert newest.loc["eodi", "downloaded_at"] == T2
+
+
+def test_a_second_context_source_has_a_quality_row_with_its_own_days(
+    store, out, monkeypatch
+):
+    adapter = register_second(monkeypatch)
+    put_month(store, adapter, [1, 2])
+
+    quality.run(store, out)
+
+    row = master(store).set_index("source").loc[adapter.key]
+    assert row["rows"] == 2
+    assert row["latest_event_date"] == "2026-10-31"
+    stanford_row = master(store).set_index("source").loc[stanford.SOURCE]
+    assert stanford_row["latest_event_date"] == str(DAY)
