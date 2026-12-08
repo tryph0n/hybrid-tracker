@@ -335,4 +335,8 @@ def test_a_download_with_the_pinned_digest_is_kept_as_served(serve_http, monkeyp
     (payload,) = actors.extract()
 
     assert payload.content == CLUSTER
-    assert (payload.source, payload.name) == (actors.SOURCE, actors.FILE_NAME)
+    assert (payload.source, payload.name, payload.status) == (
+        actors.SOURCE,
+        actors.FILE_NAME,
+        203,
+    )
