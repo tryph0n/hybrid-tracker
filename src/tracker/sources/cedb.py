@@ -40,6 +40,7 @@ import pandas as pd
 import pycountry
 
 from tracker import http
+from tracker.clock import utc_text
 from tracker.errors import UserError
 from tracker.paths import CURATION_DIR
 from tracker.reference.actors import Lookup
@@ -459,7 +460,7 @@ def updated_by_source(files: Mapping[str, bytes]) -> str | None:
     moment = datetime.fromisoformat(re.sub(r"Z$", "+00:00", modified.strip()))
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=UTC)
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return utc_text(moment)
 
 
 def read_title_actors(path: Path = TITLE_ACTORS_PATH) -> frozenset[str]:

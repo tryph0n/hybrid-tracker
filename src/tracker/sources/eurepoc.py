@@ -27,16 +27,17 @@ import logging
 import re
 import urllib.parse
 from collections.abc import Mapping
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from typing import Any, NamedTuple
 
 import pandas as pd
 import pycountry
 
 from tracker import http
+from tracker.clock import utc_text
 from tracker.errors import UserError
 from tracker.reference import actors
-from tracker.schema import COLUMNS, EUROPEAN_STATES
+from tracker.schema import COLUMNS, EUROPEAN_STATES, make_event_id
 from tracker.store import Payload
 
 logger = logging.getLogger(__name__)
@@ -262,10 +263,10 @@ def extract() -> list[Payload]:
             entry["checksum"].removeprefix("md5:"),
             f"Record {RECORD_ID}: {entry['key']}",
         )
-        payloads.append(Payload("eurepoc", name, answer.content, url, answer.status))
+        payloads.append(Payload(SOURCE, name, answer.content, url, answer.status))
     payloads.append(
         Payload(
-            "eurepoc",
+            SOURCE,
             RECORD_NAME,
             record_answer.content,
             RECORD_URL,
@@ -845,7 +846,7 @@ def event_row(
     countries = list(dict.fromkeys(c for c, _ in european if c in EUROPEAN_STATES))
     start = datetime.strptime(incident["start_date"], "%d.%m.%Y").date()
     return {
-        "event_id": f"eurepoc:{incident_id}",
+        "event_id": make_event_id(SOURCE, incident_id),
         "source": SOURCE,
         "date": start.isoformat(),
         "end_date": end_date(incident_id, incident["end_date"], start),
@@ -926,4 +927,4 @@ def updated_by_source(files: Mapping[str, bytes]) -> str | None:
     if RECORD_NAME not in files:
         return None
     created = parse_time(json.loads(files[RECORD_NAME])["created"])
-    return created.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return utc_text(created)

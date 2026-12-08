@@ -25,6 +25,7 @@ from tracker.errors import UserError
 from tracker.schema import COLUMNS, make_event_id
 from tracker.store import Payload
 
+SOURCE = "leiden"
 DATASET_URL = "https://doi.org/10.7910/DVN/TQ0FMQ"
 API = "https://dataverse.harvard.edu/api"
 PERSISTENT_ID = "persistentId=doi:10.7910/DVN/TQ0FMQ"
@@ -133,8 +134,8 @@ def extract() -> list[Payload]:
     url = FILE_URL.format(id=file_id)
     workbook = http.get(url)
     return [
-        Payload("leiden", WORKBOOK_NAME, workbook.content, url, workbook.status),
-        Payload("leiden", VERSION_NAME, version.content, VERSION_URL, version.status),
+        Payload(SOURCE, WORKBOOK_NAME, workbook.content, url, workbook.status),
+        Payload(SOURCE, VERSION_NAME, version.content, VERSION_URL, version.status),
     ]
 
 
@@ -243,7 +244,7 @@ def map_frame(raw: pd.DataFrame) -> pd.DataFrame:
     events = pd.DataFrame(
         {
             "event_id": event_ids(raw),
-            "source": "leiden",
+            "source": SOURCE,
             "date": date.dt.strftime("%Y-%m-%d"),
             "end_date": end_dates(raw["IncidentDateEnd"]),
             "date_precision": year_only.map({True: "year", False: "month"}),
@@ -339,9 +340,7 @@ def event_ids(raw: pd.DataFrame) -> pd.Series:
         raw["Where"].fillna("").astype(str),
         strict=True,
     )
-    return pd.Series(
-        [make_event_id("leiden", key=key) for key in keys], index=raw.index
-    )
+    return pd.Series([make_event_id(SOURCE, key=key) for key in keys], index=raw.index)
 
 
 def to_iso2(where: str) -> str:
