@@ -1,8 +1,8 @@
 # Architecture
 
-1. Each source module in `src/tracker/sources/` has two steps: `extract()` downloads
-   the files of one open dataset, and `normalize()` maps the stored files to
-   the unified schema.
+1. Each source module in `src/tracker/sources/` holds an adapter class. For an
+   event source, `extract()` downloads the files of one open dataset, and
+   `normalize()` maps the stored files to the unified schema.
 2. `tracker ingest` saves the downloaded files in the raw store, validates the
    mapped events and stores them as a clean Parquet table in the raw store.
    No data file is committed to the repository.

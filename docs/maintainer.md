@@ -61,10 +61,10 @@ A source is live or static (`Source.kind` in `src/tracker/sources/__init__.py`).
   static source that has no clean table or no lineage record in the raw store,
   so a new, reset or older store gets them with no manual step.
 
-Each source goes through two steps. `extract()` downloads the files and saves
-them, as served, in the raw store with a manifest line each. `normalize()` maps
-the stored payloads to the unified schema and uses no network, so a mapping fix
-can be replayed on the stored payloads. The clean table is written to the raw
+Each source that is an `EventSource` goes through two steps. `extract()`
+downloads the files and saves them, as served, in the raw store with a manifest
+line each. `normalize()` maps the stored payloads to the unified schema and
+uses no network, so a mapping fix can be replayed on the stored payloads. The clean table is written to the raw
 store as `clean/<name>.parquet` (private; for EuRepoC and CEDB its `actor_name` holds the raw
 initiator or actor names, which `tracker build` replaces with the names of the
 `threat_actors` table), with a record `clean/<name>.json` in
@@ -78,8 +78,8 @@ downloads that source again and stores `version.json` and the record. Each datas
 run in its message. No data file is committed to the
 repository: the raw store and the two public datasets hold the data.
 
-A context source (`Source.table` is `context`: Stanford) has no `extract()` or
-`normalize()` and no clean table `clean/<name>.parquet`. `tracker ingest stanford`
+A context source (a `ContextSource`: Stanford) is not an `EventSource`. It has
+no `extract()` or `normalize()` and no clean table `clean/<name>.parquet`. `tracker ingest stanford`
 fetches the days that the store lacks and the last 7 stored days again, saves
 them (brotli, as served), and writes one month file per calendar month,
 `clean/stanford/<YYYY>-<MM>.parquet`, with the record `clean/stanford.json`.
@@ -306,19 +306,31 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
    row of a source from "Ask first" to "Use now": no source is collected without
    a recorded licence or permission.
    Record the source in `docs/sources.md` first.
-2. Write `src/tracker/sources/<name>.py`. It defines `extract()`, which only downloads
-   and returns a list of `tracker.store.Payload` (file name, bytes as served,
-   URL, HTTP status), and `normalize(files)`, which takes a mapping of file
-   name to bytes and returns a DataFrame in the columns of
-   `tracker.schema.COLUMNS`. `normalize()` must not use the network: a test runs
-   it on recorded files with sockets disabled. An unknown
+2. Write `src/tracker/sources/<name>.py`. It holds a subclass of `EventSource`
+   (`src/tracker/sources/base.py`) and one instance of it, `ADAPTER`. The
+   subclass gives `key` and these methods:
+   - `extract()` only downloads and returns a list of `tracker.store.Payload`
+     (file name, bytes as served, URL, HTTP status). Download each file with
+     `self.download(name, url)`.
+   - `normalize(files)` takes a mapping of file name to bytes and returns a
+     DataFrame in the columns of `tracker.schema.COLUMNS`. It must not use the
+     network: a test runs it on recorded files with sockets disabled.
+   - `updated_by_source(files)` returns the date of the last change that the
+     source gives, or `None` when the source gives none. Give the date through
+     `tracker.clock.utc_text`. It reads a time with no zone in the zone of the
+     machine.
+
+   A subclass with a missing method fails at import. Keep the mapping rules as
+   plain functions of the module. An unknown
    upstream label must stop the ingest: raise, or leave the cell empty so that
    `validate` rejects it. Start the module docstring with `<Title> - <kind>
    source.`: the architecture page shows that first line. Use the existing
    adapters as examples.
 3. Import the module in `src/tracker/sources/__init__.py` and add a `Source` entry:
-   title, `kind`, homepage, licence, `licence_page`, `family` (`open` or `nc`), citation,
-   `extract`, `normalize`. The key is lowercase.
+   title, `short_name`, `kind`, homepage, licence, `licence_page`, `family`
+   (`open` or `nc`), citation, `adapter` (the `ADAPTER` of the module). Put the
+   entry at its place in the order of `SOURCES`: this order is the dedup order
+   (the first source is the canonical one). The key is lowercase.
    It is the clean table name, the `source` value, the prefix of `event_id`
    (`<name>:<id>`) and the ingest target. Do not use `live` or `static`.
 4. Add any new package with `uv add <package>`, then pin it as `name==version` in
@@ -334,9 +346,15 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
    `uv run tracker ingest <name>`, then `uv run tracker build` to validate
    the published tables. Commit no data file.
 7. Add `tests/fixtures/events/<name>.csv`: a few rows in the stored format. Add
-   `tests/test_<name>.py` with a recorded upstream sample in
-   `tests/fixtures/<name>_<file>`: the mapping, and the stop on an unknown
-   label.
+   the recorded upstream files of the source to `recorded_payloads()` in
+   `tests/conftest.py` (samples in `tests/fixtures/<name>_<file>`). The contract
+   test `tests/test_source_contract.py` then checks the key, the schema, the
+   prefix of the ids, `normalize()` offline and the form of the date. Add
+   `tests/test_<name>.py` for the mapping rules and the stop on an unknown
+   label only.
+   A context source is a subclass of `ContextSource` instead. It gives `key`,
+   `table`, `columns`, `holds` (the text of the note under the Sources table of
+   the app) and the methods of the base class.
 8. Credit the source in `README.md`: a row in the source table, with the
    homepage, and a line in "Licence and credits", with the citation and the
    licence. The dataset cards are generated from the registry
