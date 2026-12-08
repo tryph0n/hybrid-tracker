@@ -143,7 +143,7 @@ def in_area_rows() -> int:
     return len(stanford.reduce_day(DAY, FIXTURE).table)
 
 
-def fake_fetch_days(monkeypatch, side_effect: Callable):
+def fake_fetch_days(monkeypatch, side_effect: Callable | BaseException):
     """Replace `stanford.fetch_days` with a fake that has its real signature."""
     fake = create_autospec(FETCH_DAYS, side_effect=side_effect)
     monkeypatch.setattr(stanford, "fetch_days", fake)

@@ -407,7 +407,8 @@ def context_table(files: Mapping[str, bytes]) -> Reduction:
     """The context table: one row per cell in the area and per day.
 
     Args:
-        files: Payload name to decoded file, as `decoded_files` returns.
+        files: Payload name to decoded file, as `decoded_files` returns. It is
+            not empty: a month with stored days.
 
     Returns:
         The columns `COLUMNS`, oldest day first, and the rows left out of each
@@ -417,8 +418,6 @@ def context_table(files: Mapping[str, bytes]) -> Reduction:
     left_out: dict[date, int] = {}
     for part in parts:
         left_out.update(part.left_out)
-    if not parts:
-        return Reduction(pd.DataFrame(columns=COLUMNS), left_out)
     return Reduction(
         pd.concat([part.table for part in parts], ignore_index=True), left_out
     )

@@ -64,7 +64,10 @@ def test_the_quality_row_gives_the_newest_stored_day_and_a_blank_update_date(
     assert pd.isna(row["updated_by_source"])
     assert row["downloaded_at"] == (START + pd.Timedelta(days=1)).isoformat()
     assert pd.isna(row["cause"])
+    assert (row[quality.COUNT_COLUMNS[1:]] == 0).all()
     assert row[quality.EMPTY_COLUMNS].isna().all()
+    ids = quality.read_table(store, quality.EVENT_IDS_PATH)
+    assert stanford.SOURCE not in set(ids["source"])
     assert stanford.SOURCE not in read_alerts(store)
 
 
@@ -175,13 +178,3 @@ def test_a_run_where_every_day_answers_404_is_not_a_fetch_and_the_server_down_gi
     assert second.startswith("no new day stored since")
     row = quality_rows(store).iloc[-1]
     assert row["cause"] == f"{first}; {second}"
-
-
-def test_the_context_row_has_no_event_columns_and_adds_no_event_ids(store, monkeypatch):
-    run_day(store, monkeypatch, 1, DAYS)
-    row = quality_rows(store).iloc[0]
-
-    assert (row[quality.COUNT_COLUMNS[1:]] == 0).all()
-    assert row[quality.EMPTY_COLUMNS].isna().all()
-    ids = quality.read_table(store, quality.EVENT_IDS_PATH)
-    assert stanford.SOURCE not in set(ids["source"])

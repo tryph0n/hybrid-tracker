@@ -295,11 +295,12 @@ def hub_fetches(tmp_path, monkeypatch):
     return fetches
 
 
-@pytest.fixture
-def tls_server(tmp_path):
-    """A local HTTPS server with a throwaway certificate, serving the fixture in brotli."""
-    cert = tmp_path / "server.pem"
-    key = tmp_path / "server.key"
+@pytest.fixture(scope="session")
+def tls_certificate(tmp_path_factory):
+    """The certificate and key of the local HTTPS server, made once per session."""
+    folder = tmp_path_factory.mktemp("tls")
+    cert = folder / "server.pem"
+    key = folder / "server.key"
     subprocess.run(
         [
             "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
@@ -311,6 +312,13 @@ def tls_server(tmp_path):
         check=True,
         capture_output=True,
     )  # fmt: skip
+    return cert, key
+
+
+@pytest.fixture
+def tls_server(tls_certificate):
+    """A local HTTPS server with a throwaway certificate, serving the fixture in brotli."""
+    cert, key = tls_certificate
     seen: list[str] = []
     connections: list[str] = []
     answer: dict = {"status": 200, "files": None, "paths": []}
@@ -345,7 +353,9 @@ def tls_server(tmp_path):
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(cert, key)
     server.socket = context.wrap_socket(server.socket, server_side=True)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread = threading.Thread(
+        target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True
+    )
     thread.start()
     yield server.server_address[1], cert, seen, connections, answer
     server.shutdown()
