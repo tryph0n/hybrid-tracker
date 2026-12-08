@@ -26,6 +26,7 @@ from tracker.views import (
     no_country_places,
     no_country_title,
     official_by_actor,
+    outside_note,
     passing_rows,
     per_source_values,
     published_sources,
@@ -1169,3 +1170,14 @@ def test_stop_text_names_the_last_covered_day_and_the_reason(covers, last_day, w
 def test_kosovo_has_a_name_and_no_iso3_code():
     assert country_name("XK") == "Kosovo"
     assert country_iso3("XK") is None
+
+
+def test_the_outside_note_without_a_countries_filter_lists_states_by_count_then_name():
+    outside = pd.DataFrame({"value": ["UA", "US", "BR", "US"]})
+
+    note = outside_note(outside, (), on_list_empty=True)
+
+    assert note == (
+        "The incidents also name states outside the list, not counted here: "
+        "United States (2), Brazil (1), Ukraine (1)."
+    )

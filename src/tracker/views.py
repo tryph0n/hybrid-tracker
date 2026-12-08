@@ -13,6 +13,7 @@ what each source records. The steps are:
 import re
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 import pandas as pd
@@ -869,3 +870,153 @@ def map_notes(
             ("Sources with and without coordinates", tuple(sources)),
         ),
     )
+
+
+def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
+    """Incidents per country, from the memberships of `country_codes`.
+
+    An incident that one source puts in two countries, or that two sources put
+    in two countries, counts in both.
+    """
+    counts = (
+        in_country["value"]
+        .value_counts()
+        .rename_axis("code")
+        .reset_index(name="events")
+    )
+    counts["country"] = counts["code"].map(country_name)
+    counts["iso3"] = counts["code"].map(country_iso3)
+    return counts
+
+
+def outside_note(
+    outside: pd.DataFrame, selected: Collection[str], on_list_empty: bool
+) -> str:
+    """The sentence that names the states outside the list that incidents name.
+
+    Args:
+        outside: The memberships of the states outside the list.
+        selected: The codes of the Countries filter.
+        on_list_empty: True when no state of the list is counted.
+
+    Returns:
+        The sentence, or "" when the incidents name no such state.
+    """
+    counts = count_by_country(outside).sort_values(
+        ["events", "country"], ascending=[False, True], kind="stable"
+    )
+    if counts.empty:
+        return ""
+    named = ", ".join(
+        f"{name} ({n:,})" for name, n in zip(counts["country"], counts["events"])
+    )
+    start = (
+        "The Countries filter selects states outside the list"
+        if selected and on_list_empty
+        else "The incidents also name states outside the list"
+    )
+    return f"{start}, not counted here: {named}."
+
+
+def country_only_caption(
+    total: int, bars: CountryOnly, selected: Collection[str]
+) -> str:
+    """The caption of the bars: its limit, then the sentences that apply.
+
+    Args:
+        total: The incidents with a country and no point.
+        bars: The counts from `country_only`.
+        selected: The codes of the Countries filter.
+    """
+    text = (
+        "Incidents with a country and no point on the map, states of the European "
+        "list only. An incident counts once in each country and each domain that "
+        "its sources give it."
+    )
+    added = int((bars.counts["solid"] + bars.counts["hatched"]).sum())
+    if added > total:
+        text += f" The bars add up to {added:,}, more than the {total:,} incidents."
+    if bars.several:
+        text += (
+            f" {bars.several:,} of these {total:,} incidents name several "
+            "countries: their parts are hatched."
+        )
+    note = outside_note(bars.outside, selected, bars.counts.empty)
+    return f"{text} {note}".strip()
+
+
+def sources_table(
+    events: pd.DataFrame,
+    quality: pd.DataFrame | None,
+    listed: list[str],
+    context: dict[str, tuple[date, date] | None],
+    sources: Mapping[str, Any],
+) -> pd.DataFrame:
+    """One row per listed source.
+
+    A context source has no event: its Events cell is empty, and its From and To
+    are the first and the newest day of its table, empty when its month files
+    cannot be read. Events stays a number column.
+
+    Args:
+        events: The prepared events.
+        quality: The quality table of the data, or None.
+        listed: The names of the sources to list, in order.
+        context: The first and the newest day of each context source, or None.
+        sources: The registry: each value has `title`, `refresh`, `kind`, `table`,
+            `licence` and `homepage`.
+    """
+    dates = latest_dates(quality)
+    rows = []
+    for name in listed:
+        source = sources[name]
+        own = events[events["source"] == name]
+        if source.table == "context":
+            count, (first, last) = None, context.get(name) or (None, None)
+        else:
+            count = len(own)
+            first, last = own["date"].min().date(), own["date"].max().date()
+        rows.append(
+            {
+                "Source": source.title,
+                "Update": source.refresh
+                or ("Daily refresh" if source.kind == "live" else "Frozen snapshot"),
+                "Events": count,
+                "Downloaded": dates.get(name, ("", ""))[0],
+                "Updated by source": dates.get(name, ("", ""))[1],
+                "From": first,
+                "To": last,
+                "Licence": source.licence,
+                "Link": source.homepage,
+            }
+        )
+    table = pd.DataFrame(rows)
+    return table.astype({"Events": "Int64"}) if rows else table
+
+
+def recent_counts(
+    passing: pd.DataFrame, delayed: Collection[str], today: pd.Timestamp
+) -> tuple[int, int]:
+    """The incidents of the last 30 days and of the 30 days before.
+
+    A source that publishes with a delay is left out: its recent days are not
+    yet complete. An incident counts once, on its `line_date`.
+
+    Args:
+        passing: The rows that pass every filter except the period.
+        delayed: The names of the sources that publish with a delay.
+        today: The UTC day.
+
+    Returns:
+        The count of the days after `today` minus 30, then the count of the 30
+        days before those.
+    """
+    line_dates = passing[~passing["source"].isin(delayed)].drop_duplicates(
+        "cluster_id"
+    )["line_date"]
+    last_30 = (line_dates > today - pd.Timedelta(days=30)).sum()
+    previous_30 = (
+        (line_dates > today - pd.Timedelta(days=60))
+        & (line_dates <= today - pd.Timedelta(days=30))
+    ).sum()
+    return int(last_30), int(previous_30)

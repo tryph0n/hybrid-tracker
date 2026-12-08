@@ -3,7 +3,6 @@
 Run from the repository root: streamlit run src/streamlit_app.py
 """
 
-from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
 
@@ -35,12 +34,12 @@ from tracker.views import (
     Filters,
     SourceStop,
     coordinate_coverage,
-    country_iso3,
+    count_by_country,
     country_name,
     country_only,
+    country_only_caption,
     incident_lines,
     is_weekly,
-    latest_dates,
     left_out_note,
     map_notes,
     memberships,
@@ -49,10 +48,13 @@ from tracker.views import (
     no_country_places,
     no_country_title,
     official_by_actor,
+    outside_note,
     passing_rows,
     published_sources,
+    recent_counts,
     scope_rows,
     source_stops,
+    sources_table,
     split_by_scope,
     split_line,
     split_timeline,
@@ -244,23 +246,6 @@ COUNTRIES_HELP = (
     "States of the European list of the data scope (43 states) that the "
     "selected incidents name."
 )
-
-
-def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
-    """Incidents per country, from the memberships of `country_codes`.
-
-    An incident that one source puts in two countries, or that two sources put
-    in two countries, counts in both.
-    """
-    counts = (
-        in_country["value"]
-        .value_counts()
-        .rename_axis("code")
-        .reset_index(name="events")
-    )
-    counts["country"] = counts["code"].map(country_name)
-    counts["iso3"] = counts["code"].map(country_iso3)
-    return counts
 
 
 CHART_CONFIG = {"scrollZoom": False}
@@ -461,62 +446,6 @@ def countries_bar(counts: pd.DataFrame) -> go.Figure:
     return fig
 
 
-def outside_note(
-    outside: pd.DataFrame, selected: Collection[str], on_list_empty: bool
-) -> str:
-    """The sentence that names the states outside the list that incidents name.
-
-    Args:
-        outside: The memberships of the states outside the list.
-        selected: The codes of the Countries filter.
-        on_list_empty: True when no state of the list is counted.
-
-    Returns:
-        The sentence, or "" when the incidents name no such state.
-    """
-    counts = count_by_country(outside).sort_values(
-        ["events", "country"], ascending=[False, True], kind="stable"
-    )
-    if counts.empty:
-        return ""
-    named = ", ".join(
-        f"{name} ({n:,})" for name, n in zip(counts["country"], counts["events"])
-    )
-    start = (
-        "The Countries filter selects states outside the list"
-        if selected and on_list_empty
-        else "The incidents also name states outside the list"
-    )
-    return f"{start}, not counted here: {named}."
-
-
-def country_only_caption(
-    total: int, bars: CountryOnly, selected: Collection[str]
-) -> str:
-    """The caption of the bars: its limit, then the sentences that apply.
-
-    Args:
-        total: The incidents with a country and no point.
-        bars: The counts from `country_only`.
-        selected: The codes of the Countries filter.
-    """
-    text = (
-        "Incidents with a country and no point on the map, states of the European "
-        "list only. An incident counts once in each country and each domain that "
-        "its sources give it."
-    )
-    added = int((bars.counts["solid"] + bars.counts["hatched"]).sum())
-    if added > total:
-        text += f" The bars add up to {added:,}, more than the {total:,} incidents."
-    if bars.several:
-        text += (
-            f" {bars.several:,} of these {total:,} incidents name several "
-            "countries: their parts are hatched."
-        )
-    note = outside_note(bars.outside, selected, bars.counts.empty)
-    return f"{text} {note}".strip()
-
-
 @st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def country_only_chart(
     counts: pd.DataFrame, colors: dict[str, str], surface: str
@@ -600,46 +529,6 @@ def country_only_chart(
     return fig
 
 
-def sources_table(
-    events: pd.DataFrame,
-    quality: pd.DataFrame | None,
-    listed: list[str],
-    context: dict[str, tuple[date, date] | None],
-) -> pd.DataFrame:
-    """One row per listed source.
-
-    A context source has no event: its Events cell is empty, and its From and To
-    are the first and the newest day of its table, empty when its month files
-    cannot be read. Events stays a number column.
-    """
-    dates = latest_dates(quality)
-    rows = []
-    for name in listed:
-        source = SOURCES[name]
-        own = events[events["source"] == name]
-        if source.table == "context":
-            count, (first, last) = None, context.get(name) or (None, None)
-        else:
-            count = len(own)
-            first, last = own["date"].min().date(), own["date"].max().date()
-        rows.append(
-            {
-                "Source": source.title,
-                "Update": source.refresh
-                or ("Daily refresh" if source.kind == "live" else "Frozen snapshot"),
-                "Events": count,
-                "Downloaded": dates.get(name, ("", ""))[0],
-                "Updated by source": dates.get(name, ("", ""))[1],
-                "From": first,
-                "To": last,
-                "Licence": source.licence,
-                "Link": source.homepage,
-            }
-        )
-    table = pd.DataFrame(rows)
-    return table.astype({"Events": "Int64"}) if rows else table
-
-
 @dataclass(frozen=True)
 class Shown:
     """The tables of one filter state when at least one event passes."""
@@ -705,9 +594,6 @@ def filtered_tables(
         countries=filters.countries,
     )
     delayed = [name for name in order if SOURCES[name].gap_reason]
-    line_dates = passing[~passing["source"].isin(delayed)].drop_duplicates(
-        "cluster_id"
-    )["line_date"]
     month_lines = incident_lines(scope, passing, fields=[], names=SOURCE_NAMES)
     month = month_note(
         month_lines, filters.days, {name: SOURCES[name].title for name in SOURCES}
@@ -743,11 +629,7 @@ def filtered_tables(
     countries_help = (
         f"{COUNTRIES_HELP} {outside_note(outside, filters.countries, by_country.empty)}"
     ).strip()
-    last_30 = (line_dates > today - pd.Timedelta(days=30)).sum()
-    previous_30 = (
-        (line_dates > today - pd.Timedelta(days=60))
-        & (line_dates <= today - pd.Timedelta(days=30))
-    ).sum()
+    last_30, previous_30 = recent_counts(passing, delayed, today)
     in_domain = memberships(rows, "domain_label")
     weekly = is_weekly(filters.days)
     timeline, left_out = split_timeline(in_domain, weekly)
@@ -761,8 +643,8 @@ def filtered_tables(
         by_country=by_country,
         official=official_by_actor(rows),
         countries_help=countries_help,
-        last_30=int(last_30),
-        previous_30=int(previous_30),
+        last_30=last_30,
+        previous_30=previous_30,
         bars=country_only(rows, lines, filters.countries),
     )
     return Tables(month, stops, shown)
@@ -1138,7 +1020,7 @@ st.download_button(
 st.divider()
 st.subheader("Sources")
 st.dataframe(
-    sources_table(all_events, quality, listed_sources, context),
+    sources_table(all_events, quality, listed_sources, context, SOURCES),
     # A missing value shows as a blank cell, not "None", and Events stays a
     # number column, so it sorts as numbers.
     placeholder="",
