@@ -285,8 +285,18 @@ def test_a_row_without_coordinates_can_still_match_by_title_and_place():
 
 @pytest.mark.parametrize(
     ("second_date", "pairs"),
-    [("2025-10-02", [("a:1", "b:1")]), ("2025-10-03", [])],
-    ids=["gap-of-1-day", "gap-of-2-days"],
+    [
+        ("2025-10-02", [("a:1", "b:1")]),
+        ("2025-09-30", [("a:1", "b:1")]),
+        ("2025-10-03", []),
+        ("2025-09-29", []),
+    ],
+    ids=[
+        "gap-of-1-day-after",
+        "gap-of-1-day-before",
+        "gap-of-2-days-after",
+        "gap-of-2-days-before",
+    ],
 )
 def test_two_rows_match_when_their_dates_are_at_most_1_day_apart(second_date, pairs):
     rows = frame(
