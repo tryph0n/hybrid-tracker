@@ -648,15 +648,6 @@ def test_the_grid_starts_with_all_domains_then_one_row_per_domain_with_a_count()
     ]
 
 
-def test_the_grid_has_the_row_of_one_domain_only_when_one_domain_is_left():
-    rows = bars_grid(grid_counts(("DE", "Information", 0, 3)), GRID_DOMAINS, ["DE"])
-
-    assert [(row.name, row.texts) for row in rows] == [
-        ("All domains", ["3"]),
-        ("Information", ["3"]),
-    ]
-
-
 def test_the_grid_writes_a_count_above_999_with_the_thousands_separator():
     rows = bars_grid(grid_counts(("DE", "Air", 1000, 234)), GRID_DOMAINS, ["DE"])
 

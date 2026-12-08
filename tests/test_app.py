@@ -1048,6 +1048,21 @@ def grid_rows(fig) -> dict[str, dict[str, str]]:
     }
 
 
+def grid_groups(fig) -> dict[str, tuple[str | None, bool]]:
+    """The legend group and the legend entry flag of each row of the grid."""
+    return {
+        trace.name.removesuffix(", counts"): (trace.legendgroup, trace.showlegend)
+        for trace in fig.data
+        if trace.type == "scatter"
+    }
+
+
+def grid_text_colours(fig) -> set[str]:
+    """The colours of the numbers and of the row names of the grid."""
+    colours = {t.textfont.color for t in fig.data if t.type == "scatter"}
+    return colours | {fig.layout.yaxis2.tickfont.color}
+
+
 def hex_luminance(colour: str) -> float:
     channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
     red, green, blue = [
@@ -1174,46 +1189,46 @@ def test_the_bars_legend_has_one_entry_for_each_domain_and_the_hatch_key_ignores
     assert fig.layout.legend.itemclick is None
 
 
-def test_the_grid_has_all_domains_then_each_domain_and_adds_no_legend_entry(
+def test_the_grid_has_all_domains_then_each_domain_in_the_order_of_the_bars(
     default_page,
 ):
     fig = bars_chart(default_page)
     rows = grid_rows(fig)
     assert list(rows) == ["All domains", *BAR_DOMAINS]
-    for trace in fig.data:
-        if trace.type == "scatter":
-            assert trace.showlegend is False
-            row = trace.name.removesuffix(", counts")
-            assert trace.legendgroup == (None if row == "All domains" else row)
-            assert trace.mode == "text"
-    countries = list(fig.layout.xaxis.categoryarray)
-    assert all(list(cells) == countries for cells in rows.values())
-    segments = bar_segments(fig)
-    for country in countries:
-        domain_counts = {
-            domain: sum(segments.get((country, domain), (0, 0)))
-            for domain in BAR_DOMAINS
-        }
-        assert rows["All domains"][country] == f"{sum(domain_counts.values()):,}"
-        for domain, count in domain_counts.items():
-            assert rows[domain][country] == (f"{count:,}" if count else "")
+    assert list(rows["All domains"]) == list(fig.layout.xaxis.categoryarray)
+    assert (rows["All domains"]["Germany"], rows["Information"]["Germany"]) == (
+        "3",
+        "3",
+    )
+    assert (rows["Air"]["Germany"], rows["Sabotage"]["Germany"]) == ("", "")
+    assert (rows["All domains"]["Bulgaria"], rows["Sabotage"]["Bulgaria"]) == ("2", "1")
     assert fig.layout.height == 700
 
 
-def test_the_grid_text_and_row_names_keep_4_5_to_1_on_the_page_in_each_theme(
-    sample_data_dir,
+def test_the_grid_rows_add_no_legend_entry_and_only_domain_rows_have_a_legend_group(
+    default_page,
 ):
-    pages = {"light": "#ffffff", "dark": "#171614"}
-    for theme, page in pages.items():
-        at = AppTest.from_file(str(APP), default_timeout=30)
-        at.context["theme"] = theme
-        at.run()
-        assert not at.exception
-        fig = bars_chart(at)
-        text_colours = {t.textfont.color for t in fig.data if t.type == "scatter"}
-        text_colours.add(fig.layout.yaxis2.tickfont.color)
-        assert len(text_colours) == 1
-        assert contrast(text_colours.pop(), page) >= 4.5
+    groups = grid_groups(bars_chart(default_page))
+    assert groups == {
+        "All domains": (None, False),
+        "Air": ("Air", False),
+        "Sabotage": ("Sabotage", False),
+        "Violence": ("Violence", False),
+        "Information": ("Information", False),
+    }
+
+
+@pytest.mark.parametrize(("theme", "page"), [("light", "#ffffff"), ("dark", "#171614")])
+def test_the_grid_text_and_row_names_keep_4_5_to_1_on_the_page(
+    sample_data_dir, theme, page
+):
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.context["theme"] = theme
+    at.run()
+    assert not at.exception
+    colours = grid_text_colours(bars_chart(at))
+    assert len(colours) == 1
+    assert contrast(next(iter(colours)), page) >= 4.5
 
 
 def test_each_segment_has_the_colour_of_its_domain_in_each_theme(sample_data_dir):

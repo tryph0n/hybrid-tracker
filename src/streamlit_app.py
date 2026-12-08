@@ -262,7 +262,8 @@ STOP_LABEL_STEP = 0.08
 BAR_FILL = 0.8
 COUNTRY_ONLY_HEIGHT = 700
 BARS_TOP_PX = 60
-BARS_BOTTOM_PX = 30
+BARS_BOTTOM_PX = 37
+BARS_NAME_PAD_PX = 20
 BARS_TICK_SIZE = 12
 GRID_ROW_PX = 19
 GRID_TEXT_SIZE = 9
@@ -277,6 +278,25 @@ def lock_zoom(fig: go.Figure) -> None:
     fig.update_layout(dragmode=False)
     fig.update_xaxes(fixedrange=True)
     fig.update_yaxes(fixedrange=True)
+
+
+def name_px(name: str) -> int:
+    """The length in pixels of a country name turned 90 degrees at size 12.
+
+    It is an estimate from the width of each kind of letter, a little above the
+    length that Chromium draws, so the name does not touch the grid.
+    """
+    width = 0.0
+    for char in name:
+        if char == " ":
+            width += 2.9
+        elif char in "()ijltfr":
+            width += 3.5
+        elif char.isupper():
+            width += 7.5
+        else:
+            width += 5.8
+    return round(width) + BARS_NAME_PAD_PX
 
 
 @st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
@@ -557,7 +577,7 @@ def country_only_chart(
         )
     avail = COUNTRY_ONLY_HEIGHT - BARS_TOP_PX - BARS_BOTTOM_PX
     grid_px = GRID_ROW_PX * len(grid)
-    gap_px = int(6 * max(len(name) for name in names)) + 10
+    gap_px = max(name_px(name) for name in names)
     fig.update_layout(
         barmode="stack",
         barcornerradius=3,
@@ -601,7 +621,7 @@ def country_only_chart(
             "itemclick": False,
             "itemdoubleclick": False,
         },
-        margin={"l": 0, "r": 30, "t": BARS_TOP_PX, "b": BARS_BOTTOM_PX},
+        margin={"l": 0, "r": 30, "t": BARS_TOP_PX, "b": 0},
         height=COUNTRY_ONLY_HEIGHT,
     )
     lock_zoom(fig)
