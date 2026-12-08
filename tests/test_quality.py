@@ -106,7 +106,10 @@ def test_first_run_adds_every_row_and_removes_none(store, out):
     assert (events["rows_removed"] == 0).all()
     assert (events["rows_added"] == events["rows"]).all()
     assert events.set_index("source")["rows"].to_dict() == {
-        name: len(fixture_events(name)) for name in EVENT_SOURCES
+        "eodi": 10,
+        "leiden": 8,
+        "eurepoc": 6,
+        "cedb": 3,
     }
 
 
