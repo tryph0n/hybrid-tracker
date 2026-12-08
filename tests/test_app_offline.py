@@ -8,6 +8,7 @@ from conftest import APP, read_all_events
 from streamlit.testing.v1 import AppTest
 
 from tracker.display import hub
+from tracker.layout import EVENTS_FILE
 
 
 class RevisionNotFound(Exception):
@@ -31,7 +32,7 @@ def snapshot(tmp_path, monkeypatch):
     folder = tmp_path / "snapshot"
     folder.mkdir()
     events = read_all_events()
-    events.to_parquet(folder / hub.EVENTS_FILE)
+    events.to_parquet(folder / EVENTS_FILE)
     (folder / hub.SNAPSHOT_INFO).write_text(
         json.dumps({"revision": SNAPSHOT_REVISION, "date": "2026-11-20"}),
         encoding="utf-8",

@@ -54,7 +54,13 @@ import pandas as pd
 
 from tracker import clock
 from tracker.errors import UserError
-from tracker.layout import ALERTS_NAME, EVENT_IDS_PATH, QUALITY_PATH, clean_path
+from tracker.layout import (
+    ALERTS_NAME,
+    EVENT_IDS_PATH,
+    QUALITY_FILE,
+    QUALITY_PATH,
+    clean_path,
+)
 from tracker.pipeline.build import family_sources
 from tracker.pipeline.ingest import read_failure, read_lineage
 from tracker.schema import REQUIRED
@@ -468,7 +474,7 @@ def run(store: Store, out: Path) -> pd.DataFrame:
         folder = out / family
         folder.mkdir(parents=True, exist_ok=True)
         in_family = table["source"].isin(family_sources(family))
-        (folder / "quality.parquet").write_bytes(to_parquet(table[in_family]))
+        (folder / QUALITY_FILE).write_bytes(to_parquet(table[in_family]))
     (out / ALERTS_NAME).write_text(
         json.dumps(entries, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )

@@ -18,7 +18,7 @@ from stanford_helpers import FIXTURE, seed
 
 from tracker import cli, sources
 from tracker.errors import UserError
-from tracker.layout import clean_path
+from tracker.layout import ACTORS_FILE, clean_path
 from tracker.pipeline import build, publish
 from tracker.reference import actors, geonames
 from tracker.schema import PUBLISHED_COLUMNS, read_csv
@@ -282,9 +282,9 @@ def test_check_stops_a_sources_file_that_lists_another_source(family_copy):
     ids=["a-column-less", "a-row-less"],
 )
 def test_check_actors_stops_a_file_that_breaks_its_schema(family_copy, break_table):
-    table = pd.read_parquet(family_copy / build.ACTORS_FILE)
+    table = pd.read_parquet(family_copy / ACTORS_FILE)
     build.check_actors(family_copy, table)
-    break_table(table).to_parquet(family_copy / build.ACTORS_FILE, index=False)
+    break_table(table).to_parquet(family_copy / ACTORS_FILE, index=False)
 
     with pytest.raises(UserError, match="threat_actors.parquet breaks its schema"):
         build.check_actors(family_copy, table)

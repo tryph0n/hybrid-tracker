@@ -46,7 +46,14 @@ import pyarrow.parquet as pq
 from duckdb.sqltypes import VARCHAR
 
 from tracker.errors import UserError
-from tracker.layout import clean_path
+from tracker.layout import (
+    ACTORS_FILE,
+    EVENTS_CSV_FILE,
+    EVENTS_FILE,
+    SOURCES_FILE,
+    clean_path,
+    month_file,
+)
 from tracker.paths import CURATION_DIR, SQL_DIR
 from tracker.pipeline import dedup
 from tracker.reference import actors, geonames
@@ -73,7 +80,6 @@ CLUSTER_SQL_TYPES = {
 }
 """SQL type of each cluster column: a family with no row must still write them."""
 
-ACTORS_FILE = "threat_actors.parquet"
 ACTORS_FAMILY = "open"
 """The family whose dataset holds the `threat_actors` table."""
 
@@ -167,8 +173,8 @@ def load_context(store: Store, work: Path) -> dict[str, list[str]]:
             if content is None:
                 continue
             folder.mkdir(exist_ok=True)
-            (folder / f"{month}.parquet").write_bytes(content)
-            if pq.read_schema(folder / f"{month}.parquet").names != stanford.COLUMNS:
+            (folder / month_file(month)).write_bytes(content)
+            if pq.read_schema(folder / month_file(month)).names != stanford.COLUMNS:
                 raise UserError(f"{name}: month file {month} breaks the schema")
             found.append(month)
         if found:
@@ -434,9 +440,9 @@ def export(con: duckdb.DuckDBPyConnection, family: str, folder: Path) -> None:
     """
     folder.mkdir(parents=True)
     query = f"SELECT * FROM events_{family} ORDER BY source, event_id"
-    parquet = quote(folder / "events.parquet")
-    csv = quote(folder / "events.csv")
-    sources = quote(folder / "sources.parquet")
+    parquet = quote(folder / EVENTS_FILE)
+    csv = quote(folder / EVENTS_CSV_FILE)
+    sources = quote(folder / SOURCES_FILE)
     con.execute(f"COPY ({query}) TO {parquet} (FORMAT parquet, COMPRESSION zstd)")
     con.execute(f"COPY ({query}) TO {csv} (FORMAT csv, HEADER true)")
     con.execute(
@@ -462,7 +468,7 @@ def check(
             fails, a source has a different row count than its clean table, or
             the CSV file does not hold the rows of the Parquet file.
     """
-    events_file = folder / "events.parquet"
+    events_file = folder / EVENTS_FILE
     schema = pq.read_schema(events_file)
     found = {field.name: type_name(field.type) for field in schema}
     if found != expected_types() or list(found) != PUBLISHED_COLUMNS:
@@ -471,7 +477,7 @@ def check(
     events = pd.read_parquet(events_file)
     if not events.empty:
         validate_published(events)
-    csv_events = read_csv(folder / "events.csv")
+    csv_events = read_csv(folder / EVENTS_CSV_FILE)
     if not csv_events.empty:
         validate_published(csv_events)
     if len(csv_events) != len(events):
@@ -491,7 +497,7 @@ def check(
                 f"{expected.get(name, 0)} in the clean table"
             )
 
-    listed = pd.read_parquet(folder / "sources.parquet")
+    listed = pd.read_parquet(folder / SOURCES_FILE)
     if list(listed.columns) != SOURCE_COLUMNS:
         raise UserError(f"{family}: unexpected sources columns {list(listed.columns)}")
     names = sorted(family_sources(family, [*counts, *context]))
