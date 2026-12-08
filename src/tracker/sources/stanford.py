@@ -917,6 +917,7 @@ class Stanford(ContextSource):
     key = SOURCE
     table = TABLE
     columns = COLUMNS
+    holds = "GNSS interference by day"
 
     @override
     def ingest(self, store: Store) -> None:

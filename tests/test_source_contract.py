@@ -39,6 +39,11 @@ def test_the_context_tables_are_the_context_sources():
     assert set(sources.CONTEXT_TABLES) == context
 
 
+@pytest.mark.parametrize("name", sources.CONTEXT_TABLES)
+def test_each_context_source_says_what_its_table_holds(name):
+    assert sources.SOURCES[name].adapter.holds.strip()
+
+
 @pytest.mark.parametrize("name", EVENT_SOURCES)
 def test_normalize_works_offline_on_the_recorded_payloads(name):
     events = sources.SOURCES[name].adapter.normalize(recorded_payloads(name))

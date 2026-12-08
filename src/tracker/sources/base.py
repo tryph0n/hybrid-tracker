@@ -97,6 +97,10 @@ class ContextSource(ABC):
     """The columns of a month file, in order. A month file with other columns
     fails the build."""
 
+    holds: str
+    """A short text that says what the table holds, for the note under the
+    Sources table of the app."""
+
     @abstractmethod
     def ingest(self, store: Store) -> None:
         """Download what is new, keep the payloads, then write the clean table.

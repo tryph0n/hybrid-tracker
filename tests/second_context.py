@@ -21,6 +21,7 @@ class SecondContext(ContextSource):
 
     key = "second"
     table = "second_table"
+    holds = "a second table"
 
     def __init__(self, stored_days: bool = True, table_written: bool = True):
         self.calls: list[str] = []

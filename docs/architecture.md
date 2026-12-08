@@ -247,6 +247,7 @@ flowchart TB
   module_streamlit_app_py --> module_tracker_display_views
   module_streamlit_app_py --> module_tracker_schema
   module_streamlit_app_py --> module_tracker_sources
+  module_streamlit_app_py --> module_tracker_sources_base
   module_tracker_cli --> module_tracker_errors
   module_tracker_cli --> module_tracker_layout
   module_tracker_cli --> module_tracker_pipeline_alerts

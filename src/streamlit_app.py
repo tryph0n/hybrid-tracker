@@ -72,6 +72,7 @@ from tracker.schema import (
     PUBLISHED_COLUMNS,
 )
 from tracker.sources import SOURCES
+from tracker.sources.base import ContextSource
 
 DOMAIN_LABELS = {
     "air": "Air",
@@ -180,8 +181,6 @@ SHOWN_NAMES = {
     name: shown_name(source.short_name, source.title)
     for name, source in SOURCES.items()
 }
-# What the table of each context source holds, for the note under the Sources table.
-CONTEXT_HOLDS = {"stanford": "GNSS interference by day"}
 # The fields of one source: a line shows each of them for each source.
 LINE_FIELDS = [
     "domain_label",
@@ -1155,10 +1154,10 @@ st.dataframe(
     },
 )
 context_notes = [
-    f"{SOURCES[name].short_name} holds {CONTEXT_HOLDS[name]}, no incidents: its "
+    f"{SOURCES[name].short_name} holds {adapter.holds}, no incidents: its "
     "Events cell is blank."
     for name in listed_sources
-    if SOURCES[name].table == "context"
+    if isinstance(adapter := SOURCES[name].adapter, ContextSource)
 ]
 if context_notes:
     st.caption(" ".join(context_notes))
