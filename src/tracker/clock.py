@@ -19,7 +19,8 @@ def utc_text(moment: datetime | pd.Timestamp) -> str:
     """A time as UTC text with seconds, for example 2025-03-04T14:46:34Z.
 
     Args:
-        moment: The time. A time with no zone is read in the zone of the machine.
+        moment: The time. A datetime with no zone is read in the zone of
+            the machine; a pandas Timestamp must have a zone.
 
     Returns:
         The time converted to UTC, as YYYY-MM-DDTHH:MM:SSZ.
