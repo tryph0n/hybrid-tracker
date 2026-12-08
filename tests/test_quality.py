@@ -13,6 +13,7 @@ from tracker.pipeline import ingest, quality
 from tracker.schema import read_csv
 from tracker.sources import stanford
 from tracker.store import LocalBackend, Payload, Store
+from tracker.summary import SUMMARY_VAR
 
 pytestmark = pytest.mark.disable_socket
 
@@ -51,7 +52,7 @@ def put_context(store: Store) -> None:
 @pytest.fixture(autouse=True)
 def fixed_clock(monkeypatch, tmp_path):
     set_clock(monkeypatch, START)
-    monkeypatch.delenv(quality.SUMMARY_VAR, raising=False)
+    monkeypatch.delenv(SUMMARY_VAR, raising=False)
 
 
 @pytest.fixture
@@ -197,7 +198,7 @@ def test_summary_gives_none_events_and_new_none_events(
     store, out, tmp_path, monkeypatch
 ):
     summary = tmp_path / "summary.md"
-    monkeypatch.setenv(quality.SUMMARY_VAR, str(summary))
+    monkeypatch.setenv(SUMMARY_VAR, str(summary))
     quality.run(store, out)
     first = summary.read_text()
     assert "| source |" in first
@@ -264,7 +265,7 @@ def test_a_source_with_no_clean_table_keeps_a_row_with_its_cause(
     store, out, tmp_path, monkeypatch
 ):
     summary = tmp_path / "summary.md"
-    monkeypatch.setenv(quality.SUMMARY_VAR, str(summary))
+    monkeypatch.setenv(SUMMARY_VAR, str(summary))
     (tmp_path / "store" / ingest.clean_path("eodi")).unlink()
 
     current = quality.run(store, out).set_index("source")
@@ -341,7 +342,7 @@ def test_identical_payload_checked_again_counts_as_a_fetch(store, out, monkeypat
 
 def test_live_source_without_a_successful_fetch_is_reported(tmp_path, out, monkeypatch):
     summary = tmp_path / "summary.md"
-    monkeypatch.setenv(quality.SUMMARY_VAR, str(summary))
+    monkeypatch.setenv(SUMMARY_VAR, str(summary))
     store = Store(LocalBackend(tmp_path / "store"))
     for name in EVENT_SOURCES:
         put_clean(store, name, fixture_events(name))

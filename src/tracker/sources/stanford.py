@@ -40,6 +40,7 @@ from tracker.pipeline.ingest import (
 )
 from tracker.sources import CONTEXT_TABLES
 from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
+from tracker.summary import write_summary
 
 logger = logging.getLogger(__name__)
 
@@ -589,9 +590,7 @@ def write_months(store: Store, months: Collection[str]) -> list[str]:
     """
     written, left_out = commit_months(store, months)
     if left_out:
-        from tracker.pipeline import quality  # here: quality imports this module
-
-        quality.write_summary(left_out_summary(left_out))
+        write_summary(left_out_summary(left_out))
     return written
 
 

@@ -9,6 +9,7 @@ from tracker.errors import UserError
 from tracker.pipeline import alerts, build, ingest, publish, quality
 from tracker.sources import FAMILIES, REFERENCES, SOURCES, stanford
 from tracker.store import StoreError, open_store
+from tracker.summary import write_summary
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -122,20 +123,20 @@ def main(argv: Sequence[str] | None = None) -> None:
         if args.command == "ingest":
             failures = ingest.run(args.target, args.if_missing)
             if failures:
-                quality.write_summary(ingest.failure_summary(failures))
+                write_summary(ingest.failure_summary(failures))
         elif args.command == "history":
             try:
                 result = stanford.history(open_store())
             except stanford.HistoryStopped as stopped:
-                quality.write_summary(stanford.history_summary(stopped.result))
+                write_summary(stanford.history_summary(stopped.result))
                 raise
-            quality.write_summary(stanford.history_summary(result))
+            write_summary(stanford.history_summary(result))
         elif args.command == "rebuild":
             ingest.rebuild(args.source, open_store(), args.allow_shrink)
         elif args.command == "build":
             left_out = build.build(open_store(), args.out)
             if left_out:
-                quality.write_summary(build.left_out_summary(left_out))
+                write_summary(build.left_out_summary(left_out))
         elif args.command == "quality":
             quality.run(open_store(), args.out)
         elif args.command == "alerts":

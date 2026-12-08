@@ -45,7 +45,6 @@ for more than `MAX_NEW_DAY_AGE_DAYS` days, since the days fetched again keep
 import io
 import json
 import logging
-import os
 from collections.abc import Mapping, Sequence
 from datetime import date, timedelta
 from pathlib import Path
@@ -61,6 +60,7 @@ from tracker.schema import REQUIRED
 from tracker.sources import FAMILIES, SOURCES
 from tracker.sources.stanford import new_day_stored_at, stored_days, table_days
 from tracker.store import Store
+from tracker.summary import write_summary
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +70,6 @@ REFRESH_FAILED = "refresh failed: "
 
 QUALITY_PATH = "quality/quality.parquet"
 EVENT_IDS_PATH = "quality/event_ids.parquet"
-SUMMARY_VAR = "GITHUB_STEP_SUMMARY"
 ALERTS_NAME = "alerts.json"
 
 KEY_COLUMNS = [*REQUIRED, "lat", "lon", "actors"]
@@ -374,17 +373,6 @@ def render(table: pd.DataFrame) -> str:
         "",
     ]
     return "\n".join(lines)
-
-
-def write_summary(markdown: str, env: Mapping[str, str] | None = None) -> None:
-    """Append the Markdown to the run summary file, or log it when there is none."""
-    env = os.environ if env is None else env
-    path = env.get(SUMMARY_VAR)
-    if path:
-        with open(path, "a", encoding="utf-8") as summary:
-            summary.write(markdown)
-    else:
-        logger.info("%s", markdown)
 
 
 def run(store: Store, out: Path) -> pd.DataFrame:

@@ -25,9 +25,9 @@ from stanford_helpers import (
 
 from tracker import cli, clock
 from tracker.errors import UserError
-from tracker.pipeline import quality
 from tracker.sources import stanford
 from tracker.store import LocalBackend, Store, StoreQuotaError
+from tracker.summary import SUMMARY_VAR
 
 
 @pytest.fixture
@@ -282,7 +282,7 @@ def test_the_command_writes_the_run_summary(local, tmp_path, monkeypatch):
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path))
     summary = tmp_path.parent / f"{tmp_path.name}-summary.md"
-    monkeypatch.setenv(quality.SUMMARY_VAR, str(summary))
+    monkeypatch.setenv(SUMMARY_VAR, str(summary))
     short_history(monkeypatch, 25)
     days = {day: FIXTURE for day in YEAR if day != date(2022, 7, 5)}
     fake_fetch_days(
@@ -368,7 +368,7 @@ def test_a_rerun_writes_the_month_files_that_a_killed_run_left_out(
 def run_command(held, monkeypatch, tmp_path, fetch):
     """Run `tracker history` that must stop: the exit, and the run summary text."""
     summary = tmp_path.parent / f"{tmp_path.name}-summary.md"
-    monkeypatch.setenv(quality.SUMMARY_VAR, str(summary))
+    monkeypatch.setenv(SUMMARY_VAR, str(summary))
     monkeypatch.setattr(cli, "open_store", lambda: held)
     fake_fetch_days(monkeypatch, lambda requested, skip_missing: fetch(requested))
     with pytest.raises(SystemExit) as stop:

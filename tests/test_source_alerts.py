@@ -20,6 +20,7 @@ from test_ingest import serve_recorded
 from tracker import cli, clock, sources
 from tracker.pipeline import ingest, quality
 from tracker.store import LocalBackend, Payload, Store, open_store
+from tracker.summary import SUMMARY_VAR
 
 pytestmark = pytest.mark.disable_socket
 
@@ -114,7 +115,7 @@ def summary(tmp_path, monkeypatch):
     path = tmp_path / "summary.md"
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
-    monkeypatch.setenv(quality.SUMMARY_VAR, str(path))
+    monkeypatch.setenv(SUMMARY_VAR, str(path))
     set_clock(monkeypatch, 0)
     return path
 

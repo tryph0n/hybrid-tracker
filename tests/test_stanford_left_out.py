@@ -24,9 +24,9 @@ from stanford_helpers import (
 )
 
 from tracker import cli, clock
-from tracker.pipeline import quality
 from tracker.sources import stanford
 from tracker.store import LocalBackend, Store
+from tracker.summary import SUMMARY_VAR
 
 pytestmark = pytest.mark.disable_socket
 
@@ -52,7 +52,7 @@ def command_store(tmp_path, monkeypatch):
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     summary = tmp_path / "summary.md"
-    monkeypatch.setenv(quality.SUMMARY_VAR, str(summary))
+    monkeypatch.setenv(SUMMARY_VAR, str(summary))
     now = pd.Timestamp("2026-11-24 04:17:00", tz="UTC")
     monkeypatch.setattr(clock, "utc_now", lambda: now)
     return Store(LocalBackend(tmp_path / "store")), summary

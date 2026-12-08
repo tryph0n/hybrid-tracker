@@ -31,10 +31,10 @@ from tracker import provenance
 from tracker.errors import UserError
 from tracker.paths import CARDS_DIR, CURATION_DIR
 from tracker.pipeline.build import family_sources
-from tracker.pipeline.quality import write_summary
 from tracker.reference import actors
 from tracker.schema import SCHEMA_VERSION
 from tracker.sources import CONTEXT_TABLES, DATASETS, REFERENCES, SOURCES, stanford
+from tracker.summary import write_summary
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi
