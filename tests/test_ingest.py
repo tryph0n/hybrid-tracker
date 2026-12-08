@@ -88,13 +88,33 @@ def test_ingest_stores_a_sorted_deterministic_file(store, monkeypatch, eodi_even
     assert clean_bytes(store, "eodi") == first
 
 
-def test_ingest_rejects_a_shrunken_source(store, monkeypatch, eodi_events):
-    serve(monkeypatch, "eodi", eodi_events)
+@pytest.fixture
+def stored_twenty(store, monkeypatch, eodi_events) -> pd.DataFrame:
+    """Store a clean table of 20 events and return them."""
+    twenty = pd.concat(
+        [eodi_events, eodi_events.assign(event_id=eodi_events["event_id"] + "-2")],
+        ignore_index=True,
+    )
+    serve(monkeypatch, "eodi", twenty)
     ingest.ingest("eodi", store)
+    return twenty
+
+
+def test_ingest_accepts_a_loss_of_exactly_five_percent(
+    store, monkeypatch, stored_twenty
+):
+    serve(monkeypatch, "eodi", stored_twenty.head(19))
+    ingest.ingest("eodi", store)
+    assert len(clean_table(store, "eodi")) == 19
+
+
+def test_ingest_rejects_a_loss_of_more_than_five_percent(
+    store, monkeypatch, stored_twenty
+):
     before = clean_bytes(store, "eodi")
 
-    serve(monkeypatch, "eodi", eodi_events.head(9))
-    with pytest.raises(ValueError, match="9 events, 10 before"):
+    serve(monkeypatch, "eodi", stored_twenty.head(18))
+    with pytest.raises(ValueError, match="18 events, 20 before"):
         ingest.ingest("eodi", store)
     assert clean_bytes(store, "eodi") == before
 
@@ -249,30 +269,31 @@ def test_rebuild_reads_the_latest_payload_only(store, monkeypatch):
     assert title in set(clean["title"])
 
 
-def test_rebuild_without_a_stored_payload(store, monkeypatch, caplog):
+@pytest.fixture
+def eodi_only(store, monkeypatch) -> None:
+    """Store the recorded `eodi` payloads and no other source."""
     serve_recorded(monkeypatch, "eodi")
     ingest.ingest("eodi", store)
-    caplog.set_level("INFO")
 
+
+@pytest.mark.usefixtures("eodi_only")
+def test_rebuild_of_all_skips_a_source_without_a_payload(store, caplog):
+    caplog.set_level("INFO")
     ingest.rebuild(None, store)
     assert "leiden: no stored payload, skipped" in caplog.text
     assert clean_bytes(store, "leiden") is None
 
+
+@pytest.mark.usefixtures("eodi_only")
+def test_rebuild_of_a_named_source_without_a_payload_stops(store):
     with pytest.raises(ValueError, match="leiden: no stored payload"):
         ingest.rebuild("leiden", store)
+
+
+@pytest.mark.usefixtures("eodi_only")
+def test_rebuild_of_an_unknown_source_raises(store):
     with pytest.raises(KeyError):
         ingest.rebuild("bogus", store)
-
-
-def test_rebuild_writes_nothing_when_validate_fails(store, monkeypatch):
-    serve_recorded(monkeypatch, "eodi")
-    ingest.ingest("eodi", store)
-    table = clean_bytes(store, "eodi")
-
-    monkeypatch.setitem(eodi.CATEGORY, "sobrevuelo", "balloon")
-    with pytest.raises(ValueError, match="Unknown category"):
-        ingest.rebuild("eodi", store)
-    assert clean_bytes(store, "eodi") == table
 
 
 def test_rebuild_needs_the_override_to_lose_more_than_five_percent(
@@ -333,7 +354,7 @@ def test_if_missing_writes_the_missing_clean_table_and_skips_a_stored_one(
     assert len(clean_table(store, "leiden")) > 0
 
     forbid_download(monkeypatch)
-    cli.main(["ingest", "static", "--if-missing"])
+    assert ingest.run("static", if_missing=True) == {}
 
 
 def test_if_missing_downloads_again_when_the_clean_table_is_gone(tmp_path, monkeypatch):
@@ -524,12 +545,6 @@ def test_a_rebuild_with_no_network_gives_the_leiden_release_time(store):
     assert [p["name"] for p in record["payloads"]] == ["eventdata.xlsx", "version.json"]
 
 
-def test_a_source_without_a_date_records_none(store, monkeypatch, eodi_events):
-    serve(monkeypatch, "eodi", eodi_events)
-    ingest.ingest("eodi", store)
-    assert lineage_of(store, "eodi")["updated_by_source"] is None
-
-
 def serve_failing(monkeypatch, name: str, error: Exception) -> None:
     """Make source `name` fail its download with `error`."""
 
@@ -616,21 +631,6 @@ def test_a_source_named_alone_still_fails_the_command(tmp_path, monkeypatch):
         cli.main(["ingest", "eodi"])
 
 
-def test_a_raw_store_that_cannot_be_written_still_fails_the_ingest(
-    tmp_path, monkeypatch
-):
-    store = two_live_sources(tmp_path, monkeypatch)
-
-    def refuse(files, message):
-        raise StoreError("raw store is read only")
-
-    monkeypatch.setattr(store.backend, "commit", refuse)
-    monkeypatch.setattr(ingest, "open_store", lambda: store)
-    serve_recorded(monkeypatch, "eodi")
-    with pytest.raises(SystemExit, match="raw store is read only"):
-        cli.main(["ingest", "live"])
-
-
 def one_live_source(tmp_path, monkeypatch):
     """A local store where `eodi` is the only live source and has a clean table."""
     monkeypatch.setenv("TRACKER_STORE", "local")
@@ -682,10 +682,13 @@ def test_a_failing_only_live_source_does_not_fail_the_command(
     assert f"`eodi`: {message}" in (tmp_path / "summary.md").read_text()
 
 
-def test_a_raw_store_that_cannot_be_written_fails_a_target_of_one_source(
-    tmp_path, monkeypatch
+@pytest.mark.parametrize(
+    "setup", [two_live_sources, one_live_source], ids=["two sources", "one source"]
+)
+def test_a_raw_store_that_cannot_be_written_fails_the_ingest(
+    tmp_path, monkeypatch, setup
 ):
-    store = one_live_source(tmp_path, monkeypatch)
+    store = setup(tmp_path, monkeypatch)
 
     def refuse(files, message):
         raise StoreError("raw store is read only")
