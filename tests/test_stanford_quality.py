@@ -19,8 +19,9 @@ from stanford_helpers import (
 )
 from test_alerts import FakeGh
 
-from tracker import cli, clock
-from tracker.pipeline import alerts, ingest, quality
+from tracker import cli, clock, records
+from tracker.layout import ALERTS_NAME, EVENT_IDS_PATH, QUALITY_PATH, lineage_path
+from tracker.pipeline import alerts, quality
 from tracker.sources import stanford
 
 pytestmark = pytest.mark.disable_socket
@@ -34,7 +35,7 @@ def store(tmp_path, monkeypatch):
 
 
 def alert_actions(store, gh) -> list[str]:
-    path = store.backend.root.parent / "out" / quality.ALERTS_NAME
+    path = store.backend.root.parent / "out" / ALERTS_NAME
     done = alerts.sync(path, RUN, gh)
     return [action.kind for action in done if action.source == stanford.SOURCE]
 
@@ -57,7 +58,7 @@ def test_the_quality_row_gives_the_newest_stored_day_and_a_blank_update_date(
     store, monkeypatch
 ):
     run_day(store, monkeypatch, 1, DAYS)
-    row = quality.read_table(store, quality.QUALITY_PATH).set_index("source")
+    row = quality.read_table(store, QUALITY_PATH).set_index("source")
     row = row.loc[stanford.SOURCE]
 
     assert row["rows"] == 40
@@ -67,7 +68,7 @@ def test_the_quality_row_gives_the_newest_stored_day_and_a_blank_update_date(
     assert pd.isna(row["cause"])
     assert (row[quality.COUNT_COLUMNS[1:]] == 0).all()
     assert row[quality.EMPTY_COLUMNS].isna().all()
-    ids = quality.read_table(store, quality.EVENT_IDS_PATH)
+    ids = quality.read_table(store, EVENT_IDS_PATH)
     assert stanford.SOURCE not in set(ids["source"])
     assert stanford.SOURCE not in read_alerts(store)
 
@@ -142,15 +143,15 @@ def test_the_record_and_the_changed_month_files_go_in_one_commit(store, monkeypa
     written = stanford.write_months(store, {stanford.month_of(LAST)})
 
     assert written == [stanford.month_path(stanford.month_of(LAST))]
-    assert commits == [{*written, ingest.lineage_path(stanford.SOURCE)}]
+    assert commits == [{*written, lineage_path(stanford.SOURCE)}]
 
 
 def test_downloaded_is_blank_when_the_source_has_no_record(store):
-    (store.backend.root / ingest.lineage_path(stanford.SOURCE)).unlink()
+    (store.backend.root / lineage_path(stanford.SOURCE)).unlink()
     cli.main(["quality", "--out", str(store.backend.root.parent / "out")])
     rows = quality_rows(store)
 
-    assert ingest.read_lineage(stanford.SOURCE, store) is None
+    assert records.read_lineage(stanford.SOURCE, store) is None
     assert rows["downloaded_at"].isna().all()
     assert list(rows["latest_event_date"]) == ["2026-11-22"]
 

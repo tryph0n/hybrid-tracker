@@ -11,11 +11,10 @@ import yaml
 from conftest import ROOT
 
 from tracker.errors import UserError
-from tracker.pipeline.build import family_sources
 from tracker.pipeline.publish import render_card, versions_path
 from tracker.reference import actors
 from tracker.schema import SCHEMA_VERSION
-from tracker.sources import FAMILIES, REFERENCES, SOURCES
+from tracker.sources import FAMILIES, REFERENCES, SOURCES, family_sources
 
 FILES = {
     "events.parquet",

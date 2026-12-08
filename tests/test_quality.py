@@ -7,12 +7,14 @@ import pytest
 from conftest import EVENT_SOURCES, FIXTURES, OPEN_SOURCES, recorded_payloads
 from stanford_helpers import DAY, FIXTURE, seed
 
-from tracker import clock, sources
+from tracker import clock, records, sources
 from tracker.errors import UserError
+from tracker.layout import ALERTS_NAME, QUALITY_PATH, clean_path
 from tracker.pipeline import ingest, quality
 from tracker.schema import read_csv
 from tracker.sources import stanford
 from tracker.store import LocalBackend, Payload, Store
+from tracker.summary import SUMMARY_VAR
 
 pytestmark = pytest.mark.disable_socket
 
@@ -31,7 +33,7 @@ def days_after(days: float) -> str:
 def put_clean(store: Store, name: str, events: pd.DataFrame) -> None:
     table = io.BytesIO()
     events.to_parquet(table, index=False)
-    store.backend.commit({ingest.clean_path(name): table.getvalue()}, "test")
+    store.backend.commit({clean_path(name): table.getvalue()}, "test")
 
 
 def fetch(store: Store, name: str, status: int = 200) -> None:
@@ -51,7 +53,7 @@ def put_context(store: Store) -> None:
 @pytest.fixture(autouse=True)
 def fixed_clock(monkeypatch, tmp_path):
     set_clock(monkeypatch, START)
-    monkeypatch.delenv(quality.SUMMARY_VAR, raising=False)
+    monkeypatch.delenv(SUMMARY_VAR, raising=False)
 
 
 @pytest.fixture
@@ -78,7 +80,7 @@ def none_events() -> int:
 
 
 def master(store: Store) -> pd.DataFrame:
-    table = quality.read_table(store, quality.QUALITY_PATH)
+    table = quality.read_table(store, QUALITY_PATH)
     assert table is not None
     return table
 
@@ -197,7 +199,7 @@ def test_summary_gives_none_events_and_new_none_events(
     store, out, tmp_path, monkeypatch
 ):
     summary = tmp_path / "summary.md"
-    monkeypatch.setenv(quality.SUMMARY_VAR, str(summary))
+    monkeypatch.setenv(SUMMARY_VAR, str(summary))
     quality.run(store, out)
     first = summary.read_text()
     assert "| source |" in first
@@ -229,7 +231,7 @@ def test_summary_is_logged_without_a_summary_file(store, out, caplog):
 
 
 def read_alert_file(out) -> dict[str, dict]:
-    return json.loads((out / quality.ALERTS_NAME).read_text(encoding="utf-8"))
+    return json.loads((out / ALERTS_NAME).read_text(encoding="utf-8"))
 
 
 def read_alerts(out) -> dict[str, list[str]]:
@@ -264,8 +266,8 @@ def test_a_source_with_no_clean_table_keeps_a_row_with_its_cause(
     store, out, tmp_path, monkeypatch
 ):
     summary = tmp_path / "summary.md"
-    monkeypatch.setenv(quality.SUMMARY_VAR, str(summary))
-    (tmp_path / "store" / ingest.clean_path("eodi")).unlink()
+    monkeypatch.setenv(SUMMARY_VAR, str(summary))
+    (tmp_path / "store" / clean_path("eodi")).unlink()
 
     current = quality.run(store, out).set_index("source")
 
@@ -282,7 +284,7 @@ def test_a_source_with_no_clean_table_keeps_a_row_with_its_cause(
 def test_a_source_that_is_back_has_no_cause_at_the_next_run(
     store, out, tmp_path, monkeypatch
 ):
-    (tmp_path / "store" / ingest.clean_path("eodi")).unlink()
+    (tmp_path / "store" / clean_path("eodi")).unlink()
     quality.run(store, out)
 
     set_clock(monkeypatch, days_after(1))
@@ -341,7 +343,7 @@ def test_identical_payload_checked_again_counts_as_a_fetch(store, out, monkeypat
 
 def test_live_source_without_a_successful_fetch_is_reported(tmp_path, out, monkeypatch):
     summary = tmp_path / "summary.md"
-    monkeypatch.setenv(quality.SUMMARY_VAR, str(summary))
+    monkeypatch.setenv(SUMMARY_VAR, str(summary))
     store = Store(LocalBackend(tmp_path / "store"))
     for name in EVENT_SOURCES:
         put_clean(store, name, fixture_events(name))
@@ -358,7 +360,7 @@ def test_live_source_without_a_successful_fetch_is_reported(tmp_path, out, monke
 def test_a_refresh_that_failed_after_a_download_is_reported_until_it_succeeds(
     store, out, monkeypatch
 ):
-    ingest.write_failure("eodi", "ValueError: Unknown category 'balloon'", store)
+    records.write_failure("eodi", "ValueError: Unknown category 'balloon'", store)
     first = quality.run(store, out).set_index("source")
 
     assert read_alerts(out) == {
@@ -368,7 +370,7 @@ def test_a_refresh_that_failed_after_a_download_is_reported_until_it_succeeds(
         "refresh failed: ValueError: Unknown category 'balloon'"
     )
 
-    ingest.write_failure("eodi", None, store)
+    records.write_failure("eodi", None, store)
     set_clock(monkeypatch, days_after(1))
     second = quality.run(store, out).set_index("source")
 
@@ -377,8 +379,8 @@ def test_a_refresh_that_failed_after_a_download_is_reported_until_it_succeeds(
 
 
 def test_the_causes_of_one_source_are_joined_in_its_row(store, out, tmp_path):
-    (tmp_path / "store" / ingest.clean_path("eodi")).unlink()
-    ingest.write_failure("eodi", "ValueError: bad file", store)
+    (tmp_path / "store" / clean_path("eodi")).unlink()
+    records.write_failure("eodi", "ValueError: bad file", store)
 
     current = quality.run(store, out).set_index("source")
 
@@ -400,7 +402,7 @@ def test_the_run_fails_and_writes_nothing_when_no_source_has_a_clean_table(
     with pytest.raises(ValueError, match="no source has a clean table"):
         quality.run(store, out)
     assert not out.exists()
-    assert quality.read_table(store, quality.QUALITY_PATH) is None
+    assert quality.read_table(store, QUALITY_PATH) is None
 
 
 T1, T2, T3 = (pd.Timestamp(days_after(d), tz="UTC").isoformat() for d in (0, 1, 2))
@@ -550,7 +552,7 @@ def test_a_source_that_gives_no_date_has_a_blank_updated_by_source(
 
 
 def test_a_clean_table_with_no_lineage_gives_blank_dates(store, out):
-    assert ingest.read_lineage("eodi", store) is None
+    assert records.read_lineage("eodi", store) is None
     row = quality_row(store, out, "eodi")
 
     assert row["downloaded_at"] is None
@@ -563,7 +565,7 @@ def test_the_rows_of_an_older_history_get_blank_values_in_the_new_columns(
     quality.run(store, out)
     new = ["downloaded_at", "updated_by_source"]
     old = master(store).drop(columns=new)
-    store.backend.commit({quality.QUALITY_PATH: quality.to_parquet(old)}, "test")
+    store.backend.commit({QUALITY_PATH: quality.to_parquet(old)}, "test")
     ingest_at(
         monkeypatch,
         store,

@@ -1,6 +1,6 @@
 """Registry of data sources."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import NoReturn
 
@@ -135,6 +135,9 @@ class Reference:
 
 FAMILIES = ("open", "nc")
 
+ACTORS_FAMILY = "open"
+"""The family whose dataset holds the `threat_actors` table."""
+
 DATASETS = {
     "open": "sam-bot/europe-hybrid-incidents",
     "nc": "sam-bot/europe-hybrid-incidents-nc",
@@ -242,6 +245,25 @@ SOURCES = {
         table="context",
     ),
 }
+
+
+def family_sources(family: str, names: Iterable[str] | None = None) -> list[str]:
+    """Keys of the sources whose rows the public dataset of `family` holds.
+
+    The `open` family holds `open` sources. The `nc` family holds every source.
+
+    Args:
+        family: One of `FAMILIES`.
+        names: The sources that are published. Default: every source of the
+            registry.
+    """
+    kept = set(SOURCES if names is None else names)
+    return [
+        name
+        for name, source in SOURCES.items()
+        if name in kept and (family == "nc" or source.family == family)
+    ]
+
 
 REFERENCES = {
     geonames.SOURCE: Reference(

@@ -5,7 +5,7 @@ for the whole world. The fetch trusts the system roots and always checks the
 certificate and the host name. The server compresses only with brotli, so the fetch asks for it and keeps the body as sent.
 
 The raw store keeps the brotli bytes, but its manifest holds the SHA-256 of the
-decoded file. So `ingest.lineage` gets the decoded files (`decoded_files`), not
+decoded file. So `records.lineage` gets the decoded files (`decoded_files`), not
 the stored bytes, and the `sha256` of the lineage is the hash of the decoded
 file, not of the file at `path`.
 """
@@ -30,16 +30,17 @@ import pyarrow as pa
 from tracker import clock
 from tracker.errors import UserError
 from tracker.http import USER_AGENT
-from tracker.pipeline.ingest import (
+from tracker.layout import lineage_path
+from tracker.records import (
     downloading,
     encode_lineage,
     lineage,
-    lineage_path,
     read_lineage,
     without_commit,
 )
 from tracker.sources import CONTEXT_TABLES
 from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
+from tracker.summary import write_summary
 
 logger = logging.getLogger(__name__)
 
@@ -314,7 +315,7 @@ def decoded_files(
 ) -> dict[str, bytes]:
     """The newest payload of each stored day, decoded: payload name to file.
 
-    These are the files for `context_table` and for `ingest.lineage`.
+    These are the files for `context_table` and for `records.lineage`.
 
     Args:
         store: The raw store.
@@ -454,7 +455,7 @@ def build_month(store: Store, month: str) -> BuiltMonth:
     """
     files = decoded_files(store, {month})
     table, left_out = context_table(files)
-    lineage(SOURCE, files, store, len(table))
+    lineage(SOURCE, files, store, len(table), updated_by_source=None)
     content = io.BytesIO()
     table.to_parquet(content, index=False, schema=MONTH_SCHEMA if table.empty else None)
     return BuiltMonth(
@@ -488,7 +489,7 @@ def commit_built(store: Store, built: Collection[BuiltMonth]) -> MonthCommit:
         for month in built
         if store.backend.read(month.path) != month.content
     }
-    record = lineage(SOURCE, files, store, rows)
+    record = lineage(SOURCE, files, store, rows, updated_by_source=None)
     if written or without_commit(read_lineage(SOURCE, store)) != without_commit(record):
         return MonthCommit(
             {**written, lineage_path(SOURCE): encode_lineage(record)}, left_out
@@ -502,7 +503,7 @@ def month_commit(store: Store, months: Collection[str]) -> MonthCommit:
     Each month is built from the stored days of that month only. All the months
     are reduced first: if one fails, nothing is returned, so a download that the
     mapping refuses changes neither the month files nor the record. A month file
-    whose bytes do not change is left out. The record (`ingest.lineage_path`) is
+    whose bytes do not change is left out. The record (`layout.lineage_path`) is
     in the result when a month file changed or the record alone changed, which is
     the case of an accepted download of the same files. Its `downloaded_at` is
     the time of the newest download of the days of these months, which
@@ -589,9 +590,7 @@ def write_months(store: Store, months: Collection[str]) -> list[str]:
     """
     written, left_out = commit_months(store, months)
     if left_out:
-        from tracker.pipeline import quality  # here: quality imports this module
-
-        quality.write_summary(left_out_summary(left_out))
+        write_summary(left_out_summary(left_out))
     return written
 
 
