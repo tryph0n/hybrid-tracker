@@ -21,7 +21,7 @@ def context_only(*args: object) -> NoReturn:
     """`extract` and `normalize` of a context source, which never calls them.
 
     A context source is fetched and written by its own module, which
-    `tracker.ingest` calls for it (`Source.table`).
+    `tracker.pipeline.ingest` calls for it (`Source.table`).
     """
     raise UserError("A context source has no extract or normalize step")
 

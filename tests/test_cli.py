@@ -13,7 +13,8 @@ import pytest
 import yaml
 
 import tracker
-from tracker import alerts, build, cli, publish
+from tracker import cli
+from tracker.pipeline import alerts, build, publish
 
 RUN = "import sys; from tracker.cli import main; main(sys.argv[1:])"
 

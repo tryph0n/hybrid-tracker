@@ -45,10 +45,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from duckdb.sqltypes import VARCHAR
 
-from tracker import dedup
 from tracker.errors import UserError
-from tracker.ingest import clean_path
 from tracker.paths import CURATION_DIR, SQL_DIR
+from tracker.pipeline import dedup
+from tracker.pipeline.ingest import clean_path
 from tracker.reference import actors, geonames
 from tracker.schema import (
     CLUSTER_COLUMNS,
@@ -391,7 +391,7 @@ def add_clusters(
 
     Raises:
         UserError: A curation line names an event id that is not in `events`,
-            or a clustering rule fails (see `tracker.dedup.assign_clusters`).
+            or a clustering rule fails (see `tracker.pipeline.dedup.assign_clusters`).
     """
     merges = dedup.read_curation(curation_dir / "merges.csv")
     splits = dedup.read_curation(curation_dir / "splits.csv")
@@ -516,7 +516,7 @@ def build(
             same names are replaced, and only after every check passed.
         sql_dir: Folder of the SQL files, run in name order.
         curation_dir: Folder of `merges.csv` and `splits.csv` (see
-            `tracker.dedup`). The default is `CURATION_DIR`.
+            `tracker.pipeline.dedup`). The default is `CURATION_DIR`.
 
     Returns:
         The sources that have no clean table (for a context source, no month

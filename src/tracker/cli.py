@@ -5,8 +5,8 @@ import logging
 from collections.abc import Sequence
 from pathlib import Path
 
-from tracker import alerts, build, ingest, publish, quality
 from tracker.errors import UserError
+from tracker.pipeline import alerts, build, ingest, publish, quality
 from tracker.sources import FAMILIES, REFERENCES, SOURCES, stanford
 from tracker.store import StoreError, open_store
 

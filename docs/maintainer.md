@@ -127,7 +127,7 @@ days is the only one that ends the stale cause of the source.
 
 `ingest` saves the payloads first, so a payload that fails to map stays in the
 raw store. It validates the events before it writes the clean table. It rejects a refresh that loses more than 5% of the stored events
-(`MAX_SHRINK` in `src/tracker/ingest.py`): an upstream outage is more likely
+(`MAX_SHRINK` in `src/tracker/pipeline/ingest.py`): an upstream outage is more likely
 than a real correction. The guard compares with the clean table of the raw
 store. An unknown
 upstream label also stops the ingest, in the adapter or in `validate`.
@@ -147,6 +147,14 @@ cause, and a failed download of a live source of less than three days is no caus
 issue lists it apart under the heading `Failed download (not a cause by itself,
 it keeps no issue open):`, and this failure alone neither opens nor keeps the
 issue open.
+
+An error of a reference dataset is the exception: it stops `ingest static` at
+once. The reference datasets after it do not run, the error goes neither to
+`failures/<name>.json` nor to the run summary, the run summary does not list the
+sources that failed before it, and the command fails. The scheduled run uses
+`ingest static --if-missing`, which skips a reference dataset that has a payload
+in the store, and `tracker build` stops anyway when a reference dataset has no
+stored file.
 
 To apply a mapping fix, use `uv run tracker rebuild` (every source) or
 `uv run tracker rebuild <name>`. It reads the latest stored payload of each
@@ -242,6 +250,12 @@ run summary on GitHub, with the number of events with attribution `none` and
 how many are new. It writes `alerts.json` to the build folder too, and lists the
 sources with a cause in the run summary.
 
+`tracker quality` commits the master copy and the event ids to the raw store
+before it writes the local files. When a local write fails, the command fails,
+but the raw store already holds the rows of that run: the next run keeps these
+rows and adds its own rows after them, and does not count as new the `none`
+events that the failed run saw.
+
 A problem of one source does not fail the command. Each source has a list of
 causes, in the `cause` column of its row (joined with `; `):
 `no clean table` (the source has a row of zeros), `refresh failed: <error>` (from
@@ -326,7 +340,7 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
 8. Credit the source in `README.md`: a row in the source table, with the
    homepage, and a line in "Licence and credits", with the citation and the
    licence. The dataset cards are generated from the registry
-   (`src/tracker/publish.py`): an `open` source is credited in both cards, an
+   (`src/tracker/pipeline/publish.py`): an `open` source is credited in both cards, an
    `nc` source in the `nc` card only. If the scope grows, update the card
    intros in `publish.py`. If its events start before 2022, also update "since
    2022" in the README description, `pyproject.toml`, the card intros and the
@@ -352,7 +366,7 @@ if the change drops rows on purpose), and update `tests/fixtures/events/` and th
 `schema.py` without importing it: keep `COLUMNS`, `CLUSTER_COLUMNS`, `REQUIRED`
 and the lists of `ALLOWED_VALUES` as literal lists, and one comment on each
 column line. `CLUSTER_COLUMNS` are for the published tables only: the build adds
-them (`tracker.dedup`), and `validate` on a clean table does not ask for them.
+them (`tracker.pipeline.dedup`), and `validate` on a clean table does not ask for them.
 
 The curation files `curation/merges.csv` and `curation/splits.csv` join or
 separate rows that the match rule of record 0004 gets wrong. Each line has two

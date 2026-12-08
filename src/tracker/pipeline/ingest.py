@@ -26,6 +26,14 @@ and keeps the last error of a step after the download (`refresh_error`, with its
 time), which a later failed download does not clear: `tracker quality` needs both.
 A source named alone fails the command, and so does an error of the raw
 store: it concerns all the sources.
+
+An error of a reference dataset is the exception: it stops `static` at once.
+The reference datasets after it do not run, the error goes neither to
+`failures/<name>.json` nor to the run summary, the run summary does not list the
+sources that failed before it, and the command fails. The scheduled run uses
+`static --if-missing`, which skips a reference dataset that has a payload in the
+store, and `tracker build` stops anyway when a reference dataset has no stored
+file.
 """
 
 import hashlib
@@ -398,7 +406,8 @@ def run(target: str, if_missing: bool = False) -> dict[str, str]:
 
     `static` runs the static sources and the reference datasets. `live` and
     `static` go on after a source that fails, also when they name one source
-    (see the module docstring). A source named alone fails the command.
+    (see the module docstring), except after an error of a reference dataset,
+    which stops the run. A source named alone fails the command.
 
     Args:
         target: The target to run.

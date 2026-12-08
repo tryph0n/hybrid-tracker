@@ -7,8 +7,8 @@ import pytest
 import yaml
 from conftest import ROOT
 
-from tracker import alerts
 from tracker.errors import UserError
+from tracker.pipeline import alerts
 
 RUN = "https://example.org/run/1"
 

@@ -24,9 +24,10 @@ from stanford_helpers import (
     served,
 )
 
-from tracker import clock, ingest
+from tracker import clock
 from tracker.errors import UserError
-from tracker.ingest import lineage
+from tracker.pipeline import ingest
+from tracker.pipeline.ingest import lineage
 from tracker.sources import SOURCES, stanford
 from tracker.store import LocalBackend, Payload, Store
 

@@ -1,6 +1,6 @@
 """Filters and headline counts of the dashboard, as plain functions on a frame.
 
-An incident is a cluster of rows (see `tracker.dedup`). The functions here keep
+An incident is a cluster of rows (see `tracker.pipeline.dedup`). The functions here keep
 the rows of every source and never pick one row to state a value: the app shows
 what each source records. The steps are:
 

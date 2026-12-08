@@ -19,13 +19,13 @@ from pathlib import Path
 
 import yaml
 
-from tracker.ingest import clean_path
+from tracker.pipeline.ingest import clean_path
 from tracker.sources import SOURCES
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs" / "architecture.md"
 APP = ROOT / "src" / "streamlit_app.py"
-INGEST = ROOT / "src" / "tracker" / "ingest.py"
+INGEST = ROOT / "src" / "tracker" / "pipeline" / "ingest.py"
 COMMAND = "uv run python scripts/architecture.py"
 
 INTRO = f"""\

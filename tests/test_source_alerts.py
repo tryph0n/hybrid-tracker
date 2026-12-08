@@ -17,7 +17,8 @@ from conftest import recorded_payloads
 from stanford_helpers import FIXTURE, bad, fake_fetch_days, fetcher
 from test_ingest import serve_recorded
 
-from tracker import cli, clock, ingest, quality, sources
+from tracker import cli, clock, sources
+from tracker.pipeline import ingest, quality
 from tracker.store import LocalBackend, Payload, Store, open_store
 
 pytestmark = pytest.mark.disable_socket

@@ -16,8 +16,9 @@ from conftest import (
 )
 from stanford_helpers import FIXTURE, seed
 
-from tracker import build, cli, ingest, publish, sources
+from tracker import cli, sources
 from tracker.errors import UserError
+from tracker.pipeline import build, ingest, publish
 from tracker.reference import actors, geonames
 from tracker.schema import PUBLISHED_COLUMNS, read_csv
 from tracker.sources import stanford

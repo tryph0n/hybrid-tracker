@@ -29,7 +29,7 @@ import pyarrow as pa
 
 from tracker import clock
 from tracker.errors import UserError
-from tracker.ingest import (
+from tracker.pipeline.ingest import (
     downloading,
     encode_lineage,
     lineage,
@@ -588,7 +588,7 @@ def write_months(store: Store, months: Collection[str]) -> list[str]:
     """
     written, left_out = commit_months(store, months)
     if left_out:
-        from tracker import quality  # here: quality imports this module
+        from tracker.pipeline import quality  # here: quality imports this module
 
         quality.write_summary(left_out_summary(left_out))
     return written

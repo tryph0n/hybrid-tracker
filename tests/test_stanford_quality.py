@@ -19,7 +19,8 @@ from stanford_helpers import (
 )
 from test_alerts import FakeGh
 
-from tracker import alerts, cli, clock, ingest, quality
+from tracker import cli, clock
+from tracker.pipeline import alerts, ingest, quality
 from tracker.sources import stanford
 
 pytestmark = pytest.mark.disable_socket
