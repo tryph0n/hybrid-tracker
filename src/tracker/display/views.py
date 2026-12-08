@@ -685,13 +685,15 @@ def bars_grid(
     ]
     for domain in [d for d in domains if d in set(counts["domain"])]:
         own = counts[counts["domain"] == domain].set_index("code")
+        solids = own["solid"].astype(int).to_dict()
+        hatcheds = own["hatched"].astype(int).to_dict()
         texts, hovers = [], []
         for code in countries:
-            if code not in own.index:
+            if code not in solids:
                 texts.append("")
                 hovers.append("")
                 continue
-            solid, hatched = int(own.at[code, "solid"]), int(own.at[code, "hatched"])
+            solid, hatched = solids[code], hatcheds[code]
             texts.append(f"{solid + hatched:,}")
             hovers.append(domain_hover(domain, country_name(code), solid, hatched))
         rows.append(GridRow(domain=domain, name=domain, texts=texts, hovers=hovers))

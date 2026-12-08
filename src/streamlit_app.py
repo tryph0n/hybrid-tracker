@@ -498,7 +498,7 @@ def country_only_chart(
         own = counts[counts["domain"] == domain].set_index("country")
         own = own[["solid", "hatched", "total"]].reindex(order["country"]).fillna(0)
         texts = [
-            domain_hover(domain, country, int(row.solid), int(row.hatched))
+            domain_hover(domain, str(country), int(row.solid), int(row.hatched))
             for country, row in own.iterrows()
         ]
         for part, hatched in (("solid", False), ("hatched", True)):
