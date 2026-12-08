@@ -51,7 +51,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 
 ## Sources and ingest
 
-A source is live or static (`Source.kind` in `src/tracker/sources.py`).
+A source is live or static (`Source.kind` in `src/tracker/sources/__init__.py`).
 
 - A live source is fetched in full at each run and replaces the stored file.
   The data run (`data.yml`) refreshes it each day.
@@ -192,19 +192,19 @@ if one changes, or if a row gains coordinates with another precision than
 is taken: a match on the name before one on an alternate name, the larger
 population, the feature code (`PPLC`, `PPLA`, `PPLA2` to `PPLA5`, then `PPL`),
 the smaller GeoNames id. Sections of a town, abandoned, historical and
-destroyed places are left out (`tracker.geonames`). GeoNames regenerates the
+destroyed places are left out (`tracker.reference.geonames`). GeoNames regenerates the
 file every day and keeps no version, so `tracker ingest geonames` keeps each
 download in the raw store with its SHA-256 and its date (in the manifest), and
 the build reads the latest one and logs its digest and date. The data job
 downloads the file when the store has none (`ingest static --if-missing`); to
 refresh it, run `uv run tracker ingest geonames` by hand. GeoNames is in
-`REFERENCES` of `src/tracker/sources.py`, not in `SOURCES`: it has no events, no
+`REFERENCES` of `src/tracker/sources/__init__.py`, not in `SOURCES`: it has no events, no
 clean table and no row in the Sources table.
 
 The open dataset also gets `threat_actors.parquet`: one row per threat group,
 with the columns `actor`, `uuid`, `aliases`, `country`, `state_sponsor`,
 `country_source`, `country_url`, `country_publisher`, `country_quote`,
-`stance_url`, `stance_publisher` and `stance_quote`. `tracker.actors` reduces the MISP galaxy
+`stance_url`, `stance_publisher` and `stance_quote`. `tracker.reference.actors` reduces the MISP galaxy
 threat-actor cluster at the pinned commit `COMMIT` (the file is kept in the raw
 store by `uv run tracker ingest misp_galaxy`, and a download with another
 SHA-256 than `SHA256` is rejected) and `curation/actors.csv` (columns `actor`,
@@ -266,7 +266,7 @@ does not end it. The command fails, and writes
 nothing, only when no source has a clean table.
 
 When a new version of a static source is published, follow the docstring of
-its module (`src/tracker/leiden.py`). For the Leiden dataset:
+its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
 
 1. Run `uv run tracker ingest leiden`. It reads the latest version
    from Harvard Dataverse and stops, with a message, when the licence is not
@@ -275,9 +275,9 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
 2. Read the new version and its sheet for new labels. An unknown label or an
    unknown "IncidentDateEnd" text also stops the run: add it to the adapter on
    purpose.
-3. Set `PINNED_VERSION` in `src/tracker/leiden.py` and run the ingest again.
+3. Set `PINNED_VERSION` in `src/tracker/sources/leiden.py` and run the ingest again.
 4. Compare the new clean table with the old one, then update the version in the `citation` of
-   `src/tracker/sources.py` and in the README credits. The dataset cards take
+   `src/tracker/sources/__init__.py` and in the README credits. The dataset cards take
    the citation from the registry. If the years change, also update the `title`
    and the README source table, and the version in the docstring of the module.
 
@@ -292,7 +292,7 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
    row of a source from "Ask first" to "Use now": no source is collected without
    a recorded licence or permission.
    Record the source in `docs/sources.md` first.
-2. Write `src/tracker/<name>.py`. It defines `extract()`, which only downloads
+2. Write `src/tracker/sources/<name>.py`. It defines `extract()`, which only downloads
    and returns a list of `tracker.store.Payload` (file name, bytes as served,
    URL, HTTP status), and `normalize(files)`, which takes a mapping of file
    name to bytes and returns a DataFrame in the columns of
@@ -302,7 +302,7 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
    `validate` rejects it. Start the module docstring with `<Title> - <kind>
    source.`: the architecture page shows that first line. Use the existing
    adapters as examples.
-3. Import the module in `src/tracker/sources.py` and add a `Source` entry:
+3. Import the module in `src/tracker/sources/__init__.py` and add a `Source` entry:
    title, `kind`, homepage, licence, `licence_page`, `family` (`open` or `nc`), citation,
    `extract`, `normalize`. The key is lowercase.
    It is the clean table name, the `source` value, the prefix of `event_id`

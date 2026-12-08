@@ -9,8 +9,10 @@ import pandas as pd
 import pytest
 from conftest import FIXTURES
 
-from tracker import actors, cedb, schema
+from tracker import schema
 from tracker.errors import UserError
+from tracker.reference import actors
+from tracker.sources import cedb
 
 pytestmark = pytest.mark.disable_socket
 

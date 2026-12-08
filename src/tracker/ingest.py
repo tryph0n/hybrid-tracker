@@ -299,7 +299,7 @@ def ingest(name: str, store: Store) -> None:
             the `MAX_SHRINK` share of the stored events.
     """
     if SOURCES[name].table == "context":
-        from tracker import stanford  # here: stanford imports this module
+        from tracker.sources import stanford  # here: stanford imports this module
 
         stanford.ingest_days(store)
         return
@@ -361,7 +361,7 @@ def rebuild(name: str | None, store: Store, allow_shrink: bool = False) -> None:
         raise KeyError(name)
     for key in SOURCES if name is None else [name]:
         if SOURCES[key].table == "context":
-            from tracker import stanford  # here: stanford imports this module
+            from tracker.sources import stanford  # here: stanford imports this module
 
             if not stanford.rebuild_months(store):
                 if name is not None:
@@ -385,7 +385,7 @@ def has_clean_table(name: str, store: Store) -> bool:
     The clean table of a context source is its month files.
     """
     if SOURCES[name].table == "context":
-        from tracker import stanford  # here: stanford imports this module
+        from tracker.sources import stanford  # here: stanford imports this module
 
         table = stanford.has_table(store)
     else:

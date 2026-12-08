@@ -36,17 +36,10 @@ from conftest import (
 from streamlit.elements.lib import policies
 from streamlit.testing.v1 import AppTest
 
-from tracker import (
-    actors,
-    build,
-    clock,
-    geonames,
-    ingest,
-    quality,
-    stanford,
-)
+from tracker import build, clock, ingest, quality
 from tracker.clock import utc_today
 from tracker.display import hub, views
+from tracker.reference import actors, geonames
 from tracker.schema import (
     ATTRIBUTIONS,
     CATEGORY_DOMAINS,
@@ -55,7 +48,7 @@ from tracker.schema import (
     PUBLISHED_COLUMNS,
     read_csv,
 )
-from tracker.sources import SOURCES
+from tracker.sources import SOURCES, stanford
 from tracker.store import LocalBackend, Payload, Store
 
 

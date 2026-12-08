@@ -4,7 +4,7 @@ import zipfile
 import pytest
 from conftest import geonames_archive
 
-from tracker import geonames
+from tracker.reference import geonames
 
 pytestmark = pytest.mark.disable_socket
 

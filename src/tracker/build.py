@@ -7,7 +7,7 @@ DuckDB runs in memory. Before the SQL files run, three tables and one function
 exist: `clean`, the union of the clean tables of the built sources; `registry`, one
 row per built source with its metadata and licence family; `geocode`, one GeoNames
 town per (folded name, country) from the latest stored GeoNames file (see
-`tracker.geonames`); and `fold(text)`, which folds a name as `geocode` is
+`tracker.reference.geonames`); and `fold(text)`, which folds a name as `geocode` is
 folded. A raw store without a GeoNames file fails the build: run
 `tracker ingest geonames`. After the SQL files, a row of `clean` that had
 coordinates must be unchanged, and a row that gained coordinates must have
@@ -15,12 +15,12 @@ coordinates must be unchanged, and a row that gained coordinates must have
 and must create `events_<family>` and `sources_<family>` for each of
 `FAMILIES`. The tables are then checked and written to `<out>/<family>/` as
 `events.parquet`, `events.csv` and `sources.parquet`. The `open` family also
-gets `threat_actors.parquet`, the threat-group table that `tracker.actors`
+gets `threat_actors.parquet`, the threat-group table that `tracker.reference.actors`
 reduces from the latest stored MISP galaxy file and `curation/actors.csv`; a
 store without that file fails the build: run `tracker ingest misp_galaxy`.
 Nothing is written to `<out>` if a check fails.
 
-A context source (`Source.table`, see `tracker.stanford`) has no clean table with
+A context source (`Source.table`, see `tracker.sources.stanford`) has no clean table with
 the event columns: its month files are copied to `<out>/<family>/<table>/`, for
 each family that holds its rows, and never enter `clean` or `events`. It has a
 row in `registry` and in the `sources` table of each such family. It is left
@@ -45,10 +45,11 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from duckdb.sqltypes import VARCHAR
 
-from tracker import actors, cedb, dedup, eurepoc, geonames, stanford
+from tracker import dedup
 from tracker.errors import UserError
 from tracker.ingest import clean_path
 from tracker.paths import CURATION_DIR, SQL_DIR
+from tracker.reference import actors, geonames
 from tracker.schema import (
     CLUSTER_COLUMNS,
     COLUMNS,
@@ -56,7 +57,7 @@ from tracker.schema import (
     read_csv,
     validate_published,
 )
-from tracker.sources import CONTEXT_TABLES, FAMILIES, SOURCES
+from tracker.sources import CONTEXT_TABLES, FAMILIES, SOURCES, cedb, eurepoc, stanford
 from tracker.store import Store
 
 logger = logging.getLogger(__name__)
@@ -232,7 +233,7 @@ def load_actors(store: Store, curation_dir: Path) -> pd.DataFrame:
 
     Raises:
         UserError: The store has no MISP galaxy file, or the reduction fails
-            (see `tracker.actors.reduce`).
+            (see `tracker.reference.actors.reduce`).
     """
     content = store.latest(actors.SOURCE, actors.FILE_NAME)
     if content is None:
@@ -281,7 +282,7 @@ def prepare(
     with no value as `double`, and the union must not inherit that. A column
     that no stored table has (`drone_presence` before the first ingest of
     each source after the schema change) is read as empty. `geocode`
-    is the lookup of `tracker.geonames`, and `fold` is its name folding.
+    is the lookup of `tracker.reference.geonames`, and `fold` is its name folding.
     """
     con.create_function("fold", geonames.fold, [VARCHAR], VARCHAR)
     con.register("geocode_frame", geocode)

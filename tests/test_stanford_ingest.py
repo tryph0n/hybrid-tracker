@@ -6,8 +6,9 @@ import pandas as pd
 import pytest
 from stanford_helpers import FIXTURE, fake_fetch_days, fetcher, month_table
 
-from tracker import clock, ingest, stanford
+from tracker import clock, ingest
 from tracker.errors import UserError
+from tracker.sources import stanford
 from tracker.store import LocalBackend, Store
 
 pytestmark = pytest.mark.disable_socket

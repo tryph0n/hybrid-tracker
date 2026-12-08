@@ -59,7 +59,7 @@ from tracker.errors import UserError
 from tracker.ingest import clean_path, read_failure, read_lineage
 from tracker.schema import REQUIRED
 from tracker.sources import FAMILIES, SOURCES
-from tracker.stanford import new_day_stored_at, stored_days, table_days
+from tracker.sources.stanford import new_day_stored_at, stored_days, table_days
 from tracker.store import Store
 
 logger = logging.getLogger(__name__)

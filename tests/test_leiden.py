@@ -7,8 +7,8 @@ import pandas as pd
 import pytest
 from conftest import FIXTURES, LEIDEN_LINK, workbook_bytes
 
-from tracker import leiden
 from tracker.schema import validate
+from tracker.sources import leiden
 
 SAMPLE = FIXTURES / "leiden_eventdata.csv"
 LINK = LEIDEN_LINK

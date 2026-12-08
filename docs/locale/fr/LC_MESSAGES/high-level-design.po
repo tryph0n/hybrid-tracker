@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Europe Hybrid Incidents Tracker \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 22:36+0100\n"
+"POT-Creation-Date: 2026-12-08 15:35+0100\n"
 "PO-Revision-Date: 2026-11-30 09:10+0100\n"
 "Last-Translator: tryph0n\n"
 "Language: fr\n"
@@ -64,20 +64,21 @@ msgstr "Sources"
 #: ../../high-level-design.md:65
 msgid ""
 "A source is a dataset that gives events. The registry `SOURCES` in "
-"[`src/tracker/sources.py`](https://github.com/tryph0n/hybrid-"
-"tracker/blob/main/src/tracker/sources.py) holds the sources, for example "
-"`eodi`, `leiden`, `eurepoc`, `cedb` and `stanford`. A source has a kind: "
-"`live` is downloaded again each day, `static` is a frozen snapshot. A source "
-"also has a table kind: `events` for event rows, `context` for the "
-"Stanford table of interference by cell and day, which holds no event."
+"[`src/tracker/sources/__init__.py`](https://github.com/tryph0n/hybrid-"
+"tracker/blob/main/src/tracker/sources/__init__.py) holds the sources, for"
+" example `eodi`, `leiden`, `eurepoc`, `cedb` and `stanford`. A source has"
+" a kind: `live` is downloaded again each day, `static` is a frozen "
+"snapshot. A source also has a table kind: `events` for event rows, "
+"`context` for the Stanford table of interference by cell and day, which "
+"holds no event."
 msgstr ""
 "Une source est un jeu de données qui fournit des événements. Le registre "
-"`SOURCES` de [`src/tracker/sources.py`](https://github.com/tryph0n"
-"/hybrid-tracker/blob/main/src/tracker/sources.py) contient les sources, "
-"par exemple `eodi`, `leiden`, `eurepoc`, `cedb` et `stanford`. Une source a un "
-"type : `live` est téléchargée de nouveau chaque jour, `static` est un "
-"instantané figé. Une source a aussi un type de table : `events` pour des "
-"lignes d'événements, `context` pour la table de Stanford des "
+"`SOURCES` de [`src/tracker/sources/__init__.py`](https://github.com/tryph0n"
+"/hybrid-tracker/blob/main/src/tracker/sources/__init__.py) contient les sources, "
+"par exemple `eodi`, `leiden`, `eurepoc`, `cedb` et `stanford`. Une source"
+" a un type : `live` est téléchargée de nouveau chaque jour, `static` est "
+"un instantané figé. Une source a aussi un type de table : `events` pour "
+"des lignes d'événements, `context` pour la table de Stanford des "
 "interférences par cellule et par jour, qui ne contient aucun événement."
 
 #: ../../high-level-design.md:72
@@ -484,7 +485,7 @@ msgstr "Lint"
 #: ../../high-level-design.md:197 ../../high-level-design.md:198
 #: ../../high-level-design.md:199 ../../high-level-design.md:200
 #: ../../high-level-design.md:201 ../../high-level-design.md:202
-#: ../../high-level-design.md:203 ../../high-level-design.md:204
+#: ../../high-level-design.md:203
 msgid "`contents: read`"
 msgstr "`contents: read`"
 
@@ -522,11 +523,11 @@ msgstr "Docker build check"
 msgid "Deploy to Render"
 msgstr "Deploy to Render"
 
-#: ../../high-level-design.md:204
+#: ../../high-level-design.md:203
 msgid "none"
 msgstr "aucune"
 
-#: ../../high-level-design.md:204
+#: ../../high-level-design.md:203
 msgid ""
 "It has no checkout and calls no GitHub API: it calls the deploy hook with"
 " a secret."
@@ -534,7 +535,7 @@ msgstr ""
 "Il n'a pas de checkout et n'appelle aucune API GitHub : il appelle le "
 "hook de déploiement avec un secret."
 
-#: ../../high-level-design.md:204
+#: ../../high-level-design.md:203
 msgid "Heartbeat"
 msgstr "Heartbeat"
 
@@ -704,8 +705,8 @@ msgid ""
 "news pipeline, so new events come only from the event sources of the "
 "registry."
 msgstr ""
-"[Fiche 0008](decisions/0008-no-news-pipeline.md) : le projet ne construit "
-"aucun pipeline d'actualités ; les nouveaux événements viennent donc "
+"[Fiche 0008](decisions/0008-no-news-pipeline.md) : le projet ne construit"
+" aucun pipeline d'actualités ; les nouveaux événements viennent donc "
 "uniquement des sources d'événements du registre."
 
 #: ../../high-level-design.md:252

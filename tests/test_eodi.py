@@ -8,8 +8,8 @@ import pandas as pd
 import pytest
 from conftest import FIXTURES
 
-from tracker import eodi
 from tracker.schema import validate
+from tracker.sources import eodi
 
 LOCATED = FIXTURES / "eodi_incidentes.csv"
 UNLOCATED = FIXTURES / "eodi_sin_ubicacion.json"
