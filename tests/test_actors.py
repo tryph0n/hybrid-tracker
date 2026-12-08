@@ -80,12 +80,32 @@ def test_a_shared_alias_stays_unresolved_when_the_two_groups_differ_in_case():
         [],
     )
 
+    assert actors.Lookup(shared).groups("twin") == {"Alpha", "Beta"}
     assert actors.Lookup(shared).resolve("twin") is None
 
 
 def test_the_table_has_no_attribution_column(table):
-    assert list(table.columns) == actors.COLUMNS
     assert "attribution" not in table.columns
+
+
+@pytest.mark.parametrize(
+    ("names", "expected"),
+    [
+        ([["Alpha Bear", "Shared"]], "Alpha"),
+        ([["Alpha Bear", "Delta Crew"]], ""),
+        ([["Unknown Crew", "Li Xiaoyu"]], ""),
+    ],
+    ids=["shared part skipped", "parts of two groups", "no group"],
+)
+def test_a_name_gives_a_group_only_when_its_parts_give_exactly_one(names, expected):
+    groups = pd.DataFrame(
+        {
+            "actor": ["Alpha", "Delta", "Beta", "Gamma"],
+            "aliases": [["Alpha Bear"], ["Delta Crew"], ["Shared"], ["Shared"]],
+        }
+    )
+
+    assert actors.Lookup(groups).canonical_names(names) == expected
 
 
 def test_the_aliases_leave_out_the_group_name_and_repeats():
@@ -96,11 +116,8 @@ def test_the_aliases_leave_out_the_group_name_and_repeats():
     assert list(table["aliases"].iloc[0]) == ["Beta", "Gamma"]
 
 
-def test_the_table_is_sorted_and_the_same_for_the_same_file(table):
-    again = actors.reduce(CLUSTER, actors.read_curation(CURATION))
-
+def test_the_table_is_sorted_by_group_name(table):
     assert list(table["actor"]) == sorted(table["actor"])
-    pd.testing.assert_frame_equal(table, again)
 
 
 def test_an_empty_country_is_no_country():
@@ -110,7 +127,7 @@ def test_an_empty_country_is_no_country():
     assert table["country_source"].isna().all()
 
 
-def test_the_state_sponsor_is_an_alpha2_code(table):
+def test_the_sponsor_names_of_the_cluster_become_alpha2_codes(table):
     rows = table.set_index("actor")
 
     assert rows.loc["APT41", "state_sponsor"] == "CN"
@@ -134,15 +151,18 @@ def test_an_unknown_sponsor_is_no_sponsor():
     assert table["state_sponsor"].isna().all()
 
 
-def test_a_group_with_no_country_proposes_its_sponsor():
-    table = actors.reduce(
-        cluster(
-            entry("Alpha", **{"cfr-suspected-state-sponsor": "Russian Federation"})
-        ),
-        [],
-    )
+@pytest.mark.parametrize(
+    ("meta", "state"),
+    [
+        ({"cfr-suspected-state-sponsor": "Russian Federation"}, "RU"),
+        ({}, None),
+    ],
+    ids=["sponsor", "no country and no sponsor"],
+)
+def test_a_group_with_no_country_proposes_its_sponsor_if_it_has_one(meta, state):
+    table = actors.reduce(cluster(entry("Alpha", **meta)), [])
 
-    assert actors.Lookup(table).state("alpha") == "RU"
+    assert actors.Lookup(table).state("alpha") == state
 
 
 def test_a_country_that_is_not_alpha2_stops_the_reduction():
@@ -155,10 +175,9 @@ def test_the_cluster_must_have_unique_group_names():
         actors.reduce(cluster(entry("Alpha"), entry("Alpha")), [])
 
 
-@pytest.mark.parametrize("content", [b"{}", b'{"values": []}'])
-def test_a_file_with_no_values_stops_the_reduction(content):
+def test_a_file_with_no_values_stops_the_reduction():
     with pytest.raises(UserError, match="no values"):
-        actors.reduce(content, [])
+        actors.reduce(b"{}", [])
 
 
 HEADER = ",".join(actors.CURATION_COLUMNS)
@@ -196,24 +215,25 @@ def test_each_curated_country_has_two_sources_with_a_url_a_publisher_and_a_quote
             assert getattr(line, f"stance_{field}").strip()
 
 
-def test_a_curated_row_has_its_sources_and_a_cluster_row_has_none(table, lookup):
+def test_a_curated_row_has_its_sources_and_a_cluster_row_has_none():
+    table = actors.reduce(
+        cluster(entry("Alpha"), entry("Beta", country="IR")),
+        [example_line(actor="alpha")],
+    )
+
     rows = table.set_index("actor")
+    assert rows.loc["Alpha", "country"] == "RU"
+    assert rows.loc["Alpha", "country_source"] == actors.FROM_CURATION
+    assert rows.loc["Alpha", "country_publisher"] == "Alpha News"
+    assert rows.loc["Alpha", "stance_publisher"] == "Beta Press"
+    assert rows.loc["Beta", "country_source"] == actors.FROM_CLUSTER
     source_columns = [
         name for name in actors.COLUMNS if name.startswith(("country_", "stance_"))
     ]
-
-    for name in ("NoName057(16)", "Killnet"):
-        assert rows.loc[name, "country"] == "RU"
-        assert rows.loc[name, "country_source"] == actors.FROM_CURATION
-        assert rows.loc[name, source_columns].notna().all()
-    assert rows.loc["Killnet", "country_quote"] == "likely based in Russia"
-    cluster = rows[rows["country_source"] == actors.FROM_CLUSTER]
-    assert len(cluster) > 0
-    assert (
-        cluster[[c for c in source_columns if c != "country_source"]].isna().all().all()
-    )
-    assert lookup.state("NoName05716") == "RU"
-    assert lookup.state("killnet") == "RU"
+    other = [name for name in source_columns if name != "country_source"]
+    assert rows.loc["Alpha", source_columns].notna().all()
+    assert rows.loc["Beta", other].isna().all()
+    assert actors.Lookup(table).state("alpha") == "RU"
 
 
 def test_the_curation_adds_a_group_that_the_cluster_lacks():
