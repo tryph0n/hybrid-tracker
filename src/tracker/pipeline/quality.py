@@ -15,7 +15,7 @@ of that family. The run summary is Markdown, appended to the file named by
 
 A problem of one source does not fail the run. Each source has a list of causes:
 no clean table (the source is left out of the build and gets a row of zeros),
-a refresh that failed (the record of `tracker.pipeline.ingest`), no row in its clean
+a refresh that failed (the record of `tracker.records`), no row in its clean
 table, or, for a live source, no successful fetch for more than
 `MAX_FETCH_AGE_DAYS` days. For a live source, a failed refresh is a cause only
 when it failed after a successful download: a failed download alone is no cause,
@@ -45,7 +45,6 @@ for more than `MAX_NEW_DAY_AGE_DAYS` days, since the days fetched again keep
 import io
 import json
 import logging
-import os
 from collections.abc import Mapping, Sequence
 from datetime import date, timedelta
 from pathlib import Path
@@ -55,12 +54,19 @@ import pandas as pd
 
 from tracker import clock
 from tracker.errors import UserError
-from tracker.pipeline.build import family_sources
-from tracker.pipeline.ingest import clean_path, read_failure, read_lineage
+from tracker.layout import (
+    ALERTS_NAME,
+    EVENT_IDS_PATH,
+    QUALITY_FILE,
+    QUALITY_PATH,
+    clean_path,
+)
+from tracker.records import read_failure, read_lineage
 from tracker.schema import REQUIRED
-from tracker.sources import FAMILIES, SOURCES
+from tracker.sources import FAMILIES, SOURCES, family_sources
 from tracker.sources.stanford import new_day_stored_at, stored_days, table_days
 from tracker.store import Store
+from tracker.summary import write_summary
 
 logger = logging.getLogger(__name__)
 
@@ -68,10 +74,6 @@ MAX_FETCH_AGE_DAYS = 3
 MAX_NEW_DAY_AGE_DAYS = 7
 REFRESH_FAILED = "refresh failed: "
 
-QUALITY_PATH = "quality/quality.parquet"
-EVENT_IDS_PATH = "quality/event_ids.parquet"
-SUMMARY_VAR = "GITHUB_STEP_SUMMARY"
-ALERTS_NAME = "alerts.json"
 
 KEY_COLUMNS = [*REQUIRED, "lat", "lon", "actors"]
 """Columns whose share of empty values is counted. `lat` and `lon` are here
@@ -376,17 +378,6 @@ def render(table: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
-def write_summary(markdown: str, env: Mapping[str, str] | None = None) -> None:
-    """Append the Markdown to the run summary file, or log it when there is none."""
-    env = os.environ if env is None else env
-    path = env.get(SUMMARY_VAR)
-    if path:
-        with open(path, "a", encoding="utf-8") as summary:
-            summary.write(markdown)
-    else:
-        logger.info("%s", markdown)
-
-
 def run(store: Store, out: Path) -> pd.DataFrame:
     """Compute the rows of this run, write them everywhere, then check them.
 
@@ -482,7 +473,7 @@ def run(store: Store, out: Path) -> pd.DataFrame:
         folder = out / family
         folder.mkdir(parents=True, exist_ok=True)
         in_family = table["source"].isin(family_sources(family))
-        (folder / "quality.parquet").write_bytes(to_parquet(table[in_family]))
+        (folder / QUALITY_FILE).write_bytes(to_parquet(table[in_family]))
     (out / ALERTS_NAME).write_text(
         json.dumps(entries, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )

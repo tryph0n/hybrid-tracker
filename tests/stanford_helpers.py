@@ -13,9 +13,11 @@ import pytest
 
 from tracker import cli, clock
 from tracker.errors import UserError
+from tracker.layout import ALERTS_NAME, QUALITY_PATH
 from tracker.pipeline import quality
 from tracker.sources import stanford
 from tracker.store import LocalBackend, Store
+from tracker.summary import SUMMARY_VAR
 
 FIXTURE = (
     Path(__file__).resolve().parent / "fixtures" / "stanford_heatmap.json"
@@ -72,7 +74,7 @@ def stanford_store(tmp_path, monkeypatch) -> Store:
     """A local store with ten stored days and the month file, the clock at `START`."""
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
-    monkeypatch.delenv(quality.SUMMARY_VAR, raising=False)
+    monkeypatch.delenv(SUMMARY_VAR, raising=False)
     set_clock(monkeypatch, 0)
     store = Store(LocalBackend(tmp_path / "store"))
     seed(store, {day: FIXTURE for day in DAYS})
@@ -111,12 +113,12 @@ def run_day(
 
 
 def quality_rows(store) -> pd.DataFrame:
-    table = quality.read_table(store, quality.QUALITY_PATH)
+    table = quality.read_table(store, QUALITY_PATH)
     return table[table["source"] == stanford.SOURCE].reset_index(drop=True)
 
 
 def read_alerts(store) -> dict[str, list[str]]:
-    path = store.backend.root.parent / "out" / quality.ALERTS_NAME
+    path = store.backend.root.parent / "out" / ALERTS_NAME
     entries = json.loads(path.read_text(encoding="utf-8"))
     return {
         name: [item["cause"] for item in entry["causes"]]

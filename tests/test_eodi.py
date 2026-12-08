@@ -1,8 +1,6 @@
 """The EODI adapter on recorded samples of the two upstream files."""
 
-import io
 import json
-from typing import ClassVar
 
 import pandas as pd
 import pytest
@@ -216,32 +214,18 @@ def test_payloads_read_the_country_cell_as_written(cell):
         assert pd.isna(countries.item())
 
 
-class Answer(io.BytesIO):
-    status = 200
-
-
-def test_extract_keeps_both_downloads_as_served(monkeypatch):
+def test_extract_keeps_both_downloads_as_served(serve_http):
     served = {
         eodi.LOCATED_URL: LOCATED.read_bytes(),
         eodi.UNLOCATED_URL: UNLOCATED.read_bytes(),
     }
-    monkeypatch.setattr(
-        eodi.urllib.request,
-        "urlopen",
-        lambda request, timeout: Answer(served[request.full_url]),
-    )
+    serve_http(served)
     payloads = eodi.extract()
-    assert [(p.source, p.name, p.url, p.status) for p in payloads] == [
-        ("eodi", eodi.LOCATED_NAME, eodi.LOCATED_URL, 200),
-        ("eodi", eodi.UNLOCATED_NAME, eodi.UNLOCATED_URL, 200),
+    assert [(p.name, p.url, p.status) for p in payloads] == [
+        (eodi.LOCATED_NAME, eodi.LOCATED_URL, 200),
+        (eodi.UNLOCATED_NAME, eodi.UNLOCATED_URL, 200),
     ]
     assert [p.content for p in payloads] == list(served.values())
-
-
-class AnswerWithHeaders(Answer):
-    headers: ClassVar[dict[str, str]] = {
-        "Last-Modified": "Fri, 27 Nov 2026 08:54:51 GMT"
-    }
 
 
 def unlocated_with_dates(*dates: str | None) -> bytes:
@@ -254,19 +238,16 @@ def unlocated_with_dates(*dates: str | None) -> bytes:
     return json.dumps(document).encode()
 
 
-def test_the_date_of_the_last_change_is_the_newest_row_date_not_the_header(
-    monkeypatch,
+def test_the_date_of_the_last_change_is_the_newest_row_date_of_the_download(
+    serve_http,
 ):
-    served = {
-        eodi.LOCATED_URL: LOCATED.read_bytes(),
-        eodi.UNLOCATED_URL: unlocated_with_dates(
-            "2026-11-12T14:00Z", "2026-11-14T09:05Z"
-        ),
-    }
-    monkeypatch.setattr(
-        eodi.urllib.request,
-        "urlopen",
-        lambda request, timeout: AnswerWithHeaders(served[request.full_url]),
+    serve_http(
+        {
+            eodi.LOCATED_URL: LOCATED.read_bytes(),
+            eodi.UNLOCATED_URL: unlocated_with_dates(
+                "2026-11-12T14:00Z", "2026-11-14T09:05Z"
+            ),
+        }
     )
     files = {p.name: p.content for p in eodi.extract()}
     assert eodi.updated_by_source(files) == "2026-11-14T09:05:00Z"

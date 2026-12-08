@@ -12,6 +12,7 @@ import pytest
 
 from tracker.display import hub
 from tracker.errors import UserError
+from tracker.layout import EVENTS_FILE
 
 pytestmark = pytest.mark.disable_socket
 
@@ -72,7 +73,7 @@ def no_months(monkeypatch):
 def snapshot(tmp_path):
     folder = tmp_path / "snapshot"
     folder.mkdir()
-    pd.DataFrame({"event_id": ["old:1"]}).to_parquet(folder / hub.EVENTS_FILE)
+    pd.DataFrame({"event_id": ["old:1"]}).to_parquet(folder / EVENTS_FILE)
     (folder / hub.SNAPSHOT_INFO).write_text(
         json.dumps({"revision": "a" * 40, "date": "2026-11-20"}), encoding="utf-8"
     )

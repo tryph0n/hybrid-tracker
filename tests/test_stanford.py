@@ -27,7 +27,7 @@ from stanford_helpers import (
 from tracker import clock
 from tracker.errors import UserError
 from tracker.pipeline import ingest
-from tracker.pipeline.ingest import lineage
+from tracker.records import lineage
 from tracker.sources import SOURCES, stanford
 from tracker.store import LocalBackend, Payload, Store
 
@@ -368,13 +368,19 @@ def test_the_lineage_takes_the_decoded_files_and_refuses_the_stored_bytes(
     seed(local, {DAY: FIXTURE})
     seed(local, {DAY: changed(4)})
     files = stanford.decoded_files(local)
-    record = lineage(stanford.SOURCE, files, local, rows=4)
+    record = lineage(stanford.SOURCE, files, local, rows=4, updated_by_source=None)
     (entry,) = record["payloads"]
     assert entry["sha256"] == hashlib.sha256(changed(4)).hexdigest()
     assert entry["path"] == local.payloads(stanford.SOURCE)[-1]["path"]
     stored = (tmp_path / entry["path"]).read_bytes()
     with pytest.raises(UserError, match="not in the manifest"):
-        lineage(stanford.SOURCE, {"heatmap-2026-11-22.json.br": stored}, local, rows=4)
+        lineage(
+            stanford.SOURCE,
+            {"heatmap-2026-11-22.json.br": stored},
+            local,
+            rows=4,
+            updated_by_source=None,
+        )
 
 
 @pytest.mark.disable_socket

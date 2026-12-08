@@ -26,7 +26,6 @@ import io
 import logging
 import re
 import urllib.parse
-import urllib.request
 import zipfile
 from collections import Counter
 from collections.abc import Mapping
@@ -40,6 +39,8 @@ from xml.etree import ElementTree
 import pandas as pd
 import pycountry
 
+from tracker import http
+from tracker.clock import utc_text
 from tracker.errors import UserError
 from tracker.paths import CURATION_DIR
 from tracker.reference.actors import Lookup
@@ -52,7 +53,6 @@ SOURCE = "cedb"
 PAGE_URL = (
     "https://gotech.umd.edu/research-impact/publications/cyber-events-database-home"
 )
-HEADERS = {"User-Agent": "hybrid-tracker (open-data dashboard)"}
 WORKBOOK_NAME = "cedb.xlsx"
 SHEET = "Cyber Events Database"
 START = date(2022, 1, 1)
@@ -191,13 +191,6 @@ def workbook_url(page: str, base: str = PAGE_URL) -> str:
     return found[0]
 
 
-def download(url: str) -> tuple[bytes, int]:
-    """Download one file (60 s timeout), as it is served."""
-    request = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read(), response.status
-
-
 def extract() -> list[Payload]:
     """Download the workbook that the GoTech page links.
 
@@ -209,10 +202,10 @@ def extract() -> list[Payload]:
         UserError: The page does not link exactly one workbook (see
             `workbook_url`).
     """
-    page, _ = download(PAGE_URL)
-    url = workbook_url(page.decode("utf-8"))
-    content, status = download(url)
-    return [Payload(SOURCE, WORKBOOK_NAME, content, url, status)]
+    page = http.get(PAGE_URL)
+    url = workbook_url(page.content.decode("utf-8"))
+    workbook = http.get(url)
+    return [Payload(SOURCE, WORKBOOK_NAME, workbook.content, url, workbook.status)]
 
 
 def read_workbook(content: bytes) -> pd.DataFrame:
@@ -467,7 +460,7 @@ def updated_by_source(files: Mapping[str, bytes]) -> str | None:
     moment = datetime.fromisoformat(re.sub(r"Z$", "+00:00", modified.strip()))
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=UTC)
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return utc_text(moment)
 
 
 def read_title_actors(path: Path = TITLE_ACTORS_PATH) -> frozenset[str]:

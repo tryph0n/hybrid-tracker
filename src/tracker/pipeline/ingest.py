@@ -21,7 +21,7 @@ whatever the number of sources it names (one included) and whatever the error
 last clean table, the others are refreshed, the error goes to
 `failures/<name>.json` in the raw store and to the run summary, and the command
 exits with code 0. The next successful refresh of the source clears its record.
-The record also tells whether the download failed (`download`, see `downloading`)
+The record also tells whether the download failed (`download`, see `records.downloading`)
 and keeps the last error of a step after the download (`refresh_error`, with its
 time), which a later failed download does not clear: `tracker quality` needs both.
 A source named alone fails the command, and so does an error of the raw
@@ -36,20 +36,25 @@ store, and `tracker build` stops anyway when a reference dataset has no stored
 file.
 """
 
-import hashlib
 import io
-import json
 import logging
-from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
-from typing import Any
+from collections.abc import Mapping
 
 import pandas as pd
 
-from tracker import clock, provenance
 from tracker.errors import UserError
+from tracker.layout import clean_path, lineage_path
+from tracker.records import (
+    DOWNLOAD_MARK,
+    downloading,
+    encode_lineage,
+    lineage,
+    read_lineage,
+    without_commit,
+    write_failure,
+)
 from tracker.schema import validate
-from tracker.sources import REFERENCES, SOURCES
+from tracker.sources import REFERENCES, SOURCES, stanford
 from tracker.store import Store, StoreError, open_store
 
 logger = logging.getLogger(__name__)
@@ -62,170 +67,11 @@ MAX_SHRINK = 0.05
 TARGETS = ("live", "static")
 
 
-def clean_path(name: str) -> str:
-    """Path of the clean table of one source in the raw store."""
-    return f"clean/{name}.parquet"
-
-
-def lineage_path(name: str) -> str:
-    """Path of the lineage record of the clean table of one source."""
-    return f"clean/{name}.json"
-
-
-def lineage(
-    name: str, files: Mapping[str, bytes], store: Store, rows: int
-) -> dict[str, Any]:
-    """Describe where the clean table of one source comes from.
-
-    Args:
-        name: Key of `SOURCES`.
-        files: Payload file name to bytes, the ones that make the table.
-            For a source that the store keeps compressed (Stanford), the decoded
-            files: the manifest holds their hash, and the `sha256` of the record
-            is then the hash of the decoded file, not of the file at `path`.
-        store: The raw store, whose manifest gives the path of each payload.
-        rows: Number of rows of the table.
-
-    Returns:
-        A record with `source`, `rows`, `code_commit` (None outside a workflow
-        run), `downloaded_at` (the time of the newest download of these
-        payloads, from the manifest), `updated_by_source` (the date of the last
-        change that the source gives, or None) and `payloads`: the file name,
-        the path in the raw store and the SHA-256 of each payload.
-
-    Raises:
-        UserError: A payload is not in the manifest of the store.
-    """
-    manifest = store.manifest(name)
-    payloads = []
-    downloads = []
-    for file in sorted(files):
-        digest = hashlib.sha256(files[file]).hexdigest()
-        line = next(
-            (
-                entry
-                for entry in reversed(manifest)
-                if entry["name"] == file and entry["sha256"] == digest
-            ),
-            None,
-        )
-        if line is None:
-            raise UserError(f"{name}: {file} is not in the manifest of the store")
-        payloads.append({"name": file, "path": line["path"], "sha256": digest})
-        downloads.append(pd.Timestamp(line["fetched_at"]))
-    return {
-        "source": name,
-        "rows": rows,
-        "code_commit": provenance.code_commit(),
-        "downloaded_at": max(downloads).isoformat() if downloads else None,
-        "updated_by_source": SOURCES[name].updated_by_source(files),
-        "payloads": payloads,
-    }
-
-
-def failure_path(name: str) -> str:
-    """Path of the record of the last refresh error of one source."""
-    return f"failures/{name}.json"
-
-
-DOWNLOAD_MARK = "during_download"
-
-
-@contextmanager
-def downloading() -> Iterator[None]:
-    """Mark an error that the download of a source raises, and let it go on.
-
-    The error keeps its type and its text: the mark only tells `run` that the
-    download failed, not a step after it (mapping, validation, shrink guard).
-    """
-    try:
-        yield
-    except Exception as error:
-        setattr(error, DOWNLOAD_MARK, True)
-        raise
-
-
-def read_failure(name: str, store: Store) -> dict[str, Any] | None:
-    """The error of the last refresh of one source, or None if it succeeded.
-
-    A record that has no `download` field (written before it existed) counts as
-    a failure after the download.
-    """
-    stored = store.backend.read(failure_path(name))
-    if stored is None:
-        return None
-    record = dict(json.loads(stored))
-    if record["error"] is None:
-        return None
-    if "download" not in record:
-        record["download"] = False
-        record["refresh_error"] = record["error"]
-        record["refresh_failed_at"] = record["failed_at"]
-    return record
-
-
-def write_failure(
-    name: str, error: str | None, store: Store, download: bool = False
-) -> None:
-    """Record the result of a refresh: its error, or None when it succeeded.
-
-    Args:
-        name: Key of `SOURCES`.
-        error: The error, None when the refresh succeeded.
-        store: The raw store.
-        download: The download failed. The error of the last refresh that failed
-            after a download stays in the record, with its time, until a refresh
-            succeeds.
-
-    A success writes nothing when no error is recorded.
-    """
-    previous = read_failure(name, store)
-    if error is None and previous is None:
-        return
-    failed_at = None if error is None else clock.utc_now().isoformat()
-    refresh_error, refresh_failed_at = None, None
-    if error is not None and not download:
-        refresh_error, refresh_failed_at = error, failed_at
-    elif error is not None and previous is not None:
-        refresh_error = previous["refresh_error"]
-        refresh_failed_at = previous["refresh_failed_at"]
-    record = {
-        "source": name,
-        "error": error,
-        "failed_at": failed_at,
-        "download": download,
-        "refresh_error": refresh_error,
-        "refresh_failed_at": refresh_failed_at,
-    }
-    store.backend.commit(
-        {failure_path(name): encode_lineage(record)},
-        f"failures: {name}",
-    )
-
-
 def failure_summary(failures: Mapping[str, str]) -> str:
     """The run summary section that names each source whose refresh failed."""
     lines = ["### Sources whose refresh failed", ""]
     lines += [f"- `{name}`: {error}" for name, error in failures.items()]
     return "\n".join([*lines, ""])
-
-
-def encode_lineage(record: Mapping[str, Any]) -> bytes:
-    """The bytes of a lineage record: sorted keys, one trailing newline."""
-    return (json.dumps(record, indent=2, sort_keys=True) + "\n").encode()
-
-
-def read_lineage(name: str, store: Store) -> dict[str, Any] | None:
-    """The lineage record of one source in the store, or None if it has none."""
-    stored = store.backend.read(lineage_path(name))
-    return None if stored is None else dict(json.loads(stored))
-
-
-def without_commit(record: Mapping[str, Any] | None) -> dict[str, Any] | None:
-    """A record without its code commit, which changes at each run."""
-    if record is None:
-        return None
-    return {key: value for key, value in record.items() if key != "code_commit"}
 
 
 def previous_count(name: str, stored: bytes | None) -> int | None:
@@ -275,7 +121,13 @@ def write_clean(
 
     table = io.BytesIO()
     events.to_parquet(table, index=False)
-    record = lineage(name, files, store, len(events))
+    record = lineage(
+        name,
+        files,
+        store,
+        len(events),
+        updated_by_source=SOURCES[name].updated_by_source(files),
+    )
     previous_record = read_lineage(name, store)
     if stored != table.getvalue() or without_commit(previous_record) != without_commit(
         record
@@ -307,8 +159,6 @@ def ingest(name: str, store: Store) -> None:
             the `MAX_SHRINK` share of the stored events.
     """
     if SOURCES[name].table == "context":
-        from tracker.sources import stanford  # here: stanford imports this module
-
         stanford.ingest_days(store)
         return
     with downloading():
@@ -369,8 +219,6 @@ def rebuild(name: str | None, store: Store, allow_shrink: bool = False) -> None:
         raise KeyError(name)
     for key in SOURCES if name is None else [name]:
         if SOURCES[key].table == "context":
-            from tracker.sources import stanford  # here: stanford imports this module
-
             if not stanford.rebuild_months(store):
                 if name is not None:
                     raise UserError(
@@ -393,8 +241,6 @@ def has_clean_table(name: str, store: Store) -> bool:
     The clean table of a context source is its month files.
     """
     if SOURCES[name].table == "context":
-        from tracker.sources import stanford  # here: stanford imports this module
-
         table = stanford.has_table(store)
     else:
         table = store.backend.read(clean_path(name)) is not None

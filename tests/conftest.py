@@ -1,8 +1,10 @@
 """Shared paths, recorded payloads and an isolated data directory for the tests."""
 
 import atexit
+import hashlib
 import http.server
 import io
+import json
 import os
 import re
 import shutil
@@ -12,10 +14,12 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import warnings
 import zipfile
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import create_autospec
 
 HUB_CACHE = tempfile.mkdtemp(prefix="hub-cache-")
 atexit.register(shutil.rmtree, HUB_CACHE, ignore_errors=True)
@@ -29,9 +33,10 @@ import pandas as pd
 import pytest
 from stanford_helpers import FIXTURE
 
+from tracker import http as shared_http
 from tracker.display import hub
 from tracker.schema import read_csv
-from tracker.sources import SOURCES, cedb, eurepoc, leiden
+from tracker.sources import SOURCES, cedb, eodi, eurepoc, leiden
 
 EVENT_SOURCES = {
     name: source for name, source in SOURCES.items() if source.table == "events"
@@ -204,6 +209,75 @@ def recorded_payloads(name: str) -> dict[str, bytes]:
     if name == "cedb":
         return {cedb.WORKBOOK_NAME: cedb_workbook()}
     raise KeyError(name)
+
+
+def recorded_answers(name: str) -> dict[str, bytes]:
+    """Every answer that `extract` of an event source asks for, by URL.
+
+    The files are the recorded ones. The EuRepoC record holds the md5 of these
+    files, not of the real Zenodo files, else the md5 check would stop the run.
+    """
+    files = recorded_payloads(name)
+    if name == "eodi":
+        return {
+            eodi.LOCATED_URL: files[eodi.LOCATED_NAME],
+            eodi.UNLOCATED_URL: files[eodi.UNLOCATED_NAME],
+        }
+    if name == "leiden":
+        listing = (FIXTURES / "leiden_dataverse_files.json").read_bytes()
+        file_id = leiden.spreadsheet_id(json.loads(listing))
+        return {
+            leiden.VERSION_URL: files[leiden.VERSION_NAME],
+            leiden.FILES_URL: listing,
+            leiden.FILE_URL.format(id=file_id): files["eventdata.xlsx"],
+        }
+    if name == "eurepoc":
+        record = json.loads(files[eurepoc.RECORD_NAME])
+        answers = {
+            record["links"]["latest"]: json.dumps({"id": eurepoc.RECORD_ID}).encode(),
+            eurepoc.SEARCH_URL: (FIXTURES / "eurepoc_search.json").read_bytes(),
+        }
+        for file_name, entry in eurepoc.select_files(record).items():
+            entry["checksum"] = "md5:" + hashlib.md5(files[file_name]).hexdigest()
+            url = eurepoc.FILE_URL.format(
+                record=eurepoc.RECORD_ID, name=urllib.parse.quote(entry["key"])
+            )
+            answers[url] = files[file_name]
+        answers[eurepoc.RECORD_URL] = json.dumps(record).encode()
+        return answers
+    if name == "cedb":
+        page = (FIXTURES / "cedb_page.html").read_text()
+        return {
+            cedb.PAGE_URL: page.encode(),
+            cedb.workbook_url(page): files[cedb.WORKBOOK_NAME],
+        }
+    raise KeyError(name)
+
+
+@pytest.fixture
+def serve_http(monkeypatch):
+    """Replace `tracker.http.get` by a fake that serves a mapping of URLs.
+
+    The fake is made from the real function, so a call that does not match its
+    signature fails. A value is the bytes (status 200) or a pair of bytes and
+    status. A URL that is not in the mapping makes the fake raise. The call
+    returns the fake, so a test can read the calls it received.
+    """
+
+    def serve(answers: dict[str, bytes | tuple[bytes, int]]):
+        def fake(url, *, timeout=shared_http.TIMEOUT):
+            if url not in answers:
+                raise AssertionError(f"request to a URL that is not served: {url}")
+            served = answers[url]
+            if isinstance(served, bytes):
+                return shared_http.Answer(served, 200)
+            return shared_http.Answer(*served)
+
+        mock = create_autospec(shared_http.get, side_effect=fake)
+        monkeypatch.setattr(shared_http, "get", mock)
+        return mock
+
+    return serve
 
 
 def events_path(name: str) -> Path:

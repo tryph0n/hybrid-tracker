@@ -11,18 +11,17 @@ place and no coordinates. Licence: CC BY 4.0. https://www.geonames.org
 import csv
 import io
 import unicodedata
-import urllib.request
 import zipfile
 
 import pandas as pd
 
+from tracker import http
 from tracker.errors import UserError
 from tracker.store import Payload
 
 SOURCE = "geonames"
 FILE_NAME = "cities500.zip"
 URL = f"https://download.geonames.org/export/dump/{FILE_NAME}"
-HEADERS = {"User-Agent": "hybrid-tracker (open-data dashboard, manual refresh)"}
 
 FIELDS = [
     "geonameid",
@@ -79,9 +78,8 @@ def extract() -> list[Payload]:
     Raises:
         OSError: The download failed.
     """
-    request = urllib.request.Request(URL, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=120) as response:
-        return [Payload(SOURCE, FILE_NAME, response.read(), URL, response.status)]
+    answer = http.get(URL, timeout=120)
+    return [Payload(SOURCE, FILE_NAME, answer.content, URL, answer.status)]
 
 
 def fold(text: str) -> str:

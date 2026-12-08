@@ -213,6 +213,8 @@ flowchart TB
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_views["tracker.display.views"]
   module_tracker_errors["tracker.errors"]
+  module_tracker_http["tracker.http"]
+  module_tracker_layout["tracker.layout"]
   module_tracker_paths["tracker.paths"]
   module_tracker_pipeline_alerts["tracker.pipeline.alerts"]
   module_tracker_pipeline_build["tracker.pipeline.build"]
@@ -221,6 +223,7 @@ flowchart TB
   module_tracker_pipeline_publish["tracker.pipeline.publish"]
   module_tracker_pipeline_quality["tracker.pipeline.quality"]
   module_tracker_provenance["tracker.provenance"]
+  module_tracker_records["tracker.records"]
   module_tracker_reference_actors["tracker.reference.actors"]
   module_tracker_reference_geonames["tracker.reference.geonames"]
   module_tracker_schema["tracker.schema"]
@@ -231,6 +234,7 @@ flowchart TB
   module_tracker_sources_leiden["tracker.sources.leiden"]
   module_tracker_sources_stanford["tracker.sources.stanford"]
   module_tracker_store["tracker.store"]
+  module_tracker_summary["tracker.summary"]
   module_architecture_py["architecture.py"]
   module_check_changelog_py["check_changelog.py"]
   module_check_mermaid_py["check_mermaid.py"]
@@ -243,6 +247,7 @@ flowchart TB
   module_streamlit_app_py --> module_tracker_schema
   module_streamlit_app_py --> module_tracker_sources
   module_tracker_cli --> module_tracker_errors
+  module_tracker_cli --> module_tracker_layout
   module_tracker_cli --> module_tracker_pipeline_alerts
   module_tracker_cli --> module_tracker_pipeline_build
   module_tracker_cli --> module_tracker_pipeline_ingest
@@ -251,15 +256,18 @@ flowchart TB
   module_tracker_cli --> module_tracker_sources
   module_tracker_cli --> module_tracker_sources_stanford
   module_tracker_cli --> module_tracker_store
+  module_tracker_cli --> module_tracker_summary
   module_tracker_display_hub --> module_tracker_errors
+  module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
   module_tracker_display_views --> module_tracker_schema
+  module_tracker_http --> module_tracker_errors
   module_tracker_pipeline_alerts --> module_tracker_errors
   module_tracker_pipeline_build --> module_tracker_errors
+  module_tracker_pipeline_build --> module_tracker_layout
   module_tracker_pipeline_build --> module_tracker_paths
   module_tracker_pipeline_build --> module_tracker_pipeline_dedup
-  module_tracker_pipeline_build --> module_tracker_pipeline_ingest
   module_tracker_pipeline_build --> module_tracker_reference_actors
   module_tracker_pipeline_build --> module_tracker_reference_geonames
   module_tracker_pipeline_build --> module_tracker_schema
@@ -269,33 +277,41 @@ flowchart TB
   module_tracker_pipeline_build --> module_tracker_sources_stanford
   module_tracker_pipeline_build --> module_tracker_store
   module_tracker_pipeline_dedup --> module_tracker_errors
-  module_tracker_pipeline_ingest --> module_tracker_clock
   module_tracker_pipeline_ingest --> module_tracker_errors
-  module_tracker_pipeline_ingest --> module_tracker_provenance
+  module_tracker_pipeline_ingest --> module_tracker_layout
+  module_tracker_pipeline_ingest --> module_tracker_records
   module_tracker_pipeline_ingest --> module_tracker_schema
   module_tracker_pipeline_ingest --> module_tracker_sources
   module_tracker_pipeline_ingest --> module_tracker_sources_stanford
   module_tracker_pipeline_ingest --> module_tracker_store
   module_tracker_pipeline_publish --> module_tracker_errors
+  module_tracker_pipeline_publish --> module_tracker_layout
   module_tracker_pipeline_publish --> module_tracker_paths
-  module_tracker_pipeline_publish --> module_tracker_pipeline_build
-  module_tracker_pipeline_publish --> module_tracker_pipeline_quality
   module_tracker_pipeline_publish --> module_tracker_provenance
   module_tracker_pipeline_publish --> module_tracker_reference_actors
   module_tracker_pipeline_publish --> module_tracker_schema
   module_tracker_pipeline_publish --> module_tracker_sources
   module_tracker_pipeline_publish --> module_tracker_sources_stanford
+  module_tracker_pipeline_publish --> module_tracker_summary
   module_tracker_pipeline_quality --> module_tracker_clock
   module_tracker_pipeline_quality --> module_tracker_errors
-  module_tracker_pipeline_quality --> module_tracker_pipeline_build
-  module_tracker_pipeline_quality --> module_tracker_pipeline_ingest
+  module_tracker_pipeline_quality --> module_tracker_layout
+  module_tracker_pipeline_quality --> module_tracker_records
   module_tracker_pipeline_quality --> module_tracker_schema
   module_tracker_pipeline_quality --> module_tracker_sources
   module_tracker_pipeline_quality --> module_tracker_sources_stanford
   module_tracker_pipeline_quality --> module_tracker_store
+  module_tracker_pipeline_quality --> module_tracker_summary
+  module_tracker_records --> module_tracker_clock
+  module_tracker_records --> module_tracker_errors
+  module_tracker_records --> module_tracker_layout
+  module_tracker_records --> module_tracker_provenance
+  module_tracker_records --> module_tracker_store
   module_tracker_reference_actors --> module_tracker_errors
+  module_tracker_reference_actors --> module_tracker_http
   module_tracker_reference_actors --> module_tracker_store
   module_tracker_reference_geonames --> module_tracker_errors
+  module_tracker_reference_geonames --> module_tracker_http
   module_tracker_reference_geonames --> module_tracker_store
   module_tracker_schema --> module_tracker_errors
   module_tracker_sources --> module_tracker_errors
@@ -306,29 +322,38 @@ flowchart TB
   module_tracker_sources --> module_tracker_sources_eurepoc
   module_tracker_sources --> module_tracker_sources_leiden
   module_tracker_sources --> module_tracker_store
+  module_tracker_sources_cedb --> module_tracker_clock
   module_tracker_sources_cedb --> module_tracker_errors
+  module_tracker_sources_cedb --> module_tracker_http
   module_tracker_sources_cedb --> module_tracker_paths
   module_tracker_sources_cedb --> module_tracker_reference_actors
   module_tracker_sources_cedb --> module_tracker_schema
   module_tracker_sources_cedb --> module_tracker_store
+  module_tracker_sources_eodi --> module_tracker_clock
   module_tracker_sources_eodi --> module_tracker_errors
+  module_tracker_sources_eodi --> module_tracker_http
   module_tracker_sources_eodi --> module_tracker_schema
   module_tracker_sources_eodi --> module_tracker_store
+  module_tracker_sources_eurepoc --> module_tracker_clock
   module_tracker_sources_eurepoc --> module_tracker_errors
+  module_tracker_sources_eurepoc --> module_tracker_http
   module_tracker_sources_eurepoc --> module_tracker_reference_actors
   module_tracker_sources_eurepoc --> module_tracker_schema
   module_tracker_sources_eurepoc --> module_tracker_store
   module_tracker_sources_leiden --> module_tracker_errors
+  module_tracker_sources_leiden --> module_tracker_http
   module_tracker_sources_leiden --> module_tracker_schema
   module_tracker_sources_leiden --> module_tracker_store
   module_tracker_sources_stanford --> module_tracker_clock
   module_tracker_sources_stanford --> module_tracker_errors
-  module_tracker_sources_stanford --> module_tracker_pipeline_ingest
-  module_tracker_sources_stanford --> module_tracker_pipeline_quality
+  module_tracker_sources_stanford --> module_tracker_http
+  module_tracker_sources_stanford --> module_tracker_layout
+  module_tracker_sources_stanford --> module_tracker_records
   module_tracker_sources_stanford --> module_tracker_sources
   module_tracker_sources_stanford --> module_tracker_store
+  module_tracker_sources_stanford --> module_tracker_summary
   module_tracker_store --> module_tracker_clock
-  module_architecture_py --> module_tracker_pipeline_ingest
+  module_architecture_py --> module_tracker_layout
   module_architecture_py --> module_tracker_sources
 ```
 
@@ -341,6 +366,8 @@ flowchart TB
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas, pycountry |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |
+| `tracker.http` | `src/tracker/http.py` | One HTTP GET and one User-Agent text for every source and reference dataset. |  |
+| `tracker.layout` | `src/tracker/layout.py` | Paths in the raw store, the names of the published files, and the alerts file. |  |
 | `tracker.paths` | `src/tracker/paths.py` | The folders of the repository, found from the path of this file. |  |
 | `tracker.pipeline.alerts` | `src/tracker/pipeline/alerts.py` | One alert issue per source, kept open while the source has a cause. |  |
 | `tracker.pipeline.build` | `src/tracker/pipeline/build.py` | Build the published tables from the clean tables of the raw store. | duckdb, pandas, pyarrow |
@@ -349,6 +376,7 @@ flowchart TB
 | `tracker.pipeline.publish` | `src/tracker/pipeline/publish.py` | Publish the tables of \`tracker build\` to the two public Hugging Face datasets. | huggingface_hub, pandas |
 | `tracker.pipeline.quality` | `src/tracker/pipeline/quality.py` | Quality table and run summary: one row per source and per run. | pandas |
 | `tracker.provenance` | `src/tracker/provenance.py` | Code commit and workflow run of a pipeline step, read from the GitHub variables. |  |
+| `tracker.records` | `src/tracker/records.py` | Lineage and failure records of the sources, kept in the raw store. | pandas |
 | `tracker.reference.actors` | `src/tracker/reference/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas, pycountry |
 | `tracker.reference.geonames` | `src/tracker/reference/geonames.py` | GeoNames populated places - reference data, not an event source. | pandas |
 | `tracker.schema` | `src/tracker/schema.py` | Unified event schema shared by every source adapter. | pandas |
@@ -359,6 +387,7 @@ flowchart TB
 | `tracker.sources.leiden` | `src/tracker/sources/leiden.py` | Russian Operations Against Europe Dataset (Leiden University) - static source. | openpyxl, pandas, pycountry |
 | `tracker.sources.stanford` | `src/tracker/sources/stanford.py` | Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table. | brotli, h3, pandas, pyarrow |
 | `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | huggingface_hub |
+| `tracker.summary` | `src/tracker/summary.py` | The run summary: the Markdown file that a CI run shows on its page. |  |
 | `architecture.py` | `scripts/architecture.py` | Generate docs/architecture.md, the architecture diagrams, from the code. | yaml |
 | `check_changelog.py` | `scripts/check_changelog.py` | Check that the changelog names each data version and links each entry to its commit. |  |
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |

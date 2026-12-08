@@ -1,6 +1,5 @@
 """The Leiden adapter on a hand-written sample of the EventData sheet."""
 
-import io
 import json
 
 import pandas as pd
@@ -246,32 +245,29 @@ def test_tracking_parameters_are_removed_from_links(url, expected):
     assert leiden.strip_tracking(url) == expected
 
 
-def test_extract_checks_the_version_then_keeps_the_downloads_as_served(monkeypatch):
-    class Answer(io.BytesIO):
-        status = 200
-
+def test_extract_checks_the_version_then_keeps_the_downloads_as_served(serve_http):
     version = (FIXTURES / "leiden_dataverse_version.json").read_bytes()
-    files = load("leiden_dataverse_files.json")
+    files = (FIXTURES / "leiden_dataverse_files.json").read_bytes()
     file_url = "https://dataverse.harvard.edu/api/access/datafile/13350817"
-    served = {leiden.VERSION_URL: version, file_url: b"xlsx bytes"}
-    monkeypatch.setattr(leiden, "get_json", {leiden.FILES_URL: files}.__getitem__)
-    monkeypatch.setattr(
-        leiden.urllib.request,
-        "urlopen",
-        lambda request, timeout: Answer(served[request.full_url]),
+    serve_http(
+        {
+            leiden.VERSION_URL: (version, 203),
+            leiden.FILES_URL: files,
+            file_url: (b"xlsx bytes", 202),
+        }
     )
     workbook, answer = leiden.extract()
-    assert (workbook.source, workbook.name, workbook.url, workbook.status) == (
-        "leiden",
+    assert (workbook.name, workbook.url, workbook.status) == (
         leiden.WORKBOOK_NAME,
         file_url,
-        200,
+        202,
     )
     assert workbook.content == b"xlsx bytes"
-    assert (answer.name, answer.url, answer.content) == (
+    assert (answer.name, answer.url, answer.content, answer.status) == (
         leiden.VERSION_NAME,
         leiden.VERSION_URL,
         version,
+        203,
     )
 
 

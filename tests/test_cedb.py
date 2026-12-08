@@ -205,14 +205,14 @@ def test_workbook_url_stops(page, message):
         cedb.workbook_url(page)
 
 
-def test_extract_downloads_the_linked_workbook(monkeypatch):
-    served = {cedb.PAGE_URL: (PAGE.encode(), 200), WORKBOOK_URL: (b"xlsx", 200)}
-    monkeypatch.setattr(cedb, "download", lambda url: served[url])
+def test_extract_downloads_the_linked_workbook(serve_http):
+    serve_http({cedb.PAGE_URL: PAGE.encode(), WORKBOOK_URL: (b"xlsx", 203)})
     [payload] = cedb.extract()
-    assert (payload.name, payload.url, payload.content) == (
+    assert (payload.name, payload.url, payload.content, payload.status) == (
         cedb.WORKBOOK_NAME,
         WORKBOOK_URL,
         b"xlsx",
+        203,
     )
 
 

@@ -29,12 +29,26 @@ import pandas as pd
 
 from tracker import provenance
 from tracker.errors import UserError
+from tracker.layout import (
+    ACTORS_FILE,
+    CARD_FILE,
+    EVENTS_FILE,
+    QUALITY_FILE,
+    SOURCES_FILE,
+)
 from tracker.paths import CARDS_DIR, CURATION_DIR
-from tracker.pipeline.build import family_sources
-from tracker.pipeline.quality import write_summary
 from tracker.reference import actors
 from tracker.schema import SCHEMA_VERSION
-from tracker.sources import CONTEXT_TABLES, DATASETS, REFERENCES, SOURCES, stanford
+from tracker.sources import (
+    ACTORS_FAMILY,
+    CONTEXT_TABLES,
+    DATASETS,
+    REFERENCES,
+    SOURCES,
+    family_sources,
+    stanford,
+)
+from tracker.summary import write_summary
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi
@@ -53,7 +67,6 @@ LEGACY_FILES = {"open": ("eodi.csv", "leiden.csv"), "nc": ()}
 """Files that earlier versions of a dataset held on `main`. They stay readable
 at the tags of those versions."""
 
-CARD_FILE = "README.md"
 VERSIONS_HEADING = "## Versions"
 
 TITLES = {
@@ -170,11 +183,11 @@ def configs(files: set[str]) -> str:
     of month files (`<table>/<YYYY>-<MM>.parquet`) is one config, with the
     pattern `<table>/*.parquet`, which covers every month file.
     """
-    entries = [("events", "events.parquet"), ("sources", "sources.parquet")]
-    if "quality.parquet" in files:
-        entries.append(("quality", "quality.parquet"))
-    if "threat_actors.parquet" in files:
-        entries.append(("threat_actors", "threat_actors.parquet"))
+    entries = [("events", EVENTS_FILE), ("sources", SOURCES_FILE)]
+    if QUALITY_FILE in files:
+        entries.append(("quality", QUALITY_FILE))
+    if ACTORS_FILE in files:
+        entries.append(("threat_actors", ACTORS_FILE))
     tables = sorted({name.split("/")[0] for name in files if "/" in name})
     entries += [(table, f"{table}/*.parquet") for table in tables]
     lines = ["configs:"]
@@ -257,13 +270,11 @@ def render_card(
         versions = versions_path(family).read_text(encoding="utf-8")
     if not versions.lstrip().startswith(VERSIONS_HEADING):
         raise UserError(f"The Versions section of {family} must start with a heading")
-    if family != "open":
-        files = files - {"threat_actors.parquet"}
-    if curation is None and "threat_actors.parquet" in files:
+    if family != ACTORS_FAMILY:
+        files = files - {ACTORS_FILE}
+    if curation is None and ACTORS_FILE in files:
         curation = actors.read_curation(CURATION_DIR / "actors.csv")
-    curated = (
-        curated_countries(curation or []) if "threat_actors.parquet" in files else []
-    )
+    curated = curated_countries(curation or []) if ACTORS_FILE in files else []
     licence, licence_url = LICENCE_LINKS[family]
     front_matter = "\n".join(
         [
@@ -437,17 +448,17 @@ def publish_family(api: "HfApi", family: str, folder: Path) -> list[str]:
 
     repo_id = DATASETS[family]
     if not folder.is_dir():
-        raise UserError(f"{folder / 'events.parquet'} not found, run `tracker build`")
+        raise UserError(f"{folder / EVENTS_FILE} not found, run `tracker build`")
     sent = {
         path.name: path.read_bytes()
         for path in sorted(folder.iterdir())
         if path.is_file()
     }
-    for required in ("events.parquet", "sources.parquet"):
+    for required in (EVENTS_FILE, SOURCES_FILE):
         if required not in sent:
             raise UserError(f"{folder / required} not found, run `tracker build`")
     months = month_files(folder)
-    published = pd.read_parquet(io.BytesIO(sent["sources.parquet"]))["source"]
+    published = pd.read_parquet(io.BytesIO(sent[SOURCES_FILE]))["source"]
     sent[CARD_FILE] = render_card(
         family, set(sent) | set(months), published=list(published)
     ).encode("utf-8")

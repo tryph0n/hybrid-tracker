@@ -26,6 +26,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from tracker.errors import UserError
+from tracker.layout import EVENTS_FILE, MONTH_FILE_PATTERN, QUALITY_FILE
 from tracker.paths import SNAPSHOT_DIR
 from tracker.sources import CONTEXT_TABLES, DATASETS, SOURCES
 
@@ -34,8 +35,6 @@ logger = logging.getLogger(__name__)
 REPO_ID = DATASETS["nc"]
 """Dataset that the dashboard reads."""
 
-EVENTS_FILE = "events.parquet"
-QUALITY_FILE = "quality.parquet"
 SNAPSHOT_INFO = "snapshot.json"
 DEFAULT_REVISION = "main"
 REVISION_VARIABLE = "HYBRID_TRACKER_REVISION"
@@ -180,7 +179,7 @@ def fetch_month_ends(commit: str, folder: str) -> dict[str, Path]:
     """
     from huggingface_hub import HfApi, hf_hub_download
 
-    pattern = re.compile(rf"{re.escape(folder)}/\d{{4}}-\d{{2}}\.parquet")
+    pattern = re.compile(rf"{re.escape(folder)}/{MONTH_FILE_PATTERN}")
     names = sorted(
         name
         for name in HfApi().list_repo_files(

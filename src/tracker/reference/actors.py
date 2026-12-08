@@ -14,10 +14,8 @@ https://github.com/MISP/misp-galaxy
 """
 
 import csv
-import hashlib
 import json
 import logging
-import urllib.request
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -27,6 +25,7 @@ from typing import Any
 import pandas as pd
 import pycountry
 
+from tracker import http
 from tracker.errors import UserError
 from tracker.store import Payload
 
@@ -43,7 +42,6 @@ URL = (
 SHA256 = "5bffee604295db1dbf811f00628d0a668b11797cd0e123d720011a477ed050ad"
 """Digest of the file at `COMMIT`. A download with another digest is rejected."""
 
-HEADERS = {"User-Agent": "hybrid-tracker (open-data dashboard, manual refresh)"}
 
 COLUMNS = [
     "actor",
@@ -109,14 +107,9 @@ def extract() -> list[Payload]:
         OSError: The download failed.
         UserError: The file does not have the digest `SHA256`.
     """
-    request = urllib.request.Request(URL, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=60) as response:
-        content = response.read()
-        status = response.status
-    digest = hashlib.sha256(content).hexdigest()
-    if digest != SHA256:
-        raise UserError(f"{FILE_NAME} at {COMMIT} has sha256 {digest}, not {SHA256}")
-    return [Payload(SOURCE, FILE_NAME, content, URL, status)]
+    answer = http.get(URL)
+    http.check_digest(answer.content, "sha256", SHA256, f"{FILE_NAME} at {COMMIT}")
+    return [Payload(SOURCE, FILE_NAME, answer.content, URL, answer.status)]
 
 
 def fold(name: str) -> str:
