@@ -1328,14 +1328,17 @@ def test_the_bars_get_wider_columns_for_a_count_of_4_digits():
     [
         pytest.param("Spain", 28, id="short"),
         pytest.param("Germany", 46, id="plain"),
+        pytest.param("Netherlands", 62, id="tightest-of-the-43-names"),
         pytest.param("United Kingdom", 82, id="capitals-and-a-space"),
         pytest.param("North Macedonia", 86, id="wide-letters"),
         pytest.param("Holy See (Vatican City State)", 140, id="brackets-longest"),
     ],
 )
-def test_a_name_gets_room_for_its_drawn_length_and_the_tick_but_not_much_more(
+def test_a_name_keeps_8_px_to_the_grid_but_the_pad_does_not_grow_past_30_px(
     name, drawn
 ):
-    """Drawn lengths are the heights that Chromium gave for the name at size 12."""
-    tick = 11
-    assert drawn + tick <= name_px(name) <= drawn + tick + 20
+    """Drawn lengths are the heights that Chromium gave for the name at size 12.
+
+    The tick takes up to 12 px between the axis and the name.
+    """
+    assert drawn + 12 + 8 <= name_px(name) <= drawn + 30
