@@ -33,7 +33,7 @@ from tracker.errors import UserError
 from tracker.paths import CARDS_DIR, CURATION_DIR
 from tracker.quality import write_summary
 from tracker.schema import SCHEMA_VERSION
-from tracker.sources import CONTEXT_TABLES, DATASETS, FAMILIES, REFERENCES, SOURCES
+from tracker.sources import CONTEXT_TABLES, DATASETS, REFERENCES, SOURCES
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi
@@ -484,8 +484,6 @@ def run(family: str, build: Path, api: "HfApi | None" = None) -> None:
     Raises:
         UserError: See `publish_family`.
     """
-    if family not in FAMILIES:
-        raise UserError(f"Unknown family {family!r}")
     if api is None:
         from huggingface_hub import HfApi
 

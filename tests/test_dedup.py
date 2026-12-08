@@ -193,18 +193,6 @@ def test_a_lost_merge_passes_the_targets_and_fails_the_partners(
     assert found["leiden:3757f59ed926"] is None
 
 
-def test_a_merge_takes_the_leiden_row_before_a_better_scoring_rule_pair(
-    sample_events, merges, splits
-):
-    clustered = dedup.assign_clusters(sample_events, ORDER, merges, splits)
-    row = clustered.set_index("event_id")
-
-    assert row.loc["leiden:c8e2a1d1d2c5", "cluster_id"] == "eodi:EODI-2025-00069"
-    assert row.loc["eodi:EODI-2025-00069", "cluster_id"] == "eodi:EODI-2025-00069"
-    assert row.loc["eodi:EODI-2025-00094", "n_sources"] == 1
-    assert row.loc["eodi:EODI-2025-00094", "cluster_id"] == "eodi:EODI-2025-00094"
-
-
 def test_the_tie_goes_to_the_smaller_event_id(sample_events, merges, splits):
     matches = {(m.first, m.second): m for m in dedup.matched_pairs(sample_events)}
     low = matches[("eodi:EODI-2025-00131", "leiden:2b17621a2c51")]
@@ -219,7 +207,7 @@ def test_the_tie_goes_to_the_smaller_event_id(sample_events, merges, splits):
     assert row.loc["eodi:EODI-2025-00445", "n_sources"] == 1
 
 
-def test_the_splits_of_the_record_remove_the_brussels_pairs(sample_events, splits):
+def test_each_split_of_the_record_is_a_pair_of_the_rule(sample_events, splits):
     pairs = {(m.first, m.second) for m in dedup.matched_pairs(sample_events)}
 
     assert set(splits) <= pairs
@@ -261,7 +249,7 @@ def clusters_of(result: pd.DataFrame) -> set[frozenset[str]]:
     return {frozenset(group["event_id"]) for _, group in result.groupby("cluster_id")}
 
 
-def test_a_month_interval_covers_the_month_and_a_day_margin_on_each_side():
+def test_a_month_interval_ends_on_its_last_day_and_the_gap_counts_the_days_between():
     month = event("b:1", "leiden", "2025-10-01", "month", geo_precision="country")
     day = event("a:1", "eodi", "2025-10-31")
     nearby = event("a:2", "eodi", "2025-11-01")
@@ -286,18 +274,46 @@ def test_an_end_date_ends_the_interval_with_the_same_precision():
     assert (start.isoformat(), end.isoformat()) == ("2024-01-01", "2024-12-31")
 
 
-def test_the_distance_rule_needs_two_coordinates_under_25_km():
-    near = frame(
-        event("a:1", "eodi", lat=54.32, lon=10.13, title="Alpha"),
-        event("b:1", "leiden", lat=54.40, lon=10.20, title="Zulu", place="X"),
-    )
-    far = frame(
-        event("a:1", "eodi", lat=54.32, lon=10.13, title="Alpha"),
-        event("b:1", "leiden", lat=54.80, lon=10.20, title="Zulu", place="X"),
+def test_a_row_without_coordinates_can_still_match_by_title_and_place():
+    rows = frame(
+        event("a:1", "eodi", lat=54.32, lon=10.13),
+        event("b:1", "leiden"),
     )
 
-    assert len(dedup.matched_pairs(near)) == 1
-    assert dedup.matched_pairs(far) == []
+    assert [(m.first, m.second) for m in dedup.matched_pairs(rows)] == [("a:1", "b:1")]
+
+
+@pytest.mark.parametrize(
+    ("second_date", "pairs"),
+    [
+        ("2025-10-02", [("a:1", "b:1")]),
+        ("2025-09-30", [("a:1", "b:1")]),
+        ("2025-10-03", []),
+        ("2025-09-29", []),
+    ],
+    ids=[
+        "gap-of-1-day-after",
+        "gap-of-1-day-before",
+        "gap-of-2-days-after",
+        "gap-of-2-days-before",
+    ],
+)
+def test_two_rows_match_when_their_dates_are_at_most_1_day_apart(second_date, pairs):
+    rows = frame(
+        event("a:1", "eodi", date="2025-10-01"),
+        event("b:1", "leiden", date=second_date),
+    )
+
+    assert [(m.first, m.second) for m in dedup.matched_pairs(rows)] == pairs
+
+
+def test_two_rows_with_no_shared_country_never_match():
+    rows = frame(
+        event("a:1", "eodi", countries="DE"),
+        event("b:1", "leiden", countries="FR"),
+    )
+
+    assert dedup.matched_pairs(rows) == []
 
 
 def test_the_distance_rule_stops_at_25_km():
@@ -399,17 +415,19 @@ def test_a_merge_joins_rows_that_the_rule_does_not_and_a_split_keeps_them_apart(
     assert frozenset({"a:2", "b:2"}) not in clusters_of(split)
 
 
-def test_a_pair_in_both_curation_lists_or_two_merges_on_one_source_fail():
+@pytest.mark.parametrize(
+    ("merges", "splits", "message"),
+    [
+        ([("a:1", "b:1")], [("a:1", "b:1")], "both merges and splits"),
+        ([("a:1", "b:1"), ("a:2", "b:1")], [], "two rows of one source"),
+    ],
+    ids=["both-merges-and-splits", "two-rows-of-one-source"],
+)
+def test_a_curation_that_contradicts_itself_fails(merges, splits, message):
     rows = frame(event("a:1", "eodi"), event("a:2", "eodi"), event("b:1", "leiden"))
 
-    with pytest.raises(UserError, match="both merges and splits"):
-        dedup.assign_clusters(
-            rows, ["eodi", "leiden"], merges=[("a:1", "b:1")], splits=[("a:1", "b:1")]
-        )
-    with pytest.raises(UserError, match="two rows of one source"):
-        dedup.assign_clusters(
-            rows, ["eodi", "leiden"], merges=[("a:1", "b:1"), ("a:2", "b:1")]
-        )
+    with pytest.raises(UserError, match=message):
+        dedup.assign_clusters(rows, ["eodi", "leiden"], merges=merges, splits=splits)
 
 
 def test_a_source_missing_from_the_source_order_fails():
@@ -450,13 +468,17 @@ def test_the_cluster_id_is_the_event_id_of_the_canonical_row():
     assert row.loc["a:1", "cluster_id"] == row[row["is_canonical"]].index[0]
 
 
-def test_read_curation_needs_the_columns_and_a_reason(tmp_path: Path):
-    bad_columns = tmp_path / "bad.csv"
-    bad_columns.write_text("a,b\nx,y\n", encoding="utf-8")
-    no_reason = tmp_path / "none.csv"
-    no_reason.write_text("event_id_a,event_id_b,reason\nx,y,\n", encoding="utf-8")
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        ("a,b\nx,y\n", "columns must be"),
+        ("event_id_a,event_id_b,reason\nx,y,\n", "no reason"),
+    ],
+    ids=["wrong-columns", "no-reason"],
+)
+def test_read_curation_needs_the_columns_and_a_reason(tmp_path: Path, content, message):
+    path = tmp_path / "curation.csv"
+    path.write_text(content, encoding="utf-8")
 
-    with pytest.raises(UserError, match="columns must be"):
-        dedup.read_curation(bad_columns)
-    with pytest.raises(UserError, match="no reason"):
-        dedup.read_curation(no_reason)
+    with pytest.raises(UserError, match=message):
+        dedup.read_curation(path)

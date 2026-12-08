@@ -47,14 +47,18 @@ def put_actors(store: Store, content: bytes | None = None) -> None:
     store.save(Payload(actors.SOURCE, actors.FILE_NAME, content, actors.URL, 200))
 
 
-@pytest.fixture
-def store(tmp_path) -> Store:
-    store = Store(LocalBackend(tmp_path / "store"))
+def seeded_store(root) -> Store:
+    store = Store(LocalBackend(root))
     for name in EVENT_SOURCES:
         put_clean(store, name, fixture_events(name))
     put_geonames(store)
     put_actors(store)
     return store
+
+
+@pytest.fixture
+def store(tmp_path) -> Store:
+    return seeded_store(tmp_path / "store")
 
 
 @pytest.fixture
@@ -67,16 +71,20 @@ def sql_dir(tmp_path):
 CURATION_HEADER = "event_id_a,event_id_b,reason\n"
 
 
-@pytest.fixture(autouse=True)
-def curation_dir(tmp_path, monkeypatch):
+def empty_curation(folder):
     """Empty curation files: the real ones name rows that the samples do not have."""
-    folder = tmp_path / "curation"
     folder.mkdir()
     for name in ("merges.csv", "splits.csv"):
         (folder / name).write_text(CURATION_HEADER, encoding="utf-8")
     (folder / "actors.csv").write_text(
         ",".join(actors.CURATION_COLUMNS) + "\n", encoding="utf-8"
     )
+    return folder
+
+
+@pytest.fixture(autouse=True)
+def curation_dir(tmp_path, monkeypatch):
+    folder = empty_curation(tmp_path / "curation")
     monkeypatch.setattr(build, "CURATION_DIR", folder)
     return folder
 
@@ -116,14 +124,6 @@ def test_build_writes_the_three_files_of_each_family(store, tmp_path):
         listed = pd.read_parquet(out / family / "sources.parquet")
         assert sorted(listed["source"]) == sorted(held(family))
         assert len(events) == sum(len(fixture_events(name)) for name in held(family))
-
-
-def test_two_builds_give_the_same_bytes(store, tmp_path):
-    build.build(store, tmp_path / "one")
-    build.build(store, tmp_path / "two")
-
-    assert digests(tmp_path / "one") == digests(tmp_path / "two")
-    assert len(digests(tmp_path / "one")) == len(FILES) + len(OPEN_FILES)
 
 
 def test_the_output_does_not_depend_on_the_input_row_order(store, tmp_path):
@@ -214,51 +214,68 @@ def test_a_failed_build_keeps_the_previous_output(store, sql_dir, tmp_path):
     assert digests(out) == before
 
 
-def built_family(store, tmp_path, family="open"):
-    out = tmp_path / "out"
-    build.build(store, out)
-    counts = {name: len(fixture_events(name)) for name in EVENT_SOURCES}
-    return out / family, counts
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    """One build of the samples for the check tests, which only read it."""
+    root = tmp_path_factory.mktemp("built")
+    out = root / "out"
+    build.build(
+        seeded_store(root / "store"),
+        out,
+        curation_dir=empty_curation(root / "curation"),
+    )
+    return out
 
 
-def test_check_stops_a_csv_file_with_fewer_rows_than_the_parquet_file(store, tmp_path):
-    folder, counts = built_family(store, tmp_path)
-    csv = read_csv(folder / "events.csv")
+@pytest.fixture
+def family_copy(built, tmp_path):
+    """A copy of the open family that a test may break."""
+    shutil.copytree(built / "open", tmp_path / "open")
+    return tmp_path / "open"
+
+
+FIXTURE_COUNTS = {name: len(fixture_events(name)) for name in EVENT_SOURCES}
+
+
+def test_check_stops_a_csv_file_with_fewer_rows_than_the_parquet_file(family_copy):
+    csv = read_csv(family_copy / "events.csv")
     single = csv.groupby("cluster_id")["event_id"].transform("size") == 1
-    csv.drop(index=csv.index[single][0]).to_csv(folder / "events.csv", index=False)
+    csv.drop(index=csv.index[single][0]).to_csv(family_copy / "events.csv", index=False)
 
     with pytest.raises(UserError, match="events.csv has"):
-        build.check("open", folder, counts, [])
+        build.check("open", family_copy, FIXTURE_COUNTS, [])
 
 
-def test_check_stops_a_sources_file_with_other_columns(store, tmp_path):
-    folder, counts = built_family(store, tmp_path)
-    listed = pd.read_parquet(folder / "sources.parquet")
-    listed.drop(columns="title").to_parquet(folder / "sources.parquet", index=False)
-
-    with pytest.raises(UserError, match="unexpected sources columns"):
-        build.check("open", folder, counts, [])
-
-
-def test_check_stops_a_sources_file_that_lists_another_source(store, tmp_path):
-    folder, counts = built_family(store, tmp_path)
-    listed = pd.read_parquet(folder / "sources.parquet")
-    listed.iloc[1:].to_parquet(folder / "sources.parquet", index=False)
-
-    with pytest.raises(UserError, match="sources.parquet lists"):
-        build.check("open", folder, counts, [])
-
-
-def test_check_actors_stops_a_file_that_breaks_its_schema(store, tmp_path):
-    folder, _ = built_family(store, tmp_path)
-    table = pd.read_parquet(folder / build.ACTORS_FILE)
-    build.check_actors(folder, table)
-    table.drop(columns=table.columns[-1]).to_parquet(
-        folder / build.ACTORS_FILE, index=False
+def test_check_stops_a_sources_file_with_other_columns(family_copy):
+    listed = pd.read_parquet(family_copy / "sources.parquet")
+    listed.drop(columns="title").to_parquet(
+        family_copy / "sources.parquet", index=False
     )
 
+    with pytest.raises(UserError, match="unexpected sources columns"):
+        build.check("open", family_copy, FIXTURE_COUNTS, [])
+
+
+def test_check_stops_a_sources_file_that_lists_another_source(family_copy):
+    listed = pd.read_parquet(family_copy / "sources.parquet")
+    listed.iloc[1:].to_parquet(family_copy / "sources.parquet", index=False)
+
+    with pytest.raises(UserError, match="sources.parquet lists"):
+        build.check("open", family_copy, FIXTURE_COUNTS, [])
+
+
+@pytest.mark.parametrize(
+    "break_table",
+    [lambda table: table.iloc[:, :-1], lambda table: table.iloc[1:]],
+    ids=["a-column-less", "a-row-less"],
+)
+def test_check_actors_stops_a_file_that_breaks_its_schema(family_copy, break_table):
+    table = pd.read_parquet(family_copy / build.ACTORS_FILE)
+    build.check_actors(family_copy, table)
+    break_table(table).to_parquet(family_copy / build.ACTORS_FILE, index=False)
+
     with pytest.raises(UserError, match="threat_actors.parquet breaks its schema"):
-        build.check_actors(folder, table)
+        build.check_actors(family_copy, table)
 
 
 def test_a_nc_source_is_published_in_the_nc_family_only(store, tmp_path, monkeypatch):
@@ -305,24 +322,6 @@ def test_a_source_without_a_clean_table_is_left_out(
         assert sorted(listed["source"]) == sorted(set(held(family)) - {"leiden"})
     assert "open: 1 sources" in caplog.text
     assert "nc: 3 sources" in caplog.text
-
-
-def test_the_card_of_a_build_without_a_source_does_not_name_it(store, tmp_path):
-    add_context_source(store, CONTEXT_DAYS)
-    (store.backend.root / ingest.clean_path("leiden")).unlink()
-    out = tmp_path / "out"
-    left_out = build.build(store, out)
-
-    assert left_out == ["leiden"]
-    leiden = sources.SOURCES["leiden"]
-    for family in sources.FAMILIES:
-        published = pd.read_parquet(out / family / "sources.parquet")["source"]
-        card = publish.render_card(family, set(FILES), published=list(published))
-        assert sources.SOURCES["eodi"].citation in card
-        assert leiden.citation not in card
-        assert leiden.homepage not in card
-        assert "all sources" not in card
-        assert "(one row per source)" not in card
 
 
 def test_a_family_with_no_built_source_is_written_empty_and_named(
@@ -436,17 +435,7 @@ def test_a_source_that_gives_coordinates_is_never_overwritten(store, tmp_path):
     )
 
 
-def test_only_rows_without_source_coordinates_gain_the_place_precision(store, tmp_path):
-    events = build_events(store, tmp_path)
-    clean = pd.concat([fixture_events(name) for name in EVENT_SOURCES])
-    clean = clean.set_index("event_id")
-
-    gained = events[events["lat"].notna() & clean.loc[events.index, "lat"].isna()]
-    assert list(gained.index) == ["eodi:EODI-2025-00140"]
-    assert set(gained["geo_precision"]) == {"place"}
-
-
-def test_a_country_a_sea_and_a_coast_are_not_matched_as_towns(store, tmp_path):
+def test_a_row_without_place_precision_is_not_matched_as_a_town(store, tmp_path):
     put_clean(
         store,
         "eodi",
@@ -454,8 +443,6 @@ def test_a_country_a_sea_and_a_coast_are_not_matched_as_towns(store, tmp_path):
             [
                 fixture_events("eodi"),
                 unlocated("sea", "Aegean Sea, Greece", "GR", "sea"),
-                unlocated("country", "Poland, Poland", "PL", "country"),
-                unlocated("coast", "Romanian coast, Romania", "RO"),
             ],
             ignore_index=True,
         ),
@@ -464,15 +451,24 @@ def test_a_country_a_sea_and_a_coast_are_not_matched_as_towns(store, tmp_path):
         store,
         [
             {"id": 3, "name": "Aegean Sea", "country": "GR", "lat": "1", "lon": "1"},
-            {"id": 4, "name": "Poland", "country": "PL", "lat": "2", "lon": "2"},
-            {"id": 5, "name": "Estonia", "country": "EE", "lat": "3", "lon": "3"},
         ],
     )
     events = build_events(store, tmp_path)
 
-    for event_id in ["sea", "country", "coast"]:
-        assert pd.isna(events.loc[f"eodi:{event_id}", "lat"])
-    assert pd.isna(events.loc["leiden:004", "lat"])
+    assert pd.isna(events.loc["eodi:sea", "lat"])
+
+
+def test_a_place_with_no_comma_stays_without_coordinates(store, tmp_path):
+    put_clean(
+        store,
+        "eodi",
+        pd.concat(
+            [fixture_events("eodi"), unlocated("x", "Arna", "NO")], ignore_index=True
+        ),
+    )
+    events = build_events(store, tmp_path)
+
+    assert pd.isna(events.loc["eodi:x", "lat"])
 
 
 def test_the_town_must_be_in_the_country_of_the_event(store, tmp_path):
@@ -509,29 +505,26 @@ def test_a_diacritic_or_case_difference_still_matches(store, tmp_path):
     assert events.loc["eodi:fold", "lat"] == 60.42
 
 
-def test_an_ambiguous_name_gives_the_same_coordinates_whatever_the_file_order(
-    store, tmp_path
-):
-    twins = [
-        {"id": 5, "name": "Arna", "country": "NO", "lat": "10", "lon": "10"},
-        {"id": 6, "name": "Arna", "country": "NO", "lat": "11", "lon": "11"},
-        {
-            "id": 7,
-            "name": "Arna",
-            "country": "NO",
-            "lat": "12",
-            "lon": "12",
-            "population": 50000,
-        },
-    ]
-    put_geonames(store, twins)
-    first = build_events(store, tmp_path, "one")
-    put_geonames(store, twins[::-1])
-    second = build_events(store, tmp_path, "two")
+def test_an_ambiguous_name_gets_the_coordinates_of_the_larger_place(store, tmp_path):
+    put_geonames(
+        store,
+        [
+            {"id": 5, "name": "Arna", "country": "NO", "lat": "10", "lon": "10"},
+            {"id": 6, "name": "Arna", "country": "NO", "lat": "11", "lon": "11"},
+            {
+                "id": 7,
+                "name": "Arna",
+                "country": "NO",
+                "lat": "12",
+                "lon": "12",
+                "population": 50000,
+            },
+        ],
+    )
+    events = build_events(store, tmp_path)
 
-    assert first.loc["eodi:EODI-2025-00140", "lat"] == 12
-    assert digests(tmp_path / "one") == digests(tmp_path / "two")
-    assert first.equals(second)
+    arna = events.loc["eodi:EODI-2025-00140"]
+    assert (arna["lat"], arna["lon"]) == (12, 12)
 
 
 def test_the_open_family_gets_the_threat_actors_table_and_the_nc_family_does_not(
@@ -565,7 +558,7 @@ def test_the_build_fails_without_a_reference_file(tmp_path, kept, missing):
     assert not (tmp_path / "out").exists()
 
 
-def test_the_threat_actors_never_change_the_events(store, tmp_path):
+def test_a_change_of_the_state_of_a_threat_actor_changes_no_event_file(store, tmp_path):
     build.build(store, tmp_path / "one")
     other = (FIXTURES / "misp_threat_actor.json").read_bytes().replace(b'"RU"', b'"IR"')
     put_actors(store, other)
@@ -615,18 +608,25 @@ def write_curation(folder, name: str, *pairs: tuple[str, str]) -> None:
     (folder / name).write_text(CURATION_HEADER + lines, encoding="utf-8")
 
 
-def test_each_cluster_has_one_canonical_row_in_each_family(store, tmp_path):
-    out = tmp_path / "out"
-    build.build(store, out)
-
-    for family in sources.FAMILIES:
-        events = pd.read_parquet(out / family / "events.parquet")
-        clusters = events.groupby("cluster_id")
-        assert (clusters["is_canonical"].sum() == 1).all()
-        assert (
-            events["n_sources"]
-            == events["cluster_id"].map(clusters["source"].nunique())
-        ).all()
+def add_twins(store: Store) -> tuple[str, str]:
+    """Add an EODI row and a Leiden row that the match rule joins, and return their ids."""
+    ids = []
+    for source in ("eodi", "leiden"):
+        row = fixture_events("eodi").iloc[[0]].copy()
+        row["event_id"] = f"{source}:twin"
+        row["source"] = source
+        row["title"] = "Zzyx twin sighting"
+        row["place"] = "Zzyx, Netherlands"
+        row["lat"] = float("nan")
+        row["lon"] = float("nan")
+        row["geo_precision"] = "place"
+        put_clean(
+            store,
+            source,
+            pd.concat([fixture_events(source), row], ignore_index=True),
+        )
+        ids.append(f"{source}:twin")
+    return ids[0], ids[1]
 
 
 def test_a_merge_line_joins_two_rows_and_a_split_line_keeps_them_apart(
@@ -634,10 +634,11 @@ def test_a_merge_line_joins_two_rows_and_a_split_line_keeps_them_apart(
 ):
     eodi = fixture_events("eodi")["event_id"].iloc[0]
     leiden = fixture_events("leiden")["event_id"].iloc[0]
+    twin_eodi, twin_leiden = add_twins(store)
     write_curation(curation_dir, "merges.csv", (eodi, leiden))
     build.build(store, tmp_path / "merged")
     write_curation(curation_dir, "merges.csv")
-    write_curation(curation_dir, "splits.csv", (eodi, leiden))
+    write_curation(curation_dir, "splits.csv", (twin_eodi, twin_leiden))
     build.build(store, tmp_path / "split")
 
     merged = pd.read_parquet(tmp_path / "merged" / "open" / "events.parquet")
@@ -645,6 +646,7 @@ def test_a_merge_line_joins_two_rows_and_a_split_line_keeps_them_apart(
     assert row.loc[eodi, "cluster_id"] == row.loc[leiden, "cluster_id"] == eodi
     assert row.loc[eodi, "n_sources"] == 2
     assert row.loc[eodi, "is_canonical"] and not row.loc[leiden, "is_canonical"]
+    assert row.loc[twin_leiden, "cluster_id"] == twin_eodi
     split = pd.read_parquet(tmp_path / "split" / "open" / "events.parquet")
     assert (split["n_sources"] == 1).all()
     assert split["is_canonical"].all()

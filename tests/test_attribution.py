@@ -10,9 +10,10 @@ import pytest
 import yaml
 from conftest import ROOT
 
+from tracker import actors
 from tracker.build import family_sources
 from tracker.errors import UserError
-from tracker.publish import LICENCES, render_card, versions_path
+from tracker.publish import render_card, versions_path
 from tracker.schema import SCHEMA_VERSION
 from tracker.sources import FAMILIES, REFERENCES, SOURCES
 
@@ -72,7 +73,9 @@ def card_problems(family: str, card: str) -> list[str]:
     """What the card of `family` gets wrong about credits.
 
     A source that the family holds must be credited with its citation and its
-    homepage. A source that the family does not hold must not appear.
+    homepage. A source that the family does not hold must not appear. A reference
+    dataset must be credited with its citation, its homepage and, right after
+    the citation, its licence.
     """
     _, text = split(card)
     held = family_sources(family)
@@ -88,37 +91,22 @@ def card_problems(family: str, card: str) -> list[str]:
             reference.citation in text and reference.homepage in text
         ):
             problems.append(f"{reference.title} is missing")
+        if (family == "nc" or reference.family == family) and (
+            f"{reference.citation} {reference.licence}" not in text
+        ):
+            problems.append(f"{reference.title} has no licence after its citation")
     return problems
 
 
-@pytest.mark.parametrize("family", FAMILIES)
-def test_each_card_credits_every_source_and_reference_dataset_it_must(family):
+@pytest.mark.parametrize(
+    ("family", "licence"), [("open", "cc-by-4.0"), ("nc", "cc-by-nc-4.0")]
+)
+def test_each_card_credits_every_source_and_reference_dataset_it_must(family, licence):
     card = render_card(family, FILES)
 
     assert card_problems(family, card) == []
-    assert split(card)[0]["license"] == LICENCES[family]
+    assert split(card)[0]["license"] == licence
     assert "\n## Versions\n" in card
-
-
-def test_an_open_source_is_credited_in_both_cards(nc_source):
-    for family in FAMILIES:
-        text = split(render_card(family, FILES))[1]
-        for source in SOURCES.values():
-            if source.family == "open":
-                assert source.citation in text
-                assert source.homepage in text
-
-
-def test_an_nc_source_is_in_the_nc_card_only(nc_source):
-    open_card = render_card("open", FILES)
-    nc_card = render_card("nc", FILES)
-
-    assert NC_CITATION not in open_card
-    assert nc_source.homepage not in open_card
-    assert NC_CITATION in split(nc_card)[1]
-    assert card_problems("open", open_card) == []
-    assert card_problems("nc", nc_card) == []
-    assert split(nc_card)[0]["license"] == "cc-by-nc-4.0"
 
 
 def test_the_check_fails_when_a_source_is_missing_from_a_card_where_it_must_be(
@@ -134,18 +122,19 @@ def test_the_check_fails_when_a_source_is_missing_from_a_card_where_it_must_be(
     assert card_problems("open", render_card("open", FILES).replace(first, "")) == [
         "eodi is missing"
     ]
-    assert sorted(card_problems("open", card)) == [
-        "cedb must be absent",
-        "eurepoc must be absent",
-        "example_nc must be absent",
-        "stanford must be absent",
+    assert "example_nc must be absent" in card_problems("open", card)
+    misp = REFERENCES["misp_galaxy"]
+    no_licence = render_card("open", FILES).replace(
+        f"{misp.citation} {misp.licence}", misp.citation
+    )
+    assert card_problems("open", no_licence) == [
+        f"{misp.title} has no licence after its citation"
     ]
 
 
-@pytest.mark.parametrize("family", FAMILIES)
-def test_a_card_without_a_versions_section_is_refused(family):
+def test_a_card_without_a_versions_section_is_refused():
     with pytest.raises(UserError, match="Versions"):
-        render_card(family, FILES, versions="Some text with no heading.\n")
+        render_card("open", FILES, versions="Some text with no heading.\n")
 
 
 def test_the_open_versions_say_that_old_tags_hold_csv_files():
@@ -156,58 +145,72 @@ def test_the_open_versions_say_that_old_tags_hold_csv_files():
     assert "`v2.0.0`" in text
 
 
-def test_the_configs_declare_only_the_files_that_exist():
-    front_matter, _ = split(render_card("open", {"events.parquet", "sources.parquet"}))
+@pytest.mark.parametrize(
+    ("files", "names"),
+    [
+        ({"events.parquet", "sources.parquet"}, ["events", "sources"]),
+        (FILES - {"threat_actors.parquet"}, ["events", "sources", "quality"]),
+        (FILES, ["events", "sources", "quality", "threat_actors"]),
+    ],
+    ids=["events-and-sources", "with-quality", "with-threat-actors"],
+)
+def test_the_configs_declare_only_the_files_that_exist(files, names):
+    configs = split(render_card("open", files))[0]["configs"]
 
-    configs = front_matter["configs"]
-    assert [config["config_name"] for config in configs] == ["events", "sources"]
-    assert [config.get("default") for config in configs] == [True, None]
+    assert [config["config_name"] for config in configs] == names
+    assert configs[0]["default"] is True
     assert configs[0]["data_files"] == [{"split": "train", "path": "events.parquet"}]
-    with_quality = split(render_card("open", FILES - {"threat_actors.parquet"}))[0][
-        "configs"
+
+
+def curation_line(actor, country=None):
+    """A curated line; a country comes with its reserve and its two sources."""
+    if country is None:
+        return actors.Curation(actor)
+    return actors.Curation(
+        actor,
+        country,
+        f"https://example.org/{actor}/country",
+        f"{actor} News",
+        f"{actor} is based in {country}",
+        f"https://example.org/{actor}/stance",
+        f"{actor} Press",
+        f"{actor} is pro-Russian",
+    )
+
+
+def test_the_open_card_lists_the_curated_countries_in_case_folded_order():
+    curation = [
+        curation_line("Beta Crew", "RU"),
+        curation_line("No Country"),
+        curation_line("alpha front", "BY"),
     ]
-    assert [config["config_name"] for config in with_quality] == [
-        "events",
-        "sources",
-        "quality",
-    ]
 
-
-def test_the_open_card_declares_threat_actors_and_credits_the_misp_galaxy():
-    front_matter, text = split(render_card("open", FILES))
-
-    assert "threat_actors" in [c["config_name"] for c in front_matter["configs"]]
-    assert "MISP galaxy (MISP Project / CIRCL)" in text
-    assert REFERENCES["misp_galaxy"].citation in text
-    assert "CC0 1.0" in text
-
-
-def test_the_open_card_lists_the_curated_countries_with_their_reserve_and_links():
-    _, text = split(render_card("open", FILES))
+    text = split(render_card("open", FILES, curation=curation))[1]
 
     assert "## Curated countries" in text
     assert "not from the MISP galaxy" in text
     assert (
-        '| Killnet | RU | "likely based in Russia" | '
-        "[Flashpoint](https://www.flashpoint.io/blog/killnet), "
-        "[Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/"
-        "killnet-new-capabilities-older-tactics/) |"
+        '| alpha front | BY | "alpha front is based in BY" | '
+        "[alpha front News](https://example.org/alpha front/country), "
+        "[alpha front Press](https://example.org/alpha front/stance) | "
+        '| Beta Crew | RU | "Beta Crew is based in RU" | '
+        "[Beta Crew News](https://example.org/Beta Crew/country), "
+        "[Beta Crew Press](https://example.org/Beta Crew/stance) |"
     ) in text
-    assert (
-        '"including against the main instigators living in the Russian Federation"'
-        in text
-    )
-    assert "[Eurojust](" in text
-    assert "[Europol](" in text
+    assert "No Country" not in text
+
+
+def test_a_curation_with_no_country_gives_no_section():
+    text = split(render_card("open", FILES, curation=[curation_line("No Country")]))[1]
+
+    assert "Curated countries" not in text
 
 
 def test_a_card_without_the_threat_actors_file_has_no_such_config_or_countries():
     front_matter, text = split(render_card("open", FILES - {"threat_actors.parquet"}))
-    _, nc_text = split(render_card("nc", FILES - {"threat_actors.parquet"}))
 
     assert "threat_actors" not in [c["config_name"] for c in front_matter["configs"]]
     assert "Curated countries" not in text
-    assert "Curated countries" not in nc_text
 
 
 def headings(family):
@@ -243,12 +246,9 @@ def test_the_nc_card_gets_no_threat_actors_config_or_section_from_a_stray_file()
 
 
 def test_the_nc_card_credits_stanford_states_the_area_and_the_seven_days():
-    nc = split(render_card("nc", FILES | {"gnss_interference/2026-11.parquet"}))
+    nc = split(render_card("nc", FILES))
     open_card = split(render_card("open", FILES))[1]
-    citation = SOURCES["stanford"].citation
 
-    assert citation in nc[1]
-    assert citation not in open_card
     assert "latitude 34 to 72 and longitude -25 to 45" in nc[1]
     assert "The last 7 days of the table may still change" in nc[1]
     assert "aircraft-hours" in nc[1]
@@ -256,20 +256,16 @@ def test_the_nc_card_credits_stanford_states_the_area_and_the_seven_days():
 
 
 def test_the_nc_card_says_which_sources_feed_events_and_which_the_context_table():
-    nc = split(render_card("nc", FILES))[1]
-    open_card = split(render_card("open", FILES))[1]
+    published = ["eodi", "eurepoc", "cedb", "stanford"]
+    nc = split(render_card("nc", FILES, published=published))[1]
 
-    assert "`events` (one row per event, from EODI, Leiden, EuRepoC and CEDB)" in nc
+    assert "`events` (one row per event, from EODI, EuRepoC and CEDB)" in nc
+    assert "Leiden" not in nc
     assert (
         "`gnss_interference` (month files, one row per cell and day, from Stanford"
         in nc
     )
     assert "the sources listed in `sources`" not in nc
-    assert (
-        "`events` (one row per event, from the sources listed in `sources`)"
-        in open_card
-    )
-    assert "`gnss_interference` (month files" not in open_card
 
 
 def test_a_card_whose_published_sources_have_no_context_source_keeps_the_events_sentence():

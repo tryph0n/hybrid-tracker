@@ -220,10 +220,10 @@ def test_a_mapping_error_is_a_cause_at_the_first_run_until_a_refresh_succeeds(
     assert alert_of(tmp_path, live.name)["causes"] == []
 
 
-@LIVE
 def test_a_failed_download_keeps_the_cause_of_the_earlier_mapping_error(
-    live, start, tmp_path, monkeypatch
+    start, tmp_path, monkeypatch
 ):
+    live = EODI_LIVE
     ingest_at(monkeypatch, 1, live, live.mapping_fails)
     first = alert_of(tmp_path, live.name)
     ingest_at(monkeypatch, 2, live, live.download_fails)
