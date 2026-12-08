@@ -90,12 +90,12 @@ def test_extract_stops_and_names_the_record(
 ):
     serve(serve_http, answer, latest, search or load("eurepoc_search.json"))
     with pytest.raises(UserError, match=str(record_id)):
-        eurepoc.extract()
+        eurepoc.ADAPTER.extract()
 
 
 def test_extract_returns_the_two_csv_files_and_the_record_answer(serve_http):
     serve(serve_http, record(), eurepoc.RECORD_ID, load("eurepoc_search.json"), 203)
-    payloads = eurepoc.extract()
+    payloads = eurepoc.ADAPTER.extract()
     assert {payload.status for payload in payloads} == {203}
     assert {payload.name: payload.content for payload in payloads} == {
         eurepoc.GLOBAL_NAME: CONTENT["eurepoc_global_dataset_1_3.csv"],
@@ -595,7 +595,7 @@ def test_the_date_precision_follows_the_first_of_the_period(day, precision):
 
 
 def test_normalize_gives_the_rows_of_the_recorded_sample():
-    rows = eurepoc.normalize(recorded())
+    rows = eurepoc.ADAPTER.normalize(recorded())
     assert set(rows["domain"]) == {"cyber"}
     assert set(rows["event_status"]) == {"confirmed"}
     assert rows["date"].str.fullmatch(r"\d{4}-\d{2}-\d{2}").all()
@@ -605,7 +605,7 @@ def test_normalize_gives_the_rows_of_the_recorded_sample():
 
 
 def test_a_region_only_incident_has_no_country():
-    rows = eurepoc.normalize(recorded()).set_index("event_id")
+    rows = eurepoc.ADAPTER.normalize(recorded()).set_index("event_id")
     row = rows.loc["eurepoc:3908"]
     assert row["countries"] == ""
     assert row["geo_precision"] == "region"
@@ -613,7 +613,7 @@ def test_a_region_only_incident_has_no_country():
 
 
 def test_a_row_with_several_receivers_lists_each_country_once():
-    rows = eurepoc.normalize(recorded()).set_index("event_id")
+    rows = eurepoc.ADAPTER.normalize(recorded()).set_index("event_id")
     row = rows.loc["eurepoc:4161"]
     assert row["countries"] == "DE;GB"
     assert row["geo_precision"] == "country"
@@ -621,7 +621,7 @@ def test_a_row_with_several_receivers_lists_each_country_once():
 
 
 def test_the_attribution_of_an_incident_reaches_its_row():
-    rows = eurepoc.normalize(recorded()).set_index("event_id")
+    rows = eurepoc.ADAPTER.normalize(recorded()).set_index("event_id")
     assert rows.loc["eurepoc:1703", "attribution"] == "assessed"
     assert rows.loc["eurepoc:1703", "actors"] == "RU"
     assert rows.loc["eurepoc:3839", "attribution"] == "official"
@@ -655,7 +655,7 @@ def changed_incident_4039(column: str, change) -> pd.DataFrame:
     row = table["incident_id"] == "4039"
     table.loc[row, column] = change(table.loc[row, column])
     data[eurepoc.GLOBAL_NAME] = table.to_csv(index=False).encode()
-    return eurepoc.normalize(data).set_index("event_id")
+    return eurepoc.ADAPTER.normalize(data).set_index("event_id")
 
 
 def test_the_title_loses_its_spaces():
@@ -680,7 +680,7 @@ def test_an_incident_of_type_not_available_is_dropped_and_logged(caplog):
     table.loc[table["incident_id"] == "3987", "incident_type"] = "Not available"
     data[eurepoc.GLOBAL_NAME] = table.to_csv(index=False).encode()
     with caplog.at_level("INFO"):
-        rows = eurepoc.normalize(data)
+        rows = eurepoc.ADAPTER.normalize(data)
     assert "eurepoc:3987" not in set(rows["event_id"])
     assert "eurepoc:4039" in set(rows["event_id"])
     assert "Not available" in caplog.text
@@ -688,11 +688,11 @@ def test_an_incident_of_type_not_available_is_dropped_and_logged(caplog):
 
 def test_updated_by_source_is_the_record_creation_time():
     stored = {eurepoc.RECORD_NAME: (FIXTURES / "eurepoc_record.json").read_bytes()}
-    assert eurepoc.updated_by_source(stored) == "2025-03-04T14:46:34Z"
+    assert eurepoc.ADAPTER.updated_by_source(stored) == "2025-03-04T14:46:34Z"
 
 
 def test_updated_by_source_is_none_without_the_record():
-    assert eurepoc.updated_by_source({}) is None
+    assert eurepoc.ADAPTER.updated_by_source({}) is None
 
 
 GROUPS = pd.DataFrame(

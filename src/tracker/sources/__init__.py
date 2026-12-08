@@ -197,9 +197,9 @@ SOURCES = {
             "1.3.2) [Dataset]. European Repository of Cyber Incidents. "
             "https://doi.org/10.5281/zenodo.14965395"
         ),
-        extract=eurepoc.extract,
-        normalize=eurepoc.normalize,
-        updated_by_source=eurepoc.updated_by_source,
+        extract=eurepoc.ADAPTER.extract,
+        normalize=eurepoc.ADAPTER.normalize,
+        updated_by_source=eurepoc.ADAPTER.updated_by_source,
         gap_reason="Its newer data are not yet fully reviewed by EuRepoC.",
     ),
     # The University of Maryland database said yes on 2 December 2026
@@ -223,9 +223,9 @@ SOURCES = {
             "(2018). Classifying cyber events. Journal of Information Warfare, "
             "17(3), 17-31."
         ),
-        extract=cedb.extract,
-        normalize=cedb.normalize,
-        updated_by_source=cedb.updated_by_source,
+        extract=cedb.ADAPTER.extract,
+        normalize=cedb.ADAPTER.normalize,
+        updated_by_source=cedb.ADAPTER.updated_by_source,
         gap_reason=(
             "It publishes the events of a month about two weeks after the month ends."
         ),

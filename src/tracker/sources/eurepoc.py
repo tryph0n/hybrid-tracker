@@ -28,7 +28,7 @@ import re
 import urllib.parse
 from collections.abc import Mapping
 from datetime import date, datetime
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, override
 
 import pandas as pd
 import pycountry
@@ -38,6 +38,7 @@ from tracker.clock import utc_text
 from tracker.errors import UserError
 from tracker.reference import actors
 from tracker.schema import COLUMNS, EUROPEAN_STATES, make_event_id
+from tracker.sources.base import EventSource
 from tracker.store import Payload
 
 logger = logging.getLogger(__name__)
@@ -234,46 +235,6 @@ def select_files(record: dict[str, Any]) -> dict[str, dict[str, Any]]:
     if missing:
         raise UserError(f"Record {record['id']}: no file for {sorted(missing)}")
     return found
-
-
-def extract() -> list[Payload]:
-    """Check the record, then download the two CSV files as they are served.
-
-    Returns:
-        Three payloads: `GLOBAL_NAME`, `ATTRIBUTION_NAME` and `RECORD_NAME`
-        (the record answer, which holds the version and the dates).
-
-    Raises:
-        OSError: A request failed.
-        UserError: The record, its latest version or a newer record is not
-            the expected one, a file is missing, or an md5 does not match.
-    """
-    record_answer = http.get(RECORD_URL)
-    record = json.loads(record_answer.content)
-    check_record(record)
-    check_latest(http.get_json(record["links"]["latest"]))
-    check_newer(http.get_json(SEARCH_URL), record["created"])
-    payloads = []
-    for name, entry in select_files(record).items():
-        url = FILE_URL.format(record=RECORD_ID, name=urllib.parse.quote(entry["key"]))
-        answer = http.get(url)
-        http.check_digest(
-            answer.content,
-            "md5",
-            entry["checksum"].removeprefix("md5:"),
-            f"Record {RECORD_ID}: {entry['key']}",
-        )
-        payloads.append(Payload(SOURCE, name, answer.content, url, answer.status))
-    payloads.append(
-        Payload(
-            SOURCE,
-            RECORD_NAME,
-            record_answer.content,
-            RECORD_URL,
-            record_answer.status,
-        )
-    )
-    return payloads
 
 
 def read_csv(content: bytes) -> pd.DataFrame:
@@ -746,7 +707,6 @@ def canonical_names(raw: str, lookup: actors.Lookup) -> str:
     return lookup.canonical_names(name_parts(name) for name in names)
 
 
-SOURCE = "eurepoc"
 DOI_URL = "https://doi.org/10.5281/zenodo.14965395"
 CATEGORY_BY_TYPE = {
     "Disruption": "service_disruption",
@@ -846,8 +806,8 @@ def event_row(
     countries = list(dict.fromkeys(c for c, _ in european if c in EUROPEAN_STATES))
     start = datetime.strptime(incident["start_date"], "%d.%m.%Y").date()
     return {
-        "event_id": make_event_id(SOURCE, incident_id),
-        "source": SOURCE,
+        "event_id": make_event_id(EuRepoCSource.key, incident_id),
+        "source": EuRepoCSource.key,
         "date": start.isoformat(),
         "end_date": end_date(incident_id, incident["end_date"], start),
         "date_precision": date_precision(start),
@@ -870,61 +830,104 @@ def event_row(
     }
 
 
-def normalize(files: Mapping[str, bytes]) -> pd.DataFrame:
-    """Map the stored CSV files to the unified schema.
+class EuRepoCSource(EventSource):
+    """The CSV files and the record of the Zenodo dataset."""
 
-    Reads nothing but `files`: no network. The rows are the incidents that
-    `select_incidents` keeps, except those with no incident type but
-    `Not available`: they are dropped and counted in the log.
+    key = "eurepoc"
 
-    Args:
-        files: The bytes of the payloads, by name: `GLOBAL_NAME` and
-            `ATTRIBUTION_NAME`.
+    @override
+    def extract(self) -> list[Payload]:
+        """Check the record, then download the two CSV files as they are served.
 
-    Returns:
-        One row per incident, with exactly the columns of
-        `tracker.schema.COLUMNS`.
+        Returns:
+            Three payloads: `GLOBAL_NAME`, `ATTRIBUTION_NAME` and `RECORD_NAME`
+            (the record answer, which holds the version and the dates).
 
-    Raises:
-        KeyError: A file or a column is missing.
-        UserError: See `select_incidents`, `incident_attribution`,
-            `incident_category` and `end_date`.
-    """
-    incidents = select_incidents(files).incidents
-    attributions = read_csv(files[ATTRIBUTION_NAME])
-    by_incident = dict(tuple(attributions.groupby("incident_id")))
-    empty = attributions.iloc[0:0]
-    rows = []
-    for _, incident in incidents.iterrows():
-        incident_id = incident["incident_id"]
-        category = incident_category(incident_id, incident["incident_type"])
-        if category is None:
-            continue
-        attribution = incident_attribution(by_incident.get(incident_id, empty))
-        rows.append(event_row(incident, category, attribution))
-    logger.info(
-        "eurepoc: %d incidents dropped, the only incident type is %s",
-        len(incidents) - len(rows),
-        NOT_AVAILABLE,
-    )
-    return pd.DataFrame(rows, columns=COLUMNS)
+        Raises:
+            OSError: A request failed.
+            UserError: The record, its latest version or a newer record is not
+                the expected one, a file is missing, or an md5 does not match.
+        """
+        record_payload = self.download(RECORD_NAME, RECORD_URL)
+        record = json.loads(record_payload.content)
+        check_record(record)
+        check_latest(http.get_json(record["links"]["latest"]))
+        check_newer(http.get_json(SEARCH_URL), record["created"])
+        payloads = []
+        for name, entry in select_files(record).items():
+            url = FILE_URL.format(
+                record=RECORD_ID, name=urllib.parse.quote(entry["key"])
+            )
+            payload = self.download(name, url)
+            http.check_digest(
+                payload.content,
+                "md5",
+                entry["checksum"].removeprefix("md5:"),
+                f"Record {RECORD_ID}: {entry['key']}",
+            )
+            payloads.append(payload)
+        payloads.append(record_payload)
+        return payloads
+
+    @override
+    def normalize(self, files: Mapping[str, bytes]) -> pd.DataFrame:
+        """Map the stored CSV files to the unified schema.
+
+        Reads nothing but `files`: no network. The rows are the incidents that
+        `select_incidents` keeps, except those with no incident type but
+        `Not available`: they are dropped and counted in the log.
+
+        Args:
+            files: The bytes of the payloads, by name: `GLOBAL_NAME` and
+                `ATTRIBUTION_NAME`.
+
+        Returns:
+            One row per incident, with exactly the columns of
+            `tracker.schema.COLUMNS`.
+
+        Raises:
+            KeyError: A file or a column is missing.
+            UserError: See `select_incidents`, `incident_attribution`,
+                `incident_category` and `end_date`.
+        """
+        incidents = select_incidents(files).incidents
+        attributions = read_csv(files[ATTRIBUTION_NAME])
+        by_incident = dict(tuple(attributions.groupby("incident_id")))
+        empty = attributions.iloc[0:0]
+        rows = []
+        for _, incident in incidents.iterrows():
+            incident_id = incident["incident_id"]
+            category = incident_category(incident_id, incident["incident_type"])
+            if category is None:
+                continue
+            attribution = incident_attribution(by_incident.get(incident_id, empty))
+            rows.append(event_row(incident, category, attribution))
+        logger.info(
+            "eurepoc: %d incidents dropped, the only incident type is %s",
+            len(incidents) - len(rows),
+            NOT_AVAILABLE,
+        )
+        return pd.DataFrame(rows, columns=COLUMNS)
+
+    @override
+    def updated_by_source(self, files: Mapping[str, bytes]) -> str | None:
+        """The `created` time of the stored record answer, in UTC with seconds.
+
+        Zenodo does not change the files of a published version, and `updated`
+        also changes on an edit of the metadata, so `created` is the date of the
+        data.
+
+        Args:
+            files: The bytes of the payloads, by name.
+
+        Returns:
+            The time as UTC text with seconds and a `Z`, or None when the record
+            answer is not stored.
+        """
+        if RECORD_NAME not in files:
+            return None
+        created = parse_time(json.loads(files[RECORD_NAME])["created"])
+        return utc_text(created)
 
 
-def updated_by_source(files: Mapping[str, bytes]) -> str | None:
-    """The `created` time of the stored record answer, in UTC with seconds.
-
-    Zenodo does not change the files of a published version, and `updated`
-    also changes on an edit of the metadata, so `created` is the date of the
-    data.
-
-    Args:
-        files: The bytes of the payloads, by name.
-
-    Returns:
-        The time as UTC text with seconds and a `Z`, or None when the record
-        answer is not stored.
-    """
-    if RECORD_NAME not in files:
-        return None
-    created = parse_time(json.loads(files[RECORD_NAME])["created"])
-    return utc_text(created)
+ADAPTER = EuRepoCSource()

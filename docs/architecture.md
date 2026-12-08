@@ -331,6 +331,7 @@ flowchart TB
   module_tracker_sources_cedb --> module_tracker_paths
   module_tracker_sources_cedb --> module_tracker_reference_actors
   module_tracker_sources_cedb --> module_tracker_schema
+  module_tracker_sources_cedb --> module_tracker_sources_base
   module_tracker_sources_cedb --> module_tracker_store
   module_tracker_sources_eodi --> module_tracker_clock
   module_tracker_sources_eodi --> module_tracker_errors
@@ -342,6 +343,7 @@ flowchart TB
   module_tracker_sources_eurepoc --> module_tracker_http
   module_tracker_sources_eurepoc --> module_tracker_reference_actors
   module_tracker_sources_eurepoc --> module_tracker_schema
+  module_tracker_sources_eurepoc --> module_tracker_sources_base
   module_tracker_sources_eurepoc --> module_tracker_store
   module_tracker_sources_leiden --> module_tracker_errors
   module_tracker_sources_leiden --> module_tracker_http

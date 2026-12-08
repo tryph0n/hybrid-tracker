@@ -320,8 +320,8 @@ def prepare(
 
 
 RAW_NAME_RESOLVERS = {
-    eurepoc.SOURCE: eurepoc.canonical_names,
-    cedb.SOURCE: cedb.canonical_names,
+    eurepoc.EuRepoCSource.key: eurepoc.canonical_names,
+    cedb.CedbSource.key: cedb.canonical_names,
 }
 """The sources whose clean table holds raw names, with the function that resolves them."""
 

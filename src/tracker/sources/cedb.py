@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import cast
+from typing import cast, override
 from xml.etree import ElementTree
 
 import pandas as pd
@@ -45,11 +45,11 @@ from tracker.errors import UserError
 from tracker.paths import CURATION_DIR
 from tracker.reference.actors import Lookup
 from tracker.schema import COLUMNS, EUROPEAN_STATES, make_event_id
+from tracker.sources.base import EventSource
 from tracker.store import Payload
 
 logger = logging.getLogger(__name__)
 
-SOURCE = "cedb"
 PAGE_URL = (
     "https://gotech.umd.edu/research-impact/publications/cyber-events-database-home"
 )
@@ -189,23 +189,6 @@ def workbook_url(page: str, base: str = PAGE_URL) -> str:
             f"targets found: {found or 'none'}."
         )
     return found[0]
-
-
-def extract() -> list[Payload]:
-    """Download the workbook that the GoTech page links.
-
-    Returns:
-        One payload, named `WORKBOOK_NAME`, with the URL that was downloaded.
-
-    Raises:
-        OSError: A download failed.
-        UserError: The page does not link exactly one workbook (see
-            `workbook_url`).
-    """
-    page = http.get(PAGE_URL)
-    url = workbook_url(page.content.decode("utf-8"))
-    workbook = http.get(url)
-    return [Payload(SOURCE, WORKBOOK_NAME, workbook.content, url, workbook.status)]
 
 
 def read_workbook(content: bytes) -> pd.DataFrame:
@@ -436,33 +419,6 @@ def read_rows(files: Mapping[str, bytes]) -> Selection:
     return selection
 
 
-def updated_by_source(files: Mapping[str, bytes]) -> str | None:
-    """The `dcterms:modified` property of the stored workbook.
-
-    No other property is read: `dc:creator` and `cp:lastModifiedBy` name
-    persons.
-
-    Args:
-        files: The bytes of the payloads, by name: `WORKBOOK_NAME`.
-
-    Returns:
-        The date in UTC as ISO 8601 text with a `Z`, or None when the workbook
-        has no such property.
-
-    Raises:
-        KeyError: The workbook is missing.
-    """
-    with zipfile.ZipFile(io.BytesIO(files[WORKBOOK_NAME])) as book:
-        root = ElementTree.fromstring(book.read(CORE_PROPERTIES))
-    modified = root.findtext(f"{DCTERMS}modified")
-    if not modified:
-        return None
-    moment = datetime.fromisoformat(re.sub(r"Z$", "+00:00", modified.strip()))
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=UTC)
-    return utc_text(moment)
-
-
 def read_title_actors(path: Path = TITLE_ACTORS_PATH) -> frozenset[str]:
     """Read the reviewed list of `actor` values whose description is a title.
 
@@ -643,8 +599,8 @@ def event_row(row: Mapping[str, str], listed: frozenset[str]) -> dict[str, objec
         else built_title(row)
     )
     return {
-        "event_id": make_event_id(SOURCE, row["slug"]),
-        "source": SOURCE,
+        "event_id": make_event_id(CedbSource.key, row["slug"]),
+        "source": CedbSource.key,
         "date": event_date(row).isoformat(),
         "end_date": "",
         "date_precision": "day",
@@ -667,43 +623,95 @@ def event_row(row: Mapping[str, str], listed: frozenset[str]) -> dict[str, objec
     }
 
 
-def normalize(files: Mapping[str, bytes]) -> pd.DataFrame:
-    """Map the stored workbook to the unified schema.
+class CedbSource(EventSource):
+    """The workbook that the GoTech page of the database links."""
 
-    Reads the workbook of `files` and the reviewed list of actors in the
-    `curation` folder: no network. The rows are those that `select` keeps,
-    except those with `event_type` `Undetermined`: `category` is required, so
-    they are dropped and counted in the log.
+    key = "cedb"
 
-    Args:
-        files: The bytes of the payloads, by name: `WORKBOOK_NAME`.
+    @override
+    def extract(self) -> list[Payload]:
+        """Download the workbook that the GoTech page links.
 
-    Returns:
-        One row per kept row with a category, with exactly the columns of
-        `tracker.schema.COLUMNS`.
+        Returns:
+            One payload, named `WORKBOOK_NAME`, with the URL that was downloaded.
 
-    Raises:
-        KeyError: The workbook is missing.
-        UserError: See `read_rows` and `read_title_actors`; an `event_type`
-            that is not `Disruptive`, `Mixed`, `Exploitive` or `Undetermined`
-            (the message gives the slug).
-    """
-    kept = read_rows(files).kept
-    listed = read_title_actors()
-    rows = []
-    built = 0
-    for row in cast("list[dict[str, str]]", kept.to_dict("records")):
-        kind = row["event_type"]
-        if kind == UNDETERMINED:
-            continue
-        if kind not in CATEGORIES:
-            raise UserError(f"Unknown event type {kind!r} (slug {row['slug']}).")
-        built += row["actor"] not in listed
-        rows.append(event_row(row, listed))
-    logger.info(
-        "CEDB: %d rows dropped, the event type is %s; %d rows with a built title",
-        len(kept) - len(rows),
-        UNDETERMINED,
-        built,
-    )
-    return pd.DataFrame(rows, columns=COLUMNS)
+        Raises:
+            OSError: A download failed.
+            UserError: The page does not link exactly one workbook (see
+                `workbook_url`).
+        """
+        page = http.get(PAGE_URL)
+        url = workbook_url(page.content.decode("utf-8"))
+        return [self.download(WORKBOOK_NAME, url)]
+
+    @override
+    def normalize(self, files: Mapping[str, bytes]) -> pd.DataFrame:
+        """Map the stored workbook to the unified schema.
+
+        Reads the workbook of `files` and the reviewed list of actors in the
+        `curation` folder: no network. The rows are those that `select` keeps,
+        except those with `event_type` `Undetermined`: `category` is required, so
+        they are dropped and counted in the log.
+
+        Args:
+            files: The bytes of the payloads, by name: `WORKBOOK_NAME`.
+
+        Returns:
+            One row per kept row with a category, with exactly the columns of
+            `tracker.schema.COLUMNS`.
+
+        Raises:
+            KeyError: The workbook is missing.
+            UserError: See `read_rows` and `read_title_actors`; an `event_type`
+                that is not `Disruptive`, `Mixed`, `Exploitive` or `Undetermined`
+                (the message gives the slug).
+        """
+        kept = read_rows(files).kept
+        listed = read_title_actors()
+        rows = []
+        built = 0
+        for row in cast("list[dict[str, str]]", kept.to_dict("records")):
+            kind = row["event_type"]
+            if kind == UNDETERMINED:
+                continue
+            if kind not in CATEGORIES:
+                raise UserError(f"Unknown event type {kind!r} (slug {row['slug']}).")
+            built += row["actor"] not in listed
+            rows.append(event_row(row, listed))
+        logger.info(
+            "CEDB: %d rows dropped, the event type is %s; %d rows with a built title",
+            len(kept) - len(rows),
+            UNDETERMINED,
+            built,
+        )
+        return pd.DataFrame(rows, columns=COLUMNS)
+
+    @override
+    def updated_by_source(self, files: Mapping[str, bytes]) -> str | None:
+        """The `dcterms:modified` property of the stored workbook.
+
+        No other property is read: `dc:creator` and `cp:lastModifiedBy` name
+        persons.
+
+        Args:
+            files: The bytes of the payloads, by name: `WORKBOOK_NAME`.
+
+        Returns:
+            The date in UTC as ISO 8601 text with a `Z`, or None when the workbook
+            has no such property.
+
+        Raises:
+            KeyError: The workbook is missing.
+        """
+        with zipfile.ZipFile(io.BytesIO(files[WORKBOOK_NAME])) as book:
+            root = ElementTree.fromstring(book.read(CORE_PROPERTIES))
+        modified = root.findtext(f"{DCTERMS}modified")
+        if not modified:
+            return None
+        moment = datetime.fromisoformat(re.sub(r"Z$", "+00:00", modified.strip()))
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=UTC)
+        return utc_text(moment)
+
+
+ADAPTER = CedbSource()
