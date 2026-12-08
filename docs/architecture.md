@@ -335,7 +335,7 @@ flowchart TB
 | Module | File | Purpose | Third-party imports |
 | --- | --- | --- | --- |
 | `start.py` | `src/start.py` | Entry of the image: serves the dashboard and warms the process in the background. | streamlit |
-| `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | pandas, plotly, pycountry, streamlit |
+| `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | pandas, plotly, streamlit |
 | `tracker.actors` | `src/tracker/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas, pycountry |
 | `tracker.alerts` | `src/tracker/alerts.py` | One alert issue per source, kept open while the source has a cause. |  |
 | `tracker.build` | `src/tracker/build.py` | Build the published tables from the clean tables of the raw store. | duckdb, pandas, pyarrow |
@@ -358,7 +358,7 @@ flowchart TB
 | `tracker.sources` | `src/tracker/sources.py` | Registry of data sources. | pandas |
 | `tracker.stanford` | `src/tracker/stanford.py` | Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table. | brotli, h3, pandas, pyarrow |
 | `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | huggingface_hub |
-| `tracker.views` | `src/tracker/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |
+| `tracker.views` | `src/tracker/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas, pycountry |
 | `architecture.py` | `scripts/architecture.py` | Generate docs/architecture.md, the architecture diagrams, from the code. | yaml |
 | `check_changelog.py` | `scripts/check_changelog.py` | Check that the changelog names each data version and links each entry to its commit. |  |
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |

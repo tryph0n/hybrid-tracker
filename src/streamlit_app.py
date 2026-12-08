@@ -10,7 +10,6 @@ from datetime import date
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-import pycountry
 import streamlit as st
 
 from tracker.clock import utc_today
@@ -36,6 +35,8 @@ from tracker.views import (
     Filters,
     SourceStop,
     coordinate_coverage,
+    country_iso3,
+    country_name,
     country_only,
     incident_lines,
     is_weekly,
@@ -43,6 +44,7 @@ from tracker.views import (
     left_out_note,
     map_notes,
     memberships,
+    month_note,
     no_country_line,
     no_country_places,
     no_country_title,
@@ -55,6 +57,7 @@ from tracker.views import (
     split_line,
     split_timeline,
     stop_mark,
+    stop_text,
     tile_helps,
     timeline_notes,
     where_split,
@@ -241,29 +244,6 @@ COUNTRIES_HELP = (
     "States of the European list of the data scope (43 states) that the "
     "selected incidents name."
 )
-
-
-UNREGISTERED_COUNTRIES = {"XK": "Kosovo"}
-
-
-def country_name(code: str) -> str:
-    """The common name of a country from its ISO 3166-1 alpha-2 code.
-
-    A code of the European list that pycountry does not know (`XK`, Kosovo)
-    gets its fixed name. Any other unknown code gives the code.
-    """
-    if code in UNREGISTERED_COUNTRIES:
-        return UNREGISTERED_COUNTRIES[code]
-    country = pycountry.countries.get(alpha_2=code)
-    if country is None:
-        return code
-    return getattr(country, "common_name", country.name)
-
-
-def country_iso3(code: str) -> str | None:
-    """The ISO 3166-1 alpha-3 code of a country from its alpha-2 code, or None if unknown."""
-    country = pycountry.countries.get(alpha_2=code)
-    return country.alpha_3 if country else None
 
 
 def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
@@ -682,7 +662,7 @@ class Shown:
 class Tables:
     """What the page shows for one filter state: shared by the sessions, read only."""
 
-    month_sources: list[str]
+    month_note: str
     stops: list[SourceStop]
     shown: Shown | None
 
@@ -729,9 +709,9 @@ def filtered_tables(
         "cluster_id"
     )["line_date"]
     month_lines = incident_lines(scope, passing, fields=[], names=SOURCE_NAMES)
-    month_sources = month_lines.loc[
-        month_lines["date_precision"].isin(["month", "year"]), "line_source"
-    ].unique()
+    month = month_note(
+        month_lines, filters.days, {name: SOURCES[name].title for name in SOURCES}
+    )
     stops = source_stops(
         _events,
         passing,
@@ -745,7 +725,7 @@ def filtered_tables(
         else passing[passing["line_date"] > today - pd.Timedelta(days=filters.days)]
     )
     if rows.empty:
-        return Tables(list(month_sources), stops, None)
+        return Tables(month, stops, None)
     lines = incident_lines(
         scope, rows, fields=LINE_FIELDS, names=SOURCE_NAMES
     ).sort_values("date", ascending=False, kind="stable")
@@ -785,7 +765,7 @@ def filtered_tables(
         previous_30=int(previous_30),
         bars=country_only(rows, lines, filters.countries),
     )
-    return Tables(list(month_sources), stops, shown)
+    return Tables(month, stops, shown)
 
 
 st.set_page_config(page_title="Europe Hybrid Incidents Tracker", layout="wide")
@@ -907,17 +887,8 @@ tables = filtered_tables(
     ),
     list(published),
 )
-if days is not None and len(tables.month_sources):
-    titles = ", ".join(
-        SOURCES[name].title for name in SOURCES if name in tables.month_sources
-    )
-    period_note.caption(
-        f"Some dates are known to the month or year only ({titles}): the event "
-        "is dated the 1st of the month the source gives, or 1 January when it "
-        "gives the year only. Such an event counts in a period only if that "
-        "date falls inside it, so an event of the month that contains the "
-        "period start can be left out."
-    )
+if tables.month_note:
+    period_note.caption(tables.month_note)
 
 
 def chart_note(text: str) -> None:
@@ -934,26 +905,14 @@ def chart_blocks(notes: ChartNotes) -> None:
                 st.markdown(paragraph)
 
 
-def stop_text(stop: SourceStop) -> str:
-    """Say where a frozen source stops, why, and what the bars do after that."""
-    last = stop.last_day
-    when = {
-        "day": f"{last.day} {last:%B %Y}",
-        "month": f"{last:%B %Y}",
-        "year": f"{last:%Y}",
-    }[stop.covers]
-    source = SOURCES[stop.source]
-    return (
-        f"{source.title} covers events up to {when}. {source.gap_reason} After "
-        "that date the bars leave out this source, so a lower bar after it does "
-        "not mean fewer incidents."
-    )
-
-
+stop_texts = [
+    stop_text(stop, SOURCES[stop.source].title, SOURCES[stop.source].gap_reason)
+    for stop in tables.stops
+]
 if tables.shown is None:
     st.info("No event matches these filters.")
-    if tables.stops:
-        chart_note("\n\n".join(stop_text(stop) for stop in tables.stops))
+    if stop_texts:
+        chart_note("\n\n".join(stop_texts))
     st.stop()
 rows, lines, listed, in_domain, by_country, official = (
     tables.shown.rows,
@@ -1016,9 +975,7 @@ st.plotly_chart(
     timeline_chart(tables.shown.timeline, colors, weekly, surface, marks),
     config=CHART_CONFIG,
 )
-timeline_text = timeline_notes(
-    [stop_text(stop) for stop in tables.stops], tables.shown.timeline_note
-)
+timeline_text = timeline_notes(stop_texts, tables.shown.timeline_note)
 chart_note(timeline_text.visible)
 chart_blocks(timeline_text)
 

@@ -28,7 +28,6 @@ DASHBOARD_MODULES = (
     "pandas",
     "plotly.express",
     "plotly.graph_objects",
-    "pycountry",
     "tracker.clock",
     "tracker.schema",
     "tracker.sources",

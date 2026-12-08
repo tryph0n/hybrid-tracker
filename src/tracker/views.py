@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import pandas as pd
+import pycountry
 
 from tracker.schema import EUROPEAN_STATES
 
@@ -424,6 +425,59 @@ class WhereSplit:
 NO_PLACE = "no place in the source"
 
 
+UNREGISTERED_COUNTRIES = {"XK": "Kosovo"}
+
+
+def country_name(code: str) -> str:
+    """The common name of a country from its ISO 3166-1 alpha-2 code.
+
+    A code of the European list that pycountry does not know (`XK`, Kosovo)
+    gets its fixed name. Any other unknown code gives the code.
+    """
+    if code in UNREGISTERED_COUNTRIES:
+        return UNREGISTERED_COUNTRIES[code]
+    country = pycountry.countries.get(alpha_2=code)
+    if country is None:
+        return code
+    return getattr(country, "common_name", country.name)
+
+
+def country_iso3(code: str) -> str | None:
+    """The ISO 3166-1 alpha-3 code of a country from its alpha-2 code, or None if unknown."""
+    country = pycountry.countries.get(alpha_2=code)
+    return country.alpha_3 if country else None
+
+
+def month_note(lines: pd.DataFrame, days: int | None, titles: Mapping[str, str]) -> str:
+    """Say which sources give some dates to the month or year only.
+
+    Args:
+        lines: The lines of `incident_lines` of the selected sources, before the
+            period filter.
+        days: Length of the period filter in days, None for all time.
+        titles: The title of each source, in the order of the registry.
+
+    Returns:
+        The note, or "" for all time or when no line has a `month` or `year`
+        date precision.
+    """
+    if days is None:
+        return ""
+    named = set(
+        lines.loc[lines["date_precision"].isin(["month", "year"]), "line_source"]
+    )
+    if not named:
+        return ""
+    names = ", ".join(title for name, title in titles.items() if name in named)
+    return (
+        f"Some dates are known to the month or year only ({names}): the event "
+        "is dated the 1st of the month the source gives, or 1 January when it "
+        "gives the year only. Such an event counts in a period only if that "
+        "date falls inside it, so an event of the month that contains the "
+        "period start can be left out."
+    )
+
+
 def coordinate_coverage(scope: pd.DataFrame) -> CoordinateCoverage:
     """Split the sources of the rows in scope by whether they give coordinates."""
     row_coordinates = scope["lat"].notna() & scope["lon"].notna()
@@ -699,6 +753,21 @@ def source_stops(
         shown = days is None or last > today - pd.Timedelta(days=days)
         stops.append(SourceStop(name, last, covers, shown))
     return stops
+
+
+def stop_text(stop: SourceStop, title: str, reason: str) -> str:
+    """Say where a frozen source stops, why, and what the bars do after that."""
+    last = stop.last_day
+    when = {
+        "day": f"{last.day} {last:%B %Y}",
+        "month": f"{last:%B %Y}",
+        "year": f"{last:%Y}",
+    }[stop.covers]
+    return (
+        f"{title} covers events up to {when}. {reason} After "
+        "that date the bars leave out this source, so a lower bar after it does "
+        "not mean fewer incidents."
+    )
 
 
 def stop_mark(last_day: pd.Timestamp, weekly: bool) -> pd.Timestamp:
