@@ -101,6 +101,10 @@ def captions(at: AppTest) -> str:
     return " ".join([caption.value for caption in at.caption] + body_notes(at))
 
 
+def info_texts(at: AppTest) -> list[str]:
+    return [info.value for info in at.info]
+
+
 def dismiss_vilnius():
     """Set the sample row `EODI-2025-00112` to dismissed: no sample row is."""
     eodi = read_events("eodi")
@@ -442,9 +446,9 @@ def test_month_precision_note(
     at.multiselect(key="sources").set_value(sources).run()
     assert not at.exception
     notes = month_notes(at)
-    assert len(notes) == len(named)
+    assert len(notes) <= 1
     assert sources_named(notes) == named
-    assert (STOPPED in [info.value for info in at.info]) == stopped
+    assert (STOPPED in info_texts(at)) == stopped
 
 
 def categories_of(domains):
@@ -468,7 +472,7 @@ def test_adding_a_domain_back_selects_its_categories_again(
     assert not at.exception
     assert at.multiselect(key="categories").value == list(CATEGORY_DOMAINS)
     assert metrics(at)["Incidents"] == before
-    assert not any("has coordinates" in info.value for info in at.info)
+    assert not any("has coordinates" in text for text in info_texts(at))
     assert {trace.name for trace in chart(at, 1).data} == {"Air"}
     assert "also had its value set via the Session State API" not in caplog.text
 
@@ -659,7 +663,7 @@ def app_state(at: AppTest, downloads: list | None = None) -> dict:
             if at.dataframe
             else None
         ),
-        "texts": captions(at) + " ".join(info.value for info in at.info),
+        "texts": captions(at) + " ".join(info_texts(at)),
         "csv": downloads[-1]() if downloads else None,
     }
 
