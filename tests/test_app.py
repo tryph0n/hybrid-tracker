@@ -370,33 +370,9 @@ def test_country_bar_keeps_the_countries_tied_at_the_cut(sample_data_dir):
 MONTH_NOTE = "Some dates are known to the month or year only"
 
 
-def leiden_has_no_month_date():
-    leiden = read_events("leiden")
-    leiden["date_precision"] = "day"
-    leiden.to_csv(events_path("leiden"), index=False)
-
-
-def only_eodi_has_a_month_date():
-    leiden_has_no_month_date()
-    eodi = read_events("eodi")
-    eodi.loc[eodi.index[0], "date_precision"] = "month"
-    eodi.to_csv(events_path("eodi"), index=False)
-
-
-def only_leiden_has_a_year_date():
-    leiden_has_no_month_date()
-    leiden = read_events("leiden")
-    leiden.loc[leiden.index[0], "date_precision"] = "year"
-    leiden.to_csv(events_path("leiden"), index=False)
-
-
 LAST_YEAR = "Last 12 months"
 STOPPED = "No event matches these filters."
 EVERY_SOURCE = list(OPEN_SOURCES)
-
-
-def keep_the_samples():
-    """Leave the sample files as they are."""
 
 
 def month_notes(at: AppTest) -> list[str]:
@@ -407,73 +383,31 @@ def sources_named(notes: list[str]) -> set[str]:
     return {name for name in OPEN_SOURCES if SOURCES[name].title in " ".join(notes)}
 
 
-@pytest.mark.parametrize(
-    ("setup", "period", "sources", "named", "stopped"),
-    [
-        pytest.param(
-            keep_the_samples,
-            "All time",
-            EVERY_SOURCE,
-            set(),
-            False,
-            id="no-note-with-all-time",
-        ),
-        pytest.param(
-            keep_the_samples,
-            LAST_YEAR,
-            EVERY_SOURCE,
-            {"leiden"},
-            False,
-            id="follows-the-period",
-        ),
-        pytest.param(
-            keep_the_samples,
-            "Last 30 days",
-            EVERY_SOURCE,
-            {"leiden"},
-            True,
-            id="stays-when-the-period-removes-those-events",
-        ),
-        pytest.param(
-            keep_the_samples,
-            LAST_YEAR,
-            ["eodi"],
-            set(),
-            False,
-            id="needs-a-month-event-among-the-kept-ones",
-        ),
-        pytest.param(
-            only_eodi_has_a_month_date,
-            LAST_YEAR,
-            EVERY_SOURCE,
-            {"eodi"},
-            False,
-            id="follows-date-precision-not-the-source",
-        ),
-        pytest.param(
-            only_leiden_has_a_year_date,
-            LAST_YEAR,
-            EVERY_SOURCE,
-            {"leiden"},
-            False,
-            id="shows-for-a-year-date-alone",
-        ),
-    ],
-)
-def test_month_precision_note(
-    sample_data_dir, monkeypatch, setup, period, sources, named, stopped
-):
-    setup()
+def month_note_page(monkeypatch, period, sources):
     st.cache_data.clear()
     set_today(monkeypatch, "2026-12-02")
     at = run_app()
     at.selectbox(key="period").set_value(period).run()
     at.multiselect(key="sources").set_value(sources).run()
     assert not at.exception
-    notes = month_notes(at)
-    assert len(notes) <= 1
-    assert sources_named(notes) == named
-    assert (STOPPED in info_texts(at)) == stopped
+    return at
+
+
+def test_the_month_note_stays_when_the_period_removes_those_events(
+    sample_data_dir, monkeypatch
+):
+    at = month_note_page(monkeypatch, "Last 30 days", EVERY_SOURCE)
+
+    assert sources_named(month_notes(at)) == {"leiden"}
+    assert STOPPED in info_texts(at)
+
+
+def test_the_month_note_reads_the_rows_of_the_selected_sources_only(
+    sample_data_dir, monkeypatch
+):
+    at = month_note_page(monkeypatch, LAST_YEAR, ["eodi"])
+
+    assert month_notes(at) == []
 
 
 def categories_of(domains):
@@ -1733,42 +1667,16 @@ def test_the_marks_change_no_bar(sample_data_dir, monkeypatch):
     assert bar_heights(marked) == bar_heights(plain)
 
 
-@pytest.mark.parametrize(
-    ("period", "marked", "only", "year_date", "when"),
-    [
-        pytest.param("All time", True, "leiden", False, "August 2023", id="month"),
-        pytest.param(
-            "Last 12 months", False, None, False, "August 2023", id="off-chart"
-        ),
-        pytest.param("All time", True, "eodi", False, "26 September 2026", id="day"),
-        pytest.param("All time", True, "leiden", True, "2023", id="year"),
-    ],
-)
 def test_the_note_names_the_stop_of_a_frozen_source_also_when_it_is_off_the_chart(
-    sample_data_dir, monkeypatch, period, marked, only, year_date, when
+    sample_data_dir, monkeypatch
 ):
     set_today(monkeypatch, "2026-12-02")
-    if only == "eodi":
-        monkeypatch.setitem(
-            SOURCES,
-            "eodi",
-            dataclasses.replace(SOURCES["eodi"], kind="static", gap_reason="Frozen."),
-        )
-    if year_date:
-        path = sample_data_dir / "leiden.csv"
-        path.write_text(
-            path.read_text().replace("2023-08-01,,month", "2023-01-01,,year")
-        )
     at = run_app()
-    if only:
-        at.multiselect(key="sources").set_value([only])
-    at.selectbox(key="period").set_value(period).run()
-    assert bool(stop_marks(chart(at, 0))) is marked
+    at.selectbox(key="period").set_value("Last 12 months").run()
+    assert not stop_marks(chart(at, 0))
     (note,) = [text for text in body_notes(at) if "covers events up to" in text]
-    source = SOURCES[only or "leiden"]
-    assert f"{source.title} covers events up to {when}." in note
-    assert source.gap_reason in note
-    assert "does not mean fewer incidents" in note
+    assert f"{SOURCES['leiden'].title} covers events up to August 2023." in note
+    assert SOURCES["leiden"].gap_reason in note
 
 
 def test_the_note_names_the_stop_when_no_event_is_left_in_the_period(
@@ -1799,25 +1707,6 @@ def add_year_dated_incident():
         "geo_precision": "exact",
     }
     pd.concat([eodi, pd.DataFrame([year])]).to_csv(events_path("eodi"), index=False)
-
-
-def test_kosovo_is_named_in_the_bars_and_the_filter(sample_data_dir):
-    leiden = read_events("leiden")
-    kosovo = leiden[leiden["event_id"] == "leiden:004"].iloc[0].to_dict() | {
-        "event_id": "leiden:KOSOVO",
-        "countries": "XK",
-        "place": "Kosovo",
-    }
-    pd.concat([leiden, pd.DataFrame([kosovo])]).to_csv(
-        events_path("leiden"), index=False
-    )
-    at = run_app()
-    segments = bar_segments(bars_chart(at))
-    assert ("Kosovo", "Information") in segments
-    assert not [key for key in segments if "XK" in key]
-    options = at.multiselect(key="countries").options
-    assert "Kosovo" in options
-    assert "XK" not in options
 
 
 def bar_heights(fig) -> list[tuple[str, pd.Timestamp, int]]:

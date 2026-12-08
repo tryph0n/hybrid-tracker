@@ -1,5 +1,7 @@
 """Scope, passing rows, lines and counts of the dashboard, on frames built by hand."""
 
+import re
+
 import pandas as pd
 import pytest
 from conftest import DATA_DIR, OPEN_SOURCES
@@ -8,18 +10,23 @@ from tracker.schema import ATTRIBUTIONS, CATEGORIES, DOMAINS, read_csv
 from tracker.sources import SOURCES
 from tracker.views import (
     Filters,
+    SourceStop,
     WhereSplit,
     coordinate_coverage,
+    country_iso3,
+    country_name,
     country_only,
     incident_lines,
     latest_dates,
     left_out_note,
     map_notes,
     memberships,
+    month_note,
     no_country_line,
     no_country_places,
     no_country_title,
     official_by_actor,
+    outside_note,
     passing_rows,
     per_source_values,
     published_sources,
@@ -30,6 +37,7 @@ from tracker.views import (
     split_line,
     split_timeline,
     stop_mark,
+    stop_text,
     tile_helps,
     timeline_notes,
     where_split,
@@ -1096,4 +1104,80 @@ def test_the_map_blocks_hold_the_details_and_no_warning():
     )
     assert dict(shared.blocks)["Sources with and without coordinates"][1] == (
         "Sources with no coordinates: C."
+    )
+
+
+@pytest.mark.parametrize(
+    ("precisions", "days", "named"),
+    [
+        pytest.param(
+            [("leiden", "month"), ("eodi", "day")],
+            365,
+            ["Leiden"],
+            id="a-month-line-names-its-source-and-no-other",
+        ),
+        pytest.param(
+            [("leiden", "year"), ("eodi", "day")],
+            365,
+            ["Leiden"],
+            id="a-year-line-alone-names-its-source",
+        ),
+        pytest.param(
+            [("eodi", "month"), ("leiden", "day")],
+            365,
+            ["EODI"],
+            id="follows-date-precision-not-the-source",
+        ),
+        pytest.param(
+            [("leiden", "day"), ("eodi", "approximate")],
+            365,
+            [],
+            id="no-month-or-year-line-gives-no-note",
+        ),
+        pytest.param(
+            [("leiden", "month"), ("eodi", "month")],
+            None,
+            [],
+            id="all-time-gives-no-note",
+        ),
+    ],
+)
+def test_month_note(precisions, days, named):
+    lines = pd.DataFrame(precisions, columns=["line_source", "date_precision"])
+
+    note = month_note(lines, days, NAMES)
+
+    assert re.findall(r"month or year only \(([^)]*)\)", note) == named
+
+
+@pytest.mark.parametrize(
+    ("covers", "last_day", "when"),
+    [
+        pytest.param("day", "2026-09-26", "26 September 2026", id="day"),
+        pytest.param("month", "2023-08-31", "August 2023", id="month"),
+        pytest.param("year", "2023-12-31", "2023", id="year"),
+    ],
+)
+def test_stop_text_names_the_last_covered_day_and_the_reason(covers, last_day, when):
+    stop = SourceStop("leiden", pd.Timestamp(last_day), covers, True)
+
+    text = stop_text(stop, "Leiden", "Frozen.")
+
+    assert text.startswith(f"Leiden covers events up to {when}. Frozen. ")
+    assert "does not mean fewer incidents" in text
+
+
+def test_kosovo_has_a_name_and_no_iso3_code():
+    assert country_name("XK") == "Kosovo"
+    assert country_iso3("XK") is None
+
+
+def test_the_outside_note_without_a_countries_filter_lists_states_by_count_then_name():
+    outside = pd.DataFrame({"value": ["UA", "US", "BR", "US"]})
+
+    note = outside_note(outside, (), on_list_empty=True)
+
+    assert note == (
+        "The incidents also name states outside the list, not counted here: "
+        "United States (2), Brazil (1), Ukraine (1)."
     )
