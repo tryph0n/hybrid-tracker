@@ -585,7 +585,7 @@ def test_the_rows_of_an_older_history_get_blank_values_in_the_new_columns(
     assert newest.loc["eodi", "downloaded_at"] == T2
 
 
-def test_a_second_context_source_has_a_quality_row_with_its_own_days(
+def test_a_second_context_source_has_a_quality_row_with_its_own_days_and_stale_alert(
     store, out, monkeypatch
 ):
     adapter = register_second(monkeypatch)
@@ -598,3 +598,7 @@ def test_a_second_context_source_has_a_quality_row_with_its_own_days(
     assert row["latest_event_date"] == "2026-10-31"
     stanford_row = master(store).set_index("source").loc[stanford.SOURCE]
     assert stanford_row["latest_event_date"] == str(DAY)
+    assert pd.isna(stanford_row["cause"])
+    assert row["cause"].endswith(
+        "no new day stored since 2026-02-20T05:00:00+00:00 (more than 7 days)"
+    )

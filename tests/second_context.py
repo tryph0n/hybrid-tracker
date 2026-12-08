@@ -12,7 +12,7 @@ from tracker.sources.base import ContextSource
 from tracker.store import Store
 
 DAYS = [date(2026, 10, 30), date(2026, 10, 31)]
-NEW_DAY_AT = pd.Timestamp("2026-11-01 05:00:00", tz="UTC")
+NEW_DAY_AT = pd.Timestamp("2026-02-20 05:00:00", tz="UTC")
 MONTH = "2026-10"
 
 
