@@ -93,6 +93,32 @@ def test_extract_stops_and_names_the_record(
         eurepoc.ADAPTER.extract()
 
 
+@pytest.mark.parametrize(
+    ("answer", "latest", "search", "record_id"),
+    [
+        (tampered(licence="cc-by-4.0"), eurepoc.RECORD_ID, None, eurepoc.RECORD_ID),
+        (tampered(version="1.4.0"), eurepoc.RECORD_ID, None, eurepoc.RECORD_ID),
+        (tampered(), NEWER, None, NEWER),
+        (tampered(), eurepoc.RECORD_ID, newer_search(), NEWER),
+    ],
+    ids=["licence", "version", "latest", "title-search"],
+)
+def test_extract_checks_the_record_before_it_downloads_a_file(
+    serve_http, answer, latest, search, record_id
+):
+    serve_http(
+        {
+            eurepoc.RECORD_URL: json.dumps(answer).encode(),
+            answer["links"]["latest"]: json.dumps({"id": latest}).encode(),
+            eurepoc.SEARCH_URL: json.dumps(
+                search or load("eurepoc_search.json")
+            ).encode(),
+        }
+    )
+    with pytest.raises(UserError, match=str(record_id)):
+        eurepoc.ADAPTER.extract()
+
+
 def test_extract_returns_the_two_csv_files_and_the_record_answer(serve_http):
     serve(serve_http, record(), eurepoc.RECORD_ID, load("eurepoc_search.json"), 203)
     payloads = eurepoc.ADAPTER.extract()
