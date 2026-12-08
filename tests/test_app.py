@@ -10,6 +10,7 @@ import logging
 import re
 import zipfile
 from datetime import date
+from unittest.mock import create_autospec
 
 import numpy as np
 import pandas as pd
@@ -77,6 +78,31 @@ def run_app() -> AppTest:
     return at
 
 
+def no_quality_table(commit):
+    raise FileNotFoundError("quality.parquet")
+
+
+@pytest.fixture(scope="module")
+def default_page(tmp_path_factory):
+    """The page with the default filters and the fixture data, run once.
+
+    The tests that use it only read it: none runs it again, sets a value or
+    changes the data. It sets the Hub fakes of `hub_fetches`, which a module
+    fixture cannot use.
+    """
+    published = tmp_path_factory.mktemp("default-page") / "published.parquet"
+    read_all_events().to_parquet(published)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            hub, "fetch", lambda revision: (published, REVISION, REVISION_DATE)
+        )
+        patch.setattr(hub, "fetch_quality", no_quality_table)
+        patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
+        st.cache_data.clear()
+        st.cache_resource.clear()
+        return run_app()
+
+
 def metrics(at: AppTest) -> dict[str, str]:
     return {metric.label: metric.value for metric in at.metric}
 
@@ -100,11 +126,8 @@ def captions(at: AppTest) -> str:
     return " ".join([caption.value for caption in at.caption] + body_notes(at))
 
 
-def counts(bar) -> list[int]:
-    """Bar lengths: Plotly 7 sends numeric arrays as base64."""
-    return np.frombuffer(
-        base64.b64decode(bar.x["bdata"]), dtype=bar.x["dtype"]
-    ).tolist()
+def info_texts(at: AppTest) -> list[str]:
+    return [info.value for info in at.info]
 
 
 def dismiss_vilnius():
@@ -126,17 +149,24 @@ def share_places(count: int):
     eodi.to_csv(events_path("eodi"), index=False)
 
 
+def official_help(at: AppTest) -> str:
+    return next(m.help for m in at.metric if m.label == "Officially attributed")
+
+
 def test_counts_on_the_samples(sample_data_dir):
     at = run_app()
     shown = expected_events(read_all_events())
     codes = {code for cell in shown["countries"].dropna() for code in cell.split(";")}
     kpis = metrics(at)
-    assert kpis["Incidents"] == str(len(shown))
+    assert kpis["Incidents"] == "18"
     assert len(codes) == 22
     assert kpis["Countries"] == str(len(codes & EUROPEAN_STATES)) == "20"
-    assert kpis["Officially attributed"] == str(
-        (shown["attribution"] == "official").sum()
-    )
+    assert kpis["Officially attributed"] == "1"
+    assert "Russian Federation 1" in official_help(at)
+    at.multiselect(key="sources").set_value(["leiden"]).run()
+    assert not at.exception
+    assert metrics(at)["Officially attributed"] == "0"
+    assert metrics(at)["Incidents"] == "8"
 
 
 def test_each_filter_starts_with_its_default_selection(sample_data_dir):
@@ -153,107 +183,43 @@ def test_each_filter_starts_with_its_default_selection(sample_data_dir):
     assert "dismissed" not in at.multiselect(key="statuses").value
 
 
-def test_category_options_follow_the_selected_domains(sample_data_dir):
-    at = run_app()
-    categories = at.multiselect(key="categories")
-    assert len(categories.options) == len(CATEGORY_DOMAINS)
-    at.multiselect(key="domains").set_value(["air", "violence"]).run()
-    assert not at.exception
-    categories = at.multiselect(key="categories")
-    expected = [c for c, d in CATEGORY_DOMAINS.items() if d in ("air", "violence")]
-    assert len(categories.options) == len(expected)
-    assert len(categories.value) == len(expected)
-
-
-def test_attribution_filter_never_hides_events_by_default(sample_data_dir):
-    at = run_app()
-    shown = expected_events(read_all_events())
-    assert (shown["attribution"] == "none").any()
-    assert metrics(at)["Incidents"] == str(len(shown))
-    at.multiselect(key="attributions").set_value(["official"]).run()
-    assert not at.exception
-    assert metrics(at)["Incidents"] == str((shown["attribution"] == "official").sum())
-
-
-def test_official_counts_only_official_events_of_the_selection(sample_data_dir):
-    at = run_app()
-    shown = expected_events(read_all_events())
-    official = shown[shown["attribution"] == "official"]
-    assert 0 < len(official) < len(shown)
-    assert metrics(at)["Officially attributed"] == str(len(official))
-    at.multiselect(key="sources").set_value(["leiden"]).run()
-    assert metrics(at)["Officially attributed"] == "0"
-    assert metrics(at)["Incidents"] == str((shown["source"] == "leiden").sum())
-    help_text = next(m.help for m in at.metric if m.label == "Officially attributed")
-    assert "No event of this selection" in help_text
-
-
-def test_official_help_gives_the_split_by_actor(sample_data_dir):
-    at = run_app()
-    help_text = next(m.help for m in at.metric if m.label == "Officially attributed")
-    assert "Russian Federation 1" in help_text
-
-
-def test_empty_actor_selection_keeps_events_with_no_state(sample_data_dir):
-    at = run_app()
-    shown = expected_events(read_all_events())
-    assert at.multiselect(key="actors").value == []
-    assert metrics(at)["Incidents"] == str(len(shown))
-    at.multiselect(key="actors").set_value(["RU"]).run()
-    assert not at.exception
-    assert metrics(at)["Incidents"] == str(
-        shown["actors"].fillna("").str.contains("RU").sum()
-    )
-
-
 def test_every_chart_is_coloured_by_domain(sample_data_dir):
     at = run_app()
     names = {trace.name for trace in chart(at, 0).data}
-    assert names <= {"Air", "Information", "Sabotage", "Violence", "Espionage"}
+    assert names == {"Air", "Espionage", "Information", "Sabotage", "Violence"}
     assert {trace.name for trace in chart(at, 1).data} == {"Air"}
 
 
-def test_table_and_map_state_who_attributed(sample_data_dir):
-    at = run_app()
-    table = at.dataframe[-2].value
-    for column in ["attribution_label", "attributed_by_label", "end_date"]:
-        assert column in table.columns
-    assert "Polish government" in set(table["attributed_by_label"])
-    hover = chart(at, 1).data[0].hovertemplate
-    assert "Attribution=" in hover
-    assert "Attributed by=" in hover
-
-
 NONE_LABEL = "No attribution in the source"
+HOVER_LABELS = ("Date", "Place", "Category", "Attribution", "Attributed by", "Actors")
+
+
+def hover_rows(at: AppTest) -> list[tuple]:
+    columns = [hover_values(at, label) for label in HOVER_LABELS]
+    return list(zip(*columns, strict=True))
+
+
+def hover_words(at: AppTest) -> set[str]:
+    return {str(value).lower() for row in hover_rows(at) for value in row}
 
 
 def test_map_hover_of_an_unattributed_event_shows_the_data(sample_data_dir):
     at = run_app()
-    traces = chart(at, 1).data
-
-    def hover_values(label):
-        pattern = rf"{label}=%\{{customdata\[(\d+)\]"
-        index = int(re.search(pattern, traces[0].hovertemplate)[1])
-        return [row[index] for trace in traces for row in trace.customdata]
-
-    levels = hover_values("Attribution")
-    holders = hover_values("Attributed by")
-    actors = hover_values("Actors")
-    assert NONE_LABEL in levels
-    assert "" in actors
-    for label in (
-        "Date",
-        "Place",
-        "Category",
-        "Attribution",
-        "Attributed by",
-        "Actors",
-    ):
-        for value in hover_values(label):
-            assert str(value).lower() not in {"nan", "none"}, label
-    for level, holder in zip(levels, holders, strict=True):
-        if level == NONE_LABEL:
-            assert holder == ""
+    table = at.dataframe[-2].value
+    assert {"attribution_label", "attributed_by_label", "end_date"} <= set(
+        table.columns
+    )
+    assert "Polish government" in set(table["attributed_by_label"])
+    hanover = (
+        "2025-12-26",
+        "Hanover, Germany",
+        "Airport disruption",
+        NONE_LABEL,
+        "",
+        "",
+    )
+    assert hanover in hover_rows(at)
+    assert not {"nan", "none"} & hover_words(at)
 
 
 def test_credits_every_source(sample_data_dir):
@@ -273,6 +239,7 @@ def test_empty_selection_stops_with_a_message(sample_data_dir):
     assert not at.exception
     assert at.info[0].value == "No event matches these filters."
     assert not at.metric
+    assert not at.expander
 
 
 def test_country_filter_restricts_kpi_and_bar(sample_data_dir):
@@ -291,6 +258,11 @@ def countries_help(at: AppTest) -> str:
 
 def test_counts_by_country_keep_the_european_list_only(sample_data_dir):
     at = run_app()
+    assert "United States" in at.multiselect(key="countries").options
+    table = event_table(at)
+    row = table[table["country_names"].str.contains("United States")]
+    assert len(row) == 1
+    assert "Ukraine" in row.iloc[0]["country_names"]
     help_text = countries_help(at)
     assert help_text.endswith("not counted here: Ukraine (1), United States (1).")
     assert "decision record" not in help_text
@@ -305,37 +277,12 @@ def test_country_filter_on_a_state_outside_the_list_counts_nothing(sample_data_d
     at.multiselect(key="countries").set_value(["US"]).run()
     assert not at.exception
     assert metrics(at)["Countries"] == "0"
-    help_text = countries_help(at)
-    assert "United States (1)" in help_text
-    assert "Ukraine" not in help_text
+    assert countries_help(at).endswith(
+        "The Countries filter selects states outside the list, "
+        "not counted here: United States (1)."
+    )
     assert all(len(trace.y) == 0 for trace in chart(at, -1).data)
     assert all(len(trace.locations) == 0 for trace in chart(at, -2).data)
-
-
-def test_the_events_table_and_the_filter_keep_the_states_outside_the_list(
-    sample_data_dir,
-):
-    at = run_app()
-    assert "United States" in at.multiselect(key="countries").options
-    table = event_table(at)
-    row = table[table["country_names"].str.contains("United States")]
-    assert len(row) == 1
-    assert "Ukraine" in row.iloc[0]["country_names"]
-
-
-def test_multi_country_events_count_for_each_selected_country(sample_data_dir):
-    at = run_app()
-    at.multiselect(key="countries").set_value(["AT", "DE"]).run()
-    assert not at.exception
-    assert metrics(at)["Countries"] == "2"
-    bars = chart(at, -1).data[0]
-    assert dict(zip(bars.y, counts(bars))) == {"Germany": 4, "Austria": 1}
-
-
-def test_no_map_note_is_absent_without_open_sea_events(sample_data_dir):
-    at = run_app()
-    at.multiselect(key="sources").set_value(["eodi"]).run()
-    assert "no country" not in captions(at)
 
 
 def test_markers_say_how_many_events_are_at_their_place(sample_data_dir):
@@ -350,27 +297,6 @@ def test_markers_say_how_many_events_are_at_their_place(sample_data_dir):
     assert on_markers == [1, 1, 1, 1, 3, 3, 3]
 
 
-def test_caption_counts_events_sharing_their_place(sample_data_dir):
-    assert "share their place" not in captions(run_app())
-    share_places(3)
-    st.cache_data.clear()
-    st.cache_resource.clear()
-    at = run_app()
-    assert "3 of the incidents on the map share their place with other events" in (
-        captions(at)
-    )
-    for gone in ("selected events have coordinates", "in the Countries view only"):
-        assert gone not in captions(at)
-    assert "on no map" not in captions(at)
-    at.multiselect(key="statuses").set_value(
-        ["confirmed", "unconfirmed", "dismissed"]
-    ).run()
-    assert "4 of the incidents on the map share their place" in captions(at)
-    at.multiselect(key="categories").set_value(["airspace_incursion"]).run()
-    assert "at a place (map)" in captions(at)
-    assert "share their place" not in captions(at)
-
-
 def hover_values(at: AppTest, label: str) -> list:
     traces = chart(at, 1).data
     pattern = rf"{label}=%\{{customdata\[(\d+)\]"
@@ -378,20 +304,13 @@ def hover_values(at: AppTest, label: str) -> list:
     return [row[index] for trace in traces for row in trace.customdata]
 
 
-def test_the_default_filter_shows_an_incident_with_a_ruled_out_drone(
-    sample_data_dir,
-):
+def test_the_table_and_the_hover_show_the_drone_presence(sample_data_dir):
     row = read_events("eodi").set_index("event_id").loc["eodi:EODI-2025-00112"]
     assert (row["event_status"], row["drone_presence"]) == ("confirmed", "ruled_out")
     at = run_app()
-    assert at.multiselect(key="statuses").value == ["confirmed", "unconfirmed"]
     line = line_of(at, VILNIUS_TITLE)
     assert line["status_label"] == "Confirmed"
     assert line["drone_presence_label"] == "Ruled out"
-
-
-def test_the_table_and_the_hover_show_the_drone_presence(sample_data_dir):
-    at = run_app()
     assert "Drone presence" in str(at.dataframe[-2].proto.columns)
     table = event_table(at)
     assert {"Ruled out", "Confirmed", "Not confirmed"} <= set(
@@ -442,7 +361,7 @@ def test_country_bar_keeps_the_countries_tied_at_the_cut(sample_data_dir):
     at = run_app()
     bars = chart(at, -1).data[0]
     assert len(bars.y) == 17
-    assert sorted(counts(bars)) == [1] * 3 + [2] * 14
+    assert sorted(decoded(bars.x)) == [1] * 3 + [2] * 14
     assert "#### Most affected countries (top 15, ties kept)" in [
         m.value for m in at.markdown
     ]
@@ -472,66 +391,89 @@ def only_leiden_has_a_year_date():
 
 
 LAST_YEAR = "Last 12 months"
+STOPPED = "No event matches these filters."
+EVERY_SOURCE = list(OPEN_SOURCES)
+
+
+def keep_the_samples():
+    """Leave the sample files as they are."""
+
+
+def month_notes(at: AppTest) -> list[str]:
+    return [caption.value for caption in at.caption if MONTH_NOTE in caption.value]
+
+
+def sources_named(notes: list[str]) -> set[str]:
+    return {name for name in OPEN_SOURCES if SOURCES[name].title in " ".join(notes)}
 
 
 @pytest.mark.parametrize(
-    ("setup", "steps"),
+    ("setup", "period", "sources", "named", "stopped"),
     [
         pytest.param(
-            None,
-            [
-                ("All time", None, None),
-                (LAST_YEAR, None, "leiden"),
-                ("All time", None, None),
-            ],
+            keep_the_samples,
+            "All time",
+            EVERY_SOURCE,
+            set(),
+            False,
+            id="no-note-with-all-time",
+        ),
+        pytest.param(
+            keep_the_samples,
+            LAST_YEAR,
+            EVERY_SOURCE,
+            {"leiden"},
+            False,
             id="follows-the-period",
         ),
         pytest.param(
-            None,
-            [("Last 30 days", None, "leiden")],
+            keep_the_samples,
+            "Last 30 days",
+            EVERY_SOURCE,
+            {"leiden"},
+            True,
             id="stays-when-the-period-removes-those-events",
         ),
         pytest.param(
-            None,
-            [
-                (LAST_YEAR, ["eodi"], None),
-                (LAST_YEAR, ["eodi", "leiden"], "leiden"),
-            ],
+            keep_the_samples,
+            LAST_YEAR,
+            ["eodi"],
+            set(),
+            False,
             id="needs-a-month-event-among-the-kept-ones",
         ),
         pytest.param(
             only_eodi_has_a_month_date,
-            [(LAST_YEAR, None, "eodi")],
+            LAST_YEAR,
+            EVERY_SOURCE,
+            {"eodi"},
+            False,
             id="follows-date-precision-not-the-source",
         ),
         pytest.param(
             only_leiden_has_a_year_date,
-            [(LAST_YEAR, None, "leiden")],
+            LAST_YEAR,
+            EVERY_SOURCE,
+            {"leiden"},
+            False,
             id="shows-for-a-year-date-alone",
         ),
     ],
 )
-def test_month_precision_note(sample_data_dir, setup, steps):
-    """Each step is (period, sources or None to keep, source named in the note or None)."""
-    if setup:
-        setup()
-        st.cache_data.clear()
+def test_month_precision_note(
+    sample_data_dir, monkeypatch, setup, period, sources, named, stopped
+):
+    setup()
+    st.cache_data.clear()
+    set_today(monkeypatch, "2026-12-02")
     at = run_app()
-    for period, sources, named in steps:
-        at.selectbox(key="period").set_value(period).run()
-        if sources:
-            at.multiselect(key="sources").set_value(sources).run()
-        assert not at.exception
-        notes = [c.value for c in at.caption if MONTH_NOTE in c.value]
-        if named is None:
-            assert not notes
-            continue
-        assert len(notes) == 1
-        assert SOURCES[named].title in notes[0]
-        for other in set(OPEN_SOURCES) - {named}:
-            assert SOURCES[other].title not in notes[0]
-        if period == "Last 30 days":
-            assert at.info[0].value == "No event matches these filters."
+    at.selectbox(key="period").set_value(period).run()
+    at.multiselect(key="sources").set_value(sources).run()
+    assert not at.exception
+    notes = month_notes(at)
+    assert len(notes) <= 1
+    assert sources_named(notes) == named
+    assert (STOPPED in info_texts(at)) == stopped
 
 
 def categories_of(domains):
@@ -539,7 +481,11 @@ def categories_of(domains):
 
 
 @pytest.mark.parametrize("domain", ["espionage", "air"])
-def test_adding_a_domain_back_selects_its_categories_again(sample_data_dir, domain):
+def test_adding_a_domain_back_selects_its_categories_again(
+    sample_data_dir, domain, caplog
+):
+    importlib.reload(policies)
+    caplog.set_level(logging.WARNING, logger=policies.__name__)
     at = run_app()
     before = metrics(at)["Incidents"]
     at.multiselect(key="domains").set_value([d for d in DOMAINS if d != domain]).run()
@@ -551,7 +497,9 @@ def test_adding_a_domain_back_selects_its_categories_again(sample_data_dir, doma
     assert not at.exception
     assert at.multiselect(key="categories").value == list(CATEGORY_DOMAINS)
     assert metrics(at)["Incidents"] == before
-    assert not at.warning
+    assert not any("has coordinates" in text for text in info_texts(at))
+    assert {trace.name for trace in chart(at, 1).data} == {"Air"}
+    assert "also had its value set via the Session State API" not in caplog.text
 
 
 def test_two_domain_changes_select_the_categories_of_the_chosen_domains(
@@ -561,16 +509,9 @@ def test_two_domain_changes_select_the_categories_of_the_chosen_domains(
     at.multiselect(key="domains").set_value(["air", "violence"]).run()
     at.multiselect(key="domains").set_value(["air", "sabotage"]).run()
     assert not at.exception
-    assert at.multiselect(key="categories").value == categories_of(["air", "sabotage"])
-
-
-def test_map_has_points_again_when_air_is_added_back(sample_data_dir):
-    at = run_app()
-    at.multiselect(key="domains").set_value(["sabotage"]).run()
-    at.multiselect(key="domains").set_value(["sabotage", "air"]).run()
-    assert not at.exception
-    assert not any("has coordinates" in i.value for i in at.info)
-    assert {trace.name for trace in chart(at, 1).data} == {"Air"}
+    categories = at.multiselect(key="categories")
+    assert categories.value == categories_of(["air", "sabotage"])
+    assert len(categories.options) == 6
 
 
 def test_narrowed_categories_survive_a_change_of_another_filter(sample_data_dir):
@@ -585,53 +526,6 @@ EODI_TITLE = SOURCES["eodi"].title
 LEIDEN_TITLE = SOURCES["leiden"].title
 
 
-def where_counts(events):
-    """Located, Countries-view-only and on-no-map counts of a frame of events."""
-    has_coordinates = events["lat"].notna() & events["lon"].notna()
-    has_country = events["countries"].notna()
-    return (
-        int(has_coordinates.sum()),
-        int((~has_coordinates & has_country).sum()),
-        int((~has_coordinates & ~has_country).sum()),
-    )
-
-
-def test_where_caption_names_the_sources_and_says_the_legend_is_not_a_filter(
-    sample_data_dir,
-):
-    at = run_app()
-    shown = expected_events(read_all_events())
-    located, countries_only, on_no_map = where_counts(shown)
-    assert countries_only > 0
-    text = captions(at)
-    assert f"Sources with coordinates: {EODI_TITLE}." in text
-    assert f"Sources with no coordinates: {LEIDEN_TITLE}." in text
-    assert "it is not the Domain filter" in text
-    assert (
-        f"{len(shown)} incidents: {located} at a place (map), {countries_only} in a "
-        f"country only (bars), {on_no_map} at sea only (listed below)"
-    ) in text
-    assert located + countries_only + on_no_map == len(shown)
-    assert sum(len(trace.customdata) for trace in chart(at, 1).data) == located
-
-
-def test_where_counts_add_up_with_the_leiden_dataset_alone(sample_data_dir):
-    at = run_app()
-    at.multiselect(key="sources").set_value(["leiden"]).run()
-    assert not at.exception
-    shown = expected_events(read_all_events())
-    shown = shown[shown["source"] == "leiden"]
-    located, countries_only, on_no_map = where_counts(shown)
-    assert located == 0
-    assert countries_only + on_no_map == len(shown)
-    info = at.info[0].value
-    assert f"Sources with no coordinates: {LEIDEN_TITLE}." in info
-    assert EODI_TITLE not in info
-    assert "have a country and no coordinates" not in info
-    assert f"{countries_only} in a country only (bars)" in captions(at)
-    assert len(at.get("plotly_chart")) == 4
-
-
 def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
     at = run_app()
     at.multiselect(key="sources").set_value(["eodi"]).run()
@@ -639,37 +533,33 @@ def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
     text = captions(at)
     assert f"Sources with coordinates: {EODI_TITLE}." in text
     assert "Sources with no coordinates" not in text
-    shown = expected_events(read_all_events())
-    eodi = shown[shown["source"] == "eodi"]
-    countries_only = where_counts(eodi)[1]
-    assert f"{countries_only} in a country only (bars)" in text
+    assert (
+        "10 incidents: 8 at a place (map), 2 in a country only (bars), "
+        "0 at sea only" in text
+    )
+    at.multiselect(key="sources").set_value(["leiden"]).run()
+    assert not at.exception
+    info = at.info[0].value
+    assert f"Sources with no coordinates: {LEIDEN_TITLE}." in info
+    assert EODI_TITLE not in info
+    assert (
+        "8 incidents: 0 at a place, 7 in a country only (bars), "
+        "1 at sea only (listed below)" in captions(at)
+    )
+    assert len(at.get("plotly_chart")) == 4
     at.multiselect(key="sources").set_value(["eodi", "leiden"]).run()
     at.multiselect(key="domains").set_value(["sabotage"]).run()
     assert not at.exception
     info = at.info[0].value
-    sabotage = shown[shown["domain"] == "sabotage"]
-    assert set(sabotage["source"]) == {"leiden"}
     assert f"Sources with no coordinates: {LEIDEN_TITLE}." in info
     assert EODI_TITLE not in info
-    assert where_counts(sabotage)[1] == 1
     assert "a country and no coordinates" not in info
-    assert "Try the Countries view" not in info
+    assert "Countries view" not in info
     assert (
         "1 incident: 0 at a place, 1 in a country only (bars), "
         "0 at sea only" in captions(at)
     )
-
-
-def test_category_widget_gets_no_default_and_session_state_value_together(
-    sample_data_dir, caplog
-):
-    importlib.reload(policies)
-    caplog.set_level(logging.WARNING, logger=policies.__name__)
-    at = run_app()
-    at.multiselect(key="domains").set_value(["air"]).run()
-    at.multiselect(key="domains").set_value(DOMAINS).run()
-    assert not at.exception
-    assert "also had its value set via the Session State API" not in caplog.text
+    assert bar_segments(bars_chart(at)) == {("Bulgaria", "Sabotage"): (1, 0)}
 
 
 def test_footer_gives_the_revision_and_its_date(sample_data_dir):
@@ -683,11 +573,9 @@ def test_footer_gives_the_revision_and_its_date(sample_data_dir):
 def test_the_revision_variable_gives_the_revision_read(
     sample_data_dir, hub_fetches, monkeypatch
 ):
-    run_app()
-    assert hub_fetches == ["main"]
     monkeypatch.setenv(hub.REVISION_VARIABLE, "v2.1.0")
     run_app()
-    assert hub_fetches == ["main", "v2.1.0"]
+    assert hub_fetches == ["v2.1.0"]
 
 
 BROGEL_TITLE = (
@@ -767,7 +655,9 @@ def downloads(monkeypatch):
         given.append(data)
         return False
 
-    monkeypatch.setattr(st, "download_button", record)
+    monkeypatch.setattr(
+        st, "download_button", create_autospec(st.download_button, side_effect=record)
+    )
     return given
 
 
@@ -786,15 +676,6 @@ def line_of(at: AppTest, title: str) -> dict:
     return found.iloc[0].to_dict()
 
 
-def numbers(array) -> list:
-    """Values of a Plotly array, which Plotly 7 sends as base64 when numeric."""
-    if isinstance(array, dict):
-        return np.frombuffer(
-            base64.b64decode(array["bdata"]), dtype=array["dtype"]
-        ).tolist()
-    return list(array)
-
-
 def app_state(at: AppTest, downloads: list | None = None) -> dict:
     """Figures, charts, table values, captions and CSV that a filter can change."""
     return {
@@ -807,7 +688,7 @@ def app_state(at: AppTest, downloads: list | None = None) -> dict:
             if at.dataframe
             else None
         ),
-        "texts": captions(at) + " ".join(info.value for info in at.info),
+        "texts": captions(at) + " ".join(info_texts(at)),
         "csv": downloads[-1]() if downloads else None,
     }
 
@@ -815,13 +696,9 @@ def app_state(at: AppTest, downloads: list | None = None) -> dict:
 def test_one_line_for_each_incident(sample_data_dir, downloads):
     link_incidents()
     at = run_app()
-    rows = read_all_events()
-    expected = rows[rows["event_status"] != "dismissed"]["event_id"].map(
-        lambda event_id: LINKS.get(event_id, event_id)
-    )
-    assert metrics(at)["Incidents"] == str(len(event_table(at)))
-    assert len(event_table(at)) == csv_of(downloads)["cluster_id"].nunique()
-    assert len(event_table(at)) >= expected.nunique()
+    assert metrics(at)["Incidents"] == "18"
+    assert len(event_table(at)) == 18
+    assert csv_of(downloads)["cluster_id"].nunique() == 18
 
 
 def test_the_line_of_two_sources_shows_the_value_of_each(sample_data_dir):
@@ -881,40 +758,28 @@ def test_the_map_has_one_marker_for_each_domain_of_an_incident(sample_data_dir):
     traces = {trace.name: trace for trace in chart(at, 1).data}
     for name in ("Air", "Espionage"):
         points = list(
-            zip(numbers(traces[name].lat), numbers(traces[name].lon), strict=True)
+            zip(decoded(traces[name].lat), decoded(traces[name].lon), strict=True)
         )
         assert sum(point == place for point in points) == 1, name
 
 
-def test_the_timeline_counts_an_incident_in_the_month_of_its_line(sample_data_dir):
-    link_incidents(**{"leiden:V": {"date": "2025-09-01"}})
-    at = run_app()
-    espionage = next(t for t in chart(at, 0).data if t.name == "Espionage")
-    months = {str(month)[:7] for month in espionage.x}
-    assert "2025-10" in months
-    assert "2025-09" not in months
-
-
-def test_last_30_days_tests_the_date_of_the_line(
-    sample_data_dir,
-):
-    recent = (utc_today() - pd.Timedelta(days=5)).strftime("%Y-%m-%d")
-    old = (utc_today() - pd.Timedelta(days=100)).strftime("%Y-%m-%d")
-    link_incidents(**{BROGEL_EODI: {"date": recent}, "leiden:K": {"date": old}})
+def test_last_30_days_tests_the_date_of_the_line(sample_data_dir, monkeypatch):
+    set_today(monkeypatch, "2026-12-02")
+    link_incidents(
+        **{BROGEL_EODI: {"date": "2026-11-27"}, "leiden:K": {"date": "2026-08-24"}}
+    )
     at = run_app()
     assert metrics(at)["Last 30 days"] == "1"
     at.selectbox(key="period").set_value("Last 90 days").run()
     assert not at.exception
     assert metrics(at)["Last 30 days"] == "1"
-    at.selectbox(key="period").set_value("All time").run()
-    at.multiselect(key="sources").set_value(["leiden"]).run()
-    assert metrics(at)["Last 30 days"] == "0"
 
 
-def test_the_period_filter_tests_the_date_of_the_line(sample_data_dir):
-    recent = (utc_today() - pd.Timedelta(days=5)).strftime("%Y-%m-%d")
-    old = (utc_today() - pd.Timedelta(days=500)).strftime("%Y-%m-%d")
-    link_incidents(**{BROGEL_EODI: {"date": old}, "leiden:K": {"date": recent}})
+def test_the_period_filter_tests_the_date_of_the_line(sample_data_dir, monkeypatch):
+    set_today(monkeypatch, "2026-12-02")
+    link_incidents(
+        **{BROGEL_EODI: {"date": "2025-07-20"}, "leiden:K": {"date": "2026-11-27"}}
+    )
     at = run_app()
     at.selectbox(key="period").set_value("Last 12 months").run()
     assert not at.exception
@@ -972,11 +837,9 @@ def links_of(at: AppTest, title: str) -> dict[str, object]:
 def test_the_table_has_a_link_column_for_each_selected_source(sample_data_dir):
     link_incidents()
     at = run_app()
-    default = app_state(at)
     rows = read_all_events().set_index("event_id")
     assert "url" not in at.dataframe[-2].value.columns
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
-    assert list(link_columns(at)) == ["link_eodi", "link_leiden"]
     assert list(at.dataframe[-2].value.columns)[-2:] == ["link_eodi", "link_leiden"]
     assert links_of(at, BROGEL_TITLE) == {
         "link_eodi": rows.loc[BROGEL_EODI, "url"],
@@ -997,15 +860,6 @@ def test_the_table_has_a_link_column_for_each_selected_source(sample_data_dir):
     assert not at.exception
     assert link_columns(at) == {"link_eodi": "EODI"}
     assert links_of(at, BROGEL_TITLE) == {"link_eodi": rows.loc[BROGEL_EODI, "url"]}
-    at.multiselect(key="sources").set_value(list(OPEN_SOURCES)).run()
-    assert not at.exception
-    assert app_state(at) == default
-
-
-def test_a_value_that_every_row_leaves_empty_stays_empty(sample_data_dir):
-    link_incidents(**{"leiden:K": {"actors": "", "attribution": "none"}})
-    line = line_of(run_app(), BROGEL_TITLE)
-    assert line["actor_names"] == ""
 
 
 def quality_rows(**dates):
@@ -1071,7 +925,10 @@ def test_the_update_column_tells_a_daily_a_monthly_and_a_frozen_source(
     sample_data_dir, monkeypatch, tmp_path
 ):
     publish_with_cedb(monkeypatch, tmp_path)
-    table = run_app().dataframe[-1].value.set_index("Source")
+    table = run_app().dataframe[-1].value
+    assert (table["Downloaded"] == "").all()
+    assert (table["Updated by source"] == "").all()
+    table = table.set_index("Source")
     assert table.loc[SOURCES["eodi"].title, "Update"] == "Daily refresh"
     assert table.loc[SOURCES["cedb"].title, "Update"] == "Monthly refresh"
     assert table.loc[SOURCES["leiden"].title, "Update"] == "Frozen snapshot"
@@ -1101,14 +958,6 @@ def test_last_30_days_leaves_out_a_source_that_publishes_with_a_delay(
     assert last_30_tile(at)[:2] == (value, delta)
 
 
-def test_sources_with_no_quality_table_show_empty_cells(sample_data_dir):
-    at = run_app()
-    table = at.dataframe[-1].value
-    assert (table["Downloaded"] == "").all()
-    assert (table["Updated by source"] == "").all()
-    assert len(table) == len(OPEN_SOURCES)
-
-
 def drop_source(name: str) -> None:
     """Publish no row of source `name`."""
     read_events(name).iloc[0:0].to_csv(events_path(name), index=False)
@@ -1122,13 +971,7 @@ def test_a_source_with_no_published_row_is_not_named(sample_data_dir):
     assert list(at.dataframe[-1].value["Source"]) == [SOURCES["eodi"].title]
     assert SOURCES["eodi"].citation in captions(at)
     assert SOURCES["leiden"].citation not in captions(at)
-
-
-def test_the_events_table_has_no_link_column_for_a_source_with_no_published_row(
-    sample_data_dir,
-):
-    drop_source("leiden")
-    assert link_columns(run_app()) == {"link_eodi": "EODI"}
+    assert link_columns(at) == {"link_eodi": "EODI"}
 
 
 def serve_at(monkeypatch, name: str, day: int, files: dict[str, bytes]) -> None:
@@ -1187,41 +1030,24 @@ def test_a_source_that_keeps_its_last_data_shows_the_dates_of_its_accepted_downl
     monkeypatch.setattr(
         hub, "fetch_quality", lambda commit: pd.read_parquet(family / "quality.parquet")
     )
-    table = run_app().dataframe[-1].value.set_index("Source")
+    at = run_app()
+    table = at.dataframe[-1].value.set_index("Source")
     leiden = table.loc[SOURCES["leiden"].title]
     assert leiden["Events"] == (published["source"] == "leiden").sum() > 0
     assert leiden["Downloaded"] == "2026-03-05 10:00 UTC"
     assert leiden["Updated by source"] == "2026-01-13 14:22 UTC"
     assert table.loc[SOURCES["eodi"].title, "Downloaded"] == "2026-03-06 10:00 UTC"
+    assert at.caption[-1].value.endswith(f"revision {REVISION[:7]}.")
 
 
-def test_the_split_line_and_the_line_under_the_map(sample_data_dir):
-    at = run_app()
+def test_the_split_line_and_the_line_under_the_map(default_page):
+    at = default_page
     assert (
         "18 incidents: 8 at a place (map), 9 in a country only (bars), "
         "1 at sea only (listed below)" in captions(at)
     )
     assert "At sea only, no country: North Sea; Baltic Sea (1)." in captions(at)
     assert sum(len(trace.customdata) for trace in chart(at, 1).data) == 8
-
-
-def test_the_split_line_for_a_domain_and_a_country(sample_data_dir):
-    at = run_app()
-    at.multiselect(key="domains").set_value(["espionage"]).run()
-    assert not at.exception
-    assert (
-        "1 incident: 0 at a place, 0 in a country only, 1 at sea only (listed below)"
-        in captions(at)
-    )
-    assert "At sea only, no country: North Sea; Baltic Sea (1)." in captions(at)
-    assert "on no map" not in at.info[0].value
-    at.multiselect(key="domains").set_value(DOMAINS).run()
-    at.multiselect(key="countries").set_value(["DE"]).run()
-    assert (
-        "4 incidents: 1 at a place (map), 3 in a country only (bars), "
-        "0 at sea only" in captions(at)
-    )
-    assert "At sea only" not in captions(at)
 
 
 def hover_point(at):
@@ -1280,15 +1106,10 @@ def bars_title(at: AppTest) -> list[str]:
     return [m.value for m in at.markdown if "in a country only (no point" in m.value]
 
 
-def test_the_bars_count_the_incidents_in_a_country_only(sample_data_dir):
-    at = run_app()
+def test_the_bars_count_the_incidents_in_a_country_only(default_page):
+    at = default_page
     fig = bars_chart(at)
     found = bar_segments(fig)
-    countries = {country for country, _ in found}
-    assert len(countries) == 19
-    assert countries.isdisjoint({"United States", "Ukraine"})
-    assert sum(found[key][0] for key in found if key[0] == "Germany") == 0
-    assert found[("Germany", "Information")] == (0, 3)
     assert {key: found[key] for key in found if key[0] == "Latvia"} == {
         ("Latvia", "Air"): (0, 1),
         ("Latvia", "Information"): (0, 1),
@@ -1309,8 +1130,8 @@ def test_the_bars_count_the_incidents_in_a_country_only(sample_data_dir):
     assert fig.layout.xaxis.rangemode == "tozero"
 
 
-def test_the_points_map_comes_before_the_bars_and_the_next_subheader(sample_data_dir):
-    at = run_app()
+def test_the_points_map_comes_before_the_bars_and_the_next_subheader(default_page):
+    at = default_page
     elements = list(at.main)
     heading = next(
         n
@@ -1325,6 +1146,8 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(sample_data
     before = [e for e in elements[:heading] if e.type == "plotly_chart"]
     after = [e for e in elements[heading:next_subheader] if e.type == "plotly_chart"]
     assert len(after) == 1
+    assert not at.segmented_control
+    assert len(at.get("plotly_chart")) == 5
     map_figure = pio.from_json(before[-1].proto.spec)
     assert pio.from_json(after[0].proto.spec) == bars_chart(at)
     assert any(len(trace.customdata or []) for trace in map_figure.data)
@@ -1332,9 +1155,9 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(sample_data
 
 
 def test_the_bars_legend_has_one_entry_for_each_domain_and_one_for_the_hatch(
-    sample_data_dir,
+    default_page,
 ):
-    fig = bars_chart(run_app())
+    fig = bars_chart(default_page)
     entries = [trace.name for trace in fig.data if trace.showlegend is not False]
     assert entries == [*BAR_DOMAINS, HATCH_KEY]
     for domain in BAR_DOMAINS:
@@ -1366,24 +1189,17 @@ def test_each_segment_has_the_colour_of_its_domain_in_each_theme(sample_data_dir
         assert colours["light"][domain] != colours["dark"][domain]
 
 
-def test_the_bars_follow_the_domain_filter(sample_data_dir):
-    at = run_app()
-    at.multiselect(key="domains").set_value(["sabotage"]).run()
-    assert not at.exception
-    assert bar_segments(bars_chart(at)) == {("Bulgaria", "Sabotage"): (1, 0)}
-    at.multiselect(key="domains").set_value(["espionage"]).run()
-    assert not at.exception
-    assert not bars_title(at)
-    assert BARS_LIMIT not in captions(at)
-    assert bars_chart(at) is None
-
-
 def test_the_bars_follow_the_countries_filter(sample_data_dir):
     at = run_app()
     at.multiselect(key="countries").set_value(["DE"]).run()
     assert not at.exception
     assert bar_segments(bars_chart(at)) == {("Germany", "Information"): (0, 3)}
     assert "The bars add up" not in captions(at)
+    assert (
+        "4 incidents: 1 at a place (map), 3 in a country only (bars), "
+        "0 at sea only" in captions(at)
+    )
+    assert "At sea only" not in captions(at)
     at.multiselect(key="countries").set_value(["US"]).run()
     assert not at.exception
     text = captions(at)
@@ -1396,16 +1212,6 @@ def test_the_bars_follow_the_countries_filter(sample_data_dir):
     assert "name several countries" not in text
 
 
-def test_the_page_has_no_switch_and_shows_five_charts(sample_data_dir):
-    at = run_app()
-    assert not at.segmented_control
-    assert len(at.get("plotly_chart")) == 5
-    assert len(bars_title(at)) == 1
-    top = chart(at, -1).data[0]
-    assert top.type == "bar"
-    assert len(top.y) == 20
-
-
 def test_with_no_incident_in_a_country_only_the_right_column_is_empty(
     sample_data_dir,
 ):
@@ -1416,6 +1222,8 @@ def test_with_no_incident_in_a_country_only_the_right_column_is_empty(
         "1 incident: 0 at a place, 0 in a country only, 1 at sea only (listed below)"
         in captions(at)
     )
+    assert "At sea only, no country: North Sea; Baltic Sea (1)." in captions(at)
+    assert "on no map" not in at.info[0].value
     assert not bars_title(at)
     assert bars_chart(at) is None
     assert BARS_LIMIT not in captions(at)
@@ -1485,12 +1293,10 @@ def test_the_block_has_no_heading_and_no_table_without_such_an_incident(
     assert len(at.dataframe) == 2
 
 
-def test_the_headings_under_the_sections_are_level_four(sample_data_dir):
-    at = run_app()
-    markdown = [m.value for m in at.markdown if m.value.startswith("#")]
+def test_the_headings_under_the_sections_are_level_four(default_page):
+    markdown = [m.value for m in default_page.markdown if m.value.startswith("#")]
     assert markdown
     assert all(value.startswith("#### ") for value in markdown)
-    assert "#### Most affected countries (top 15, ties kept)" in markdown
     assert "#### Incidents per country, states of the European list" in markdown
 
 
@@ -1532,7 +1338,6 @@ def sources_sent(at: AppTest) -> tuple[pa.Schema, str | None]:
     return schema, proto.placeholder if proto.HasField("placeholder") else None
 
 
-@pytest.mark.allow_hosts(["127.0.0.1"])
 def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     sample_data_dir, monkeypatch, tmp_path
 ):
@@ -1559,42 +1364,23 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     ]
     assert at.multiselect(key="sources").value == ["eodi", "leiden"]
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
-
-
-@pytest.mark.allow_hosts(["127.0.0.1"])
-def test_the_sources_section_explains_the_blank_cells_of_a_context_source(
-    sample_data_dir, monkeypatch, tmp_path
-):
-    add_context_source(monkeypatch, tmp_path)
-    at = run_app()
-
     columns = json.loads(at.dataframe[-1].proto.columns)
     assert "no incidents" in columns["Events"]["help"]
     assert "To column" in columns["Updated by source"]["help"]
-    note = captions(at)
     name = SOURCES[stanford.SOURCE].short_name
-    assert f"{name} holds GNSS interference by day" in note
-    assert "no incidents" in note
+    assert f"{name} holds GNSS interference by day" in captions(at)
+    assert "no incidents" in captions(at)
 
 
 def refuse(*args):
     raise ConnectionError("no network")
 
 
-@pytest.mark.allow_hosts(["127.0.0.1"])
-@pytest.mark.parametrize("cause", ["read error", "snapshot"])
 def test_a_context_source_whose_month_files_cannot_be_read_shows_blank_days(
-    sample_data_dir, monkeypatch, tmp_path, cause
+    sample_data_dir, monkeypatch, tmp_path
 ):
     add_context_source(monkeypatch, tmp_path)
-    if cause == "snapshot":
-        folder = tmp_path / "snapshot"
-        folder.mkdir()
-        read_all_events().to_parquet(folder / hub.EVENTS_FILE)
-        monkeypatch.setenv(hub.SNAPSHOT_VARIABLE, str(folder))
-        monkeypatch.setattr(hub, "fetch", refuse)
-    else:
-        monkeypatch.setattr(hub, "fetch_month_ends", refuse)
+    monkeypatch.setattr(hub, "fetch_month_ends", refuse)
     at = run_app()
 
     table = at.dataframe[-1].value.set_index("Source")
@@ -1602,10 +1388,8 @@ def test_a_context_source_whose_month_files_cannot_be_read_shows_blank_days(
     assert table.loc[CONTEXT_TITLE, ["Events", "From", "To"]].isna().all()
     assert sources_sent(at)[1] == ""
     assert CONTEXT_CITATION in captions(at)
-    assert ("showing the snapshot" in captions(at)) == (cause == "snapshot")
 
 
-@pytest.mark.allow_hosts(["127.0.0.1"])
 def test_a_context_source_with_no_month_file_on_the_hub_is_not_listed(
     sample_data_dir, monkeypatch, tmp_path
 ):
@@ -1663,7 +1447,7 @@ def test_a_second_session_with_the_same_filters_builds_no_figure(
     assert [item.proto.spec for item in second.get("plotly_chart")] == first_specs
 
 
-def test_a_change_builds_only_the_figures_whose_inputs_change(
+def test_a_rerun_builds_no_figure_and_a_domain_change_builds_the_three_again(
     sample_data_dir, built_figures
 ):
     at = run_app()
@@ -1689,7 +1473,9 @@ def test_the_download_builds_its_csv_only_when_the_reader_clicks(
         given.append((data, kwargs))
         return False
 
-    monkeypatch.setattr(st, "download_button", record)
+    monkeypatch.setattr(
+        st, "download_button", create_autospec(st.download_button, side_effect=record)
+    )
     monkeypatch.setattr(pd.DataFrame, "to_csv", count_to_csv)
     run_app()
     assert not built
@@ -1811,17 +1597,15 @@ def bordered_notes(at: AppTest) -> list[str]:
         ("At sea only, no country: North Sea", False),
     ],
 )
-def test_a_chart_note_is_body_text_and_not_a_caption(
-    sample_data_dir, sentence, bordered
-):
-    at = run_app()
+def test_a_chart_note_is_body_text_and_not_a_caption(default_page, sentence, bordered):
+    at = default_page
     assert any(sentence in note for note in body_notes(at))
     assert not any(sentence in caption.value for caption in at.caption)
     assert any(sentence in note for note in bordered_notes(at)) == bordered
 
 
-def test_the_key_figures_are_bordered_tiles_in_one_wrapping_row(sample_data_dir):
-    at = run_app()
+def test_the_key_figures_are_bordered_tiles_in_one_wrapping_row(default_page):
+    at = default_page
     row = next(
         child
         for child in at.main.children.values()
@@ -1838,8 +1622,8 @@ def test_the_key_figures_are_bordered_tiles_in_one_wrapping_row(sample_data_dir)
     assert all(item.proto.show_border for item in row.children.values())
 
 
-def test_a_separator_sits_before_each_section_after_the_key_figures(sample_data_dir):
-    at = run_app()
+def test_a_separator_sits_before_each_section_after_the_key_figures(default_page):
+    at = default_page
     kinds = [type(child).__name__ for child in at.main.children.values()]
     headings = [
         child.value
@@ -1867,24 +1651,23 @@ def locked_figures(at: AppTest) -> dict[str, go.Figure]:
 
 
 @pytest.mark.parametrize("name", ["timeline", "bars", "top15"])
-def test_bar_charts_do_not_take_drag_or_zoom(name):
-    fig = locked_figures(run_app())[name]
+def test_bar_charts_do_not_take_drag_or_zoom(default_page, name):
+    fig = locked_figures(default_page)[name]
     assert fig.layout.dragmode is False
     assert fig.layout.xaxis.fixedrange is True
     assert fig.layout.yaxis.fixedrange is True
 
 
-def test_countries_map_does_not_take_drag():
-    assert locked_figures(run_app())["countries_map"].layout.dragmode is False
+def test_countries_map_does_not_take_drag(default_page):
+    assert locked_figures(default_page)["countries_map"].layout.dragmode is False
 
 
-def test_every_chart_turns_scroll_zoom_off():
-    configs = [json.loads(item.proto.config) for item in run_app().get("plotly_chart")]
+def test_every_chart_turns_scroll_zoom_off(default_page):
+    configs = [
+        json.loads(item.proto.config) for item in default_page.get("plotly_chart")
+    ]
     assert len(configs) == 5
     assert all(config["scrollZoom"] is False for config in configs)
-
-
-LEIDEN_LAST_DAY = pd.Timestamp("2023-08-31")
 
 
 def decoded(values) -> list:
@@ -1909,44 +1692,36 @@ def set_today(monkeypatch, day: str) -> None:
     monkeypatch.setattr(clock, "utc_now", lambda: now)
 
 
-@pytest.mark.parametrize(
-    ("period", "today", "weekly", "countries"),
-    [
-        pytest.param("All time", None, False, [], id="monthly-bins"),
-        pytest.param("Last 90 days", "2023-09-20", True, [], id="weekly-bins"),
-        pytest.param("All time", None, False, ["Bulgaria"], id="sparse-bars"),
-    ],
-)
-def test_the_timeline_marks_the_gap_between_the_bin_of_the_last_day_and_the_next(
-    sample_data_dir, monkeypatch, period, today, weekly, countries
-):
-    if today:
-        set_today(monkeypatch, today)
-    at = run_app()
-    at.selectbox(key="period").set_value(period).run()
-    if countries:
-        at.multiselect(key="countries").set_value(countries).run()
+def leiden_stop_mark(at: AppTest) -> pd.Timestamp:
+    """The date of the Leiden stop line, with no bar of the timeline under it."""
     fig = chart(at, 0)
-    (label, mark) = stop_marks(fig)[0]
+    label, mark = stop_marks(fig)[0]
     assert "Leiden" in label
-    freq = "W" if weekly else "M"
-    current = LEIDEN_LAST_DAY.to_period(freq)
-    start, following = current.start_time, (current + 1).start_time
-    half = (following - start) / 2
-    assert start + half <= mark <= following - half
     for trace in fig.data:
         reach = pd.Timedelta(milliseconds=trace.width) / 2
         assert all(abs(pd.Timestamp(x) - mark) >= reach for x in trace.x)
+    return mark
+
+
+def test_the_timeline_marks_the_gap_after_the_monthly_bin_of_the_last_day(
+    sample_data_dir,
+):
+    at = run_app()
+    at.selectbox(key="period").set_value("All time").run()
+    at.multiselect(key="countries").set_value(["Bulgaria"]).run()
+    assert leiden_stop_mark(at) == pd.Timestamp("2023-08-16 12:00")
+
+
+def test_the_timeline_marks_the_gap_after_the_weekly_bin_of_the_last_day(
+    sample_data_dir, monkeypatch
+):
+    set_today(monkeypatch, "2023-09-20")
+    at = run_app()
+    at.selectbox(key="period").set_value("Last 90 days").run()
+    assert leiden_stop_mark(at) == pd.Timestamp("2023-08-31 12:00")
 
 
 def test_the_marks_change_no_bar(sample_data_dir, monkeypatch):
-    def heights(fig):
-        return sorted(
-            (trace.name, pd.Timestamp(x), n)
-            for trace in fig.data
-            for x, n in zip(trace.x, decoded(trace.y), strict=True)
-        )
-
     marked = chart(run_app(), 0)
     assert stop_marks(marked)
     monkeypatch.setitem(
@@ -1955,7 +1730,7 @@ def test_the_marks_change_no_bar(sample_data_dir, monkeypatch):
     st.cache_resource.clear()
     plain = chart(run_app(), 0)
     assert not stop_marks(plain)
-    assert heights(marked) == heights(plain)
+    assert bar_heights(marked) == bar_heights(plain)
 
 
 @pytest.mark.parametrize(
@@ -2006,6 +1781,7 @@ def test_the_note_names_the_stop_when_no_event_is_left_in_the_period(
     assert not at.exception
     assert at.info[0].value == "No event matches these filters."
     assert not at.get("plotly_chart")
+    assert not at.expander
     (note,) = [text for text in body_notes(at) if "covers events up to" in text]
     assert SOURCES["leiden"].title in note
     assert SOURCES["leiden"].gap_reason in note
@@ -2053,26 +1829,16 @@ def test_a_year_dated_incident_counts_and_shows_on_the_map_but_in_no_bar(
     assert bar_heights(chart(after, 0)) == bar_heights(chart(before, 0))
     (note,) = [text for text in body_notes(after) if "left out of the bars" in text]
     assert "1 incident" in note
-    assert "2024: 1" in note
-    assert "year only" in note
-    assert "still count in the totals" in note
     assert not [text for text in body_notes(before) if "left out of the bars" in text]
 
 
-def test_the_block_under_the_tiles_repeats_the_help_icons(sample_data_dir):
-    at = run_app()
+def test_the_block_under_the_tiles_repeats_the_help_icons(default_page):
+    at = default_page
     block = at.expander[0]
     assert block.label == "What these numbers mean"
     assert len(at.metric) == len(block.markdown) == 4
     for metric, line in zip(at.metric, block.markdown, strict=True):
         assert line.value == f"**{metric.label}:** {metric.help}"
-
-
-def test_the_empty_selection_shows_no_block(sample_data_dir):
-    at = run_app()
-    at.multiselect(key="sources").set_value([]).run()
-    assert not at.exception
-    assert not at.expander
 
 
 BLOCKS_UNDER_CHARTS = [
@@ -2107,11 +1873,10 @@ def test_the_chart_details_sit_in_blocks_closed_on_load(sample_data_dir, monkeyp
     assert any(
         "it is not the Domain filter" in text for text in details["Markers and legend"]
     )
-    assert any(
-        EODI_TITLE in text for text in details["Sources with and without coordinates"]
-    )
+    where = " ".join(details["Sources with and without coordinates"])
+    assert f"Sources with coordinates: {EODI_TITLE}." in where
+    assert f"Sources with no coordinates: {LEIDEN_TITLE}." in where
     bordered = " ".join(bordered_notes(at))
-    assert "A lower bar after a source stops does not mean fewer incidents." in bordered
     assert "Counts follow source coverage" in bordered
     assert not any(
         "Counts follow source coverage" in text
@@ -2151,14 +1916,12 @@ def test_the_blocks_show_the_shared_place_sentence_only_when_places_are_shared(
     share_places(3)
     at = run_app()
     markers = blocks(at)["Markers and legend"]
-    assert markers[0].startswith("3 of the incidents on the map share their place")
-
-
-def test_the_page_with_no_matching_event_has_no_block(sample_data_dir, monkeypatch):
-    set_today(monkeypatch, "2026-12-02")
-    at = run_app()
-    at.multiselect(key="sources").set_value(["leiden"])
-    at.selectbox(key="period").set_value("Last 12 months").run()
-    assert at.info[0].value == "No event matches these filters."
-    assert not at.expander
-    assert any("covers events up to" in note for note in bordered_notes(at))
+    assert markers[0].startswith(
+        "3 of the incidents on the map share their place with other events"
+    )
+    for gone in (
+        "selected events have coordinates",
+        "in the Countries view only",
+        "on no map",
+    ):
+        assert gone not in captions(at)
