@@ -9,10 +9,6 @@ from streamlit.testing.v1 import AppTest
 
 from tracker import hub
 
-pytestmark = [
-    pytest.mark.allow_hosts(["127.0.0.1"]),
-]
-
 
 class RevisionNotFound(Exception):
     """Stands for the Hub answer "Invalid rev id"."""
@@ -42,6 +38,7 @@ def snapshot(tmp_path, monkeypatch):
     )
     monkeypatch.setenv(hub.SNAPSHOT_VARIABLE, str(folder))
     st.cache_data.clear()
+    st.cache_resource.clear()
     return events
 
 
