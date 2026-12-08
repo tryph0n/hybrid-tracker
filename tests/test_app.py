@@ -41,13 +41,12 @@ from tracker import (
     build,
     clock,
     geonames,
-    hub,
     ingest,
     quality,
     stanford,
-    views,
 )
 from tracker.clock import utc_today
+from tracker.display import hub, views
 from tracker.schema import (
     ATTRIBUTIONS,
     CATEGORY_DOMAINS,

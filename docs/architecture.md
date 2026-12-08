@@ -215,11 +215,12 @@ flowchart TB
   module_tracker_cli["tracker.cli"]
   module_tracker_clock["tracker.clock"]
   module_tracker_dedup["tracker.dedup"]
+  module_tracker_display_hub["tracker.display.hub"]
+  module_tracker_display_views["tracker.display.views"]
   module_tracker_eodi["tracker.eodi"]
   module_tracker_errors["tracker.errors"]
   module_tracker_eurepoc["tracker.eurepoc"]
   module_tracker_geonames["tracker.geonames"]
-  module_tracker_hub["tracker.hub"]
   module_tracker_ingest["tracker.ingest"]
   module_tracker_leiden["tracker.leiden"]
   module_tracker_paths["tracker.paths"]
@@ -230,18 +231,17 @@ flowchart TB
   module_tracker_sources["tracker.sources"]
   module_tracker_stanford["tracker.stanford"]
   module_tracker_store["tracker.store"]
-  module_tracker_views["tracker.views"]
   module_architecture_py["architecture.py"]
   module_check_changelog_py["check_changelog.py"]
   module_check_mermaid_py["check_mermaid.py"]
   module_check_translations_py["check_translations.py"]
   module_measure_load_py["measure_load.py"]
-  module_start_py --> module_tracker_hub
+  module_start_py --> module_tracker_display_hub
   module_streamlit_app_py --> module_tracker_clock
-  module_streamlit_app_py --> module_tracker_hub
+  module_streamlit_app_py --> module_tracker_display_hub
+  module_streamlit_app_py --> module_tracker_display_views
   module_streamlit_app_py --> module_tracker_schema
   module_streamlit_app_py --> module_tracker_sources
-  module_streamlit_app_py --> module_tracker_views
   module_tracker_actors --> module_tracker_errors
   module_tracker_actors --> module_tracker_store
   module_tracker_alerts --> module_tracker_errors
@@ -272,6 +272,10 @@ flowchart TB
   module_tracker_cli --> module_tracker_stanford
   module_tracker_cli --> module_tracker_store
   module_tracker_dedup --> module_tracker_errors
+  module_tracker_display_hub --> module_tracker_errors
+  module_tracker_display_hub --> module_tracker_paths
+  module_tracker_display_hub --> module_tracker_sources
+  module_tracker_display_views --> module_tracker_schema
   module_tracker_eodi --> module_tracker_errors
   module_tracker_eodi --> module_tracker_schema
   module_tracker_eodi --> module_tracker_store
@@ -281,9 +285,6 @@ flowchart TB
   module_tracker_eurepoc --> module_tracker_store
   module_tracker_geonames --> module_tracker_errors
   module_tracker_geonames --> module_tracker_store
-  module_tracker_hub --> module_tracker_errors
-  module_tracker_hub --> module_tracker_paths
-  module_tracker_hub --> module_tracker_sources
   module_tracker_ingest --> module_tracker_clock
   module_tracker_ingest --> module_tracker_errors
   module_tracker_ingest --> module_tracker_provenance
@@ -327,7 +328,6 @@ flowchart TB
   module_tracker_stanford --> module_tracker_sources
   module_tracker_stanford --> module_tracker_store
   module_tracker_store --> module_tracker_clock
-  module_tracker_views --> module_tracker_schema
   module_architecture_py --> module_tracker_ingest
   module_architecture_py --> module_tracker_sources
 ```
@@ -343,11 +343,12 @@ flowchart TB
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
 | `tracker.dedup` | `src/tracker/dedup.py` | Clusters of the rows that two sources record for one incident. | pandas, pycountry, rapidfuzz |
+| `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
+| `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas, pycountry |
 | `tracker.eodi` | `src/tracker/eodi.py` | European Observatory of Drone Incidents (EODI) - live source. | pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |
 | `tracker.eurepoc` | `src/tracker/eurepoc.py` | EuRepoC, Global Dataset of Cyber Incidents - static source. | pandas, pycountry |
 | `tracker.geonames` | `src/tracker/geonames.py` | GeoNames populated places - reference data, not an event source. | pandas |
-| `tracker.hub` | `src/tracker/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.ingest` | `src/tracker/ingest.py` | Download sources, keep their payloads in the raw store and write clean tables. | pandas |
 | `tracker.leiden` | `src/tracker/leiden.py` | Russian Operations Against Europe Dataset (Leiden University) - static source. | openpyxl, pandas, pycountry |
 | `tracker.paths` | `src/tracker/paths.py` | The folders of the repository, found from the path of this file. |  |
@@ -358,7 +359,6 @@ flowchart TB
 | `tracker.sources` | `src/tracker/sources.py` | Registry of data sources. | pandas |
 | `tracker.stanford` | `src/tracker/stanford.py` | Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table. | brotli, h3, pandas, pyarrow |
 | `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | huggingface_hub |
-| `tracker.views` | `src/tracker/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas, pycountry |
 | `architecture.py` | `scripts/architecture.py` | Generate docs/architecture.md, the architecture diagrams, from the code. | yaml |
 | `check_changelog.py` | `scripts/check_changelog.py` | Check that the changelog names each data version and links each entry to its commit. |  |
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |

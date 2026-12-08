@@ -29,7 +29,8 @@ import pandas as pd
 import pytest
 from stanford_helpers import FIXTURE
 
-from tracker import cedb, eurepoc, hub, leiden
+from tracker import cedb, eurepoc, leiden
+from tracker.display import hub
 from tracker.schema import read_csv
 from tracker.sources import SOURCES
 

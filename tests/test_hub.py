@@ -10,7 +10,7 @@ from unittest.mock import create_autospec
 import pandas as pd
 import pytest
 
-from tracker import hub
+from tracker.display import hub
 from tracker.errors import UserError
 
 pytestmark = pytest.mark.disable_socket
@@ -274,7 +274,7 @@ def test_dashboard_modules_do_not_import_pipeline_readers():
     """The dashboard reads Parquet files: it must not pay for the data run's readers."""
     code = (
         "import sys\n"
-        "import tracker.hub, tracker.views, tracker.sources, tracker.schema, tracker.clock\n"
+        "import tracker.display.hub, tracker.display.views, tracker.sources, tracker.schema, tracker.clock\n"
         "print([m for m in ('openpyxl', 'duckdb') if m in sys.modules])\n"
     )
     result = subprocess.run(

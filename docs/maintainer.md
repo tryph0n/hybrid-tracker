@@ -596,7 +596,7 @@ page](architecture.md#pipeline) show which jobs and steps run on a branch.
 ## Dashboard data
 
 The dashboard reads `events.parquet` of `sam-bot/europe-hybrid-incidents-nc`
-(`tracker.hub`), which holds the rows of both licence families. It resolves the
+(`tracker.display.hub`), which holds the rows of both licence families. It resolves the
 revision to a commit, downloads the file at that commit (Hugging Face disk
 cache), and keeps the result for one hour (`st.cache_data(ttl="1h")` in
 `src/streamlit_app.py`). The footer gives the revision and the date of that

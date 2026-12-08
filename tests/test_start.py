@@ -9,7 +9,7 @@ import threading
 
 from conftest import ROOT
 
-from tracker import hub
+from tracker.display import hub
 
 spec = importlib.util.spec_from_file_location("start", ROOT / "src" / "start.py")
 start = importlib.util.module_from_spec(spec)

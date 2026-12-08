@@ -12,23 +12,14 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from tracker.clock import utc_today
-from tracker.hub import (
+from tracker.display.hub import (
     REPO_ID,
     UNREACHABLE,
     configured_revision,
     load_published,
     snapshot_dir,
 )
-from tracker.schema import (
-    ATTRIBUTIONS,
-    CATEGORIES,
-    CATEGORY_DOMAINS,
-    DOMAINS,
-    EVENT_STATUSES,
-    PUBLISHED_COLUMNS,
-)
-from tracker.sources import SOURCES
-from tracker.views import (
+from tracker.display.views import (
     ChartNotes,
     CountryOnly,
     Filters,
@@ -69,6 +60,15 @@ from tracker.views import (
     with_code_lists,
     without_place,
 )
+from tracker.schema import (
+    ATTRIBUTIONS,
+    CATEGORIES,
+    CATEGORY_DOMAINS,
+    DOMAINS,
+    EVENT_STATUSES,
+    PUBLISHED_COLUMNS,
+)
+from tracker.sources import SOURCES
 
 DOMAIN_LABELS = {
     "air": "Air",
@@ -209,7 +209,7 @@ def load_events(
         The events, the revision read, its date and whether the bundled
         snapshot was used because the Hub could not be read, the quality
         table (None when it could not be read), and the first and the newest day
-        of each context source (see `tracker.hub.Published.context`).
+        of each context source (see `tracker.display.hub.Published.context`).
     """
     published = load_published(revision, snapshot_dir())
     events = published.events
