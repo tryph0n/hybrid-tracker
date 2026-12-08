@@ -38,6 +38,7 @@ from tracker.display.views import (
     map_notes,
     memberships,
     month_note,
+    name_px,
     no_country_line,
     no_country_places,
     no_country_title,
@@ -263,7 +264,6 @@ BAR_FILL = 0.8
 COUNTRY_ONLY_HEIGHT = 700
 BARS_TOP_PX = 60
 BARS_BOTTOM_PX = 37
-BARS_NAME_PAD_PX = 20
 BARS_TICK_SIZE = 12
 GRID_ROW_PX = 19
 GRID_TEXT_SIZE = 9
@@ -278,25 +278,6 @@ def lock_zoom(fig: go.Figure) -> None:
     fig.update_layout(dragmode=False)
     fig.update_xaxes(fixedrange=True)
     fig.update_yaxes(fixedrange=True)
-
-
-def name_px(name: str) -> int:
-    """The length in pixels of a country name turned 90 degrees at size 12.
-
-    It is an estimate from the width of each kind of letter, a little above the
-    length that Chromium draws, so the name does not touch the grid.
-    """
-    width = 0.0
-    for char in name:
-        if char == " ":
-            width += 2.9
-        elif char in "()ijltfr":
-            width += 3.5
-        elif char.isupper():
-            width += 7.5
-        else:
-            width += 5.8
-    return round(width) + BARS_NAME_PAD_PX
 
 
 @st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)

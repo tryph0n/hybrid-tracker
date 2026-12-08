@@ -22,6 +22,7 @@ import pycountry
 from tracker.schema import EUROPEAN_STATES
 
 EMPTY = "—"
+BARS_NAME_PAD_PX = 20
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -1137,3 +1138,26 @@ def bars_min_width(countries: int, largest: int = 0) -> int:
     """
     column = max(16, 4 * len(f"{largest:,}") + 3)
     return column * countries + 110
+
+
+def name_px(name: str) -> int:
+    """The room in pixels for a country name turned 90 degrees at size 12.
+
+    It is an estimate from the width of each kind of letter, plus a pad for the
+    tick and for the error of the estimate, so the name does not touch the grid
+    that sits under it.
+
+    Args:
+        name: The country name on the horizontal axis of the bars.
+    """
+    width = 0.0
+    for char in name:
+        if char == " ":
+            width += 2.9
+        elif char in "()ijltfr":
+            width += 3.5
+        elif char.isupper():
+            width += 7.5
+        else:
+            width += 5.8
+    return round(width) + BARS_NAME_PAD_PX
