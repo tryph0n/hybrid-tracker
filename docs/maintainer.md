@@ -347,8 +347,10 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
    the published tables. Commit no data file.
 7. Add `tests/fixtures/events/<name>.csv`: a few rows in the stored format. Add
    the recorded upstream files of the source to `recorded_payloads()` in
-   `tests/conftest.py` (samples in `tests/fixtures/<name>_<file>`). The contract
-   test `tests/test_source_contract.py` then checks the key, the schema, the
+   `tests/conftest.py` (samples in `tests/fixtures/<name>_<file>`), and the
+   answers that its `extract()` asks for, by URL, to `recorded_answers()` in
+   the same file. The contract test `tests/test_source_contract.py` then
+   checks the key, the payloads that `extract()` returns, the schema, the
    prefix of the ids, `normalize()` offline and the form of the date. Add
    `tests/test_<name>.py` for the mapping rules and the stop on an unknown
    label only.
