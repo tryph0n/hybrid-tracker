@@ -5,7 +5,7 @@ import json
 import pandas as pd
 import pytest
 from conftest import EVENT_SOURCES, FIXTURES, OPEN_SOURCES, recorded_payloads
-from test_stanford import DAY, FIXTURE, seed
+from stanford_helpers import DAY, FIXTURE, seed
 
 from tracker import cli, clock, ingest, quality, sources, stanford
 from tracker.schema import read_csv

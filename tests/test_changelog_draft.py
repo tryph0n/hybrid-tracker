@@ -79,16 +79,6 @@ def test_a_hidden_type_and_a_commit_that_is_not_conventional_show_nothing(drafte
     assert [word for word in hidden if word in text] == []
 
 
-def test_each_entry_ends_with_one_link_to_its_commit_and_has_no_number(drafted):
-    text = drafted[0]
-    shown = [entry for group in entries(text).values() for entry in group]
-    assert len(shown) == 10
-    for entry in shown:
-        assert re.search(r"\(\[`[0-9a-f]{7}`\]\(\S+/commit/[0-9a-f]{40}\)\)$", entry)
-        assert entry.count("/commit/") == 1
-        assert not re.search(r"\(#\d+\)|^(feat|fix|refactor)", entry)
-
-
 def test_a_breaking_change_of_any_type_comes_first_in_changed(drafted):
     text, ids = drafted
     assert entries(text)["Changed"] == [

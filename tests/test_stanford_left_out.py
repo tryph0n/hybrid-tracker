@@ -1,16 +1,26 @@
 """Rows of the source with no aircraft: the table leaves them out."""
 
 import io
-import json
-import re
 from datetime import date, timedelta
 
 import pandas as pd
 import pyarrow.parquet as pq
 import pytest
-from test_stanford import DAY, FIXTURE, fetcher, month_table, seed
-from test_stanford_quality import DAYS, LAST, quality_rows, run_day
-from test_stanford_quality import store as quality_store
+from stanford_helpers import (
+    DAY,
+    DAYS,
+    FIXTURE,
+    LAST,
+    all_zero,
+    fetcher,
+    in_area_rows,
+    listed_days,
+    month_table,
+    quality_rows,
+    run_day,
+    seed,
+    stanford_store,
+)
 
 from tracker import cli, clock, quality, stanford
 from tracker.errors import UserError
@@ -18,7 +28,11 @@ from tracker.store import LocalBackend, Store
 
 pytestmark = pytest.mark.disable_socket
 
-store = quality_store
+
+@pytest.fixture
+def store(tmp_path, monkeypatch):
+    return stanford_store(tmp_path, monkeypatch)
+
 
 IN_AREA_ZERO = (
     b'"lowQualityCount":0,"totalAircraftCount":35',
@@ -49,22 +63,6 @@ def name_of(day: date) -> str:
 def some_zero() -> bytes:
     """The fixture with one cell in the area and one outside it at 0 aircraft."""
     return FIXTURE.replace(*IN_AREA_ZERO).replace(*OUT_OF_AREA_ZERO)
-
-
-def all_zero() -> bytes:
-    """The fixture with every row at 0 aircraft."""
-    document = json.loads(FIXTURE)
-    for row in document["data"]:
-        row["lowQualityCount"] = row["totalAircraftCount"] = 0
-    return json.dumps(document).encode()
-
-
-def listed_days(text: str) -> list[str]:
-    return re.findall(r"^- \d{4}-\d{2}-\d{2}: \d+$", text, re.MULTILINE)
-
-
-def in_area_rows() -> int:
-    return len(stanford.reduce_day(DAY, FIXTURE).table)
 
 
 def test_a_day_with_rows_of_no_aircraft_gives_the_other_rows_and_keeps_its_payload(

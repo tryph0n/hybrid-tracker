@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 import tracker
-from tracker import alerts, build, cli
+from tracker import alerts, build, cli, publish
 
 RUN = "import sys; from tracker.cli import main; main(sys.argv[1:])"
 
@@ -41,12 +41,11 @@ def test_a_known_problem_prints_only_its_message(tmp_path):
     )
 
 
-def test_a_wrong_store_setting_prints_only_its_message():
-    result = run_command(["build"], {"TRACKER_STORE": "bogus"})
+def test_a_wrong_store_setting_becomes_a_system_exit_with_its_message(monkeypatch):
+    monkeypatch.setenv("TRACKER_STORE", "bogus")
 
-    assert result.returncode == 1
-    assert "Traceback" not in result.stderr
-    assert "TRACKER_STORE must be 'local' or 'hf'" in result.stderr
+    with pytest.raises(SystemExit, match="TRACKER_STORE must be 'local' or 'hf'"):
+        cli.main(["build"])
 
 
 def test_an_unexpected_error_keeps_its_traceback(tmp_path, monkeypatch):
@@ -60,20 +59,16 @@ def test_an_unexpected_error_keeps_its_traceback(tmp_path, monkeypatch):
         cli.main(["build", "--out", str(tmp_path)])
 
 
-def test_a_library_error_keeps_its_traceback(tmp_path):
+def test_a_library_error_keeps_its_traceback(tmp_path, monkeypatch):
     store = tmp_path / "store"
     manifest = store / "raw" / "eodi" / "2026" / "01" / "manifest.jsonl"
     manifest.parent.mkdir(parents=True)
     manifest.write_text("{bad\n")
+    monkeypatch.setenv("TRACKER_STORE", "local")
+    monkeypatch.setenv("TRACKER_STORE_DIR", str(store))
 
-    result = run_command(
-        ["rebuild", "eodi"],
-        {"TRACKER_STORE": "local", "TRACKER_STORE_DIR": str(store)},
-    )
-
-    assert result.returncode == 1
-    assert "Traceback" in result.stderr
-    assert "JSONDecodeError" in result.stderr
+    with pytest.raises(json.JSONDecodeError):
+        cli.main(["rebuild", "eodi"])
 
 
 INTERNAL_CHECKS = {
@@ -106,14 +101,12 @@ def test_only_the_internal_checks_raise_a_bare_value_error():
 
 
 def test_publish_runs_one_family_with_the_build_folder(monkeypatch, tmp_path):
-    calls = []
-    monkeypatch.setattr(
-        cli.publish, "run", lambda family, folder: calls.append((family, folder))
-    )
+    run = create_autospec(publish.run)
+    monkeypatch.setattr(cli.publish, "run", run)
 
     cli.main(["publish", "nc", "--build", str(tmp_path)])
 
-    assert calls == [("nc", tmp_path)]
+    run.assert_called_once_with("nc", tmp_path)
 
 
 def fake_gh(monkeypatch):
