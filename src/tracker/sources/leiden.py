@@ -15,7 +15,7 @@ import json
 import urllib.parse
 import warnings
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, override
 
 import pandas as pd
 import pycountry
@@ -23,9 +23,9 @@ import pycountry
 from tracker import http
 from tracker.errors import UserError
 from tracker.schema import COLUMNS, make_event_id
+from tracker.sources.base import EventSource
 from tracker.store import Payload
 
-SOURCE = "leiden"
 DATASET_URL = "https://doi.org/10.7910/DVN/TQ0FMQ"
 API = "https://dataverse.harvard.edu/api"
 PERSISTENT_ID = "persistentId=doi:10.7910/DVN/TQ0FMQ"
@@ -112,67 +112,6 @@ def spreadsheet_id(answer: dict[str, Any]) -> int:
     return int(ids[0])
 
 
-def extract() -> list[Payload]:
-    """Download the latest spreadsheet and the version answer, as they are served.
-
-    The version and the licence are checked first, so the payload of a new
-    version is never stored without a review. The version answer is kept as a
-    second payload: it holds the release time (see `updated_by_source`).
-
-    Returns:
-        Two payloads, named `WORKBOOK_NAME` and `VERSION_NAME`.
-
-    Raises:
-        OSError: A request failed.
-        KeyError: A field of an API answer is missing (see `check_version`).
-        ValueError: The licence or the version is not the expected one, or the
-            version has not exactly one .xlsx file.
-    """
-    version = http.get(VERSION_URL)
-    check_version(json.loads(version.content))
-    file_id = spreadsheet_id(http.get_json(FILES_URL))
-    url = FILE_URL.format(id=file_id)
-    workbook = http.get(url)
-    return [
-        Payload(SOURCE, WORKBOOK_NAME, workbook.content, url, workbook.status),
-        Payload(SOURCE, VERSION_NAME, version.content, VERSION_URL, version.status),
-    ]
-
-
-def updated_by_source(files: Mapping[str, bytes]) -> str | None:
-    """The `releaseTime` of the stored version answer.
-
-    Args:
-        files: The bytes of the payloads, by name.
-
-    Returns:
-        The release time as the API gives it (UTC, for example
-        `2026-01-13T14:22:43Z`), or None when the answer is not stored (a
-        store filled before this payload existed) or has no release time.
-    """
-    if VERSION_NAME not in files:
-        return None
-    release: str | None = json.loads(files[VERSION_NAME])["data"].get("releaseTime")
-    return release
-
-
-def normalize(files: Mapping[str, bytes]) -> pd.DataFrame:
-    """Map the stored spreadsheet to the unified schema.
-
-    Reads nothing but `files`: no network.
-
-    Args:
-        files: The bytes of the payloads, by name: `WORKBOOK_NAME`.
-
-    Raises:
-        KeyError: The payload or the sheet `EventData` is missing, or a column
-            is missing (see `map_frame`).
-        ValueError: A year, a month name or an end date cannot be read.
-        LookupError: A country name is unknown (see `to_iso2`).
-    """
-    return map_frame(read_workbook(io.BytesIO(files[WORKBOOK_NAME])))
-
-
 def read_workbook(book: io.BytesIO | str) -> pd.DataFrame:
     """Read the EventData sheet, with the link of each "What" cell.
 
@@ -244,7 +183,7 @@ def map_frame(raw: pd.DataFrame) -> pd.DataFrame:
     events = pd.DataFrame(
         {
             "event_id": event_ids(raw),
-            "source": SOURCE,
+            "source": LeidenSource.key,
             "date": date.dt.strftime("%Y-%m-%d"),
             "end_date": end_dates(raw["IncidentDateEnd"]),
             "date_precision": year_only.map({True: "year", False: "month"}),
@@ -340,7 +279,9 @@ def event_ids(raw: pd.DataFrame) -> pd.Series:
         raw["Where"].fillna("").astype(str),
         strict=True,
     )
-    return pd.Series([make_event_id(SOURCE, key=key) for key in keys], index=raw.index)
+    return pd.Series(
+        [make_event_id(LeidenSource.key, key=key) for key in keys], index=raw.index
+    )
 
 
 def to_iso2(where: str) -> str:
@@ -367,3 +308,66 @@ def to_iso2(where: str) -> str:
         if code not in codes:
             codes.append(code)
     return ";".join(codes)
+
+
+class LeidenSource(EventSource):
+    """The spreadsheet of the dataset on Harvard Dataverse."""
+
+    key = "leiden"
+
+    @override
+    def extract(self) -> list[Payload]:
+        """Download the latest spreadsheet and the version answer.
+
+        The version and the licence are checked first, so the payload of a new
+        version is never stored without a review. The version answer is kept as
+        a second payload: it holds the release time (see `updated_by_source`).
+
+        Returns:
+            Two payloads, named `WORKBOOK_NAME` and `VERSION_NAME`.
+
+        Raises:
+            KeyError: A field of an API answer is missing (see `check_version`).
+            ValueError: The licence or the version is not the expected one, or
+                the version has not exactly one .xlsx file.
+        """
+        version = self.download(VERSION_NAME, VERSION_URL)
+        check_version(json.loads(version.content))
+        file_id = spreadsheet_id(http.get_json(FILES_URL))
+        workbook = self.download(WORKBOOK_NAME, FILE_URL.format(id=file_id))
+        return [workbook, version]
+
+    @override
+    def normalize(self, files: Mapping[str, bytes]) -> pd.DataFrame:
+        """Map the stored spreadsheet to the unified schema.
+
+        Args:
+            files: The bytes of the payloads, by name: `WORKBOOK_NAME`.
+
+        Raises:
+            KeyError: The payload or the sheet `EventData` is missing, or a
+                column is missing (see `map_frame`).
+            ValueError: A year, a month name or an end date cannot be read.
+            LookupError: A country name is unknown (see `to_iso2`).
+        """
+        return map_frame(read_workbook(io.BytesIO(files[WORKBOOK_NAME])))
+
+    @override
+    def updated_by_source(self, files: Mapping[str, bytes]) -> str | None:
+        """The `releaseTime` of the stored version answer.
+
+        Args:
+            files: The bytes of the payloads, by name.
+
+        Returns:
+            The release time as the API gives it (UTC, for example
+            `2026-01-13T14:22:43Z`), or None when the answer is not stored (a
+            store filled before this payload existed) or has no release time.
+        """
+        if VERSION_NAME not in files:
+            return None
+        release: str | None = json.loads(files[VERSION_NAME])["data"].get("releaseTime")
+        return release
+
+
+ADAPTER = LeidenSource()

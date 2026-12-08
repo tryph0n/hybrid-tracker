@@ -1,0 +1,79 @@
+"""Base class of each kind of source."""
+
+from abc import ABC, abstractmethod
+from collections.abc import Mapping
+
+import pandas as pd
+
+from tracker import http
+from tracker.store import Payload
+
+
+class EventSource(ABC):
+    """A source whose clean table holds events of the unified schema.
+
+    A subclass sets `key` and defines the three steps. A subclass with a
+    missing step fails when it is created, so a registry that creates it fails
+    at import.
+    """
+
+    key: str
+    """The key of the source in `SOURCES`, and the `source` of its payloads and
+    rows."""
+
+    @abstractmethod
+    def extract(self) -> list[Payload]:
+        """Download the files of the source, as they are served, with no mapping.
+
+        Returns:
+            One payload for each file.
+
+        Raises:
+            OSError: A download failed.
+        """
+
+    @abstractmethod
+    def normalize(self, files: Mapping[str, bytes]) -> pd.DataFrame:
+        """Map the stored payloads to events of the unified schema.
+
+        Reads nothing but `files`: no network access.
+
+        Args:
+            files: The bytes of the payloads, by file name.
+
+        Returns:
+            The events, with exactly the columns of `tracker.schema.COLUMNS`.
+        """
+
+    @abstractmethod
+    def updated_by_source(self, files: Mapping[str, bytes]) -> str | None:
+        """Read the date of the last change that the source gives.
+
+        It reads the stored payloads, with no network access. It never reads an
+        HTTP header that only tells when a server cache took the file. It has
+        no default: each source says which date it gives.
+
+        Args:
+            files: The bytes of the payloads, by file name.
+
+        Returns:
+            The date as UTC ISO 8601 text, or None when the source gives none.
+        """
+
+    def download(self, name: str, url: str, *, timeout: int = http.TIMEOUT) -> Payload:
+        """Download one file and keep its bytes unchanged.
+
+        Args:
+            name: The file name of the payload.
+            url: The URL to request.
+            timeout: Seconds to wait for the server.
+
+        Returns:
+            The payload, with the key of the source, the URL that was asked for
+            and the real HTTP status.
+
+        Raises:
+            OSError: The request failed, or the server answered outside 2xx.
+        """
+        answer = http.get(url, timeout=timeout)
+        return Payload(self.key, name, answer.content, url, answer.status)

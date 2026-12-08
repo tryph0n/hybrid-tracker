@@ -161,9 +161,9 @@ SOURCES = {
             "Lucas Alaniz Pintos, European Observatory of Drone Incidents "
             "(EODI): drone incidents in Europe."
         ),
-        extract=eodi.extract,
-        normalize=eodi.normalize,
-        updated_by_source=eodi.updated_by_source,
+        extract=eodi.ADAPTER.extract,
+        normalize=eodi.ADAPTER.normalize,
+        updated_by_source=eodi.ADAPTER.updated_by_source,
     ),
     "leiden": Source(
         title="Russian Operations Against Europe Dataset, 2022-2025",
@@ -177,9 +177,9 @@ SOURCES = {
             "Bart Schuurman, Russian Operations Against Europe Dataset, "
             "2022-2025, Harvard Dataverse, V4."
         ),
-        extract=leiden.extract,
-        normalize=leiden.normalize,
-        updated_by_source=leiden.updated_by_source,
+        extract=leiden.ADAPTER.extract,
+        normalize=leiden.ADAPTER.normalize,
+        updated_by_source=leiden.ADAPTER.updated_by_source,
         gap_reason="The dataset covers 2022 to 2025.",
     ),
     "eurepoc": Source(

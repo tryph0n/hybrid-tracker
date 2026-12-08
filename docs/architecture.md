@@ -228,6 +228,7 @@ flowchart TB
   module_tracker_reference_geonames["tracker.reference.geonames"]
   module_tracker_schema["tracker.schema"]
   module_tracker_sources["tracker.sources"]
+  module_tracker_sources_base["tracker.sources.base"]
   module_tracker_sources_cedb["tracker.sources.cedb"]
   module_tracker_sources_eodi["tracker.sources.eodi"]
   module_tracker_sources_eurepoc["tracker.sources.eurepoc"]
@@ -322,6 +323,8 @@ flowchart TB
   module_tracker_sources --> module_tracker_sources_eurepoc
   module_tracker_sources --> module_tracker_sources_leiden
   module_tracker_sources --> module_tracker_store
+  module_tracker_sources_base --> module_tracker_http
+  module_tracker_sources_base --> module_tracker_store
   module_tracker_sources_cedb --> module_tracker_clock
   module_tracker_sources_cedb --> module_tracker_errors
   module_tracker_sources_cedb --> module_tracker_http
@@ -331,8 +334,8 @@ flowchart TB
   module_tracker_sources_cedb --> module_tracker_store
   module_tracker_sources_eodi --> module_tracker_clock
   module_tracker_sources_eodi --> module_tracker_errors
-  module_tracker_sources_eodi --> module_tracker_http
   module_tracker_sources_eodi --> module_tracker_schema
+  module_tracker_sources_eodi --> module_tracker_sources_base
   module_tracker_sources_eodi --> module_tracker_store
   module_tracker_sources_eurepoc --> module_tracker_clock
   module_tracker_sources_eurepoc --> module_tracker_errors
@@ -343,6 +346,7 @@ flowchart TB
   module_tracker_sources_leiden --> module_tracker_errors
   module_tracker_sources_leiden --> module_tracker_http
   module_tracker_sources_leiden --> module_tracker_schema
+  module_tracker_sources_leiden --> module_tracker_sources_base
   module_tracker_sources_leiden --> module_tracker_store
   module_tracker_sources_stanford --> module_tracker_clock
   module_tracker_sources_stanford --> module_tracker_errors
@@ -381,6 +385,7 @@ flowchart TB
 | `tracker.reference.geonames` | `src/tracker/reference/geonames.py` | GeoNames populated places - reference data, not an event source. | pandas |
 | `tracker.schema` | `src/tracker/schema.py` | Unified event schema shared by every source adapter. | pandas |
 | `tracker.sources` | `src/tracker/sources/__init__.py` | Registry of data sources. | pandas |
+| `tracker.sources.base` | `src/tracker/sources/base.py` | Base class of each kind of source. | pandas |
 | `tracker.sources.cedb` | `src/tracker/sources/cedb.py` | University of Maryland, Cyber Events Database - live source. | pandas, pycountry |
 | `tracker.sources.eodi` | `src/tracker/sources/eodi.py` | European Observatory of Drone Incidents (EODI) - live source. | pandas |
 | `tracker.sources.eurepoc` | `src/tracker/sources/eurepoc.py` | EuRepoC, Global Dataset of Cyber Incidents - static source. | pandas, pycountry |
