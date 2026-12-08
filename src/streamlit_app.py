@@ -24,12 +24,14 @@ from tracker.display.views import (
     CountryOnly,
     Filters,
     SourceStop,
+    bars_grid,
     bars_min_width,
     coordinate_coverage,
     count_by_country,
     country_name,
     country_only,
     country_only_caption,
+    domain_hover,
     incident_lines,
     is_weekly,
     left_out_note,
@@ -258,7 +260,12 @@ CHART_CONFIG = {"scrollZoom": False}
 STOP_COLOR = "#898781"
 STOP_LABEL_STEP = 0.08
 BAR_FILL = 0.8
-COUNTRY_ONLY_HEIGHT = 520
+COUNTRY_ONLY_HEIGHT = 700
+BARS_TOP_PX = 60
+BARS_BOTTOM_PX = 30
+BARS_TICK_SIZE = 12
+GRID_ROW_PX = 19
+GRID_TEXT_SIZE = 9
 
 
 def lock_zoom(fig: go.Figure) -> None:
@@ -455,17 +462,22 @@ def countries_bar(counts: pd.DataFrame) -> go.Figure:
 
 @st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 def country_only_chart(
-    counts: pd.DataFrame, colors: dict[str, str], surface: str
+    counts: pd.DataFrame, colors: dict[str, str], surface: str, ink: str
 ) -> go.Figure:
-    """Stacked bars by domain for each country, hatched where several countries.
+    """Stacked bars by domain for each country, with a grid of the counts below.
 
     The countries run left to right, the largest total first. The height is
-    fixed, so the number of countries changes only the width of each bar.
+    fixed, so the number of countries changes only the width of each bar, and
+    the rows of the grid take their share of it from the bars. Each domain row
+    of the grid is in the legend group of its domain; the row "All domains" is
+    in none, so it stays when a domain is hidden. The hatch key has its own
+    legend, which ignores clicks.
 
     Args:
         counts: `CountryOnly.counts`, with at least one line.
         colors: The colour of each domain label.
         surface: The page colour, for the edges and the hatch.
+        ink: The text colour, for the numbers and the names of the rows.
     """
     counts = counts.assign(
         country=counts["code"].map(country_name),
@@ -477,15 +489,15 @@ def country_only_chart(
         .reset_index()
         .sort_values(["total", "country"], ascending=[False, True], kind="stable")
     )
-    fig = go.Figure()
+    names = list(order["country"])
+    codes = dict(zip(counts["country"], counts["code"]))
+    grid = bars_grid(counts, list(colors), [codes[name] for name in names])
+    fig = go.Figure().set_subplots(rows=2, cols=1, vertical_spacing=0)
     for domain in [d for d in colors if d in set(counts["domain"])]:
         own = counts[counts["domain"] == domain].set_index("country")
         own = own[["solid", "hatched", "total"]].reindex(order["country"]).fillna(0)
         texts = [
-            f"{domain}<br>{int(row.total):,} "
-            f"{'incident' if row.total == 1 else 'incidents'}: "
-            f"{int(row.solid):,} name only {country}, "
-            f"{int(row.hatched):,} also name other countries"
+            domain_hover(domain, country, int(row.solid), int(row.hatched))
             for country, row in own.iterrows()
         ]
         for part, hatched in (("solid", False), ("hatched", True)):
@@ -500,7 +512,7 @@ def country_only_chart(
                     "fgcolor": surface,
                 }
             fig.add_bar(
-                x=list(own.index),
+                x=names,
                 y=own[part].astype(int).tolist(),
                 name=domain,
                 legendgroup=domain,
@@ -508,28 +520,88 @@ def country_only_chart(
                 marker=marker,
                 customdata=texts,
                 hovertemplate="%{customdata}<extra></extra>",
+                row=1,
+                col=1,
             )
     fig.add_bar(
         x=[None],
         y=[None],
         name="Hatched: also names other countries",
-        legendgroup="hatch",
+        legend="legend2",
         marker={
-            "color": "#898781",
-            "pattern": {"shape": "/", "bgcolor": "#898781", "fgcolor": surface},
+            "color": STOP_COLOR,
+            "pattern": {"shape": "/", "bgcolor": STOP_COLOR, "fgcolor": surface},
         },
+        row=1,
+        col=1,
     )
+    labels = []
+    for row in grid:
+        label = row.name
+        if row.domain is not None:
+            label = f'<span style="color:{colors[row.domain]}">\u25a0</span> {label}'
+        labels.append(label)
+        fig.add_scatter(
+            x=names,
+            y=[label] * len(names),
+            mode="text",
+            text=row.texts,
+            textfont={"size": GRID_TEXT_SIZE, "color": ink},
+            name=f"{row.name}, counts",
+            legendgroup=row.domain,
+            showlegend=False,
+            customdata=row.hovers,
+            hovertemplate="%{customdata}<extra></extra>",
+            row=2,
+            col=1,
+        )
+    avail = COUNTRY_ONLY_HEIGHT - BARS_TOP_PX - BARS_BOTTOM_PX
+    grid_px = GRID_ROW_PX * len(grid)
+    gap_px = int(6 * max(len(name) for name in names)) + 10
     fig.update_layout(
         barmode="stack",
         barcornerradius=3,
         xaxis={
             "categoryorder": "array",
-            "categoryarray": list(order["country"]),
+            "categoryarray": names,
             "title": "",
+            "tickangle": -90,
+            "tickfont": {"size": BARS_TICK_SIZE},
+            "domain": [0, 1],
         },
-        yaxis={"type": "linear", "rangemode": "tozero", "title": "Incidents"},
+        yaxis={
+            "type": "linear",
+            "rangemode": "tozero",
+            "title": "Incidents",
+            "domain": [(grid_px + gap_px) / avail, 1],
+        },
+        xaxis2={
+            "categoryorder": "array",
+            "categoryarray": names,
+            "matches": "x",
+            "showticklabels": False,
+        },
+        yaxis2={
+            "categoryorder": "array",
+            "categoryarray": labels,
+            "autorange": "reversed",
+            "tickfont": {"size": GRID_TEXT_SIZE + 2, "color": ink},
+            "domain": [0, grid_px / avail],
+            "showgrid": False,
+            "automargin": True,
+        },
         legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
-        margin={"l": 0, "r": 30, "t": 10, "b": 0},
+        legend2={
+            "orientation": "h",
+            "xref": "container",
+            "yref": "container",
+            "x": 0,
+            "y": 0,
+            "yanchor": "bottom",
+            "itemclick": False,
+            "itemdoubleclick": False,
+        },
+        margin={"l": 0, "r": 30, "t": BARS_TOP_PX, "b": BARS_BOTTOM_PX},
         height=COUNTRY_ONLY_HEIGHT,
     )
     lock_zoom(fig)
@@ -659,6 +731,7 @@ st.set_page_config(page_title="Europe Hybrid Incidents Tracker", layout="wide")
 
 dark = st.context.theme.type == "dark"
 surface = "#0e1117" if dark else "#ffffff"
+ink = "#edebe8" if dark else "#2f2d2b"
 colors = dict(zip(DOMAIN_LABELS.values(), DARK_COLORS if dark else LIGHT_COLORS))
 
 all_events, data_revision, data_date, hub_failure, quality, context = load_events(
@@ -926,16 +999,22 @@ if split.countries_only:
         count_title(split.countries_only, "in a country only (no point on the map)")
     )
     if not bars.counts.empty:
+        largest_bar = int(
+            (bars.counts["solid"] + bars.counts["hatched"])
+            .groupby(bars.counts["code"])
+            .sum()
+            .max()
+        )
         with st.container(key=BARS_SCROLL_KEY):
             st.html(
                 bars_scroll_css(
                     BARS_SCROLL_KEY,
                     BARS_CHART_KEY,
-                    bars_min_width(bars.counts["code"].nunique()),
+                    bars_min_width(bars.counts["code"].nunique(), largest_bar),
                 )
             )
             st.plotly_chart(
-                country_only_chart(bars.counts, colors, surface),
+                country_only_chart(bars.counts, colors, surface, ink),
                 config=CHART_CONFIG,
                 key=BARS_CHART_KEY,
             )

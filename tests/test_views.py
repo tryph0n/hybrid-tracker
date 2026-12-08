@@ -7,14 +7,17 @@ import pytest
 from conftest import DATA_DIR, OPEN_SOURCES
 
 from tracker.display.views import (
+    CountryOnly,
     Filters,
     SourceStop,
     WhereSplit,
+    bars_grid,
     bars_min_width,
     coordinate_coverage,
     country_iso3,
     country_name,
     country_only,
+    country_only_caption,
     incident_lines,
     latest_dates,
     left_out_note,
@@ -614,6 +617,85 @@ def test_country_only_with_a_countries_filter_keeps_the_selected_states():
     assert states.counts.empty
     assert states.several == 0
     assert list(states.outside["value"]) == ["US"]
+
+
+def grid_counts(*lines):
+    return pd.DataFrame(lines, columns=["code", "domain", "solid", "hatched"])
+
+
+def country_only_of(counts):
+    return CountryOnly(
+        counts=counts, outside=pd.DataFrame(columns=["cluster_id", "value"]), several=0
+    )
+
+
+GRID_DOMAINS = ["Air", "Cyber", "Information"]
+
+
+def test_the_grid_starts_with_all_domains_then_one_row_per_domain_with_a_count():
+    counts = grid_counts(
+        ("DE", "Information", 1, 2),
+        ("DE", "Air", 4, 0),
+        ("FR", "Information", 0, 1),
+    )
+
+    rows = bars_grid(counts, GRID_DOMAINS, ["DE", "FR"])
+
+    assert [(row.domain, row.texts) for row in rows] == [
+        (None, ["7", "1"]),
+        ("Air", ["4", ""]),
+        ("Information", ["3", "1"]),
+    ]
+
+
+def test_the_grid_has_the_row_of_one_domain_only_when_one_domain_is_left():
+    rows = bars_grid(grid_counts(("DE", "Information", 0, 3)), GRID_DOMAINS, ["DE"])
+
+    assert [(row.name, row.texts) for row in rows] == [
+        ("All domains", ["3"]),
+        ("Information", ["3"]),
+    ]
+
+
+def test_the_grid_writes_a_count_above_999_with_the_thousands_separator():
+    rows = bars_grid(grid_counts(("DE", "Air", 1000, 234)), GRID_DOMAINS, ["DE"])
+
+    assert [row.texts for row in rows] == [["1,234"], ["1,234"]]
+
+
+def test_the_hover_of_a_grid_cell_names_its_row_country_and_split():
+    counts = grid_counts(("DE", "Air", 4, 1), ("FR", "Air", 1, 0))
+
+    rows = bars_grid(counts, GRID_DOMAINS, ["DE", "FR"])
+
+    assert rows[0].hovers == [
+        "All domains<br>Germany: 5 incidents",
+        "All domains<br>France: 1 incident",
+    ]
+    assert rows[1].hovers == [
+        "Air<br>5 incidents: 4 name only Germany, 1 also name other countries",
+        "Air<br>1 incident: 1 name only France, 0 also name other countries",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("counts", "grid_sentence"),
+    [
+        (grid_counts(("DE", "Air", 1, 0)), True),
+        (grid_counts(), False),
+    ],
+    ids=["bars-shown", "no-bars"],
+)
+def test_the_bars_caption_explains_the_grid_only_when_the_bars_show(
+    counts, grid_sentence
+):
+    bars = country_only_of(counts)
+
+    text = country_only_caption(1, bars, [])
+
+    assert ("the grid under them gives every count" in text) is grid_sentence
+    assert ("linear scale" in text) is grid_sentence
+    assert "hatched key" not in text
 
 
 @pytest.mark.parametrize(
@@ -1241,5 +1323,9 @@ def test_shown_name_puts_the_short_name_first_without_repeating_it(
 
 
 def test_the_bars_need_more_than_a_phone_but_fit_the_main_block_for_all_43_states():
-    assert 358 < bars_min_width(43) <= 820
+    assert 358 < bars_min_width(43, 999) <= 820
     assert bars_min_width(2) > bars_min_width(1)
+
+
+def test_the_bars_get_wider_columns_for_a_count_of_4_digits():
+    assert bars_min_width(43, 9999) - bars_min_width(43, 999) >= 43 * 5

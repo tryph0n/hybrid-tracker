@@ -619,6 +619,74 @@ def country_only(
     )
 
 
+def domain_hover(domain: str, country: str, solid: int, hatched: int) -> str:
+    """The hover text of one domain in one country: its count and its split."""
+    total = solid + hatched
+    unit = "incident" if total == 1 else "incidents"
+    return (
+        f"{domain}<br>{total:,} {unit}: {solid:,} name only {country}, "
+        f"{hatched:,} also name other countries"
+    )
+
+
+@dataclass(frozen=True)
+class GridRow:
+    """One row of the grid of counts under the bars.
+
+    `domain` is None for the row of all domains. `texts` and `hovers` have one
+    entry for each country, in the order of the bars; a country with no
+    incident has the empty text and the empty hover.
+    """
+
+    domain: str | None
+    name: str
+    texts: list[str]
+    hovers: list[str]
+
+
+def bars_grid(
+    counts: pd.DataFrame, domains: Collection[str], countries: Sequence[str]
+) -> list[GridRow]:
+    """The grid of the counts under the bars of the incidents in a country only.
+
+    Args:
+        counts: `CountryOnly.counts`.
+        domains: The domains in the order of the legend. A domain with no
+            incident in `counts` has no row.
+        countries: The codes of the countries, in the order of the bars.
+
+    Returns:
+        The row "All domains", then one row for each domain of `counts`. A
+        domain cell is the solid plus the hatched count.
+    """
+    by_country = (counts["solid"] + counts["hatched"]).groupby(counts["code"]).sum()
+    rows = [
+        GridRow(
+            domain=None,
+            name="All domains",
+            texts=[f"{by_country[code]:,}" for code in countries],
+            hovers=[
+                f"All domains<br>{country_name(code)}: {by_country[code]:,} "
+                f"{'incident' if by_country[code] == 1 else 'incidents'}"
+                for code in countries
+            ],
+        )
+    ]
+    for domain in [d for d in domains if d in set(counts["domain"])]:
+        own = counts[counts["domain"] == domain].set_index("code")
+        texts, hovers = [], []
+        for code in countries:
+            if code not in own.index:
+                texts.append("")
+                hovers.append("")
+                continue
+            solid, hatched = int(own.at[code, "solid"]), int(own.at[code, "hatched"])
+            texts.append(f"{solid + hatched:,}")
+            hovers.append(domain_hover(domain, country_name(code), solid, hatched))
+        rows.append(GridRow(domain=domain, name=domain, texts=texts, hovers=hovers))
+    return rows
+
+
 def no_country_places(lines: pd.DataFrame) -> list[tuple[str, int]]:
     """The places, as the source writes them, of the lines with no country or point.
 
@@ -964,6 +1032,14 @@ def country_only_caption(
             f" {bars.several:,} of these {total:,} incidents name several "
             "countries: their parts are hatched."
         )
+    if not bars.counts.empty:
+        text += (
+            " The bars use a linear scale, so small parts can be too thin to see: "
+            "the grid under them gives every count. The first row counts all "
+            "domains and keeps that count when a domain is hidden. A click on a "
+            "domain in the legend hides its bars and its row; a double-click "
+            "shows it alone, with the scale fitted to it."
+        )
     note = outside_note(bars.outside, selected, bars.counts.empty)
     return f"{text} {note}".strip()
 
@@ -1046,15 +1122,18 @@ def recent_counts(
     return int(last_30), int(previous_30)
 
 
-def bars_min_width(countries: int) -> int:
+def bars_min_width(countries: int, largest: int = 0) -> int:
     """The least width, in pixels, of the bars of the incidents in a country only.
 
-    It gives each country room for its name turned 90 degrees. The 43 states of
-    the European list need 801 px, less than the 820 px of the main block at
+    It gives each country room for its name turned 90 degrees and for its
+    largest number in the grid. With counts of up to 3 digits, the 43 states of
+    the European list need 798 px, less than the 820 px of the main block at
     1280 px wide with the sidebar open, so a desktop shows them all with no
-    sideways scroll.
+    sideways scroll. A count of 4 digits widens the columns.
 
     Args:
         countries: The number of countries on the horizontal axis.
+        largest: The largest number of the grid.
     """
-    return 17 * countries + 70
+    column = max(16, 4 * len(f"{largest:,}") + 3)
+    return column * countries + 110
