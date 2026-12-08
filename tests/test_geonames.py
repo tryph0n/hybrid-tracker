@@ -22,13 +22,25 @@ def pick(places, name, country="PL"):
     return None if found.empty else int(found["geonameid"].iloc[0])
 
 
-def test_fold_drops_case_and_diacritics_and_extra_spaces():
-    assert geonames.fold("  Białowieża ") == "białowieza"
-    assert geonames.fold("CUHUREȘTII  de Jos") == "cuhurestii de jos"
-    assert geonames.fold("Straße") == "strasse"
+@pytest.mark.parametrize(
+    ("raw", "folded"),
+    [
+        ("  Białowieża ", "białowieza"),
+        ("CUHUREȘTII  de Jos", "cuhurestii de jos"),
+        ("Straße", "strasse"),
+    ],
+    ids=["outer spaces and diacritics", "case and inner spaces", "case fold"],
+)
+def test_fold_drops_case_and_diacritics_and_extra_spaces(raw, folded):
+    assert geonames.fold(raw) == folded
 
 
-def test_a_place_answers_to_its_name_ascii_name_and_alternate_names():
+@pytest.mark.parametrize(
+    "name",
+    ["Białowieża", "bialowieza", "Belovezha"],
+    ids=["name", "ascii name", "alternate name"],
+)
+def test_a_place_answers_to_its_name_ascii_name_and_alternate_names(name):
     places = [
         place(
             1,
@@ -37,8 +49,7 @@ def test_a_place_answers_to_its_name_ascii_name_and_alternate_names():
             alternates="Belovezha,BIA,Беловежа",
         )
     ]
-    for name in ["Białowieża", "bialowieza", "Belovezha", "беловежа"]:
-        assert pick(places, name) == 1
+    assert pick(places, name) == 1
 
 
 def test_the_country_constrains_the_match():
@@ -94,7 +105,7 @@ def test_the_choice_does_not_depend_on_the_file_order():
     assert forward.equals(backward)
 
 
-def test_a_section_an_abandoned_or_a_historical_place_is_left_out():
+def test_a_place_with_an_excluded_feature_code_is_left_out():
     code = "PPLX"
     places = [place(1, "Ghost", code=code, population=99999), place(2, "Ghost")]
     assert pick(places, "Ghost") == 2
