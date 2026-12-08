@@ -243,8 +243,17 @@ COUNTRIES_HELP = (
 )
 
 
+UNREGISTERED_COUNTRIES = {"XK": "Kosovo"}
+
+
 def country_name(code: str) -> str:
-    """The common name of a country from its ISO 3166-1 alpha-2 code, or the code if unknown."""
+    """The common name of a country from its ISO 3166-1 alpha-2 code.
+
+    A code of the European list that pycountry does not know (`XK`, Kosovo)
+    gets its fixed name. Any other unknown code gives the code.
+    """
+    if code in UNREGISTERED_COUNTRIES:
+        return UNREGISTERED_COUNTRIES[code]
     country = pycountry.countries.get(alpha_2=code)
     if country is None:
         return code
