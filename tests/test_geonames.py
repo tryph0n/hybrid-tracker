@@ -46,7 +46,7 @@ def test_a_place_answers_to_its_name_ascii_name_and_alternate_names(name):
             1,
             "Białowieża",
             ascii="Bialowieza",
-            alternates="Belovezha,BIA,Беловежа",
+            alternates="BIA,Беловежа,Belovezha",
         )
     ]
     assert pick(places, name) == 1
