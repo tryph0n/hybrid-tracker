@@ -1096,19 +1096,17 @@ def test_the_bars_legend_has_one_entry_for_each_domain_and_one_for_the_hatch(
     fig = bars_chart(default_page)
     entries = [trace.name for trace in fig.data if trace.showlegend is not False]
     assert entries == [*BAR_DOMAINS, HATCH_KEY]
-
-
-@pytest.mark.parametrize("domain", BAR_DOMAINS)
-def test_each_bar_domain_has_a_solid_trace_in_the_legend_and_a_hatched_one_out_of_it(
-    default_page, domain
-):
-    solid, hatched = [
-        trace for trace in bars_chart(default_page).data if trace.name == domain
-    ]
-    assert solid.showlegend and not solid.marker.pattern.shape
-    assert hatched.marker.pattern.shape
-    assert hatched.legendgroup == solid.legendgroup == domain
-    assert hatched.showlegend is False
+    traces = {
+        domain: [
+            (trace.showlegend, bool(trace.marker.pattern.shape), trace.legendgroup)
+            for trace in fig.data
+            if trace.name == domain
+        ]
+        for domain in BAR_DOMAINS
+    }
+    assert traces == {
+        domain: [(True, False, domain), (False, True, domain)] for domain in BAR_DOMAINS
+    }
 
 
 def test_each_segment_has_the_colour_of_its_domain_in_each_theme(sample_data_dir):

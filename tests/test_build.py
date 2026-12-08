@@ -98,11 +98,10 @@ def digests(folder):
 
 
 def event_file_digests(all_digests: dict[str, str]) -> dict[str, str]:
-    names = ("events.parquet", "events.csv", "sources.parquet")
     return {
         f"{family}/{name}": all_digests[f"{family}/{name}"]
         for family in sources.FAMILIES
-        for name in names
+        for name in FILES
     }
 
 
