@@ -3,14 +3,19 @@
 Status: Accepted.
 Date: 2026-11-26.
 
-2026-12-02: issue #315 changed the layout of the Map page. It shows two pairs
-of charts side by side: the points map with the bars of the incidents in a
-country only, then the countries map with the top 15. The pairs stack on a
-narrow screen. They replace the one wide map with a switch between incidents
-and countries. The incidents with no point and no country have their own block
-with a table. The note of a chart is body text in a bordered block under the
-chart: it is the caption of the design rule "Every chart has a caption that states its limit". The
-decision (the front end, the pages and the design rules) does not change.
+2026-12-02: issue #315 changed the layout of the Map page. It replaced the one
+wide map with a switch between incidents and countries by four charts: two
+maps and two bar charts. 2026-12-08: issues #480 and #481 put every chart one
+below the other, at every width: the points map, the bars of the incidents in
+a country only, the countries map and the top 15. Each chart has its detail
+blocks or its note directly under it, and no column is left on the page. The
+bars of the incidents in a country only have the countries on the horizontal
+axis, in a chart of fixed height. On a narrow screen the reader scrolls the
+chart sideways, and the page does not. The incidents with no point and no
+country have their own block with a table. The note of a chart is body text in
+a bordered block under the chart: it is the caption of the design rule "Every
+chart has a caption that states its limit". The decision (the front end, the
+pages and the design rules) does not change.
 
 ## Context
 
@@ -82,10 +87,12 @@ its ticket states them.
   ticket states no filter of its own: filter values come from the shared view
   state, and the 30-day figure ignores the period filter.
 - Map ([#66](https://github.com/tryph0n/hybrid-tracker/issues/66)): where did
-  the events happen. Two pairs of charts side by side, the points map with the
-  bars of the incidents in a country only, and the countries map with the top
-  15; a block with a table for the incidents with no point and no country; and
-  a period slider. Both maps take the filters of the entry point.
+  the events happen. Every chart one below the other, each with its detail
+  blocks or its note under it: the points map, the bars of the incidents in a
+  country only (the countries on the horizontal axis, scrolled sideways on a
+  narrow screen), the countries map and the top 15; a block with a table for
+  the incidents with no point and no country; and a period slider. Both maps
+  take the filters of the entry point.
 - Actors ([#101](https://github.com/tryph0n/hybrid-tracker/issues/101)): what
   is linked to each state, and who made the link. One panel per state, each
   with a timeline, the domain mix and the countries targeted, split by

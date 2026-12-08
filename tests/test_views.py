@@ -12,6 +12,7 @@ from tracker.views import (
     Filters,
     SourceStop,
     WhereSplit,
+    bars_min_width,
     coordinate_coverage,
     country_iso3,
     country_name,
@@ -1237,3 +1238,8 @@ def test_shown_name_puts_the_short_name_first_without_repeating_it(
     short_name, title, expected
 ):
     assert shown_name(short_name, title) == expected
+
+
+def test_the_bars_need_more_than_a_phone_but_fit_the_main_block_for_all_43_states():
+    assert 358 < bars_min_width(43) <= 820
+    assert bars_min_width(2) > bars_min_width(1)

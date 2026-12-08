@@ -33,6 +33,7 @@ from tracker.views import (
     CountryOnly,
     Filters,
     SourceStop,
+    bars_min_width,
     coordinate_coverage,
     count_by_country,
     country_name,
@@ -257,6 +258,7 @@ CHART_CONFIG = {"scrollZoom": False}
 STOP_COLOR = "#898781"
 STOP_LABEL_STEP = 0.08
 BAR_FILL = 0.8
+COUNTRY_ONLY_HEIGHT = 520
 
 
 def lock_zoom(fig: go.Figure) -> None:
@@ -457,6 +459,9 @@ def country_only_chart(
 ) -> go.Figure:
     """Stacked bars by domain for each country, hatched where several countries.
 
+    The countries run left to right, the largest total first. The height is
+    fixed, so the number of countries changes only the width of each bar.
+
     Args:
         counts: `CountryOnly.counts`, with at least one line.
         colors: The colour of each domain label.
@@ -495,9 +500,8 @@ def country_only_chart(
                     "fgcolor": surface,
                 }
             fig.add_bar(
-                x=own[part].astype(int).tolist(),
-                y=list(own.index),
-                orientation="h",
+                x=list(own.index),
+                y=own[part].astype(int).tolist(),
                 name=domain,
                 legendgroup=domain,
                 showlegend=not hatched,
@@ -508,7 +512,6 @@ def country_only_chart(
     fig.add_bar(
         x=[None],
         y=[None],
-        orientation="h",
         name="Hatched: also names other countries",
         legendgroup="hatch",
         marker={
@@ -519,16 +522,15 @@ def country_only_chart(
     fig.update_layout(
         barmode="stack",
         barcornerradius=3,
-        xaxis={"type": "linear", "rangemode": "tozero", "title": "Incidents"},
-        yaxis={
+        xaxis={
             "categoryorder": "array",
             "categoryarray": list(order["country"]),
-            "autorange": "reversed",
             "title": "",
         },
+        yaxis={"type": "linear", "rangemode": "tozero", "title": "Incidents"},
         legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
         margin={"l": 0, "r": 30, "t": 10, "b": 0},
-        height=30 * len(order) + 100,
+        height=COUNTRY_ONLY_HEIGHT,
     )
     lock_zoom(fig)
     return fig
@@ -876,41 +878,68 @@ st.markdown(
 )
 
 
+BARS_SCROLL_KEY = "country_only_scroll"
+BARS_CHART_KEY = "country_only_bars"
+
+
+def bars_scroll_css(scroll_key: str, chart_key: str, min_width: int) -> str:
+    """The style that lets the bars scroll sideways, and the page not.
+
+    Streamlit never makes a chart wider than its parent, so the chart gets a
+    minimum width and its keyed container scrolls. Drag and zoom stay off, so a
+    swipe up or down over the chart still scrolls the page.
+
+    Args:
+        scroll_key: The key of the container around the chart.
+        chart_key: The key of the chart.
+        min_width: The least width of the chart, in pixels.
+    """
+    return (
+        f"<style>.st-key-{scroll_key} {{ overflow-x: auto; }} "
+        f".st-key-{chart_key} {{ min-width: {min_width}px; }}</style>"
+    )
+
+
 def count_title(count: int, text: str) -> str:
     """The level 4 heading of a chart: the count, "incident(s)", then the text."""
     return f"#### {count:,} {'incident' if count == 1 else 'incidents'} {text}"
 
 
-map_column, bars_column = st.columns([3, 2])
-with map_column:
-    st.markdown(count_title(split.located, "at a place"))
-    if located.empty:
-        st.info(
-            "None of the selected events has coordinates. Sources with no "
-            f"coordinates: {without_names}."
+st.markdown(count_title(split.located, "at a place"))
+if located.empty:
+    st.info(
+        "None of the selected events has coordinates. Sources with no "
+        f"coordinates: {without_names}."
+    )
+else:
+    stacked = int(located.duplicated(["lat", "lon"], keep=False).sum())
+    st.plotly_chart(points_map(located, in_domain, colors, dark), config=CHART_CONFIG)
+    chart_blocks(
+        map_notes(
+            stacked,
+            [SHOWN_NAMES[name] for name in coverage.sources_with],
+            [SHOWN_NAMES[name] for name in coverage.sources_without],
         )
-    else:
-        stacked = int(located.duplicated(["lat", "lon"], keep=False).sum())
-        st.plotly_chart(
-            points_map(located, in_domain, colors, dark), config=CHART_CONFIG
-        )
-        chart_blocks(
-            map_notes(
-                stacked,
-                [SHOWN_NAMES[name] for name in coverage.sources_with],
-                [SHOWN_NAMES[name] for name in coverage.sources_without],
-            )
-        )
+    )
 if split.countries_only:
-    with bars_column:
-        st.markdown(
-            count_title(split.countries_only, "in a country only (no point on the map)")
-        )
-        if not bars.counts.empty:
-            st.plotly_chart(
-                country_only_chart(bars.counts, colors, surface), config=CHART_CONFIG
+    st.markdown(
+        count_title(split.countries_only, "in a country only (no point on the map)")
+    )
+    if not bars.counts.empty:
+        with st.container(key=BARS_SCROLL_KEY):
+            st.html(
+                bars_scroll_css(
+                    BARS_SCROLL_KEY,
+                    BARS_CHART_KEY,
+                    bars_min_width(bars.counts["code"].nunique()),
+                )
             )
-        chart_note(country_only_caption(split.countries_only, bars, countries))
+            st.plotly_chart(
+                country_only_chart(bars.counts, colors, surface),
+                config=CHART_CONFIG,
+                key=BARS_CHART_KEY,
+            )
+    chart_note(country_only_caption(split.countries_only, bars, countries))
 
 no_country_heading = no_country_title(split)
 if no_country_heading:
@@ -941,21 +970,18 @@ if no_country_heading:
 
 st.divider()
 st.subheader("Incidents per country")
-countries_column, top_column = st.columns([3, 2])
-with countries_column:
-    st.markdown("#### Incidents per country, states of the European list")
-    st.plotly_chart(countries_map(by_country, dark), config=CHART_CONFIG)
-    chart_note(
-        "Incidents per country, states of the European list only. An incident "
-        "counts once in each country that one of its sources gives it."
-    )
-with top_column:
-    st.markdown("#### Most affected countries (top 15, ties kept)")
-    st.plotly_chart(countries_bar(by_country), config=CHART_CONFIG)
-    chart_note(
-        "Counts every selected incident that names the country, with or without a "
-        "point on the map."
-    )
+st.markdown("#### Incidents per country, states of the European list")
+st.plotly_chart(countries_map(by_country, dark), config=CHART_CONFIG)
+chart_note(
+    "Incidents per country, states of the European list only. An incident "
+    "counts once in each country that one of its sources gives it."
+)
+st.markdown("#### Most affected countries (top 15, ties kept)")
+st.plotly_chart(countries_bar(by_country), config=CHART_CONFIG)
+chart_note(
+    "Counts every selected incident that names the country, with or without a "
+    "point on the map."
+)
 
 st.divider()
 st.subheader("Events")
