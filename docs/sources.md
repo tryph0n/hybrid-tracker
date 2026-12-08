@@ -16,7 +16,7 @@ The groups are the verdicts:
   nobody checks these feeds again.
 - Ask first: no licence, or no bulk republication. The source waits for a
   written permission that allows redistribution under CC BY or CC BY-NC. A yes
-  moves its row to "Use now".
+  moves its row to "Use now", a no to "Link only".
   Answers are in [permissions](permissions.md).
 - Link only: the terms forbid derivatives or redistribution, so the source is
   linked and never copied.
@@ -61,7 +61,6 @@ Official feeds that are not usable:
 | Source | Licence | Licence page | Checked |
 | --- | --- | --- | --- |
 | ISD, Authoritarian Interference Tracker | Terms: no bulk republication without written permission | https://interference.isdglobal.org/terms | 24 November 2026 |
-| Sahaidachnyi Security Center, Everywhere War tracker | None; prior written permission for any reuse | https://sahasec.org/privacy-policy/ | 24 November 2026 |
 | EUvsDisinfo | None stated | https://euvsdisinfo.eu/about/ | 24 November 2026 |
 | Washington Institute, Iranian External Operations | All rights reserved | https://www.washingtoninstitute.org/about/rights-permissions | 24 November 2026 |
 | Freedom House, transnational repression (no data file; database on request) | Non-commercial use with acknowledgement; no redistribution without written permission | https://freedomhouse.org/about-us/content-permissions | 24 November 2026 |
@@ -77,6 +76,7 @@ Official feeds that are not usable:
 | IISS, CSIS, GLOBSEC, PISM, AP and Guardian maps | Reports and graphics without a data file | page to record | 24 November 2026 |
 | Wikipedia: [sabotage operations](https://en.wikipedia.org/wiki/Russian_sabotage_operations_in_Europe), [airspace violations](https://en.wikipedia.org/wiki/Violations_of_non-combatant_airspace_during_the_Russo-Ukrainian_war_(2022%E2%80%93present)), [assassination attempts](https://en.wikipedia.org/wiki/List_of_Russian_assassination_attempts_since_2022) | ShareAlike: never copied | the pages | 24 November 2026 |
 | Safeguard Defenders, Chinese overseas police stations | PDF under NonCommercial-ShareAlike | page to record | 24 November 2026 |
+| Sahaidachnyi Security Center, Everywhere War tracker (written permission refused on 8 December 2026: [permissions](permissions.md)) | None; prior written permission for any reuse | https://sahasec.org/privacy-policy/ | 24 November 2026 |
 
 ## Set aside
 
