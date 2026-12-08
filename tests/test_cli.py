@@ -13,7 +13,8 @@ import pytest
 import yaml
 
 import tracker
-from tracker import alerts, build, cli, publish
+from tracker import cli
+from tracker.pipeline import alerts, build, publish
 
 RUN = "import sys; from tracker.cli import main; main(sys.argv[1:])"
 
@@ -82,7 +83,7 @@ INTERNAL_CHECKS = {
 def bare_value_errors():
     source = pathlib.Path(tracker.__file__).parent
     found = set()
-    for path in sorted(source.glob("*.py")):
+    for path in sorted(source.rglob("*.py")):
         tree = ast.parse(path.read_text())
         for function in ast.walk(tree):
             if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):

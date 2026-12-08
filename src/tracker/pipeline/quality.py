@@ -15,7 +15,7 @@ of that family. The run summary is Markdown, appended to the file named by
 
 A problem of one source does not fail the run. Each source has a list of causes:
 no clean table (the source is left out of the build and gets a row of zeros),
-a refresh that failed (the record of `tracker.ingest`), no row in its clean
+a refresh that failed (the record of `tracker.pipeline.ingest`), no row in its clean
 table, or, for a live source, no successful fetch for more than
 `MAX_FETCH_AGE_DAYS` days. For a live source, a failed refresh is a cause only
 when it failed after a successful download: a failed download alone is no cause,
@@ -54,12 +54,12 @@ from typing import Any
 import pandas as pd
 
 from tracker import clock
-from tracker.build import family_sources
 from tracker.errors import UserError
-from tracker.ingest import clean_path, read_failure, read_lineage
+from tracker.pipeline.build import family_sources
+from tracker.pipeline.ingest import clean_path, read_failure, read_lineage
 from tracker.schema import REQUIRED
 from tracker.sources import FAMILIES, SOURCES
-from tracker.stanford import new_day_stored_at, stored_days, table_days
+from tracker.sources.stanford import new_day_stored_at, stored_days, table_days
 from tracker.store import Store
 
 logger = logging.getLogger(__name__)

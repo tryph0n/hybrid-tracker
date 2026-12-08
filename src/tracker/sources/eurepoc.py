@@ -35,8 +35,8 @@ from typing import Any, NamedTuple
 import pandas as pd
 import pycountry
 
-from tracker import actors
 from tracker.errors import UserError
+from tracker.reference import actors
 from tracker.schema import COLUMNS, EUROPEAN_STATES
 from tracker.store import Payload
 

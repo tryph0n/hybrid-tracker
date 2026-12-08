@@ -10,8 +10,9 @@ import pandas as pd
 import pytest
 from conftest import FIXTURES
 
-from tracker import actors, eurepoc
 from tracker.errors import UserError
+from tracker.reference import actors
+from tracker.sources import eurepoc
 
 NEWER = 23000000
 CONTENT = {

@@ -1,6 +1,6 @@
 # Architecture
 
-1. Each source module in `src/tracker/` has two steps: `extract()` downloads
+1. Each source module in `src/tracker/sources/` has two steps: `extract()` downloads
    the files of one open dataset, and `normalize()` maps the stored files to
    the unified schema.
 2. `tracker ingest` saves the downloaded files in the raw store, validates the
@@ -33,7 +33,7 @@ flowchart TB
   source_eurepoc("eurepoc<br/>static")
   source_cedb("cedb<br/>live")
   source_stanford("stanford<br/>live")
-  ingest["tracker.ingest"]
+  ingest["tracker.pipeline.ingest"]
   app["streamlit_app.py"]
   service_Hugging_Face("Hugging Face")
   service_Heartbeat_monitor("Heartbeat monitor")
@@ -208,127 +208,127 @@ Python files and their imports: an arrow points to the imported module.
 flowchart TB
   module_start_py["start.py"]
   module_streamlit_app_py["streamlit_app.py"]
-  module_tracker_actors["tracker.actors"]
-  module_tracker_alerts["tracker.alerts"]
-  module_tracker_build["tracker.build"]
-  module_tracker_cedb["tracker.cedb"]
   module_tracker_cli["tracker.cli"]
   module_tracker_clock["tracker.clock"]
-  module_tracker_dedup["tracker.dedup"]
-  module_tracker_eodi["tracker.eodi"]
+  module_tracker_display_hub["tracker.display.hub"]
+  module_tracker_display_views["tracker.display.views"]
   module_tracker_errors["tracker.errors"]
-  module_tracker_eurepoc["tracker.eurepoc"]
-  module_tracker_geonames["tracker.geonames"]
-  module_tracker_hub["tracker.hub"]
-  module_tracker_ingest["tracker.ingest"]
-  module_tracker_leiden["tracker.leiden"]
   module_tracker_paths["tracker.paths"]
+  module_tracker_pipeline_alerts["tracker.pipeline.alerts"]
+  module_tracker_pipeline_build["tracker.pipeline.build"]
+  module_tracker_pipeline_dedup["tracker.pipeline.dedup"]
+  module_tracker_pipeline_ingest["tracker.pipeline.ingest"]
+  module_tracker_pipeline_publish["tracker.pipeline.publish"]
+  module_tracker_pipeline_quality["tracker.pipeline.quality"]
   module_tracker_provenance["tracker.provenance"]
-  module_tracker_publish["tracker.publish"]
-  module_tracker_quality["tracker.quality"]
+  module_tracker_reference_actors["tracker.reference.actors"]
+  module_tracker_reference_geonames["tracker.reference.geonames"]
   module_tracker_schema["tracker.schema"]
   module_tracker_sources["tracker.sources"]
-  module_tracker_stanford["tracker.stanford"]
+  module_tracker_sources_cedb["tracker.sources.cedb"]
+  module_tracker_sources_eodi["tracker.sources.eodi"]
+  module_tracker_sources_eurepoc["tracker.sources.eurepoc"]
+  module_tracker_sources_leiden["tracker.sources.leiden"]
+  module_tracker_sources_stanford["tracker.sources.stanford"]
   module_tracker_store["tracker.store"]
-  module_tracker_views["tracker.views"]
   module_architecture_py["architecture.py"]
   module_check_changelog_py["check_changelog.py"]
   module_check_mermaid_py["check_mermaid.py"]
   module_check_translations_py["check_translations.py"]
   module_measure_load_py["measure_load.py"]
-  module_start_py --> module_tracker_hub
+  module_start_py --> module_tracker_display_hub
   module_streamlit_app_py --> module_tracker_clock
-  module_streamlit_app_py --> module_tracker_hub
+  module_streamlit_app_py --> module_tracker_display_hub
+  module_streamlit_app_py --> module_tracker_display_views
   module_streamlit_app_py --> module_tracker_schema
   module_streamlit_app_py --> module_tracker_sources
-  module_streamlit_app_py --> module_tracker_views
-  module_tracker_actors --> module_tracker_errors
-  module_tracker_actors --> module_tracker_store
-  module_tracker_alerts --> module_tracker_errors
-  module_tracker_build --> module_tracker_actors
-  module_tracker_build --> module_tracker_cedb
-  module_tracker_build --> module_tracker_dedup
-  module_tracker_build --> module_tracker_errors
-  module_tracker_build --> module_tracker_eurepoc
-  module_tracker_build --> module_tracker_geonames
-  module_tracker_build --> module_tracker_ingest
-  module_tracker_build --> module_tracker_paths
-  module_tracker_build --> module_tracker_schema
-  module_tracker_build --> module_tracker_sources
-  module_tracker_build --> module_tracker_stanford
-  module_tracker_build --> module_tracker_store
-  module_tracker_cedb --> module_tracker_actors
-  module_tracker_cedb --> module_tracker_errors
-  module_tracker_cedb --> module_tracker_paths
-  module_tracker_cedb --> module_tracker_schema
-  module_tracker_cedb --> module_tracker_store
-  module_tracker_cli --> module_tracker_alerts
-  module_tracker_cli --> module_tracker_build
   module_tracker_cli --> module_tracker_errors
-  module_tracker_cli --> module_tracker_ingest
-  module_tracker_cli --> module_tracker_publish
-  module_tracker_cli --> module_tracker_quality
+  module_tracker_cli --> module_tracker_pipeline_alerts
+  module_tracker_cli --> module_tracker_pipeline_build
+  module_tracker_cli --> module_tracker_pipeline_ingest
+  module_tracker_cli --> module_tracker_pipeline_publish
+  module_tracker_cli --> module_tracker_pipeline_quality
   module_tracker_cli --> module_tracker_sources
-  module_tracker_cli --> module_tracker_stanford
+  module_tracker_cli --> module_tracker_sources_stanford
   module_tracker_cli --> module_tracker_store
-  module_tracker_dedup --> module_tracker_errors
-  module_tracker_eodi --> module_tracker_errors
-  module_tracker_eodi --> module_tracker_schema
-  module_tracker_eodi --> module_tracker_store
-  module_tracker_eurepoc --> module_tracker_actors
-  module_tracker_eurepoc --> module_tracker_errors
-  module_tracker_eurepoc --> module_tracker_schema
-  module_tracker_eurepoc --> module_tracker_store
-  module_tracker_geonames --> module_tracker_errors
-  module_tracker_geonames --> module_tracker_store
-  module_tracker_hub --> module_tracker_errors
-  module_tracker_hub --> module_tracker_paths
-  module_tracker_hub --> module_tracker_sources
-  module_tracker_ingest --> module_tracker_clock
-  module_tracker_ingest --> module_tracker_errors
-  module_tracker_ingest --> module_tracker_provenance
-  module_tracker_ingest --> module_tracker_schema
-  module_tracker_ingest --> module_tracker_sources
-  module_tracker_ingest --> module_tracker_stanford
-  module_tracker_ingest --> module_tracker_store
-  module_tracker_leiden --> module_tracker_errors
-  module_tracker_leiden --> module_tracker_schema
-  module_tracker_leiden --> module_tracker_store
-  module_tracker_publish --> module_tracker_actors
-  module_tracker_publish --> module_tracker_build
-  module_tracker_publish --> module_tracker_errors
-  module_tracker_publish --> module_tracker_paths
-  module_tracker_publish --> module_tracker_provenance
-  module_tracker_publish --> module_tracker_quality
-  module_tracker_publish --> module_tracker_schema
-  module_tracker_publish --> module_tracker_sources
-  module_tracker_publish --> module_tracker_stanford
-  module_tracker_quality --> module_tracker_build
-  module_tracker_quality --> module_tracker_clock
-  module_tracker_quality --> module_tracker_errors
-  module_tracker_quality --> module_tracker_ingest
-  module_tracker_quality --> module_tracker_schema
-  module_tracker_quality --> module_tracker_sources
-  module_tracker_quality --> module_tracker_stanford
-  module_tracker_quality --> module_tracker_store
+  module_tracker_display_hub --> module_tracker_errors
+  module_tracker_display_hub --> module_tracker_paths
+  module_tracker_display_hub --> module_tracker_sources
+  module_tracker_display_views --> module_tracker_schema
+  module_tracker_pipeline_alerts --> module_tracker_errors
+  module_tracker_pipeline_build --> module_tracker_errors
+  module_tracker_pipeline_build --> module_tracker_paths
+  module_tracker_pipeline_build --> module_tracker_pipeline_dedup
+  module_tracker_pipeline_build --> module_tracker_pipeline_ingest
+  module_tracker_pipeline_build --> module_tracker_reference_actors
+  module_tracker_pipeline_build --> module_tracker_reference_geonames
+  module_tracker_pipeline_build --> module_tracker_schema
+  module_tracker_pipeline_build --> module_tracker_sources
+  module_tracker_pipeline_build --> module_tracker_sources_cedb
+  module_tracker_pipeline_build --> module_tracker_sources_eurepoc
+  module_tracker_pipeline_build --> module_tracker_sources_stanford
+  module_tracker_pipeline_build --> module_tracker_store
+  module_tracker_pipeline_dedup --> module_tracker_errors
+  module_tracker_pipeline_ingest --> module_tracker_clock
+  module_tracker_pipeline_ingest --> module_tracker_errors
+  module_tracker_pipeline_ingest --> module_tracker_provenance
+  module_tracker_pipeline_ingest --> module_tracker_schema
+  module_tracker_pipeline_ingest --> module_tracker_sources
+  module_tracker_pipeline_ingest --> module_tracker_sources_stanford
+  module_tracker_pipeline_ingest --> module_tracker_store
+  module_tracker_pipeline_publish --> module_tracker_errors
+  module_tracker_pipeline_publish --> module_tracker_paths
+  module_tracker_pipeline_publish --> module_tracker_pipeline_build
+  module_tracker_pipeline_publish --> module_tracker_pipeline_quality
+  module_tracker_pipeline_publish --> module_tracker_provenance
+  module_tracker_pipeline_publish --> module_tracker_reference_actors
+  module_tracker_pipeline_publish --> module_tracker_schema
+  module_tracker_pipeline_publish --> module_tracker_sources
+  module_tracker_pipeline_publish --> module_tracker_sources_stanford
+  module_tracker_pipeline_quality --> module_tracker_clock
+  module_tracker_pipeline_quality --> module_tracker_errors
+  module_tracker_pipeline_quality --> module_tracker_pipeline_build
+  module_tracker_pipeline_quality --> module_tracker_pipeline_ingest
+  module_tracker_pipeline_quality --> module_tracker_schema
+  module_tracker_pipeline_quality --> module_tracker_sources
+  module_tracker_pipeline_quality --> module_tracker_sources_stanford
+  module_tracker_pipeline_quality --> module_tracker_store
+  module_tracker_reference_actors --> module_tracker_errors
+  module_tracker_reference_actors --> module_tracker_store
+  module_tracker_reference_geonames --> module_tracker_errors
+  module_tracker_reference_geonames --> module_tracker_store
   module_tracker_schema --> module_tracker_errors
-  module_tracker_sources --> module_tracker_actors
-  module_tracker_sources --> module_tracker_cedb
-  module_tracker_sources --> module_tracker_eodi
   module_tracker_sources --> module_tracker_errors
-  module_tracker_sources --> module_tracker_eurepoc
-  module_tracker_sources --> module_tracker_geonames
-  module_tracker_sources --> module_tracker_leiden
+  module_tracker_sources --> module_tracker_reference_actors
+  module_tracker_sources --> module_tracker_reference_geonames
+  module_tracker_sources --> module_tracker_sources_cedb
+  module_tracker_sources --> module_tracker_sources_eodi
+  module_tracker_sources --> module_tracker_sources_eurepoc
+  module_tracker_sources --> module_tracker_sources_leiden
   module_tracker_sources --> module_tracker_store
-  module_tracker_stanford --> module_tracker_clock
-  module_tracker_stanford --> module_tracker_errors
-  module_tracker_stanford --> module_tracker_ingest
-  module_tracker_stanford --> module_tracker_quality
-  module_tracker_stanford --> module_tracker_sources
-  module_tracker_stanford --> module_tracker_store
+  module_tracker_sources_cedb --> module_tracker_errors
+  module_tracker_sources_cedb --> module_tracker_paths
+  module_tracker_sources_cedb --> module_tracker_reference_actors
+  module_tracker_sources_cedb --> module_tracker_schema
+  module_tracker_sources_cedb --> module_tracker_store
+  module_tracker_sources_eodi --> module_tracker_errors
+  module_tracker_sources_eodi --> module_tracker_schema
+  module_tracker_sources_eodi --> module_tracker_store
+  module_tracker_sources_eurepoc --> module_tracker_errors
+  module_tracker_sources_eurepoc --> module_tracker_reference_actors
+  module_tracker_sources_eurepoc --> module_tracker_schema
+  module_tracker_sources_eurepoc --> module_tracker_store
+  module_tracker_sources_leiden --> module_tracker_errors
+  module_tracker_sources_leiden --> module_tracker_schema
+  module_tracker_sources_leiden --> module_tracker_store
+  module_tracker_sources_stanford --> module_tracker_clock
+  module_tracker_sources_stanford --> module_tracker_errors
+  module_tracker_sources_stanford --> module_tracker_pipeline_ingest
+  module_tracker_sources_stanford --> module_tracker_pipeline_quality
+  module_tracker_sources_stanford --> module_tracker_sources
+  module_tracker_sources_stanford --> module_tracker_store
   module_tracker_store --> module_tracker_clock
-  module_tracker_views --> module_tracker_schema
-  module_architecture_py --> module_tracker_ingest
+  module_architecture_py --> module_tracker_pipeline_ingest
   module_architecture_py --> module_tracker_sources
 ```
 
@@ -336,29 +336,29 @@ flowchart TB
 | --- | --- | --- | --- |
 | `start.py` | `src/start.py` | Entry of the image: serves the dashboard and warms the process in the background. | streamlit |
 | `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | pandas, plotly, streamlit |
-| `tracker.actors` | `src/tracker/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas, pycountry |
-| `tracker.alerts` | `src/tracker/alerts.py` | One alert issue per source, kept open while the source has a cause. |  |
-| `tracker.build` | `src/tracker/build.py` | Build the published tables from the clean tables of the raw store. | duckdb, pandas, pyarrow |
-| `tracker.cedb` | `src/tracker/cedb.py` | University of Maryland, Cyber Events Database - live source. | pandas, pycountry |
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
-| `tracker.dedup` | `src/tracker/dedup.py` | Clusters of the rows that two sources record for one incident. | pandas, pycountry, rapidfuzz |
-| `tracker.eodi` | `src/tracker/eodi.py` | European Observatory of Drone Incidents (EODI) - live source. | pandas |
+| `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
+| `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas, pycountry |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |
-| `tracker.eurepoc` | `src/tracker/eurepoc.py` | EuRepoC, Global Dataset of Cyber Incidents - static source. | pandas, pycountry |
-| `tracker.geonames` | `src/tracker/geonames.py` | GeoNames populated places - reference data, not an event source. | pandas |
-| `tracker.hub` | `src/tracker/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
-| `tracker.ingest` | `src/tracker/ingest.py` | Download sources, keep their payloads in the raw store and write clean tables. | pandas |
-| `tracker.leiden` | `src/tracker/leiden.py` | Russian Operations Against Europe Dataset (Leiden University) - static source. | openpyxl, pandas, pycountry |
 | `tracker.paths` | `src/tracker/paths.py` | The folders of the repository, found from the path of this file. |  |
+| `tracker.pipeline.alerts` | `src/tracker/pipeline/alerts.py` | One alert issue per source, kept open while the source has a cause. |  |
+| `tracker.pipeline.build` | `src/tracker/pipeline/build.py` | Build the published tables from the clean tables of the raw store. | duckdb, pandas, pyarrow |
+| `tracker.pipeline.dedup` | `src/tracker/pipeline/dedup.py` | Clusters of the rows that two sources record for one incident. | pandas, pycountry, rapidfuzz |
+| `tracker.pipeline.ingest` | `src/tracker/pipeline/ingest.py` | Download sources, keep their payloads in the raw store and write clean tables. | pandas |
+| `tracker.pipeline.publish` | `src/tracker/pipeline/publish.py` | Publish the tables of \`tracker build\` to the two public Hugging Face datasets. | huggingface_hub, pandas |
+| `tracker.pipeline.quality` | `src/tracker/pipeline/quality.py` | Quality table and run summary: one row per source and per run. | pandas |
 | `tracker.provenance` | `src/tracker/provenance.py` | Code commit and workflow run of a pipeline step, read from the GitHub variables. |  |
-| `tracker.publish` | `src/tracker/publish.py` | Publish the tables of \`tracker build\` to the two public Hugging Face datasets. | huggingface_hub, pandas |
-| `tracker.quality` | `src/tracker/quality.py` | Quality table and run summary: one row per source and per run. | pandas |
+| `tracker.reference.actors` | `src/tracker/reference/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas, pycountry |
+| `tracker.reference.geonames` | `src/tracker/reference/geonames.py` | GeoNames populated places - reference data, not an event source. | pandas |
 | `tracker.schema` | `src/tracker/schema.py` | Unified event schema shared by every source adapter. | pandas |
-| `tracker.sources` | `src/tracker/sources.py` | Registry of data sources. | pandas |
-| `tracker.stanford` | `src/tracker/stanford.py` | Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table. | brotli, h3, pandas, pyarrow |
+| `tracker.sources` | `src/tracker/sources/__init__.py` | Registry of data sources. | pandas |
+| `tracker.sources.cedb` | `src/tracker/sources/cedb.py` | University of Maryland, Cyber Events Database - live source. | pandas, pycountry |
+| `tracker.sources.eodi` | `src/tracker/sources/eodi.py` | European Observatory of Drone Incidents (EODI) - live source. | pandas |
+| `tracker.sources.eurepoc` | `src/tracker/sources/eurepoc.py` | EuRepoC, Global Dataset of Cyber Incidents - static source. | pandas, pycountry |
+| `tracker.sources.leiden` | `src/tracker/sources/leiden.py` | Russian Operations Against Europe Dataset (Leiden University) - static source. | openpyxl, pandas, pycountry |
+| `tracker.sources.stanford` | `src/tracker/sources/stanford.py` | Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table. | brotli, h3, pandas, pyarrow |
 | `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | huggingface_hub |
-| `tracker.views` | `src/tracker/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas, pycountry |
 | `architecture.py` | `scripts/architecture.py` | Generate docs/architecture.md, the architecture diagrams, from the code. | yaml |
 | `check_changelog.py` | `scripts/check_changelog.py` | Check that the changelog names each data version and links each entry to its commit. |  |
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |

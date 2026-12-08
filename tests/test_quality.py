@@ -7,9 +7,11 @@ import pytest
 from conftest import EVENT_SOURCES, FIXTURES, OPEN_SOURCES, recorded_payloads
 from stanford_helpers import DAY, FIXTURE, seed
 
-from tracker import clock, ingest, quality, sources, stanford
+from tracker import clock, sources
 from tracker.errors import UserError
+from tracker.pipeline import ingest, quality
 from tracker.schema import read_csv
+from tracker.sources import stanford
 from tracker.store import LocalBackend, Payload, Store
 
 pytestmark = pytest.mark.disable_socket

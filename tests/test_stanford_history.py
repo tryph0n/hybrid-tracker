@@ -23,8 +23,10 @@ from stanford_helpers import (
     stanford_store,
 )
 
-from tracker import cli, clock, quality, stanford
+from tracker import cli, clock
 from tracker.errors import UserError
+from tracker.pipeline import quality
+from tracker.sources import stanford
 from tracker.store import LocalBackend, Store, StoreQuotaError
 
 

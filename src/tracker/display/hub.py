@@ -64,7 +64,7 @@ class Published:
     """The published events and the revision they come from."""
 
     events: pd.DataFrame
-    """The rows, with the columns of `tracker.schema.COLUMNS`."""
+    """The rows, with the columns of `tracker.schema.PUBLISHED_COLUMNS`."""
 
     revision: str
     """Commit hash (40 characters) of the revision read, or "unknown" for a

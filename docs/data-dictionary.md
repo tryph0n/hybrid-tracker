@@ -114,7 +114,7 @@ temporarily unavailable, and each run fetches these days again.
 The open dataset has a second table, `threat_actors` (added in 2.3.0): one row
 per threat group, from the MISP galaxy threat-actor cluster and the curation of
 the project. It has no `event_id` and no join key with `events`: look a name up
-with `tracker.actors.Lookup`. The country is where the group is based; it is
+with `tracker.reference.actors.Lookup`. The country is where the group is based; it is
 not proof of state sponsorship, and the lookup never sets `attribution`.
 
 | Column | Meaning |

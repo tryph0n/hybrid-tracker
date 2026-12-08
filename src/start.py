@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 
 import streamlit as st
 
-from tracker.hub import configured_revision, load_published, snapshot_dir
+from tracker.display.hub import configured_revision, load_published, snapshot_dir
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -31,7 +31,7 @@ DASHBOARD_MODULES = (
     "tracker.clock",
     "tracker.schema",
     "tracker.sources",
-    "tracker.views",
+    "tracker.display.views",
 )
 """Modules that the dashboard script imports, so the first session finds them loaded."""
 

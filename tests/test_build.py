@@ -16,9 +16,12 @@ from conftest import (
 )
 from stanford_helpers import FIXTURE, seed
 
-from tracker import actors, build, cli, geonames, ingest, publish, sources, stanford
+from tracker import cli, sources
 from tracker.errors import UserError
+from tracker.pipeline import build, ingest, publish
+from tracker.reference import actors, geonames
 from tracker.schema import PUBLISHED_COLUMNS, read_csv
+from tracker.sources import stanford
 from tracker.store import LocalBackend, Payload, Store
 
 pytestmark = pytest.mark.disable_socket

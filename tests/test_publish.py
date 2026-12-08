@@ -9,9 +9,10 @@ import pytest
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 from huggingface_hub.errors import HfHubHTTPError
 
-from tracker import publish, sources
-from tracker.build import family_sources
+from tracker import sources
 from tracker.errors import UserError
+from tracker.pipeline import publish
+from tracker.pipeline.build import family_sources
 
 pytestmark = pytest.mark.disable_socket
 

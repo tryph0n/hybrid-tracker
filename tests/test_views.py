@@ -6,9 +6,7 @@ import pandas as pd
 import pytest
 from conftest import DATA_DIR, OPEN_SOURCES
 
-from tracker.schema import ATTRIBUTIONS, CATEGORIES, DOMAINS, read_csv
-from tracker.sources import SOURCES
-from tracker.views import (
+from tracker.display.views import (
     Filters,
     SourceStop,
     WhereSplit,
@@ -46,6 +44,8 @@ from tracker.views import (
     with_clusters,
     with_code_lists,
 )
+from tracker.schema import ATTRIBUTIONS, CATEGORIES, DOMAINS, read_csv
+from tracker.sources import SOURCES
 
 ORDER = ["eodi", "leiden"]
 NAMES = {"eodi": "EODI", "leiden": "Leiden"}

@@ -40,9 +40,9 @@ from xml.etree import ElementTree
 import pandas as pd
 import pycountry
 
-from tracker.actors import Lookup
 from tracker.errors import UserError
 from tracker.paths import CURATION_DIR
+from tracker.reference.actors import Lookup
 from tracker.schema import COLUMNS, EUROPEAN_STATES, make_event_id
 from tracker.store import Payload
 

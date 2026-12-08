@@ -29,9 +29,9 @@ import pandas as pd
 import pytest
 from stanford_helpers import FIXTURE
 
-from tracker import cedb, eurepoc, hub, leiden
+from tracker.display import hub
 from tracker.schema import read_csv
-from tracker.sources import SOURCES
+from tracker.sources import SOURCES, cedb, eurepoc, leiden
 
 EVENT_SOURCES = {
     name: source for name, source in SOURCES.items() if source.table == "events"

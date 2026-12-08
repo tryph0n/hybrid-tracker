@@ -12,8 +12,8 @@ import pandas as pd
 import pytest
 from conftest import FIXTURES, ROOT
 
-from tracker import dedup
 from tracker.errors import UserError
+from tracker.pipeline import dedup
 from tracker.schema import read_csv
 from tracker.sources import SOURCES
 

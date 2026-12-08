@@ -5,7 +5,8 @@ import re
 import pytest
 from conftest import EVENT_SOURCES, recorded_payloads
 
-from tracker import ingest, sources
+from tracker import sources
+from tracker.pipeline import ingest
 from tracker.store import SEGMENT_RE
 
 

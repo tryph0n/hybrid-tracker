@@ -7,7 +7,7 @@ import streamlit as st
 from conftest import APP, read_all_events
 from streamlit.testing.v1 import AppTest
 
-from tracker import hub
+from tracker.display import hub
 
 
 class RevisionNotFound(Exception):

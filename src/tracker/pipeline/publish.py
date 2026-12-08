@@ -27,13 +27,14 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 
-from tracker import actors, provenance, stanford
-from tracker.build import family_sources
+from tracker import provenance
 from tracker.errors import UserError
 from tracker.paths import CARDS_DIR, CURATION_DIR
-from tracker.quality import write_summary
+from tracker.pipeline.build import family_sources
+from tracker.pipeline.quality import write_summary
+from tracker.reference import actors
 from tracker.schema import SCHEMA_VERSION
-from tracker.sources import CONTEXT_TABLES, DATASETS, REFERENCES, SOURCES
+from tracker.sources import CONTEXT_TABLES, DATASETS, REFERENCES, SOURCES, stanford
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi

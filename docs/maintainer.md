@@ -51,7 +51,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 
 ## Sources and ingest
 
-A source is live or static (`Source.kind` in `src/tracker/sources.py`).
+A source is live or static (`Source.kind` in `src/tracker/sources/__init__.py`).
 
 - A live source is fetched in full at each run and replaces the stored file.
   The data run (`data.yml`) refreshes it each day.
@@ -127,7 +127,7 @@ days is the only one that ends the stale cause of the source.
 
 `ingest` saves the payloads first, so a payload that fails to map stays in the
 raw store. It validates the events before it writes the clean table. It rejects a refresh that loses more than 5% of the stored events
-(`MAX_SHRINK` in `src/tracker/ingest.py`): an upstream outage is more likely
+(`MAX_SHRINK` in `src/tracker/pipeline/ingest.py`): an upstream outage is more likely
 than a real correction. The guard compares with the clean table of the raw
 store. An unknown
 upstream label also stops the ingest, in the adapter or in `validate`.
@@ -147,6 +147,14 @@ cause, and a failed download of a live source of less than three days is no caus
 issue lists it apart under the heading `Failed download (not a cause by itself,
 it keeps no issue open):`, and this failure alone neither opens nor keeps the
 issue open.
+
+An error of a reference dataset is the exception: it stops `ingest static` at
+once. The reference datasets after it do not run, the error goes neither to
+`failures/<name>.json` nor to the run summary, the run summary does not list the
+sources that failed before it, and the command fails. The scheduled run uses
+`ingest static --if-missing`, which skips a reference dataset that has a payload
+in the store, and `tracker build` stops anyway when a reference dataset has no
+stored file.
 
 To apply a mapping fix, use `uv run tracker rebuild` (every source) or
 `uv run tracker rebuild <name>`. It reads the latest stored payload of each
@@ -192,19 +200,19 @@ if one changes, or if a row gains coordinates with another precision than
 is taken: a match on the name before one on an alternate name, the larger
 population, the feature code (`PPLC`, `PPLA`, `PPLA2` to `PPLA5`, then `PPL`),
 the smaller GeoNames id. Sections of a town, abandoned, historical and
-destroyed places are left out (`tracker.geonames`). GeoNames regenerates the
+destroyed places are left out (`tracker.reference.geonames`). GeoNames regenerates the
 file every day and keeps no version, so `tracker ingest geonames` keeps each
 download in the raw store with its SHA-256 and its date (in the manifest), and
 the build reads the latest one and logs its digest and date. The data job
 downloads the file when the store has none (`ingest static --if-missing`); to
 refresh it, run `uv run tracker ingest geonames` by hand. GeoNames is in
-`REFERENCES` of `src/tracker/sources.py`, not in `SOURCES`: it has no events, no
+`REFERENCES` of `src/tracker/sources/__init__.py`, not in `SOURCES`: it has no events, no
 clean table and no row in the Sources table.
 
 The open dataset also gets `threat_actors.parquet`: one row per threat group,
 with the columns `actor`, `uuid`, `aliases`, `country`, `state_sponsor`,
 `country_source`, `country_url`, `country_publisher`, `country_quote`,
-`stance_url`, `stance_publisher` and `stance_quote`. `tracker.actors` reduces the MISP galaxy
+`stance_url`, `stance_publisher` and `stance_quote`. `tracker.reference.actors` reduces the MISP galaxy
 threat-actor cluster at the pinned commit `COMMIT` (the file is kept in the raw
 store by `uv run tracker ingest misp_galaxy`, and a download with another
 SHA-256 than `SHA256` is rejected) and `curation/actors.csv` (columns `actor`,
@@ -242,6 +250,12 @@ run summary on GitHub, with the number of events with attribution `none` and
 how many are new. It writes `alerts.json` to the build folder too, and lists the
 sources with a cause in the run summary.
 
+`tracker quality` commits the master copy and the event ids to the raw store
+before it writes the local files. When a local write fails, the command fails,
+but the raw store already holds the rows of that run: the next run keeps these
+rows and adds its own rows after them, and does not count as new the `none`
+events that the failed run saw.
+
 A problem of one source does not fail the command. Each source has a list of
 causes, in the `cause` column of its row (joined with `; `):
 `no clean table` (the source has a row of zeros), `refresh failed: <error>` (from
@@ -266,7 +280,7 @@ does not end it. The command fails, and writes
 nothing, only when no source has a clean table.
 
 When a new version of a static source is published, follow the docstring of
-its module (`src/tracker/leiden.py`). For the Leiden dataset:
+its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
 
 1. Run `uv run tracker ingest leiden`. It reads the latest version
    from Harvard Dataverse and stops, with a message, when the licence is not
@@ -275,9 +289,9 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
 2. Read the new version and its sheet for new labels. An unknown label or an
    unknown "IncidentDateEnd" text also stops the run: add it to the adapter on
    purpose.
-3. Set `PINNED_VERSION` in `src/tracker/leiden.py` and run the ingest again.
+3. Set `PINNED_VERSION` in `src/tracker/sources/leiden.py` and run the ingest again.
 4. Compare the new clean table with the old one, then update the version in the `citation` of
-   `src/tracker/sources.py` and in the README credits. The dataset cards take
+   `src/tracker/sources/__init__.py` and in the README credits. The dataset cards take
    the citation from the registry. If the years change, also update the `title`
    and the README source table, and the version in the docstring of the module.
 
@@ -292,7 +306,7 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
    row of a source from "Ask first" to "Use now": no source is collected without
    a recorded licence or permission.
    Record the source in `docs/sources.md` first.
-2. Write `src/tracker/<name>.py`. It defines `extract()`, which only downloads
+2. Write `src/tracker/sources/<name>.py`. It defines `extract()`, which only downloads
    and returns a list of `tracker.store.Payload` (file name, bytes as served,
    URL, HTTP status), and `normalize(files)`, which takes a mapping of file
    name to bytes and returns a DataFrame in the columns of
@@ -302,7 +316,7 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
    `validate` rejects it. Start the module docstring with `<Title> - <kind>
    source.`: the architecture page shows that first line. Use the existing
    adapters as examples.
-3. Import the module in `src/tracker/sources.py` and add a `Source` entry:
+3. Import the module in `src/tracker/sources/__init__.py` and add a `Source` entry:
    title, `kind`, homepage, licence, `licence_page`, `family` (`open` or `nc`), citation,
    `extract`, `normalize`. The key is lowercase.
    It is the clean table name, the `source` value, the prefix of `event_id`
@@ -326,7 +340,7 @@ its module (`src/tracker/leiden.py`). For the Leiden dataset:
 8. Credit the source in `README.md`: a row in the source table, with the
    homepage, and a line in "Licence and credits", with the citation and the
    licence. The dataset cards are generated from the registry
-   (`src/tracker/publish.py`): an `open` source is credited in both cards, an
+   (`src/tracker/pipeline/publish.py`): an `open` source is credited in both cards, an
    `nc` source in the `nc` card only. If the scope grows, update the card
    intros in `publish.py`. If its events start before 2022, also update "since
    2022" in the README description, `pyproject.toml`, the card intros and the
@@ -352,7 +366,7 @@ if the change drops rows on purpose), and update `tests/fixtures/events/` and th
 `schema.py` without importing it: keep `COLUMNS`, `CLUSTER_COLUMNS`, `REQUIRED`
 and the lists of `ALLOWED_VALUES` as literal lists, and one comment on each
 column line. `CLUSTER_COLUMNS` are for the published tables only: the build adds
-them (`tracker.dedup`), and `validate` on a clean table does not ask for them.
+them (`tracker.pipeline.dedup`), and `validate` on a clean table does not ask for them.
 
 The curation files `curation/merges.csv` and `curation/splits.csv` join or
 separate rows that the match rule of record 0004 gets wrong. Each line has two
@@ -596,7 +610,7 @@ page](architecture.md#pipeline) show which jobs and steps run on a branch.
 ## Dashboard data
 
 The dashboard reads `events.parquet` of `sam-bot/europe-hybrid-incidents-nc`
-(`tracker.hub`), which holds the rows of both licence families. It resolves the
+(`tracker.display.hub`), which holds the rows of both licence families. It resolves the
 revision to a commit, downloads the file at that commit (Hugging Face disk
 cache), and keeps the result for one hour (`st.cache_data(ttl="1h")` in
 `src/streamlit_app.py`). The footer gives the revision and the date of that

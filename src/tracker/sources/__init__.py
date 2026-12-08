@@ -6,8 +6,9 @@ from typing import NoReturn
 
 import pandas as pd
 
-from tracker import actors, cedb, eodi, eurepoc, geonames, leiden
 from tracker.errors import UserError
+from tracker.reference import actors, geonames
+from tracker.sources import cedb, eodi, eurepoc, leiden
 from tracker.store import Payload
 
 
@@ -20,7 +21,7 @@ def context_only(*args: object) -> NoReturn:
     """`extract` and `normalize` of a context source, which never calls them.
 
     A context source is fetched and written by its own module, which
-    `tracker.ingest` calls for it (`Source.table`).
+    `tracker.pipeline.ingest` calls for it (`Source.table`).
     """
     raise UserError("A context source has no extract or normalize step")
 
@@ -73,7 +74,7 @@ class Source:
     table: str = "events"
     """Either "events", for a source whose clean table is `clean/<name>.parquet`
     with the event columns, or "context", for a source whose clean table is month
-    files of another shape (`tracker.stanford`). The quality check reads the
+    files of another shape (`tracker.sources.stanford`). The quality check reads the
     month files of a context source and counts no event."""
 
     updated_by_source: Callable[[Mapping[str, bytes]], str | None] = no_date
