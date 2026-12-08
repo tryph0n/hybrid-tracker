@@ -33,10 +33,6 @@ ALLOWED = {
         "command line",
     },
 }
-EXCEPTIONS = {
-    # The base class step of the sources removes this import (parent #374).
-    ("tracker.sources.stanford", "tracker.sources"),
-}
 
 
 def module_names() -> set[str]:
@@ -91,8 +87,6 @@ def violations(module: str, source: str, known: set[str]) -> list[str]:
             problems.append(f"{module} uses a relative import")
         elif target.split(".")[0] == "streamlit":
             problems.append(f"{module} ({layer}) imports {target}")
-        elif (module, target) in EXCEPTIONS:
-            continue
         elif (target_layer := layer_of(target)) is None:
             problems.append(f"{module} imports {target}, which has no layer")
         elif target_layer not in ALLOWED[layer]:
@@ -197,11 +191,6 @@ def test_an_import_that_the_layer_forbids_fails_with_both_layers(
             "tracker.cli",
             "from tracker.display import hub\nfrom tracker.pipeline import ingest",
             id="command-line",
-        ),
-        pytest.param(
-            "tracker.sources.stanford",
-            "def f():\n    from tracker.sources import CONTEXT_TABLES",
-            id="listed-exception",
         ),
     ],
 )

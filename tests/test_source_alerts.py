@@ -6,7 +6,6 @@ cause at the first run, and stays until a refresh succeeds. A static source take
 any failed refresh as a cause.
 """
 
-import dataclasses
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -26,8 +25,7 @@ from tracker.summary import SUMMARY_VAR
 pytestmark = pytest.mark.disable_socket
 
 START = "2026-03-05 10:00:00"
-EODI = sources.SOURCES["eodi"]
-LEIDEN = sources.SOURCES["leiden"]
+EODI_NORMALIZE = sources.SOURCES["eodi"].adapter.normalize
 
 
 def set_clock(monkeypatch, days_later: float) -> None:
@@ -35,14 +33,18 @@ def set_clock(monkeypatch, days_later: float) -> None:
     monkeypatch.setattr(clock, "utc_now", lambda: now)
 
 
-def set_eodi(monkeypatch, extract: Callable, normalize: Callable | None = None):
-    source = dataclasses.replace(EODI, extract=extract)
+def set_eodi(
+    monkeypatch, extract: Callable | None = None, normalize: Callable | None = None
+):
+    adapter = sources.SOURCES["eodi"].adapter
+    if extract is not None:
+        monkeypatch.setattr(adapter, "extract", extract)
     if normalize is not None:
-        source = dataclasses.replace(source, normalize=normalize)
-    monkeypatch.setitem(sources.SOURCES, "eodi", source)
+        monkeypatch.setattr(adapter, "normalize", normalize)
 
 
 def eodi_good(monkeypatch):
+    monkeypatch.setattr(sources.SOURCES["eodi"].adapter, "normalize", EODI_NORMALIZE)
     files = recorded_payloads("eodi")
     set_eodi(
         monkeypatch,
@@ -65,7 +67,7 @@ def eodi_mapping_fails(monkeypatch):
     def broken(files):
         raise ValueError("Unknown category 'balloon'")
 
-    set_eodi(monkeypatch, sources.SOURCES["eodi"].extract, broken)
+    set_eodi(monkeypatch, normalize=broken)
 
 
 def serve_days(monkeypatch, content: bytes):
@@ -192,9 +194,7 @@ def test_a_failed_download_of_a_static_source_is_a_cause_at_the_first_run(
     serve_days(monkeypatch, FIXTURE)
     serve_recorded(monkeypatch, "cedb")
     serve_recorded(monkeypatch, "eurepoc")
-    monkeypatch.setitem(
-        sources.SOURCES, "leiden", dataclasses.replace(LEIDEN, extract=extract)
-    )
+    monkeypatch.setattr(sources.SOURCES["leiden"].adapter, "extract", extract)
     monkeypatch.setattr(ingest, "REFERENCES", {})
     cli.main(["ingest", "live"])
     cli.main(["ingest", "static"])

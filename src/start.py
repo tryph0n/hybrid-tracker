@@ -31,6 +31,7 @@ DASHBOARD_MODULES = (
     "tracker.clock",
     "tracker.schema",
     "tracker.sources",
+    "tracker.sources.base",
     "tracker.display.views",
 )
 """Modules that the dashboard script imports, so the first session finds them loaded."""

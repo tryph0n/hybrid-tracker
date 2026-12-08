@@ -256,7 +256,7 @@ def test_extract_checks_the_version_then_keeps_the_downloads_as_served(serve_htt
             file_url: (b"xlsx bytes", 202),
         }
     )
-    workbook, answer = leiden.extract()
+    workbook, answer = leiden.ADAPTER.extract()
     assert (workbook.name, workbook.url, workbook.status) == (
         leiden.WORKBOOK_NAME,
         file_url,
@@ -274,8 +274,8 @@ def test_extract_checks_the_version_then_keeps_the_downloads_as_served(serve_htt
 def test_the_date_of_the_last_change_is_the_release_time_of_the_stored_answer():
     version = (FIXTURES / "leiden_dataverse_version.json").read_bytes()
     files = {leiden.WORKBOOK_NAME: b"x", leiden.VERSION_NAME: version}
-    assert leiden.updated_by_source(files) == "2026-01-13T14:22:43Z"
+    assert leiden.ADAPTER.updated_by_source(files) == "2026-01-13T14:22:43Z"
 
 
 def test_a_store_without_the_version_answer_gives_no_date():
-    assert leiden.updated_by_source({leiden.WORKBOOK_NAME: b"x"}) is None
+    assert leiden.ADAPTER.updated_by_source({leiden.WORKBOOK_NAME: b"x"}) is None

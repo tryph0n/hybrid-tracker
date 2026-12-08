@@ -37,26 +37,27 @@ def stanford_recorded(monkeypatch):
 
 def serve(monkeypatch, name: str, events: pd.DataFrame) -> None:
     """Make source `name` download one payload and map it to `events`."""
-    source = dataclasses.replace(
-        sources.SOURCES[name],
-        extract=lambda: [Payload(name, "all.bin", b"payload", "https://e/all", 200)],
-        normalize=lambda files: events,
-        updated_by_source=sources.no_date,
+    adapter = sources.SOURCES[name].adapter
+    monkeypatch.setattr(
+        adapter,
+        "extract",
+        lambda: [Payload(name, "all.bin", b"payload", "https://e/all", 200)],
     )
-    monkeypatch.setitem(sources.SOURCES, name, source)
+    monkeypatch.setattr(adapter, "normalize", lambda files: events)
+    monkeypatch.setattr(adapter, "updated_by_source", lambda files: None)
 
 
 def serve_recorded(monkeypatch, name: str) -> None:
     """Make source `name` download its recorded files instead of the network."""
     files = recorded_payloads(name)
-    source = dataclasses.replace(
-        sources.SOURCES[name],
-        extract=lambda: [
+    monkeypatch.setattr(
+        sources.SOURCES[name].adapter,
+        "extract",
+        lambda: [
             Payload(name, file, content, f"https://e/{file}", 200)
             for file, content in files.items()
         ],
     )
-    monkeypatch.setitem(sources.SOURCES, name, source)
 
 
 @pytest.fixture
@@ -175,10 +176,8 @@ def forbid_download(monkeypatch) -> None:
     def fail(*args, **kwargs) -> list[Payload]:
         raise AssertionError("rebuild must not download")
 
-    for name, source in sources.SOURCES.items():
-        monkeypatch.setitem(
-            sources.SOURCES, name, dataclasses.replace(source, extract=fail)
-        )
+    for source in EVENT_SOURCES.values():
+        monkeypatch.setattr(source.adapter, "extract", fail)
     for name, reference in sources.REFERENCES.items():
         monkeypatch.setitem(
             sources.REFERENCES, name, dataclasses.replace(reference, extract=fail)
@@ -310,12 +309,8 @@ def test_rebuild_needs_the_override_to_lose_more_than_five_percent(
     def shrunk(files):
         return full(files).head(count - 2)
 
-    full = sources.SOURCES["eodi"].normalize
-    monkeypatch.setitem(
-        sources.SOURCES,
-        "eodi",
-        dataclasses.replace(sources.SOURCES["eodi"], normalize=shrunk),
-    )
+    full = sources.SOURCES["eodi"].adapter.normalize
+    monkeypatch.setattr(sources.SOURCES["eodi"].adapter, "normalize", shrunk)
     with pytest.raises(ValueError, match=f"{count - 2} events, {count} before"):
         ingest.rebuild("eodi", store)
     assert clean_bytes(store, "eodi") == before
@@ -387,15 +382,12 @@ def test_if_missing_gives_a_clean_table_with_no_lineage_its_version_and_record(
     (tmp_path / "store" / lineage_path("leiden")).unlink()
     assert records.read_lineage("leiden", store) is None
     files = recorded_payloads("leiden")
-    monkeypatch.setitem(
-        sources.SOURCES,
-        "leiden",
-        dataclasses.replace(
-            sources.SOURCES["leiden"],
-            extract=lambda: [
-                Payload("leiden", n, c, f"https://e/{n}", 200) for n, c in files.items()
-            ],
-        ),
+    monkeypatch.setattr(
+        sources.SOURCES["leiden"].adapter,
+        "extract",
+        lambda: [
+            Payload("leiden", n, c, f"https://e/{n}", 200) for n, c in files.items()
+        ],
     )
 
     cli.main(["ingest", "static", "--if-missing"])
@@ -521,14 +513,14 @@ def test_the_lineage_is_written_again_when_a_payload_changes(store, monkeypatch)
 
     files = recorded_payloads("eodi")
     files["incidentes.csv"] += b"\n"
-    source = dataclasses.replace(
-        sources.SOURCES["eodi"],
-        extract=lambda: [
+    monkeypatch.setattr(
+        sources.SOURCES["eodi"].adapter,
+        "extract",
+        lambda: [
             Payload("eodi", file, content, f"https://e/{file}", 200)
             for file, content in files.items()
         ],
     )
-    monkeypatch.setitem(sources.SOURCES, "eodi", source)
     ingest.ingest("eodi", store)
 
     second = lineage_of(store, "eodi")
@@ -554,8 +546,7 @@ def serve_failing(monkeypatch, name: str, error: Exception) -> None:
     def extract():
         raise error
 
-    source = dataclasses.replace(sources.SOURCES[name], extract=extract)
-    monkeypatch.setitem(sources.SOURCES, name, source)
+    monkeypatch.setattr(sources.SOURCES[name].adapter, "extract", extract)
 
 
 def two_live_sources(tmp_path, monkeypatch):
@@ -650,11 +641,7 @@ def break_mapping(monkeypatch):
     def broken(files):
         raise ValueError("Unknown category 'balloon'")
 
-    monkeypatch.setitem(
-        sources.SOURCES,
-        "eodi",
-        dataclasses.replace(sources.SOURCES["eodi"], normalize=broken),
-    )
+    monkeypatch.setattr(sources.SOURCES["eodi"].adapter, "normalize", broken)
 
 
 @pytest.mark.parametrize(

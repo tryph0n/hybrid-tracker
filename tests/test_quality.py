@@ -5,6 +5,7 @@ import json
 import pandas as pd
 import pytest
 from conftest import EVENT_SOURCES, FIXTURES, OPEN_SOURCES, recorded_payloads
+from second_context import put_month, register_second
 from stanford_helpers import DAY, FIXTURE, seed
 
 from tracker import clock, records, sources
@@ -409,26 +410,25 @@ T1, T2, T3 = (pd.Timestamp(days_after(d), tz="UTC").isoformat() for d in (0, 1, 
 
 
 def serve_files(monkeypatch, name: str, files: dict[str, bytes], **changes) -> None:
-    """Make source `name` download `files`, with the given fields replaced."""
-    monkeypatch.setitem(
-        sources.SOURCES,
-        name,
-        dataclasses.replace(
-            sources.SOURCES[name],
-            extract=lambda: [
-                Payload(name, file, content, f"https://e/{file}", 200)
-                for file, content in files.items()
-            ],
-            **changes,
-        ),
+    """Make source `name` download `files`, with the given steps replaced."""
+    adapter = sources.SOURCES[name].adapter
+    monkeypatch.setattr(
+        adapter,
+        "extract",
+        lambda: [
+            Payload(name, file, content, f"https://e/{file}", 200)
+            for file, content in files.items()
+        ],
     )
+    for step, replacement in changes.items():
+        monkeypatch.setattr(adapter, step, replacement)
 
 
 def ingest_at(monkeypatch, store: Store, name: str, day: int, files, **changes):
     set_clock(monkeypatch, days_after(day))
     if "all.bin" in files:
         changes.setdefault("normalize", fixture_normalize())
-        changes.setdefault("updated_by_source", sources.no_date)
+        changes.setdefault("updated_by_source", lambda files: None)
     serve_files(monkeypatch, name, files, **changes)
     ingest.ingest(name, store)
 
@@ -543,7 +543,7 @@ def test_a_source_that_gives_no_date_has_a_blank_updated_by_source(
         0,
         {"all.bin": b"good"},
         normalize=fixture_normalize(),
-        updated_by_source=sources.no_date,
+        updated_by_source=lambda files: None,
     )
     row = quality_row(store, out, "eodi")
 
@@ -583,3 +583,22 @@ def test_the_rows_of_an_older_history_get_blank_values_in_the_new_columns(
     assert older[new].isna().all().all()
     newest = table[table["run_at"] == table["run_at"].max()].set_index("source")
     assert newest.loc["eodi", "downloaded_at"] == T2
+
+
+def test_a_second_context_source_has_a_quality_row_with_its_own_days_and_stale_alert(
+    store, out, monkeypatch
+):
+    adapter = register_second(monkeypatch)
+    put_month(store, adapter, [1, 2])
+
+    quality.run(store, out)
+
+    row = master(store).set_index("source").loc[adapter.key]
+    assert row["rows"] == 2
+    assert row["latest_event_date"] == "2026-10-31"
+    stanford_row = master(store).set_index("source").loc[stanford.SOURCE]
+    assert stanford_row["latest_event_date"] == str(DAY)
+    assert pd.isna(stanford_row["cause"])
+    assert row["cause"].endswith(
+        "no new day stored since 2026-02-20T05:00:00+00:00 (more than 7 days)"
+    )

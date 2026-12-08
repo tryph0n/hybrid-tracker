@@ -915,16 +915,13 @@ def serve_at(monkeypatch, name: str, day: int, files: dict[str, bytes]) -> None:
     """Make source `name` download `files` on day `day` of the test run."""
     now = pd.Timestamp("2026-03-05 10:00:00", tz="UTC") + pd.Timedelta(days=day)
     monkeypatch.setattr(clock, "utc_now", lambda: now)
-    monkeypatch.setitem(
-        SOURCES,
-        name,
-        dataclasses.replace(
-            SOURCES[name],
-            extract=lambda: [
-                Payload(name, file, content, f"https://e/{file}", 200)
-                for file, content in files.items()
-            ],
-        ),
+    monkeypatch.setattr(
+        SOURCES[name].adapter,
+        "extract",
+        lambda: [
+            Payload(name, file, content, f"https://e/{file}", 200)
+            for file, content in files.items()
+        ],
     )
 
 

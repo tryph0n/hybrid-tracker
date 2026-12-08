@@ -8,16 +8,16 @@ https://droneobservatory.eu
 import io
 import json
 from collections.abc import Mapping
+from typing import override
 
 import pandas as pd
 
-from tracker import http
 from tracker.clock import utc_text
 from tracker.errors import UserError
 from tracker.schema import COLUMNS, make_event_id, read_csv
+from tracker.sources.base import EventSource
 from tracker.store import Payload
 
-SOURCE = "eodi"
 LOCATED_URL = "https://droneobservatory.eu/datos/incidentes.csv"
 UNLOCATED_URL = "https://droneobservatory.eu/datos/incidentes_sin_ubicacion.json"
 LOCATED_NAME = "incidentes.csv"
@@ -102,53 +102,6 @@ GEO_PRECISION = {
 }
 
 
-def extract() -> list[Payload]:
-    """Download the two files of the register, as they are served.
-
-    Returns:
-        One payload for the located incidents (CSV) and one for the unlocated
-        ones (JSON), named `LOCATED_NAME` and `UNLOCATED_NAME`.
-
-    Raises:
-        OSError: A download failed.
-    """
-    return [
-        download(LOCATED_NAME, LOCATED_URL),
-        download(UNLOCATED_NAME, UNLOCATED_URL),
-    ]
-
-
-def download(name: str, url: str) -> Payload:
-    """Download one file (60 s timeout) and keep its bytes unchanged."""
-    answer = http.get(url)
-    return Payload(SOURCE, name, answer.content, url, answer.status)
-
-
-def normalize(files: Mapping[str, bytes]) -> pd.DataFrame:
-    """Map the stored payloads of the register to the unified schema.
-
-    Reads nothing but `files`: no network.
-
-    Args:
-        files: The bytes of the payloads, by name: `LOCATED_NAME` and
-            `UNLOCATED_NAME`.
-
-    Returns:
-        Located incidents (CSV) and unlocated ones (JSON), mapped by
-        `map_frame`.
-
-    Raises:
-        KeyError: A payload is missing, a column is missing (see `map_frame`)
-            or a JSON field is missing (see `reshape_unlocated`).
-        ValueError: An unknown date precision, actor or `nivel`, or an
-            attributed unlocated incident (see `map_frame` and
-            `reshape_unlocated`).
-    """
-    located = read_csv(io.BytesIO(files[LOCATED_NAME]))
-    unlocated = reshape_unlocated(files[UNLOCATED_NAME])
-    return map_frame(pd.concat([located, unlocated], ignore_index=True))
-
-
 def reshape_unlocated(payload: bytes) -> pd.DataFrame:
     """Incidents without exact coordinates, reshaped like the CSV rows.
 
@@ -218,8 +171,8 @@ def map_frame(raw: pd.DataFrame) -> pd.DataFrame:
     attributed = actors.notna()
     events = pd.DataFrame(
         {
-            "event_id": raw["id"].map(lambda i: make_event_id(SOURCE, i)),
-            "source": SOURCE,
+            "event_id": raw["id"].map(lambda i: make_event_id(EodiSource.key, i)),
+            "source": EodiSource.key,
             "date": raw["inicio"].str[:10],
             "end_date": raw["fin"].str[:10],
             "date_precision": raw["inicio_precision"].map(date_precision),
@@ -303,33 +256,78 @@ def actor_code(actor: str | float) -> str | float:
     return ACTOR_CODES[actor]
 
 
-def updated_by_source(files: Mapping[str, bytes]) -> str | None:
-    """The newest `ultima_actualizacion` of the rows of the two files.
+class EodiSource(EventSource):
+    """The register of the observatory: a CSV file and a JSON file."""
 
-    The CSV file has it as a column, the JSON file in
-    `incidentes[].control.ultima_actualizacion.valor`. The values have the
-    minute and a `Z`, with no seconds. The HTTP `Last-Modified` header is not
-    read: it is the time when the server cache took the file, not a change of
-    the data. A change that only removes rows moves no date.
+    key = "eodi"
 
-    Args:
-        files: The bytes of the payloads, by name: `LOCATED_NAME` and
-            `UNLOCATED_NAME`.
+    @override
+    def extract(self) -> list[Payload]:
+        """Download the two files of the register.
 
-    Returns:
-        The newest date in UTC, with seconds, or None when no row
-        has one.
+        Returns:
+            One payload for the located incidents (CSV) and one for the
+            unlocated ones (JSON), named `LOCATED_NAME` and `UNLOCATED_NAME`.
+        """
+        return [
+            self.download(LOCATED_NAME, LOCATED_URL),
+            self.download(UNLOCATED_NAME, UNLOCATED_URL),
+        ]
 
-    Raises:
-        KeyError: A payload is missing.
-    """
-    located = read_csv(io.BytesIO(files[LOCATED_NAME]))
-    dates = list(located.get("ultima_actualizacion", []))
-    for incident in json.loads(files[UNLOCATED_NAME])["incidentes"]:
-        dates.append(
-            incident.get("control", {}).get("ultima_actualizacion", {}).get("valor")
-        )
-    newest = pd.to_datetime(pd.Series(dates, dtype="object"), utc=True).max()
-    if pd.isna(newest):
-        return None
-    return utc_text(newest)
+    @override
+    def normalize(self, files: Mapping[str, bytes]) -> pd.DataFrame:
+        """Map the stored payloads of the register to the unified schema.
+
+        Args:
+            files: The bytes of the payloads, by name: `LOCATED_NAME` and
+                `UNLOCATED_NAME`.
+
+        Returns:
+            Located incidents (CSV) and unlocated ones (JSON), mapped by
+            `map_frame`.
+
+        Raises:
+            KeyError: A payload is missing, a column is missing (see
+                `map_frame`) or a JSON field is missing (see
+                `reshape_unlocated`).
+            ValueError: An unknown date precision, actor or `nivel`, or an
+                attributed unlocated incident (see `map_frame` and
+                `reshape_unlocated`).
+        """
+        located = read_csv(io.BytesIO(files[LOCATED_NAME]))
+        unlocated = reshape_unlocated(files[UNLOCATED_NAME])
+        return map_frame(pd.concat([located, unlocated], ignore_index=True))
+
+    @override
+    def updated_by_source(self, files: Mapping[str, bytes]) -> str | None:
+        """The newest `ultima_actualizacion` of the rows of the two files.
+
+        The CSV file has it as a column, the JSON file in
+        `incidentes[].control.ultima_actualizacion.valor`. The values have the
+        minute and a `Z`, with no seconds. The HTTP `Last-Modified` header is
+        not read: it is the time when the server cache took the file, not a
+        change of the data. A change that only removes rows moves no date.
+
+        Args:
+            files: The bytes of the payloads, by name: `LOCATED_NAME` and
+                `UNLOCATED_NAME`.
+
+        Returns:
+            The newest date in UTC, with seconds, or None when no row has one.
+
+        Raises:
+            KeyError: A payload is missing.
+        """
+        located = read_csv(io.BytesIO(files[LOCATED_NAME]))
+        dates = list(located.get("ultima_actualizacion", []))
+        for incident in json.loads(files[UNLOCATED_NAME])["incidentes"]:
+            dates.append(
+                incident.get("control", {}).get("ultima_actualizacion", {}).get("valor")
+            )
+        newest = pd.to_datetime(pd.Series(dates, dtype="object"), utc=True).max()
+        if pd.isna(newest):
+            return None
+        return utc_text(newest)
+
+
+ADAPTER = EodiSource()

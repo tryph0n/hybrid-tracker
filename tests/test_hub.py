@@ -276,7 +276,7 @@ def test_dashboard_modules_do_not_import_pipeline_readers():
     code = (
         "import sys\n"
         "import tracker.display.hub, tracker.display.views, tracker.sources, tracker.schema, tracker.clock\n"
-        "print([m for m in ('openpyxl', 'duckdb') if m in sys.modules])\n"
+        "print([m for m in ('openpyxl', 'duckdb', 'brotli', 'h3') if m in sys.modules])\n"
     )
     result = subprocess.run(
         [sys.executable, "-I", "-c", code],

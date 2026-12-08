@@ -15,7 +15,7 @@ UNLOCATED = FIXTURES / "eodi_sin_ubicacion.json"
 
 @pytest.fixture
 def events() -> pd.DataFrame:
-    return eodi.normalize(
+    return eodi.ADAPTER.normalize(
         {
             eodi.LOCATED_NAME: LOCATED.read_bytes(),
             eodi.UNLOCATED_NAME: UNLOCATED.read_bytes(),
@@ -206,7 +206,7 @@ def test_payloads_read_the_country_cell_as_written(cell):
         row[header.index("pais")] = cell
         return [lines[0], ",".join(row), *lines[2:]]
 
-    events = eodi.normalize(edited_payloads(edit))
+    events = eodi.ADAPTER.normalize(edited_payloads(edit))
     countries = events.loc[events["event_id"] == "eodi:EODI-2024-00003", "countries"]
     if cell:
         assert countries.item() == cell
@@ -220,7 +220,7 @@ def test_extract_keeps_both_downloads_as_served(serve_http):
         eodi.UNLOCATED_URL: UNLOCATED.read_bytes(),
     }
     serve_http(served)
-    payloads = eodi.extract()
+    payloads = eodi.ADAPTER.extract()
     assert [(p.name, p.url, p.status) for p in payloads] == [
         (eodi.LOCATED_NAME, eodi.LOCATED_URL, 200),
         (eodi.UNLOCATED_NAME, eodi.UNLOCATED_URL, 200),
@@ -249,8 +249,8 @@ def test_the_date_of_the_last_change_is_the_newest_row_date_of_the_download(
             ),
         }
     )
-    files = {p.name: p.content for p in eodi.extract()}
-    assert eodi.updated_by_source(files) == "2026-11-14T09:05:00Z"
+    files = {p.name: p.content for p in eodi.ADAPTER.extract()}
+    assert eodi.ADAPTER.updated_by_source(files) == "2026-11-14T09:05:00Z"
 
 
 def test_the_newest_date_can_come_from_the_csv_file():
@@ -258,7 +258,7 @@ def test_the_newest_date_can_come_from_the_csv_file():
         eodi.LOCATED_NAME: LOCATED.read_bytes(),
         eodi.UNLOCATED_NAME: unlocated_with_dates("2026-11-01T00:00Z"),
     }
-    assert eodi.updated_by_source(files) == "2026-11-12T14:17:00Z"
+    assert eodi.ADAPTER.updated_by_source(files) == "2026-11-12T14:17:00Z"
 
 
 def test_a_file_set_without_a_row_date_gives_no_date():
@@ -267,4 +267,4 @@ def test_a_file_set_without_a_row_date_gives_no_date():
         eodi.LOCATED_NAME: header_only,
         eodi.UNLOCATED_NAME: UNLOCATED.read_bytes(),
     }
-    assert eodi.updated_by_source(files) is None
+    assert eodi.ADAPTER.updated_by_source(files) is None

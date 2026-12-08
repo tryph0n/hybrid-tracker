@@ -64,7 +64,7 @@ from tracker.layout import (
 from tracker.records import read_failure, read_lineage
 from tracker.schema import REQUIRED
 from tracker.sources import FAMILIES, SOURCES, family_sources
-from tracker.sources.stanford import new_day_stored_at, stored_days, table_days
+from tracker.sources.base import ContextSource
 from tracker.store import Store
 from tracker.summary import write_summary
 
@@ -405,8 +405,8 @@ def run(store: Store, out: Path) -> pd.DataFrame:
     stored_ids = read_table(store, EVENT_IDS_PATH)
     seen = set() if history is None else set(history["source"])
     tables = {
-        name: table_days(store)
-        if source.table == "context"
+        name: source.adapter.table_days(store)
+        if isinstance(source.adapter, ContextSource)
         else read_table(store, clean_path(name))
         for name, source in SOURCES.items()
     }
@@ -419,15 +419,19 @@ def run(store: Store, out: Path) -> pd.DataFrame:
     entries = {}
     for name, events in tables.items():
         fetched = last_fetch(store, name)
-        context = SOURCES[name].table == "context"
-        new_day = new_day_stored_at(store) if context else None
+        adapter = SOURCES[name].adapter
+        new_day = (
+            adapter.new_day_stored_at(store)
+            if isinstance(adapter, ContextSource)
+            else None
+        )
         failure = read_failure(name, store)
         found = causes(name, events, fetched, failure, now, new_day)
         if found:
             alerts[name] = found
         if found or download_error(name, failure):
             entries[name] = alert_entry(name, found, failure)
-        if context:
+        if isinstance(adapter, ContextSource):
             days = pd.DataFrame({"day": []}) if events is None else events
             rows.append(
                 context_row(
@@ -437,7 +441,7 @@ def run(store: Store, out: Path) -> pd.DataFrame:
                     run_at,
                     read_lineage(name, store),
                     found,
-                    max(stored_days(store), default=None),
+                    max(adapter.stored_days(store), default=None),
                 )
             )
             continue

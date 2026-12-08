@@ -4,6 +4,7 @@ from datetime import date
 
 import pandas as pd
 import pytest
+from second_context import register_second
 from stanford_helpers import FIXTURE, fake_fetch_days, fetcher, month_table
 
 from tracker import clock, records
@@ -91,3 +92,51 @@ def test_if_missing_finds_the_month_files_and_skips_the_fetch(tmp_path, monkeypa
     ingest.run(stanford.SOURCE, if_missing=True)
     assert len(asked) == 2
     assert (tmp_path / "store" / MONTH_FILE).exists()
+
+
+def second(monkeypatch, **options):
+    forbid_stanford_steps(monkeypatch)
+    return register_second(monkeypatch, **options)
+
+
+def forbid_stanford_steps(monkeypatch) -> None:
+    def forbidden(*args, **kwargs):
+        raise AssertionError("the ingest called a Stanford function")
+
+    for step in ("ingest_days", "rebuild_months", "has_table"):
+        monkeypatch.setattr(stanford, step, forbidden)
+
+
+def test_ingest_calls_the_ingest_of_a_context_adapter(local, monkeypatch):
+    adapter = second(monkeypatch)
+
+    ingest.ingest("second", local)
+
+    assert adapter.calls == ["ingest"]
+
+
+def test_rebuild_calls_the_rebuild_of_a_context_adapter_and_stops_when_it_has_no_day(
+    local, monkeypatch
+):
+    adapter = second(monkeypatch, stored_days=False)
+
+    with pytest.raises(UserError, match="second: no stored payload"):
+        ingest.rebuild("second", local)
+
+    assert adapter.calls == ["rebuild"]
+
+
+@pytest.mark.parametrize(
+    ("table_written", "lineage_written", "expected"),
+    [(True, True, True), (False, True, False), (True, False, False)],
+    ids=["both", "no-table", "no-lineage"],
+)
+def test_has_clean_table_asks_the_context_adapter_and_the_lineage(
+    local, monkeypatch, table_written, lineage_written, expected
+):
+    adapter = second(monkeypatch, table_written=table_written)
+    if lineage_written:
+        local.backend.commit({lineage_path("second"): b"{}"}, "lineage")
+
+    assert ingest.has_clean_table("second", local) is expected
+    assert adapter.calls == ["has_table"]

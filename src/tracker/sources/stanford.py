@@ -20,10 +20,8 @@ import time
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, override
 
-import brotli
-import h3
 import pandas as pd
 import pyarrow as pa
 
@@ -38,14 +36,14 @@ from tracker.records import (
     read_lineage,
     without_commit,
 )
-from tracker.sources import CONTEXT_TABLES
+from tracker.sources.base import ContextSource
 from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
 from tracker.summary import write_summary
 
 logger = logging.getLogger(__name__)
 
 SOURCE = "stanford"
-TABLE = CONTEXT_TABLES[SOURCE]
+TABLE = "gnss_interference"
 """Folder of the month files in the published datasets: `<TABLE>/<YYYY>-<MM>.parquet`."""
 HOST = "waas-nas.stanford.edu"
 HEATMAP_PATH = "/data/jamming/{day:%Y/%m/%d}/heatmap.json"
@@ -102,6 +100,24 @@ def payload_name(day: date) -> str:
     return f"heatmap-{day:%Y-%m-%d}.json.br"
 
 
+def decompress(body: bytes) -> bytes:
+    """Decode a brotli body.
+
+    `brotli` is imported here, not at the top, so that importing the registry
+    does not load it.
+
+    Raises:
+        OSError: The body is not valid brotli.
+    """
+    import brotli
+
+    try:
+        decoded: bytes = brotli.decompress(body)
+        return decoded
+    except brotli.error as error:
+        raise OSError(f"not valid brotli: {error}") from error
+
+
 def make_payload(
     day: date, url: str, status: int, body: bytes, encoding: str
 ) -> Payload:
@@ -122,11 +138,13 @@ def make_payload(
         The payload, with the decoded file in `decoded`.
 
     Raises:
-        OSError: The encoding is neither brotli nor empty.
+        OSError: The encoding is neither brotli nor empty, or the body is not valid brotli.
     """
     if encoding == "br":
-        decoded = brotli.decompress(body)
+        decoded = decompress(body)
     elif encoding in ("", "identity"):
+        import brotli
+
         decoded = body
         body = brotli.compress(decoded)
     else:
@@ -192,7 +210,7 @@ def fetch_days(
                         response.getheader("Content-Encoding", ""),
                     )
                 )
-            except (OSError, brotli.error) as error:
+            except OSError as error:
                 raise OSError(f"{day}: {url}: {error!r}") from error
     finally:
         connection.close()
@@ -330,7 +348,7 @@ def decoded_files(
         content = store.latest(SOURCE, name)
         if content is None:
             raise UserError(f"stanford: {name} is in no manifest of the store")
-        files[name] = brotli.decompress(content)
+        files[name] = decompress(content)
     return files
 
 
@@ -345,6 +363,9 @@ class Reduction(NamedTuple):
 
 def reduce_day(day: date, decoded: bytes) -> Reduction:
     """The rows of one daily file that lie in the area, with the percentage.
+
+    `h3` is imported here, not at the top, so that importing the registry does
+    not load it.
 
     A row with both counts at 0 has no measure (the source lists a cell only
     when it saw an aircraft, so such a row is not data) and is left out.
@@ -365,6 +386,8 @@ def reduce_day(day: date, decoded: bytes) -> Reduction:
             more low quality aircraft than aircraft (a row with no aircraft and
             a low quality count included).
     """
+    import h3
+
     document = json.load(io.BytesIO(decoded))
     if not isinstance(document, dict) or not isinstance(document.get("data"), list):
         raise UserError(f"stanford: {day} file is not an object with a data list")
@@ -732,7 +755,6 @@ class HistoryStopped(UserError):
 STOP_ERRORS = (
     OSError,
     http.client.HTTPException,
-    brotli.error,
     UserError,
     StoreError,
 )
@@ -887,3 +909,55 @@ def rebuild_months(store: Store) -> bool:
 def has_table(store: Store) -> bool:
     """Whether the clean store holds a month file of the table."""
     return table_days(store) is not None
+
+
+class Stanford(ContextSource):
+    """The daily heatmaps of the Stanford GPS Lab, reduced to a context table."""
+
+    key = SOURCE
+    table = TABLE
+    columns = COLUMNS
+    holds = "GNSS interference by day"
+
+    @override
+    def ingest(self, store: Store) -> None:
+        """Catch up the days, then write the month files (see `ingest_days`)."""
+        ingest_days(store)
+
+    @override
+    def rebuild(self, store: Store) -> bool:
+        """Write the month files again from the stored days (see `rebuild_months`)."""
+        return rebuild_months(store)
+
+    @override
+    def has_table(self, store: Store) -> bool:
+        """Whether the clean store holds a month file (see the function `has_table`)."""
+        return has_table(store)
+
+    @override
+    def stored_months(self, store: Store) -> list[str]:
+        """The months of the stored days (see the function `stored_months`)."""
+        return stored_months(store)
+
+    @override
+    def read_month(self, store: Store, month: str) -> bytes | None:
+        """Read the month file of the clean store (see `month_path`)."""
+        return store.backend.read(month_path(month))
+
+    @override
+    def table_days(self, store: Store) -> pd.DataFrame | None:
+        """The `day` column of the month files (see the function `table_days`)."""
+        return table_days(store)
+
+    @override
+    def stored_days(self, store: Store) -> list[date]:
+        """The days that the raw store holds (see the function `stored_days`)."""
+        return stored_days(store)
+
+    @override
+    def new_day_stored_at(self, store: Store) -> pd.Timestamp | None:
+        """Time of the latest run that stored a new day (see the function)."""
+        return new_day_stored_at(store)
+
+
+ADAPTER = Stanford()

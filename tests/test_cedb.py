@@ -207,7 +207,7 @@ def test_workbook_url_stops(page, message):
 
 def test_extract_downloads_the_linked_workbook(serve_http):
     serve_http({cedb.PAGE_URL: PAGE.encode(), WORKBOOK_URL: (b"xlsx", 203)})
-    [payload] = cedb.extract()
+    [payload] = cedb.ADAPTER.extract()
     assert (payload.name, payload.url, payload.content, payload.status) == (
         cedb.WORKBOOK_NAME,
         WORKBOOK_URL,
@@ -264,7 +264,7 @@ def with_core(content: bytes, properties: str) -> bytes:
 )
 def test_updated_by_source_reads_the_modified_property(properties, expected):
     files = {cedb.WORKBOOK_NAME: with_core(workbook([sheet_row()]), properties)}
-    assert cedb.updated_by_source(files) == expected
+    assert cedb.ADAPTER.updated_by_source(files) == expected
 
 
 @pytest.mark.parametrize(
@@ -300,7 +300,7 @@ def test_unknown_actor_country_stops(iso3):
 
 def normalized(**changes: object) -> pd.DataFrame:
     row = sheet_row(**{"event_type": "Disruptive", "industry": "Energy", **changes})
-    return cedb.normalize({cedb.WORKBOOK_NAME: workbook([row])})
+    return cedb.ADAPTER.normalize({cedb.WORKBOOK_NAME: workbook([row])})
 
 
 def only(**changes: object) -> dict[str, object]:
@@ -385,7 +385,7 @@ def test_undetermined_event_type_is_dropped():
         sheet_row(slug="a", event_type="Undetermined"),
         sheet_row(slug="b", event_type="Disruptive"),
     ]
-    frame = cedb.normalize({cedb.WORKBOOK_NAME: workbook(rows)})
+    frame = cedb.ADAPTER.normalize({cedb.WORKBOOK_NAME: workbook(rows)})
     assert list(frame["event_id"]) == ["cedb:b"]
 
 
@@ -462,7 +462,7 @@ def test_title_of_listed_and_other_actors(actor, description, title):
     ],
 )
 def test_built_title_uses_event_type_industry_and_country(industry, title):
-    frame = cedb.normalize(
+    frame = cedb.ADAPTER.normalize(
         {
             cedb.WORKBOOK_NAME: workbook(
                 [sheet_row(event_type="Disruptive", industry=industry, actor="Made-up")]
