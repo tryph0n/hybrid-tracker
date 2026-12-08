@@ -1039,6 +1039,43 @@ def bar_segments(fig) -> dict[tuple[str, str], tuple[int, int]]:
     return {key: (solid, hatched) for key, (solid, hatched) in found.items()}
 
 
+def grid_rows(fig) -> dict[str, dict[str, str]]:
+    """The text of each country cell of the grid under the bars, by row name."""
+    return {
+        trace.name.removesuffix(", counts"): dict(zip(trace.x, trace.text))
+        for trace in fig.data
+        if trace.type == "scatter"
+    }
+
+
+def grid_groups(fig) -> dict[str, tuple[str | None, bool]]:
+    """The legend group and the legend entry flag of each row of the grid."""
+    return {
+        trace.name.removesuffix(", counts"): (trace.legendgroup, trace.showlegend)
+        for trace in fig.data
+        if trace.type == "scatter"
+    }
+
+
+def grid_text_colours(fig) -> set[str]:
+    """The colours of the numbers and of the row names of the grid."""
+    colours = {t.textfont.color for t in fig.data if t.type == "scatter"}
+    return colours | {fig.layout.yaxis2.tickfont.color}
+
+
+def hex_luminance(colour: str) -> float:
+    channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    red, green, blue = [
+        c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels
+    ]
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast(first: str, second: str) -> float:
+    high, low = sorted([hex_luminance(first), hex_luminance(second)], reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
 def bars_title(at: AppTest) -> list[str]:
     return [m.value for m in at.markdown if "in a country only (no point" in m.value]
 
@@ -1126,16 +1163,17 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(default_pag
     assert all(trace.type != "bar" for trace in map_figure.data)
 
 
-def test_the_bars_legend_has_one_entry_for_each_domain_and_one_for_the_hatch(
+def test_the_bars_legend_has_one_entry_for_each_domain_and_the_hatch_key_ignores_clicks(
     default_page,
 ):
     fig = bars_chart(default_page)
-    entries = [trace.name for trace in fig.data if trace.showlegend is not False]
+    bars = [trace for trace in fig.data if trace.type == "bar"]
+    entries = [trace.name for trace in bars if trace.showlegend is not False]
     assert entries == [*BAR_DOMAINS, HATCH_KEY]
     traces = {
         domain: [
             (trace.showlegend, bool(trace.marker.pattern.shape), trace.legendgroup)
-            for trace in fig.data
+            for trace in bars
             if trace.name == domain
         ]
         for domain in BAR_DOMAINS
@@ -1143,6 +1181,54 @@ def test_the_bars_legend_has_one_entry_for_each_domain_and_one_for_the_hatch(
     assert traces == {
         domain: [(True, False, domain), (False, True, domain)] for domain in BAR_DOMAINS
     }
+    key = next(trace for trace in bars if trace.name == HATCH_KEY)
+    assert key.legend == "legend2"
+    assert key.legendgroup is None
+    assert fig.layout.legend2.itemclick is False
+    assert fig.layout.legend2.itemdoubleclick is False
+    assert fig.layout.legend.itemclick is None
+
+
+def test_the_grid_has_all_domains_then_each_domain_in_the_order_of_the_bars(
+    default_page,
+):
+    fig = bars_chart(default_page)
+    rows = grid_rows(fig)
+    assert list(rows) == ["All domains", *BAR_DOMAINS]
+    assert list(rows["All domains"]) == list(fig.layout.xaxis.categoryarray)
+    assert (rows["All domains"]["Germany"], rows["Information"]["Germany"]) == (
+        "3",
+        "3",
+    )
+    assert (rows["Air"]["Germany"], rows["Sabotage"]["Germany"]) == ("", "")
+    assert (rows["All domains"]["Bulgaria"], rows["Sabotage"]["Bulgaria"]) == ("2", "1")
+    assert fig.layout.height == 700
+
+
+def test_the_grid_rows_add_no_legend_entry_and_only_domain_rows_have_a_legend_group(
+    default_page,
+):
+    groups = grid_groups(bars_chart(default_page))
+    assert groups == {
+        "All domains": (None, False),
+        "Air": ("Air", False),
+        "Sabotage": ("Sabotage", False),
+        "Violence": ("Violence", False),
+        "Information": ("Information", False),
+    }
+
+
+@pytest.mark.parametrize(("theme", "page"), [("light", "#ffffff"), ("dark", "#171614")])
+def test_the_grid_text_and_row_names_keep_4_5_to_1_on_the_page(
+    sample_data_dir, theme, page
+):
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.context["theme"] = theme
+    at.run()
+    assert not at.exception
+    colours = grid_text_colours(bars_chart(at))
+    assert len(colours) == 1
+    assert contrast(next(iter(colours)), page) >= 4.5
 
 
 def test_each_segment_has_the_colour_of_its_domain_in_each_theme(sample_data_dir):
@@ -1172,6 +1258,10 @@ def test_the_bars_follow_the_countries_filter(sample_data_dir):
     at.multiselect(key="countries").set_value(["DE"]).run()
     assert not at.exception
     assert bar_segments(bars_chart(at)) == {("Germany", "Information"): (0, 3)}
+    assert grid_rows(bars_chart(at)) == {
+        "All domains": {"Germany": "3"},
+        "Information": {"Germany": "3"},
+    }
     assert bars_chart(at).layout.height == default_height
     assert "The bars add up" not in captions(at)
     assert (
@@ -1652,9 +1742,10 @@ def locked_figures(at: AppTest) -> dict[str, go.Figure]:
 @pytest.mark.parametrize("name", ["timeline", "bars", "top15"])
 def test_bar_charts_do_not_take_drag_or_zoom(default_page, name):
     fig = locked_figures(default_page)[name]
+    axes = [fig.layout[key] for key in fig.layout if re.fullmatch(r"[xy]axis\d*", key)]
+    assert len(axes) == (4 if name == "bars" else 2)
     assert fig.layout.dragmode is False
-    assert fig.layout.xaxis.fixedrange is True
-    assert fig.layout.yaxis.fixedrange is True
+    assert all(axis.fixedrange is True for axis in axes)
 
 
 def test_countries_map_does_not_take_drag(default_page):
