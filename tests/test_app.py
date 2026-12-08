@@ -1249,6 +1249,32 @@ def test_the_headings_under_the_sections_are_level_four(default_page):
     assert "#### Incidents per country, states of the European list" in markdown
 
 
+def test_each_country_chart_has_its_note_right_under_it_in_no_column(default_page):
+    """The note is a bordered container, then its text (the order of `at.main`)."""
+    elements = list(default_page.main)
+    start = next(
+        n
+        for n, element in enumerate(elements)
+        if element.type == "markdown"
+        and element.value == "#### Incidents per country, states of the European list"
+    )
+    section = elements[start : start + 9]
+    assert [element.type for element in section] == [
+        "markdown",
+        "plotly_chart",
+        "flex_container",
+        "markdown",
+        "markdown",
+        "plotly_chart",
+        "flex_container",
+        "markdown",
+        "divider",
+    ]
+    assert section[3].value.startswith("Incidents per country, states of the Euro")
+    assert section[4].value == "#### Most affected countries (top 15, ties kept)"
+    assert section[7].value.startswith("Counts every selected incident")
+
+
 CONTEXT_TITLE = SOURCES[stanford.SOURCE].title
 CONTEXT_CITATION = SOURCES[stanford.SOURCE].citation
 

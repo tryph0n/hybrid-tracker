@@ -941,21 +941,18 @@ if no_country_heading:
 
 st.divider()
 st.subheader("Incidents per country")
-countries_column, top_column = st.columns([3, 2])
-with countries_column:
-    st.markdown("#### Incidents per country, states of the European list")
-    st.plotly_chart(countries_map(by_country, dark), config=CHART_CONFIG)
-    chart_note(
-        "Incidents per country, states of the European list only. An incident "
-        "counts once in each country that one of its sources gives it."
-    )
-with top_column:
-    st.markdown("#### Most affected countries (top 15, ties kept)")
-    st.plotly_chart(countries_bar(by_country), config=CHART_CONFIG)
-    chart_note(
-        "Counts every selected incident that names the country, with or without a "
-        "point on the map."
-    )
+st.markdown("#### Incidents per country, states of the European list")
+st.plotly_chart(countries_map(by_country, dark), config=CHART_CONFIG)
+chart_note(
+    "Incidents per country, states of the European list only. An incident "
+    "counts once in each country that one of its sources gives it."
+)
+st.markdown("#### Most affected countries (top 15, ties kept)")
+st.plotly_chart(countries_bar(by_country), config=CHART_CONFIG)
+chart_note(
+    "Counts every selected incident that names the country, with or without a "
+    "point on the map."
+)
 
 st.divider()
 st.subheader("Events")
