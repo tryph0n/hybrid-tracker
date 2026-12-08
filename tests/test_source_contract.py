@@ -3,7 +3,7 @@
 import re
 
 import pytest
-from conftest import EVENT_SOURCES, recorded_payloads
+from conftest import EVENT_SOURCES, recorded_answers, recorded_payloads
 
 from tracker import sources
 from tracker.pipeline import ingest
@@ -48,3 +48,15 @@ def test_normalize_works_offline_on_the_recorded_payloads(name):
 def test_the_date_of_the_last_change_is_none_or_a_utc_iso_8601_text(name):
     date = sources.SOURCES[name].updated_by_source(recorded_payloads(name))
     assert date is None or re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", date)
+
+
+@pytest.mark.parametrize("name", EVENT_SOURCES)
+def test_extract_returns_payloads_of_the_source_that_normalize_reads(name, serve_http):
+    serve_http(recorded_answers(name))
+    source = sources.SOURCES[name]
+
+    payloads = source.extract()
+
+    assert {payload.source for payload in payloads} == {name}
+    events = source.normalize({payload.name: payload.content for payload in payloads})
+    assert len(events) > 0

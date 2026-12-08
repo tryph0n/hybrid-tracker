@@ -29,6 +29,7 @@ import pyarrow as pa
 
 from tracker import clock
 from tracker.errors import UserError
+from tracker.http import USER_AGENT
 from tracker.pipeline.ingest import (
     downloading,
     encode_lineage,
@@ -48,7 +49,7 @@ TABLE = CONTEXT_TABLES[SOURCE]
 HOST = "waas-nas.stanford.edu"
 HEATMAP_PATH = "/data/jamming/{day:%Y/%m/%d}/heatmap.json"
 HEADERS = {
-    "User-Agent": "hybrid-tracker (open-data dashboard, daily refresh)",
+    "User-Agent": USER_AGENT,
     "Accept-Encoding": "br",
 }
 TIMEOUT = 60

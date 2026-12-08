@@ -1,5 +1,7 @@
 """The period filter cuts at the UTC day, whatever the time zone of the process."""
 
+from datetime import datetime, timedelta, timezone
+
 import pandas as pd
 import pytest
 import streamlit as st
@@ -35,3 +37,22 @@ def test_period_filter_and_last_30_days_share_the_utc_day(far_from_utc):
     at.selectbox(key="period").set_value("Last 30 days").run()
     assert not at.exception
     assert metrics(at)["Incidents"] == "1"
+
+
+@pytest.mark.parametrize(
+    ("moment", "expected"),
+    [
+        pytest.param(
+            datetime(2025, 3, 5, 0, 30, 15, tzinfo=timezone(timedelta(hours=2))),
+            "2025-03-04T22:30:15Z",
+            id="offset-near-midnight-gives-the-day-before",
+        ),
+        pytest.param(
+            pd.Timestamp("2025-03-04T14:46:34", tz="UTC"),
+            "2025-03-04T14:46:34Z",
+            id="utc-time-is-unchanged",
+        ),
+    ],
+)
+def test_utc_text_converts_the_time_to_utc_with_seconds(moment, expected):
+    assert clock.utc_text(moment) == expected

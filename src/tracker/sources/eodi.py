@@ -7,21 +7,22 @@ https://droneobservatory.eu
 
 import io
 import json
-import urllib.request
 from collections.abc import Mapping
 
 import pandas as pd
 
+from tracker import http
+from tracker.clock import utc_text
 from tracker.errors import UserError
 from tracker.schema import COLUMNS, make_event_id, read_csv
 from tracker.store import Payload
 
+SOURCE = "eodi"
 LOCATED_URL = "https://droneobservatory.eu/datos/incidentes.csv"
 UNLOCATED_URL = "https://droneobservatory.eu/datos/incidentes_sin_ubicacion.json"
 LOCATED_NAME = "incidentes.csv"
 UNLOCATED_NAME = "incidentes_sin_ubicacion.json"
 INCIDENT_PAGE = "https://droneobservatory.eu/{id}"
-HEADERS = {"User-Agent": "hybrid-tracker (open-data dashboard, daily refresh)"}
 
 CATEGORY = {
     "sobrevuelo": "drone_overflight",
@@ -119,9 +120,8 @@ def extract() -> list[Payload]:
 
 def download(name: str, url: str) -> Payload:
     """Download one file (60 s timeout) and keep its bytes unchanged."""
-    request = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return Payload("eodi", name, response.read(), url, response.status)
+    answer = http.get(url)
+    return Payload(SOURCE, name, answer.content, url, answer.status)
 
 
 def normalize(files: Mapping[str, bytes]) -> pd.DataFrame:
@@ -218,8 +218,8 @@ def map_frame(raw: pd.DataFrame) -> pd.DataFrame:
     attributed = actors.notna()
     events = pd.DataFrame(
         {
-            "event_id": raw["id"].map(lambda i: make_event_id("eodi", i)),
-            "source": "eodi",
+            "event_id": raw["id"].map(lambda i: make_event_id(SOURCE, i)),
+            "source": SOURCE,
             "date": raw["inicio"].str[:10],
             "end_date": raw["fin"].str[:10],
             "date_precision": raw["inicio_precision"].map(date_precision),
@@ -332,4 +332,4 @@ def updated_by_source(files: Mapping[str, bytes]) -> str | None:
     newest = pd.to_datetime(pd.Series(dates, dtype="object"), utc=True).max()
     if pd.isna(newest):
         return None
-    return str(newest.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    return utc_text(newest)

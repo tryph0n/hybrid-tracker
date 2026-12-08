@@ -213,6 +213,7 @@ flowchart TB
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_views["tracker.display.views"]
   module_tracker_errors["tracker.errors"]
+  module_tracker_http["tracker.http"]
   module_tracker_paths["tracker.paths"]
   module_tracker_pipeline_alerts["tracker.pipeline.alerts"]
   module_tracker_pipeline_build["tracker.pipeline.build"]
@@ -255,6 +256,7 @@ flowchart TB
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
   module_tracker_display_views --> module_tracker_schema
+  module_tracker_http --> module_tracker_errors
   module_tracker_pipeline_alerts --> module_tracker_errors
   module_tracker_pipeline_build --> module_tracker_errors
   module_tracker_pipeline_build --> module_tracker_paths
@@ -294,8 +296,10 @@ flowchart TB
   module_tracker_pipeline_quality --> module_tracker_sources_stanford
   module_tracker_pipeline_quality --> module_tracker_store
   module_tracker_reference_actors --> module_tracker_errors
+  module_tracker_reference_actors --> module_tracker_http
   module_tracker_reference_actors --> module_tracker_store
   module_tracker_reference_geonames --> module_tracker_errors
+  module_tracker_reference_geonames --> module_tracker_http
   module_tracker_reference_geonames --> module_tracker_store
   module_tracker_schema --> module_tracker_errors
   module_tracker_sources --> module_tracker_errors
@@ -306,23 +310,31 @@ flowchart TB
   module_tracker_sources --> module_tracker_sources_eurepoc
   module_tracker_sources --> module_tracker_sources_leiden
   module_tracker_sources --> module_tracker_store
+  module_tracker_sources_cedb --> module_tracker_clock
   module_tracker_sources_cedb --> module_tracker_errors
+  module_tracker_sources_cedb --> module_tracker_http
   module_tracker_sources_cedb --> module_tracker_paths
   module_tracker_sources_cedb --> module_tracker_reference_actors
   module_tracker_sources_cedb --> module_tracker_schema
   module_tracker_sources_cedb --> module_tracker_store
+  module_tracker_sources_eodi --> module_tracker_clock
   module_tracker_sources_eodi --> module_tracker_errors
+  module_tracker_sources_eodi --> module_tracker_http
   module_tracker_sources_eodi --> module_tracker_schema
   module_tracker_sources_eodi --> module_tracker_store
+  module_tracker_sources_eurepoc --> module_tracker_clock
   module_tracker_sources_eurepoc --> module_tracker_errors
+  module_tracker_sources_eurepoc --> module_tracker_http
   module_tracker_sources_eurepoc --> module_tracker_reference_actors
   module_tracker_sources_eurepoc --> module_tracker_schema
   module_tracker_sources_eurepoc --> module_tracker_store
   module_tracker_sources_leiden --> module_tracker_errors
+  module_tracker_sources_leiden --> module_tracker_http
   module_tracker_sources_leiden --> module_tracker_schema
   module_tracker_sources_leiden --> module_tracker_store
   module_tracker_sources_stanford --> module_tracker_clock
   module_tracker_sources_stanford --> module_tracker_errors
+  module_tracker_sources_stanford --> module_tracker_http
   module_tracker_sources_stanford --> module_tracker_pipeline_ingest
   module_tracker_sources_stanford --> module_tracker_pipeline_quality
   module_tracker_sources_stanford --> module_tracker_sources
@@ -341,6 +353,7 @@ flowchart TB
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas, pycountry |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |
+| `tracker.http` | `src/tracker/http.py` | One HTTP GET and one User-Agent text for every source and reference dataset. |  |
 | `tracker.paths` | `src/tracker/paths.py` | The folders of the repository, found from the path of this file. |  |
 | `tracker.pipeline.alerts` | `src/tracker/pipeline/alerts.py` | One alert issue per source, kept open while the source has a cause. |  |
 | `tracker.pipeline.build` | `src/tracker/pipeline/build.py` | Build the published tables from the clean tables of the raw store. | duckdb, pandas, pyarrow |

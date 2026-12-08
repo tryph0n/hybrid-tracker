@@ -34,16 +34,18 @@ def record() -> dict:
     return answer
 
 
-def serve(monkeypatch, answer: dict, latest: int, search: dict) -> None:
+def serve(
+    serve_http, answer: dict, latest: int, search: dict, status: int = 200
+) -> None:
     served = {
-        eurepoc.RECORD_URL: json.dumps(answer).encode(),
+        eurepoc.RECORD_URL: (json.dumps(answer).encode(), status),
         answer["links"]["latest"]: json.dumps({"id": latest}).encode(),
         eurepoc.SEARCH_URL: json.dumps(search).encode(),
     }
     for name, content in CONTENT.items():
         url = eurepoc.FILE_URL.format(record=eurepoc.RECORD_ID, name=name)
-        served[url] = content
-    monkeypatch.setattr(eurepoc, "get_bytes", served.__getitem__)
+        served[url] = (content, status)
+    serve_http(served)
 
 
 def tampered(**changes):
@@ -84,22 +86,22 @@ def newer_search() -> dict:
     ids=["licence", "version", "latest", "title-search", "md5"],
 )
 def test_extract_stops_and_names_the_record(
-    monkeypatch, answer, latest, search, record_id
+    serve_http, answer, latest, search, record_id
 ):
-    serve(monkeypatch, answer, latest, search or load("eurepoc_search.json"))
+    serve(serve_http, answer, latest, search or load("eurepoc_search.json"))
     with pytest.raises(UserError, match=str(record_id)):
         eurepoc.extract()
 
 
-def test_extract_returns_the_two_csv_files_and_the_record_answer(monkeypatch):
-    serve(monkeypatch, record(), eurepoc.RECORD_ID, load("eurepoc_search.json"))
+def test_extract_returns_the_two_csv_files_and_the_record_answer(serve_http):
+    serve(serve_http, record(), eurepoc.RECORD_ID, load("eurepoc_search.json"), 203)
     payloads = eurepoc.extract()
+    assert {payload.status for payload in payloads} == {203}
     assert {payload.name: payload.content for payload in payloads} == {
         eurepoc.GLOBAL_NAME: CONTENT["eurepoc_global_dataset_1_3.csv"],
         eurepoc.ATTRIBUTION_NAME: CONTENT["eurepoc_attribution_dataset_1.3.csv"],
         eurepoc.RECORD_NAME: json.dumps(record()).encode(),
     }
-    assert {payload.source for payload in payloads} == {"eurepoc"}
     urls = {payload.name: payload.url for payload in payloads}
     assert urls[eurepoc.GLOBAL_NAME] == (
         "https://zenodo.org/api/records/14965395/files/"
