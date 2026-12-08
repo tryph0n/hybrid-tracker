@@ -122,7 +122,7 @@ def test_rows_added_and_removed_count_event_ids(store, out, monkeypatch):
     set_clock(monkeypatch, days_after(1))
     second = quality.run(store, out).set_index("source")
 
-    assert second.loc["eodi", "rows"] == len(events) - 1
+    assert second.loc["eodi", "rows"] == 9
     assert second.loc["eodi", "rows_added"] == 1
     assert second.loc["eodi", "rows_removed"] == 2
     assert second.loc["leiden", "rows_added"] == 0

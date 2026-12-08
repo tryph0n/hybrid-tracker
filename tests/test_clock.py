@@ -1,7 +1,5 @@
 """The period filter cuts at the UTC day, whatever the time zone of the process."""
 
-import time
-
 import pandas as pd
 import pytest
 import streamlit as st
@@ -12,7 +10,7 @@ from tracker import clock
 
 
 @pytest.fixture
-def far_from_utc(monkeypatch, sample_data_dir, hub_fetches):
+def far_from_utc(monkeypatch, sample_data_dir, hub_fetches, utc_plus_14):
     """Process in UTC+14. Clock set 30 minutes before midnight UTC, 29 days after the latest event.
 
     The local day is already the next one, so a local "today" would put the latest event
@@ -20,13 +18,9 @@ def far_from_utc(monkeypatch, sample_data_dir, hub_fetches):
     """
     latest = pd.Timestamp(read_all_events()["date"].max())
     st.cache_data.clear()
-    monkeypatch.setenv("TZ", "Pacific/Kiritimati")
-    time.tzset()
     now = (latest + pd.Timedelta(days=29, hours=23, minutes=30)).tz_localize("UTC")
     monkeypatch.setattr(clock, "utc_now", lambda: now)
     yield latest
-    monkeypatch.undo()
-    time.tzset()
 
 
 def test_today_is_the_utc_day(far_from_utc):
