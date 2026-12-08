@@ -6,7 +6,7 @@ from collections.abc import Mapping
 import pandas as pd
 
 from tracker import http
-from tracker.store import Payload
+from tracker.store import Payload, Store
 
 
 class EventSource(ABC):
@@ -77,3 +77,44 @@ class EventSource(ABC):
         """
         answer = http.get(url, timeout=timeout)
         return Payload(self.key, name, answer.content, url, answer.status)
+
+
+class ContextSource(ABC):
+    """A source whose clean table is month files of its own shape, not events.
+
+    The source fetches and writes its table itself. The quality check counts
+    no event for it.
+    """
+
+    key: str
+    """The key of the source in `SOURCES`, and the `source` of its payloads."""
+
+    table: str
+    """The folder of the month files in a published dataset."""
+
+    @abstractmethod
+    def ingest(self, store: Store) -> None:
+        """Download what is new, keep the payloads, then write the clean table.
+
+        Args:
+            store: The raw store.
+        """
+
+    @abstractmethod
+    def rebuild(self, store: Store) -> bool:
+        """Write the clean table again from the stored payloads, offline.
+
+        Args:
+            store: The raw store.
+
+        Returns:
+            False when the store holds no day, true otherwise.
+        """
+
+    @abstractmethod
+    def has_table(self, store: Store) -> bool:
+        """Whether the clean store holds a month file of the table.
+
+        Args:
+            store: The raw store.
+        """

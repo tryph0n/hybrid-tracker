@@ -409,26 +409,25 @@ T1, T2, T3 = (pd.Timestamp(days_after(d), tz="UTC").isoformat() for d in (0, 1, 
 
 
 def serve_files(monkeypatch, name: str, files: dict[str, bytes], **changes) -> None:
-    """Make source `name` download `files`, with the given fields replaced."""
-    monkeypatch.setitem(
-        sources.SOURCES,
-        name,
-        dataclasses.replace(
-            sources.SOURCES[name],
-            extract=lambda: [
-                Payload(name, file, content, f"https://e/{file}", 200)
-                for file, content in files.items()
-            ],
-            **changes,
-        ),
+    """Make source `name` download `files`, with the given steps replaced."""
+    adapter = sources.SOURCES[name].adapter
+    monkeypatch.setattr(
+        adapter,
+        "extract",
+        lambda: [
+            Payload(name, file, content, f"https://e/{file}", 200)
+            for file, content in files.items()
+        ],
     )
+    for step, replacement in changes.items():
+        monkeypatch.setattr(adapter, step, replacement)
 
 
 def ingest_at(monkeypatch, store: Store, name: str, day: int, files, **changes):
     set_clock(monkeypatch, days_after(day))
     if "all.bin" in files:
         changes.setdefault("normalize", fixture_normalize())
-        changes.setdefault("updated_by_source", sources.no_date)
+        changes.setdefault("updated_by_source", lambda files: None)
     serve_files(monkeypatch, name, files, **changes)
     ingest.ingest(name, store)
 
@@ -543,7 +542,7 @@ def test_a_source_that_gives_no_date_has_a_blank_updated_by_source(
         0,
         {"all.bin": b"good"},
         normalize=fixture_normalize(),
-        updated_by_source=sources.no_date,
+        updated_by_source=lambda files: None,
     )
     row = quality_row(store, out, "eodi")
 

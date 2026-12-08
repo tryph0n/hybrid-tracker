@@ -283,7 +283,7 @@ flowchart TB
   module_tracker_pipeline_ingest --> module_tracker_records
   module_tracker_pipeline_ingest --> module_tracker_schema
   module_tracker_pipeline_ingest --> module_tracker_sources
-  module_tracker_pipeline_ingest --> module_tracker_sources_stanford
+  module_tracker_pipeline_ingest --> module_tracker_sources_base
   module_tracker_pipeline_ingest --> module_tracker_store
   module_tracker_pipeline_publish --> module_tracker_errors
   module_tracker_pipeline_publish --> module_tracker_layout
@@ -315,13 +315,14 @@ flowchart TB
   module_tracker_reference_geonames --> module_tracker_http
   module_tracker_reference_geonames --> module_tracker_store
   module_tracker_schema --> module_tracker_errors
-  module_tracker_sources --> module_tracker_errors
   module_tracker_sources --> module_tracker_reference_actors
   module_tracker_sources --> module_tracker_reference_geonames
+  module_tracker_sources --> module_tracker_sources_base
   module_tracker_sources --> module_tracker_sources_cedb
   module_tracker_sources --> module_tracker_sources_eodi
   module_tracker_sources --> module_tracker_sources_eurepoc
   module_tracker_sources --> module_tracker_sources_leiden
+  module_tracker_sources --> module_tracker_sources_stanford
   module_tracker_sources --> module_tracker_store
   module_tracker_sources_base --> module_tracker_http
   module_tracker_sources_base --> module_tracker_store
@@ -355,7 +356,7 @@ flowchart TB
   module_tracker_sources_stanford --> module_tracker_http
   module_tracker_sources_stanford --> module_tracker_layout
   module_tracker_sources_stanford --> module_tracker_records
-  module_tracker_sources_stanford --> module_tracker_sources
+  module_tracker_sources_stanford --> module_tracker_sources_base
   module_tracker_sources_stanford --> module_tracker_store
   module_tracker_sources_stanford --> module_tracker_summary
   module_tracker_store --> module_tracker_clock
@@ -386,7 +387,7 @@ flowchart TB
 | `tracker.reference.actors` | `src/tracker/reference/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas, pycountry |
 | `tracker.reference.geonames` | `src/tracker/reference/geonames.py` | GeoNames populated places - reference data, not an event source. | pandas |
 | `tracker.schema` | `src/tracker/schema.py` | Unified event schema shared by every source adapter. | pandas |
-| `tracker.sources` | `src/tracker/sources/__init__.py` | Registry of data sources. | pandas |
+| `tracker.sources` | `src/tracker/sources/__init__.py` | Registry of data sources. |  |
 | `tracker.sources.base` | `src/tracker/sources/base.py` | Base class of each kind of source. | pandas |
 | `tracker.sources.cedb` | `src/tracker/sources/cedb.py` | University of Maryland, Cyber Events Database - live source. | pandas, pycountry |
 | `tracker.sources.eodi` | `src/tracker/sources/eodi.py` | European Observatory of Drone Incidents (EODI) - live source. | pandas |

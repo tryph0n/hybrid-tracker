@@ -1,34 +1,17 @@
 """Registry of data sources."""
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import NoReturn
 
-import pandas as pd
-
-from tracker.errors import UserError
 from tracker.reference import actors, geonames
-from tracker.sources import cedb, eodi, eurepoc, leiden
+from tracker.sources import cedb, eodi, eurepoc, leiden, stanford
+from tracker.sources.base import ContextSource, EventSource
 from tracker.store import Payload
-
-
-def no_date(files: Mapping[str, bytes]) -> str | None:
-    """The date of the last change of a source that gives none."""
-    return None
-
-
-def context_only(*args: object) -> NoReturn:
-    """`extract` and `normalize` of a context source, which never calls them.
-
-    A context source is fetched and written by its own module, which
-    `tracker.pipeline.ingest` calls for it (`Source.table`).
-    """
-    raise UserError("A context source has no extract or normalize step")
 
 
 @dataclass(frozen=True)
 class Source:
-    """A data source: its metadata and the two steps that turn it into events."""
+    """A data source: its metadata and the adapter that holds its code."""
 
     title: str
     """Full name. The app shows it in the `Source` column of the Sources table and, after
@@ -62,27 +45,10 @@ class Source:
     """Credit line. It must appear word for word in the README and in the dataset
     card."""
 
-    extract: Callable[[], list[Payload]]
-    """Downloads the files of the source and returns them as they are served,
-    with no mapping. Define it in the adapter module of the source."""
-
-    normalize: Callable[[Mapping[str, bytes]], pd.DataFrame]
-    """Maps the stored payloads (file name to bytes) to events in the unified
-    schema, with no network access. Define it in the adapter module of the
-    source."""
-
-    table: str = "events"
-    """Either "events", for a source whose clean table is `clean/<name>.parquet`
-    with the event columns, or "context", for a source whose clean table is month
-    files of another shape (`tracker.sources.stanford`). The quality check reads the
-    month files of a context source and counts no event."""
-
-    updated_by_source: Callable[[Mapping[str, bytes]], str | None] = no_date
-    """Reads the date of the last change that the source gives, as a UTC ISO 8601
-    text, from the stored payloads (file name to bytes), with no network access.
-    Returns None when the source gives no date. It never reads an HTTP header
-    that only tells when a server cache took the file. Define it in the adapter
-    module of the source."""
+    adapter: EventSource | ContextSource
+    """The code of the source: an `EventSource` for a source whose clean table holds
+    events, a `ContextSource` for one whose clean table is month files of another
+    shape."""
 
     gap_reason: str = ""
     """A short sentence that says why the events of the source stop before today,
@@ -94,6 +60,17 @@ class Source:
     """Text of the Update column of the Sources table when the default for the
     kind ("Daily refresh" for a live source, "Frozen snapshot" for a static one)
     is wrong, for example "Monthly refresh"."""
+
+    @property
+    def table(self) -> str:
+        """The kind of clean table: "events" or "context".
+
+        "events" is a source whose clean table is `clean/<name>.parquet` with the
+        event columns. "context" is a source whose clean table is month files of
+        another shape (`tracker.sources.stanford`): the quality check reads the
+        month files and counts no event.
+        """
+        return "context" if isinstance(self.adapter, ContextSource) else "events"
 
 
 @dataclass(frozen=True)
@@ -144,10 +121,6 @@ DATASETS = {
 }
 """Hugging Face dataset of each licence family."""
 
-CONTEXT_TABLES = {"stanford": "gnss_interference"}
-"""Folder of the month files of each context source in a published dataset."""
-
-
 SOURCES = {
     "eodi": Source(
         title="European Observatory of Drone Incidents",
@@ -161,9 +134,7 @@ SOURCES = {
             "Lucas Alaniz Pintos, European Observatory of Drone Incidents "
             "(EODI): drone incidents in Europe."
         ),
-        extract=eodi.ADAPTER.extract,
-        normalize=eodi.ADAPTER.normalize,
-        updated_by_source=eodi.ADAPTER.updated_by_source,
+        adapter=eodi.ADAPTER,
     ),
     "leiden": Source(
         title="Russian Operations Against Europe Dataset, 2022-2025",
@@ -177,9 +148,7 @@ SOURCES = {
             "Bart Schuurman, Russian Operations Against Europe Dataset, "
             "2022-2025, Harvard Dataverse, V4."
         ),
-        extract=leiden.ADAPTER.extract,
-        normalize=leiden.ADAPTER.normalize,
-        updated_by_source=leiden.ADAPTER.updated_by_source,
+        adapter=leiden.ADAPTER,
         gap_reason="The dataset covers 2022 to 2025.",
     ),
     "eurepoc": Source(
@@ -197,9 +166,7 @@ SOURCES = {
             "1.3.2) [Dataset]. European Repository of Cyber Incidents. "
             "https://doi.org/10.5281/zenodo.14965395"
         ),
-        extract=eurepoc.ADAPTER.extract,
-        normalize=eurepoc.ADAPTER.normalize,
-        updated_by_source=eurepoc.ADAPTER.updated_by_source,
+        adapter=eurepoc.ADAPTER,
         gap_reason="Its newer data are not yet fully reviewed by EuRepoC.",
     ),
     # The University of Maryland database said yes on 2 December 2026
@@ -223,9 +190,7 @@ SOURCES = {
             "(2018). Classifying cyber events. Journal of Information Warfare, "
             "17(3), 17-31."
         ),
-        extract=cedb.ADAPTER.extract,
-        normalize=cedb.ADAPTER.normalize,
-        updated_by_source=cedb.ADAPTER.updated_by_source,
+        adapter=cedb.ADAPTER,
         gap_reason=(
             "It publishes the events of a month about two weeks after the month ends."
         ),
@@ -240,11 +205,16 @@ SOURCES = {
         licence_page="https://rfi.stanford.edu/resources",
         family="nc",
         citation="Source: Stanford GPS Lab, rfi.stanford.edu.",
-        extract=context_only,
-        normalize=context_only,
-        table="context",
+        adapter=stanford.ADAPTER,
     ),
 }
+
+CONTEXT_TABLES = {
+    key: source.adapter.table
+    for key, source in SOURCES.items()
+    if isinstance(source.adapter, ContextSource)
+}
+"""Folder of the month files of each context source in a published dataset."""
 
 
 def family_sources(family: str, names: Iterable[str] | None = None) -> list[str]:

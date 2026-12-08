@@ -54,7 +54,8 @@ from tracker.records import (
     write_failure,
 )
 from tracker.schema import validate
-from tracker.sources import REFERENCES, SOURCES, stanford
+from tracker.sources import REFERENCES, SOURCES
+from tracker.sources.base import ContextSource, EventSource
 from tracker.store import Store, StoreError, open_store
 
 logger = logging.getLogger(__name__)
@@ -84,6 +85,18 @@ def previous_count(name: str, stored: bytes | None) -> int | None:
     return len(pd.read_parquet(io.BytesIO(stored)))
 
 
+def event_adapter(name: str) -> EventSource:
+    """The adapter of an event source.
+
+    Raises:
+        UserError: `name` is a context source, which has no clean event table.
+    """
+    adapter = SOURCES[name].adapter
+    if not isinstance(adapter, EventSource):
+        raise UserError(f"{name}: a context source has no events to write")
+    return adapter
+
+
 def write_clean(
     name: str,
     files: Mapping[str, bytes],
@@ -107,7 +120,8 @@ def write_clean(
         ValueError: The events fail `validate`, or they lose more than the
             `MAX_SHRINK` share of the stored events and `allow_shrink` is false.
     """
-    events = SOURCES[name].normalize(files)
+    adapter = event_adapter(name)
+    events = adapter.normalize(files)
     events = events.sort_values("event_id", ignore_index=True)
     validate(events)
 
@@ -126,7 +140,7 @@ def write_clean(
         files,
         store,
         len(events),
-        updated_by_source=SOURCES[name].updated_by_source(files),
+        updated_by_source=adapter.updated_by_source(files),
     )
     previous_record = read_lineage(name, store)
     if stored != table.getvalue() or without_commit(previous_record) != without_commit(
@@ -158,11 +172,12 @@ def ingest(name: str, store: Store) -> None:
         ValueError: The events fail `validate`, or the download loses more than
             the `MAX_SHRINK` share of the stored events.
     """
-    if SOURCES[name].table == "context":
-        stanford.ingest_days(store)
+    adapter = SOURCES[name].adapter
+    if isinstance(adapter, ContextSource):
+        adapter.ingest(store)
         return
     with downloading():
-        payloads = SOURCES[name].extract()
+        payloads = adapter.extract()
     store.save_many(payloads)
     write_clean(name, {p.name: p.content for p in payloads}, store)
 
@@ -218,8 +233,9 @@ def rebuild(name: str | None, store: Store, allow_shrink: bool = False) -> None:
     if name is not None and name not in SOURCES:
         raise KeyError(name)
     for key in SOURCES if name is None else [name]:
-        if SOURCES[key].table == "context":
-            if not stanford.rebuild_months(store):
+        adapter = SOURCES[key].adapter
+        if isinstance(adapter, ContextSource):
+            if not adapter.rebuild(store):
                 if name is not None:
                     raise UserError(
                         f"{key}: no stored payload, run `tracker ingest {key}`"
@@ -240,8 +256,9 @@ def has_clean_table(name: str, store: Store) -> bool:
 
     The clean table of a context source is its month files.
     """
-    if SOURCES[name].table == "context":
-        table = stanford.has_table(store)
+    adapter = SOURCES[name].adapter
+    if isinstance(adapter, ContextSource):
+        table = adapter.has_table(store)
     else:
         table = store.backend.read(clean_path(name)) is not None
     return table and read_lineage(name, store) is not None

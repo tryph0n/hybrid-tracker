@@ -1,6 +1,5 @@
 """The Stanford fetch: TLS check, brotli payloads and the raw store."""
 
-import dataclasses
 import functools
 import hashlib
 import http.client
@@ -141,7 +140,11 @@ def test_the_fetch_raises_oserror_with_the_day_for_a_404_without_skip_missing_an
 @pytest.mark.disable_socket
 @pytest.mark.parametrize(
     ("fail", "text"),
-    [("timeout", "TimeoutError"), ("cut", "IncompleteRead"), ("body", "error")],
+    [
+        ("timeout", "TimeoutError"),
+        ("cut", "IncompleteRead"),
+        ("body", "not valid brotli"),
+    ],
 )
 def test_a_timeout_a_cut_answer_or_a_bad_body_raises_oserror_with_the_day(
     monkeypatch, fail, text
@@ -474,14 +477,15 @@ def test_a_server_error_fails_this_source_only_and_leaves_the_table_as_it_was(
         for path in ("clean/stanford/2026-11.parquet", "clean/stanford.json")
     }
     fake_fetch_days(monkeypatch, OSError(f"{DAY}: {URL}: HTTP 500"))
-    eodi = dataclasses.replace(
-        SOURCES["eodi"],
-        extract=lambda: [
+    monkeypatch.setattr(
+        SOURCES["eodi"].adapter,
+        "extract",
+        lambda: [
             Payload("eodi", name, content, f"https://e/{name}", 200)
             for name, content in recorded_payloads("eodi").items()
         ],
     )
-    registry = {stanford.SOURCE: SOURCES[stanford.SOURCE], "eodi": eodi}
+    registry = {key: SOURCES[key] for key in (stanford.SOURCE, "eodi")}
     monkeypatch.setattr(ingest, "SOURCES", registry)
 
     failures = ingest.run("live")
