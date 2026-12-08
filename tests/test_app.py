@@ -1801,6 +1801,25 @@ def add_year_dated_incident():
     pd.concat([eodi, pd.DataFrame([year])]).to_csv(events_path("eodi"), index=False)
 
 
+def test_kosovo_is_named_in_the_bars_and_the_filter(sample_data_dir):
+    leiden = read_events("leiden")
+    kosovo = leiden[leiden["event_id"] == "leiden:004"].iloc[0].to_dict() | {
+        "event_id": "leiden:KOSOVO",
+        "countries": "XK",
+        "place": "Kosovo",
+    }
+    pd.concat([leiden, pd.DataFrame([kosovo])]).to_csv(
+        events_path("leiden"), index=False
+    )
+    at = run_app()
+    segments = bar_segments(bars_chart(at))
+    assert ("Kosovo", "Information") in segments
+    assert not [key for key in segments if "XK" in key]
+    options = at.multiselect(key="countries").options
+    assert "Kosovo" in options
+    assert "XK" not in options
+
+
 def bar_heights(fig) -> list[tuple[str, pd.Timestamp, int]]:
     return sorted(
         (trace.name, pd.Timestamp(x), n)
