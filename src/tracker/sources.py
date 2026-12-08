@@ -30,11 +30,13 @@ class Source:
     """A data source: its metadata and the two steps that turn it into events."""
 
     title: str
-    """Name shown in the app."""
+    """Full name. The app shows it in the `Source` column of the Sources table and, after
+    the short name, in `shown_name` (the Sources filter and the notes)."""
 
     short_name: str
-    """Short name that a line of the app puts next to a value of this source, for
-    example "EODI" in "Air (EODI); Espionage (Leiden)"."""
+    """Short name. The app shows it alone next to a value of this source, for example
+    "EODI" in "Air (EODI); Espionage (Leiden)", on the timeline marks and in the
+    `Short name` column of the Sources table, and before the title in `shown_name`."""
 
     kind: str
     """Either "live", for a source refreshed by the scheduled pipeline, or "static",

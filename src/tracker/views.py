@@ -449,14 +449,37 @@ def country_iso3(code: str) -> str | None:
     return country.alpha_3 if country else None
 
 
-def month_note(lines: pd.DataFrame, days: int | None, titles: Mapping[str, str]) -> str:
+def shown_name(short_name: str, title: str) -> str:
+    """The name of a source in the app: its short name, a dash, then its title.
+
+    When the title starts with the short name followed by a comma or a space, that
+    start is not repeated.
+
+    Args:
+        short_name: The short name of the source in the registry.
+        title: The title of the source in the registry.
+
+    Returns:
+        The short name, " — ", then the title or the rest of it.
+    """
+    if title.startswith(short_name) and title[
+        len(short_name) : len(short_name) + 1
+    ] in {
+        ",",
+        " ",
+    }:
+        title = title[len(short_name) + 1 :].lstrip()
+    return f"{short_name} — {title}"
+
+
+def month_note(lines: pd.DataFrame, days: int | None, names: Mapping[str, str]) -> str:
     """Say which sources give some dates to the month or year only.
 
     Args:
         lines: The lines of `incident_lines` of the selected sources, before the
             period filter.
         days: Length of the period filter in days, None for all time.
-        titles: The title of each source, in the order of the registry.
+        names: The shown name of each source, in the order of the registry.
 
     Returns:
         The note, or "" for all time or when no line has a `month` or `year`
@@ -469,9 +492,9 @@ def month_note(lines: pd.DataFrame, days: int | None, titles: Mapping[str, str])
     )
     if not named:
         return ""
-    names = ", ".join(title for name, title in titles.items() if name in named)
+    listed = ", ".join(shown for name, shown in names.items() if name in named)
     return (
-        f"Some dates are known to the month or year only ({names}): the event "
+        f"Some dates are known to the month or year only ({listed}): the event "
         "is dated the 1st of the month the source gives, or 1 January when it "
         "gives the year only. Such an event counts in a period only if that "
         "date falls inside it, so an event of the month that contains the "
@@ -756,7 +779,7 @@ def source_stops(
     return stops
 
 
-def stop_text(stop: SourceStop, title: str, reason: str) -> str:
+def stop_text(stop: SourceStop, name: str, reason: str) -> str:
     """Say where a frozen source stops, why, and what the bars do after that."""
     last = stop.last_day
     when = {
@@ -765,7 +788,7 @@ def stop_text(stop: SourceStop, title: str, reason: str) -> str:
         "year": f"{last:%Y}",
     }[stop.covers]
     return (
-        f"{title} covers events up to {when}. {reason} After "
+        f"{name} covers events up to {when}. {reason} After "
         "that date the bars leave out this source, so a lower bar after it does "
         "not mean fewer incidents."
     )
@@ -829,15 +852,15 @@ def timeline_notes(stop_texts: Sequence[str], left_out: str) -> ChartNotes:
 
 
 def map_notes(
-    stacked: int, titles_with: Sequence[str], titles_without: Sequence[str]
+    stacked: int, names_with: Sequence[str], names_without: Sequence[str]
 ) -> ChartNotes:
     """Split the note of the points map in its two blocks, with no warning.
 
     Args:
         stacked: The count of incidents on the map that share their place with
             other events.
-        titles_with: The titles of the sources with coordinates.
-        titles_without: The titles of the sources with no coordinates.
+        names_with: The shown names of the sources with coordinates.
+        names_without: The shown names of the sources with no coordinates.
 
     Returns:
         The blocks "Markers and legend" and "Sources with and without
@@ -860,9 +883,9 @@ def map_notes(
             "coordinates: it is not the Domain filter."
         ),
     ]
-    sources = [f"Sources with coordinates: {', '.join(titles_with)}."]
-    if titles_without:
-        sources.append(f"Sources with no coordinates: {', '.join(titles_without)}.")
+    sources = [f"Sources with coordinates: {', '.join(names_with)}."]
+    if names_without:
+        sources.append(f"Sources with no coordinates: {', '.join(names_without)}.")
     return ChartNotes(
         "",
         (
@@ -963,7 +986,7 @@ def sources_table(
         quality: The quality table of the data, or None.
         listed: The names of the sources to list, in order.
         context: The first and the newest day of each context source, or None.
-        sources: The registry: each value has `title`, `refresh`, `kind`, `table`,
+        sources: The registry: each value has `short_name`, `title`, `refresh`, `kind`, `table`,
             `licence` and `homepage`.
     """
     dates = latest_dates(quality)
@@ -978,6 +1001,7 @@ def sources_table(
             first, last = own["date"].min().date(), own["date"].max().date()
         rows.append(
             {
+                "Short name": source.short_name,
                 "Source": source.title,
                 "Update": source.refresh
                 or ("Daily refresh" if source.kind == "live" else "Frozen snapshot"),

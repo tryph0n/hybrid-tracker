@@ -31,6 +31,7 @@ from tracker.views import (
     per_source_values,
     published_sources,
     scope_rows,
+    shown_name,
     source_date,
     source_stops,
     split_by_scope,
@@ -1201,3 +1202,38 @@ def test_the_outside_note_without_a_countries_filter_lists_states_by_count_then_
         "The incidents also name states outside the list, not counted here: "
         "United States (2), Brazil (1), Ukraine (1)."
     )
+
+
+@pytest.mark.parametrize(
+    ("short_name", "title", "expected"),
+    [
+        pytest.param(
+            "EODI",
+            "European Observatory of Drone Incidents",
+            "EODI — European Observatory of Drone Incidents",
+            id="title-without-the-short-name",
+        ),
+        pytest.param(
+            "EuRepoC",
+            "EuRepoC, Global Dataset of Cyber Incidents",
+            "EuRepoC — Global Dataset of Cyber Incidents",
+            id="short-name-then-comma",
+        ),
+        pytest.param(
+            "Stanford",
+            "Stanford GNSS interference",
+            "Stanford — GNSS interference",
+            id="short-name-then-space",
+        ),
+        pytest.param(
+            "Leid",
+            "Leiden data",
+            "Leid — Leiden data",
+            id="first-word-only-begins-with-the-short-name",
+        ),
+    ],
+)
+def test_shown_name_puts_the_short_name_first_without_repeating_it(
+    short_name, title, expected
+):
+    assert shown_name(short_name, title) == expected

@@ -166,10 +166,14 @@ def test_counts_on_the_samples(sample_data_dir):
     assert metrics(at)["Incidents"] == "8"
 
 
+EODI_SHOWN = "EODI — European Observatory of Drone Incidents"
+LEIDEN_SHOWN = "Leiden — Russian Operations Against Europe Dataset, 2022-2025"
+
+
 def test_each_filter_starts_with_its_default_selection(sample_data_dir):
     at = run_app()
     sources = at.multiselect(key="sources")
-    assert sources.options == [SOURCES[name].title for name in OPEN_SOURCES]
+    assert sources.options == [EODI_SHOWN, LEIDEN_SHOWN]
     assert sources.value == list(OPEN_SOURCES)
     domains = at.multiselect(key="domains")
     assert len(domains.options) == len(DOMAINS)
@@ -224,7 +228,11 @@ def test_credits_every_source(sample_data_dir):
     for source in OPEN_SOURCES.values():
         assert source.citation in captions(at)
     table = at.dataframe[-1].value
-    assert list(table["Source"]) == [source.title for source in OPEN_SOURCES.values()]
+    assert list(table["Short name"]) == ["EODI", "Leiden"]
+    assert list(table["Source"]) == [
+        "European Observatory of Drone Incidents",
+        "Russian Operations Against Europe Dataset, 2022-2025",
+    ]
     assert list(table["Licence"]) == [
         source.licence for source in OPEN_SOURCES.values()
     ]
@@ -377,7 +385,8 @@ def month_notes(at: AppTest) -> list[str]:
 
 
 def sources_named(notes: list[str]) -> set[str]:
-    return {name for name in OPEN_SOURCES if SOURCES[name].title in " ".join(notes)}
+    shown = {"eodi": EODI_SHOWN, "leiden": LEIDEN_SHOWN}
+    return {name for name in OPEN_SOURCES if shown[name] in " ".join(notes)}
 
 
 def month_note_page(monkeypatch, period, sources):
@@ -453,16 +462,12 @@ def test_narrowed_categories_survive_a_change_of_another_filter(sample_data_dir)
     assert at.multiselect(key="categories").value == ["airspace_incursion"]
 
 
-EODI_TITLE = SOURCES["eodi"].title
-LEIDEN_TITLE = SOURCES["leiden"].title
-
-
 def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
     at = run_app()
     at.multiselect(key="sources").set_value(["eodi"]).run()
     assert not at.exception
     text = captions(at)
-    assert f"Sources with coordinates: {EODI_TITLE}." in text
+    assert f"Sources with coordinates: {EODI_SHOWN}." in text
     assert "Sources with no coordinates" not in text
     assert (
         "10 incidents: 8 at a place (map), 2 in a country only (bars), "
@@ -471,8 +476,8 @@ def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
     at.multiselect(key="sources").set_value(["leiden"]).run()
     assert not at.exception
     info = at.info[0].value
-    assert f"Sources with no coordinates: {LEIDEN_TITLE}." in info
-    assert EODI_TITLE not in info
+    assert f"Sources with no coordinates: {LEIDEN_SHOWN}." in info
+    assert EODI_SHOWN not in info
     assert (
         "8 incidents: 0 at a place, 7 in a country only (bars), "
         "1 at sea only (listed below)" in captions(at)
@@ -482,8 +487,8 @@ def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
     at.multiselect(key="domains").set_value(["sabotage"]).run()
     assert not at.exception
     info = at.info[0].value
-    assert f"Sources with no coordinates: {LEIDEN_TITLE}." in info
-    assert EODI_TITLE not in info
+    assert f"Sources with no coordinates: {LEIDEN_SHOWN}." in info
+    assert EODI_SHOWN not in info
     assert "a country and no coordinates" not in info
     assert "Countries view" not in info
     assert (
@@ -829,8 +834,11 @@ def test_sources_show_the_two_dates_and_blank_cells(sample_data_dir, monkeypatch
     )
     monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
     at = run_app()
-    table = at.dataframe[-1].value.set_index("Source")
-    assert list(table.columns[:5]) == [
+    frame = at.dataframe[-1].value
+    table = frame.set_index("Source")
+    assert list(frame.columns[:7]) == [
+        "Short name",
+        "Source",
         "Update",
         "Events",
         "Downloaded",
@@ -902,7 +910,7 @@ def drop_source(name: str) -> None:
 def test_a_source_with_no_published_row_is_not_named(sample_data_dir):
     drop_source("leiden")
     at = run_app()
-    assert at.multiselect(key="sources").options == [SOURCES["eodi"].title]
+    assert at.multiselect(key="sources").options == [EODI_SHOWN]
     assert at.multiselect(key="sources").value == ["eodi"]
     assert list(at.dataframe[-1].value["Source"]) == [SOURCES["eodi"].title]
     assert SOURCES["eodi"].citation in captions(at)
@@ -1299,10 +1307,7 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert str(table.loc[CONTEXT_TITLE, "From"]) == "2026-10-30"
     assert str(table.loc[CONTEXT_TITLE, "To"]) == "2026-11-03"
     assert CONTEXT_CITATION in captions(at)
-    assert at.multiselect(key="sources").options == [
-        SOURCES["eodi"].title,
-        SOURCES["leiden"].title,
-    ]
+    assert at.multiselect(key="sources").options == [EODI_SHOWN, LEIDEN_SHOWN]
     assert at.multiselect(key="sources").value == ["eodi", "leiden"]
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
     columns = json.loads(at.dataframe[-1].proto.columns)
@@ -1682,7 +1687,7 @@ def test_the_note_names_the_stop_of_a_frozen_source_also_when_it_is_off_the_char
     at.selectbox(key="period").set_value("Last 12 months").run()
     assert not stop_marks(chart(at, 0))
     (note,) = [text for text in body_notes(at) if "covers events up to" in text]
-    assert f"{SOURCES['leiden'].title} covers events up to August 2023." in note
+    assert f"{LEIDEN_SHOWN} covers events up to August 2023." in note
     assert SOURCES["leiden"].gap_reason in note
 
 
@@ -1698,7 +1703,7 @@ def test_the_note_names_the_stop_when_no_event_is_left_in_the_period(
     assert not at.get("plotly_chart")
     assert not at.expander
     (note,) = [text for text in body_notes(at) if "covers events up to" in text]
-    assert SOURCES["leiden"].title in note
+    assert note.startswith(f"{LEIDEN_SHOWN} covers events up to ")
     assert SOURCES["leiden"].gap_reason in note
 
 
@@ -1790,8 +1795,8 @@ def test_the_chart_details_sit_in_blocks_closed_on_load(sample_data_dir, monkeyp
         "it is not the Domain filter" in text for text in details["Markers and legend"]
     )
     where = " ".join(details["Sources with and without coordinates"])
-    assert f"Sources with coordinates: {EODI_TITLE}." in where
-    assert f"Sources with no coordinates: {LEIDEN_TITLE}." in where
+    assert f"Sources with coordinates: {EODI_SHOWN}." in where
+    assert f"Sources with no coordinates: {LEIDEN_SHOWN}." in where
     bordered = " ".join(bordered_notes(at))
     assert "Counts follow source coverage" in bordered
     assert not any(
