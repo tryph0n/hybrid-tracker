@@ -18,6 +18,7 @@ from stanford_helpers import FIXTURE, bad, fake_fetch_days, fetcher
 from test_ingest import serve_recorded
 
 from tracker import cli, clock, sources
+from tracker.layout import ALERTS_NAME, QUALITY_PATH, failure_path
 from tracker.pipeline import ingest, quality
 from tracker.store import LocalBackend, Payload, Store, open_store
 from tracker.summary import SUMMARY_VAR
@@ -142,7 +143,7 @@ def alert_of(tmp_path, name: str) -> dict:
     """Run `tracker quality` and give the entry of a source in `alerts.json`."""
     out = tmp_path / "out"
     quality.run(open_store(), out)
-    entries = json.loads((out / quality.ALERTS_NAME).read_text(encoding="utf-8"))
+    entries = json.loads((out / ALERTS_NAME).read_text(encoding="utf-8"))
     return entries.get(name, {"causes": [], "download_error": None})
 
 
@@ -160,7 +161,7 @@ def test_a_failed_download_is_no_cause_and_the_summary_names_it(
     entry = alert_of(tmp_path, live.name)
 
     assert entry == {"causes": [], "download_error": live.download_error}
-    table = quality.read_table(open_store(), quality.QUALITY_PATH)
+    table = quality.read_table(open_store(), QUALITY_PATH)
     assert table is not None
     assert table[table["source"] == live.name]["cause"].isna().all()
 
@@ -236,7 +237,7 @@ def test_a_failed_download_keeps_the_cause_of_the_earlier_mapping_error(
     assert entry["download_error"] == live.download_error
     failed_at = pd.Timestamp(START, tz="UTC") + pd.Timedelta(days=1)
     assert [item["at"] for item in entry["causes"]] == [failed_at.isoformat()]
-    row = quality.read_table(open_store(), quality.QUALITY_PATH)
+    row = quality.read_table(open_store(), QUALITY_PATH)
     assert row is not None
     cause = row[row["source"] == live.name]["cause"].iloc[-1]
     assert cause == cause_texts(entry)[0]
@@ -273,7 +274,7 @@ def test_a_record_with_no_download_field_counts_as_a_failure_after_the_download(
         "failed_at": "2026-03-05T10:00:00+00:00",
     }
     store.backend.commit(
-        {ingest.failure_path("eodi"): ingest.encode_lineage(old)}, "old record"
+        {failure_path("eodi"): ingest.encode_lineage(old)}, "old record"
     )
 
     record = ingest.read_failure("eodi", store)

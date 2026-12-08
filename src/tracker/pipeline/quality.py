@@ -54,8 +54,9 @@ import pandas as pd
 
 from tracker import clock
 from tracker.errors import UserError
+from tracker.layout import ALERTS_NAME, EVENT_IDS_PATH, QUALITY_PATH, clean_path
 from tracker.pipeline.build import family_sources
-from tracker.pipeline.ingest import clean_path, read_failure, read_lineage
+from tracker.pipeline.ingest import read_failure, read_lineage
 from tracker.schema import REQUIRED
 from tracker.sources import FAMILIES, SOURCES
 from tracker.sources.stanford import new_day_stored_at, stored_days, table_days
@@ -68,9 +69,6 @@ MAX_FETCH_AGE_DAYS = 3
 MAX_NEW_DAY_AGE_DAYS = 7
 REFRESH_FAILED = "refresh failed: "
 
-QUALITY_PATH = "quality/quality.parquet"
-EVENT_IDS_PATH = "quality/event_ids.parquet"
-ALERTS_NAME = "alerts.json"
 
 KEY_COLUMNS = [*REQUIRED, "lat", "lon", "actors"]
 """Columns whose share of empty values is counted. `lat` and `lon` are here

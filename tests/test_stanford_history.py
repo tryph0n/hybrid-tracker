@@ -25,6 +25,7 @@ from stanford_helpers import (
 
 from tracker import cli, clock
 from tracker.errors import UserError
+from tracker.layout import lineage_path
 from tracker.sources import stanford
 from tracker.store import LocalBackend, Store, StoreQuotaError
 from tracker.summary import SUMMARY_VAR
@@ -586,9 +587,7 @@ def test_the_stop_write_commits_at_most_6_months_with_the_record_of_each_commit(
 
     stanford.write_accepted_months(local, months)
 
-    records = [
-        json.loads(files[stanford.lineage_path(stanford.SOURCE)]) for files in commits
-    ]
+    records = [json.loads(files[lineage_path(stanford.SOURCE)]) for files in commits]
     assert [len(files) - 1 for files in commits] == [6, 2]
     assert [
         sorted(line["name"] for line in record["payloads"]) for record in records

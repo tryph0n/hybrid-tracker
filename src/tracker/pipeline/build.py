@@ -46,9 +46,9 @@ import pyarrow.parquet as pq
 from duckdb.sqltypes import VARCHAR
 
 from tracker.errors import UserError
+from tracker.layout import clean_path
 from tracker.paths import CURATION_DIR, SQL_DIR
 from tracker.pipeline import dedup
-from tracker.pipeline.ingest import clean_path
 from tracker.reference import actors, geonames
 from tracker.schema import (
     CLUSTER_COLUMNS,

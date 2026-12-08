@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from tracker.errors import UserError
+from tracker.layout import ALERTS_NAME
 from tracker.pipeline import alerts, build, ingest, publish, quality
 from tracker.sources import FAMILIES, REFERENCES, SOURCES, stanford
 from tracker.store import StoreError, open_store
@@ -84,7 +85,7 @@ def build_parser() -> argparse.ArgumentParser:
     alerts_cmd.add_argument(
         "--alerts",
         type=Path,
-        default=Path("build") / quality.ALERTS_NAME,
+        default=Path("build") / ALERTS_NAME,
         help="the alerts file of `tracker quality` (default: build/alerts.json)",
     )
     alerts_cmd.add_argument(

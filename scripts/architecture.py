@@ -19,7 +19,7 @@ from pathlib import Path
 
 import yaml
 
-from tracker.pipeline.ingest import clean_path
+from tracker.layout import clean_path
 from tracker.sources import SOURCES
 
 ROOT = Path(__file__).resolve().parents[1]

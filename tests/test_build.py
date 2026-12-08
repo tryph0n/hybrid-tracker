@@ -18,7 +18,8 @@ from stanford_helpers import FIXTURE, seed
 
 from tracker import cli, sources
 from tracker.errors import UserError
-from tracker.pipeline import build, ingest, publish
+from tracker.layout import clean_path
+from tracker.pipeline import build, publish
 from tracker.reference import actors, geonames
 from tracker.schema import PUBLISHED_COLUMNS, read_csv
 from tracker.sources import stanford
@@ -33,7 +34,7 @@ OPEN_FILES = [*FILES, "threat_actors.parquet"]
 def put_clean(store: Store, name: str, events: pd.DataFrame) -> None:
     table = io.BytesIO()
     events.to_parquet(table, index=False)
-    store.backend.commit({ingest.clean_path(name): table.getvalue()}, "test")
+    store.backend.commit({clean_path(name): table.getvalue()}, "test")
 
 
 def fixture_events(name: str) -> pd.DataFrame:
@@ -311,7 +312,7 @@ def test_a_nc_source_is_published_in_the_nc_family_only(store, tmp_path, monkeyp
 def test_a_source_without_a_clean_table_is_left_out(
     store, tmp_path, monkeypatch, caplog
 ):
-    (store.backend.root / ingest.clean_path("leiden")).unlink()
+    (store.backend.root / clean_path("leiden")).unlink()
     summary = tmp_path / "summary.md"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
     monkeypatch.setenv("TRACKER_STORE", "local")
@@ -340,7 +341,7 @@ def test_a_family_with_no_built_source_is_written_empty_and_named(
 ):
     add_nc_source(monkeypatch, store)
     for name in ("eodi", "leiden", "eurepoc", "cedb"):
-        (store.backend.root / ingest.clean_path(name)).unlink()
+        (store.backend.root / clean_path(name)).unlink()
     summary = tmp_path / "summary.md"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
     monkeypatch.setenv("TRACKER_STORE", "local")
@@ -358,7 +359,7 @@ def test_a_family_with_no_built_source_is_written_empty_and_named(
 
 def test_a_build_with_no_clean_table_fails(store, tmp_path):
     for name in EVENT_SOURCES:
-        (store.backend.root / ingest.clean_path(name)).unlink()
+        (store.backend.root / clean_path(name)).unlink()
 
     with pytest.raises(ValueError, match="No source has a clean table"):
         build.build(store, tmp_path / "out")

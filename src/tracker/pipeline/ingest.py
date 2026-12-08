@@ -48,6 +48,7 @@ import pandas as pd
 
 from tracker import clock, provenance
 from tracker.errors import UserError
+from tracker.layout import clean_path, failure_path, lineage_path
 from tracker.schema import validate
 from tracker.sources import REFERENCES, SOURCES
 from tracker.store import Store, StoreError, open_store
@@ -60,16 +61,6 @@ logger = logging.getLogger(__name__)
 MAX_SHRINK = 0.05
 
 TARGETS = ("live", "static")
-
-
-def clean_path(name: str) -> str:
-    """Path of the clean table of one source in the raw store."""
-    return f"clean/{name}.parquet"
-
-
-def lineage_path(name: str) -> str:
-    """Path of the lineage record of the clean table of one source."""
-    return f"clean/{name}.json"
 
 
 def lineage(
@@ -121,11 +112,6 @@ def lineage(
         "updated_by_source": SOURCES[name].updated_by_source(files),
         "payloads": payloads,
     }
-
-
-def failure_path(name: str) -> str:
-    """Path of the record of the last refresh error of one source."""
-    return f"failures/{name}.json"
 
 
 DOWNLOAD_MARK = "during_download"

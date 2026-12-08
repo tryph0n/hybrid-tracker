@@ -8,6 +8,7 @@ from stanford_helpers import FIXTURE, fake_fetch_days, fetcher, month_table
 
 from tracker import clock
 from tracker.errors import UserError
+from tracker.layout import clean_path, lineage_path
 from tracker.pipeline import ingest
 from tracker.sources import stanford
 from tracker.store import LocalBackend, Store
@@ -51,7 +52,7 @@ def test_an_ingest_writes_the_month_files_and_the_record_and_no_event_table(
     assert set(month_table(local, "2026-11")["day"]) == {TODAY}
     record = ingest.read_lineage(stanford.SOURCE, local)
     assert [p["name"] for p in record["payloads"]] == ["heatmap-2026-11-24.json.br"]
-    assert local.backend.read(ingest.clean_path(stanford.SOURCE)) is None
+    assert local.backend.read(clean_path(stanford.SOURCE)) is None
 
 
 def test_a_rebuild_writes_the_month_files_again_and_keeps_the_record(
@@ -59,7 +60,7 @@ def test_a_rebuild_writes_the_month_files_again_and_keeps_the_record(
 ):
     serve(monkeypatch)
     ingest.ingest(stanford.SOURCE, local)
-    record = local.backend.read(ingest.lineage_path(stanford.SOURCE))
+    record = local.backend.read(lineage_path(stanford.SOURCE))
     month = local.backend.read(MONTH_FILE)
     (local.backend.root / MONTH_FILE).unlink()
 
@@ -67,8 +68,8 @@ def test_a_rebuild_writes_the_month_files_again_and_keeps_the_record(
     ingest.rebuild(None, local)
 
     assert local.backend.read(MONTH_FILE) == month
-    assert local.backend.read(ingest.lineage_path(stanford.SOURCE)) == record
-    assert local.backend.read(ingest.clean_path(stanford.SOURCE)) is None
+    assert local.backend.read(lineage_path(stanford.SOURCE)) == record
+    assert local.backend.read(clean_path(stanford.SOURCE)) is None
 
 
 def test_a_rebuild_of_the_source_with_no_stored_day_fails(local):

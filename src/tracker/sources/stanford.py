@@ -30,11 +30,11 @@ import pyarrow as pa
 from tracker import clock
 from tracker.errors import UserError
 from tracker.http import USER_AGENT
+from tracker.layout import lineage_path
 from tracker.pipeline.ingest import (
     downloading,
     encode_lineage,
     lineage,
-    lineage_path,
     read_lineage,
     without_commit,
 )
@@ -503,7 +503,7 @@ def month_commit(store: Store, months: Collection[str]) -> MonthCommit:
     Each month is built from the stored days of that month only. All the months
     are reduced first: if one fails, nothing is returned, so a download that the
     mapping refuses changes neither the month files nor the record. A month file
-    whose bytes do not change is left out. The record (`ingest.lineage_path`) is
+    whose bytes do not change is left out. The record (`layout.lineage_path`) is
     in the result when a month file changed or the record alone changed, which is
     the case of an accepted download of the same files. Its `downloaded_at` is
     the time of the newest download of the days of these months, which

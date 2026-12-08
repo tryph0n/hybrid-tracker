@@ -10,6 +10,7 @@ from conftest import EVENT_SOURCES, FIXTURES, recorded_payloads
 from stanford_helpers import FIXTURE, fetcher
 
 from tracker import cli, clock, sources
+from tracker.layout import clean_path, lineage_path
 from tracker.pipeline import ingest
 from tracker.sources import eodi, stanford
 from tracker.store import LocalBackend, Payload, Store, StoreError, open_store
@@ -66,13 +67,13 @@ def eodi_events() -> pd.DataFrame:
 
 
 def clean_table(store: Store, name: str) -> pd.DataFrame:
-    table = store.backend.read(ingest.clean_path(name))
+    table = store.backend.read(clean_path(name))
     assert table is not None
     return pd.read_parquet(io.BytesIO(table))
 
 
 def clean_bytes(store: Store, name: str) -> bytes | None:
-    return store.backend.read(ingest.clean_path(name))
+    return store.backend.read(clean_path(name))
 
 
 def test_ingest_stores_a_sorted_deterministic_file(store, monkeypatch, eodi_events):
@@ -242,7 +243,7 @@ def test_the_rebuild_command_runs_without_sockets(tmp_path, monkeypatch):
     cli.main(["ingest", "static"])
     store = open_store()
     for name in EVENT_SOURCES:
-        (tmp_path / "store" / ingest.clean_path(name)).unlink()
+        (tmp_path / "store" / clean_path(name)).unlink()
 
     forbid_download(monkeypatch)
     cli.main(["rebuild", "eodi"])
@@ -350,7 +351,7 @@ def test_if_missing_writes_the_missing_clean_table_and_skips_a_stored_one(
     serve_recorded(monkeypatch, "eurepoc")
     serve_geonames(monkeypatch)
     store = open_store()
-    assert store.backend.read(ingest.clean_path("leiden")) is None
+    assert store.backend.read(clean_path("leiden")) is None
 
     cli.main(["ingest", "static", "--if-missing"])
     assert len(clean_table(store, "leiden")) > 0
@@ -367,7 +368,7 @@ def test_if_missing_downloads_again_when_the_clean_table_is_gone(tmp_path, monke
     serve_geonames(monkeypatch)
     cli.main(["ingest", "static"])
     store = open_store()
-    (tmp_path / "store" / ingest.clean_path("leiden")).unlink()
+    (tmp_path / "store" / clean_path("leiden")).unlink()
 
     cli.main(["ingest", "leiden", "--if-missing"])
     assert len(clean_table(store, "leiden")) > 0
@@ -383,7 +384,7 @@ def test_if_missing_gives_a_clean_table_with_no_lineage_its_version_and_record(
     serve_geonames(monkeypatch)
     cli.main(["ingest", "static"])
     store = open_store()
-    (tmp_path / "store" / ingest.lineage_path("leiden")).unlink()
+    (tmp_path / "store" / lineage_path("leiden")).unlink()
     assert ingest.read_lineage("leiden", store) is None
     files = recorded_payloads("leiden")
     monkeypatch.setitem(
@@ -422,7 +423,7 @@ def test_a_reference_is_kept_in_the_store_with_its_digest_and_has_no_clean_table
     assert line["sha256"] == hashlib.sha256(content).hexdigest()
     assert line["fetched_at"]
     assert store.latest(name, file) == content
-    assert store.backend.read(ingest.clean_path(name)) is None
+    assert store.backend.read(clean_path(name)) is None
 
 
 @pytest.mark.parametrize(
@@ -465,7 +466,7 @@ def fixed_clock(monkeypatch):
 
 
 def lineage_of(store: Store, name: str) -> dict:
-    stored = store.backend.read(ingest.lineage_path(name))
+    stored = store.backend.read(lineage_path(name))
     assert stored is not None
     return json.loads(stored)
 
@@ -601,7 +602,7 @@ def test_a_failing_source_does_not_stop_the_other_sources(
     store = two_live_sources(tmp_path, monkeypatch)
     before = clean_bytes(store, "eodi")
     leiden_before = clean_bytes(store, "leiden")
-    (tmp_path / "store" / ingest.clean_path("leiden")).unlink()
+    (tmp_path / "store" / clean_path("leiden")).unlink()
 
     break_source(monkeypatch, eodi_events)
     cli.main(["ingest", "live"])

@@ -13,6 +13,7 @@ import pytest
 
 from tracker import cli, clock
 from tracker.errors import UserError
+from tracker.layout import ALERTS_NAME, QUALITY_PATH
 from tracker.pipeline import quality
 from tracker.sources import stanford
 from tracker.store import LocalBackend, Store
@@ -112,12 +113,12 @@ def run_day(
 
 
 def quality_rows(store) -> pd.DataFrame:
-    table = quality.read_table(store, quality.QUALITY_PATH)
+    table = quality.read_table(store, QUALITY_PATH)
     return table[table["source"] == stanford.SOURCE].reset_index(drop=True)
 
 
 def read_alerts(store) -> dict[str, list[str]]:
-    path = store.backend.root.parent / "out" / quality.ALERTS_NAME
+    path = store.backend.root.parent / "out" / ALERTS_NAME
     entries = json.loads(path.read_text(encoding="utf-8"))
     return {
         name: [item["cause"] for item in entry["causes"]]
