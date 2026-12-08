@@ -1037,9 +1037,9 @@ def bar_segments(fig) -> dict[tuple[str, str], tuple[int, int]]:
     """Solid and hatched count of each (country, domain) segment of the bars."""
     found: dict[tuple[str, str], list[int]] = {}
     for trace in fig.data:
-        if trace.name not in BAR_DOMAINS or not trace.y:
+        if trace.name not in BAR_DOMAINS or not trace.x:
             continue
-        for country, count in zip(trace.y, trace.x):
+        for country, count in zip(trace.x, trace.y):
             if count:
                 pair = found.setdefault((country, trace.name), [0, 0])
                 pair[1 if trace.marker.pattern.shape else 0] += int(count)
@@ -1064,36 +1064,71 @@ def test_the_bars_count_the_incidents_in_a_country_only(default_page):
     assert "The bars add up to 24, more than the 9 incidents." in text
     assert "not counted here: Ukraine (1), United States (1)." in text
     germany = next(
-        trace.customdata[list(trace.y).index("Germany")]
+        trace.customdata[list(trace.x).index("Germany")]
         for trace in fig.data
         if trace.name == "Information" and trace.marker.pattern.shape
     )
     assert "3 incidents: 0 name only Germany, 3 also name other countries" in germany
     assert "4 of these 9 incidents name several countries" in text
-    assert fig.layout.xaxis.type == "linear"
-    assert fig.layout.xaxis.rangemode == "tozero"
+    assert fig.layout.yaxis.type == "linear"
+    assert fig.layout.yaxis.rangemode == "tozero"
+    assert fig.layout.yaxis.title.text == "Incidents"
+    assert list(fig.layout.xaxis.categoryarray[:5]) == [
+        "Germany",
+        "Bulgaria",
+        "Latvia",
+        "Poland",
+        "Austria",
+    ]
+    assert fig.layout.xaxis.autorange != "reversed"
 
 
 def test_the_points_map_comes_before_the_bars_and_the_next_subheader(default_page):
     at = default_page
     elements = list(at.main)
-    heading = next(
+    where = next(
         n
         for n, element in enumerate(elements)
-        if element.type == "markdown" and element.value == f"#### 9 {BARS_TITLE}"
+        if element.type == "subheader" and element.value == "Where"
     )
     next_subheader = next(
         n
         for n, element in enumerate(elements)
-        if n > heading and element.type == "subheader"
+        if n > where and element.type == "subheader"
     )
-    before = [e for e in elements[:heading] if e.type == "plotly_chart"]
-    after = [e for e in elements[heading:next_subheader] if e.type == "plotly_chart"]
-    assert len(after) == 1
+    section = elements[where + 1 : next_subheader]
+    kinds = [
+        element.label if element.type == "expander" else element.type
+        for element in section
+    ]
+    assert not at.columns
+    assert kinds == [
+        "markdown",
+        "markdown",
+        "plotly_chart",
+        "Markers and legend",
+        "markdown",
+        "markdown",
+        "Sources with and without coordinates",
+        "markdown",
+        "markdown",
+        "markdown",
+        "flex_container",
+        "plotly_chart",
+        "flex_container",
+        "markdown",
+        "markdown",
+        "markdown",
+        "dataframe",
+        "divider",
+    ]
+    assert section[1].value == "#### 8 incidents at a place"
+    assert section[9].value == f"#### 9 {BARS_TITLE}"
+    assert section[13].value.startswith(BARS_LIMIT)
     assert not at.segmented_control
     assert len(at.get("plotly_chart")) == 5
-    map_figure = pio.from_json(before[-1].proto.spec)
-    assert pio.from_json(after[0].proto.spec) == bars_chart(at)
+    map_figure = pio.from_json(section[2].proto.spec)
+    assert pio.from_json(section[11].proto.spec) == bars_chart(at)
     assert any(len(trace.customdata or []) for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
 
@@ -1140,9 +1175,11 @@ def test_each_segment_has_the_colour_of_its_domain_in_each_theme(sample_data_dir
 
 def test_the_bars_follow_the_countries_filter(sample_data_dir):
     at = run_app()
+    default_height = bars_chart(at).layout.height
     at.multiselect(key="countries").set_value(["DE"]).run()
     assert not at.exception
     assert bar_segments(bars_chart(at)) == {("Germany", "Information"): (0, 3)}
+    assert bars_chart(at).layout.height == default_height
     assert "The bars add up" not in captions(at)
     assert (
         "4 incidents: 1 at a place (map), 3 in a country only (bars), "
@@ -1161,7 +1198,7 @@ def test_the_bars_follow_the_countries_filter(sample_data_dir):
     assert "name several countries" not in text
 
 
-def test_with_no_incident_in_a_country_only_the_right_column_is_empty(
+def test_with_no_incident_in_a_country_only_the_page_has_no_bars_and_no_column(
     sample_data_dir,
 ):
     at = run_app()
@@ -1177,6 +1214,7 @@ def test_with_no_incident_in_a_country_only_the_right_column_is_empty(
     assert bars_chart(at) is None
     assert BARS_LIMIT not in captions(at)
     assert len(at.get("plotly_chart")) == 3
+    assert not at.columns
 
 
 def add_incidents_with_no_country():

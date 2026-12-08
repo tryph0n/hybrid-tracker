@@ -1044,3 +1044,17 @@ def recent_counts(
         & (line_dates <= today - pd.Timedelta(days=30))
     ).sum()
     return int(last_30), int(previous_30)
+
+
+def bars_min_width(countries: int) -> int:
+    """The least width, in pixels, of the bars of the incidents in a country only.
+
+    It gives each country room for its name turned 90 degrees. The 43 states of
+    the European list need 801 px, less than the 820 px of the main block at
+    1280 px wide with the sidebar open, so a desktop shows them all with no
+    sideways scroll.
+
+    Args:
+        countries: The number of countries on the horizontal axis.
+    """
+    return 17 * countries + 70
