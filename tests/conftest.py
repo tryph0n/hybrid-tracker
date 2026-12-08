@@ -1,12 +1,16 @@
 """Shared paths, recorded payloads and an isolated data directory for the tests."""
 
 import atexit
+import http.server
 import io
 import os
 import re
 import shutil
+import ssl
+import subprocess
 import sys
 import tempfile
+import threading
 import warnings
 import zipfile
 from datetime import datetime
@@ -18,9 +22,11 @@ atexit.register(shutil.rmtree, HUB_CACHE, ignore_errors=True)
 # set before any import below.
 os.environ["HF_HUB_CACHE"] = HUB_CACHE
 
+import brotli
 import openpyxl
 import pandas as pd
 import pytest
+from stanford_helpers import FIXTURE
 
 from tracker import cedb, eurepoc, hub, leiden
 from tracker.schema import read_csv
@@ -287,3 +293,71 @@ def hub_fetches(tmp_path, monkeypatch):
     monkeypatch.setattr(hub, "fetch_quality", no_quality)
     monkeypatch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
     return fetches
+
+
+@pytest.fixture(scope="session")
+def tls_certificate(tmp_path_factory):
+    """The certificate and key of the local HTTPS server, made once per session."""
+    folder = tmp_path_factory.mktemp("tls")
+    cert = folder / "server.pem"
+    key = folder / "server.key"
+    subprocess.run(
+        [
+            "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+            "-keyout", str(key), "-out", str(cert), "-days", "1",
+            "-subj", "/CN=localhost",
+            "-addext", "subjectAltName=DNS:localhost",
+            "-addext", "basicConstraints=critical,CA:TRUE",
+        ],
+        check=True,
+        capture_output=True,
+    )  # fmt: skip
+    return cert, key
+
+
+@pytest.fixture
+def tls_server(tls_certificate):
+    """A local HTTPS server with a throwaway certificate, serving the fixture in brotli."""
+    cert, key = tls_certificate
+    seen: list[str] = []
+    connections: list[str] = []
+    answer: dict = {"status": 200, "files": None, "paths": []}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def setup(self):
+            connections.append(self.client_address[0])
+            super().setup()
+
+        def do_GET(self):
+            seen.append(self.headers["Accept-Encoding"])
+            answer["paths"].append(self.path)
+            status = answer["status"]
+            content = FIXTURE
+            if answer["files"] is not None:
+                content = answer["files"].get(self.path)
+                status = 200 if content is not None else 404
+            body = brotli.compress(content or b"")
+            self.send_response(status)
+            self.send_header("Content-Encoding", "br")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.load_cert_chain(cert, key)
+    server.socket = context.wrap_socket(server.socket, server_side=True)
+    thread = threading.Thread(
+        target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True
+    )
+    thread.start()
+    yield server.server_address[1], cert, seen, connections, answer
+    server.shutdown()
+    thread.join()
+    server.server_close()

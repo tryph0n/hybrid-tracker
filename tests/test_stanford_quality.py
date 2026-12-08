@@ -1,92 +1,40 @@
 """The quality row and the stale alert of the Stanford context source."""
 
-import json
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pandas as pd
 import pytest
+from stanford_helpers import (
+    DAYS,
+    FIXTURE,
+    LAST,
+    START,
+    bad,
+    changed,
+    quality_rows,
+    read_alerts,
+    run_day,
+    seed,
+    stanford_store,
+)
 from test_alerts import FakeGh
-from test_stanford import FIXTURE, changed, fetcher, seed
 
 from tracker import alerts, cli, clock, ingest, quality, stanford
-from tracker.errors import UserError
-from tracker.store import LocalBackend, Store
 
 pytestmark = pytest.mark.disable_socket
 
-START = pd.Timestamp("2026-11-24 04:17:00", tz="UTC")
-LAST = date(2026, 11, 22)
-DAYS = [LAST - timedelta(days=n) for n in range(9, -1, -1)]
 RUN = "https://example.org/run/1"
-
-
-def set_clock(monkeypatch, days_later: int) -> date:
-    now = START + pd.Timedelta(days=days_later)
-    monkeypatch.setattr(clock, "utc_now", lambda: now)
-    return now.date()
 
 
 @pytest.fixture
 def store(tmp_path, monkeypatch):
-    monkeypatch.setenv("TRACKER_STORE", "local")
-    monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
-    monkeypatch.delenv(quality.SUMMARY_VAR, raising=False)
-    set_clock(monkeypatch, 0)
-    store = Store(LocalBackend(tmp_path / "store"))
-    seed(store, {day: FIXTURE for day in DAYS})
-    stanford.write_months(store, {stanford.month_of(LAST)})
-    return store
-
-
-def run_day(
-    store,
-    monkeypatch,
-    days_later: int,
-    served: list[date] | dict[date, bytes],
-    refused: bool = False,
-) -> list[dict]:
-    """One scheduled run: catch up, write the month files, run `tracker quality`.
-
-    Args:
-        store: The store that holds the raw files.
-        monkeypatch: The pytest fixture that sets the clock.
-        days_later: The days from `START` to this run.
-        served: The days that the server has, with the file of each (the
-            fixture for a list).
-        refused: The mapping refuses a file of this run, as `ingest` sees it.
-    """
-    today = set_clock(monkeypatch, days_later)
-    files = served if isinstance(served, dict) else {day: FIXTURE for day in served}
-    lines = stanford.catch_up(store, today, fetcher(files))
-    months = stanford.fetched_months(lines)
-    if refused:
-        with pytest.raises(UserError, match="above totalAircraftCount"):
-            stanford.write_months(store, months)
-    else:
-        stanford.write_months(store, months)
-    cli.main(["quality", "--out", str(store.backend.root.parent / "out")])
-    return lines
-
-
-def quality_rows(store) -> pd.DataFrame:
-    table = quality.read_table(store, quality.QUALITY_PATH)
-    return table[table["source"] == stanford.SOURCE].reset_index(drop=True)
+    return stanford_store(tmp_path, monkeypatch)
 
 
 def alert_actions(store, gh) -> list[str]:
     path = store.backend.root.parent / "out" / quality.ALERTS_NAME
     done = alerts.sync(path, RUN, gh)
     return [action.kind for action in done if action.source == stanford.SOURCE]
-
-
-def read_alerts(store) -> dict[str, list[str]]:
-    path = store.backend.root.parent / "out" / quality.ALERTS_NAME
-    entries = json.loads(path.read_text(encoding="utf-8"))
-    return {
-        name: [item["cause"] for item in entry["causes"]]
-        for name, entry in entries.items()
-        if entry["causes"]
-    }
 
 
 def test_a_404_for_a_day_not_published_is_a_successful_fetch(store, monkeypatch):
@@ -116,7 +64,10 @@ def test_the_quality_row_gives_the_newest_stored_day_and_a_blank_update_date(
     assert pd.isna(row["updated_by_source"])
     assert row["downloaded_at"] == (START + pd.Timedelta(days=1)).isoformat()
     assert pd.isna(row["cause"])
+    assert (row[quality.COUNT_COLUMNS[1:]] == 0).all()
     assert row[quality.EMPTY_COLUMNS].isna().all()
+    ids = quality.read_table(store, quality.EVENT_IDS_PATH)
+    assert stanford.SOURCE not in set(ids["source"])
     assert stanford.SOURCE not in read_alerts(store)
 
 
@@ -144,10 +95,6 @@ def test_the_alert_opens_after_seven_days_with_no_new_day_and_closes_on_a_new_on
     assert stanford.SOURCE not in read_alerts(store)
     assert alert_actions(store, gh) == ["close"]
     assert "Source alert: stanford" not in gh.open_titles()
-
-
-def bad(day_file: bytes) -> bytes:
-    return day_file.replace(b'"lowQualityCount":8', b'"lowQualityCount":93')
 
 
 def test_a_download_that_the_mapping_refuses_moves_last_fetch_and_not_downloaded(
@@ -231,13 +178,3 @@ def test_a_run_where_every_day_answers_404_is_not_a_fetch_and_the_server_down_gi
     assert second.startswith("no new day stored since")
     row = quality_rows(store).iloc[-1]
     assert row["cause"] == f"{first}; {second}"
-
-
-def test_the_context_row_has_no_event_columns_and_adds_no_event_ids(store, monkeypatch):
-    run_day(store, monkeypatch, 1, DAYS)
-    row = quality_rows(store).iloc[0]
-
-    assert (row[quality.COUNT_COLUMNS[1:]] == 0).all()
-    assert row[quality.EMPTY_COLUMNS].isna().all()
-    ids = quality.read_table(store, quality.EVENT_IDS_PATH)
-    assert stanford.SOURCE not in set(ids["source"])

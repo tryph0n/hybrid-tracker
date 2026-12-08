@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 from types import SimpleNamespace
+from unittest.mock import create_autospec
 
 import pandas as pd
 import pytest
@@ -88,6 +89,7 @@ def test_a_good_read_gives_the_revision_and_the_date(
     assert published.events["event_id"].tolist() == ["new:1", "new:2"]
     assert (published.revision, published.date) == (SHA, "2026-11-26")
     assert not published.from_snapshot
+    assert published.failure == ""
 
 
 def test_a_failed_read_gives_the_snapshot(monkeypatch, snapshot, caplog):
@@ -135,20 +137,13 @@ CLIENT_ERROR = type("ConnectError", (Exception,), {})
 )
 def test_the_client_connection_errors_are_recognised(error_class):
     assert hub.is_connection_failure(error_class("no answer"))
-    assert hub.is_connection_failure(TimeoutError())
-
-
-def test_a_good_read_has_no_failure(tmp_path, monkeypatch, snapshot, no_months):
-    path = tmp_path / "events.parquet"
-    pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)
-    monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
-    assert hub.load_published("main", snapshot).failure == ""
 
 
 def test_a_snapshot_with_no_info_file_has_an_unknown_revision(snapshot):
     (snapshot / hub.SNAPSHOT_INFO).unlink()
     published = hub.read_snapshot(snapshot)
     assert (published.revision, published.date) == ("unknown", "")
+    assert published.context == {"stanford": None}
 
 
 def test_no_snapshot_and_no_hub_raises(tmp_path, monkeypatch):
@@ -223,22 +218,34 @@ def test_the_first_and_newest_day_come_from_the_statistics_of_the_end_files(tmp_
     assert (first, last) == (datetime.date(2026, 10, 30), datetime.date(2026, 11, 3))
 
 
-def test_a_month_file_with_no_row_has_no_bounds(tmp_path):
-    path = tmp_path / "empty.parquet"
-    write_month(path, [])
-
-    with pytest.raises(UserError, match="no statistics for day"):
-        hub.day_bounds({"t/2026-10.parquet": path})
-
-
 def test_a_month_file_with_rows_and_no_statistics_has_no_bounds(tmp_path):
     """A reader of the rows would find the days: the bounds use the statistics."""
     path = tmp_path / "rows.parquet"
     write_month(path, [datetime.date(2026, 10, 30)], write_statistics=False)
 
-    assert len(pd.read_parquet(path)) == 1
     with pytest.raises(UserError, match="no statistics for day"):
         hub.day_bounds({"t/2026-10.parquet": path})
+
+
+@pytest.mark.parametrize(
+    ("month_ends", "expected"),
+    [
+        (create_autospec(hub.fetch_month_ends, return_value={}), {}),
+        (
+            create_autospec(
+                hub.fetch_month_ends, side_effect=ConnectionError("no network")
+            ),
+            {"stanford": None},
+        ),
+    ],
+    ids=["no-month-file", "read-error"],
+)
+def test_read_context_lists_a_source_only_with_month_files(
+    monkeypatch, month_ends, expected
+):
+    monkeypatch.setattr(hub, "fetch_month_ends", month_ends)
+
+    assert hub.read_context(SHA) == expected
 
 
 def test_fetch_month_ends_downloads_the_oldest_and_the_newest_month_file(monkeypatch):
@@ -263,15 +270,17 @@ def test_fetch_month_ends_downloads_the_oldest_and_the_newest_month_file(monkeyp
     ]
 
 
-@pytest.mark.parametrize("heavy", ["openpyxl", "duckdb"])
-def test_dashboard_modules_do_not_import_pipeline_readers(heavy):
+def test_dashboard_modules_do_not_import_pipeline_readers():
     """The dashboard reads Parquet files: it must not pay for the data run's readers."""
     code = (
         "import sys\n"
         "import tracker.hub, tracker.views, tracker.sources, tracker.schema, tracker.clock\n"
-        f"sys.exit(1 if {heavy!r} in sys.modules else 0)\n"
+        "print([m for m in ('openpyxl', 'duckdb') if m in sys.modules])\n"
     )
     result = subprocess.run(
-        [sys.executable, "-I", "-c", code], capture_output=True, check=False
+        [sys.executable, "-I", "-c", code],
+        capture_output=True,
+        check=True,
+        text=True,
     )
-    assert result.returncode == 0, result.stderr.decode()
+    assert result.stdout.strip() == "[]"

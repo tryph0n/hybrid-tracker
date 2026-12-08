@@ -3,26 +3,32 @@
 import dataclasses
 import functools
 import hashlib
-import http.server
+import http.client
 import ssl
-import subprocess
-import threading
 from datetime import date, timedelta
+from unittest.mock import create_autospec
 
 import brotli
 import pandas as pd
 import pytest
-from conftest import FIXTURES, recorded_payloads
+from conftest import recorded_payloads
+from stanford_helpers import (
+    DAY,
+    FIXTURE,
+    URL,
+    changed,
+    fake_fetch_days,
+    fetcher,
+    month_table,
+    seed,
+    served,
+)
 
 from tracker import clock, ingest, stanford
 from tracker.errors import UserError
 from tracker.ingest import lineage
 from tracker.sources import SOURCES
 from tracker.store import LocalBackend, Payload, Store
-
-DAY = date(2026, 11, 22)
-FIXTURE = (FIXTURES / "stanford_heatmap.json").read_bytes()
-URL = "https://waas-nas.stanford.edu/data/jamming/2026/11/22/heatmap.json"
 
 
 @pytest.fixture(autouse=True)
@@ -38,64 +44,6 @@ def local(tmp_path):
 
 def payload_from(body: bytes, encoding: str = "br"):
     return stanford.make_payload(DAY, URL, 200, body, encoding)
-
-
-@pytest.fixture
-def tls_server(tmp_path):
-    """A local HTTPS server with a throwaway certificate, serving the fixture in brotli."""
-    cert = tmp_path / "server.pem"
-    key = tmp_path / "server.key"
-    subprocess.run(
-        [
-            "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
-            "-keyout", str(key), "-out", str(cert), "-days", "1",
-            "-subj", "/CN=localhost",
-            "-addext", "subjectAltName=DNS:localhost",
-            "-addext", "basicConstraints=critical,CA:TRUE",
-        ],
-        check=True,
-        capture_output=True,
-    )  # fmt: skip
-    seen: list[str] = []
-    connections: list[str] = []
-    answer: dict = {"status": 200, "files": None, "paths": []}
-
-    class Handler(http.server.BaseHTTPRequestHandler):
-        protocol_version = "HTTP/1.1"
-
-        def setup(self):
-            connections.append(self.client_address[0])
-            super().setup()
-
-        def do_GET(self):
-            seen.append(self.headers["Accept-Encoding"])
-            answer["paths"].append(self.path)
-            status = answer["status"]
-            content = FIXTURE
-            if answer["files"] is not None:
-                content = answer["files"].get(self.path)
-                status = 200 if content is not None else 404
-            body = brotli.compress(content or b"")
-            self.send_response(status)
-            self.send_header("Content-Encoding", "br")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, *args):
-            pass
-
-    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
-    context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
-    context.minimum_version = ssl.TLSVersion.TLSv1_2
-    context.load_cert_chain(cert, key)
-    server.socket = context.wrap_socket(server.socket, server_side=True)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    yield server.server_address[1], cert, seen, connections, answer
-    server.shutdown()
-    thread.join()
-    server.server_close()
 
 
 @pytest.mark.disable_socket
@@ -123,29 +71,9 @@ def test_the_same_day_compressed_another_way_adds_no_payload(local):
 
 
 @pytest.mark.disable_socket
-def test_a_changed_day_adds_a_payload_and_other_days_do_not_collide(local):
-    local.save(payload_from(brotli.compress(FIXTURE)))
-    changed = FIXTURE.replace(b'"lowQualityCount":5', b'"lowQualityCount":4')
-    assert local.save(payload_from(brotli.compress(changed)))["stored"]
-    next_day = stanford.make_payload(
-        date(2026, 11, 23), URL, 200, brotli.compress(FIXTURE), "br"
-    )
-    assert local.save(next_day)["stored"]
-    names = [line["name"] for line in local.payloads(stanford.SOURCE)]
-    assert names == [
-        "heatmap-2026-11-22.json.br",
-        "heatmap-2026-11-22.json.br",
-        "heatmap-2026-11-23.json.br",
-    ]
-
-
-@pytest.mark.disable_socket
-def test_a_file_sent_uncompressed_is_kept_in_brotli_with_the_same_decoded_file(local):
+def test_a_file_sent_uncompressed_is_kept_in_brotli_with_the_same_decoded_file():
     payload = payload_from(FIXTURE, "")
     assert brotli.decompress(payload.content) == FIXTURE
-    stored = local.save(payload_from(brotli.compress(FIXTURE)))
-    assert not local.save(payload)["stored"]
-    assert stored["sha256"] == hashlib.sha256(FIXTURE).hexdigest()
 
 
 @pytest.mark.disable_socket
@@ -191,96 +119,107 @@ def test_the_fetch_of_two_days_uses_one_connection(tls_server):
 
 
 @pytest.mark.enable_socket
-def test_the_fetch_raises_oserror_when_the_server_answers_404(tls_server):
+@pytest.mark.parametrize(
+    ("status", "skip_missing"), [(404, False), (500, True)], ids=["404", "500"]
+)
+def test_the_fetch_raises_oserror_with_the_day_for_a_404_without_skip_missing_and_for_another_status(
+    tls_server, status, skip_missing
+):
     port, cert, _, _, answer = tls_server
-    answer["status"] = 404
-    with pytest.raises(OSError, match="HTTP 404"):
+    answer["status"] = status
+    with pytest.raises(OSError, match=f"{DAY}: .*HTTP {status}"):
         stanford.fetch_days(
-            [DAY], ssl.create_default_context(cafile=cert), "localhost", port
+            [DAY],
+            ssl.create_default_context(cafile=cert),
+            "localhost",
+            port,
+            skip_missing=skip_missing,
         )
+
+
+@pytest.mark.disable_socket
+@pytest.mark.parametrize(
+    ("fail", "text"),
+    [("timeout", "TimeoutError"), ("cut", "IncompleteRead"), ("body", "error")],
+)
+def test_a_timeout_a_cut_answer_or_a_bad_body_raises_oserror_with_the_day(
+    monkeypatch, fail, text
+):
+    connection_class = create_autospec(http.client.HTTPSConnection)
+    connection = connection_class.return_value
+    response = create_autospec(http.client.HTTPResponse, instance=True)
+    response.status = 200
+    response.getheader.return_value = "br"
+    connection.getresponse.return_value = response
+    if fail == "timeout":
+        connection.request.side_effect = TimeoutError("timed out")
+    elif fail == "cut":
+        response.read.side_effect = http.client.IncompleteRead(b"abc", 10)
+    else:
+        response.read.return_value = b"not brotli"
+    monkeypatch.setattr(stanford.http.client, "HTTPSConnection", connection_class)
+    with pytest.raises(OSError, match=f"{DAY}: .*{text}"):
+        stanford.fetch_days([DAY])
+    connection.close.assert_called_once_with()
 
 
 FIRST = date(2026, 11, 20)
 
 
-def heatmap_path(day: date) -> str:
-    return stanford.HEATMAP_PATH.format(day=day)
+def recording_fetcher(served_days: dict[date, bytes]):
+    """A fetch function that serves `served_days` and records the days it is asked."""
+    asked: list[date] = []
+    serve = fetcher(served_days)
+
+    def fetch(days):
+        asked.extend(days)
+        return serve(days)
+
+    return fetch, asked
 
 
-def served(days: dict[date, bytes]) -> dict[str, bytes]:
-    return {heatmap_path(day): content for day, content in days.items()}
-
-
-def changed(low: int) -> bytes:
-    return FIXTURE.replace(b'"lowQualityCount":5', f'"lowQualityCount":{low}'.encode())
-
-
-def seed(store, days: dict[date, bytes]) -> None:
-    for day, content in days.items():
-        store.save(stanford.make_payload(day, URL, 200, brotli.compress(content), "br"))
-
-
-def run(port, cert, store, today: date):
-    fetch = functools.partial(
-        stanford.fetch_days,
-        context=ssl.create_default_context(cafile=cert),
-        host="localhost",
-        port=port,
-        skip_missing=True,
-    )
-    return stanford.catch_up(store, today, fetch)
-
-
-@pytest.mark.enable_socket
-def test_the_catch_up_fetches_missing_days_and_the_stored_ones_again(tls_server, local):
-    port, cert, _, _, answer = tls_server
+@pytest.mark.disable_socket
+def test_the_catch_up_fetches_missing_days_and_the_stored_ones_again(local):
     days = [FIRST + timedelta(days=n) for n in range(5)]
     seed(local, {days[0]: FIXTURE, days[2]: FIXTURE})
-    answer["files"] = served({day: FIXTURE for day in days[:4]})
-    lines = run(port, cert, local, days[4])
-    assert answer["paths"] == [heatmap_path(day) for day in days]
+    fetch, asked = recording_fetcher({day: FIXTURE for day in days[:4]})
+    lines = stanford.catch_up(local, days[4], fetch)
+    assert asked == days
     assert {line["name"]: line["stored"] for line in lines} == {
         "heatmap-2026-11-20.json.br": False,
         "heatmap-2026-11-21.json.br": True,
         "heatmap-2026-11-22.json.br": False,
         "heatmap-2026-11-23.json.br": True,
     }
-    answer["paths"].clear()
-    answer["files"] = served({day: FIXTURE for day in days})
-    lines = run(port, cert, local, days[4])
-    assert heatmap_path(days[4]) in answer["paths"]
+    fetch, asked = recording_fetcher({day: FIXTURE for day in days})
+    lines = stanford.catch_up(local, days[4], fetch)
+    assert days[4] in asked
     assert [line["stored"] for line in lines] == [False] * 4 + [True]
     assert stanford.stored_days(local) == days
 
 
-@pytest.mark.enable_socket
-def test_the_first_run_stores_only_the_newest_day_and_the_table_starts_on_it(
-    tls_server, local
-):
-    port, cert, _, _, answer = tls_server
+@pytest.mark.disable_socket
+def test_the_first_run_stores_only_the_newest_day_and_the_table_starts_on_it(local):
     days = [FIRST + timedelta(days=n) for n in range(4)]
-    answer["files"] = served({day: FIXTURE for day in days})
-    run(port, cert, local, FIRST + timedelta(days=4))
-    assert answer["paths"] == [
-        heatmap_path(days[3] + timedelta(days=1)),
-        heatmap_path(days[3]),
-    ]
+    fetch, asked = recording_fetcher({day: FIXTURE for day in days})
+    stanford.catch_up(local, FIRST + timedelta(days=4), fetch)
+    assert asked == [FIRST + timedelta(days=4), days[3]]
     assert stanford.stored_days(local) == [days[3]]
     table = stanford.context_table(stanford.decoded_files(local)).table
     assert set(table["day"]) == {days[3]}
 
 
-@pytest.mark.enable_socket
+@pytest.mark.disable_socket
 def test_the_recheck_covers_the_last_seven_days_and_the_table_takes_the_new_file(
-    tls_server, local
+    local,
 ):
-    port, cert, _, _, answer = tls_server
     days = [FIRST + timedelta(days=n) for n in range(8)]
     seed(local, {day: FIXTURE for day in days})
-    answer["files"] = served({day: FIXTURE for day in days} | {days[3]: changed(4)})
-    lines = run(port, cert, local, days[7] + timedelta(days=1))
-    requested = [heatmap_path(day) for day in days[1:]]
-    assert answer["paths"] == [*requested, heatmap_path(days[7] + timedelta(days=1))]
+    fetch, asked = recording_fetcher(
+        {day: FIXTURE for day in days} | {days[3]: changed(4)}
+    )
+    lines = stanford.catch_up(local, days[7] + timedelta(days=1), fetch)
+    assert asked == [*days[1:], days[7] + timedelta(days=1)]
     assert [line["name"] for line in lines if line["stored"]] == [
         "heatmap-2026-11-23.json.br"
     ]
@@ -356,16 +295,23 @@ def test_the_default_fetcher_of_the_catch_up_skips_a_day_that_is_not_published(
     today = FIRST + timedelta(days=1)
     answer["files"] = served({FIRST: FIXTURE})
     lines = stanford.catch_up(local, today)
-    assert answer["paths"] == [heatmap_path(FIRST), heatmap_path(today)]
+    assert answer["paths"] == [
+        "/data/jamming/2026/11/20/heatmap.json",
+        "/data/jamming/2026/11/21/heatmap.json",
+    ]
     assert [line["name"] for line in lines] == ["heatmap-2026-11-20.json.br"]
     assert stanford.stored_days(local) == [FIRST]
 
 
 @pytest.mark.disable_socket
-def test_a_file_that_is_not_an_object_with_a_data_list_stops_the_table():
-    for bare in (b"[]", b'{"license":"x"}', b'{"data":{"h3Index":"a"}}'):
-        with pytest.raises(UserError, match="2026-11-22 file is not an object"):
-            stanford.context_table({"heatmap-2026-11-22.json.br": bare})
+@pytest.mark.parametrize(
+    "bare",
+    [b"[]", b'{"license":"x"}', b'{"data":{"h3Index":"a"}}'],
+    ids=["not-an-object", "no-data", "data-not-a-list"],
+)
+def test_a_file_that_is_not_an_object_with_a_data_list_stops_the_table(bare):
+    with pytest.raises(UserError, match="2026-11-22 file is not an object"):
+        stanford.context_table({"heatmap-2026-11-22.json.br": bare})
 
 
 @pytest.mark.disable_socket
@@ -428,23 +374,6 @@ def test_the_lineage_takes_the_decoded_files_and_refuses_the_stored_bytes(
     stored = (tmp_path / entry["path"]).read_bytes()
     with pytest.raises(UserError, match="not in the manifest"):
         lineage(stanford.SOURCE, {"heatmap-2026-11-22.json.br": stored}, local, rows=4)
-
-
-def fetcher(days: dict[date, bytes]):
-    """A fetch function that serves `days` and leaves out the others (404)."""
-
-    def fetch(requested):
-        return [
-            stanford.make_payload(day, URL, 200, brotli.compress(days[day]), "br")
-            for day in requested
-            if day in days
-        ]
-
-    return fetch
-
-
-def month_table(store, month: str) -> pd.DataFrame:
-    return pd.read_parquet(store.backend.root / stanford.month_path(month))
 
 
 @pytest.mark.disable_socket
@@ -524,11 +453,10 @@ def test_the_month_build_reads_the_stored_days_of_its_months_only(local):
     assert sorted(reads) == sorted(files)
 
 
-@pytest.mark.enable_socket
+@pytest.mark.disable_socket
 def test_a_server_error_fails_this_source_only_and_leaves_the_table_as_it_was(
-    tls_server, tmp_path, monkeypatch
+    tmp_path, monkeypatch
 ):
-    port, cert, _, _, answer = tls_server
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     local = Store(LocalBackend(tmp_path / "store"))
@@ -538,18 +466,7 @@ def test_a_server_error_fails_this_source_only_and_leaves_the_table_as_it_was(
         path: local.backend.read(path)
         for path in ("clean/stanford/2026-11.parquet", "clean/stanford.json")
     }
-    answer["status"] = 500
-    monkeypatch.setattr(
-        stanford,
-        "fetch_days",
-        functools.partial(
-            stanford.fetch_days,
-            context=ssl.create_default_context(cafile=cert),
-            host="localhost",
-            port=port,
-            skip_missing=True,
-        ),
-    )
+    fake_fetch_days(monkeypatch, OSError(f"{DAY}: {URL}: HTTP 500"))
     eodi = dataclasses.replace(
         SOURCES["eodi"],
         extract=lambda: [

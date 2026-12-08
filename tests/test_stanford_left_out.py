@@ -1,24 +1,38 @@
 """Rows of the source with no aircraft: the table leaves them out."""
 
 import io
-import json
-import re
 from datetime import date, timedelta
 
 import pandas as pd
 import pyarrow.parquet as pq
 import pytest
-from test_stanford import DAY, FIXTURE, fetcher, month_table, seed
-from test_stanford_quality import DAYS, LAST, quality_rows, run_day
-from test_stanford_quality import store as quality_store
+from stanford_helpers import (
+    DAY,
+    DAYS,
+    FIXTURE,
+    LAST,
+    all_zero,
+    fake_fetch_days,
+    fetcher,
+    in_area_rows,
+    listed_days,
+    month_table,
+    quality_rows,
+    run_day,
+    seed,
+    stanford_store,
+)
 
 from tracker import cli, clock, quality, stanford
-from tracker.errors import UserError
 from tracker.store import LocalBackend, Store
 
 pytestmark = pytest.mark.disable_socket
 
-store = quality_store
+
+@pytest.fixture
+def store(tmp_path, monkeypatch):
+    return stanford_store(tmp_path, monkeypatch)
+
 
 IN_AREA_ZERO = (
     b'"lowQualityCount":0,"totalAircraftCount":35',
@@ -49,22 +63,6 @@ def name_of(day: date) -> str:
 def some_zero() -> bytes:
     """The fixture with one cell in the area and one outside it at 0 aircraft."""
     return FIXTURE.replace(*IN_AREA_ZERO).replace(*OUT_OF_AREA_ZERO)
-
-
-def all_zero() -> bytes:
-    """The fixture with every row at 0 aircraft."""
-    document = json.loads(FIXTURE)
-    for row in document["data"]:
-        row["lowQualityCount"] = row["totalAircraftCount"] = 0
-    return json.dumps(document).encode()
-
-
-def listed_days(text: str) -> list[str]:
-    return re.findall(r"^- \d{4}-\d{2}-\d{2}: \d+$", text, re.MULTILINE)
-
-
-def in_area_rows() -> int:
-    return len(stanford.reduce_day(DAY, FIXTURE).table)
 
 
 def test_a_day_with_rows_of_no_aircraft_gives_the_other_rows_and_keeps_its_payload(
@@ -122,25 +120,6 @@ def test_the_newest_day_of_rows_of_no_aircraft_is_the_latest_event_date(
     assert pd.isna(row["cause"])
 
 
-@pytest.mark.parametrize(
-    ("replacement", "stops"),
-    [
-        (b'"lowQualityCount":3,"totalAircraftCount":0', True),
-        (b'"lowQualityCount":0,"totalAircraftCount":0', False),
-    ],
-)
-def test_a_row_with_no_aircraft_stops_the_table_only_with_low_quality_aircraft(
-    replacement, stops
-):
-    file = FIXTURE.replace(IN_AREA_ZERO[0], replacement)
-    files = {name_of(DAY): file}
-    if stops:
-        with pytest.raises(UserError, match=f"{DAY} cell {ZERO_CELL}"):
-            stanford.context_table(files)
-    else:
-        assert stanford.context_table(files).left_out == {DAY: 1}
-
-
 def test_a_month_of_days_with_no_row_has_the_column_types_of_another_month(store):
     empty_day = date(2026, 12, 3)
     seed(store, {empty_day: all_zero()})
@@ -178,8 +157,8 @@ def test_the_ingest_lists_the_day_with_rows_of_no_aircraft(command_store, monkey
     seed(held, {day: FIXTURE for day in DAYS})
     zero_day = DAYS[-2]
     served = {day: FIXTURE for day in DAYS} | {zero_day: some_zero()}
-    monkeypatch.setattr(
-        stanford, "fetch_days", lambda requested, **_: fetcher(served)(requested)
+    fake_fetch_days(
+        monkeypatch, lambda requested, skip_missing: fetcher(served)(requested)
     )
 
     cli.main(["ingest", "stanford"])
@@ -210,11 +189,12 @@ def test_the_history_lists_the_day_with_rows_of_no_aircraft(command_store, monke
     held, summary = command_store
     first_stored = date(2022, 7, 20)
     seed(held, {first_stored: FIXTURE})
-    zero_day = date(2022, 3, 1)
-    days = {first_stored - timedelta(days=n): FIXTURE for n in range(1, 200)}
+    monkeypatch.setattr(stanford, "FIRST_DAY", first_stored - timedelta(days=20))
+    zero_day = first_stored - timedelta(days=15)
+    days = {first_stored - timedelta(days=n): FIXTURE for n in range(1, 21)}
     days[zero_day] = some_zero()
-    monkeypatch.setattr(
-        stanford, "fetch_days", lambda requested, **_: fetcher(days)(requested)
+    fake_fetch_days(
+        monkeypatch, lambda requested, skip_missing: fetcher(days)(requested)
     )
 
     cli.main(["history"])

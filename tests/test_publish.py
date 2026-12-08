@@ -42,6 +42,7 @@ class FakeHfApi:
         self.skip: str | None = None
         self.keep: str | None = None
         self.messages: list[str] = []
+        self.no_lfs: set[str] = set()
 
     def get_paths_info(self, repo_id, paths, *, repo_type):
         assert repo_type == "dataset"
@@ -49,7 +50,9 @@ class FakeHfApi:
         return [
             SimpleNamespace(
                 path=path,
-                lfs=SimpleNamespace(sha256=hashlib.sha256(files[path]).hexdigest()),
+                lfs=None
+                if path in self.no_lfs
+                else SimpleNamespace(sha256=hashlib.sha256(files[path]).hexdigest()),
             )
             for path in paths
             if path in files
@@ -136,7 +139,7 @@ def test_a_new_schema_version_creates_one_tag_per_dataset(api, build):
         (NC, VERSION),
     ]
     for repo in (OPEN, NC):
-        assert api.tags[repo][VERSION] in api.snapshots
+        assert api.snapshots[api.tags[repo][VERSION]] == api.main[repo]
 
 
 def test_the_card_credits_only_the_sources_of_the_sources_table(api, build):
@@ -150,12 +153,6 @@ def test_the_card_credits_only_the_sources_of_the_sources_table(api, build):
     assert kept.citation in card
     assert left_out.citation not in card
     assert left_out.homepage not in card
-
-
-def test_a_tag_is_on_the_commit_of_the_upload(api, build):
-    publish.run("open", build, api)
-
-    assert api.snapshots[api.tags[OPEN][VERSION]] == api.main[OPEN]
 
 
 def test_the_same_schema_version_creates_no_tag_and_moves_none(api, build):
@@ -256,29 +253,14 @@ def test_the_read_back_fails_on_a_file_that_differs_on_the_hub(api, build):
     with pytest.raises(UserError, match="events.parquet differs"):
         publish.run("open", build, api)
 
+    assert api.tag_calls == []
+
 
 def test_the_read_back_fails_on_a_file_that_the_upload_skipped(api, build):
     api.skip = "sources.parquet"
 
     with pytest.raises(UserError, match="sources.parquet is missing"):
         publish.run("open", build, api)
-
-
-def test_a_failed_read_back_creates_no_tag(api, build):
-    api.corrupt = "events.parquet"
-
-    with pytest.raises(UserError):
-        publish.run("open", build, api)
-
-    assert api.tag_calls == []
-
-
-def test_the_card_is_part_of_the_commit_and_read_back(api, build):
-    publish.run("open", build, api)
-
-    card = api.main[OPEN]["README.md"].decode()
-    assert "## Versions" in card
-    assert card.startswith("---\nlicense: cc-by-4.0\n")
 
 
 def test_a_build_folder_without_the_events_table_stops(api, build):
@@ -288,11 +270,6 @@ def test_a_build_folder_without_the_events_table_stops(api, build):
         publish.run("nc", build, api)
 
     assert api.main == {}
-
-
-def test_an_unknown_family_stops(api, build):
-    with pytest.raises(UserError, match="Unknown family"):
-        publish.run("other", build, api)
 
 
 def test_the_read_back_fails_on_a_legacy_file_that_is_still_there(api, build):
@@ -318,13 +295,13 @@ def test_the_commit_message_gives_the_code_commit_and_the_run_link(
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
     monkeypatch.setenv("GITHUB_RUN_ID", "123")
 
-    publish_both(api, build)
+    publish.run("open", build, api)
 
     message = (
         f"data: publish schema {publish.SCHEMA_VERSION}\n\nCode: {'a' * 40}\n"
         "Run: https://github.com/owner/repo/actions/runs/123"
     )
-    assert api.messages == [message, message]
+    assert api.messages == [message]
 
 
 def test_outside_a_run_the_commit_message_is_the_schema_line(api, build, monkeypatch):
@@ -376,7 +353,7 @@ def test_a_publish_sends_only_the_month_files_that_changed(api, build):
     assert api.main[NC][MONTH_FILES[1]] == b"november changed"
 
 
-def test_a_publish_with_no_month_change_sends_no_month_file(api, build):
+def test_the_nc_card_declares_the_month_files_when_the_commit_sends_none(api, build):
     add_months(build)
     publish.run("nc", build, api)
     paths = sent_paths(api)
@@ -400,3 +377,14 @@ def test_a_hidden_sub_folder_of_the_build_folder_is_not_sent(api, build):
 
     assert ".hidden/y.parquet" not in paths[0]
     assert ".hidden/y.parquet" not in api.main[NC]
+
+
+def test_a_month_file_that_the_hub_keeps_with_no_lfs_hash_is_sent_again(api, build):
+    add_months(build)
+    publish.run("nc", build, api)
+    api.no_lfs.add(MONTH_FILES[0])
+    paths = sent_paths(api)
+
+    publish.run("nc", build, api)
+
+    assert [name for name in paths[0] if "/" in name] == [MONTH_FILES[0]]

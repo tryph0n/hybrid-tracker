@@ -10,16 +10,14 @@ import dataclasses
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
-from unittest.mock import create_autospec
 
 import pandas as pd
 import pytest
 from conftest import recorded_payloads
+from stanford_helpers import FIXTURE, bad, fake_fetch_days, fetcher
 from test_ingest import serve_recorded
-from test_stanford import FIXTURE, fetcher
-from test_stanford_quality import bad
 
-from tracker import cli, clock, ingest, quality, sources, stanford
+from tracker import cli, clock, ingest, quality, sources
 from tracker.store import LocalBackend, Payload, Store, open_store
 
 pytestmark = pytest.mark.disable_socket
@@ -27,7 +25,6 @@ pytestmark = pytest.mark.disable_socket
 START = "2026-03-05 10:00:00"
 EODI = sources.SOURCES["eodi"]
 LEIDEN = sources.SOURCES["leiden"]
-FETCH_DAYS = stanford.fetch_days
 
 
 def set_clock(monkeypatch, days_later: float) -> None:
@@ -66,12 +63,6 @@ def eodi_mapping_fails(monkeypatch):
         raise ValueError("Unknown category 'balloon'")
 
     set_eodi(monkeypatch, sources.SOURCES["eodi"].extract, broken)
-
-
-def fake_fetch_days(monkeypatch, side_effect: Callable):
-    """Replace `stanford.fetch_days` with a fake that has its real signature."""
-    fake = create_autospec(FETCH_DAYS, side_effect=side_effect)
-    monkeypatch.setattr(stanford, "fetch_days", fake)
 
 
 def serve_days(monkeypatch, content: bytes):
@@ -229,10 +220,10 @@ def test_a_mapping_error_is_a_cause_at_the_first_run_until_a_refresh_succeeds(
     assert alert_of(tmp_path, live.name)["causes"] == []
 
 
-@LIVE
 def test_a_failed_download_keeps_the_cause_of_the_earlier_mapping_error(
-    live, start, tmp_path, monkeypatch
+    start, tmp_path, monkeypatch
 ):
+    live = EODI_LIVE
     ingest_at(monkeypatch, 1, live, live.mapping_fails)
     first = alert_of(tmp_path, live.name)
     ingest_at(monkeypatch, 2, live, live.download_fails)

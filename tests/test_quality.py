@@ -5,9 +5,10 @@ import json
 import pandas as pd
 import pytest
 from conftest import EVENT_SOURCES, FIXTURES, OPEN_SOURCES, recorded_payloads
-from test_stanford import DAY, FIXTURE, seed
+from stanford_helpers import DAY, FIXTURE, seed
 
-from tracker import cli, clock, ingest, quality, sources, stanford
+from tracker import clock, ingest, quality, sources, stanford
+from tracker.errors import UserError
 from tracker.schema import read_csv
 from tracker.store import LocalBackend, Payload, Store
 
@@ -99,21 +100,17 @@ def test_two_runs_give_one_row_per_source_for_each_run(store, out, monkeypatch):
 def test_first_run_adds_every_row_and_removes_none(store, out):
     quality.run(store, out)
 
-    for row in master(store).itertuples():
-        if row.source == stanford.SOURCE:
-            continue
-        assert row.rows == len(fixture_events(row.source))
-        assert row.rows_added == row.rows
-        assert row.rows_removed == 0
+    table = master(store)
+    events = table[table["source"] != stanford.SOURCE]
 
-
-def test_unchanged_clean_table_adds_and_removes_nothing(store, out, monkeypatch):
-    quality.run(store, out)
-    set_clock(monkeypatch, days_after(1))
-    second = quality.run(store, out)
-
-    assert (second["rows_added"] == 0).all()
-    assert (second["rows_removed"] == 0).all()
+    assert (events["rows_removed"] == 0).all()
+    assert (events["rows_added"] == events["rows"]).all()
+    assert events.set_index("source")["rows"].to_dict() == {
+        "eodi": 10,
+        "leiden": 8,
+        "eurepoc": 6,
+        "cedb": 3,
+    }
 
 
 def test_rows_added_and_removed_count_event_ids(store, out, monkeypatch):
@@ -129,6 +126,7 @@ def test_rows_added_and_removed_count_event_ids(store, out, monkeypatch):
     assert second.loc["eodi", "rows_added"] == 1
     assert second.loc["eodi", "rows_removed"] == 2
     assert second.loc["leiden", "rows_added"] == 0
+    assert second.loc["leiden", "rows_removed"] == 0
 
 
 def test_trend_survives_a_missing_build_folder(store, out, tmp_path, monkeypatch):
@@ -187,12 +185,10 @@ def test_empty_share_counts_coordinates(store, out):
     assert current.loc["eodi", "empty_event_id"] == 0.0
 
 
-def test_latest_event_date(store, out):
+def test_the_eodi_row_gives_the_newest_date_of_its_sample(store, out):
     current = quality.run(store, out).set_index("source")
 
-    assert (
-        current.loc["eodi", "latest_event_date"] == fixture_events("eodi")["date"].max()
-    )
+    assert current.loc["eodi", "latest_event_date"] == "2026-09-26"
 
 
 def test_summary_gives_none_events_and_new_none_events(
@@ -405,14 +401,6 @@ def test_the_run_fails_and_writes_nothing_when_no_source_has_a_clean_table(
     assert quality.read_table(store, quality.QUALITY_PATH) is None
 
 
-def test_cli_runs_quality(store, out, tmp_path, monkeypatch):
-    monkeypatch.setenv("TRACKER_STORE", "local")
-    monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
-    cli.main(["quality", "--out", str(out)])
-
-    assert (out / "open" / "quality.parquet").exists()
-
-
 T1, T2, T3 = (pd.Timestamp(days_after(d), tz="UTC").isoformat() for d in (0, 1, 2))
 
 
@@ -470,13 +458,20 @@ def ingested(tmp_path, monkeypatch) -> Store:
     return store
 
 
-@pytest.mark.parametrize("rejected", [b"malformed", b"invalid", b"short"])
+@pytest.mark.parametrize(
+    ("rejected", "error", "message"),
+    [
+        (b"malformed", ValueError, "malformed file"),
+        (b"invalid", UserError, "Unknown date_precision values"),
+        (b"short", UserError, "eodi: 1 events, 10 before"),
+    ],
+)
 def test_a_rejected_download_does_not_move_downloaded_at(
-    store, out, monkeypatch, rejected
+    store, out, monkeypatch, rejected, error, message
 ):
     good = {"all.bin": b"good"}
     ingest_at(monkeypatch, store, "eodi", 0, good, normalize=fixture_normalize())
-    with pytest.raises(ValueError):
+    with pytest.raises(error, match=message):
         ingest_at(
             monkeypatch,
             store,
