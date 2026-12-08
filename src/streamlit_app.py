@@ -53,6 +53,7 @@ from tracker.views import (
     published_sources,
     recent_counts,
     scope_rows,
+    shown_name,
     source_stops,
     sources_table,
     split_by_scope,
@@ -171,6 +172,10 @@ POINT_SOURCES = {
 }
 
 SOURCE_NAMES = {name: source.short_name for name, source in SOURCES.items()}
+SHOWN_NAMES = {
+    name: shown_name(source.short_name, source.title)
+    for name, source in SOURCES.items()
+}
 # What the table of each context source holds, for the note under the Sources table.
 CONTEXT_HOLDS = {"stanford": "GNSS interference by day"}
 # The fields of one source: a line shows each of them for each source.
@@ -595,9 +600,7 @@ def filtered_tables(
     )
     delayed = [name for name in order if SOURCES[name].gap_reason]
     month_lines = incident_lines(scope, passing, fields=[], names=SOURCE_NAMES)
-    month = month_note(
-        month_lines, filters.days, {name: SOURCES[name].title for name in SOURCES}
-    )
+    month = month_note(month_lines, filters.days, SHOWN_NAMES)
     stops = source_stops(
         _events,
         passing,
@@ -687,7 +690,7 @@ with st.sidebar:
         "Sources",
         published,
         default=published,
-        format_func=lambda name: SOURCES[name].title,
+        format_func=SHOWN_NAMES.__getitem__,
         key="sources",
     )
     domains = st.multiselect(
@@ -788,7 +791,7 @@ def chart_blocks(notes: ChartNotes) -> None:
 
 
 stop_texts = [
-    stop_text(stop, SOURCES[stop.source].title, SOURCES[stop.source].gap_reason)
+    stop_text(stop, SHOWN_NAMES[stop.source], SOURCES[stop.source].gap_reason)
     for stop in tables.stops
 ]
 if tables.shown is None:
@@ -866,7 +869,7 @@ st.subheader("Where")
 located = lines.dropna(subset=["lat", "lon"])
 coverage = coordinate_coverage(listed)
 split = where_split(lines)
-without_titles = ", ".join(SOURCES[name].title for name in coverage.sources_without)
+without_names = ", ".join(SHOWN_NAMES[name] for name in coverage.sources_without)
 bars = tables.shown.bars
 st.markdown(
     split_line(split, countries_pointer="bars" if not bars.counts.empty else None)
@@ -884,7 +887,7 @@ with map_column:
     if located.empty:
         st.info(
             "None of the selected events has coordinates. Sources with no "
-            f"coordinates: {without_titles}."
+            f"coordinates: {without_names}."
         )
     else:
         stacked = int(located.duplicated(["lat", "lon"], keep=False).sum())
@@ -894,8 +897,8 @@ with map_column:
         chart_blocks(
             map_notes(
                 stacked,
-                [SOURCES[name].title for name in coverage.sources_with],
-                [SOURCES[name].title for name in coverage.sources_without],
+                [SHOWN_NAMES[name] for name in coverage.sources_with],
+                [SHOWN_NAMES[name] for name in coverage.sources_without],
             )
         )
 if split.countries_only:
