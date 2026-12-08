@@ -13,7 +13,6 @@ https://doi.org/10.7910/DVN/TQ0FMQ
 import io
 import json
 import urllib.parse
-import urllib.request
 import warnings
 from collections.abc import Mapping
 from typing import Any
@@ -21,6 +20,7 @@ from typing import Any
 import pandas as pd
 import pycountry
 
+from tracker import http
 from tracker.errors import UserError
 from tracker.schema import COLUMNS, make_event_id
 from tracker.store import Payload
@@ -33,7 +33,6 @@ FILES_URL = (
     f"{API}/datasets/:persistentId/versions/:latest-published/files?{PERSISTENT_ID}"
 )
 FILE_URL = f"{API}/access/datafile/{{id}}"
-HEADERS = {"User-Agent": "hybrid-tracker (open-data dashboard)"}
 WORKBOOK_NAME = "eventdata.xlsx"
 VERSION_NAME = "version.json"
 PINNED_VERSION = "4.0"
@@ -67,20 +66,6 @@ COUNTRY_ALIASES = {"The Netherlands": "Netherlands"}
 # gives no end. The month names have no year, so they give no end date either.
 # Any other text stops the run.
 NO_END_DATE = {"DNA", "July", "May"}
-
-
-def get_bytes(url: str) -> bytes:
-    """Read an answer of the Dataverse API, as it is served (60 s timeout)."""
-    request = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=60) as response:
-        content: bytes = response.read()
-    return content
-
-
-def get_json(url: str) -> dict[str, Any]:
-    """Read a JSON answer of the Dataverse API (60 s timeout)."""
-    answer: dict[str, Any] = json.loads(get_bytes(url))
-    return answer
 
 
 def check_version(answer: dict[str, Any]) -> None:
@@ -142,16 +127,15 @@ def extract() -> list[Payload]:
         ValueError: The licence or the version is not the expected one, or the
             version has not exactly one .xlsx file.
     """
-    version = get_bytes(VERSION_URL)
-    check_version(json.loads(version))
-    file_id = spreadsheet_id(get_json(FILES_URL))
+    version = http.get(VERSION_URL)
+    check_version(json.loads(version.content))
+    file_id = spreadsheet_id(http.get_json(FILES_URL))
     url = FILE_URL.format(id=file_id)
-    request = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=60) as response:
-        workbook = Payload(
-            "leiden", WORKBOOK_NAME, response.read(), url, response.status
-        )
-    return [workbook, Payload("leiden", VERSION_NAME, version, VERSION_URL, 200)]
+    workbook = http.get(url)
+    return [
+        Payload("leiden", WORKBOOK_NAME, workbook.content, url, workbook.status),
+        Payload("leiden", VERSION_NAME, version.content, VERSION_URL, version.status),
+    ]
 
 
 def updated_by_source(files: Mapping[str, bytes]) -> str | None:

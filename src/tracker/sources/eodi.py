@@ -7,11 +7,11 @@ https://droneobservatory.eu
 
 import io
 import json
-import urllib.request
 from collections.abc import Mapping
 
 import pandas as pd
 
+from tracker import http
 from tracker.errors import UserError
 from tracker.schema import COLUMNS, make_event_id, read_csv
 from tracker.store import Payload
@@ -21,7 +21,6 @@ UNLOCATED_URL = "https://droneobservatory.eu/datos/incidentes_sin_ubicacion.json
 LOCATED_NAME = "incidentes.csv"
 UNLOCATED_NAME = "incidentes_sin_ubicacion.json"
 INCIDENT_PAGE = "https://droneobservatory.eu/{id}"
-HEADERS = {"User-Agent": "hybrid-tracker (open-data dashboard, daily refresh)"}
 
 CATEGORY = {
     "sobrevuelo": "drone_overflight",
@@ -119,9 +118,8 @@ def extract() -> list[Payload]:
 
 def download(name: str, url: str) -> Payload:
     """Download one file (60 s timeout) and keep its bytes unchanged."""
-    request = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return Payload("eodi", name, response.read(), url, response.status)
+    answer = http.get(url)
+    return Payload("eodi", name, answer.content, url, answer.status)
 
 
 def normalize(files: Mapping[str, bytes]) -> pd.DataFrame:

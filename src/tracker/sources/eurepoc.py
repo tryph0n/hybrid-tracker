@@ -21,13 +21,11 @@ version can bring the name of a private individual into them.
 https://doi.org/10.5281/zenodo.14965395
 """
 
-import hashlib
 import io
 import json
 import logging
 import re
 import urllib.parse
-import urllib.request
 from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from typing import Any, NamedTuple
@@ -35,6 +33,7 @@ from typing import Any, NamedTuple
 import pandas as pd
 import pycountry
 
+from tracker import http
 from tracker.errors import UserError
 from tracker.reference import actors
 from tracker.schema import COLUMNS, EUROPEAN_STATES
@@ -53,7 +52,6 @@ SEARCH_URL = (
     "&sort=mostrecent&size=20&all_versions=true"
 )
 FILE_URL = f"{API}/{{record}}/files/{{name}}/content"
-HEADERS = {"User-Agent": "hybrid-tracker (open-data dashboard)"}
 
 RECORD_NAME = "record.json"
 GLOBAL_NAME = "eurepoc_global_dataset.csv"
@@ -133,20 +131,6 @@ class Selection(NamedTuple):
 
     incidents: pd.DataFrame
     counts: dict[str, int]
-
-
-def get_bytes(url: str) -> bytes:
-    """Read an answer of the Zenodo API, as it is served (60 s timeout)."""
-    request = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=60) as response:
-        content: bytes = response.read()
-    return content
-
-
-def get_json(url: str) -> dict[str, Any]:
-    """Read a JSON answer of the Zenodo API (60 s timeout)."""
-    answer: dict[str, Any] = json.loads(get_bytes(url))
-    return answer
 
 
 def parse_time(text: str) -> datetime:
@@ -263,23 +247,31 @@ def extract() -> list[Payload]:
         UserError: The record, its latest version or a newer record is not
             the expected one, a file is missing, or an md5 does not match.
     """
-    record_bytes = get_bytes(RECORD_URL)
-    record = json.loads(record_bytes)
+    record_answer = http.get(RECORD_URL)
+    record = json.loads(record_answer.content)
     check_record(record)
-    check_latest(get_json(record["links"]["latest"]))
-    check_newer(get_json(SEARCH_URL), record["created"])
+    check_latest(http.get_json(record["links"]["latest"]))
+    check_newer(http.get_json(SEARCH_URL), record["created"])
     payloads = []
     for name, entry in select_files(record).items():
         url = FILE_URL.format(record=RECORD_ID, name=urllib.parse.quote(entry["key"]))
-        content = get_bytes(url)
-        expected = entry["checksum"].removeprefix("md5:")
-        if hashlib.md5(content).hexdigest() != expected:
-            raise UserError(
-                f"Record {RECORD_ID}: the md5 of {entry['key']} does not match "
-                "the record"
-            )
-        payloads.append(Payload("eurepoc", name, content, url, 200))
-    payloads.append(Payload("eurepoc", RECORD_NAME, record_bytes, RECORD_URL, 200))
+        answer = http.get(url)
+        http.check_digest(
+            answer.content,
+            "md5",
+            entry["checksum"].removeprefix("md5:"),
+            f"Record {RECORD_ID}: {entry['key']}",
+        )
+        payloads.append(Payload("eurepoc", name, answer.content, url, answer.status))
+    payloads.append(
+        Payload(
+            "eurepoc",
+            RECORD_NAME,
+            record_answer.content,
+            RECORD_URL,
+            record_answer.status,
+        )
+    )
     return payloads
 
 

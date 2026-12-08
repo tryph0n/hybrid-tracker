@@ -135,3 +135,17 @@ def test_an_archive_without_one_text_file_is_rejected():
         archive.writestr("b.txt", "")
     with pytest.raises(ValueError, match="one .txt file"):
         geonames.read_places(buffer.getvalue())
+
+
+def test_extract_keeps_the_archive_as_served_with_a_120_s_timeout(serve_http):
+    archive = geonames_archive()
+    get = serve_http({geonames.URL: (archive, 203)})
+
+    (payload,) = geonames.extract()
+
+    assert (payload.content, payload.url, payload.status) == (
+        archive,
+        geonames.URL,
+        203,
+    )
+    get.assert_called_once_with(geonames.URL, timeout=120)

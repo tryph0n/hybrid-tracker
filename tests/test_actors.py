@@ -1,9 +1,7 @@
 """The threat-group lookup, on a recorded cut of the MISP galaxy cluster."""
 
 import hashlib
-import io
 import json
-import urllib.request
 
 import pandas as pd
 import pytest
@@ -321,36 +319,18 @@ def test_a_group_listed_twice_in_the_curation_is_refused(tmp_path):
         actors.read_curation(path)
 
 
-class Response(io.BytesIO):
-    status = 200
+def test_the_download_is_the_pinned_url_and_its_digest_is_checked(serve_http):
+    get = serve_http({actors.URL: b"changed"})
 
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        return False
-
-
-def test_the_download_is_the_pinned_url_and_its_digest_is_checked(monkeypatch):
-    asked = []
-
-    def serve(request, timeout):
-        asked.append(request.full_url)
-        return Response(b"changed")
-
-    monkeypatch.setattr(urllib.request, "urlopen", serve)
-
-    with pytest.raises(UserError, match="sha256"):
+    with pytest.raises(UserError, match=f"{actors.FILE_NAME}.*{actors.COMMIT}.*sha256"):
         actors.extract()
-    assert asked == [actors.URL]
+    get.assert_called_once_with(actors.URL)
     assert actors.COMMIT in actors.URL
 
 
-def test_a_download_with_the_pinned_digest_is_kept_as_served(monkeypatch):
+def test_a_download_with_the_pinned_digest_is_kept_as_served(serve_http, monkeypatch):
     monkeypatch.setattr(actors, "SHA256", hashlib.sha256(CLUSTER).hexdigest())
-    monkeypatch.setattr(
-        urllib.request, "urlopen", lambda request, timeout: Response(CLUSTER)
-    )
+    serve_http({actors.URL: (CLUSTER, 203)})
 
     (payload,) = actors.extract()
 
