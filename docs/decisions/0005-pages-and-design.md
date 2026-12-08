@@ -17,6 +17,12 @@ a bordered block under the chart: it is the caption of the design rule "Every
 chart has a caption that states its limit". The decision (the front end, the
 pages and the design rules) does not change.
 
+2026-12-08: issue #496 put a grid of the counts under the bars of the incidents
+in a country only, in the same figure: a row "All domains", then one row for
+each domain, with each number under the bar of its country. The rows of
+numbers show the domain series again as numbers, so they are not more series
+under the rule "At most eight series per chart". The decision does not change.
+
 ## Context
 
 The dashboard grows from one page to seven pages in two languages, with a
@@ -90,9 +96,11 @@ its ticket states them.
   the events happen. Every chart one below the other, each with its detail
   blocks or its note under it: the points map, the bars of the incidents in a
   country only (the countries on the horizontal axis, scrolled sideways on a
-  narrow screen), the countries map and the top 15; a block with a table for
-  the incidents with no point and no country; and a period slider. Both maps
-  take the filters of the entry point.
+  narrow screen, with a grid of their counts under the bars in the same figure:
+  its number rows show the domain series again, so they are not more series
+  under the rule "At most eight series per chart"), the countries map and the
+  top 15; a block with a table for the incidents with no point and no country;
+  and a period slider. Both maps take the filters of the entry point.
 - Actors ([#101](https://github.com/tryph0n/hybrid-tracker/issues/101)): what
   is linked to each state, and who made the link. One panel per state, each
   with a timeline, the domain mix and the countries targeted, split by
