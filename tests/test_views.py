@@ -1154,6 +1154,7 @@ def test_month_note(precisions, days, named):
     ("covers", "last_day", "when"),
     [
         pytest.param("day", "2026-09-26", "26 September 2026", id="day"),
+        pytest.param("day", "2026-09-05", "5 September 2026", id="day-one-digit"),
         pytest.param("month", "2023-08-31", "August 2023", id="month"),
         pytest.param("year", "2023-12-31", "2023", id="year"),
     ],
@@ -1170,6 +1171,25 @@ def test_stop_text_names_the_last_covered_day_and_the_reason(covers, last_day, w
 def test_kosovo_has_a_name_and_no_iso3_code():
     assert country_name("XK") == "Kosovo"
     assert country_iso3("XK") is None
+
+
+@pytest.mark.parametrize(
+    ("code", "name"),
+    [
+        pytest.param("MD", "Moldova", id="common-name"),
+        pytest.param("ZZ", "ZZ", id="unknown-code"),
+    ],
+)
+def test_country_name_prefers_the_common_name_and_falls_back_to_the_code(code, name):
+    assert country_name(code) == name
+
+
+def test_the_outside_note_with_a_filter_and_a_counted_state_of_the_list_says_also():
+    outside = pd.DataFrame({"value": ["US"]})
+
+    note = outside_note(outside, ("DE", "US"), on_list_empty=False)
+
+    assert note.startswith("The incidents also name states outside the list")
 
 
 def test_the_outside_note_without_a_countries_filter_lists_states_by_count_then_name():
