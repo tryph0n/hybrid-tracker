@@ -515,19 +515,20 @@ NSM = "National Security Authority (NSM; NOR)"
             "Canadian Centre for Cyber Security (CCCS)",
         ),
         ([NSM, "CERT Polska"], f"CERT Polska | {NSM}"),
-        (["Jane Doe (Minister of Nowhere)"], None),
     ],
-    ids=["person", "body", "two-values-with-a-semicolon", "unknown-value"],
+    ids=["person", "body", "two-values-with-a-semicolon"],
 )
 def test_attributed_by_of_official_rows(actors, expected):
     rows = [{**OFFICIAL, "attributing_actor": actor} for actor in actors]
-    if expected is None:
-        with pytest.raises(UserError, match="Jane Doe"):
-            attribution(*rows)
-    else:
-        text = attribution(*rows).attributed_by
-        assert text == f"{expected}, {eurepoc.SUFFIX}"
-        assert "Tusk" not in text
+    text = attribution(*rows).attributed_by
+    assert text == f"{expected}, {eurepoc.SUFFIX}"
+    assert "Tusk" not in text
+
+
+def test_an_unknown_official_value_stops_with_its_text():
+    row = {**OFFICIAL, "attributing_actor": "Jane Doe (Minister of Nowhere)"}
+    with pytest.raises(UserError, match="Jane Doe"):
+        attribution(row)
 
 
 @pytest.mark.parametrize(

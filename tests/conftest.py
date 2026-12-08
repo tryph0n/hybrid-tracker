@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import warnings
 import zipfile
 from datetime import datetime
@@ -269,6 +270,21 @@ def geonames_archive(places: list[dict[str, str | int]] | None = None) -> bytes:
     return buffer.getvalue()
 
 
+def missing_quality_table(commit):
+    """Fake of `hub.fetch_quality` for a revision with no quality table."""
+    raise FileNotFoundError("quality.parquet")
+
+
+@pytest.fixture
+def utc_plus_14():
+    """A machine zone of UTC+14, so that a time with no zone is not read as UTC."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("TZ", "Pacific/Kiritimati")
+        time.tzset()
+        yield
+    time.tzset()
+
+
 @pytest.fixture
 def hub_fetches(tmp_path, monkeypatch):
     """Serve the Hub read from the sample CSV files of the data directory.
@@ -286,11 +302,8 @@ def hub_fetches(tmp_path, monkeypatch):
         read_all_events().to_parquet(path)
         return path, REVISION, REVISION_DATE
 
-    def no_quality(commit):
-        raise FileNotFoundError("quality.parquet")
-
     monkeypatch.setattr(hub, "fetch", fake_fetch)
-    monkeypatch.setattr(hub, "fetch_quality", no_quality)
+    monkeypatch.setattr(hub, "fetch_quality", missing_quality_table)
     monkeypatch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
     return fetches
 

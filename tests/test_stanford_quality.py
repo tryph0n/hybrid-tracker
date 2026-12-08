@@ -58,8 +58,7 @@ def test_the_quality_row_gives_the_newest_stored_day_and_a_blank_update_date(
     row = quality.read_table(store, quality.QUALITY_PATH).set_index("source")
     row = row.loc[stanford.SOURCE]
 
-    rows_per_day = len(stanford.reduce_day(LAST, FIXTURE).table)
-    assert row["rows"] == rows_per_day * len(DAYS)
+    assert row["rows"] == 40
     assert row["latest_event_date"] == "2026-11-22"
     assert pd.isna(row["updated_by_source"])
     assert row["downloaded_at"] == (START + pd.Timedelta(days=1)).isoformat()

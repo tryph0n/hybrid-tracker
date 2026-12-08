@@ -1,7 +1,6 @@
 """The CEDB adapter on a written sample of the workbook and a recorded page."""
 
 import io
-import time
 import zipfile
 from datetime import datetime
 
@@ -67,24 +66,27 @@ def slugs(rows: list[dict[str, object]]) -> list[str]:
 
 
 @pytest.mark.parametrize(
-    ("changes", "kept"),
+    ("changes", "expected"),
     [
-        ({"event_date": datetime(2022, 1, 1)}, True),
-        ({"actor_type": "Nation-State"}, True),
-        ({"actor_type": "Nation-state"}, True),
-        ({"actor_type": "Undetermined"}, True),
-        ({"country": "European Union", "country_iso3": "Undetermined"}, True),
-        ({"country": "Kosovo", "country_iso3": "Undetermined"}, True),
-        ({"event_date": datetime(2021, 12, 31)}, False),
-        ({"actor_type": "Criminal"}, False),
-        ({"actor_type": "Terrorist"}, False),
-        ({"actor_type": "Hobbyist"}, False),
-        ({"country": "Japan", "country_iso3": "JPN"}, False),
-        ({"country": "Undetermined", "country_iso3": "Undetermined"}, False),
+        ({"event_date": datetime(2022, 1, 1)}, ["AAAAAAAAAAAAAAA1"]),
+        ({"actor_type": "Nation-State"}, ["AAAAAAAAAAAAAAA1"]),
+        ({"actor_type": "Nation-state"}, ["AAAAAAAAAAAAAAA1"]),
+        ({"actor_type": "Undetermined"}, ["AAAAAAAAAAAAAAA1"]),
+        (
+            {"country": "European Union", "country_iso3": "Undetermined"},
+            ["AAAAAAAAAAAAAAA1"],
+        ),
+        ({"country": "Kosovo", "country_iso3": "Undetermined"}, ["AAAAAAAAAAAAAAA1"]),
+        ({"event_date": datetime(2021, 12, 31)}, []),
+        ({"actor_type": "Criminal"}, []),
+        ({"actor_type": "Terrorist"}, []),
+        ({"actor_type": "Hobbyist"}, []),
+        ({"country": "Japan", "country_iso3": "JPN"}, []),
+        ({"country": "Undetermined", "country_iso3": "Undetermined"}, []),
     ],
 )
-def test_scope_keeps_or_drops(changes, kept):
-    assert slugs([sheet_row(**changes)]) == (["AAAAAAAAAAAAAAA1"] if kept else [])
+def test_scope_keeps_or_drops(changes, expected):
+    assert slugs([sheet_row(**changes)]) == expected
 
 
 def test_target_codes_and_counts():
@@ -148,14 +150,14 @@ def test_language_model_out_of_scope_does_not_stop():
 
 
 @pytest.mark.parametrize(
-    ("drop", "add", "message"),
+    ("remove", "add", "message"),
     [
-        ("original_method", None, "missing.*original_method"),
-        (None, "new_flag", "New columns.*new_flag"),
+        ({"original_method"}, set(), "missing.*original_method"),
+        (set(), {"new_flag"}, "New columns.*new_flag"),
     ],
 )
-def test_header_change_stops(drop, add, message):
-    columns = sorted(cedb.SOURCE_COLUMNS - {drop} | ({add} if add else set()))
+def test_header_change_stops(remove, add, message):
+    columns = sorted(cedb.SOURCE_COLUMNS - remove | add)
     with pytest.raises(UserError, match=message):
         cedb.read_workbook(workbook([sheet_row(new_flag="x")], columns))
 
@@ -236,17 +238,7 @@ def with_core(content: bytes, properties: str) -> bytes:
     return out.getvalue()
 
 
-@pytest.fixture
-def far_from_utc(monkeypatch):
-    """A machine zone of UTC+14, so that a time with no zone is not read as UTC."""
-    monkeypatch.setenv("TZ", "Pacific/Kiritimati")
-    time.tzset()
-    yield
-    monkeypatch.undo()
-    time.tzset()
-
-
-@pytest.mark.usefixtures("far_from_utc")
+@pytest.mark.usefixtures("utc_plus_14")
 @pytest.mark.parametrize(
     ("properties", "expected"),
     [

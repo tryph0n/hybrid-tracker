@@ -97,6 +97,14 @@ def digests(folder):
     }
 
 
+def event_file_digests(all_digests: dict[str, str]) -> dict[str, str]:
+    return {
+        f"{family}/{name}": all_digests[f"{family}/{name}"]
+        for family in sources.FAMILIES
+        for name in FILES
+    }
+
+
 def add_nc_source(monkeypatch, store: Store) -> pd.DataFrame:
     """Register a fake `nc` source with two rows, and return those rows."""
     events = fixture_events("eodi").head(2).copy()
@@ -566,9 +574,7 @@ def test_a_change_of_the_state_of_a_threat_actor_changes_no_event_file(store, tm
 
     one, two = digests(tmp_path / "one"), digests(tmp_path / "two")
     assert one["open/threat_actors.parquet"] != two["open/threat_actors.parquet"]
-    for name in ("events.parquet", "events.csv", "sources.parquet"):
-        for family in sources.FAMILIES:
-            assert one[f"{family}/{name}"] == two[f"{family}/{name}"]
+    assert event_file_digests(one) == event_file_digests(two)
 
 
 def test_the_published_actor_name_holds_group_names_only(store, tmp_path):

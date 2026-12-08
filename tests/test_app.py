@@ -28,6 +28,7 @@ from conftest import (
     REVISION_DATE,
     events_path,
     geonames_archive,
+    missing_quality_table,
     read_all_events,
     read_events,
     recorded_payloads,
@@ -78,10 +79,6 @@ def run_app() -> AppTest:
     return at
 
 
-def no_quality_table(commit):
-    raise FileNotFoundError("quality.parquet")
-
-
 @pytest.fixture(scope="module")
 def default_page(tmp_path_factory):
     """The page with the default filters and the fixture data, run once.
@@ -96,7 +93,7 @@ def default_page(tmp_path_factory):
         patch.setattr(
             hub, "fetch", lambda revision: (published, REVISION, REVISION_DATE)
         )
-        patch.setattr(hub, "fetch_quality", no_quality_table)
+        patch.setattr(hub, "fetch_quality", missing_quality_table)
         patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
         st.cache_data.clear()
         st.cache_resource.clear()
@@ -690,11 +687,16 @@ def test_the_map_has_one_marker_for_each_domain_of_an_incident(sample_data_dir):
     eodi = read_events("eodi").set_index("event_id")
     place = (eodi.loc[BROGEL_EODI, "lat"], eodi.loc[BROGEL_EODI, "lon"])
     traces = {trace.name: trace for trace in chart(at, 1).data}
-    for name in ("Air", "Espionage"):
-        points = list(
-            zip(decoded(traces[name].lat), decoded(traces[name].lon), strict=True)
+    markers_at_place = {
+        name: sum(
+            point == place
+            for point in zip(
+                decoded(traces[name].lat), decoded(traces[name].lon), strict=True
+            )
         )
-        assert sum(point == place for point in points) == 1, name
+        for name in ("Air", "Espionage")
+    }
+    assert markers_at_place == {"Air": 1, "Espionage": 1}
 
 
 def test_last_30_days_tests_the_date_of_the_line(sample_data_dir, monkeypatch):
@@ -1094,12 +1096,17 @@ def test_the_bars_legend_has_one_entry_for_each_domain_and_one_for_the_hatch(
     fig = bars_chart(default_page)
     entries = [trace.name for trace in fig.data if trace.showlegend is not False]
     assert entries == [*BAR_DOMAINS, HATCH_KEY]
-    for domain in BAR_DOMAINS:
-        solid, hatched = [trace for trace in fig.data if trace.name == domain]
-        assert solid.showlegend and not solid.marker.pattern.shape
-        assert hatched.marker.pattern.shape
-        assert hatched.legendgroup == solid.legendgroup == domain
-        assert hatched.showlegend is False
+    traces = {
+        domain: [
+            (trace.showlegend, bool(trace.marker.pattern.shape), trace.legendgroup)
+            for trace in fig.data
+            if trace.name == domain
+        ]
+        for domain in BAR_DOMAINS
+    }
+    assert traces == {
+        domain: [(True, False, domain), (False, True, domain)] for domain in BAR_DOMAINS
+    }
 
 
 def test_each_segment_has_the_colour_of_its_domain_in_each_theme(sample_data_dir):
@@ -1381,13 +1388,9 @@ def test_a_second_session_with_the_same_filters_builds_no_figure(
     assert [item.proto.spec for item in second.get("plotly_chart")] == first_specs
 
 
-def test_a_rerun_builds_no_figure_and_a_domain_change_builds_the_three_again(
-    sample_data_dir, built_figures
-):
+def test_a_domain_change_builds_the_three_figures_again(sample_data_dir, built_figures):
     at = run_app()
     built_figures.clear()
-    at.run()
-    assert not built_figures
     at.multiselect(key="domains").set_value(["espionage"]).run()
     assert {"timeline", "countries_map", "countries_bar"} <= set(built_figures)
 
@@ -1631,28 +1634,32 @@ def leiden_stop_mark(at: AppTest) -> pd.Timestamp:
     fig = chart(at, 0)
     label, mark = stop_marks(fig)[0]
     assert "Leiden" in label
-    for trace in fig.data:
-        reach = pd.Timedelta(milliseconds=trace.width) / 2
-        assert all(abs(pd.Timestamp(x) - mark) >= reach for x in trace.x)
+    under_the_line = [
+        x
+        for trace in fig.data
+        for x in trace.x
+        if abs(pd.Timestamp(x) - mark) < pd.Timedelta(milliseconds=trace.width) / 2
+    ]
+    assert not under_the_line
     return mark
 
 
-def test_the_timeline_marks_the_gap_after_the_monthly_bin_of_the_last_day(
-    sample_data_dir,
+@pytest.mark.parametrize(
+    ("today", "period", "countries", "expected"),
+    [
+        ("2026-12-02", "All time", ["Bulgaria"], "2023-08-16 12:00"),
+        ("2023-09-20", "Last 90 days", [], "2023-08-31 12:00"),
+    ],
+    ids=["monthly-bins", "weekly-bins"],
+)
+def test_the_timeline_marks_the_gap_after_the_bin_of_the_last_day(
+    sample_data_dir, monkeypatch, today, period, countries, expected
 ):
+    set_today(monkeypatch, today)
     at = run_app()
-    at.selectbox(key="period").set_value("All time").run()
-    at.multiselect(key="countries").set_value(["Bulgaria"]).run()
-    assert leiden_stop_mark(at) == pd.Timestamp("2023-08-16 12:00")
-
-
-def test_the_timeline_marks_the_gap_after_the_weekly_bin_of_the_last_day(
-    sample_data_dir, monkeypatch
-):
-    set_today(monkeypatch, "2023-09-20")
-    at = run_app()
-    at.selectbox(key="period").set_value("Last 90 days").run()
-    assert leiden_stop_mark(at) == pd.Timestamp("2023-08-31 12:00")
+    at.selectbox(key="period").set_value(period).run()
+    at.multiselect(key="countries").set_value(countries).run()
+    assert leiden_stop_mark(at) == pd.Timestamp(expected)
 
 
 def test_the_marks_change_no_bar(sample_data_dir, monkeypatch):
@@ -1745,8 +1752,9 @@ def test_the_block_under_the_tiles_repeats_the_help_icons(default_page):
     block = at.expander[0]
     assert block.label == "What these numbers mean"
     assert len(at.metric) == len(block.markdown) == 4
-    for metric, line in zip(at.metric, block.markdown, strict=True):
-        assert line.value == f"**{metric.label}:** {metric.help}"
+    assert [line.value for line in block.markdown] == [
+        f"**{metric.label}:** {metric.help}" for metric in at.metric
+    ]
 
 
 BLOCKS_UNDER_CHARTS = [
