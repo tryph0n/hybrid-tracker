@@ -4,7 +4,7 @@ from datetime import date
 
 import pandas as pd
 import pytest
-from stanford_helpers import FIXTURE, fetcher, month_table
+from stanford_helpers import FIXTURE, fake_fetch_days, fetcher, month_table
 
 from tracker import clock, ingest, stanford
 from tracker.errors import UserError
@@ -31,11 +31,11 @@ def serve(monkeypatch) -> list[list]:
     """Make the fetch serve the fixture for each day asked, and record the days."""
     asked: list[list] = []
 
-    def fetch_days(days, *args, **kwargs):
+    def serve_days(days, skip_missing=False):
         asked.append(list(days))
         return fetcher({day: FIXTURE for day in days})(days)
 
-    monkeypatch.setattr(stanford, "fetch_days", fetch_days)
+    fake_fetch_days(monkeypatch, serve_days)
     return asked
 
 
