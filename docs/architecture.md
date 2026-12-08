@@ -223,6 +223,7 @@ flowchart TB
   module_tracker_pipeline_publish["tracker.pipeline.publish"]
   module_tracker_pipeline_quality["tracker.pipeline.quality"]
   module_tracker_provenance["tracker.provenance"]
+  module_tracker_records["tracker.records"]
   module_tracker_reference_actors["tracker.reference.actors"]
   module_tracker_reference_geonames["tracker.reference.geonames"]
   module_tracker_schema["tracker.schema"]
@@ -276,10 +277,9 @@ flowchart TB
   module_tracker_pipeline_build --> module_tracker_sources_stanford
   module_tracker_pipeline_build --> module_tracker_store
   module_tracker_pipeline_dedup --> module_tracker_errors
-  module_tracker_pipeline_ingest --> module_tracker_clock
   module_tracker_pipeline_ingest --> module_tracker_errors
   module_tracker_pipeline_ingest --> module_tracker_layout
-  module_tracker_pipeline_ingest --> module_tracker_provenance
+  module_tracker_pipeline_ingest --> module_tracker_records
   module_tracker_pipeline_ingest --> module_tracker_schema
   module_tracker_pipeline_ingest --> module_tracker_sources
   module_tracker_pipeline_ingest --> module_tracker_sources_stanford
@@ -298,12 +298,17 @@ flowchart TB
   module_tracker_pipeline_quality --> module_tracker_errors
   module_tracker_pipeline_quality --> module_tracker_layout
   module_tracker_pipeline_quality --> module_tracker_pipeline_build
-  module_tracker_pipeline_quality --> module_tracker_pipeline_ingest
+  module_tracker_pipeline_quality --> module_tracker_records
   module_tracker_pipeline_quality --> module_tracker_schema
   module_tracker_pipeline_quality --> module_tracker_sources
   module_tracker_pipeline_quality --> module_tracker_sources_stanford
   module_tracker_pipeline_quality --> module_tracker_store
   module_tracker_pipeline_quality --> module_tracker_summary
+  module_tracker_records --> module_tracker_clock
+  module_tracker_records --> module_tracker_errors
+  module_tracker_records --> module_tracker_layout
+  module_tracker_records --> module_tracker_provenance
+  module_tracker_records --> module_tracker_store
   module_tracker_reference_actors --> module_tracker_errors
   module_tracker_reference_actors --> module_tracker_http
   module_tracker_reference_actors --> module_tracker_store
@@ -345,7 +350,7 @@ flowchart TB
   module_tracker_sources_stanford --> module_tracker_errors
   module_tracker_sources_stanford --> module_tracker_http
   module_tracker_sources_stanford --> module_tracker_layout
-  module_tracker_sources_stanford --> module_tracker_pipeline_ingest
+  module_tracker_sources_stanford --> module_tracker_records
   module_tracker_sources_stanford --> module_tracker_sources
   module_tracker_sources_stanford --> module_tracker_store
   module_tracker_sources_stanford --> module_tracker_summary
@@ -373,6 +378,7 @@ flowchart TB
 | `tracker.pipeline.publish` | `src/tracker/pipeline/publish.py` | Publish the tables of \`tracker build\` to the two public Hugging Face datasets. | huggingface_hub, pandas |
 | `tracker.pipeline.quality` | `src/tracker/pipeline/quality.py` | Quality table and run summary: one row per source and per run. | pandas |
 | `tracker.provenance` | `src/tracker/provenance.py` | Code commit and workflow run of a pipeline step, read from the GitHub variables. |  |
+| `tracker.records` | `src/tracker/records.py` | Lineage and failure records of the sources, kept in the raw store. | pandas |
 | `tracker.reference.actors` | `src/tracker/reference/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas, pycountry |
 | `tracker.reference.geonames` | `src/tracker/reference/geonames.py` | GeoNames populated places - reference data, not an event source. | pandas |
 | `tracker.schema` | `src/tracker/schema.py` | Unified event schema shared by every source adapter. | pandas |

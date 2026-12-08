@@ -9,7 +9,7 @@ import pytest
 from conftest import EVENT_SOURCES, FIXTURES, recorded_payloads
 from stanford_helpers import FIXTURE, fetcher
 
-from tracker import cli, clock, sources
+from tracker import cli, clock, records, sources
 from tracker.layout import clean_path, lineage_path
 from tracker.pipeline import ingest
 from tracker.sources import eodi, stanford
@@ -385,7 +385,7 @@ def test_if_missing_gives_a_clean_table_with_no_lineage_its_version_and_record(
     cli.main(["ingest", "static"])
     store = open_store()
     (tmp_path / "store" / lineage_path("leiden")).unlink()
-    assert ingest.read_lineage("leiden", store) is None
+    assert records.read_lineage("leiden", store) is None
     files = recorded_payloads("leiden")
     monkeypatch.setitem(
         sources.SOURCES,
@@ -609,9 +609,9 @@ def test_a_failing_source_does_not_stop_the_other_sources(
 
     assert clean_bytes(store, "eodi") == before
     assert clean_bytes(store, "leiden") == leiden_before
-    failure = ingest.read_failure("eodi", store)
+    failure = records.read_failure("eodi", store)
     assert failure is not None and message in failure["error"]
-    assert ingest.read_failure("leiden", store) is None
+    assert records.read_failure("leiden", store) is None
     assert "`eodi`" in (tmp_path / "summary.md").read_text()
 
 
@@ -620,11 +620,11 @@ def test_a_later_success_clears_the_failure_record(tmp_path, monkeypatch, target
     store = two_live_sources(tmp_path, monkeypatch)
     serve_failing(monkeypatch, "eodi", RuntimeError("HTTP 500"))
     cli.main(["ingest", "live"])
-    assert ingest.read_failure("eodi", store) is not None
+    assert records.read_failure("eodi", store) is not None
 
     serve_recorded(monkeypatch, "eodi")
     cli.main(["ingest", target])
-    assert ingest.read_failure("eodi", store) is None
+    assert records.read_failure("eodi", store) is None
 
 
 def test_a_source_named_alone_still_fails_the_command(tmp_path, monkeypatch):
@@ -679,7 +679,7 @@ def test_a_failing_only_live_source_does_not_fail_the_command(
     cli.main(["ingest", "live"])
 
     assert clean_bytes(store, "eodi") == before
-    failure = ingest.read_failure("eodi", store)
+    failure = records.read_failure("eodi", store)
     assert failure is not None and failure["error"] == message
     assert failure["download"] is download
     assert f"`eodi`: {message}" in (tmp_path / "summary.md").read_text()

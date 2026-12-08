@@ -17,7 +17,7 @@ from conftest import recorded_payloads
 from stanford_helpers import FIXTURE, bad, fake_fetch_days, fetcher
 from test_ingest import serve_recorded
 
-from tracker import cli, clock, sources
+from tracker import cli, clock, records, sources
 from tracker.layout import ALERTS_NAME, QUALITY_PATH, failure_path
 from tracker.pipeline import ingest, quality
 from tracker.store import LocalBackend, Payload, Store, open_store
@@ -256,7 +256,7 @@ def test_a_first_run_with_no_day_published_is_a_failed_download(
     fake_fetch_days(monkeypatch, lambda days, *args, **kwargs: [])
     cli.main(["ingest", "live"])
 
-    record = ingest.read_failure("stanford", open_store())
+    record = records.read_failure("stanford", open_store())
     entry = alert_of(tmp_path, "stanford")
 
     assert record is not None and record["download"] is True
@@ -274,10 +274,10 @@ def test_a_record_with_no_download_field_counts_as_a_failure_after_the_download(
         "failed_at": "2026-03-05T10:00:00+00:00",
     }
     store.backend.commit(
-        {failure_path("eodi"): ingest.encode_lineage(old)}, "old record"
+        {failure_path("eodi"): records.encode_lineage(old)}, "old record"
     )
 
-    record = ingest.read_failure("eodi", store)
+    record = records.read_failure("eodi", store)
 
     assert record is not None
     assert record["download"] is False

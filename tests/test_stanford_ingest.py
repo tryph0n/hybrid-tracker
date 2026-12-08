@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from stanford_helpers import FIXTURE, fake_fetch_days, fetcher, month_table
 
-from tracker import clock
+from tracker import clock, records
 from tracker.errors import UserError
 from tracker.layout import clean_path, lineage_path
 from tracker.pipeline import ingest
@@ -50,7 +50,7 @@ def test_an_ingest_writes_the_month_files_and_the_record_and_no_event_table(
     ingest.ingest(stanford.SOURCE, local)
 
     assert set(month_table(local, "2026-11")["day"]) == {TODAY}
-    record = ingest.read_lineage(stanford.SOURCE, local)
+    record = records.read_lineage(stanford.SOURCE, local)
     assert [p["name"] for p in record["payloads"]] == ["heatmap-2026-11-24.json.br"]
     assert local.backend.read(clean_path(stanford.SOURCE)) is None
 

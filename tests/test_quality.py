@@ -7,7 +7,7 @@ import pytest
 from conftest import EVENT_SOURCES, FIXTURES, OPEN_SOURCES, recorded_payloads
 from stanford_helpers import DAY, FIXTURE, seed
 
-from tracker import clock, sources
+from tracker import clock, records, sources
 from tracker.errors import UserError
 from tracker.layout import ALERTS_NAME, QUALITY_PATH, clean_path
 from tracker.pipeline import ingest, quality
@@ -360,7 +360,7 @@ def test_live_source_without_a_successful_fetch_is_reported(tmp_path, out, monke
 def test_a_refresh_that_failed_after_a_download_is_reported_until_it_succeeds(
     store, out, monkeypatch
 ):
-    ingest.write_failure("eodi", "ValueError: Unknown category 'balloon'", store)
+    records.write_failure("eodi", "ValueError: Unknown category 'balloon'", store)
     first = quality.run(store, out).set_index("source")
 
     assert read_alerts(out) == {
@@ -370,7 +370,7 @@ def test_a_refresh_that_failed_after_a_download_is_reported_until_it_succeeds(
         "refresh failed: ValueError: Unknown category 'balloon'"
     )
 
-    ingest.write_failure("eodi", None, store)
+    records.write_failure("eodi", None, store)
     set_clock(monkeypatch, days_after(1))
     second = quality.run(store, out).set_index("source")
 
@@ -380,7 +380,7 @@ def test_a_refresh_that_failed_after_a_download_is_reported_until_it_succeeds(
 
 def test_the_causes_of_one_source_are_joined_in_its_row(store, out, tmp_path):
     (tmp_path / "store" / clean_path("eodi")).unlink()
-    ingest.write_failure("eodi", "ValueError: bad file", store)
+    records.write_failure("eodi", "ValueError: bad file", store)
 
     current = quality.run(store, out).set_index("source")
 
@@ -552,7 +552,7 @@ def test_a_source_that_gives_no_date_has_a_blank_updated_by_source(
 
 
 def test_a_clean_table_with_no_lineage_gives_blank_dates(store, out):
-    assert ingest.read_lineage("eodi", store) is None
+    assert records.read_lineage("eodi", store) is None
     row = quality_row(store, out, "eodi")
 
     assert row["downloaded_at"] is None

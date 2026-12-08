@@ -19,9 +19,9 @@ from stanford_helpers import (
 )
 from test_alerts import FakeGh
 
-from tracker import cli, clock
+from tracker import cli, clock, records
 from tracker.layout import ALERTS_NAME, EVENT_IDS_PATH, QUALITY_PATH, lineage_path
-from tracker.pipeline import alerts, ingest, quality
+from tracker.pipeline import alerts, quality
 from tracker.sources import stanford
 
 pytestmark = pytest.mark.disable_socket
@@ -151,7 +151,7 @@ def test_downloaded_is_blank_when_the_source_has_no_record(store):
     cli.main(["quality", "--out", str(store.backend.root.parent / "out")])
     rows = quality_rows(store)
 
-    assert ingest.read_lineage(stanford.SOURCE, store) is None
+    assert records.read_lineage(stanford.SOURCE, store) is None
     assert rows["downloaded_at"].isna().all()
     assert list(rows["latest_event_date"]) == ["2026-11-22"]
 
