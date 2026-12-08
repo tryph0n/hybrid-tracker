@@ -520,7 +520,8 @@ def month_commit(store: Store, months: Collection[str]) -> MonthCommit:
         nothing changed; and the rows left out of each day of these months.
 
     Raises:
-        UserError: A stored day fails `reduce_day`.
+        UserError: A stored day fails `reduce_day`, or a payload is not in the
+            manifest of the store.
     """
     return commit_built(store, [build_month(store, month) for month in sorted(months)])
 
@@ -539,7 +540,8 @@ def commit_months(
         of these months.
 
     Raises:
-        UserError: A stored day fails `reduce_day`.
+        UserError: A stored day fails `reduce_day`, or a payload is not in the
+            manifest of the store.
     """
     return write_built(store, [build_month(store, month) for month in sorted(months)])
 
@@ -581,7 +583,8 @@ def write_months(store: Store, months: Collection[str]) -> list[str]:
         The month file paths written, sorted.
 
     Raises:
-        UserError: A stored day fails `reduce_day`.
+        UserError: A stored day fails `reduce_day`, or a payload is not in the
+            manifest of the store.
     """
     written, left_out = commit_months(store, months)
     if left_out:
@@ -612,7 +615,8 @@ def commit_months_in_batches(store: Store, months: Collection[str]) -> dict[date
         The rows left out of each day of these months.
 
     Raises:
-        UserError: A stored day fails `reduce_day`. The earlier batches stay written.
+        UserError: A stored day fails `reduce_day`, or a payload is not in the
+            manifest of the store. The earlier batches stay written.
     """
     ordered = sorted(months)
     left_out: dict[date, int] = {}
@@ -634,6 +638,10 @@ def write_accepted_months(store: Store, months: Collection[str]) -> dict[date, i
 
     Returns:
         The rows left out of each day of the months written.
+
+    Raises:
+        UserError: A payload is not in the manifest of the store. The error of
+            `build_month` is logged, not raised.
     """
     left_out: dict[date, int] = {}
     batch: list[BuiltMonth] = []
