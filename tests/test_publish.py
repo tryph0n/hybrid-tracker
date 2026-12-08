@@ -12,7 +12,7 @@ from huggingface_hub.errors import HfHubHTTPError
 from tracker import sources
 from tracker.errors import UserError
 from tracker.pipeline import publish
-from tracker.pipeline.build import family_sources
+from tracker.sources import family_sources
 
 pytestmark = pytest.mark.disable_socket
 

@@ -37,10 +37,17 @@ from tracker.layout import (
     SOURCES_FILE,
 )
 from tracker.paths import CARDS_DIR, CURATION_DIR
-from tracker.pipeline.build import family_sources
 from tracker.reference import actors
 from tracker.schema import SCHEMA_VERSION
-from tracker.sources import CONTEXT_TABLES, DATASETS, REFERENCES, SOURCES, stanford
+from tracker.sources import (
+    ACTORS_FAMILY,
+    CONTEXT_TABLES,
+    DATASETS,
+    REFERENCES,
+    SOURCES,
+    family_sources,
+    stanford,
+)
 from tracker.summary import write_summary
 
 if TYPE_CHECKING:
@@ -263,7 +270,7 @@ def render_card(
         versions = versions_path(family).read_text(encoding="utf-8")
     if not versions.lstrip().startswith(VERSIONS_HEADING):
         raise UserError(f"The Versions section of {family} must start with a heading")
-    if family != "open":
+    if family != ACTORS_FAMILY:
         files = files - {ACTORS_FILE}
     if curation is None and ACTORS_FILE in files:
         curation = actors.read_curation(CURATION_DIR / "actors.csv")

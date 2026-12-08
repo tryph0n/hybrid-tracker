@@ -287,7 +287,6 @@ flowchart TB
   module_tracker_pipeline_publish --> module_tracker_errors
   module_tracker_pipeline_publish --> module_tracker_layout
   module_tracker_pipeline_publish --> module_tracker_paths
-  module_tracker_pipeline_publish --> module_tracker_pipeline_build
   module_tracker_pipeline_publish --> module_tracker_provenance
   module_tracker_pipeline_publish --> module_tracker_reference_actors
   module_tracker_pipeline_publish --> module_tracker_schema
@@ -297,7 +296,6 @@ flowchart TB
   module_tracker_pipeline_quality --> module_tracker_clock
   module_tracker_pipeline_quality --> module_tracker_errors
   module_tracker_pipeline_quality --> module_tracker_layout
-  module_tracker_pipeline_quality --> module_tracker_pipeline_build
   module_tracker_pipeline_quality --> module_tracker_records
   module_tracker_pipeline_quality --> module_tracker_schema
   module_tracker_pipeline_quality --> module_tracker_sources

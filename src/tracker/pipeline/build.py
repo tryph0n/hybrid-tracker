@@ -36,7 +36,7 @@ import hashlib
 import logging
 import shutil
 import tempfile
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 
 import duckdb
@@ -64,7 +64,16 @@ from tracker.schema import (
     read_csv,
     validate_published,
 )
-from tracker.sources import CONTEXT_TABLES, FAMILIES, SOURCES, cedb, eurepoc, stanford
+from tracker.sources import (
+    ACTORS_FAMILY,
+    CONTEXT_TABLES,
+    FAMILIES,
+    SOURCES,
+    cedb,
+    eurepoc,
+    family_sources,
+    stanford,
+)
 from tracker.store import Store
 
 logger = logging.getLogger(__name__)
@@ -80,28 +89,7 @@ CLUSTER_SQL_TYPES = {
 }
 """SQL type of each cluster column: a family with no row must still write them."""
 
-ACTORS_FAMILY = "open"
-"""The family whose dataset holds the `threat_actors` table."""
-
 SOURCE_COLUMNS = ["source", "title", "kind", "homepage", "licence", "citation"]
-
-
-def family_sources(family: str, names: Iterable[str] | None = None) -> list[str]:
-    """Keys of the sources whose rows the public dataset of `family` holds.
-
-    The `open` family holds `open` sources. The `nc` family holds every source.
-
-    Args:
-        family: One of `FAMILIES`.
-        names: The sources that are published. Default: every source of the
-            registry.
-    """
-    kept = set(SOURCES if names is None else names)
-    return [
-        name
-        for name, source in SOURCES.items()
-        if name in kept and (family == "nc" or source.family == family)
-    ]
 
 
 def expected_types() -> dict[str, str]:

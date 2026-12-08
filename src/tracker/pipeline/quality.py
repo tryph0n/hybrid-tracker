@@ -61,10 +61,9 @@ from tracker.layout import (
     QUALITY_PATH,
     clean_path,
 )
-from tracker.pipeline.build import family_sources
 from tracker.records import read_failure, read_lineage
 from tracker.schema import REQUIRED
-from tracker.sources import FAMILIES, SOURCES
+from tracker.sources import FAMILIES, SOURCES, family_sources
 from tracker.sources.stanford import new_day_stored_at, stored_days, table_days
 from tracker.store import Store
 from tracker.summary import write_summary
