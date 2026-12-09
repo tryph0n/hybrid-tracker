@@ -891,7 +891,7 @@ def table_cases(store: Store) -> TableCases:
 
     Returns:
         The rows of the table, and the pages read with their manifest lines and
-        bytes, so that part 2 can build the lineage record (`records.lineage`
+        bytes, so that `write_months` can build the lineage record (`records.lineage`
         takes the bytes of one page per name) with no second read of the payload
         files.
         Both are empty with no page. The return does not tell when a day first
@@ -971,9 +971,13 @@ def stored_months(store: Store) -> list[str]:
 
 
 def stored_days(store: Store) -> list[date]:
-    """The days of the cases of the table, oldest first."""
-    rows = table_cases(store).rows
-    return sorted({date.fromisoformat(row["day"]) for row in rows})
+    """The days of the month files in the clean store, oldest first.
+
+    It reads the month files, not the pages, so a case that the mapping refuses
+    does not stop the quality check.
+    """
+    days = table_days(store)
+    return [] if days is None else sorted(set(days["day"]))
 
 
 def table_days(store: Store) -> pd.DataFrame | None:
@@ -992,40 +996,48 @@ def has_table(store: Store) -> bool:
 
 
 def new_day_stored_at(store: Store) -> pd.Timestamp | None:
-    """Time of the first save that held a case of the newest day, None with no page.
+    """Time of the first save that held a case of the newest day of the table.
 
-    It reads every stored version of each page (`store.payloads`), in fetch-time
-    order, not only the pages of the table: a later full read drops the page that
-    first held the day. A save that holds only days that are already known, or
-    only days before `START_DAY`, does not count. A case whose date `case_day`
-    refuses is not counted here: the table refuses it when it is the newest
-    version of its id.
+    The newest day D is the last of `stored_days`; with no day, None. It reads the
+    stored versions (`store.payloads`) fetched on or after D, in fetch-time order,
+    and gives the time of the first that holds a case of D: a case is published
+    after its day, so an earlier save cannot hold it, and the scan is bounded by
+    the time since D, not by the history. When no save of that window holds D, it
+    reads every stored version. It reads the stored versions, not only the pages
+    of the table: a later full read, which stores no new file for an identical
+    page, keeps the earlier time. A case whose date `case_day` refuses is not
+    counted: the table refuses it when it is the newest version of its id.
 
     Raises:
         StoreError: A manifest line points to a missing payload.
         UserError: A stored page has not the form of the recorded answer.
     """
-    saves: dict[pd.Timestamp, date] = {}
-    for line in store.payloads(SOURCE):
-        content = store.backend.read(line["path"])
-        if content is None:
-            raise StoreError(f"Manifest points to a missing payload: {line['path']}")
-        days = []
-        for case in stored_cases(content):
-            try:
-                days.append(page_day(case))
-            except UserError:
-                continue
-        days = [day for day in days if day >= START_DAY]
-        if days:
-            fetched = pd.Timestamp(line["fetched_at"])
-            saves[fetched] = max(max(days), saves.get(fetched, START_DAY))
-    newest: date | None = None
-    found: pd.Timestamp | None = None
-    for fetched, day in sorted(saves.items()):
-        if newest is None or day > newest:
-            found = fetched
-            newest = day
+    days = stored_days(store)
+    if not days:
+        return None
+    newest = days[-1]
+    lines = store.payloads(SOURCE)
+    window = [
+        line for line in lines if pd.Timestamp(line["fetched_at"]).date() >= newest
+    ]
+    for chosen in (window, lines):
+        for line in sorted(chosen, key=lambda line: pd.Timestamp(line["fetched_at"])):
+            if newest in page_days(store, line):
+                return pd.Timestamp(line["fetched_at"])
+    return None
+
+
+def page_days(store: Store, line: dict[str, Any]) -> set[date]:
+    """The days of the cases of one stored page, left out those that `case_day` refuses."""
+    content = store.backend.read(line["path"])
+    if content is None:
+        raise StoreError(f"Manifest points to a missing payload: {line['path']}")
+    found = set()
+    for case in stored_cases(content):
+        try:
+            found.add(page_day(case))
+        except UserError:
+            continue
     return found
 
 
@@ -1035,9 +1047,8 @@ def write_months(store: Store) -> list[str]:
     Only the month files whose bytes differ from the stored ones are written,
     which covers pages saved by an earlier run that stopped before this write. A
     month that has a stored file and no row any more gets a file with no row. Each
-    commit holds at most `MAX_FILES_PER_COMMIT` files and the record
-    (`layout.lineage_path`), so the record goes in each commit that writes month
-    files. The record goes alone when only it changed (compared without
+    commit holds the record (`layout.lineage_path`) and at most
+    `MAX_FILES_PER_COMMIT - 1` month files. The record goes alone when only it changed (compared without
     `code_commit`), which is the case of a run whose pages are all identical to the
     stored ones: `downloaded_at` moves. The record lists the newest version of each
     page that the table reads.
@@ -1080,7 +1091,7 @@ def write_months(store: Store) -> list[str]:
 
 
 def ingest_cases(
-    store: Store, fetch: Callable[[int, int], ToolAnswer] = call_cases
+    store: Store, fetch: Callable[[int, int], ToolAnswer] | None = None
 ) -> None:
     """The ingest of this source: read the cases, then write the month files.
 
@@ -1092,7 +1103,7 @@ def ingest_cases(
         UserError: See `fetch_pages` and `write_months`.
         StoreError: See `write_months`.
     """
-    fetch_pages(store, fetch)
+    fetch_pages(store, fetch or call_cases)
     write_months(store)
 
 
