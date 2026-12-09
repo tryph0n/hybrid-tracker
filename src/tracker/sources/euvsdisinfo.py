@@ -12,11 +12,10 @@ import re
 import socket
 import ssl
 import threading
-import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any, NamedTuple
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
 from tracker.errors import UserError
 from tracker.http import USER_AGENT
@@ -27,6 +26,7 @@ DEADLINE = 20.0
 MASK = "[masked]"
 REQUEST_ID = 1
 TEXT_LIMIT = 300
+LINE_END = re.compile(rb"\r\n|\r|\n")
 
 
 class ToolAnswer(NamedTuple):
@@ -36,17 +36,22 @@ class ToolAnswer(NamedTuple):
     """The `result` member of the JSON-RPC response with the id of the request."""
     body: bytes
     """The bytes read, as served: the whole JSON body, or the stream up to the
-    response."""
+    end of the event that holds the response."""
 
 
-def read_secrets() -> tuple[str, str]:
+def read_secrets() -> tuple[str, str, SplitResult, int]:
     """Read the address and the key at each call.
+
+    Returns:
+        The address, the key, the parts of the address, and its port (443 when
+        the address names none).
 
     Raises:
         UserError: A secret is unset or empty, holds a character that is not
             printable ASCII (a control character would break the header), or
-            the address does not start with `https://`. The message names the
-            variable, never a value.
+            the address does not start with `https://` or cannot be parsed (a
+            bad host in brackets, a bad port). The message names the variable,
+            never a value.
     """
     values = {name: os.environ.get(name, "") for name in (URL_VARIABLE, KEY_VARIABLE)}
     missing = [name for name, value in values.items() if not value]
@@ -60,37 +65,42 @@ def read_secrets() -> tuple[str, str]:
     url = values[URL_VARIABLE]
     if not url.startswith("https://"):
         raise UserError(f"euvsdisinfo: {URL_VARIABLE} does not start with https://")
-    return url, values[KEY_VARIABLE]
+    try:
+        parts = urlsplit(url)
+        port = parts.port or 443
+    except ValueError:
+        raise UserError(f"euvsdisinfo: {URL_VARIABLE} is not a valid address") from None
+    return url, values[KEY_VARIABLE], parts, port
 
 
 def events(response: http.client.HTTPResponse) -> Iterator[tuple[str, bytes]]:
     """Read a Server-Sent Events stream, one event at a time.
 
-    A line ends with CRLF, LF or CR, as the event-stream grammar says.
+    A line ends with CRLF, LF or CR, as the event-stream grammar says. A CR at
+    the end of one read and an LF at the start of the next one are one line end.
 
     Yields:
-        The data of each event, and the bytes read so far. The generator is
-        lazy: a caller that stops at an event reads nothing more.
+        The data of each event, and the bytes read up to the end of that event.
+        The generator is lazy: a caller that stops at an event reads nothing
+        more.
     """
-    read = bytearray()
+    read = b""
     data: list[str] = []
-    pending = b""
-    after_cr = False
+    start = 0
     while chunk := response.read1(65536):
         read += chunk
-        if after_cr and chunk.startswith(b"\n"):
-            chunk = chunk[1:]
-        after_cr = chunk.endswith(b"\r")
-        *lines, pending = re.split(rb"\r\n|\r|\n", pending + chunk)
-        for line in lines:
-            text = line.decode("utf-8", "replace")
+        if start and read[start - 1 : start + 1] == b"\r\n":
+            start += 1
+        for end in LINE_END.finditer(read, start):
+            text = read[start : end.start()].decode("utf-8", "replace")
+            start = end.end()
             if text.startswith("data:"):
                 data.append(text[5:].removeprefix(" "))
             elif not text and data:
-                yield "\n".join(data), bytes(read)
+                yield "\n".join(data), read[:start]
                 data = []
     if data:
-        yield "\n".join(data), bytes(read)
+        yield "\n".join(data), read
 
 
 def is_response(message: Any) -> bool:
@@ -112,7 +122,8 @@ def find_response(
             to the response.
 
     Returns:
-        The response and the bytes read, or None when the answer has none.
+        The response and the bytes of the answer up to the end of the response
+        (see `ToolAnswer.body`), or None when the answer has none.
 
     """
     kind = response.getheader("Content-Type", "").split(";")[0].strip().lower()
@@ -163,48 +174,90 @@ def rpc_error(body: bytes) -> str:
     return ""
 
 
+class Sockets:
+    """The open sockets of one call, which the calling thread can close."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.open: list[socket.socket] | None = []
+
+    def keep(self, sock: socket.socket) -> None:
+        """Keep an open socket, or close it at once when the sockets are closed.
+
+        Raises:
+            TimeoutError: The sockets are closed, so the caller left.
+        """
+        with self.lock:
+            if self.open is None:
+                sock.close()
+                raise TimeoutError
+            self.open.append(sock)
+
+    def close(self) -> None:
+        """Shut down and close each socket, so that a blocked operation ends."""
+        with self.lock:
+            for sock in self.open or []:
+                try:
+                    socket.socket.shutdown(sock, socket.SHUT_RDWR)
+                except OSError:
+                    pass
+                sock.close()
+            self.open = None
+
+
 def connect(
     host: str,
     port: int,
     context: ssl.SSLContext | None,
-    end: float,
-    expired: threading.Event,
-    sockets: list[socket.socket],
+    timeout: float,
+    keep: Callable[[socket.socket], None],
 ) -> http.client.HTTPSConnection:
-    """Open the TLS connection, keeping the open socket in `sockets`.
+    """Open the TLS connection, giving each open socket to `keep`.
 
-    The socket is in the list before the handshake, so the deadline can cut a
-    handshake that does not end. Reads have no timeout of their own: only the
-    deadline ends them.
+    `keep` gets the socket before the handshake, so the caller can cut a
+    handshake that does not end. A connection attempt is out of reach of the
+    caller, so each attempt times out after `timeout`, and a worker that the
+    caller left ends too. The open socket has no timeout: only the caller ends
+    a handshake or a read that does not end.
 
     Args:
         host: The server.
         port: The server port.
         context: The TLS context.
-        end: The `time.monotonic` value at which the call ends.
-        expired: Set when the deadline passed.
-        sockets: Filled with the open socket.
-
-    Raises:
-        TimeoutError: The deadline passed before the connection was open.
+        timeout: Seconds for each connection attempt.
+        keep: Gets each open socket.
     """
-    raw = socket.create_connection(
-        (host, port), timeout=max(end - time.monotonic(), 0.001)
-    )
-    sockets.append(raw)
+    raw = socket.create_connection((host, port), timeout=timeout)
     raw.settimeout(None)
-    if expired.is_set():
-        raise TimeoutError
+    keep(raw)
     secure = (context or ssl.create_default_context()).wrap_socket(
         raw, server_hostname=host, do_handshake_on_connect=False
     )
-    sockets[:] = [secure]
-    if expired.is_set():
-        raise TimeoutError
+    keep(secure)
     secure.do_handshake()
     connection = http.client.HTTPSConnection(host, port)
     connection.sock = secure
     return connection
+
+
+def read_answer(response: http.client.HTTPResponse) -> ToolAnswer | str:
+    """Read an answer, with its headers read.
+
+    Returns:
+        The answer, or why it fails: the HTTP status, the JSON-RPC error, or
+        no response with the id of the request.
+    """
+    if response.status != 200:
+        detail = f"HTTP {response.status}"
+        if not 300 <= response.status < 400:
+            detail += rpc_error(response.read())
+        return detail
+    found = find_response(response)
+    if found is None:
+        return "HTTP 200, no response with the id of the request"
+    if "error" in found[0]:
+        return f"HTTP 200, {describe(found[0]['error'])}"
+    return ToolAnswer(found[0]["result"], found[1])
 
 
 def call_cases(
@@ -217,8 +270,12 @@ def call_cases(
     """Send one call of the `cases` tool, in the stateless mode.
 
     The request asks for JSON or an event stream, with a session id that it
-    makes and no `initialize`. It follows no redirect. The whole call, from the
-    connection to the last byte read, ends within `deadline`.
+    makes and no `initialize`. It follows no redirect. The whole call (the name
+    lookup, the connection, the TLS handshake, the request and the read) runs
+    in a worker thread, and this thread waits for it at most `deadline`. At
+    the deadline, the sockets of the worker are shut down and closed, so that
+    the worker ends, and a socket that the worker opens later is closed at
+    once.
 
     Args:
         limit: The number of cases to ask for.
@@ -231,15 +288,15 @@ def call_cases(
         The `result` member of the response and the bytes read.
 
     Raises:
-        UserError: A secret is unset or empty, or the address is not `https`.
-            No request is sent.
+        UserError: A secret is unset or empty, or the address is not `https`
+            or cannot be parsed. No request is sent.
         OSError: The call failed (a connection or TLS error, the deadline, a
-            status other than 200, a JSON-RPC `error`, no response). The text
-            is fixed and holds none of the secrets, and the first error is
-            hidden (`from None`), because it can hold the host.
+            status other than 200, a JSON-RPC `error`, no response, or any
+            other error in the worker). The text is fixed and holds none of
+            the secrets, and the first error is hidden (`from None`), because
+            it can hold the host.
     """
-    url, key = read_secrets()
-    parts = urlsplit(url)
+    url, key, parts, port = read_secrets()
     host = parts.hostname or ""
     body = json.dumps(
         {
@@ -264,46 +321,36 @@ def call_cases(
     if parts.query:
         target = f"{target}?{parts.query}"
 
-    expired = threading.Event()
-    sockets: list[socket.socket] = []
-
-    def cut() -> None:
-        expired.set()
-        for sock in sockets:
-            try:
-                socket.socket.shutdown(sock, socket.SHUT_RDWR)
-            except OSError:
-                pass
-
-    end = time.monotonic() + deadline
-    timer = threading.Timer(deadline, cut)
-    timer.start()
+    late = f"no complete answer within {deadline:g} s"
+    sockets = Sockets()
     step = "connect"
-    try:
-        connection = connect(host, parts.port or 443, context, end, expired, sockets)
-        step = "request"
-        connection.request("POST", target, body, headers)
-        response = connection.getresponse()
-        step = "read"
-        if response.status != 200:
-            detail = f"HTTP {response.status}"
-            if not 300 <= response.status < 400:
-                detail += rpc_error(response.read())
-        elif (found := find_response(response)) is None:
-            detail = "HTTP 200, no response with the id of the request"
-        elif "error" in found[0]:
-            detail = f"HTTP 200, {describe(found[0]['error'])}"
-        else:
-            return ToolAnswer(found[0]["result"], found[1])
-    except (OSError, ValueError, http.client.HTTPException) as error:
-        if expired.is_set() or isinstance(error, TimeoutError):
-            detail = f"no complete answer within {deadline:g} s"
-        else:
-            detail = f"failed ({type(error).__name__})"
-    finally:
-        timer.cancel()
-        for sock in sockets:
-            sock.close()
+    outcome: ToolAnswer | str
+
+    def work() -> None:
+        nonlocal step, outcome
+        try:
+            connection = connect(host, port, context, deadline, sockets.keep)
+            step = "request"
+            connection.request("POST", target, body, headers)
+            response = connection.getresponse()
+            step = "read"
+            outcome = read_answer(response)
+        except Exception as error:  # noqa: BLE001 - only a fixed text leaves
+            failed = f"failed ({type(error).__name__})"
+            outcome = late if isinstance(error, TimeoutError) else failed
+        finally:
+            sockets.close()
+
+    worker = threading.Thread(target=work, daemon=True)
+    worker.start()
+    worker.join(deadline)
+    if worker.is_alive():
+        sockets.close()
+        detail = late
+    elif isinstance(outcome, ToolAnswer):
+        return outcome
+    else:
+        detail = outcome
     pattern = "|".join(
         re.escape(secret) for secret in sorted([key, url, host], key=len, reverse=True)
     )

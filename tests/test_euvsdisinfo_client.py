@@ -1,10 +1,13 @@
 """The transport of the EUvsDisinfo client, against a local HTTPS server."""
 
+import contextlib
 import http.server
 import json
+import socket
 import ssl
 import threading
 import time
+import traceback
 
 import pytest
 
@@ -20,23 +23,26 @@ def response(result=RESULT, id=1):
     return {"jsonrpc": "2.0", "id": id, "result": result}
 
 
-def reply_json(handler, message=None, status=200):
+def reply_json(handler, message=None, status=200, kind="application/json"):
     body = json.dumps(response() if message is None else message).encode()
     handler.send_response(status)
-    handler.send_header("Content-Type", "application/json")
+    handler.send_header("Content-Type", kind)
     handler.send_header("Content-Length", str(len(body)))
     handler.end_headers()
     handler.wfile.write(body)
 
 
+def event_stream(messages, eol="\n"):
+    text = "".join(f"event: message\ndata: {json.dumps(m)}\n\n" for m in messages)
+    return text.replace("\n", eol).encode()
+
+
 def reply_events(handler, messages, then=None, eol="\n"):
-    """Send events as a stream with no end, then run `then` to keep it open."""
+    """Send events in one write, as a stream with no end; `then` keeps it open."""
     handler.send_response(200)
     handler.send_header("Content-Type", "text/event-stream")
     handler.end_headers()
-    for message in messages:
-        text = f"event: message\ndata: {json.dumps(message)}\n\n"
-        handler.wfile.write(text.replace("\n", eol).encode())
+    handler.wfile.write(event_stream(messages, eol))
     handler.wfile.flush()
     if then:
         then(handler)
@@ -133,6 +139,15 @@ def assert_clean(error, url):
         pytest.param(
             "https://localhost:1/m\ncp", KEY, "EUVSDISINFO_API_URL", id="url-newline"
         ),
+        pytest.param(
+            "https://[fake-host.test]/mcp",
+            KEY,
+            "EUVSDISINFO_API_URL",
+            id="url-bad-host-in-brackets",
+        ),
+        pytest.param(
+            "https://localhost:abc/mcp", KEY, "EUVSDISINFO_API_URL", id="url-bad-port"
+        ),
     ],
 )
 def test_missing_secret_raises_before_any_request_and_names_it(
@@ -147,17 +162,10 @@ def test_missing_secret_raises_before_any_request_and_names_it(
     with pytest.raises(UserError, match=named) as error:
         euvsdisinfo.call_cases(3, 0)
 
-    assert not [v for v in (url, key) if v and v in str(error.value)]
-
-
-def test_address_with_a_bad_port_fails_cleanly_before_any_request(monkeypatch):
-    monkeypatch.setenv("EUVSDISINFO_API_URL", "https://localhost:abc/mcp")
-    monkeypatch.setenv("EUVSDISINFO_API_KEY", KEY)
-
-    with pytest.raises(OSError) as error:
-        euvsdisinfo.call_cases(3, 0)
-
-    assert str(error.value) == "euvsdisinfo cases, connect: failed (ValueError)"
+    hidden = (url, key, "localhost", "fake-host")
+    assert not [v for v in hidden if v and v in str(error.value)]
+    shown = traceback.TracebackException.from_exception(error.value, compact=True)
+    assert (shown.__cause__, shown.__context__) == (None, None)
 
 
 def test_plain_http_address_raises_before_any_request_without_the_address(monkeypatch):
@@ -200,9 +208,10 @@ def test_stream_gives_the_response_with_the_id_and_stops_reading_there(
 ):
     notification = {"jsonrpc": "2.0", "method": "notifications/progress"}
     other = response({"content": []}, id=7)
+    later = {"jsonrpc": "2.0", "method": "notifications/message"}
     server.script = staticmethod(
         lambda handler: reply_events(
-            handler, [notification, other, response()], server.wait, eol
+            handler, [notification, other, response(), later], server.wait, eol
         )
     )
 
@@ -211,7 +220,23 @@ def test_stream_gives_the_response_with_the_id_and_stops_reading_there(
 
     assert answer.result == RESULT
     assert time.monotonic() - started < 3
-    assert b"notifications/progress" in answer.body
+    assert answer.body == event_stream([notification, other, response()], eol)
+
+
+class Reads:
+    """An answer whose `read1` returns the given chunks, one per call."""
+
+    def __init__(self, *chunks):
+        self.chunks = list(chunks)
+
+    def read1(self, n=-1):
+        return self.chunks.pop(0) if self.chunks else b""
+
+
+def test_events_take_a_cr_and_an_lf_in_two_reads_as_one_line_end():
+    reads = Reads(b"data: a\r", b"\ndata: b\r\n\r\n")
+
+    assert list(euvsdisinfo.events(reads)) == [("a\nb", b"data: a\r\ndata: b\r\n\r\n")]
 
 
 @pytest.mark.enable_socket
@@ -228,14 +253,6 @@ def test_redirect_fails_and_is_not_followed(server, secrets):
         call(server)
 
     assert [path for path, _, _ in server.requests] == ["/mcp"]
-
-
-def text_answer(handler):
-    handler.send_response(200)
-    handler.send_header("Content-Type", "text/plain")
-    handler.send_header("Content-Length", "2")
-    handler.end_headers()
-    handler.wfile.write(b"ok")
 
 
 def unauthorized(handler):
@@ -281,7 +298,7 @@ MESSAGE = f"denied {KEY} at localhost"
             id="stream-ends-without-the-response",
         ),
         pytest.param(
-            lambda handler: text_answer(handler),
+            lambda handler: reply_json(handler, kind="text/plain"),
             "no response with the id",
             id="content-type-neither-json-nor-stream",
         ),
@@ -321,11 +338,20 @@ def test_message_is_masked_before_it_is_cut(server, secrets, tail):
     with pytest.raises(OSError) as error:
         call(server)
 
-    assert len(str(error.value)) == 300
-    assert tail[:5] not in str(error.value)
+    assert str(error.value) == (
+        "euvsdisinfo cases, read: HTTP 200, JSON-RPC error -32603: " + "x" * 240 + "[m"
+    )
 
 
-def drip(handler, wait):
+def silent(handler, ended):
+    """Send no answer; set `ended` when the client ends the connection."""
+    with contextlib.suppress(OSError):
+        handler.rfile.read(1)
+    ended.set()
+
+
+def drip(handler, ended):
+    """Send bytes and no response; set `ended` when the client ends the stream."""
     reply_events(handler, [])
     try:
         for _ in range(500):
@@ -333,46 +359,100 @@ def drip(handler, wait):
             handler.wfile.flush()
             time.sleep(0.02)
     except OSError:
-        pass
+        ended.set()
 
 
 @pytest.mark.enable_socket
 @pytest.mark.parametrize(
     "script",
     [
-        pytest.param(lambda handler, wait: wait(handler), id="no-answer"),
+        pytest.param(silent, id="no-answer"),
         pytest.param(drip, id="stream-with-bytes-and-no-response"),
     ],
 )
-def test_call_fails_at_the_deadline(server, secrets, script):
-    server.script = staticmethod(lambda handler: script(handler, server.wait))
+def test_call_fails_at_the_deadline_and_ends_the_connection(server, secrets, script):
+    ended = threading.Event()
+    server.script = staticmethod(lambda handler: script(handler, ended))
 
     started = time.monotonic()
     with pytest.raises(OSError, match="within 0.5 s") as error:
         call(server, deadline=0.5)
+    elapsed = time.monotonic() - started
 
-    assert time.monotonic() - started < 3
+    assert elapsed < 3
+    assert ended.wait(5)
     assert_clean(error, secrets)
 
 
 @pytest.mark.enable_socket
-def test_slow_connect_leaves_no_time_for_a_stream_that_drips_bytes(
-    server, secrets, monkeypatch
+def test_slow_name_lookup_ends_the_call_at_the_deadline_and_a_later_socket_closes(
+    monkeypatch,
 ):
-    real = euvsdisinfo.socket.create_connection
+    listener = socket.create_server(("127.0.0.1", 0))
+    listener.settimeout(5)
+    release = threading.Event()
+    real = socket.getaddrinfo
 
-    def slow_connect(*args, **kwargs):
-        time.sleep(0.6)
-        return real(*args, **kwargs)
+    def slow_lookup(host, port, *args, **kwargs):
+        release.wait(5)
+        return real("127.0.0.1", listener.getsockname()[1], *args, **kwargs)
 
-    monkeypatch.setattr(euvsdisinfo.socket, "create_connection", slow_connect)
-    server.script = staticmethod(lambda handler: drip(handler, server.wait))
+    monkeypatch.setattr(socket, "getaddrinfo", slow_lookup)
+    monkeypatch.setenv("EUVSDISINFO_API_URL", "https://fake-host.test/mcp")
+    monkeypatch.setenv("EUVSDISINFO_API_KEY", KEY)
 
     started = time.monotonic()
-    with pytest.raises(OSError, match="within 0.5 s"):
-        call(server, deadline=0.5)
+    with pytest.raises(OSError) as error:
+        euvsdisinfo.call_cases(3, 0, deadline=0.5)
+    elapsed = time.monotonic() - started
+    release.set()
+    late, _ = listener.accept()
+    late.settimeout(5)
 
-    assert time.monotonic() - started < 2
+    assert elapsed < 3
+    assert (
+        str(error.value)
+        == "euvsdisinfo cases, connect: no complete answer within 0.5 s"
+    )
+    assert late.recv(1) == b""
+    late.close()
+    listener.close()
+
+
+@pytest.mark.enable_socket
+def test_addresses_that_do_not_answer_end_the_call_at_the_deadline(monkeypatch):
+    full = socket.create_server(("127.0.0.1", 0), backlog=0)
+    queued = socket.create_connection(full.getsockname())
+    dead = (socket.AF_INET, socket.SOCK_STREAM, 0, "", full.getsockname())
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: [dead] * 10)
+    tried = threading.Event()
+    real = socket.create_connection
+
+    def watched_connect(*args, **kwargs):
+        try:
+            return real(*args, **kwargs)
+        finally:
+            tried.set()
+
+    monkeypatch.setattr(socket, "create_connection", watched_connect)
+    monkeypatch.setenv("EUVSDISINFO_API_URL", "https://fake-host.test/mcp")
+    monkeypatch.setenv("EUVSDISINFO_API_KEY", KEY)
+
+    started = time.monotonic()
+    with pytest.raises(OSError) as error:
+        euvsdisinfo.call_cases(3, 0, deadline=0.5)
+    elapsed = time.monotonic() - started
+    queued.close()
+    full.close()
+    # The worker tries the last addresses: wait for it, so that it opens no
+    # socket after the test, when sockets are blocked again.
+    tried.wait(5)
+
+    assert elapsed < 3
+    assert (
+        str(error.value)
+        == "euvsdisinfo cases, connect: no complete answer within 0.5 s"
+    )
 
 
 @pytest.mark.enable_socket
