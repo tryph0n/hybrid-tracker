@@ -144,7 +144,7 @@ def test_a_snapshot_with_no_info_file_has_an_unknown_revision(snapshot):
     (snapshot / hub.SNAPSHOT_INFO).unlink()
     published = hub.read_snapshot(snapshot)
     assert (published.revision, published.date) == ("unknown", "")
-    assert published.context == {"stanford": None}
+    assert published.context == {"stanford": None, "euvsdisinfo": None}
 
 
 def test_no_snapshot_and_no_hub_raises(tmp_path, monkeypatch):
@@ -236,7 +236,7 @@ def test_a_month_file_with_rows_and_no_statistics_has_no_bounds(tmp_path):
             create_autospec(
                 hub.fetch_month_ends, side_effect=ConnectionError("no network")
             ),
-            {"stanford": None},
+            {"stanford": None, "euvsdisinfo": None},
         ),
     ],
     ids=["no-month-file", "read-error"],

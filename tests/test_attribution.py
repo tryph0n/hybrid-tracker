@@ -272,3 +272,23 @@ def test_a_card_whose_published_sources_have_no_context_source_keeps_the_events_
 
     assert "from the sources listed in `sources`" in nc
     assert "`gnss_interference` (month files" not in nc
+
+
+@pytest.mark.parametrize(
+    ("family", "published", "events"),
+    [
+        ("open", ["eodi", "leiden", "euvsdisinfo"], "EODI and Leiden"),
+        ("nc", ["eodi", "stanford", "euvsdisinfo"], "EODI"),
+    ],
+    ids=["open-card", "nc-card-with-stanford"],
+)
+def test_each_card_names_the_euvsdisinfo_table_with_one_row_per_case_and_no_event(
+    family, published, events
+):
+    text = split(render_card(family, FILES, published=published))[1]
+
+    assert f"`events` (one row per event, from {events})" in text
+    assert (
+        "`disinformation_cases` (month files, one row per case, from EUvsDisinfo; "
+        "it has no event)"
+    ) in text

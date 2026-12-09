@@ -5,6 +5,7 @@ import json
 import pandas as pd
 import pytest
 from conftest import EVENT_SOURCES, FIXTURES, OPEN_SOURCES, recorded_payloads
+from euvsdisinfo_helpers import put_cases
 from second_context import put_month, register_second
 from stanford_helpers import DAY, FIXTURE, seed
 
@@ -13,7 +14,7 @@ from tracker.errors import UserError
 from tracker.layout import ALERTS_NAME, QUALITY_PATH, clean_path
 from tracker.pipeline import ingest, quality
 from tracker.schema import read_csv
-from tracker.sources import stanford
+from tracker.sources import euvsdisinfo, stanford
 from tracker.store import LocalBackend, Payload, Store
 from tracker.summary import SUMMARY_VAR
 
@@ -46,9 +47,10 @@ def fixture_events(name: str) -> pd.DataFrame:
 
 
 def put_context(store: Store) -> None:
-    """Store a day of the context source and its month file, as a run does."""
+    """Store a day of each context source and its month file, as a run does."""
     seed(store, {DAY: FIXTURE})
     stanford.write_months(store, {stanford.month_of(DAY)})
+    put_cases(store)
 
 
 @pytest.fixture(autouse=True)
@@ -94,7 +96,10 @@ def test_two_runs_give_one_row_per_source_for_each_run(store, out, monkeypatch):
     for table, expected in [
         (master(store), sources.SOURCES),
         (pd.read_parquet(out / "nc" / "quality.parquet"), sources.SOURCES),
-        (pd.read_parquet(out / "open" / "quality.parquet"), OPEN_SOURCES),
+        (
+            pd.read_parquet(out / "open" / "quality.parquet"),
+            [*OPEN_SOURCES, euvsdisinfo.SOURCE],
+        ),
     ]:
         counts = table.groupby("run_at")["source"].apply(sorted)
         assert len(counts) == 2
@@ -106,7 +111,7 @@ def test_first_run_adds_every_row_and_removes_none(store, out):
     quality.run(store, out)
 
     table = master(store)
-    events = table[table["source"] != stanford.SOURCE]
+    events = table[table["source"].isin(EVENT_SOURCES)]
 
     assert (events["rows_removed"] == 0).all()
     assert (events["rows_added"] == events["rows"]).all()
@@ -278,7 +283,7 @@ def test_a_source_with_no_clean_table_keeps_a_row_with_its_cause(
     assert current.loc["leiden", "rows"] > 0
     assert pd.isna(current.loc["leiden", "cause"])
     published = pd.read_parquet(out / "open" / "quality.parquet")
-    assert set(published["source"]) == set(OPEN_SOURCES)
+    assert set(published["source"]) == {*OPEN_SOURCES, euvsdisinfo.SOURCE}
     assert "`eodi`: no clean table" in summary.read_text()
 
 
@@ -311,7 +316,7 @@ def test_live_source_fetched_four_days_ago_is_reported_and_static_is_not(
     current = quality.run(store, out)
 
     alerts = read_alerts(out)
-    assert list(alerts) == ["eodi", "stanford"]
+    assert list(alerts) == ["eodi", "euvsdisinfo", "stanford"]
     assert alerts["eodi"][0].startswith("no successful fetch since")
     assert master(store)["run_at"].nunique() == 1
     assert len(current) == len(sources.SOURCES)

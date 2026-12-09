@@ -45,6 +45,7 @@ from tracker.sources import (
     DATASETS,
     REFERENCES,
     SOURCES,
+    euvsdisinfo,
     family_sources,
     stanford,
 )
@@ -94,6 +95,13 @@ def versions_path(family: str) -> Path:
     return CARDS_DIR / f"versions-{family}.md"
 
 
+CONTEXT_ROWS = {
+    stanford.SOURCE: "one row per cell and day",
+    euvsdisinfo.SOURCE: "one row per case",
+}
+"""What a row of each context table is, for the sentence of the card that lists the tables."""
+
+
 def credits(family: str, published: Iterable[str] | None = None) -> list[str]:
     """Credit lines of the sources and reference datasets of one family.
 
@@ -137,7 +145,7 @@ def tables_sentence(family: str, published: Iterable[str] | None) -> str:
         events = join_names(names)
         extra = join_names(
             [
-                f"`{CONTEXT_TABLES[name]}` (month files, one row per cell and day, "
+                f"`{CONTEXT_TABLES[name]}` (month files, {CONTEXT_ROWS[name]}, "
                 f"from {SOURCES[name].short_name}; it has no event)"
                 for name in context
             ]

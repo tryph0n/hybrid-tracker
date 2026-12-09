@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from tracker.reference import actors, geonames
-from tracker.sources import cedb, eodi, eurepoc, leiden, stanford
+from tracker.sources import cedb, eodi, eurepoc, euvsdisinfo, leiden, stanford
 from tracker.sources.base import ContextSource, EventSource
 from tracker.store import Payload
 
@@ -206,6 +206,23 @@ SOURCES = {
         family="nc",
         citation="Source: Stanford GPS Lab, rfi.stanford.edu.",
         adapter=stanford.ADAPTER,
+    ),
+    "euvsdisinfo": Source(
+        title="EUvsDisinfo, Disinfo Database",
+        short_name="EUvsDisinfo",
+        kind="live",
+        homepage="https://euvsdisinfo.eu/",
+        licence=(
+            "Reuse authorised with acknowledgement of the source (EEAS legal notice)"
+        ),
+        licence_page="https://www.eeas.europa.eu/eeas/legal-notice_en#1229",
+        family="open",
+        citation=(
+            "EUvsDisinfo, Disinfo Database, a project of the East StratCom Task "
+            "Force of the European External Action Service (EEAS), "
+            "https://euvsdisinfo.eu/disinformation-cases/."
+        ),
+        adapter=euvsdisinfo.ADAPTER,
     ),
 }
 

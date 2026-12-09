@@ -54,7 +54,8 @@ records what each source states, and it holds to these rules:
 ## Data
 
 The events come from the event sources, all with the same columns. Stanford gives a
-context table, in the NonCommercial dataset only.
+context table, in the NonCommercial dataset only. EUvsDisinfo gives a context table of
+disinformation cases, one row per case, with no event, in both datasets.
 
 | Source | Content | Updates | Licence |
 |---|---|---|---|
@@ -63,6 +64,7 @@ context table, in the NonCommercial dataset only.
 | [EuRepoC, Global Dataset of Cyber Incidents](https://doi.org/10.5281/zenodo.14965395) | Cyber incidents with a European target since 2022, in the NonCommercial dataset only | Frozen snapshot | CC BY-NC 4.0 |
 | [University of Maryland, Cyber Events Database](https://cybereventsdatabase.org) | Cyber events with a European target since 2022, in the NonCommercial dataset only | Monthly refresh | Non-commercial use, by written permission of 2 December 2026 |
 | [Stanford GNSS interference](https://rfi.stanford.edu) | Daily share of aircraft with a low navigation integrity category, by H3 cell (a context table, in the NonCommercial dataset only). Source: Stanford GPS Lab, rfi.stanford.edu. | Daily refresh | CC BY-NC 4.0 |
+| [EUvsDisinfo, Disinfo Database](https://euvsdisinfo.eu/) | Cases of pro-Kremlin disinformation that EUvsDisinfo records since 2022, one row per case (a context table, not events; the countries are those that the claim is about). Source: EUvsDisinfo, East StratCom Task Force of the EEAS. | Daily refresh | Reuse authorised with acknowledgement of the source (EEAS legal notice) |
 
 Each day at 04:17 UTC, the pipeline downloads each daily source again, checks every row,
 publishes the two datasets, then updates the dashboard. See the
@@ -170,7 +172,9 @@ Version 2.0 (see [LICENSE](https://github.com/tryph0n/hybrid-tracker/blob/main/L
 Data in the two public datasets: derived from the sources below and distributed
 under their licences (CC BY 4.0, or CC BY-NC 4.0 for the NonCommercial dataset;
 the Cyber Events Database is in the NonCommercial dataset by written
-permission). Changes: the events of each source are mapped to one schema. Reuse
+permission). Changes: the events of each source are mapped to one schema; the
+disinformation cases of EUvsDisinfo keep only the id, the day, the countries that
+the claim is about, the title and the link. Reuse
 must credit the original sources:
 
 - Lucas Alaniz Pintos, European Observatory of Drone Incidents (EODI): drone
@@ -187,6 +191,10 @@ must credit the original sources:
   Gallagher, N. (2018). Classifying cyber events. Journal of Information
   Warfare, 17(3), 17-31. Non-commercial use, by written permission of 2
   December 2026. <https://cybereventsdatabase.org>
+- EUvsDisinfo, Disinfo Database, a project of the East StratCom Task Force of the
+  European External Action Service (EEAS),
+  https://euvsdisinfo.eu/disinformation-cases/. Reuse authorised with
+  acknowledgement of the source (EEAS legal notice). <https://euvsdisinfo.eu/>
 
 Approximate coordinates: an event that has a place and no coordinates gets those of
 the town of that name in its country, with `geo_precision` `place`. The town

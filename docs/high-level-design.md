@@ -64,10 +64,11 @@ flowchart LR
 
 A source is a dataset that gives events. The registry `SOURCES` in
 [`src/tracker/sources/__init__.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources/__init__.py)
-holds the sources, for example `eodi`, `leiden`, `eurepoc`, `cedb` and `stanford`. A source has a
-kind: `live` is downloaded again each day, `static` is a frozen snapshot. A
-source also has a table kind: `events` for event rows, `context` for the
-Stanford table of interference by cell and day, which holds no event.
+holds the sources, for example `eodi`, `leiden`, `eurepoc`, `cedb`, `stanford` and
+`euvsdisinfo`. A source has a kind: `live` is downloaded again each day, `static`
+is a frozen snapshot. A source also has a table kind: `events` for event rows,
+`context` for the Stanford table of interference by cell and day and the
+EUvsDisinfo table of disinformation cases, which hold no event.
 
 A reference is a file that the build reads to complete events. It gives no
 event. The registry `REFERENCES` holds `geonames` (place names and

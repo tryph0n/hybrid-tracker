@@ -33,8 +33,10 @@ flowchart TB
   source_eurepoc("eurepoc<br/>static")
   source_cedb("cedb<br/>live")
   source_stanford("stanford<br/>live")
+  source_euvsdisinfo("euvsdisinfo<br/>live")
   ingest["tracker.pipeline.ingest"]
   app["streamlit_app.py"]
+  service_Data("Data")
   service_Hugging_Face("Hugging Face")
   service_Heartbeat_monitor("Heartbeat monitor")
   service_Docker_Hub("Docker Hub")
@@ -44,6 +46,7 @@ flowchart TB
   source_eurepoc -->|"Data job"| ingest
   source_cedb -->|"Data job"| ingest
   source_stanford -->|"Data job"| ingest
+  source_euvsdisinfo -->|"Data job"| ingest
   ingest -->|"Hugging Face publish job"| service_Hugging_Face
   app -->|"Docker image job"| service_Docker_Hub
   service_Docker_Hub -->|"Deploy to Render job"| service_Render
@@ -57,6 +60,7 @@ flowchart TB
 | `eurepoc` | [EuRepoC, Global Dataset of Cyber Incidents](https://doi.org/10.5281/zenodo.14965395) | static | CC BY-NC 4.0 | `clean/eurepoc.parquet` |
 | `cedb` | [University of Maryland, Cyber Events Database](https://cybereventsdatabase.org) | live | Non-commercial use, by written permission of 2 December 2026 | `clean/cedb.parquet` |
 | `stanford` | [Stanford GNSS interference](https://rfi.stanford.edu) | live | CC BY-NC 4.0 | `clean/stanford/` |
+| `euvsdisinfo` | [EUvsDisinfo, Disinfo Database](https://euvsdisinfo.eu/) | live | Reuse authorised with acknowledgement of the source (EEAS legal notice) | `clean/euvsdisinfo/` |
 
 ## Pipeline
 
@@ -138,7 +142,7 @@ flowchart LR
 | Job | Runs if | Secrets and variables |
 | --- | --- | --- |
 | Stanford history | `inputs.history && github.ref == 'refs/heads/main'` |  |
-| Data |  |  |
+| Data |  | `EUVSDISINFO_API_KEY` (secret), `EUVSDISINFO_API_URL` (secret) |
 | Hugging Face publish | `github.ref == 'refs/heads/main'` |  |
 | Report failure | `failure() \|\| (!cancelled() && contains(needs.*.result, 'cancelled'))` |  |
 | Source alerts | `github.ref == 'refs/heads/main'` |  |
@@ -295,6 +299,7 @@ flowchart TB
   module_tracker_pipeline_publish --> module_tracker_reference_actors
   module_tracker_pipeline_publish --> module_tracker_schema
   module_tracker_pipeline_publish --> module_tracker_sources
+  module_tracker_pipeline_publish --> module_tracker_sources_euvsdisinfo
   module_tracker_pipeline_publish --> module_tracker_sources_stanford
   module_tracker_pipeline_publish --> module_tracker_summary
   module_tracker_pipeline_quality --> module_tracker_clock
@@ -324,6 +329,7 @@ flowchart TB
   module_tracker_sources --> module_tracker_sources_cedb
   module_tracker_sources --> module_tracker_sources_eodi
   module_tracker_sources --> module_tracker_sources_eurepoc
+  module_tracker_sources --> module_tracker_sources_euvsdisinfo
   module_tracker_sources --> module_tracker_sources_leiden
   module_tracker_sources --> module_tracker_sources_stanford
   module_tracker_sources --> module_tracker_store
