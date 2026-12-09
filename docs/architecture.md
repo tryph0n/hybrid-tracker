@@ -230,6 +230,7 @@ flowchart TB
   module_tracker_sources["tracker.sources"]
   module_tracker_sources_base["tracker.sources.base"]
   module_tracker_sources_cedb["tracker.sources.cedb"]
+  module_tracker_sources_countries["tracker.sources.countries"]
   module_tracker_sources_eodi["tracker.sources.eodi"]
   module_tracker_sources_eurepoc["tracker.sources.eurepoc"]
   module_tracker_sources_leiden["tracker.sources.leiden"]
@@ -351,6 +352,7 @@ flowchart TB
   module_tracker_sources_leiden --> module_tracker_http
   module_tracker_sources_leiden --> module_tracker_schema
   module_tracker_sources_leiden --> module_tracker_sources_base
+  module_tracker_sources_leiden --> module_tracker_sources_countries
   module_tracker_sources_leiden --> module_tracker_store
   module_tracker_sources_stanford --> module_tracker_clock
   module_tracker_sources_stanford --> module_tracker_errors
@@ -391,9 +393,10 @@ flowchart TB
 | `tracker.sources` | `src/tracker/sources/__init__.py` | Registry of data sources. |  |
 | `tracker.sources.base` | `src/tracker/sources/base.py` | Base class of each kind of source. | pandas |
 | `tracker.sources.cedb` | `src/tracker/sources/cedb.py` | University of Maryland, Cyber Events Database - live source. | pandas, pycountry |
+| `tracker.sources.countries` | `src/tracker/sources/countries.py` | Read a country label by its name, shared by the sources. | pycountry |
 | `tracker.sources.eodi` | `src/tracker/sources/eodi.py` | European Observatory of Drone Incidents (EODI) - live source. | pandas |
 | `tracker.sources.eurepoc` | `src/tracker/sources/eurepoc.py` | EuRepoC, Global Dataset of Cyber Incidents - static source. | pandas, pycountry |
-| `tracker.sources.leiden` | `src/tracker/sources/leiden.py` | Russian Operations Against Europe Dataset (Leiden University) - static source. | openpyxl, pandas, pycountry |
+| `tracker.sources.leiden` | `src/tracker/sources/leiden.py` | Russian Operations Against Europe Dataset (Leiden University) - static source. | openpyxl, pandas |
 | `tracker.sources.stanford` | `src/tracker/sources/stanford.py` | Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table. | brotli, h3, pandas, pyarrow |
 | `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | huggingface_hub |
 | `tracker.summary` | `src/tracker/summary.py` | The run summary: the Markdown file that a CI run shows on its page. |  |

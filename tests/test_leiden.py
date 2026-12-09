@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 from conftest import FIXTURES, LEIDEN_LINK, workbook_bytes
 
+from tracker.errors import UserError
 from tracker.schema import validate
 from tracker.sources import leiden
 
@@ -160,8 +161,8 @@ def test_unknown_end_text_stops_the_ingestion(tmp_path):
 
 def test_unknown_country_stops_the_ingestion(tmp_path):
     raw = pd.read_csv(SAMPLE)
-    raw.loc[2, "Where"] = "Ruritania"
-    with pytest.raises(LookupError, match="(?i)ruritania"):
+    raw.loc[2, "Where"] = "AU"
+    with pytest.raises(UserError, match="AU"):
         leiden.map_frame(event_data(tmp_path, raw))
 
 
