@@ -36,9 +36,11 @@ class CountingBackend(LocalBackend):
     def __init__(self, root):
         super().__init__(root)
         self.commits = 0
+        self.file_counts = []
 
     def commit(self, files, message):
         self.commits += 1
+        self.file_counts.append(len(files))
         super().commit(files, message)
 
 

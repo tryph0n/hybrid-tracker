@@ -626,8 +626,10 @@ def head_read(
     Pages of `PAGE_SIZE` cases from offset 0, at most `MAX_HEAD_PAGES`, until a
     page holds a case dated before the cut-off: the newest stored day minus
     `HEAD_DAYS` days, or `START_DAY` with no case stored. An empty page ends
-    the list. Each call runs in `downloading()`: a failed call saves no page. A
-    date that `case_day` refuses is raised after the call, with no download mark.
+    the list. Each call runs in `downloading()`: a failed call saves no page. The
+    cases are read in order until one is dated before the cut-off. A date among
+    them that `case_day` refuses is raised after the call, with no download mark,
+    and nothing is saved.
 
     Args:
         store: The raw store.
@@ -641,7 +643,8 @@ def head_read(
         OSError: A call failed (nothing is saved), or a case was stored before
             the run and the cap came before the cut-off (the pages are saved
             first, and the error has no download mark).
-        UserError: A case has a `date` that `case_day` refuses.
+        UserError: A case read in order, up to the first one dated before the
+            cut-off, has a `date` that `case_day` refuses. Nothing is saved.
     """
     newest = newest_stored_day(store)
     cutoff = START_DAY if newest is None else newest - timedelta(days=HEAD_DAYS)
@@ -753,7 +756,10 @@ def full_read(
             has the download mark), or the read is incomplete: a later call
             failed, or the cap or the budget came first. The pages read are saved
             first, and the error has no download mark.
-        UserError: A case has a `date` that `case_day` refuses.
+        UserError: The `date` of the last case of a full page is refused by
+            `case_day`. The pages of earlier saves stay stored, the pages not yet
+            saved are not, and the error has no download mark. The other dates
+            are not read here: the mapping (#488) refuses them at the rebuild.
     """
     mark = f"&full_read={utc_text(start)}"
     pending: list[Payload] = []

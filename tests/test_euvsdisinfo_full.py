@@ -11,6 +11,7 @@ from test_euvsdisinfo_head import (
 )
 
 from tracker import clock
+from tracker.errors import UserError
 from tracker.records import DOWNLOAD_MARK
 from tracker.sources.euvsdisinfo import (
     FULL_CAP,
@@ -23,6 +24,7 @@ from tracker.sources.euvsdisinfo import (
 from tracker.store import Payload, Store
 
 BEFORE_2022 = 1640995199
+FIRST_2022 = 1640995200
 RUN = pd.Timestamp("2026-12-09 12:00:00", tz="UTC")
 START = "2026-12-09T12:00:00Z"
 
@@ -54,11 +56,10 @@ def kinds(lines):
     ("seeded", "expected_full"),
     [
         (None, True),
-        ("&full_read=2026-12-01T12:00:00Z", True),
         ("&full_read=2026-12-02T12:00:01Z&end=1", False),
         ("&full_read=2026-12-02T12:00:00Z&end=1", True),
     ],
-    ids=["nothing-stored", "only-incomplete", "7-days-less-1-second", "exactly-7-days"],
+    ids=["nothing-stored", "7-days-less-1-second", "exactly-7-days"],
 )
 def test_run_is_a_full_read_unless_a_complete_one_started_less_than_7_days_ago(
     store, seeded, expected_full
@@ -77,8 +78,14 @@ def test_run_is_a_full_read_unless_a_complete_one_started_less_than_7_days_ago(
         recent(199) + [case("old", BEFORE_2022)] + recent(50),
         recent(150),
         recent(40) + [case("old", BEFORE_2022)] + recent(89),
+        recent(99) + [case("first-day", FIRST_2022)] + recent(50),
     ],
-    ids=["last-case-before-2022", "page-under-100-cases", "old-case-not-last"],
+    ids=[
+        "last-case-before-2022",
+        "page-under-100-cases",
+        "old-case-not-last",
+        "last-case-on-2022-01-01",
+    ],
 )
 def test_full_read_ends_at_the_end_page_and_latest_full_read_returns_its_pages(
     store, cases
@@ -106,6 +113,20 @@ def test_more_than_100_pages_store_100_in_two_saves_then_fail_without_download_m
     assert len(fake.offsets) == 100
     assert len(store.payloads(SOURCE)) == 100
     assert store.backend.commits == 2
+    assert max(store.backend.file_counts) <= 51
+    assert latest_full_read(store) is None
+
+
+def test_refused_last_case_of_a_full_page_raises_and_keeps_the_earlier_save(store):
+    fake = Fake(recent(5000 + 99) + [case("refused", "2026-12-08")])
+
+    with pytest.raises(UserError) as raised:
+        full_read(store, fake, RUN)
+
+    assert not hasattr(raised.value, DOWNLOAD_MARK)
+    assert fake.offsets[-1] == 5000
+    assert store.backend.commits == 1
+    assert len(store.payloads(SOURCE)) == 50
     assert latest_full_read(store) is None
 
 
@@ -176,6 +197,13 @@ def test_latest_full_read_ignores_a_newer_incomplete_one(store):
     seed_page(store, "&full_read=2026-12-05T12:00:00Z")
 
     assert latest_full_read(store).start == pd.Timestamp("2026-12-01T12:00:00Z")
+
+
+def test_latest_full_read_refuses_a_start_time_that_is_no_time(store):
+    seed_page(store, "&full_read=not-a-time&end=1")
+
+    with pytest.raises(UserError, match="no time"):
+        latest_full_read(store)
 
 
 def test_latest_full_read_gives_the_stored_file_of_a_page_that_was_identical(store):
