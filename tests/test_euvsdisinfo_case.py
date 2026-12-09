@@ -79,7 +79,16 @@ def named(*titles):
     [
         pytest.param(named("Poland"), "PL", id="standard name"),
         pytest.param(named("Kosovo"), "XK", id="listed exception"),
+        pytest.param(named("US"), "US", id="listed title that is also a code"),
         pytest.param(named("EU"), "", id="region alone"),
+        pytest.param(named("USSR"), "", id="former state alone"),
+        pytest.param(named("Baltic states"), "EE;LV;LT", id="title of three codes"),
+        pytest.param(
+            named("Latvia", "Baltic states"), "LV;EE;LT", id="codes of a title repeat"
+        ),
+        pytest.param(
+            named("Baltic states", "Latvia"), "EE;LV;LT", id="code after a title"
+        ),
         pytest.param(named("EU", "Germany"), "DE", id="region among countries"),
         pytest.param([], "", id="empty list"),
         pytest.param(None, "", id="null"),

@@ -35,8 +35,22 @@ TEXT_LIMIT = 300
 FIRST_DAY = date(2000, 1, 1)
 START_DAY = date(2022, 1, 1)
 CASE_HOST = "euvsdisinfo.eu"
-REGIONS = {"EU"}
-COUNTRY_NAMES = {"Russia": "RU", "UK": "GB", "Kosovo": "XK"}
+REGIONS = {"EU", "Europe", "Africa", "Middle East"}
+FORMER_STATES = {"USSR", "Yugoslavia", "GDR"}
+COUNTRY_NAMES = {
+    "Russia": ("RU",),
+    "UK": ("GB",),
+    "Kosovo": ("XK",),
+    "US": ("US",),
+    "Turkey": ("TR",),
+    "Palestine": ("PS",),
+    "The Netherlands": ("NL",),
+    "Vatican": ("VA",),
+    "Myanmar/Burma": ("MM",),
+    "Georgian region of Abkhazia": ("GE",),
+    "Georgian region of South Ossetia": ("GE",),
+    "Baltic states": ("EE", "LV", "LT"),
+}
 LINE_END = re.compile(rb"\r\n|\r|\n")
 
 
@@ -455,9 +469,10 @@ def standard_code(name: Any) -> str | None:
 def country_codes(countries: Any) -> str:
     """Turn the `countries` of a case into alpha-2 codes joined by ";".
 
-    A name is a standard country name (`pycountry`, by name only), or one of `COUNTRY_NAMES`
-    (the short forms that the recorded answer uses). The names of `REGIONS`
-    give no code.
+    A name is a standard country name (`pycountry`, by name only), or one of
+    `COUNTRY_NAMES` (the titles that the recorded answer uses, each with its codes).
+    The names of `REGIONS` and `FORMER_STATES` give no code. The codes of a title
+    take its place in the order of the case, and a code is never repeated.
 
     Args:
         countries: The `countries` member of a case: a list of objects with a
@@ -478,13 +493,17 @@ def country_codes(countries: Any) -> str:
     codes: list[str] = []
     for country in countries:
         name = country.get("title") if isinstance(country, dict) else None
-        if name in REGIONS:
+        if name in REGIONS or name in FORMER_STATES:
             continue
-        code = COUNTRY_NAMES.get(name) or standard_code(name)
-        if code is None:
-            raise UserError(f"euvsdisinfo: unknown country {country!r}")
-        if code not in codes:
-            codes.append(code)
+        found = COUNTRY_NAMES.get(name)
+        if found is None:
+            standard = standard_code(name)
+            if standard is None:
+                raise UserError(f"euvsdisinfo: unknown country {country!r}")
+            found = (standard,)
+        for code in found:
+            if code not in codes:
+                codes.append(code)
     return ";".join(codes)
 
 
