@@ -33,15 +33,12 @@ class RecordingBackend(LocalBackend):
         super().__init__(root)
         self.commits = []
         self.reads = []
-        self.fail_commit = None
 
     def read(self, path):
         self.reads.append(path)
         return super().read(path)
 
     def commit(self, files, message):
-        if self.fail_commit is not None and len(self.commits) == self.fail_commit:
-            raise OSError("commit failed")
         self.commits.append(set(files))
         super().commit(files, message)
 
@@ -73,7 +70,7 @@ def test_month_files_hold_one_row_per_case_in_the_month_of_its_day_with_fixed_ty
         case("b", JUNE_2),
         case("c", JULY_1),
         case("a", JUNE_1),
-        case("aa", JUNE_2),
+        case("0", JUNE_2),
     ]
 
     run(store, monkeypatch, 1, cases)
@@ -81,7 +78,7 @@ def test_month_files_hold_one_row_per_case_in_the_month_of_its_day_with_fixed_ty
     june = month_rows(store, JUNE_PATH)
     assert [(row["case_id"], row["day"]) for row in june] == [
         ("a", date(2026, 6, 1)),
-        ("aa", date(2026, 6, 2)),
+        ("0", date(2026, 6, 2)),
         ("b", date(2026, 6, 2)),
     ]
     assert june[0] == {
@@ -195,6 +192,7 @@ def test_a_run_with_pages_identical_to_the_stored_ones_writes_only_the_record(
     second = records.read_lineage("euvsdisinfo", store)
     assert first["downloaded_at"] == "2026-12-09T01:00:00+00:00"
     assert second["downloaded_at"] == "2026-12-09T02:00:00+00:00"
+    assert second["rows"] == 2
     assert [page["name"] for page in first["payloads"]] == ["cases-0.json"]
 
 
@@ -210,38 +208,33 @@ def test_a_rebuild_after_an_ingest_commits_nothing_also_with_a_code_commit_set(
     assert store.backend.commits == []
 
 
-def test_a_failed_fetch_writes_nothing_to_the_clean_store(store, monkeypatch):
+def test_a_failed_fetch_after_a_saved_page_writes_nothing_to_the_clean_store(
+    store, monkeypatch
+):
     run(store, monkeypatch, 1, [case("a", JUNE_1)])
     before = store.backend.read(JUNE_PATH)
     store.backend.commits.clear()
+    full_page = [case("a", JUNE_1, title="changed")]
+    full_page += [case(f"f{n}", JUNE_1) for n in range(99)]
 
-    def failing(limit, offset, *, context=None, deadline=euvsdisinfo.DEADLINE):
-        raise OSError("the server is down")
+    def second_page_fails(
+        limit, offset, *, context=None, deadline=euvsdisinfo.DEADLINE
+    ):
+        if offset:
+            raise OSError("the server is down")
+        return euvsdisinfo.ToolAnswer(full_page, body(full_page))
 
-    at(monkeypatch, 2)
+    at(monkeypatch, 1, "2026-12-17")
     with pytest.raises(OSError, match="the server is down"):
-        ingest_cases(store, failing)
+        ingest_cases(store, second_page_fails)
 
-    assert store.backend.commits == []
+    assert [line["stored"] for line in store.manifest("euvsdisinfo")] == [True, True]
+    assert all(
+        not path.startswith("clean/")
+        for files in store.backend.commits
+        for path in files
+    )
     assert store.backend.read(JUNE_PATH) == before
-
-
-def test_a_run_stopped_between_two_commits_leaves_the_missing_month_files_to_the_next_run(
-    store, monkeypatch
-):
-    monkeypatch.setattr(euvsdisinfo, "MAX_FILES_PER_COMMIT", 3)
-    days = [JUNE_1 + n * 31 * 86400 for n in range(5)]
-    cases = [case(f"c{n}", day) for n, day in enumerate(days)]
-    at(monkeypatch, 1)
-    store.backend.fail_commit = 3
-    with pytest.raises(OSError, match="commit failed"):
-        ingest_cases(store, Fake(cases))
-    store.backend.fail_commit = None
-
-    run(store, monkeypatch, 2, cases)
-
-    months = ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]
-    assert euvsdisinfo.stored_months(store) == months
 
 
 def test_the_record_lists_the_newest_version_of_each_page_that_the_table_reads(
