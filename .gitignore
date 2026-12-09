@@ -9,3 +9,4 @@ docs/_build/
 build/
 node_modules/
 docs/locale/**/*.mo
+.env
