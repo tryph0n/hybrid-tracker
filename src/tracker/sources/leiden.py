@@ -18,12 +18,12 @@ from collections.abc import Mapping
 from typing import Any, override
 
 import pandas as pd
-import pycountry
 
 from tracker import http
 from tracker.errors import UserError
 from tracker.schema import COLUMNS, make_event_id
 from tracker.sources.base import EventSource
+from tracker.sources.countries import country_code
 from tracker.store import Payload
 
 DATASET_URL = "https://doi.org/10.7910/DVN/TQ0FMQ"
@@ -165,7 +165,7 @@ def map_frame(raw: pd.DataFrame) -> pd.DataFrame:
     Raises:
         KeyError: A column of `raw` is missing.
         ValueError: A year, a month name or an end date cannot be read.
-        LookupError: A country name is unknown.
+        UserError: A country name is unknown.
     """
     raw = raw.dropna(subset=["IncidentYear"])
 
@@ -289,14 +289,14 @@ def to_iso2(where: str) -> str:
 
     Args:
         where: Country names separated by ";". Names in `NOT_A_COUNTRY` are
-            skipped, and `COUNTRY_ALIASES` are applied before the lookup.
+            skipped, and `COUNTRY_ALIASES` are applied before the match.
 
     Returns:
         The alpha-2 codes joined by ";", in order, without duplicates. Empty
         when no name is a country.
 
     Raises:
-        LookupError: A name is neither skipped nor a known country.
+        UserError: A name is neither skipped nor a known country.
     """
     codes = []
     for name in where.split(";"):
@@ -304,7 +304,9 @@ def to_iso2(where: str) -> str:
         if name in NOT_A_COUNTRY:
             continue
         name = COUNTRY_ALIASES.get(name, name)
-        code = pycountry.countries.lookup(name).alpha_2
+        code = country_code(name)
+        if code is None:
+            raise UserError(f"Unknown country label: {name!r}")
         if code not in codes:
             codes.append(code)
     return ";".join(codes)
@@ -348,7 +350,7 @@ class LeidenSource(EventSource):
             KeyError: The payload or the sheet `EventData` is missing, or a
                 column is missing (see `map_frame`).
             ValueError: A year, a month name or an end date cannot be read.
-            LookupError: A country name is unknown (see `to_iso2`).
+            UserError: A country name is unknown (see `to_iso2`).
         """
         return map_frame(read_workbook(io.BytesIO(files[WORKBOOK_NAME])))
 
