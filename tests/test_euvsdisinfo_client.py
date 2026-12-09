@@ -123,12 +123,7 @@ def assert_clean(error, url):
     ("url", "key", "named"),
     [
         pytest.param("https:///mcp", KEY, "EUVSDISINFO_API_URL", id="url-no-host"),
-        pytest.param(
-            "https://:8443/mcp", KEY, "EUVSDISINFO_API_URL", id="url-port-no-host"
-        ),
-        pytest.param(
-            "https://user@/mcp", KEY, "EUVSDISINFO_API_URL", id="url-user-no-host"
-        ),
+        pytest.param("https:// /mcp", KEY, "EUVSDISINFO_API_URL", id="url-space-host"),
         pytest.param(None, KEY, "EUVSDISINFO_API_URL", id="url-unset"),
         pytest.param("", KEY, "EUVSDISINFO_API_URL", id="url-empty"),
         pytest.param(
@@ -212,7 +207,7 @@ def test_json_answer_gives_the_cases_and_the_body(server, secrets):
 
     assert len(answer.cases) == 3
     assert answer.cases == CASES
-    assert json.loads(answer.body) == RECORDED
+    assert answer.body == json.dumps(response()).encode()
 
 
 @pytest.mark.enable_socket

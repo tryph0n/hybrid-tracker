@@ -52,8 +52,8 @@ def read_secrets() -> tuple[str, str, SplitResult, int]:
         UserError: A secret is unset or empty, holds a character that is not
             printable ASCII (a control character would break the header), or
             the address does not start with `https://`, has no host, or cannot
-            be parsed (a bad host in brackets, a bad port). The message names the variable,
-            never a value.
+            be parsed (a bad host in brackets, a bad port). The message names
+            the variable, never a value.
     """
     values = {name: os.environ.get(name, "") for name in (URL_VARIABLE, KEY_VARIABLE)}
     missing = [name for name, value in values.items() if not value]
@@ -72,7 +72,7 @@ def read_secrets() -> tuple[str, str, SplitResult, int]:
         port = parts.port or 443
     except ValueError:
         raise UserError(f"euvsdisinfo: {URL_VARIABLE} is not a valid address") from None
-    if not parts.hostname:
+    if not parts.hostname or not parts.hostname.strip():
         raise UserError(f"euvsdisinfo: {URL_VARIABLE} has no host")
     return url, values[KEY_VARIABLE], parts, port
 
@@ -319,8 +319,9 @@ def call_cases(
         The cases and the bytes read.
 
     Raises:
-        UserError: A secret is unset or empty, or the address is not `https`
-            or cannot be parsed. No request is sent.
+        UserError: A secret is unset, empty or holds a character that is not
+            printable ASCII, or the address is not `https`, has no host, or
+            cannot be parsed. No request is sent.
         OSError: The call failed (a connection or TLS error, the deadline, a
             status other than 200, a JSON-RPC `error`, a result with `isError`
             true or not in the recorded form, no response, or any
