@@ -29,13 +29,14 @@ def reply_json(handler, message=None, status=200):
     handler.wfile.write(body)
 
 
-def reply_events(handler, messages, then=None):
+def reply_events(handler, messages, then=None, eol="\n"):
     """Send events as a stream with no end, then run `then` to keep it open."""
     handler.send_response(200)
     handler.send_header("Content-Type", "text/event-stream")
     handler.end_headers()
     for message in messages:
-        handler.wfile.write(f"event: message\ndata: {json.dumps(message)}\n\n".encode())
+        text = f"event: message\ndata: {json.dumps(message)}\n\n"
+        handler.wfile.write(text.replace("\n", eol).encode())
     handler.wfile.flush()
     if then:
         then(handler)
@@ -117,6 +118,21 @@ def assert_clean(error, url):
         pytest.param(
             "https://localhost:1/mcp", "", "EUVSDISINFO_API_KEY", id="key-empty"
         ),
+        pytest.param(
+            "https://localhost:1/mcp",
+            "bad\nkey",
+            "EUVSDISINFO_API_KEY",
+            id="key-newline",
+        ),
+        pytest.param(
+            "https://localhost:1/mcp",
+            "k\u00e9y",
+            "EUVSDISINFO_API_KEY",
+            id="key-non-ascii",
+        ),
+        pytest.param(
+            "https://localhost:1/m\ncp", KEY, "EUVSDISINFO_API_URL", id="url-newline"
+        ),
     ],
 )
 def test_missing_secret_raises_before_any_request_and_names_it(
@@ -128,8 +144,20 @@ def test_missing_secret_raises_before_any_request_and_names_it(
         else:
             monkeypatch.setenv(name, value)
 
-    with pytest.raises(UserError, match=named):
+    with pytest.raises(UserError, match=named) as error:
         euvsdisinfo.call_cases(3, 0)
+
+    assert not [v for v in (url, key) if v and v in str(error.value)]
+
+
+def test_address_with_a_bad_port_fails_cleanly_before_any_request(monkeypatch):
+    monkeypatch.setenv("EUVSDISINFO_API_URL", "https://localhost:abc/mcp")
+    monkeypatch.setenv("EUVSDISINFO_API_KEY", KEY)
+
+    with pytest.raises(OSError) as error:
+        euvsdisinfo.call_cases(3, 0)
+
+    assert str(error.value) == "euvsdisinfo cases, connect: failed (ValueError)"
 
 
 def test_plain_http_address_raises_before_any_request_without_the_address(monkeypatch):
@@ -166,12 +194,15 @@ def test_json_answer_gives_the_result_and_the_body(server, secrets):
 
 
 @pytest.mark.enable_socket
-def test_stream_gives_the_response_with_the_id_and_stops_reading_there(server, secrets):
+@pytest.mark.parametrize("eol", ["\n", "\r\n", "\r"], ids=["lf", "crlf", "cr"])
+def test_stream_gives_the_response_with_the_id_and_stops_reading_there(
+    server, secrets, eol
+):
     notification = {"jsonrpc": "2.0", "method": "notifications/progress"}
     other = response({"content": []}, id=7)
     server.script = staticmethod(
         lambda handler: reply_events(
-            handler, [notification, other, response()], then=server.wait
+            handler, [notification, other, response()], server.wait, eol
         )
     )
 
@@ -199,6 +230,14 @@ def test_redirect_fails_and_is_not_followed(server, secrets):
     assert [path for path, _, _ in server.requests] == ["/mcp"]
 
 
+def text_answer(handler):
+    handler.send_response(200)
+    handler.send_header("Content-Type", "text/plain")
+    handler.send_header("Content-Length", "2")
+    handler.end_headers()
+    handler.wfile.write(b"ok")
+
+
 def unauthorized(handler):
     reply_json(
         handler,
@@ -214,7 +253,11 @@ MESSAGE = f"denied {KEY} at localhost"
 @pytest.mark.parametrize(
     ("script", "expected"),
     [
-        pytest.param(unauthorized, "HTTP 401, JSON-RPC error -32001: denied", id="401"),
+        pytest.param(
+            unauthorized,
+            "HTTP 401, JSON-RPC error -32001: denied \\[masked\\] at \\[masked\\]$",
+            id="401",
+        ),
         pytest.param(
             lambda handler: reply_json(handler, {}, status=500),
             "HTTP 500",
@@ -229,13 +272,18 @@ MESSAGE = f"denied {KEY} at localhost"
                     "error": {"code": -32603, "message": MESSAGE},
                 },
             ),
-            "HTTP 200, JSON-RPC error -32603: denied",
+            "HTTP 200, JSON-RPC error -32603: denied \\[masked\\] at \\[masked\\]$",
             id="rpc-error-in-200",
         ),
         pytest.param(
             lambda handler: reply_events(handler, [response(id=9)]),
             "no response with the id",
             id="stream-ends-without-the-response",
+        ),
+        pytest.param(
+            lambda handler: text_answer(handler),
+            "no response with the id",
+            id="content-type-neither-json-nor-stream",
         ),
         pytest.param(
             lambda handler: reply_json(
@@ -256,13 +304,25 @@ def test_failed_answers_raise_a_clean_error(server, secrets, script, expected):
 
 
 @pytest.mark.enable_socket
-def test_rpc_error_message_that_holds_the_key_and_host_is_masked(server, secrets):
-    server.script = staticmethod(unauthorized)
+@pytest.mark.parametrize("tail", [KEY, "localhost"], ids=["key", "host"])
+def test_message_is_masked_before_it_is_cut(server, secrets, tail):
+    long_message = "x" * 240 + tail
+    server.script = staticmethod(
+        lambda handler: reply_json(
+            handler,
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "error": {"code": -32603, "message": long_message},
+            },
+        )
+    )
 
     with pytest.raises(OSError) as error:
         call(server)
 
-    assert str(error.value).endswith("denied [masked] at [masked]")
+    assert len(str(error.value)) == 300
+    assert tail[:5] not in str(error.value)
 
 
 def drip(handler, wait):
@@ -296,15 +356,37 @@ def test_call_fails_at_the_deadline(server, secrets, script):
 
 
 @pytest.mark.enable_socket
+def test_slow_connect_leaves_no_time_for_a_stream_that_drips_bytes(
+    server, secrets, monkeypatch
+):
+    real = euvsdisinfo.socket.create_connection
+
+    def slow_connect(*args, **kwargs):
+        time.sleep(0.6)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(euvsdisinfo.socket, "create_connection", slow_connect)
+    server.script = staticmethod(lambda handler: drip(handler, server.wait))
+
+    started = time.monotonic()
+    with pytest.raises(OSError, match="within 0.5 s"):
+        call(server, deadline=0.5)
+
+    assert time.monotonic() - started < 2
+
+
+@pytest.mark.enable_socket
 def test_certificate_for_another_host_name_fails_cleanly(server, monkeypatch):
     url = f"https://127.0.0.1:{server.port}/mcp"
     monkeypatch.setenv("EUVSDISINFO_API_URL", url)
     monkeypatch.setenv("EUVSDISINFO_API_KEY", KEY)
 
-    with pytest.raises(OSError, match="SSLCertVerificationError") as error:
+    with pytest.raises(OSError) as error:
         call(server)
 
-    assert "127.0.0.1" not in str(error.value)
-    assert KEY not in str(error.value)
+    assert (
+        str(error.value)
+        == "euvsdisinfo cases, connect: failed (SSLCertVerificationError)"
+    )
     assert error.value.__suppress_context__ is True
     assert server.requests == []

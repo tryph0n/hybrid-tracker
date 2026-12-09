@@ -12,6 +12,7 @@ import re
 import socket
 import ssl
 import threading
+import time
 import uuid
 from collections.abc import Iterator
 from typing import Any, NamedTuple
@@ -25,7 +26,7 @@ KEY_VARIABLE = "EUVSDISINFO_API_KEY"
 DEADLINE = 20.0
 MASK = "[masked]"
 REQUEST_ID = 1
-MESSAGE_LIMIT = 200
+TEXT_LIMIT = 300
 
 
 class ToolAnswer(NamedTuple):
@@ -42,13 +43,20 @@ def read_secrets() -> tuple[str, str]:
     """Read the address and the key at each call.
 
     Raises:
-        UserError: A secret is unset or empty, or the address does not start
-            with `https://`. The message names the variable, never a value.
+        UserError: A secret is unset or empty, holds a character that is not
+            printable ASCII (a control character would break the header), or
+            the address does not start with `https://`. The message names the
+            variable, never a value.
     """
     values = {name: os.environ.get(name, "") for name in (URL_VARIABLE, KEY_VARIABLE)}
     missing = [name for name, value in values.items() if not value]
     if missing:
         raise UserError(f"euvsdisinfo: {' and '.join(missing)} not set or empty")
+    for name, value in values.items():
+        if not (value.isascii() and value.isprintable()):
+            raise UserError(
+                f"euvsdisinfo: {name} holds a character that is not printable ASCII"
+            )
     url = values[URL_VARIABLE]
     if not url.startswith("https://"):
         raise UserError(f"euvsdisinfo: {URL_VARIABLE} does not start with https://")
@@ -58,21 +66,29 @@ def read_secrets() -> tuple[str, str]:
 def events(response: http.client.HTTPResponse) -> Iterator[tuple[str, bytes]]:
     """Read a Server-Sent Events stream, one event at a time.
 
+    A line ends with CRLF, LF or CR, as the event-stream grammar says.
+
     Yields:
         The data of each event, and the bytes read so far. The generator is
         lazy: a caller that stops at an event reads nothing more.
     """
     read = bytearray()
     data: list[str] = []
-    while line := response.readline():
-        read += line
-        text = line.decode("utf-8", "replace").rstrip("\r\n")
-        if text:
+    pending = b""
+    after_cr = False
+    while chunk := response.read1(65536):
+        read += chunk
+        if after_cr and chunk.startswith(b"\n"):
+            chunk = chunk[1:]
+        after_cr = chunk.endswith(b"\r")
+        *lines, pending = re.split(rb"\r\n|\r|\n", pending + chunk)
+        for line in lines:
+            text = line.decode("utf-8", "replace")
             if text.startswith("data:"):
                 data.append(text[5:].removeprefix(" "))
-        elif data:
-            yield "\n".join(data), bytes(read)
-            data = []
+            elif not text and data:
+                yield "\n".join(data), bytes(read)
+                data = []
     if data:
         yield "\n".join(data), bytes(read)
 
@@ -123,7 +139,7 @@ def describe(error: Any) -> str:
     """Name the code and the message of a JSON-RPC `error` member."""
     if not isinstance(error, dict):
         return "JSON-RPC error with no code"
-    message = str(error.get("message", ""))[:MESSAGE_LIMIT]
+    message = str(error.get("message", ""))
     return f"JSON-RPC error {error.get('code')}: {message}"
 
 
@@ -151,20 +167,40 @@ def connect(
     host: str,
     port: int,
     context: ssl.SSLContext | None,
-    deadline: float,
+    end: float,
+    expired: threading.Event,
     sockets: list[socket.socket],
 ) -> http.client.HTTPSConnection:
     """Open the TLS connection, keeping the open socket in `sockets`.
 
     The socket is in the list before the handshake, so the deadline can cut a
-    handshake that does not end.
+    handshake that does not end. Reads have no timeout of their own: only the
+    deadline ends them.
+
+    Args:
+        host: The server.
+        port: The server port.
+        context: The TLS context.
+        end: The `time.monotonic` value at which the call ends.
+        expired: Set when the deadline passed.
+        sockets: Filled with the open socket.
+
+    Raises:
+        TimeoutError: The deadline passed before the connection was open.
     """
-    raw = socket.create_connection((host, port), timeout=deadline)
+    raw = socket.create_connection(
+        (host, port), timeout=max(end - time.monotonic(), 0.001)
+    )
     sockets.append(raw)
+    raw.settimeout(None)
+    if expired.is_set():
+        raise TimeoutError
     secure = (context or ssl.create_default_context()).wrap_socket(
         raw, server_hostname=host, do_handshake_on_connect=False
     )
     sockets[:] = [secure]
+    if expired.is_set():
+        raise TimeoutError
     secure.do_handshake()
     connection = http.client.HTTPSConnection(host, port)
     connection.sock = secure
@@ -239,11 +275,12 @@ def call_cases(
             except OSError:
                 pass
 
+    end = time.monotonic() + deadline
     timer = threading.Timer(deadline, cut)
     timer.start()
     step = "connect"
     try:
-        connection = connect(host, parts.port or 443, context, deadline, sockets)
+        connection = connect(host, parts.port or 443, context, end, expired, sockets)
         step = "request"
         connection.request("POST", target, body, headers)
         response = connection.getresponse()
@@ -258,8 +295,8 @@ def call_cases(
             detail = f"HTTP 200, {describe(found[0]['error'])}"
         else:
             return ToolAnswer(found[0]["result"], found[1])
-    except (OSError, http.client.HTTPException) as error:
-        if expired.is_set():
+    except (OSError, ValueError, http.client.HTTPException) as error:
+        if expired.is_set() or isinstance(error, TimeoutError):
             detail = f"no complete answer within {deadline:g} s"
         else:
             detail = f"failed ({type(error).__name__})"
@@ -270,5 +307,7 @@ def call_cases(
     pattern = "|".join(
         re.escape(secret) for secret in sorted([key, url, host], key=len, reverse=True)
     )
-    text = f"euvsdisinfo cases, {step}: {detail}"
-    raise OSError(re.sub(pattern, MASK, text, flags=re.IGNORECASE)) from None
+    text = re.sub(
+        pattern, MASK, f"euvsdisinfo cases, {step}: {detail}", flags=re.IGNORECASE
+    )
+    raise OSError(text[:TEXT_LIMIT]) from None
