@@ -352,7 +352,9 @@ flowchart TB
   module_tracker_sources_euvsdisinfo --> module_tracker_clock
   module_tracker_sources_euvsdisinfo --> module_tracker_errors
   module_tracker_sources_euvsdisinfo --> module_tracker_http
+  module_tracker_sources_euvsdisinfo --> module_tracker_records
   module_tracker_sources_euvsdisinfo --> module_tracker_sources_countries
+  module_tracker_sources_euvsdisinfo --> module_tracker_store
   module_tracker_sources_leiden --> module_tracker_errors
   module_tracker_sources_leiden --> module_tracker_http
   module_tracker_sources_leiden --> module_tracker_schema
