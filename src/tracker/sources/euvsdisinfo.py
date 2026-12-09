@@ -32,8 +32,10 @@ LINE_END = re.compile(rb"\r\n|\r|\n")
 class ToolAnswer(NamedTuple):
     """The answer of one call."""
 
-    result: Any
-    """The `result` member of the JSON-RPC response with the id of the request."""
+    cases: list[Any]
+    """The list `structuredContent.cases` of the result of the response with the id
+    of the request. Each case is as the server sent it: its fields are not checked
+    here."""
     body: bytes
     """The bytes read, as served: the whole JSON body, or the stream up to the
     end of the event that holds the response."""
@@ -49,8 +51,8 @@ def read_secrets() -> tuple[str, str, SplitResult, int]:
     Raises:
         UserError: A secret is unset or empty, holds a character that is not
             printable ASCII (a control character would break the header), or
-            the address does not start with `https://` or cannot be parsed (a
-            bad host in brackets, a bad port). The message names the variable,
+            the address does not start with `https://`, has no host, or cannot
+            be parsed (a bad host in brackets, a bad port). The message names the variable,
             never a value.
     """
     values = {name: os.environ.get(name, "") for name in (URL_VARIABLE, KEY_VARIABLE)}
@@ -70,6 +72,8 @@ def read_secrets() -> tuple[str, str, SplitResult, int]:
         port = parts.port or 443
     except ValueError:
         raise UserError(f"euvsdisinfo: {URL_VARIABLE} is not a valid address") from None
+    if not parts.hostname:
+        raise UserError(f"euvsdisinfo: {URL_VARIABLE} has no host")
     return url, values[KEY_VARIABLE], parts, port
 
 
@@ -240,12 +244,36 @@ def connect(
     return connection
 
 
+def read_cases(result: Any) -> list[Any] | str:
+    """Take the cases from the `result` member of a response.
+
+    The form is the recorded one: a result with a `content` list and a
+    `structuredContent` object that holds a `cases` list.
+
+    Returns:
+        The cases, or why the result fails: `isError` is true, or the form is
+        not the recorded one.
+    """
+    if not isinstance(result, dict):
+        return "result is not an object"
+    if result.get("isError"):
+        return "tool result with isError true"
+    structured = result.get("structuredContent")
+    if not isinstance(result.get("content"), list) or not isinstance(structured, dict):
+        return "result has not the form of the recorded answer"
+    cases = structured.get("cases")
+    if not isinstance(cases, list):
+        return "result has not the form of the recorded answer"
+    return cases
+
+
 def read_answer(response: http.client.HTTPResponse) -> ToolAnswer | str:
     """Read an answer, with its headers read.
 
     Returns:
-        The answer, or why it fails: the HTTP status, the JSON-RPC error, or
-        no response with the id of the request.
+        The answer, or why it fails: the HTTP status, the JSON-RPC error, no
+        response with the id of the request, or a result that `read_cases`
+        refuses.
     """
     if response.status != 200:
         detail = f"HTTP {response.status}"
@@ -257,7 +285,10 @@ def read_answer(response: http.client.HTTPResponse) -> ToolAnswer | str:
         return "HTTP 200, no response with the id of the request"
     if "error" in found[0]:
         return f"HTTP 200, {describe(found[0]['error'])}"
-    return ToolAnswer(found[0]["result"], found[1])
+    cases = read_cases(found[0]["result"])
+    if isinstance(cases, str):
+        return f"HTTP 200, {cases}"
+    return ToolAnswer(cases, found[1])
 
 
 def call_cases(
@@ -285,13 +316,14 @@ def call_cases(
         deadline: Seconds for the whole call.
 
     Returns:
-        The `result` member of the response and the bytes read.
+        The cases and the bytes read.
 
     Raises:
         UserError: A secret is unset or empty, or the address is not `https`
             or cannot be parsed. No request is sent.
         OSError: The call failed (a connection or TLS error, the deadline, a
-            status other than 200, a JSON-RPC `error`, no response, or any
+            status other than 200, a JSON-RPC `error`, a result with `isError`
+            true or not in the recorded form, no response, or any
             other error in the worker). The text is fixed and holds none of
             the secrets, and the first error is hidden (`from None`), because
             it can hold the host.

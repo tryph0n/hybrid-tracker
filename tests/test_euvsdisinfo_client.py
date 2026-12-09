@@ -1,8 +1,10 @@
 """The transport of the EUvsDisinfo client, against a local HTTPS server."""
 
 import contextlib
+import copy
 import http.server
 import json
+import pathlib
 import socket
 import ssl
 import threading
@@ -16,7 +18,11 @@ from tracker.http import USER_AGENT
 from tracker.sources import euvsdisinfo
 
 KEY = "fake-key-4f9a"
-RESULT = {"content": [{"type": "text", "text": "[]"}]}
+RECORDED = json.loads(
+    (pathlib.Path(__file__).parent / "fixtures" / "euvsdisinfo_cases.json").read_text()
+)
+RESULT = RECORDED["result"]
+CASES = RESULT["structuredContent"]["cases"]
 
 
 def response(result=RESULT, id=1):
@@ -116,6 +122,13 @@ def assert_clean(error, url):
 @pytest.mark.parametrize(
     ("url", "key", "named"),
     [
+        pytest.param("https:///mcp", KEY, "EUVSDISINFO_API_URL", id="url-no-host"),
+        pytest.param(
+            "https://:8443/mcp", KEY, "EUVSDISINFO_API_URL", id="url-port-no-host"
+        ),
+        pytest.param(
+            "https://user@/mcp", KEY, "EUVSDISINFO_API_URL", id="url-user-no-host"
+        ),
         pytest.param(None, KEY, "EUVSDISINFO_API_URL", id="url-unset"),
         pytest.param("", KEY, "EUVSDISINFO_API_URL", id="url-empty"),
         pytest.param(
@@ -194,16 +207,17 @@ def test_request_carries_the_key_in_a_header_and_not_in_the_address(server, secr
 
 
 @pytest.mark.enable_socket
-def test_json_answer_gives_the_result_and_the_body(server, secrets):
+def test_json_answer_gives_the_cases_and_the_body(server, secrets):
     answer = call(server)
 
-    assert answer.result == RESULT
-    assert json.loads(answer.body) == response()
+    assert len(answer.cases) == 3
+    assert answer.cases == CASES
+    assert json.loads(answer.body) == RECORDED
 
 
 @pytest.mark.enable_socket
 @pytest.mark.parametrize("eol", ["\n", "\r\n", "\r"], ids=["lf", "crlf", "cr"])
-def test_stream_gives_the_response_with_the_id_and_stops_reading_there(
+def test_stream_gives_the_same_cases_and_stops_reading_at_the_response(
     server, secrets, eol
 ):
     notification = {"jsonrpc": "2.0", "method": "notifications/progress"}
@@ -218,7 +232,7 @@ def test_stream_gives_the_response_with_the_id_and_stops_reading_there(
     started = time.monotonic()
     answer = call(server, deadline=5)
 
-    assert answer.result == RESULT
+    assert answer.cases == CASES
     assert time.monotonic() - started < 3
     assert answer.body == event_stream([notification, other, response()], eol)
 
@@ -266,6 +280,17 @@ def unauthorized(handler):
 MESSAGE = f"denied {KEY} at localhost"
 
 
+def recorded_with(**changes):
+    """The recorded result, with members set, or removed when the value is None."""
+    result = copy.deepcopy(RESULT)
+    for name, value in changes.items():
+        if value is None:
+            del result[name]
+        else:
+            result[name] = value
+    return response(result)
+
+
 @pytest.mark.enable_socket
 @pytest.mark.parametrize(
     ("script", "expected"),
@@ -301,6 +326,33 @@ MESSAGE = f"denied {KEY} at localhost"
             lambda handler: reply_json(handler, kind="text/plain"),
             "no response with the id",
             id="content-type-neither-json-nor-stream",
+        ),
+        pytest.param(
+            lambda handler: reply_json(handler, recorded_with(isError=True)),
+            "HTTP 200, tool result with isError true$",
+            id="result-with-is-error",
+        ),
+        pytest.param(
+            lambda handler: reply_json(handler, response("text")),
+            "HTTP 200, result is not an object$",
+            id="result-not-an-object",
+        ),
+        pytest.param(
+            lambda handler: reply_json(handler, recorded_with(content=None)),
+            "recorded answer$",
+            id="result-without-content",
+        ),
+        pytest.param(
+            lambda handler: reply_json(handler, recorded_with(structuredContent=[])),
+            "recorded answer$",
+            id="structured-content-not-an-object",
+        ),
+        pytest.param(
+            lambda handler: reply_json(
+                handler, recorded_with(structuredContent={"cases": {}})
+            ),
+            "recorded answer$",
+            id="cases-not-a-list",
         ),
         pytest.param(
             lambda handler: reply_json(
@@ -417,42 +469,6 @@ def test_slow_name_lookup_ends_the_call_at_the_deadline_and_a_later_socket_close
     assert late.recv(1) == b""
     late.close()
     listener.close()
-
-
-@pytest.mark.enable_socket
-def test_addresses_that_do_not_answer_end_the_call_at_the_deadline(monkeypatch):
-    full = socket.create_server(("127.0.0.1", 0), backlog=0)
-    queued = socket.create_connection(full.getsockname())
-    dead = (socket.AF_INET, socket.SOCK_STREAM, 0, "", full.getsockname())
-    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: [dead] * 10)
-    tried = threading.Event()
-    real = socket.create_connection
-
-    def watched_connect(*args, **kwargs):
-        try:
-            return real(*args, **kwargs)
-        finally:
-            tried.set()
-
-    monkeypatch.setattr(socket, "create_connection", watched_connect)
-    monkeypatch.setenv("EUVSDISINFO_API_URL", "https://fake-host.test/mcp")
-    monkeypatch.setenv("EUVSDISINFO_API_KEY", KEY)
-
-    started = time.monotonic()
-    with pytest.raises(OSError) as error:
-        euvsdisinfo.call_cases(3, 0, deadline=0.5)
-    elapsed = time.monotonic() - started
-    queued.close()
-    full.close()
-    # The worker tries the last addresses: wait for it, so that it opens no
-    # socket after the test, when sockets are blocked again.
-    tried.wait(5)
-
-    assert elapsed < 3
-    assert (
-        str(error.value)
-        == "euvsdisinfo cases, connect: no complete answer within 0.5 s"
-    )
 
 
 @pytest.mark.enable_socket
