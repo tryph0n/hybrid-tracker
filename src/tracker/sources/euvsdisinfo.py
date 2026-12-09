@@ -1,6 +1,8 @@
-"""EUvsDisinfo: the `cases` tool of the provider's MCP server, and the head read.
+"""EUvsDisinfo: the `cases` tool of the provider's MCP server, and the reads.
 
-`call_cases` sends one call; `head_read` reads the newest pages again into the raw store.
+`call_cases` sends one call; `head_read` reads the newest pages again into the raw
+store; `full_read` reads every page down to `START_DAY`; `fetch_pages` chooses
+between them, and `latest_full_read` finds the newest complete full read.
 
 The server address and the key are the secrets `EUVSDISINFO_API_URL` and
 `EUVSDISINFO_API_KEY`. The key travels in a header, over `https` only. No error
@@ -21,9 +23,12 @@ import uuid
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, NamedTuple
-from urllib.parse import SplitResult, urlsplit
+from urllib.parse import SplitResult, parse_qs, urlsplit
+
+import pandas as pd
 
 from tracker import clock
+from tracker.clock import utc_text
 from tracker.errors import UserError
 from tracker.http import USER_AGENT
 from tracker.records import downloading
@@ -44,6 +49,18 @@ MAX_HEAD_PAGES = 30
 HEAD_DAYS = 30
 HEAD_GAP = (
     "euvsdisinfo: the head read reached the page cap before the cut-off, "
+    "so cases may be missing"
+)
+MAX_FULL_PAGES = 100
+SAVE_PAGES = 50
+FULL_BUDGET = timedelta(minutes=8)
+FULL_INTERVAL = timedelta(days=7)
+FULL_CAP = (
+    "euvsdisinfo: the full read reached the page cap before the end, "
+    "so cases may be missing"
+)
+FULL_TIME = (
+    "euvsdisinfo: the full read reached the time budget before the end, "
     "so cases may be missing"
 )
 CASE_HOST = "euvsdisinfo.eu"
@@ -553,6 +570,11 @@ def page_name(offset: int) -> str:
     return f"cases-{offset}.json"
 
 
+def page_url(offset: int, suffix: str = "") -> str:
+    """The payload URL of the page that starts at `offset`, with no server address."""
+    return f"cases?limit={PAGE_SIZE}&offset={offset}{suffix}"
+
+
 def stored_cases(body: bytes) -> list[Any]:
     """Take the cases from the stored body of a page.
 
@@ -629,8 +651,9 @@ def head_read(
         offset = page * PAGE_SIZE
         with downloading():
             answer = fetch(PAGE_SIZE, offset)
-        url = f"cases?limit={PAGE_SIZE}&offset={offset}"
-        payloads.append(Payload(SOURCE, page_name(offset), answer.body, url, 200))
+        payloads.append(
+            Payload(SOURCE, page_name(offset), answer.body, page_url(offset), 200)
+        )
         if not answer.cases or any(page_day(case) < cutoff for case in answer.cases):
             reached = True
             break
@@ -638,3 +661,152 @@ def head_read(
     if newest is not None and not reached:
         raise OSError(HEAD_GAP)
     return lines
+
+
+class FullPage(NamedTuple):
+    """A page of a full read, as the manifest names it."""
+
+    name: str
+    path: str
+    """The store path of the file: the earlier file when the page was identical to
+    the stored one."""
+
+
+class FullRead(NamedTuple):
+    """A complete full read."""
+
+    start: pd.Timestamp
+    pages: list[FullPage]
+    """In the order of the manifest, so in page order."""
+
+
+def full_read_pages(
+    lines: list[dict[str, Any]],
+) -> dict[str, tuple[bool, list[FullPage]]]:
+    """Group the manifest lines of the pages of full reads by their start time.
+
+    Returns:
+        For each start time, whether a page holds the end mark, and its pages.
+        A line of the head read names no start time and is left out.
+    """
+    reads: dict[str, tuple[bool, list[FullPage]]] = {}
+    for line in lines:
+        query = parse_qs(urlsplit(line["url"]).query)
+        if "full_read" not in query:
+            continue
+        ended, pages = reads.setdefault(query["full_read"][0], (False, []))
+        pages.append(FullPage(line["name"], line["path"]))
+        reads[query["full_read"][0]] = (ended or "end" in query, pages)
+    return reads
+
+
+def latest_full_read(store: Store) -> FullRead | None:
+    """The newest complete full read in the manifest, or None.
+
+    Reads every manifest line, not only the stored payloads: a page identical to
+    the stored one adds a line with `stored` false and the path of the earlier
+    file. A full read with no end page is incomplete and is ignored.
+
+    Raises:
+        UserError: A start time in the manifest is not a time.
+    """
+    complete = [
+        (start, pages)
+        for start, (ended, pages) in full_read_pages(store.manifest(SOURCE)).items()
+        if ended
+    ]
+    if not complete:
+        return None
+    try:
+        starts = [(pd.Timestamp(start), pages) for start, pages in complete]
+    except ValueError:
+        raise UserError(
+            "euvsdisinfo: a full read has a start time that is no time"
+        ) from None
+    start, pages = max(starts, key=lambda read: read[0])
+    return FullRead(start, pages)
+
+
+def full_read(
+    store: Store,
+    fetch: Callable[[int, int], ToolAnswer],
+    start: pd.Timestamp,
+) -> list[dict[str, Any]]:
+    """Read every page from offset 0 and save them in saves of `SAVE_PAGES` pages.
+
+    The read ends at a page whose last case is dated before `START_DAY`, or that
+    holds fewer than `PAGE_SIZE` cases. It stops at `MAX_FULL_PAGES` pages, or when
+    `FULL_BUDGET` has passed since `start`: no call starts after that. Each page
+    names `start` in its URL, and the end page adds an end mark.
+
+    Args:
+        store: The raw store.
+        fetch: Sends one call of the `cases` tool, with the signature of
+            `call_cases` for `limit` and `offset`.
+        start: The time of the start of the read.
+
+    Returns:
+        The manifest line of each page saved.
+
+    Raises:
+        OSError: A call failed at the first page (nothing is saved, and the error
+            has the download mark), or the read is incomplete: a later call
+            failed, or the cap or the budget came first. The pages read are saved
+            first, and the error has no download mark.
+        UserError: A case has a `date` that `case_day` refuses.
+    """
+    mark = f"&full_read={utc_text(start)}"
+    pending: list[Payload] = []
+    lines: list[dict[str, Any]] = []
+    gap: str | None = FULL_CAP
+    for page in range(MAX_FULL_PAGES):
+        if clock.utc_now() - start >= FULL_BUDGET:
+            gap = FULL_TIME
+            break
+        offset = page * PAGE_SIZE
+        try:
+            with downloading():
+                answer = fetch(PAGE_SIZE, offset)
+        except OSError as error:
+            if not page:
+                raise
+            gap = f"euvsdisinfo: the full read stopped at page {page + 1}: {error}"
+            break
+        ended = len(answer.cases) < PAGE_SIZE or page_day(answer.cases[-1]) < START_DAY
+        url = page_url(offset, mark + ("&end=1" if ended else ""))
+        pending.append(Payload(SOURCE, page_name(offset), answer.body, url, 200))
+        if ended:
+            gap = None
+        if ended or len(pending) == SAVE_PAGES:
+            lines += store.save_many(pending)
+            pending = []
+        if ended:
+            break
+    if pending:
+        lines += store.save_many(pending)
+    if gap:
+        raise OSError(gap)
+    return lines
+
+
+def fetch_pages(
+    store: Store,
+    fetch: Callable[[int, int], ToolAnswer] = call_cases,
+) -> list[dict[str, Any]]:
+    """Read the cases into the raw store: a full read, or else the head read.
+
+    The run does a full read when no complete full read is stored, or when the
+    newest one started `FULL_INTERVAL` ago or more.
+
+    Returns:
+        The manifest line of each page saved.
+
+    Raises:
+        OSError: See `full_read` and `head_read`.
+        UserError: See `full_read` and `head_read`.
+    """
+    now = clock.utc_now()
+    latest = latest_full_read(store)
+    if latest is None or now - latest.start >= FULL_INTERVAL:
+        return full_read(store, fetch, now)
+    return head_read(store, fetch)
