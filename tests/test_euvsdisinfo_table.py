@@ -132,17 +132,17 @@ def test_older_version_that_the_mapping_refuses_raises_nothing_once_replaced(
 def test_refused_newest_version_raises_a_user_error(store, monkeypatch):
     put(store, monkeypatch, 1, "cases-0.json", [case("x", "not a date")])
 
-    with pytest.raises(UserError):
+    with pytest.raises(UserError, match="not a Unix timestamp"):
         table_cases(store)
 
 
 def test_equal_fetch_times_keep_manifest_order_across_a_head_line_and_a_full_line(
     store, monkeypatch
 ):
-    put(store, monkeypatch, 1, "cases-0.json", [case("x", title="head")])
-    put(store, monkeypatch, 1, "cases-100.json", [case("x", title="full")], full(1))
+    put(store, monkeypatch, 1, "cases-100.json", [case("x", title="head"), case("h")])
+    put(store, monkeypatch, 1, "cases-0.json", [case("x", title="full")], full(1))
 
-    assert titles(store) == {"x": "full"}
+    assert titles(store) == {"x": "full", "h": "t"}
 
 
 def test_missing_payload_raises_a_store_error_before_any_row(tmp_path, monkeypatch):
