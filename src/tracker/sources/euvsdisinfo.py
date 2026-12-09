@@ -470,7 +470,8 @@ def country_codes(countries: Any) -> str:
     """Turn the `countries` of a case into alpha-2 codes joined by ";".
 
     A name is a standard country name (`pycountry`, by name only), or one of
-    `COUNTRY_NAMES` (the titles that the recorded answer uses, each with its codes).
+    `COUNTRY_NAMES` (the titles of the case list that differ from the standard
+    name, each with its codes).
     The names of `REGIONS` and `FORMER_STATES` give no code. The codes of a title
     take its place in the order of the case, and a code is never repeated.
 
@@ -483,8 +484,9 @@ def country_codes(countries: Any) -> str:
         names no country.
 
     Raises:
-        UserError: `countries` is not a list, or a title is not a region and not
-            a known country. The message names the value.
+        UserError: `countries` is not a list, or a title is not text, or is not
+            a region, a former state or a known country. The message names the
+            value.
     """
     if countries is None:
         return ""
@@ -493,6 +495,8 @@ def country_codes(countries: Any) -> str:
     codes: list[str] = []
     for country in countries:
         name = country.get("title") if isinstance(country, dict) else None
+        if not isinstance(name, str):
+            raise UserError(f"euvsdisinfo: unknown country {country!r}")
         if name in REGIONS or name in FORMER_STATES:
             continue
         found = COUNTRY_NAMES.get(name)

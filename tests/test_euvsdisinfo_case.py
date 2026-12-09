@@ -82,7 +82,6 @@ def named(*titles):
         pytest.param(named("US"), "US", id="listed title that is also a code"),
         pytest.param(named("EU"), "", id="region alone"),
         pytest.param(named("USSR"), "", id="former state alone"),
-        pytest.param(named("Baltic states"), "EE;LV;LT", id="title of three codes"),
         pytest.param(
             named("Latvia", "Baltic states"), "LV;EE;LT", id="codes of a title repeat"
         ),
@@ -113,8 +112,8 @@ def test_unknown_country_stops_the_ingest_and_names_the_value(title):
 
 @pytest.mark.parametrize(
     "countries",
-    [[{"_id": "country_1"}], "Germany"],
-    ids=["country with no title", "not a list"],
+    [[{"_id": "country_1"}], [{"_id": "country_1", "title": ["US"]}], "Germany"],
+    ids=["country with no title", "title not text", "not a list"],
 )
 def test_countries_of_another_form_stop_the_ingest(countries):
     with pytest.raises(UserError, match="euvsdisinfo"):
