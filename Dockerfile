@@ -2,7 +2,7 @@
 # The deploy workflow tags it with a hash of the files the build reads: keep that list
 # in .github/workflows/deploy.yml in step with the COPY lines, with the sources of
 # the bind mounts and with .dockerignore, which decides what a COPY line copies.
-FROM ghcr.io/astral-sh/uv:0.13.9 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 
 FROM python:3.13-slim AS builder
 
