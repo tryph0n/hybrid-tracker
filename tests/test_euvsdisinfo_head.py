@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from tracker import clock
+from tracker.errors import UserError
 from tracker.records import DOWNLOAD_MARK
 from tracker.sources.euvsdisinfo import (
     DEADLINE,
@@ -13,6 +14,8 @@ from tracker.sources.euvsdisinfo import (
     SOURCE,
     ToolAnswer,
     head_read,
+    newest_stored_day,
+    stored_cases,
 )
 from tracker.store import LocalBackend, Payload, Store
 
@@ -196,3 +199,68 @@ def test_payload_url_names_the_tool_and_the_paging_and_no_address(store):
         "cases?limit=100&offset=100",
         "cases?limit=100&offset=200",
     ]
+
+
+def test_empty_page_ends_the_read_with_no_error_and_is_saved(store):
+    seed(store, [case("seen")])
+    fake = Fake([case(f"c{i}") for i in range(100)])
+
+    lines = head_read(store, fake)
+
+    assert fake.offsets == [0, 100]
+    assert [line["name"] for line in lines] == ["cases-0.json", "cases-100.json"]
+
+
+def test_refused_date_stops_the_run_with_no_mark_and_saves_nothing(store):
+    fake = Fake([case("c0"), case("bad", 946684799)])
+
+    with pytest.raises(UserError, match="outside") as raised:
+        head_read(store, fake)
+
+    assert not hasattr(raised.value, DOWNLOAD_MARK)
+    assert store.manifest(SOURCE) == []
+
+
+def test_stored_case_that_is_not_an_object_stops_the_run_with_a_user_error(store):
+    seed(store, ["not a case"])
+
+    with pytest.raises(UserError):
+        head_read(store, Fake([]))
+
+
+def test_newest_stored_day_comes_from_the_latest_version_of_each_page(store):
+    day = NEWEST - 5 * DAY
+    for name, date in [
+        ("cases-0.json", NEWEST),
+        ("cases-100.json", day),
+        ("cases-0.json", day - DAY),
+    ]:
+        store.save(Payload(SOURCE, name, body([case("c", date)]), "cases", 200))
+
+    assert newest_stored_day(store).isoformat() == "2026-11-26"
+
+
+def message(title):
+    result = {
+        "content": [],
+        "structuredContent": {"cases": [{"id": "a", "title": title}]},
+    }
+    return json.dumps({"jsonrpc": "2.0", "id": 1, "result": result}, ensure_ascii=False)
+
+
+@pytest.mark.parametrize(
+    "stream",
+    [
+        f"event: message\ndata: {message('a b')}\n\n".encode(),
+        (
+            "event: message\ndata: "
+            + message("t")
+            .replace('"result"', '\n"result"')
+            .replace("\n", "\ndata: ", 1)
+            + "\n\n"
+        ).encode(),
+    ],
+    ids=["line-separator-in-a-title", "message-on-two-data-lines"],
+)
+def test_stored_event_stream_gives_the_cases_as_the_live_client_reads_it(stream):
+    assert [c["id"] for c in stored_cases(stream)] == ["a"]

@@ -1,4 +1,6 @@
-"""EUvsDisinfo: one call of the `cases` tool of the provider's MCP server.
+"""EUvsDisinfo: the `cases` tool of the provider's MCP server, and the head read.
+
+`call_cases` sends one call; `head_read` reads the newest pages again into the raw store.
 
 The server address and the key are the secrets `EUVSDISINFO_API_URL` and
 `EUVSDISINFO_API_KEY`. The key travels in a header, over `https` only. No error
@@ -8,6 +10,7 @@ that leaves this module holds the key, the address or its host.
 """
 
 import http.client
+import io
 import json
 import os
 import re
@@ -25,7 +28,7 @@ from tracker.errors import UserError
 from tracker.http import USER_AGENT
 from tracker.records import downloading
 from tracker.sources.countries import country_code
-from tracker.store import Payload, Store
+from tracker.store import Payload, Store, StoreError
 
 URL_VARIABLE = "EUVSDISINFO_API_URL"
 KEY_VARIABLE = "EUVSDISINFO_API_KEY"
@@ -111,7 +114,7 @@ def read_secrets() -> tuple[str, str, SplitResult, int]:
     return url, values[KEY_VARIABLE], parts, port
 
 
-def events(response: http.client.HTTPResponse) -> Iterator[tuple[str, bytes]]:
+def events(response: io.BufferedIOBase) -> Iterator[tuple[str, bytes]]:
     """Read a Server-Sent Events stream, one event at a time.
 
     A line ends with CRLF, LF or CR, as the event-stream grammar says. A CR at
@@ -559,10 +562,8 @@ def stored_cases(body: bytes) -> list[Any]:
     Raises:
         UserError: The body holds no response in the recorded form.
     """
-    text = body.decode("utf-8", "replace")
-    candidates = [text] + [
-        line[5:] for line in text.splitlines() if line.startswith("data:")
-    ]
+    candidates = [body.decode("utf-8", "replace")]
+    candidates += [data for data, _ in events(io.BytesIO(body))]
     for candidate in candidates:
         try:
             message = json.loads(candidate)
@@ -579,12 +580,13 @@ def stored_cases(body: bytes) -> list[Any]:
 
 def newest_stored_day(store: Store) -> date | None:
     """The newest day of the cases in the stored pages, or None with no page."""
-    names = {line["name"] for line in store.payloads(SOURCE)}
+    latest = {line["name"]: line["path"] for line in store.payloads(SOURCE)}
     days = []
-    for name in sorted(names):
-        content = store.latest(SOURCE, name)
-        assert content is not None
-        days += [case_day(case.get("date")) for case in stored_cases(content)]
+    for name, path in sorted(latest.items()):
+        content = store.backend.read(path)
+        if content is None:
+            raise StoreError(f"Manifest points to a missing payload: {path}")
+        days += [page_day(case) for case in stored_cases(content)]
     return max(days) if days else None
 
 
@@ -602,7 +604,8 @@ def head_read(
     Pages of `PAGE_SIZE` cases from offset 0, at most `MAX_HEAD_PAGES`, until a
     page holds a case dated before the cut-off: the newest stored day minus
     `HEAD_DAYS` days, or `START_DAY` with no case stored. An empty page ends
-    the list. The fetch runs in `downloading()`: a failed call saves no page.
+    the list. Each call runs in `downloading()`: a failed call saves no page. A
+    date that `case_day` refuses is raised after the call, with no download mark.
 
     Args:
         store: The raw store.
@@ -622,17 +625,15 @@ def head_read(
     cutoff = START_DAY if newest is None else newest - timedelta(days=HEAD_DAYS)
     payloads: list[Payload] = []
     reached = False
-    with downloading():
-        for page in range(MAX_HEAD_PAGES):
-            offset = page * PAGE_SIZE
+    for page in range(MAX_HEAD_PAGES):
+        offset = page * PAGE_SIZE
+        with downloading():
             answer = fetch(PAGE_SIZE, offset)
-            url = f"cases?limit={PAGE_SIZE}&offset={offset}"
-            payloads.append(Payload(SOURCE, page_name(offset), answer.body, url, 200))
-            if not answer.cases or any(
-                page_day(case) < cutoff for case in answer.cases
-            ):
-                reached = True
-                break
+        url = f"cases?limit={PAGE_SIZE}&offset={offset}"
+        payloads.append(Payload(SOURCE, page_name(offset), answer.body, url, 200))
+        if not answer.cases or any(page_day(case) < cutoff for case in answer.cases):
+            reached = True
+            break
     lines = store.save_many(payloads)
     if newest is not None and not reached:
         raise OSError(HEAD_GAP)
