@@ -16,14 +16,16 @@ import ssl
 import threading
 import uuid
 from collections.abc import Callable, Iterator
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, NamedTuple
 from urllib.parse import SplitResult, urlsplit
 
 from tracker import clock
 from tracker.errors import UserError
 from tracker.http import USER_AGENT
+from tracker.records import downloading
 from tracker.sources.countries import country_code
+from tracker.store import Payload, Store
 
 URL_VARIABLE = "EUVSDISINFO_API_URL"
 KEY_VARIABLE = "EUVSDISINFO_API_KEY"
@@ -33,6 +35,14 @@ REQUEST_ID = 1
 TEXT_LIMIT = 300
 FIRST_DAY = date(2000, 1, 1)
 START_DAY = date(2022, 1, 1)
+SOURCE = "euvsdisinfo"
+PAGE_SIZE = 100
+MAX_HEAD_PAGES = 30
+HEAD_DAYS = 30
+HEAD_GAP = (
+    "euvsdisinfo: the head read reached the page cap before the cut-off, "
+    "so cases may be missing"
+)
 CASE_HOST = "euvsdisinfo.eu"
 REGIONS = {"EU", "Europe", "Africa", "Middle East"}
 FORMER_STATES = {"USSR", "Yugoslavia", "GDR"}
@@ -533,3 +543,97 @@ def case_row(case: Any) -> dict[str, str] | None:
         "title": str(case.get("title") or "").strip(),
         "url": url,
     }
+
+
+def page_name(offset: int) -> str:
+    """The raw-store file name of the page that starts at `offset`."""
+    return f"cases-{offset}.json"
+
+
+def stored_cases(body: bytes) -> list[Any]:
+    """Take the cases from the stored body of a page.
+
+    The body is the raw answer: a JSON message, or an event stream with the
+    message on a `data:` line.
+
+    Raises:
+        UserError: The body holds no response in the recorded form.
+    """
+    text = body.decode("utf-8", "replace")
+    candidates = [text] + [
+        line[5:] for line in text.splitlines() if line.startswith("data:")
+    ]
+    for candidate in candidates:
+        try:
+            message = json.loads(candidate)
+        except ValueError:
+            continue
+        if is_response(message) and "result" in message:
+            cases = read_cases(message["result"])
+            if isinstance(cases, list):
+                return cases
+    raise UserError(
+        "euvsdisinfo: a stored page has not the form of the recorded answer"
+    )
+
+
+def newest_stored_day(store: Store) -> date | None:
+    """The newest day of the cases in the stored pages, or None with no page."""
+    names = {line["name"] for line in store.payloads(SOURCE)}
+    days = []
+    for name in sorted(names):
+        content = store.latest(SOURCE, name)
+        assert content is not None
+        days += [case_day(case.get("date")) for case in stored_cases(content)]
+    return max(days) if days else None
+
+
+def page_day(case: Any) -> date:
+    """The day of a case of a page."""
+    return case_day(case.get("date") if isinstance(case, dict) else None)
+
+
+def head_read(
+    store: Store,
+    fetch: Callable[[int, int], ToolAnswer] = call_cases,
+) -> list[dict[str, Any]]:
+    """Read the newest cases again and save the pages in one commit.
+
+    Pages of `PAGE_SIZE` cases from offset 0, at most `MAX_HEAD_PAGES`, until a
+    page holds a case dated before the cut-off: the newest stored day minus
+    `HEAD_DAYS` days, or `START_DAY` with no case stored. An empty page ends
+    the list. The fetch runs in `downloading()`: a failed call saves no page.
+
+    Args:
+        store: The raw store.
+        fetch: Sends one call of the `cases` tool, with the signature of
+            `call_cases` for `limit` and `offset`.
+
+    Returns:
+        The manifest line of each page saved.
+
+    Raises:
+        OSError: A call failed (nothing is saved), or a case was stored before
+            the run and the cap came before the cut-off (the pages are saved
+            first, and the error has no download mark).
+        UserError: A case has a `date` that `case_day` refuses.
+    """
+    newest = newest_stored_day(store)
+    cutoff = START_DAY if newest is None else newest - timedelta(days=HEAD_DAYS)
+    payloads: list[Payload] = []
+    reached = False
+    with downloading():
+        for page in range(MAX_HEAD_PAGES):
+            offset = page * PAGE_SIZE
+            answer = fetch(PAGE_SIZE, offset)
+            url = f"cases?limit={PAGE_SIZE}&offset={offset}"
+            payloads.append(Payload(SOURCE, page_name(offset), answer.body, url, 200))
+            if not answer.cases or any(
+                page_day(case) < cutoff for case in answer.cases
+            ):
+                reached = True
+                break
+    lines = store.save_many(payloads)
+    if newest is not None and not reached:
+        raise OSError(HEAD_GAP)
+    return lines
