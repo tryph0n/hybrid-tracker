@@ -74,6 +74,8 @@ jobs:
         env:
           TRACKER_STORE: hf
           HF_OIDC_RESOURCE: datasets/sam-bot/hybrid-tracker-raw
+          EUVSDISINFO_API_URL: ${{ secrets.EUVSDISINFO_API_URL }}
+          EUVSDISINFO_API_KEY: ${{ secrets.EUVSDISINFO_API_KEY }}
         run: uv run tracker ingest live
       - name: Ingest static sources missing from the store
         env:

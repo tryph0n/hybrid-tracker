@@ -659,6 +659,8 @@ In the GitHub repository settings, Secrets and variables, Actions:
 | `DOCKER_IMAGE` | variable | Public Docker Hub repository, `<user>/<repository>`. The namespace must be the Docker Hub login: the job logs in with it. |
 | `DOCKERHUB_TOKEN` | secret | Docker Hub access token with Repo Read & Write scope |
 | `RENDER_DEPLOY_HOOK_URL` | secret | Deploy hook of the Render service (Settings, Deploy Hook). The service image must be the repository in `DOCKER_IMAGE`: Render rejects an image from another repository. |
+| `EUVSDISINFO_API_URL` | secret | Address of the EUvsDisinfo server, from the provider. It starts with `https://`. Only the step "Refresh live sources" of `data.yml` reads it. Never write the value in the repository, a log or an issue. |
+| `EUVSDISINFO_API_KEY` | secret | Access key of the EUvsDisinfo server, from the provider. It goes in a request header. Only the step "Refresh live sources" of `data.yml` reads it. Never write the value in the repository, a log or an issue. |
 | `HEARTBEAT_URL` | secret | Ping address of the heartbeat monitor (see "Alerts"). Until it is set, the Heartbeat job is green and sends nothing. |
 
 The Render service is a web service created from the image
