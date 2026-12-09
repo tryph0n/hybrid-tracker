@@ -10,8 +10,8 @@ def country_code(name: Any) -> str | None:
 
     Only the name, official name and common name match, in this order, with the
     letter case ignored and no strip of spaces. A code or an abbreviation (`AU`,
-    `DEU`, `276`) does not match, because `pycountry.countries.lookup` would
-    read it as a code, and a code-like label must stop the ingest.
+    `DEU`, `276`) does not match, because the `lookup` function of pycountry
+    would read it as a code, and a code-like label must stop the ingest.
 
     Args:
         name: The country label. A value that is not text gives None.
