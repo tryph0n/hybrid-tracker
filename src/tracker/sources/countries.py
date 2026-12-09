@@ -22,7 +22,7 @@ def country_code(name: Any) -> str | None:
     if not isinstance(name, str):
         return None
     for field in ("name", "official_name", "common_name"):
-        found = pycountry.countries.get(**{field: name})
+        found = pycountry.countries.get(default=None, **{field: name})
         if found is not None:
             return str(found.alpha_2)
     return None
