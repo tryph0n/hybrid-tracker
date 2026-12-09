@@ -20,11 +20,10 @@ from datetime import UTC, date, datetime
 from typing import Any, NamedTuple
 from urllib.parse import SplitResult, urlsplit
 
-import pycountry
-
 from tracker import clock
 from tracker.errors import UserError
 from tracker.http import USER_AGENT
+from tracker.sources.countries import country_code
 
 URL_VARIABLE = "EUVSDISINFO_API_URL"
 KEY_VARIABLE = "EUVSDISINFO_API_KEY"
@@ -450,22 +449,6 @@ def case_day(timestamp: Any) -> date:
     return day
 
 
-def standard_code(name: Any) -> str | None:
-    """Give the alpha-2 code of a standard country name, or None.
-
-    Only the name, official name and common name match, exactly. A code or an
-    abbreviation (`AU`, `276`) does not match, because `pycountry.lookup`
-    would read it as a code.
-    """
-    if not isinstance(name, str):
-        return None
-    for field in ("name", "official_name", "common_name"):
-        found = pycountry.countries.get(**{field: name})
-        if found is not None:
-            return str(found.alpha_2)
-    return None
-
-
 def country_codes(countries: Any) -> str:
     """Turn the `countries` of a case into alpha-2 codes joined by ";".
 
@@ -501,7 +484,7 @@ def country_codes(countries: Any) -> str:
             continue
         found = COUNTRY_NAMES.get(name)
         if found is None:
-            standard = standard_code(name)
+            standard = country_code(name)
             if standard is None:
                 raise UserError(f"euvsdisinfo: unknown country {country!r}")
             found = (standard,)
