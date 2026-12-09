@@ -348,6 +348,7 @@ flowchart TB
   module_tracker_sources_eurepoc --> module_tracker_schema
   module_tracker_sources_eurepoc --> module_tracker_sources_base
   module_tracker_sources_eurepoc --> module_tracker_store
+  module_tracker_sources_euvsdisinfo --> module_tracker_clock
   module_tracker_sources_euvsdisinfo --> module_tracker_errors
   module_tracker_sources_euvsdisinfo --> module_tracker_http
   module_tracker_sources_leiden --> module_tracker_errors
@@ -396,7 +397,7 @@ flowchart TB
 | `tracker.sources.cedb` | `src/tracker/sources/cedb.py` | University of Maryland, Cyber Events Database - live source. | pandas, pycountry |
 | `tracker.sources.eodi` | `src/tracker/sources/eodi.py` | European Observatory of Drone Incidents (EODI) - live source. | pandas |
 | `tracker.sources.eurepoc` | `src/tracker/sources/eurepoc.py` | EuRepoC, Global Dataset of Cyber Incidents - static source. | pandas, pycountry |
-| `tracker.sources.euvsdisinfo` | `src/tracker/sources/euvsdisinfo.py` | EUvsDisinfo: one call of the \`cases\` tool of the provider's MCP server. |  |
+| `tracker.sources.euvsdisinfo` | `src/tracker/sources/euvsdisinfo.py` | EUvsDisinfo: one call of the \`cases\` tool of the provider's MCP server. | pycountry |
 | `tracker.sources.leiden` | `src/tracker/sources/leiden.py` | Russian Operations Against Europe Dataset (Leiden University) - static source. | openpyxl, pandas, pycountry |
 | `tracker.sources.stanford` | `src/tracker/sources/stanford.py` | Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table. | brotli, h3, pandas, pyarrow |
 | `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | huggingface_hub |

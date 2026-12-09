@@ -3,6 +3,8 @@
 The server address and the key are the secrets `EUVSDISINFO_API_URL` and
 `EUVSDISINFO_API_KEY`. The key travels in a header, over `https` only. No error
 that leaves this module holds the key, the address or its host.
+
+`case_row` turns a case of the answer into a row of the table `disinformation_cases`.
 """
 
 import http.client
@@ -14,9 +16,13 @@ import ssl
 import threading
 import uuid
 from collections.abc import Callable, Iterator
+from datetime import UTC, date, datetime
 from typing import Any, NamedTuple
 from urllib.parse import SplitResult, urlsplit
 
+import pycountry
+
+from tracker import clock
 from tracker.errors import UserError
 from tracker.http import USER_AGENT
 
@@ -26,6 +32,11 @@ DEADLINE = 20.0
 MASK = "[masked]"
 REQUEST_ID = 1
 TEXT_LIMIT = 300
+FIRST_DAY = date(2000, 1, 1)
+START_DAY = date(2022, 1, 1)
+CASE_HOST = "euvsdisinfo.eu"
+REGIONS = {"EU"}
+COUNTRY_NAMES = {"Russia": "RU", "UK": "GB", "Kosovo": "XK"}
 LINE_END = re.compile(rb"\r\n|\r|\n")
 
 
@@ -391,3 +402,109 @@ def call_cases(
         pattern, MASK, f"euvsdisinfo cases, {step}: {detail}", flags=re.IGNORECASE
     )
     raise OSError(text[:TEXT_LIMIT]) from None
+
+
+def case_day(timestamp: Any) -> date:
+    """Turn the `date` of a case into its UTC day.
+
+    The recorded answer gives Unix seconds. A wrong unit gives 1970 or a day far
+    in the future, so a day before 1 January 2000 or after the UTC day of the run
+    is refused.
+
+    Args:
+        timestamp: The `date` member of a case.
+
+    Returns:
+        The UTC day of the timestamp.
+
+    Raises:
+        UserError: The value is not an integer number of seconds, or its day is
+            before 1 January 2000 or after the day of the run.
+    """
+    if isinstance(timestamp, bool) or not isinstance(timestamp, int):
+        raise UserError(f"euvsdisinfo: date {timestamp!r} is not a Unix timestamp")
+    try:
+        day = datetime.fromtimestamp(timestamp, UTC).date()
+    except (OverflowError, OSError, ValueError):
+        raise UserError(f"euvsdisinfo: date {timestamp!r} is out of range") from None
+    today = clock.utc_today().date()
+    if not FIRST_DAY <= day <= today:
+        raise UserError(
+            f"euvsdisinfo: date {timestamp!r} is the day {day}, outside "
+            f"{FIRST_DAY} to {today}"
+        )
+    return day
+
+
+def country_codes(countries: Any) -> str:
+    """Turn the `countries` of a case into alpha-2 codes joined by ";".
+
+    A name is a standard country name (`pycountry`), or one of `COUNTRY_NAMES`
+    (the short forms that the recorded answer uses). The names of `REGIONS`
+    give no code.
+
+    Args:
+        countries: The `countries` member of a case: a list of objects with a
+            `title`, or None or missing.
+
+    Returns:
+        The codes in the order of the case, with no repeat. Empty when the case
+        names no country.
+
+    Raises:
+        UserError: `countries` is not a list, or a title is not a region and not
+            a known country. The message names the value.
+    """
+    if countries is None:
+        return ""
+    if not isinstance(countries, list):
+        raise UserError(f"euvsdisinfo: countries {countries!r} is not a list")
+    codes: list[str] = []
+    for country in countries:
+        name = country.get("title") if isinstance(country, dict) else None
+        if name in REGIONS:
+            continue
+        try:
+            code = COUNTRY_NAMES.get(name) or pycountry.countries.lookup(name).alpha_2
+        except (LookupError, TypeError):
+            raise UserError(f"euvsdisinfo: unknown country {country!r}") from None
+        if code not in codes:
+            codes.append(code)
+    return ";".join(codes)
+
+
+def case_row(case: Any) -> dict[str, str] | None:
+    """Turn a case into a row of the table, or None before 1 January 2022.
+
+    Args:
+        case: A case as the server sent it.
+
+    Returns:
+        A row with `case_id`, `day` (YYYY-MM-DD), `countries_discussed`, `title`
+        and `url`, or None when the case is dated before `START_DAY`.
+
+    Raises:
+        UserError: The case has no `id`, `date` or `url`, its date or one of its
+            countries is refused, or its `url` is not an `https` address on
+            `CASE_HOST`.
+    """
+    if not isinstance(case, dict):
+        raise UserError("euvsdisinfo: a case is not an object")
+    for field in ("id", "date", "url"):
+        if case.get(field) in (None, ""):
+            raise UserError(f"euvsdisinfo: a case has no {field}")
+    day = case_day(case["date"])
+    if day < START_DAY:
+        return None
+    url = case["url"]
+    if not isinstance(url, str) or not url.startswith("https://"):
+        raise UserError(f"euvsdisinfo: case {case['id']} has no https url")
+    if urlsplit(url).netloc.lower() != CASE_HOST:
+        raise UserError(f"euvsdisinfo: case {case['id']} has an url on another host")
+    return {
+        "case_id": str(case["id"]),
+        "day": day.isoformat(),
+        "countries_discussed": country_codes(case.get("countries")),
+        "title": str(case.get("title") or "").strip(),
+        "url": url,
+    }
