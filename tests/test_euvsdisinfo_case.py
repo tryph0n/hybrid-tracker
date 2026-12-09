@@ -96,9 +96,10 @@ def test_missing_countries_give_an_empty_cell():
     assert row["countries_discussed"] == ""
 
 
-def test_unknown_country_stops_the_ingest_and_names_the_value():
-    with pytest.raises(UserError, match="Atlantis"):
-        country_codes(named("Germany", "Atlantis"))
+@pytest.mark.parametrize("title", ["Atlantis", "AU", "au", "DE", "276"])
+def test_unknown_country_stops_the_ingest_and_names_the_value(title):
+    with pytest.raises(UserError, match=title):
+        country_codes(named("Germany", title))
 
 
 @pytest.mark.parametrize(
@@ -142,16 +143,24 @@ def test_case_before_2022_gives_no_row_and_the_first_day_of_2022_gives_one():
 
 
 @pytest.mark.parametrize("field", ["id", "date", "url"])
-@pytest.mark.parametrize("blank", [None, ""], ids=["null", "empty"])
+@pytest.mark.parametrize(
+    "blank", [None, "", "missing"], ids=["null", "empty", "missing"]
+)
 def test_case_without_id_date_or_url_stops_the_ingest(field, blank):
+    fields = {k: v for k, v in case().items() if k != field}
+    if blank != "missing":
+        fields[field] = blank
     with pytest.raises(UserError, match=f"no {field}"):
-        case_row(case(**{field: blank}))
+        case_row(fields)
 
 
-def test_case_without_the_field_stops_the_ingest():
-    missing = {k: v for k, v in case().items() if k != "id"}
-    with pytest.raises(UserError, match="no id"):
-        case_row(missing)
+def test_case_before_2022_without_a_url_stops_the_ingest():
+    with pytest.raises(UserError, match="no url"):
+        case_row(case(date=LAST_OF_2021, url=None))
+
+
+def test_case_before_2022_on_another_host_gives_no_row():
+    assert case_row(case(date=LAST_OF_2021, url="https://example.invalid/")) is None
 
 
 @pytest.mark.parametrize(
@@ -161,8 +170,15 @@ def test_case_without_the_field_stops_the_ingest():
         "http://euvsdisinfo.eu/report/a-case/",
         "https://euvsdisinfo.eu@example.invalid/report/a-case/",
         "https://euvsdisinfo.eu.example.invalid/",
+        "https://euvsdisinfo.eu/report/a-case/\n",
     ],
-    ids=["other host", "not https", "host in the user part", "longer host"],
+    ids=[
+        "other host",
+        "not https",
+        "host in the user part",
+        "longer host",
+        "trailing newline",
+    ],
 )
 def test_case_on_another_address_stops_the_ingest(url):
     with pytest.raises(UserError, match="url"):

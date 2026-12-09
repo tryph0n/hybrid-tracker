@@ -436,10 +436,26 @@ def case_day(timestamp: Any) -> date:
     return day
 
 
+def standard_code(name: Any) -> str | None:
+    """Give the alpha-2 code of a standard country name, or None.
+
+    Only the name, official name and common name match, exactly. A code or an
+    abbreviation (`AU`, `276`) does not match, because `pycountry.lookup`
+    would read it as a code.
+    """
+    if not isinstance(name, str):
+        return None
+    for field in ("name", "official_name", "common_name"):
+        found = pycountry.countries.get(**{field: name})
+        if found is not None:
+            return str(found.alpha_2)
+    return None
+
+
 def country_codes(countries: Any) -> str:
     """Turn the `countries` of a case into alpha-2 codes joined by ";".
 
-    A name is a standard country name (`pycountry`), or one of `COUNTRY_NAMES`
+    A name is a standard country name (`pycountry`, by name only), or one of `COUNTRY_NAMES`
     (the short forms that the recorded answer uses). The names of `REGIONS`
     give no code.
 
@@ -464,10 +480,9 @@ def country_codes(countries: Any) -> str:
         name = country.get("title") if isinstance(country, dict) else None
         if name in REGIONS:
             continue
-        try:
-            code = COUNTRY_NAMES.get(name) or pycountry.countries.lookup(name).alpha_2
-        except (LookupError, TypeError):
-            raise UserError(f"euvsdisinfo: unknown country {country!r}") from None
+        code = COUNTRY_NAMES.get(name) or standard_code(name)
+        if code is None:
+            raise UserError(f"euvsdisinfo: unknown country {country!r}")
         if code not in codes:
             codes.append(code)
     return ";".join(codes)
@@ -497,8 +512,12 @@ def case_row(case: Any) -> dict[str, str] | None:
     if day < START_DAY:
         return None
     url = case["url"]
-    if not isinstance(url, str) or not url.startswith("https://"):
-        raise UserError(f"euvsdisinfo: case {case['id']} has no https url")
+    if (
+        not isinstance(url, str)
+        or not url.startswith("https://")
+        or any(char.isspace() for char in url)
+    ):
+        raise UserError(f"euvsdisinfo: case {case['id']} has no plain https url")
     if urlsplit(url).netloc.lower() != CASE_HOST:
         raise UserError(f"euvsdisinfo: case {case['id']} has an url on another host")
     return {
