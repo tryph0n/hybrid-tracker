@@ -820,3 +820,80 @@ def fetch_pages(
     if latest is None or now - latest.start >= FULL_INTERVAL:
         return full_read(store, fetch, now)
     return head_read(store, fetch)
+
+
+class ReadPage(NamedTuple):
+    """A stored page that `table_cases` read."""
+
+    line: dict[str, Any]
+    """Its manifest line: `fetched_at`, `name`, `path`, `url`, `sha256`."""
+    days: frozenset[str]
+    """The days (YYYY-MM-DD) of the cases of this version of the page that have a
+    row, including a case that a newer version of another page replaced."""
+
+
+class TableCases(NamedTuple):
+    """The cases of the table, with the pages that they come from."""
+
+    rows: list[dict[str, str]]
+    """One row per case id, as `case_row` gives it, in the order of the first
+    page that held the id, oldest page first."""
+    pages: list[ReadPage]
+    """The pages read, oldest `fetched_at` first (manifest order for equal times)."""
+
+
+def full_start(line: dict[str, Any]) -> pd.Timestamp | None:
+    """The start time that a manifest line names for its full read, or None."""
+    query = parse_qs(urlsplit(line["url"]).query)
+    return pd.Timestamp(query["full_read"][0]) if "full_read" in query else None
+
+
+def table_cases(store: Store) -> TableCases:
+    """Choose the cases of the table from the stored pages.
+
+    With a complete full read (`latest_full_read`), the pages are its pages (a
+    page identical to an earlier one is read at its `path`) and every page stored
+    after its start: a stored version whose `fetched_at` is not before the start,
+    chosen from all versions (`store.payloads`), not from the newest of each
+    name. With none, every stored version of each page. The pages are read from
+    the oldest `fetched_at` to the newest, so the newest version of an id wins.
+    A case dated before `START_DAY` has no row.
+
+    Args:
+        store: The raw store.
+
+    Returns:
+        The rows of the table and the pages read, each with its manifest line and
+        the days of its cases, so that the lineage record and the time of the
+        newest day need no second read of the store. Both are empty with no page.
+
+    Raises:
+        StoreError: A manifest line points to a missing payload.
+        UserError: `latest_full_read`, `stored_cases` or `case_row` refuses its
+            input.
+    """
+    found = latest_full_read(store)
+    if found is None:
+        lines = store.payloads(SOURCE)
+    else:
+        in_full = [
+            line for line in store.manifest(SOURCE) if full_start(line) == found.start
+        ]
+        newer = [
+            line
+            for line in store.payloads(SOURCE)
+            if pd.Timestamp(line["fetched_at"]) >= found.start and line not in in_full
+        ]
+        lines = in_full + newer
+    lines = sorted(lines, key=lambda line: pd.Timestamp(line["fetched_at"]))
+    rows: dict[str, dict[str, str]] = {}
+    pages = []
+    for line in lines:
+        content = store.backend.read(line["path"])
+        if content is None:
+            raise StoreError(f"Manifest points to a missing payload: {line['path']}")
+        page_rows = [row for row in map(case_row, stored_cases(content)) if row]
+        for row in page_rows:
+            rows[row["case_id"]] = row
+        pages.append(ReadPage(line, frozenset(row["day"] for row in page_rows)))
+    return TableCases(list(rows.values()), pages)
