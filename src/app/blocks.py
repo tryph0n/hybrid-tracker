@@ -14,6 +14,17 @@ def chart_note(text: str) -> None:
         st.markdown(text)
 
 
+def share_link(query: str) -> None:
+    """Show the address of the current view, which the visitor copies.
+
+    Args:
+        query: The query string of the filters that are not at their default.
+    """
+    base = st.context.url or ""
+    st.caption("Link to this view")
+    st.code(f"{base}?{query}" if query else base, language=None, wrap_lines=True)
+
+
 def chart_blocks(notes: ChartNotes) -> None:
     """Show the details of a chart, one block each, closed when the page loads."""
     for label, paragraphs in notes.blocks:

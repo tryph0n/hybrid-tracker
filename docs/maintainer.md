@@ -39,17 +39,44 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 
 - `src/tracker/` is the package. It holds the sources, the schema and the
   ingest. It does not import Streamlit.
-- Only the app imports Streamlit (`src/streamlit_app.py`, `src/app/` and
-  `src/start.py`, the entry of the image). Keep it so: the front end must stay
-  easy to replace later.
-- `src/app/` holds the modules of the page: `cache.py` (the cached functions),
-  `sidebar.py` (the filters), `blocks.py` (the note and detail blocks that the
-  chart sections share), `overview.py` (the tiles and the timeline),
-  `where.py` (the Where section and the countries section), `events.py` (the
-  Events section and the CSV download) and `sources.py` (the Sources section). Only the page
-  script and the warm-up of `src/start.py` import it.
-- `src/streamlit_app.py` is a script, not part of the package. The image copies
-  `src/`.
+- `src/streamlit_app.py` is the entry point and the frame of every page. On
+  each rerun it loads the cached data, calls `st.navigation`, draws the shared
+  filters of the sidebar, writes them to the view state, and runs the page that
+  the visitor chose. It is a script, not part of the package.
+- `src/app/` holds the modules of the front end. The pages are listed in
+  `navigation.py`, one `st.Page` each, and a page has one module
+  `page_<name>.py` that only connects widgets to functions of the core. Today
+  there is one page, Overview (`page_overview.py`), which runs the section
+  modules in order: `overview.py` (the tiles and the timeline), `where.py` (the
+  Where section and the countries section), `events.py` (the Events section and
+  the CSV download) and `sources.py` (the Sources section). A new page adds its
+  module and one line in `navigation.py`; its `url_path` is unique, has no `/`
+  and is the same in every language.
+- `src/app/state.py` holds the view state, one `ViewState` object in the
+  session: the page, the filters, the countries, the language and the query
+  string of the link. The entry
+  point and the pages read and write it. The widgets keep their own values under
+  their `key`, as Streamlit needs. `cache.py` holds every cached function, so
+  that each page reads the same cached data, tables and figures. `sidebar.py`
+  draws the filters and `blocks.py` holds the note and detail blocks that the
+  chart sections share.
+- Every view has a shareable link. The sidebar filters start from the address
+  and write back to it (`start_from_link` and `show_in_address` in
+  `sidebar.py`): a filter at its default has no parameter, a list that the
+  visitor emptied gives an empty parameter (`?sources=`), a value that is not an
+  option is dropped, a list with no valid value keeps its default, and a
+  repeated value counts once. Only the keys of the filters are set or deleted, so
+  other parameters stay in the address. The address carries codes (`period=90d`,
+  `countries=BE`), not shown names, so a link means the same in any language. We
+  do not use `bind="query-params"` for this: it writes the shown name of an
+  option (the `format_func` text), which changes with the language. The block
+  "Link to this view" (`blocks.share_link`) shows the full address in an `st.code`
+  box, which has Streamlit's own copy button. A new filter adds its entry to the
+  `values` and `defaults` of `sidebar.render` and one `start_from_link` call.
+- Only `src/streamlit_app.py`, `src/start.py` (the entry of the image) and
+  `src/app/` import Streamlit. Keep it so: the front end must stay easy to replace
+  later. `tests/test_layers.py` fails for any other file of `src/`.
+- The image copies `src/`.
 - The image starts `src/start.py`. Its `st.App` runs `src/streamlit_app.py`, and
   a lifespan hook starts a warm-up thread that imports the dashboard modules and
   downloads the published files into the Hub disk cache. The server answers at
