@@ -152,6 +152,35 @@ def last_fetch(store: Store, name: str) -> pd.Timestamp | None:
     return max(times) if times else None
 
 
+def shared_fields(
+    name: str,
+    fetched: pd.Timestamp | None,
+    run_at: str,
+    lineage: Mapping[str, Any] | None,
+    causes: Sequence[str],
+) -> dict[str, object]:
+    """The fields that `source_row` and `context_row` give the same meaning.
+
+    Args:
+        name: Key of `SOURCES`.
+        fetched: Time of its last successful fetch.
+        run_at: Time of this run, ISO format.
+        lineage: The lineage record of its clean table or month files, None
+            when it has none. It gives `downloaded_at`, blank otherwise.
+        causes: Why the source has an alert, joined in the `cause` column.
+
+    Returns:
+        `run_at`, `source`, `last_fetch_at`, `downloaded_at` and `cause`.
+    """
+    return {
+        "run_at": run_at,
+        "source": name,
+        "last_fetch_at": None if fetched is None else fetched.isoformat(),
+        "downloaded_at": (lineage or {}).get("downloaded_at"),
+        "cause": "; ".join(causes) or None,
+    }
+
+
 def source_row(
     name: str,
     events: pd.DataFrame,
@@ -179,8 +208,7 @@ def source_row(
     new = ids if previous_ids is None else ids - previous_ids
     removed = set() if previous_ids is None else previous_ids - ids
     row: dict[str, object] = {
-        "run_at": run_at,
-        "source": name,
+        **shared_fields(name, fetched, run_at, lineage, causes),
         "rows": len(events),
         "rows_added": len(new),
         "rows_removed": len(removed),
@@ -191,10 +219,7 @@ def source_row(
         counted = ~is_none if column == "actors" else None
         row[f"empty_{column}"] = empty_share(events[column], counted)
     row["latest_event_date"] = None if events.empty else str(events["date"].max())
-    row["last_fetch_at"] = None if fetched is None else fetched.isoformat()
-    row["downloaded_at"] = lineage.get("downloaded_at")
     row["updated_by_source"] = lineage.get("updated_by_source")
-    row["cause"] = "; ".join(causes) or None
     return row
 
 
@@ -220,8 +245,7 @@ def context_row(
         latest_day: The newest stored day, which can have no row in `days`.
     """
     row: dict[str, object] = {
-        "run_at": run_at,
-        "source": name,
+        **shared_fields(name, fetched, run_at, lineage, causes),
         "rows": len(days),
         "rows_added": 0,
         "rows_removed": 0,
@@ -230,10 +254,7 @@ def context_row(
     }
     row.update({f"empty_{column}": None for column in KEY_COLUMNS})
     row["latest_event_date"] = None if latest_day is None else str(latest_day)
-    row["last_fetch_at"] = None if fetched is None else fetched.isoformat()
-    row["downloaded_at"] = (lineage or {}).get("downloaded_at")
     row["updated_by_source"] = None
-    row["cause"] = "; ".join(causes) or None
     return row
 
 
@@ -380,32 +401,18 @@ def render(table: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
-def run(store: Store, out: Path) -> pd.DataFrame:
-    """Compute the rows of this run, write them everywhere, then check them.
-
-    A source with no clean table gets a row with no events and the cause
-    `no clean table`. Every cause of one source goes to the `cause` column and
-    to `<out>/alerts.json`, and so does the failed download of a live source
-    that is no cause; none of them fails the run.
+def read_tables(store: Store) -> dict[str, pd.DataFrame | None]:
+    """The stored table of each source: its clean table, or its days.
 
     Args:
-        store: The raw store: clean tables, manifests, failure records, and the
-            master copy of the quality table.
-        out: The folder of `tracker build`. Each family folder gets
-            `quality.parquet`, created if needed, and the folder gets
-            `alerts.json`.
+        store: The raw store.
 
     Returns:
-        The rows of this run.
+        The table of each key of `SOURCES`, None when it has no clean table.
 
     Raises:
-        UserError: No source has a clean table. Nothing is written.
+        UserError: No source has a clean table.
     """
-    now = clock.utc_now()
-    run_at = now.isoformat()
-    history = read_table(store, QUALITY_PATH)
-    stored_ids = read_table(store, EVENT_IDS_PATH)
-    seen = set() if history is None else set(history["source"])
     tables = {
         name: source.adapter.table_days(store)
         if isinstance(source.adapter, ContextSource)
@@ -414,7 +421,36 @@ def run(store: Store, out: Path) -> pd.DataFrame:
     }
     if all(events is None for events in tables.values()):
         raise UserError("no source has a clean table, run `tracker ingest`")
+    return tables
 
+
+def source_rows(
+    store: Store,
+    tables: Mapping[str, pd.DataFrame | None],
+    history: pd.DataFrame | None,
+    stored_ids: pd.DataFrame | None,
+    now: pd.Timestamp,
+) -> tuple[
+    list[dict[str, object]],
+    pd.DataFrame,
+    dict[str, list[str]],
+    dict[str, dict[str, Any]],
+]:
+    """The quality row, the alerts and the event ids of each source.
+
+    Args:
+        store: The raw store.
+        tables: The result of `read_tables`.
+        history: The stored quality table, None for a first run.
+        stored_ids: The stored event ids of the previous run, None if none.
+        now: Time of this run.
+
+    Returns:
+        The rows, the event ids of the event sources, the causes of each source
+        that has one, and the alert entry of each source that has one.
+    """
+    run_at = now.isoformat()
+    seen = set() if history is None else set(history["source"])
     rows = []
     all_ids = []
     alerts = {}
@@ -466,11 +502,32 @@ def run(store: Store, out: Path) -> pd.DataFrame:
             )
         )
         all_ids.append(pd.DataFrame({"source": name, "event_id": events["event_id"]}))
-    current = typed(pd.DataFrame(rows))
-    table = current if history is None else pd.concat([typed(history), current])
-    table = table.reset_index(drop=True)
-
     ids = pd.concat(all_ids, ignore_index=True)
+    return rows, ids, alerts, entries
+
+
+def write_all(
+    store: Store,
+    out: Path,
+    table: pd.DataFrame,
+    current: pd.DataFrame,
+    ids: pd.DataFrame,
+    alerts: Mapping[str, Sequence[str]],
+    entries: Mapping[str, Any],
+    run_at: str,
+) -> None:
+    """Commit the tables to the store, then write the local files and summary.
+
+    Args:
+        store: The raw store, which gets the quality table and the event ids.
+        out: The folder of `tracker build`.
+        table: The history with the rows of this run.
+        current: The rows of this run.
+        ids: The event ids of this run.
+        alerts: The causes of each source that has one.
+        entries: The alert entry of each source that has one.
+        run_at: Time of this run, ISO format.
+    """
     store.backend.commit(
         {QUALITY_PATH: to_parquet(table), EVENT_IDS_PATH: to_parquet(ids)},
         f"quality: run at {run_at}",
@@ -484,4 +541,38 @@ def run(store: Store, out: Path) -> pd.DataFrame:
         json.dumps(entries, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     write_summary(render(current) + (alerts_summary(alerts) if alerts else ""))
+
+
+def run(store: Store, out: Path) -> pd.DataFrame:
+    """Compute the rows of this run and write them everywhere.
+
+    A source with no clean table gets a row with no events and the cause
+    `no clean table`. Every cause of one source goes to the `cause` column and
+    to `<out>/alerts.json`, and so does the failed download of a live source
+    that is no cause; none of them fails the run. No check runs after the
+    writes.
+
+    Args:
+        store: The raw store: clean tables, manifests, failure records, and the
+            master copy of the quality table.
+        out: The folder of `tracker build`. Each family folder gets
+            `quality.parquet`, created if needed, and the folder gets
+            `alerts.json`.
+
+    Returns:
+        The rows of this run.
+
+    Raises:
+        UserError: No source has a clean table. Nothing is written.
+    """
+    now = clock.utc_now()
+    run_at = now.isoformat()
+    history = read_table(store, QUALITY_PATH)
+    stored_ids = read_table(store, EVENT_IDS_PATH)
+    tables = read_tables(store)
+    rows, ids, alerts, entries = source_rows(store, tables, history, stored_ids, now)
+    current = typed(pd.DataFrame(rows))
+    table = current if history is None else pd.concat([typed(history), current])
+    table = table.reset_index(drop=True)
+    write_all(store, out, table, current, ids, alerts, entries, run_at)
     return current
