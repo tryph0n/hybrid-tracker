@@ -609,6 +609,28 @@ def test_a_second_context_source_has_a_quality_row_with_its_own_days_and_stale_a
     )
 
 
+def test_an_event_row_and_a_context_row_give_the_same_shared_fields():
+    fetched = pd.Timestamp("2026-03-05 09:00:00", tz="UTC")
+    lineage = {"downloaded_at": "2026-03-05T08:00:00+00:00"}
+    events = fixture_events("eodi")
+    days = pd.DataFrame({"day": [1]})
+
+    event_row = quality.source_row(
+        "eodi", events, None, fetched, "run", lineage, ["a", "b"]
+    )
+    context_row = quality.context_row("eodi", days, fetched, "run", lineage, ["a", "b"])
+
+    shared = {
+        "run_at": "run",
+        "source": "eodi",
+        "last_fetch_at": "2026-03-05T09:00:00+00:00",
+        "downloaded_at": "2026-03-05T08:00:00+00:00",
+        "cause": "a; b",
+    }
+    assert {key: event_row[key] for key in shared} == shared
+    assert {key: context_row[key] for key in shared} == shared
+
+
 NOW = pd.Timestamp("2026-12-10 04:17:00", tz="UTC")
 
 
