@@ -213,6 +213,7 @@ flowchart TB
   module_streamlit_app_py["streamlit_app.py"]
   module_tracker_cli["tracker.cli"]
   module_tracker_clock["tracker.clock"]
+  module_tracker_display_charts["tracker.display.charts"]
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_labels["tracker.display.labels"]
   module_tracker_display_views["tracker.display.views"]
@@ -250,6 +251,7 @@ flowchart TB
   module_measure_load_py["measure_load.py"]
   module_start_py --> module_tracker_display_hub
   module_streamlit_app_py --> module_tracker_clock
+  module_streamlit_app_py --> module_tracker_display_charts
   module_streamlit_app_py --> module_tracker_display_hub
   module_streamlit_app_py --> module_tracker_display_labels
   module_streamlit_app_py --> module_tracker_display_views
@@ -267,6 +269,7 @@ flowchart TB
   module_tracker_cli --> module_tracker_sources_stanford
   module_tracker_cli --> module_tracker_store
   module_tracker_cli --> module_tracker_summary
+  module_tracker_display_charts --> module_tracker_display_labels
   module_tracker_display_hub --> module_tracker_errors
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
@@ -395,6 +398,7 @@ flowchart TB
 | `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | pandas, plotly, streamlit |
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
+| `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours and country names of the dashboard. | pycountry |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |

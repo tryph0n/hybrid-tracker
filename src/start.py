@@ -32,6 +32,7 @@ DASHBOARD_MODULES = (
     "tracker.schema",
     "tracker.sources",
     "tracker.sources.base",
+    "tracker.display.charts",
     "tracker.display.labels",
     "tracker.display.views",
 )
