@@ -220,7 +220,8 @@ def write_cut(collection: dict[str, Any], static_dir: Path, table_path: Path) ->
         The name of the cut file.
     """
     cut = cut_collection(collection)
-    content = serialize(cut)
+    # The end-of-file hook of pre-commit adds a final newline; the hash must cover it.
+    content = serialize(cut) + b"\n"
     name = hashed_name(content)
     static_dir.mkdir(parents=True, exist_ok=True)
     for old in static_dir.glob(f"{FILE_PREFIX}*.geojson"):

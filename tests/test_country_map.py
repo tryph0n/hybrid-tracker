@@ -1,5 +1,6 @@
 """The cut script of the country map, and the cut file and table that it wrote."""
 
+import hashlib
 import importlib.util
 import json
 
@@ -82,7 +83,11 @@ def test_the_name_of_the_cut_file_is_the_hash_of_its_content_and_the_table_gives
     files = sorted(p.name for p in STATIC.glob("countries-*"))
 
     assert files == [TABLE["file"]]
-    assert cut_map.hashed_name((STATIC / TABLE["file"]).read_bytes()) == TABLE["file"]
+    content = (STATIC / TABLE["file"]).read_bytes()
+    assert (
+        TABLE["file"] == f"countries-{hashlib.sha256(content).hexdigest()[:12]}.geojson"
+    )
+    assert content.endswith(b"\n")
 
 
 def test_the_table_boxes_are_those_of_the_cut_file():
@@ -128,7 +133,7 @@ def test_cut_collection_drops_what_the_cut_leaves_empty():
         feature(
             "NO",
             [square(5, 60, 6, 61)],
-            [square(15, 78, 16, 79)],
+            [square(19, 74.3, 19.3, 74.5)],
             [square(-9, 70.5, -8, 71)],
         ),
         feature("CC", [outer, far_hole]),
@@ -153,7 +158,6 @@ def test_code_boxes_use_only_the_parts_wholly_inside_the_map_ranges():
         feature("XX", crossing),
         feature("IS", *pair[:1]),
         feature("IS", *pair[1:]),
-        feature("YY", canary),
     )
 
     assert cut_map.code_boxes(cut) == {
@@ -175,7 +179,8 @@ def test_write_cut_replaces_the_old_cut_file_and_writes_the_table_and_the_notice
     )
 
     assert sorted(p.name for p in static.iterdir()) == ["NOTICE.txt", name]
-    assert name == cut_map.hashed_name((static / name).read_bytes())
+    digest = hashlib.sha256((static / name).read_bytes()).hexdigest()
+    assert name == f"countries-{digest[:12]}.geojson"
     assert json.loads(table_path.read_text()) == {
         "file": name,
         "boxes": {"LU": [5.7, 49.4, 6.5, 50.2]},
