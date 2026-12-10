@@ -38,8 +38,10 @@ leaves out the rows of the source with no aircraft, so a day whose rows all have
 none counts as the newest day but adds no row. Its `downloaded_at` comes from
 the record that `stanford.write_months` writes once it reduced the fetched
 months, blank when there is none. It has a cause when no run stored a new day
-for more than `MAX_NEW_DAY_AGE_DAYS` days, since the days fetched again keep
-`last_fetch_at` recent.
+for more than the days that its adapter gives in
+`ContextSource.max_new_day_age_days` (7 by default, 14 for EUvsDisinfo, which
+publishes once a week), since the days fetched again keep `last_fetch_at`
+recent.
 """
 
 import io
@@ -71,7 +73,6 @@ from tracker.summary import write_summary
 logger = logging.getLogger(__name__)
 
 MAX_FETCH_AGE_DAYS = 3
-MAX_NEW_DAY_AGE_DAYS = 7
 REFRESH_FAILED = "refresh failed: "
 
 
@@ -297,14 +298,15 @@ def causes(
                 f"no successful fetch since {fetched.isoformat()} "
                 f"(more than {MAX_FETCH_AGE_DAYS} days)"
             )
+    adapter = SOURCES[name].adapter
     if (
-        SOURCES[name].table == "context"
+        isinstance(adapter, ContextSource)
         and new_day is not None
-        and now - new_day > timedelta(days=MAX_NEW_DAY_AGE_DAYS)
+        and now - new_day > timedelta(days=adapter.max_new_day_age_days)
     ):
         found.append(
             f"no new day stored since {new_day.isoformat()} "
-            f"(more than {MAX_NEW_DAY_AGE_DAYS} days)"
+            f"(more than {adapter.max_new_day_age_days} days)"
         )
     return found
 

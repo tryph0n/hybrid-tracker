@@ -607,3 +607,37 @@ def test_a_second_context_source_has_a_quality_row_with_its_own_days_and_stale_a
     assert row["cause"].endswith(
         "no new day stored since 2026-02-20T05:00:00+00:00 (more than 7 days)"
     )
+
+
+NOW = pd.Timestamp("2026-12-10 04:17:00", tz="UTC")
+
+
+@pytest.mark.parametrize(
+    ("source", "age", "expected"),
+    [
+        pytest.param("euvsdisinfo", pd.Timedelta(days=14), [], id="euvsdisinfo-at-14"),
+        pytest.param(
+            "euvsdisinfo",
+            pd.Timedelta(days=14, seconds=1),
+            ["no new day stored since 2026-11-26T04:16:59+00:00 (more than 14 days)"],
+            id="euvsdisinfo-after-14",
+        ),
+        pytest.param(
+            "euvsdisinfo", pd.Timedelta(days=8), [], id="euvsdisinfo-keeps-no-7-days"
+        ),
+        pytest.param(
+            "stanford",
+            pd.Timedelta(days=7, seconds=1),
+            ["no new day stored since 2026-12-03T04:16:59+00:00 (more than 7 days)"],
+            id="stanford-after-7",
+        ),
+    ],
+)
+def test_the_days_of_the_new_day_rule_come_from_each_context_source(
+    source, age, expected
+):
+    events = pd.DataFrame({"day": [1]})
+
+    found = quality.causes(source, events, NOW, None, NOW, NOW - age)
+
+    assert found == expected

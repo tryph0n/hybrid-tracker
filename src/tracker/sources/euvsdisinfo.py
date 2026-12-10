@@ -1136,6 +1136,7 @@ class EUvsDisinfo(ContextSource):
     table = TABLE
     columns = COLUMNS
     holds = "Cases that EUvsDisinfo records as disinformation, by day"
+    max_new_day_age_days = 14
 
     @override
     def ingest(self, store: Store) -> None:
