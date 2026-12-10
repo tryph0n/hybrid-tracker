@@ -226,6 +226,7 @@ flowchart TB
   module_tracker_clock["tracker.clock"]
   module_tracker_display_charts["tracker.display.charts"]
   module_tracker_display_hub["tracker.display.hub"]
+  module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
   module_tracker_display_views["tracker.display.views"]
   module_tracker_errors["tracker.errors"]
@@ -461,6 +462,7 @@ flowchart TB
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
+| `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours and country names of the dashboard. | pycountry |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |

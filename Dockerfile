@@ -28,6 +28,13 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=README.md,target=README.md \
     uv sync --locked
 
+# The page reads the compiled catalogues with Python gettext, so Babel stays out of the
+# runtime groups. `pybabel compile` exits 1 on a folder with no .po file, hence the test.
+RUN --mount=type=cache,target=/root/.cache/uv \
+    if ls src/tracker/locales/*/LC_MESSAGES/*.po >/dev/null 2>&1; then \
+        uvx --from babel==2.19.0 pybabel compile -d src/tracker/locales; \
+    fi
+
 FROM python:3.13-slim
 
 RUN useradd --create-home --uid 1000 app
@@ -39,6 +46,7 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 COPY --chown=app:app .streamlit/ ./.streamlit/
 COPY --chown=app:app src/ ./src/
+COPY --from=builder --chown=app:app /app/src/tracker/locales/ ./src/tracker/locales/
 
 # Snapshot of the published events, read when the Hub cannot be reached. It is not
 # a file of the repository: the pipeline gives its revision and date, and hashes
