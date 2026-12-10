@@ -149,7 +149,10 @@ def render_countries(by_country: pd.DataFrame, theme: Theme) -> None:
     st.divider()
     st.subheader("Incidents per country")
     st.markdown("#### Incidents per country, states of the European list")
-    st.plotly_chart(cache.countries_map(by_country, theme), config=CHART_CONFIG)
+    url = charts.static_url(
+        charts.COUNTRY_MAP["file"], str(st.get_option("server.baseUrlPath") or "")
+    )
+    st.plotly_chart(cache.countries_map(by_country, theme, url), config=CHART_CONFIG)
     chart_note(
         "Incidents per country, states of the European list only. An incident "
         "counts once in each country that one of its sources gives it."

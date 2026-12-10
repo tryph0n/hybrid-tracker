@@ -96,9 +96,3 @@ def country_name(code: str) -> str:
     if country is None:
         return code
     return getattr(country, "common_name", country.name)
-
-
-def country_iso3(code: str) -> str | None:
-    """The ISO 3166-1 alpha-3 code of a country from its alpha-2 code, or None if unknown."""
-    country = pycountry.countries.get(alpha_2=code)
-    return country.alpha_3 if country else None

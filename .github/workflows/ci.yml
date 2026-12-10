@@ -149,6 +149,15 @@ jobs:
           done
           docker logs check
           exit 1
+      - name: Check that the container serves the country map file
+        run: |
+          # The page fetches this file in the browser: a missing or not served file
+          # draws an empty map with the error only in the browser console.
+          name=$(python3 -c "import json; print(json.load(open('src/tracker/reference/country_map.json'))['file'])")
+          code=$(curl -s -o served.geojson -w '%{http_code}' "http://127.0.0.1:8501/app/static/$name")
+          echo "/app/static/$name answered $code"
+          if [ "$code" != 200 ]; then docker logs check; exit 1; fi
+          cmp served.geojson "src/static/$name"
       - name: Check that the container runs the entry with the warm-up
         run: |
           # src/start.py logs one line when the warm-up ends. It logs "done" or

@@ -5,7 +5,10 @@ returns a Plotly figure. The page caches the figures, so the builders import no
 Streamlit.
 """
 
+import json
+import math
 from dataclasses import dataclass
+from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
@@ -33,6 +36,27 @@ BLUE_RAMP = [
 
 EUROPE_CENTER = {"lat": 53, "lon": 14}
 
+Box = tuple[float, float, float, float]
+
+COUNTRY_MAP = json.loads(
+    (Path(__file__).parents[1] / "reference" / "country_map.json").read_text()
+)
+COUNTRY_BOXES: dict[str, Box] = {
+    code: (box[0], box[1], box[2], box[3]) for code, box in COUNTRY_MAP["boxes"].items()
+}
+FEATURE_ID = "properties.ISO_A2_EH"
+# West, south, east, north: the lon/lat ranges of the countries map.
+MAP_RANGES: Box = (
+    COUNTRY_MAP["ranges"][0],
+    COUNTRY_MAP["ranges"][1],
+    COUNTRY_MAP["ranges"][2],
+    COUNTRY_MAP["ranges"][3],
+)
+MAP_ROTATION = 15
+# plotly.js pads a fit so that the data fill 90% of the range (measured in a render).
+MAP_PADDING = 1 / 18
+EDGE_SAMPLES = 20
+
 POINT_SOURCES = {
     "exact": "Coordinates from the source",
     "place": "Town centre (GeoNames) of the place that the source names",
@@ -57,14 +81,13 @@ class Theme:
 
     The value is hashable and equal for equal colours, so two sessions in the
     same theme share the cached figures. `domains` holds the label and the colour
-    of each domain, in the order of the legends; `land` and `border` colour the
+    of each domain, in the order of the legends; `border` colours the
     countries map; `surface` is the page colour and `ink` the text colour.
     """
 
     dark: bool
     surface: str
     ink: str
-    land: str
     border: str
     domains: tuple[tuple[str, str], ...]
 
@@ -85,7 +108,6 @@ def theme_of(dark: bool) -> Theme:
         dark=dark,
         surface="#0e1117" if dark else "#ffffff",
         ink="#edebe8" if dark else "#2f2d2b",
-        land="#262730" if dark else "#f0efec",
         border="#555555" if dark else "#c3c2b7",
         domains=tuple(
             (label, palette[domain]) for domain, label in DOMAIN_LABELS.items()
@@ -245,30 +267,145 @@ def points_map(
     return fig
 
 
-def countries_map(counts: pd.DataFrame, theme: Theme) -> go.Figure:
-    """The world map that colours each country by its number of events."""
-    fig = px.choropleth(
-        counts.dropna(subset=["iso3"]),
-        locations="iso3",
-        color="events",
-        hover_name="country",
-        hover_data={"iso3": False},
-        scope="europe",
-        # On a dark background the low end must be the dark one.
-        color_continuous_scale=BLUE_RAMP[::-1] if theme.dark else BLUE_RAMP,
-        labels={"events": "Events"},
-        height=560,
+def static_url(name: str, base_path: str) -> str:
+    """The URL of a file of the static folder, as the browser fetches it.
+
+    Streamlit puts the base path before the static route, and the browser uses
+    the URL as the figure gives it, so a URL with no base path fails under one.
+
+    Args:
+        name: The name of the file in `src/static/`.
+        base_path: The `server.baseUrlPath` option, with or without slashes.
+    """
+    base = base_path.strip("/")
+    return f"/{base}/app/static/{name}" if base else f"/app/static/{name}"
+
+
+def _project(lon: float, lat: float) -> tuple[float, float]:
+    """The point on the conic conformal projection of the `europe` scope.
+
+    The parallels are 0 and 60 degrees and the rotation is 15 degrees east.
+    """
+    n = math.log(2) / math.log(math.tan(math.radians(60) / 2 + math.pi / 4))
+    rho = (1 / n) / math.tan(math.pi / 4 + math.radians(lat) / 2) ** n
+    theta = n * math.radians(lon - MAP_ROTATION)
+    return rho * math.sin(theta), 1 / n - rho * math.cos(theta)
+
+
+def _projected_size(box: Box) -> tuple[float, float]:
+    """The width and the height of a lon/lat box once projected.
+
+    The edges are sampled, because the parallels and the meridians curve.
+    """
+    west, south, east, north = box
+    steps = range(EDGE_SAMPLES + 1)
+    points = [
+        _project(west + (east - west) * i / EDGE_SAMPLES, lat)
+        for i in steps
+        for lat in (south, north)
+    ] + [
+        _project(lon, south + (north - south) * i / EDGE_SAMPLES)
+        for i in steps
+        for lon in (west, east)
+    ]
+    xs, ys = zip(*points, strict=True)
+    return max(xs) - min(xs), max(ys) - min(ys)
+
+
+def map_view(boxes: dict[str, Box], counted: set[str]) -> dict[str, float]:
+    """The centre and the scale of the countries map, fitted to the counted states.
+
+    The box of the counted states with a shape is padded as plotly.js pads a
+    fit, and the scale is the largest one at which the padded box fits in the
+    frame of the lon/lat ranges.
+
+    Args:
+        boxes: The box (west, south, east, north) of each code of the map file.
+        counted: The codes that have a count.
+
+    Returns:
+        `lon` and `lat` of the centre, and `scale` (1 is the frame of the ranges).
+    """
+    found = [boxes[code] for code in counted if code in boxes]
+    frame_west, frame_south, frame_east, frame_north = MAP_RANGES
+    if not found:
+        return {
+            "lon": (frame_west + frame_east) / 2,
+            "lat": (frame_south + frame_north) / 2,
+            "scale": 1.0,
+        }
+    west = min(box[0] for box in found)
+    south = min(box[1] for box in found)
+    east = max(box[2] for box in found)
+    north = max(box[3] for box in found)
+    pad_lon = (east - west) * MAP_PADDING
+    pad_lat = (north - south) * MAP_PADDING
+    width, height = _projected_size(
+        (west - pad_lon, south - pad_lat, east + pad_lon, north + pad_lat)
     )
+    frame_width, frame_height = _projected_size(MAP_RANGES)
+    return {
+        "lon": (west + east) / 2,
+        "lat": (south + north) / 2,
+        "scale": min(frame_width / width, frame_height / height),
+    }
+
+
+def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
+    """The map of the European list that colours each state by its number of events.
+
+    Both traces give the URL of the map file, not the shapes: the browser
+    fetches the file once and each trace draws the features of its codes. The
+    base trace draws the states of the list with no count, with the border colour
+    and no fill.
+
+    Args:
+        counts: The incidents of each state, with `code`, `country` and `events`.
+        theme: The theme of the page.
+        url: The URL of the map file, from `static_url`.
+    """
+    shown = counts[counts["code"].isin(COUNTRY_BOXES)]
+    border = {"color": theme.border, "width": 0.5}
+    clear = "rgba(0,0,0,0)"
+    others = sorted(set(COUNTRY_BOXES) - set(shown["code"]))
+    fig = go.Figure(
+        [
+            go.Choropleth(
+                geojson=url,
+                featureidkey=FEATURE_ID,
+                locations=others,
+                z=[0] * len(others),
+                colorscale=[[0, clear], [1, clear]],
+                showscale=False,
+                marker_line=border,
+                hoverinfo="skip",
+            ),
+            go.Choropleth(
+                geojson=url,
+                featureidkey=FEATURE_ID,
+                locations=shown["code"],
+                z=shown["events"],
+                hovertext=shown["country"],
+                hovertemplate="%{hovertext}<br>Events=%{z}<extra></extra>",
+                # On a dark background the low end must be the dark one.
+                colorscale=BLUE_RAMP[::-1] if theme.dark else BLUE_RAMP,
+                colorbar={"title": {"text": "Events"}},
+                marker_line=border,
+            ),
+        ]
+    )
+    view = map_view(COUNTRY_BOXES, set(shown["code"]))
     fig.update_geos(
-        bgcolor="rgba(0,0,0,0)",
-        showframe=False,
-        showcoastlines=False,
-        landcolor=theme.land,
-        countrycolor=theme.border,
-        lataxis_range=[34, 72],
-        lonaxis_range=[-25, 45],
+        visible=False,
+        bgcolor=clear,
+        fitbounds=False,
+        scope="europe",
+        lataxis_range=[MAP_RANGES[1], MAP_RANGES[3]],
+        lonaxis_range=[MAP_RANGES[0], MAP_RANGES[2]],
+        center={"lon": view["lon"], "lat": view["lat"]},
+        projection_scale=view["scale"],
     )
-    fig.update_layout(dragmode=False)
+    fig.update_layout(dragmode=False, height=560)
     set_layout(fig)
     return fig
 

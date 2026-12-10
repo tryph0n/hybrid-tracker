@@ -247,7 +247,7 @@ def test_country_filter_restricts_kpi_and_bar(sample_data_dir):
     assert metrics(at)["Countries"] == "1"
     assert "not counted here" not in countries_help(at)
     assert chart(at, -1).data[0].y == ("Germany",)
-    assert chart(at, -2).data[0].locations == ("DEU",)
+    assert chart(at, -2).data[1].locations == ("DE",)
 
 
 def countries_help(at: AppTest) -> str:
@@ -280,7 +280,7 @@ def test_country_filter_on_a_state_outside_the_list_counts_nothing(sample_data_d
         "not counted here: United States (1)."
     )
     assert all(len(trace.y) == 0 for trace in chart(at, -1).data)
-    assert all(len(trace.locations) == 0 for trace in chart(at, -2).data)
+    assert len(chart(at, -2).data[1].locations) == 0
 
 
 def test_markers_say_how_many_events_are_at_their_place(sample_data_dir):
@@ -1133,6 +1133,19 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(default_pag
     assert all(trace.type != "bar" for trace in map_figure.data)
 
 
+def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(default_page):
+    from tracker.display.charts import COUNTRY_MAP
+
+    specs = [
+        pio.from_json(item.proto.spec) for item in default_page.get("plotly_chart")
+    ]
+    figure = next(fig for fig in specs if fig.data[0].type == "choropleth")
+
+    assert [trace.geojson for trace in figure.data] == [
+        f"/app/static/{COUNTRY_MAP['file']}"
+    ] * 2
+
+
 def test_the_bars_legend_has_one_entry_for_each_domain_and_the_hatch_key_ignores_clicks(
     default_page,
 ):
@@ -1488,7 +1501,7 @@ def built_figures(monkeypatch):
         px, "scatter_map", counted(px.scatter_map, lambda kwargs: "points_map")
     )
     monkeypatch.setattr(
-        px, "choropleth", counted(px.choropleth, lambda kwargs: "countries_map")
+        go, "Choropleth", counted(go.Choropleth, lambda kwargs: "countries_map")
     )
     monkeypatch.setattr(
         go.Figure, "add_bar", counted(go.Figure.add_bar, lambda kwargs: "country_only")
