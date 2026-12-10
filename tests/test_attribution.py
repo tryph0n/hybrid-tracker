@@ -292,3 +292,41 @@ def test_each_card_names_the_euvsdisinfo_table_with_one_row_per_case_and_no_even
         "`disinformation_cases` (month files, one row per case, from EUvsDisinfo; "
         "it has no event)"
     ) in text
+
+
+@pytest.mark.parametrize("family", ["open", "nc"])
+def test_each_card_has_the_disinformation_section_with_its_words_and_two_limits(
+    family,
+):
+    text = split(render_card(family, FILES))[1]
+    section = " ".join(
+        text.split("## Disinformation cases")[1].split("\n## ")[0].split()
+    )
+
+    for column in (
+        "`case_id`",
+        "`day`",
+        "`countries_discussed`",
+        "`title`",
+        "`url`",
+    ):
+        assert column in section
+    assert "a published claim, not an incident" in section
+    assert "A region (for example `EU` or `Europe`) or a former state" in section
+    assert (
+        "gives no country code, so a case that names only these has an empty cell"
+        in section
+    )
+    assert "dated from 1 January 2022" in section
+    assert "A case that EUvsDisinfo removes stays in the table" in section
+    assert "keeps its stored version, until the next complete full read" in section
+    assert "can miss one other case" in section
+    assert "(https://www.eeas.europa.eu/eeas/legal-notice_en#1229)" in section
+    assert section.count("Two limits:") == 1
+    assert "3. " not in section
+
+
+def test_a_card_without_euvsdisinfo_has_no_disinformation_section():
+    text = split(render_card("open", FILES, published=["eodi", "leiden"]))[1]
+
+    assert "Disinformation cases" not in text

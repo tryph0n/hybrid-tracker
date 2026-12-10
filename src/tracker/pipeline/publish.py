@@ -161,10 +161,8 @@ def tables_sentence(family: str, published: Iterable[str] | None) -> str:
     )
 
 
-def context_section(family: str, published: Iterable[str] | None) -> list[str]:
-    """The card section on the GNSS interference table, empty when there is none."""
-    if stanford.SOURCE not in family_sources(family, published):
-        return []
+def gnss_section() -> list[str]:
+    """The card section on the GNSS interference table."""
     lat, lon = stanford.LAT_RANGE, stanford.LON_RANGE
     return [
         "## GNSS interference",
@@ -182,6 +180,73 @@ def context_section(family: str, published: Iterable[str] | None) -> list[str]:
         ),
         "",
     ]
+
+
+def disinformation_section() -> list[str]:
+    """The card section on the table of disinformation cases."""
+    source = SOURCES[euvsdisinfo.SOURCE]
+    start = euvsdisinfo.START_DAY
+    return [
+        "## Disinformation cases",
+        "",
+        (
+            f"The table `{euvsdisinfo.TABLE}` is a context table, not a list of "
+            "events. A row is a case that EUvsDisinfo records as disinformation: "
+            "a published claim, not an incident. It has no event row and no "
+            "point on the map. The columns are `case_id`, `day`, "
+            "`countries_discussed`, `title` and `url`; they are in the data "
+            "dictionary."
+        ),
+        "",
+        (
+            "- `countries_discussed` holds the countries that the claim is "
+            "about, not the place of an attack. A region (for example `EU` or "
+            "`Europe`) or a former state (for example `USSR`) gives no country "
+            "code, so a case that names only these has an empty cell."
+        ),
+        (
+            "- `title` is the headline of the case as EUvsDisinfo writes it. It "
+            "sums up a claim that EUvsDisinfo records as disinformation, and it "
+            "is not a statement of fact."
+        ),
+        (
+            f"- The table holds the cases dated from {start.day} {start:%B} "
+            f"{start.year}. Each run reads the last {euvsdisinfo.HEAD_DAYS} days "
+            "again, and a full read reads every case again every 7 or 8 days, "
+            "so the rows may still change."
+        ),
+        "",
+        "Two limits:",
+        "",
+        (
+            "1. A case that EUvsDisinfo removes stays in the table, and a case "
+            "that it edits keeps its stored version, until the next complete "
+            "full read: every 7 or 8 days, longer when a full read fails, which "
+            "the alert shows."
+        ),
+        (
+            "2. When EUvsDisinfo removes a case during a full read, the pages "
+            "shift and the full read can miss one other case. That case comes "
+            "back at the next complete full read."
+        ),
+        "",
+        (
+            f"Credit: {source.citation} Reuse is under the "
+            f"[EEAS legal notice]({source.licence_page})."
+        ),
+        "",
+    ]
+
+
+def context_section(family: str, published: Iterable[str] | None) -> list[str]:
+    """The card sections on the context tables, empty when there is none."""
+    held = family_sources(family, published)
+    lines: list[str] = []
+    if stanford.SOURCE in held:
+        lines += gnss_section()
+    if euvsdisinfo.SOURCE in held:
+        lines += disinformation_section()
+    return lines
 
 
 def configs(files: set[str]) -> str:
