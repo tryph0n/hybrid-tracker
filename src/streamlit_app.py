@@ -21,6 +21,7 @@ view.page = page.url_path
 selection = sidebar.render(loaded.events, loaded.published)
 view.filters = selection.filters
 view.countries = selection.countries
+view.query = selection.query
 tables = cache.tables_of(loaded, selection.filters)
 if tables.month_note:
     selection.period_note.caption(tables.month_note)

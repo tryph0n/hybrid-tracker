@@ -3,7 +3,7 @@
 import streamlit as st
 
 from app import cache, events, overview, sources, where
-from app.blocks import chart_note
+from app.blocks import chart_note, share_link
 from app.state import view_state
 from tracker.display import charts
 from tracker.display.hub import REPO_ID, UNREACHABLE
@@ -32,6 +32,8 @@ def render(loaded: cache.Loaded) -> None:
         "and a confirmed one is not an attribution. An attribution is a statement "
         "of the source named in each event, not an established fact: use the filters."
     )
+
+    share_link(view.query)
 
     tables = cache.tables_of(loaded, view.filters)
     stop_texts = [

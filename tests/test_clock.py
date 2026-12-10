@@ -34,7 +34,7 @@ def test_period_filter_and_last_30_days_share_the_utc_day(far_from_utc):
     # 23 h 30 min later: the last 30 UTC days hold that one event.
     at = run_app()
     assert metrics(at)["Last 30 days"] == "1"
-    at.selectbox(key="period").set_value("Last 30 days").run()
+    at.selectbox(key="period").set_value("30d").run()
     assert not at.exception
     assert metrics(at)["Incidents"] == "1"
 

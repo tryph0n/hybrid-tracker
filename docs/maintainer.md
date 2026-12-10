@@ -53,12 +53,26 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   module and one line in `navigation.py`; its `url_path` is unique, has no `/`
   and is the same in every language.
 - `src/app/state.py` holds the view state, one `ViewState` object in the
-  session: the page, the filters, the countries and the language. The entry
+  session: the page, the filters, the countries, the language and the query
+  string of the link. The entry
   point and the pages read and write it. The widgets keep their own values under
   their `key`, as Streamlit needs. `cache.py` holds every cached function, so
   that each page reads the same cached data, tables and figures. `sidebar.py`
   draws the filters and `blocks.py` holds the note and detail blocks that the
   chart sections share.
+- Every view has a shareable link. The sidebar filters start from the address
+  and write back to it (`start_from_link` and `show_in_address` in
+  `sidebar.py`): a filter at its default has no parameter, a list that the
+  visitor emptied gives an empty parameter (`?sources=`), a value that is not an
+  option is dropped, a list with no valid value keeps its default, and a
+  repeated value counts once. Only the keys of the filters are set or deleted, so
+  other parameters stay in the address. The address carries codes (`period=90d`,
+  `countries=BE`), not shown names, so a link means the same in any language. We
+  do not use `bind="query-params"` for this: it writes the shown name of an
+  option (the `format_func` text), which changes with the language. The block
+  "Link to this view" (`blocks.share_link`) shows the full address in an `st.code`
+  box, which has Streamlit's own copy button. A new filter adds its entry to the
+  `values` and `defaults` of `sidebar.render` and one `start_from_link` call.
 - Only `src/streamlit_app.py`, `src/start.py` (the entry of the image) and
   `src/app/` import Streamlit. Keep it so: the front end must stay easy to replace
   later. `tests/test_layers.py` fails for any other file of `src/`.

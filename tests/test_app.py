@@ -37,6 +37,7 @@ from conftest import (
 from streamlit.elements.lib import policies
 from streamlit.testing.v1 import AppTest
 
+from app import sidebar
 from tracker import clock
 from tracker.clock import utc_today
 from tracker.display import hub, views
@@ -342,7 +343,7 @@ def test_the_app_shows_an_empty_drone_presence_when_the_table_has_no_column(
 MONTH_NOTE = "Some dates are known to the month or year only"
 
 
-LAST_YEAR = "Last 12 months"
+LAST_YEAR = "12m"
 STOPPED = "No event matches these filters."
 EVERY_SOURCE = list(OPEN_SOURCES)
 
@@ -369,7 +370,7 @@ def month_note_page(monkeypatch, period, sources):
 def test_the_month_note_stays_when_the_period_removes_those_events(
     sample_data_dir, monkeypatch
 ):
-    at = month_note_page(monkeypatch, "Last 30 days", EVERY_SOURCE)
+    at = month_note_page(monkeypatch, "30d", EVERY_SOURCE)
 
     assert sources_named(month_notes(at)) == {"leiden"}
     assert STOPPED in info_texts(at)
@@ -424,7 +425,7 @@ def test_two_domain_changes_select_the_categories_of_the_chosen_domains(
 def test_narrowed_categories_survive_a_change_of_another_filter(sample_data_dir):
     at = run_app()
     at.multiselect(key="categories").set_value(["airspace_incursion"]).run()
-    at.selectbox(key="period").set_value("Last 12 months").run()
+    at.selectbox(key="period").set_value("12m").run()
     assert not at.exception
     assert at.multiselect(key="categories").value == ["airspace_incursion"]
 
@@ -678,7 +679,7 @@ def test_last_30_days_tests_the_date_of_the_line(sample_data_dir, monkeypatch):
     )
     at = run_app()
     assert metrics(at)["Last 30 days"] == "1"
-    at.selectbox(key="period").set_value("Last 90 days").run()
+    at.selectbox(key="period").set_value("90d").run()
     assert not at.exception
     assert metrics(at)["Last 30 days"] == "1"
 
@@ -689,17 +690,17 @@ def test_the_period_filter_tests_the_date_of_the_line(sample_data_dir, monkeypat
         **{BROGEL_EODI: {"date": "2025-07-20"}, "leiden:K": {"date": "2026-11-27"}}
     )
     at = run_app()
-    at.selectbox(key="period").set_value("Last 12 months").run()
+    at.selectbox(key="period").set_value("12m").run()
     assert not at.exception
     assert BROGEL_TITLE not in set(event_table(at)["title"])
-    at.selectbox(key="period").set_value("All time").run()
+    at.selectbox(key="period").set_value("all").run()
     assert BROGEL_TITLE in set(event_table(at)["title"])
 
 
 @pytest.mark.parametrize(
     ("key", "changed"),
     [
-        ("period", "Last 12 months"),
+        ("period", "12m"),
         ("sources", ["leiden"]),
         ("domains", ["espionage"]),
         ("categories", ["reconnaissance"]),
@@ -1764,8 +1765,8 @@ def leiden_stop_mark(at: AppTest) -> pd.Timestamp:
 @pytest.mark.parametrize(
     ("today", "period", "countries", "expected"),
     [
-        ("2026-12-02", "All time", ["Bulgaria"], "2023-08-16 12:00"),
-        ("2023-09-20", "Last 90 days", [], "2023-08-31 12:00"),
+        ("2026-12-02", "all", ["Bulgaria"], "2023-08-16 12:00"),
+        ("2023-09-20", "90d", [], "2023-08-31 12:00"),
     ],
     ids=["monthly-bins", "weekly-bins"],
 )
@@ -1796,7 +1797,7 @@ def test_the_note_names_the_stop_of_a_frozen_source_also_when_it_is_off_the_char
 ):
     set_today(monkeypatch, "2026-12-02")
     at = run_app()
-    at.selectbox(key="period").set_value("Last 12 months").run()
+    at.selectbox(key="period").set_value("12m").run()
     assert not stop_marks(chart(at, 0))
     (note,) = [text for text in body_notes(at) if "covers events up to" in text]
     assert f"{LEIDEN_SHOWN} covers events up to August 2023." in note
@@ -1809,7 +1810,7 @@ def test_the_note_names_the_stop_when_no_event_is_left_in_the_period(
     set_today(monkeypatch, "2026-12-02")
     at = run_app()
     at.multiselect(key="sources").set_value(["leiden"])
-    at.selectbox(key="period").set_value("Last 12 months").run()
+    at.selectbox(key="period").set_value("12m").run()
     assert not at.exception
     assert at.info[0].value == "No event matches these filters."
     assert not at.get("plotly_chart")
@@ -1970,6 +1971,96 @@ def test_the_view_state_follows_the_filters_and_returns_to_its_start_after_an_un
         start,
         filters=dataclasses.replace(start.filters, countries=("AT", "BE")),
         countries=["BE", "AT"],
+        query="countries=BE&countries=AT",
     )
     at.multiselect(key="countries").set_value([]).run()
     assert at.session_state["view"] == start
+
+
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        pytest.param({"period": "all", "sources": ["a", "b"]}, "", id="all-default"),
+        pytest.param(
+            {"period": "90d", "sources": ["b", "a"]}, "period=90d", id="period-only"
+        ),
+        pytest.param(
+            {"period": "all", "sources": ["a"]}, "sources=a", id="narrowed-list"
+        ),
+        pytest.param(
+            {"period": "all", "sources": []}, "sources=", id="emptied-list-clears"
+        ),
+    ],
+)
+def test_the_share_query_holds_only_the_filters_that_are_not_at_their_default(
+    values, expected
+):
+    defaults = {"period": "all", "sources": ["a", "b"]}
+    assert sidebar.share_query(values, defaults) == expected
+
+
+@pytest.mark.parametrize(
+    ("given", "default", "expected"),
+    [
+        pytest.param(None, ["a", "b"], ["a", "b"], id="absent-keeps-default"),
+        pytest.param(["b", "x"], ["a", "b"], ["b"], id="invalid-value-dropped"),
+        pytest.param(["x"], ["a", "b"], ["a", "b"], id="no-valid-value-keeps-default"),
+        pytest.param([""], ["a", "b"], [], id="empty-parameter-empties-the-list"),
+        pytest.param(["b", "b"], ["a", "b"], ["b"], id="repeated-value-counts-once"),
+        pytest.param(["x", "b", "a"], "a", "b", id="scalar-takes-first-valid"),
+        pytest.param(["x"], "a", "a", id="scalar-with-no-valid-value-keeps-default"),
+    ],
+)
+def test_a_link_value_keeps_the_options_once_and_falls_back_to_the_default(
+    given, default, expected
+):
+    assert sidebar.link_value(given, ["a", "b"], default) == expected
+
+
+THREE_FILTERS = {"sources": ["leiden"], "statuses": ["confirmed"], "countries": ["BE"]}
+
+
+def test_a_link_with_three_filters_shows_the_figures_of_the_same_filters_set_by_hand(
+    sample_data_dir, downloads
+):
+    link_incidents()
+    by_hand = run_app()
+    default = app_state(by_hand, downloads)
+    for key, value in THREE_FILTERS.items():
+        by_hand.multiselect(key=key).set_value(value).run()
+    expected = app_state(by_hand, downloads)
+    assert expected["figures"] != default["figures"]
+
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.query_params.update(THREE_FILTERS)
+    at.run()
+    assert not at.exception
+    for key, value in THREE_FILTERS.items():
+        assert at.multiselect(key=key).value == value
+    assert app_state(at, downloads) == expected
+    assert at.code[0].value == "?sources=leiden&statuses=confirmed&countries=BE"
+
+
+def test_the_address_follows_the_filters_and_loses_a_filter_set_back_to_its_default(
+    sample_data_dir, downloads
+):
+    link_incidents()
+    at = run_app()
+    assert at.query_params == {}
+    at.selectbox(key="period").set_value("90d").run()
+    at.multiselect(key="sources").set_value(["leiden"]).run()
+    assert at.query_params == {"period": "90d", "sources": "leiden"}
+    at.selectbox(key="period").set_value("all").run()
+    assert at.query_params == {"sources": "leiden"}
+
+
+def test_the_address_keeps_the_parameters_that_the_filters_do_not_own(
+    sample_data_dir, downloads
+):
+    link_incidents()
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.query_params.update({"lang": "fr", "sources": "leiden", "utm_source": "x"})
+    at.run()
+    assert at.query_params == {"lang": "fr", "sources": "leiden", "utm_source": "x"}
+    at.multiselect(key="sources").set_value(["eodi", "leiden"]).run()
+    assert at.query_params == {"lang": "fr", "utm_source": "x"}

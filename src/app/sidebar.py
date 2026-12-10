@@ -1,6 +1,7 @@
 """The filters of the sidebar."""
 
 from typing import NamedTuple
+from urllib.parse import parse_qs, urlencode
 
 import pandas as pd
 import streamlit as st
@@ -23,12 +24,17 @@ from tracker.schema import (
     EVENT_STATUSES,
 )
 
-PERIODS = {
-    "All time": None,
-    "Last 12 months": 365,
-    "Last 90 days": 90,
-    "Last 30 days": 30,
+PERIODS = {"all": None, "12m": 365, "90d": 90, "30d": 30}
+"""The days of each period, by the code that the link carries."""
+
+PERIOD_LABELS = {
+    "all": "All time",
+    "12m": "Last 12 months",
+    "90d": "Last 90 days",
+    "30d": "Last 30 days",
 }
+
+DEFAULT_STATUSES = ["confirmed", "unconfirmed"]
 
 
 class Selection(NamedTuple):
@@ -37,6 +43,90 @@ class Selection(NamedTuple):
     filters: Filters
     countries: list[str]
     period_note: DeltaGenerator
+    query: str
+
+
+def share_query(
+    values: dict[str, str | list[str]], defaults: dict[str, str | list[str]]
+) -> str:
+    """Return the query string that restores the filters, without the defaults.
+
+    A filter at its default has no parameter, as the widget binding removes it
+    from the address. A list emptied by the visitor gives an empty parameter,
+    which clears the widget when the link is opened.
+
+    Args:
+        values: The value of each bound filter, by its key.
+        defaults: The default of each bound filter, by its key.
+
+    Returns:
+        The encoded query string, empty when every filter is at its default.
+    """
+    pairs: list[tuple[str, str]] = []
+    for key, value in values.items():
+        if isinstance(value, list):
+            if set(value) == set(defaults[key]):
+                continue
+            pairs.extend((key, item) for item in value or [""])
+        elif value != defaults[key]:
+            pairs.append((key, value))
+    return urlencode(pairs)
+
+
+def link_value(
+    given: list[str] | None, options: list[str], default: str | list[str]
+) -> str | list[str]:
+    """Return the start value of a filter from what the address gives.
+
+    A value that is not an option is dropped and a repeated value counts once.
+    A list with no valid value keeps its default, except for an empty parameter
+    (`?sources=`), which empties it.
+
+    Args:
+        given: The values of the parameter, None when the address has none.
+        options: The values that the filter accepts.
+        default: The value of the filter when the address does not name it.
+    """
+    if given is None:
+        return default
+    wanted = list(dict.fromkeys(v for v in given if v in options))
+    if not isinstance(default, list):
+        return wanted[0] if wanted else default
+    return wanted if wanted or not any(given) else default
+
+
+def start_from_link(key: str, options: list[str], default: str | list[str]) -> None:
+    """Set the start value of a filter from the address, once for each session.
+
+    The address carries the codes of the values, not their shown names, so a
+    link keeps its meaning in any language.
+
+    Args:
+        key: The key of the filter, also its name in the address.
+        options: The values that the filter accepts.
+        default: The value of the filter when the address does not name it.
+    """
+    if key not in st.session_state:
+        given = st.query_params.get_all(key) if key in st.query_params else None
+        st.session_state[key] = link_value(given, options, default)
+
+
+def show_in_address(query: str, keys: list[str]) -> None:
+    """Write the filters that are not at their default into the address bar.
+
+    Only the keys of the filters are set or deleted: other parameters stay.
+
+    Args:
+        query: The query string of the view, as `share_query` gives it.
+        keys: The keys of the filters, which the address may carry.
+    """
+    wanted = parse_qs(query, keep_blank_values=True)
+    for key in keys:
+        if key in wanted:
+            if st.query_params.get_all(key) != wanted[key]:
+                st.query_params[key] = wanted[key]
+        elif key in st.query_params:
+            del st.query_params[key]
 
 
 def select_domain_categories() -> None:
@@ -58,37 +148,52 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
         The state of the filters, the countries as picked, and the container of
         the Period note, which the page fills when it has the tables.
     """
+    start_from_link("period", list(PERIODS), "all")
+    start_from_link("sources", published, published)
+    start_from_link("domains", DOMAINS, DOMAINS)
+    category_options = [
+        c for c in CATEGORIES if CATEGORY_DOMAINS[c] in st.session_state["domains"]
+    ]
+    start_from_link("categories", category_options, category_options)
+    actor_options = sorted(
+        {code for codes in all_events["actor_codes"] for code in codes},
+        key=country_name,
+    )
+    start_from_link("actors", actor_options, [])
+    start_from_link("attributions", ATTRIBUTIONS, ATTRIBUTIONS)
+    start_from_link("statuses", EVENT_STATUSES, DEFAULT_STATUSES)
+    country_options = sorted(
+        {code for codes in all_events["country_codes"] for code in codes if code},
+        key=country_name,
+    )
+    start_from_link("countries", country_options, [])
     with st.sidebar:
         st.header("Filters")
-        period_label = st.selectbox("Period", list(PERIODS), key="period")
+        period = st.selectbox(
+            "Period",
+            list(PERIODS),
+            format_func=PERIOD_LABELS.__getitem__,
+            key="period",
+        )
         period_note = st.container()
         source_names = st.multiselect(
             "Sources",
             published,
-            default=published,
             format_func=SHOWN_NAMES.__getitem__,
             key="sources",
         )
         domains = st.multiselect(
             "Domain",
             DOMAINS,
-            default=DOMAINS,
             format_func=lambda key: DOMAIN_LABELS[key],
             on_change=select_domain_categories,
             key="domains",
         )
-        category_options = [c for c in CATEGORIES if CATEGORY_DOMAINS[c] in domains]
-        if "categories" not in st.session_state:
-            st.session_state["categories"] = category_options
         categories = st.multiselect(
             "Category",
             category_options,
             format_func=lambda key: CATEGORY_LABELS[key],
             key="categories",
-        )
-        actor_options = sorted(
-            {code for codes in all_events["actor_codes"] for code in codes},
-            key=country_name,
         )
         actors = st.multiselect(
             "Actor",
@@ -102,7 +207,6 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
         attributions = st.multiselect(
             "Attribution",
             ATTRIBUTIONS,
-            default=ATTRIBUTIONS,
             format_func=lambda key: ATTRIBUTION_LABELS[key],
             help="Who links the event to the actor. Every level is shown by default.",
             key="attributions",
@@ -110,17 +214,12 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
         statuses = st.multiselect(
             "Event status",
             EVENT_STATUSES,
-            default=["confirmed", "unconfirmed"],
             format_func=lambda key: EVENT_STATUS_LABELS[key],
             help=(
                 "Dismissed events (a source or an authority denies that the "
                 "incident happened) are hidden by default."
             ),
             key="statuses",
-        )
-        country_options = sorted(
-            {code for codes in all_events["country_codes"] for code in codes if code},
-            key=country_name,
         )
         countries = st.multiselect(
             "Countries",
@@ -130,7 +229,7 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
             key="countries",
         )
     filters = Filters.of(
-        days=PERIODS[period_label],
+        days=PERIODS[period],
         sources=source_names,
         domains=domains,
         categories=categories,
@@ -139,4 +238,26 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
         actors=actors,
         countries=countries,
     )
-    return Selection(filters, countries, period_note)
+    values: dict[str, str | list[str]] = {
+        "period": period,
+        "sources": source_names,
+        "domains": domains,
+        "categories": categories,
+        "actors": actors,
+        "attributions": attributions,
+        "statuses": statuses,
+        "countries": countries,
+    }
+    defaults: dict[str, str | list[str]] = {
+        "period": "all",
+        "sources": published,
+        "domains": DOMAINS,
+        "categories": category_options,
+        "actors": [],
+        "attributions": ATTRIBUTIONS,
+        "statuses": DEFAULT_STATUSES,
+        "countries": [],
+    }
+    query = share_query(values, defaults)
+    show_in_address(query, list(values))
+    return Selection(filters, countries, period_note, query)
