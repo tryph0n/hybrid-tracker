@@ -596,9 +596,33 @@ def month_note(lines: pd.DataFrame, days: int | None, names: Mapping[str, str]) 
     )
 
 
+def has_point(rows: pd.DataFrame) -> pd.Series:
+    """Tell for each row whether it has a point: both a latitude and a longitude.
+
+    Args:
+        rows: Rows with `lat` and `lon` columns.
+
+    Returns:
+        A boolean series on the index of `rows`.
+    """
+    return rows["lat"].notna() & rows["lon"].notna()
+
+
+def stacked_incidents(located: pd.DataFrame) -> int:
+    """Count the incidents that share their point with another incident.
+
+    Args:
+        located: One row for each incident, with `lat` and `lon` columns.
+
+    Returns:
+        The number of rows whose latitude and longitude another row also has.
+    """
+    return int(located.duplicated(["lat", "lon"], keep=False).sum())
+
+
 def coordinate_coverage(scope: pd.DataFrame) -> CoordinateCoverage:
     """Split the sources of the rows in scope by whether they give coordinates."""
-    row_coordinates = scope["lat"].notna() & scope["lon"].notna()
+    row_coordinates = has_point(scope)
     with_coordinates = set(scope.loc[row_coordinates, "source"])
     sources = list(dict.fromkeys(scope["source"]))
     return CoordinateCoverage(
@@ -609,7 +633,7 @@ def coordinate_coverage(scope: pd.DataFrame) -> CoordinateCoverage:
 
 def without_place(lines: pd.DataFrame) -> pd.DataFrame:
     """The lines with no coordinates and no country, in the order of `lines`."""
-    has_coordinates = lines["lat"].notna() & lines["lon"].notna()
+    has_coordinates = has_point(lines)
     return lines[~has_coordinates & ~lines["has_country"]]
 
 
@@ -619,7 +643,7 @@ def where_split(lines: pd.DataFrame) -> WhereSplit:
     Args:
         lines: The lines from `incident_lines`.
     """
-    has_coordinates = lines["lat"].notna() & lines["lon"].notna()
+    has_coordinates = has_point(lines)
     nowhere = without_place(lines)
     return WhereSplit(
         total=len(lines),
@@ -688,7 +712,7 @@ def country_only(
         lines: The lines from `incident_lines`.
         selected: The codes of the Countries filter. Empty keeps every code.
     """
-    no_point = lines["lat"].isna() | lines["lon"].isna()
+    no_point = ~has_point(lines)
     shown = set(lines.loc[no_point & lines["has_country"], "cluster_id"])
     mine = rows[rows["cluster_id"].isin(shown)]
     named = memberships(mine, "country_codes")

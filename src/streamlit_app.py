@@ -21,10 +21,8 @@ from tracker.display.hub import (
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     CATEGORY_LABELS,
-    DARK_PALETTE,
     DOMAIN_LABELS,
     EVENT_STATUS_LABELS,
-    LIGHT_PALETTE,
     NEUTRAL,
     country_name,
 )
@@ -41,6 +39,7 @@ from tracker.display.views import (
     country_only_caption,
     domain_hover,
     footer_text,
+    has_point,
     is_weekly,
     left_out_note,
     map_notes,
@@ -54,6 +53,7 @@ from tracker.display.views import (
     shown_name,
     sources_table,
     split_line,
+    stacked_incidents,
     stop_mark,
     stop_text,
     tile_helps,
@@ -152,9 +152,7 @@ GRID_TEXT_SIZE = 9
 
 
 @st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
-def country_only_chart(
-    counts: pd.DataFrame, colors: dict[str, str], surface: str, ink: str
-) -> go.Figure:
+def country_only_chart(counts: pd.DataFrame, theme: charts.Theme) -> go.Figure:
     """Stacked bars by domain for each country, with a grid of the counts below.
 
     The countries run left to right, the largest total first. The height is
@@ -166,10 +164,11 @@ def country_only_chart(
 
     Args:
         counts: `CountryOnly.counts`, with at least one line.
-        colors: The colour of each domain label.
-        surface: The page colour, for the edges and the hatch.
-        ink: The text colour, for the numbers and the names of the rows.
+        theme: The colours of the page.
     """
+    colors = theme.colors
+    surface = theme.surface
+    ink = theme.ink
     counts = counts.assign(
         country=counts["code"].map(country_name),
         total=counts["solid"] + counts["hatched"],
@@ -281,7 +280,6 @@ def country_only_chart(
             "showgrid": False,
             "automargin": True,
         },
-        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
         legend2={
             "orientation": "h",
             "xref": "container",
@@ -292,9 +290,9 @@ def country_only_chart(
             "itemclick": False,
             "itemdoubleclick": False,
         },
-        margin={"l": 0, "r": 30, "t": BARS_TOP_PX, "b": 0},
         height=COUNTRY_ONLY_HEIGHT,
     )
+    charts.set_layout(fig, right=charts.BAR_RIGHT_PX, top=BARS_TOP_PX, legend_y=1.02)
     charts.lock_zoom(fig)
     return fig
 
@@ -335,11 +333,7 @@ def filtered_tables(
 
 st.set_page_config(page_title="Europe Hybrid Incidents Tracker", layout="wide")
 
-dark = st.context.theme.type == "dark"
-surface = "#0e1117" if dark else "#ffffff"
-ink = "#edebe8" if dark else "#2f2d2b"
-palette = DARK_PALETTE if dark else LIGHT_PALETTE
-colors = {label: palette[domain] for domain, label in DOMAIN_LABELS.items()}
+theme = charts.theme_of(st.context.theme.type == "dark")
 
 configured = configured_revision()
 all_events, data_revision, data_date, hub_failure, quality, context = load_events(
@@ -533,7 +527,7 @@ marks = tuple(
     if stop.shown
 )
 st.plotly_chart(
-    timeline_chart(tables.shown.timeline, colors, weekly, surface, marks),
+    timeline_chart(tables.shown.timeline, theme, weekly, marks),
     config=CHART_CONFIG,
 )
 timeline_text = timeline_notes(stop_texts, left_out_note(tables.shown.left_out, weekly))
@@ -542,7 +536,7 @@ chart_blocks(timeline_text)
 
 st.divider()
 st.subheader("Where")
-located = lines.dropna(subset=["lat", "lon"])
+located = lines[has_point(lines)]
 coverage = coordinate_coverage(listed)
 split = where_split(lines)
 without_names = ", ".join(SHOWN_NAMES[name] for name in coverage.sources_without)
@@ -581,11 +575,10 @@ if located.empty:
         f"coordinates: {without_names}."
     )
 else:
-    stacked = int(located.duplicated(["lat", "lon"], keep=False).sum())
-    st.plotly_chart(points_map(located, in_domain, colors, dark), config=CHART_CONFIG)
+    st.plotly_chart(points_map(located, in_domain, theme), config=CHART_CONFIG)
     chart_blocks(
         map_notes(
-            stacked,
+            stacked_incidents(located),
             [SHOWN_NAMES[name] for name in coverage.sources_with],
             [SHOWN_NAMES[name] for name in coverage.sources_without],
         )
@@ -610,7 +603,7 @@ if split.countries_only:
                 )
             )
             st.plotly_chart(
-                country_only_chart(bars.counts, colors, surface, ink),
+                country_only_chart(bars.counts, theme),
                 config=CHART_CONFIG,
                 key=BARS_CHART_KEY,
             )
@@ -646,12 +639,12 @@ if no_country_heading:
 st.divider()
 st.subheader("Incidents per country")
 st.markdown("#### Incidents per country, states of the European list")
-st.plotly_chart(countries_map(by_country, dark), config=CHART_CONFIG)
+st.plotly_chart(countries_map(by_country, theme), config=CHART_CONFIG)
 chart_note(
     "Incidents per country, states of the European list only. An incident "
     "counts once in each country that one of its sources gives it."
 )
-st.markdown("#### Most affected countries (top 15, ties kept)")
+st.markdown(f"#### Most affected countries (top {charts.TOP_COUNTRIES}, ties kept)")
 st.plotly_chart(countries_bar(by_country), config=CHART_CONFIG)
 chart_note(
     "Counts every selected incident that names the country, with or without a "

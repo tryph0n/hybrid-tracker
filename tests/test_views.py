@@ -17,6 +17,7 @@ from tracker.display.views import (
     coordinate_coverage,
     country_only,
     country_only_caption,
+    has_point,
     incident_lines,
     incident_noun,
     latest_dates,
@@ -42,6 +43,7 @@ from tracker.display.views import (
     split_by_scope,
     split_line,
     split_timeline,
+    stacked_incidents,
     stop_mark,
     stop_text,
     tile_helps,
@@ -1461,3 +1463,31 @@ def test_the_tables_hold_no_shown_part_when_no_event_passes():
     _, tables = build_fixture_tables(table_filters(statuses=[]))
 
     assert tables.shown is None
+
+
+@pytest.mark.parametrize(
+    ("lat", "lon", "expected"),
+    [
+        pytest.param(50.0, 8.0, True, id="both"),
+        pytest.param(50.0, None, False, id="latitude-only"),
+        pytest.param(None, 8.0, False, id="longitude-only"),
+        pytest.param(None, None, False, id="neither"),
+    ],
+)
+def test_a_row_has_a_point_only_with_a_latitude_and_a_longitude(lat, lon, expected):
+    rows = pd.DataFrame({"lat": [lat], "lon": [lon]}, dtype="float64")
+
+    assert has_point(rows).tolist() == [expected]
+
+
+@pytest.mark.parametrize(
+    ("places", "expected"),
+    [
+        pytest.param([(50.0, 8.0), (51.0, 9.0)], 0, id="no-shared-place"),
+        pytest.param([(50.0, 8.0), (50.0, 8.0), (51.0, 9.0)], 2, id="two-at-one-place"),
+    ],
+)
+def test_the_stacked_incidents_are_those_that_share_a_place(places, expected):
+    located = pd.DataFrame(places, columns=["lat", "lon"])
+
+    assert stacked_incidents(located) == expected

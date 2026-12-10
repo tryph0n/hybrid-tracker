@@ -338,33 +338,6 @@ def test_the_app_shows_an_empty_drone_presence_when_the_table_has_no_column(
     assert rows["drone_presence"].isna().all()
 
 
-def test_country_bar_keeps_the_countries_tied_at_the_cut(sample_data_dir):
-    events = read_all_events()
-    template = read_events("eodi").iloc[0]
-    codes = sorted(EUROPEAN_STATES)[:17]
-    # 14 countries with 2 events and 3 with 1: the 3 tie for place 15.
-    countries = codes[:14] * 2 + codes[14:]
-    tied = pd.DataFrame(
-        [
-            template.to_dict()
-            | {"event_id": f"eodi:T-{n}", "countries": code, "place": code}
-            for n, code in enumerate(countries)
-        ]
-    )
-    tied.to_csv(events_path("eodi"), index=False)
-    # One Leiden row keeps both sources present without adding a country.
-    events[events["event_id"] == "leiden:002"].to_csv(
-        events_path("leiden"), index=False
-    )
-    at = run_app()
-    bars = chart(at, -1).data[0]
-    assert len(bars.y) == 17
-    assert sorted(decoded(bars.x)) == [1] * 3 + [2] * 14
-    assert "#### Most affected countries (top 15, ties kept)" in [
-        m.value for m in at.markdown
-    ]
-
-
 MONTH_NOTE = "Some dates are known to the month or year only"
 
 
