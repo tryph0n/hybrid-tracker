@@ -24,7 +24,7 @@ The pipeline fails while the page is out of date.
 
 ## Overview
 
-Where the events come from, where they are stored, and where they go. Rounded boxes are outside the repository. Edge labels name the pipeline job or the manual step that moves the data. The Docker image holds `src/`, `.streamlit/`, and the packages of `uv.lock`.
+Where the events come from, where they are stored, and where they go. Rounded boxes are outside the repository. Edge labels name the pipeline job or the manual step that moves the data. The Docker image holds `src/`, `.streamlit/`, and the runtime packages of `uv.lock` (not the `dev`, `docs` and `pipeline` groups).
 
 ```mermaid
 flowchart TB
@@ -33,6 +33,7 @@ flowchart TB
   source_eurepoc("eurepoc<br/>static")
   source_cedb("cedb<br/>live")
   source_stanford("stanford<br/>live")
+  source_euvsdisinfo("euvsdisinfo<br/>live")
   ingest["tracker.pipeline.ingest"]
   app["streamlit_app.py"]
   service_Hugging_Face("Hugging Face")
@@ -44,6 +45,7 @@ flowchart TB
   source_eurepoc -->|"Data job"| ingest
   source_cedb -->|"Data job"| ingest
   source_stanford -->|"Data job"| ingest
+  source_euvsdisinfo -->|"Data job"| ingest
   ingest -->|"Hugging Face publish job"| service_Hugging_Face
   app -->|"Docker image job"| service_Docker_Hub
   service_Docker_Hub -->|"Deploy to Render job"| service_Render
@@ -57,6 +59,7 @@ flowchart TB
 | `eurepoc` | [EuRepoC, Global Dataset of Cyber Incidents](https://doi.org/10.5281/zenodo.14965395) | static | CC BY-NC 4.0 | `clean/eurepoc.parquet` |
 | `cedb` | [University of Maryland, Cyber Events Database](https://cybereventsdatabase.org) | live | Non-commercial use, by written permission of 2 December 2026 | `clean/cedb.parquet` |
 | `stanford` | [Stanford GNSS interference](https://rfi.stanford.edu) | live | CC BY-NC 4.0 | `clean/stanford/` |
+| `euvsdisinfo` | [EUvsDisinfo, Disinfo Database](https://euvsdisinfo.eu/) | live | Reuse authorised with acknowledgement of the source (EEAS legal notice) | `clean/euvsdisinfo/` |
 
 ## Pipeline
 
@@ -138,7 +141,7 @@ flowchart LR
 | Job | Runs if | Secrets and variables |
 | --- | --- | --- |
 | Stanford history | `inputs.history && github.ref == 'refs/heads/main'` |  |
-| Data |  |  |
+| Data |  | `EUVSDISINFO_API_KEY` (secret), `EUVSDISINFO_API_URL` (secret) |
 | Hugging Face publish | `github.ref == 'refs/heads/main'` |  |
 | Report failure | `failure() \|\| (!cancelled() && contains(needs.*.result, 'cancelled'))` |  |
 | Source alerts | `github.ref == 'refs/heads/main'` |  |
@@ -210,7 +213,9 @@ flowchart TB
   module_streamlit_app_py["streamlit_app.py"]
   module_tracker_cli["tracker.cli"]
   module_tracker_clock["tracker.clock"]
+  module_tracker_display_charts["tracker.display.charts"]
   module_tracker_display_hub["tracker.display.hub"]
+  module_tracker_display_labels["tracker.display.labels"]
   module_tracker_display_views["tracker.display.views"]
   module_tracker_errors["tracker.errors"]
   module_tracker_http["tracker.http"]
@@ -218,6 +223,7 @@ flowchart TB
   module_tracker_paths["tracker.paths"]
   module_tracker_pipeline_alerts["tracker.pipeline.alerts"]
   module_tracker_pipeline_build["tracker.pipeline.build"]
+  module_tracker_pipeline_card["tracker.pipeline.card"]
   module_tracker_pipeline_dedup["tracker.pipeline.dedup"]
   module_tracker_pipeline_ingest["tracker.pipeline.ingest"]
   module_tracker_pipeline_publish["tracker.pipeline.publish"]
@@ -233,6 +239,7 @@ flowchart TB
   module_tracker_sources_countries["tracker.sources.countries"]
   module_tracker_sources_eodi["tracker.sources.eodi"]
   module_tracker_sources_eurepoc["tracker.sources.eurepoc"]
+  module_tracker_sources_euvsdisinfo["tracker.sources.euvsdisinfo"]
   module_tracker_sources_leiden["tracker.sources.leiden"]
   module_tracker_sources_stanford["tracker.sources.stanford"]
   module_tracker_store["tracker.store"]
@@ -244,7 +251,9 @@ flowchart TB
   module_measure_load_py["measure_load.py"]
   module_start_py --> module_tracker_display_hub
   module_streamlit_app_py --> module_tracker_clock
+  module_streamlit_app_py --> module_tracker_display_charts
   module_streamlit_app_py --> module_tracker_display_hub
+  module_streamlit_app_py --> module_tracker_display_labels
   module_streamlit_app_py --> module_tracker_display_views
   module_streamlit_app_py --> module_tracker_schema
   module_streamlit_app_py --> module_tracker_sources
@@ -260,10 +269,13 @@ flowchart TB
   module_tracker_cli --> module_tracker_sources_stanford
   module_tracker_cli --> module_tracker_store
   module_tracker_cli --> module_tracker_summary
+  module_tracker_display_charts --> module_tracker_display_labels
+  module_tracker_display_charts --> module_tracker_display_views
   module_tracker_display_hub --> module_tracker_errors
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
+  module_tracker_display_views --> module_tracker_display_labels
   module_tracker_display_views --> module_tracker_schema
   module_tracker_http --> module_tracker_errors
   module_tracker_pipeline_alerts --> module_tracker_errors
@@ -279,7 +291,15 @@ flowchart TB
   module_tracker_pipeline_build --> module_tracker_sources_cedb
   module_tracker_pipeline_build --> module_tracker_sources_eurepoc
   module_tracker_pipeline_build --> module_tracker_store
+  module_tracker_pipeline_card --> module_tracker_errors
+  module_tracker_pipeline_card --> module_tracker_layout
+  module_tracker_pipeline_card --> module_tracker_paths
+  module_tracker_pipeline_card --> module_tracker_reference_actors
+  module_tracker_pipeline_card --> module_tracker_sources
+  module_tracker_pipeline_card --> module_tracker_sources_euvsdisinfo
+  module_tracker_pipeline_card --> module_tracker_sources_stanford
   module_tracker_pipeline_dedup --> module_tracker_errors
+  module_tracker_pipeline_dedup --> module_tracker_schema
   module_tracker_pipeline_ingest --> module_tracker_errors
   module_tracker_pipeline_ingest --> module_tracker_layout
   module_tracker_pipeline_ingest --> module_tracker_records
@@ -289,12 +309,10 @@ flowchart TB
   module_tracker_pipeline_ingest --> module_tracker_store
   module_tracker_pipeline_publish --> module_tracker_errors
   module_tracker_pipeline_publish --> module_tracker_layout
-  module_tracker_pipeline_publish --> module_tracker_paths
+  module_tracker_pipeline_publish --> module_tracker_pipeline_card
   module_tracker_pipeline_publish --> module_tracker_provenance
-  module_tracker_pipeline_publish --> module_tracker_reference_actors
   module_tracker_pipeline_publish --> module_tracker_schema
   module_tracker_pipeline_publish --> module_tracker_sources
-  module_tracker_pipeline_publish --> module_tracker_sources_stanford
   module_tracker_pipeline_publish --> module_tracker_summary
   module_tracker_pipeline_quality --> module_tracker_clock
   module_tracker_pipeline_quality --> module_tracker_errors
@@ -323,6 +341,7 @@ flowchart TB
   module_tracker_sources --> module_tracker_sources_cedb
   module_tracker_sources --> module_tracker_sources_eodi
   module_tracker_sources --> module_tracker_sources_eurepoc
+  module_tracker_sources --> module_tracker_sources_euvsdisinfo
   module_tracker_sources --> module_tracker_sources_leiden
   module_tracker_sources --> module_tracker_sources_stanford
   module_tracker_sources --> module_tracker_store
@@ -348,6 +367,14 @@ flowchart TB
   module_tracker_sources_eurepoc --> module_tracker_schema
   module_tracker_sources_eurepoc --> module_tracker_sources_base
   module_tracker_sources_eurepoc --> module_tracker_store
+  module_tracker_sources_euvsdisinfo --> module_tracker_clock
+  module_tracker_sources_euvsdisinfo --> module_tracker_errors
+  module_tracker_sources_euvsdisinfo --> module_tracker_http
+  module_tracker_sources_euvsdisinfo --> module_tracker_layout
+  module_tracker_sources_euvsdisinfo --> module_tracker_records
+  module_tracker_sources_euvsdisinfo --> module_tracker_sources_base
+  module_tracker_sources_euvsdisinfo --> module_tracker_sources_countries
+  module_tracker_sources_euvsdisinfo --> module_tracker_store
   module_tracker_sources_leiden --> module_tracker_errors
   module_tracker_sources_leiden --> module_tracker_http
   module_tracker_sources_leiden --> module_tracker_schema
@@ -370,17 +397,20 @@ flowchart TB
 | Module | File | Purpose | Third-party imports |
 | --- | --- | --- | --- |
 | `start.py` | `src/start.py` | Entry of the image: serves the dashboard and warms the process in the background. | streamlit |
-| `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | pandas, plotly, streamlit |
+| `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | pandas, streamlit |
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
+| `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
-| `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas, pycountry |
+| `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours and country names of the dashboard. | pycountry |
+| `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |
 | `tracker.http` | `src/tracker/http.py` | One HTTP GET and one User-Agent text for every source and reference dataset. |  |
 | `tracker.layout` | `src/tracker/layout.py` | Paths in the raw store, the names of the published files, and the alerts file. |  |
 | `tracker.paths` | `src/tracker/paths.py` | The folders of the repository, found from the path of this file. |  |
 | `tracker.pipeline.alerts` | `src/tracker/pipeline/alerts.py` | One alert issue per source, kept open while the source has a cause. |  |
 | `tracker.pipeline.build` | `src/tracker/pipeline/build.py` | Build the published tables from the clean tables of the raw store. | duckdb, pandas, pyarrow |
+| `tracker.pipeline.card` | `src/tracker/pipeline/card.py` | Text of the dataset cards: licences, titles, intro, credits and the sections on the context tables. |  |
 | `tracker.pipeline.dedup` | `src/tracker/pipeline/dedup.py` | Clusters of the rows that two sources record for one incident. | pandas, pycountry, rapidfuzz |
 | `tracker.pipeline.ingest` | `src/tracker/pipeline/ingest.py` | Download sources, keep their payloads in the raw store and write clean tables. | pandas |
 | `tracker.pipeline.publish` | `src/tracker/pipeline/publish.py` | Publish the tables of \`tracker build\` to the two public Hugging Face datasets. | huggingface_hub, pandas |
@@ -396,6 +426,7 @@ flowchart TB
 | `tracker.sources.countries` | `src/tracker/sources/countries.py` | Read a country label by its name, shared by the sources. | pycountry |
 | `tracker.sources.eodi` | `src/tracker/sources/eodi.py` | European Observatory of Drone Incidents (EODI) - live source. | pandas |
 | `tracker.sources.eurepoc` | `src/tracker/sources/eurepoc.py` | EuRepoC, Global Dataset of Cyber Incidents - static source. | pandas, pycountry |
+| `tracker.sources.euvsdisinfo` | `src/tracker/sources/euvsdisinfo.py` | EUvsDisinfo: the \`cases\` tool of the provider's MCP server, and the reads. | pandas, pyarrow |
 | `tracker.sources.leiden` | `src/tracker/sources/leiden.py` | Russian Operations Against Europe Dataset (Leiden University) - static source. | openpyxl, pandas |
 | `tracker.sources.stanford` | `src/tracker/sources/stanford.py` | Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table. | brotli, h3, pandas, pyarrow |
 | `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | huggingface_hub |

@@ -12,6 +12,7 @@ from tracker.schema import (
     COLUMNS,
     DOMAINS,
     EUROPEAN_STATES,
+    code_list,
     make_event_id,
     read_csv,
     validate,
@@ -260,3 +261,17 @@ def test_european_states_equal_the_list_of_decision_record_0002():
     section = record.split("### European list")[1].split("- Ukraine")[0]
     codes = re.search(r"ISO codes:(.*?)\.\n", section, re.DOTALL).group(1)
     assert EUROPEAN_STATES == set(codes.split())
+
+
+@pytest.mark.parametrize(
+    ("cell", "expected"),
+    [
+        pytest.param("FR;DE", ["FR", "DE"], id="two codes keep their order"),
+        pytest.param("FR;;DE", ["FR", "DE"], id="empty code dropped"),
+        pytest.param("", [], id="empty string"),
+        pytest.param(float("nan"), [], id="nan"),
+        pytest.param(None, [], id="none"),
+    ],
+)
+def test_code_list(cell, expected):
+    assert code_list(cell) == expected

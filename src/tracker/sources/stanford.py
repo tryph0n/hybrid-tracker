@@ -30,6 +30,7 @@ from tracker.errors import UserError
 from tracker.http import USER_AGENT
 from tracker.layout import lineage_path
 from tracker.records import (
+    check_in_manifest,
     downloading,
     encode_lineage,
     lineage,
@@ -478,7 +479,7 @@ def build_month(store: Store, month: str) -> BuiltMonth:
     """
     files = decoded_files(store, {month})
     table, left_out = context_table(files)
-    lineage(SOURCE, files, store, len(table), updated_by_source=None)
+    check_in_manifest(SOURCE, files, store)
     content = io.BytesIO()
     table.to_parquet(content, index=False, schema=MONTH_SCHEMA if table.empty else None)
     return BuiltMonth(

@@ -101,6 +101,10 @@ class ContextSource(ABC):
     """A short text that says what the table holds, for the note under the
     Sources table of the app."""
 
+    max_new_day_age_days: int = 7
+    """The quality check opens a cause when no run has stored a new day for more
+    than this number of days. A source that publishes less often sets more."""
+
     @abstractmethod
     def ingest(self, store: Store) -> None:
         """Download what is new, keep the payloads, then write the clean table.
@@ -164,7 +168,9 @@ class ContextSource(ABC):
 
     @abstractmethod
     def stored_days(self, store: Store) -> list[date]:
-        """The days that the raw store holds, oldest first.
+        """The days of the stored data of the source, oldest first.
+
+        A source may read them from the raw store or from the clean store.
 
         Args:
             store: The raw store.

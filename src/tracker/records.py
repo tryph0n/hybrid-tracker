@@ -1,8 +1,8 @@
 """Lineage and failure records of the sources, kept in the raw store.
 
 `ingest` writes them, `tracker.pipeline.quality` reads them, and the Stanford
-adapter writes its own lineage record. They live here so that the adapter does
-not import a data-run module.
+and EUvsDisinfo adapters write their own lineage record. They live here so that
+an adapter does not import a data-run module.
 """
 
 import hashlib
@@ -17,6 +17,42 @@ from tracker import clock, provenance
 from tracker.errors import UserError
 from tracker.layout import failure_path, lineage_path
 from tracker.store import Store
+
+
+def check_in_manifest(
+    name: str, files: Mapping[str, bytes], store: Store
+) -> dict[str, dict[str, Any]]:
+    """Check that each file is in the manifest of the store, by name and hash.
+
+    Args:
+        name: Key of `SOURCES`.
+        files: Payload file name to bytes. For a source that the store keeps
+            compressed (Stanford), the decoded files: the manifest holds their
+            hash.
+        store: The raw store, whose manifest gives the path of each payload.
+
+    Returns:
+        The newest manifest entry of each file, by file name.
+
+    Raises:
+        UserError: A payload is not in the manifest of the store.
+    """
+    manifest = store.manifest(name)
+    entries = {}
+    for file in sorted(files):
+        digest = hashlib.sha256(files[file]).hexdigest()
+        line = next(
+            (
+                entry
+                for entry in reversed(manifest)
+                if entry["name"] == file and entry["sha256"] == digest
+            ),
+            None,
+        )
+        if line is None:
+            raise UserError(f"{name}: {file} is not in the manifest of the store")
+        entries[file] = line
+    return entries
 
 
 def lineage(
@@ -50,22 +86,18 @@ def lineage(
     Raises:
         UserError: A payload is not in the manifest of the store.
     """
-    manifest = store.manifest(name)
+    entries = check_in_manifest(name, files, store)
     payloads = []
     downloads = []
     for file in sorted(files):
-        digest = hashlib.sha256(files[file]).hexdigest()
-        line = next(
-            (
-                entry
-                for entry in reversed(manifest)
-                if entry["name"] == file and entry["sha256"] == digest
-            ),
-            None,
+        line = entries[file]
+        payloads.append(
+            {
+                "name": file,
+                "path": line["path"],
+                "sha256": hashlib.sha256(files[file]).hexdigest(),
+            }
         )
-        if line is None:
-            raise UserError(f"{name}: {file} is not in the manifest of the store")
-        payloads.append({"name": file, "path": line["path"], "sha256": digest})
         downloads.append(pd.Timestamp(line["fetched_at"]))
     return {
         "source": name,

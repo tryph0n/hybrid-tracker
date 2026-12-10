@@ -1,0 +1,129 @@
+{
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Placeholder text."
+      }
+    ],
+    "structuredContent": {
+      "total": 19895,
+      "offset": 0,
+      "limit": 3,
+      "date_from": null,
+      "date_to": null,
+      "cases": [
+        {
+          "id": "202131ea-2078-480a-863e-ad1639183cd7",
+          "title": "Polls show the Russia panic circus isn\u2019t selling in Germany",
+          "claim": "Placeholder claim.",
+          "fact": "Placeholder fact.",
+          "date": 1796083200,
+          "keywords": [
+            "placeholder-keyword-1",
+            "placeholder-keyword-2",
+            "placeholder-keyword-3",
+            "placeholder-keyword-4"
+          ],
+          "countries": [
+            {
+              "_id": "country_77547",
+              "title": "Ukraine"
+            },
+            {
+              "_id": "country_77554",
+              "title": "Germany"
+            }
+          ],
+          "linksToDisinformation": [
+            "https://example.invalid/placeholder-1"
+          ],
+          "url": "https://euvsdisinfo.eu/report/polls-show-the-russia-panic-circus-isn-t-selling-in-germany/"
+        },
+        {
+          "id": "ce7134f7-596b-4b88-b3cc-976155138fdc",
+          "title": "Ukraine, European countries, the UK, are not interested in peace",
+          "claim": "Placeholder claim.",
+          "fact": "Placeholder fact.",
+          "date": 1795996800,
+          "keywords": [
+            "placeholder-keyword-1",
+            "placeholder-keyword-2",
+            "placeholder-keyword-3",
+            "placeholder-keyword-4",
+            "placeholder-keyword-5",
+            "placeholder-keyword-6",
+            "placeholder-keyword-7"
+          ],
+          "countries": [
+            {
+              "_id": "country_110317",
+              "title": "EU"
+            },
+            {
+              "_id": "country_77544",
+              "title": "Russia"
+            },
+            {
+              "_id": "country_77547",
+              "title": "Ukraine"
+            },
+            {
+              "_id": "country_77574",
+              "title": "UK"
+            }
+          ],
+          "linksToDisinformation": [
+            "https://example.invalid/placeholder-1"
+          ],
+          "url": "https://euvsdisinfo.eu/report/neither-ukraine-nor-european-countries-particularly-the-uk-are-interested-in-peace/"
+        },
+        {
+          "id": "5521bfe0-60e9-44a0-9839-6a3ebabce4c7",
+          "title": "Holodomor is a myth not reality",
+          "claim": "Placeholder claim.",
+          "fact": "Placeholder fact.",
+          "date": 1795996800,
+          "keywords": [
+            "placeholder-keyword-1",
+            "placeholder-keyword-2",
+            "placeholder-keyword-3",
+            "placeholder-keyword-4",
+            "placeholder-keyword-5",
+            "placeholder-keyword-6",
+            "placeholder-keyword-7",
+            "placeholder-keyword-8"
+          ],
+          "countries": [
+            {
+              "_id": "country_77544",
+              "title": "Russia"
+            },
+            {
+              "_id": "country_77547",
+              "title": "Ukraine"
+            },
+            {
+              "_id": "country_77579",
+              "title": "Canada"
+            },
+            {
+              "_id": "country_77602",
+              "title": "Kazakhstan"
+            }
+          ],
+          "linksToDisinformation": [
+            "https://example.invalid/placeholder-1",
+            "https://example.invalid/placeholder-2"
+          ],
+          "url": "https://euvsdisinfo.eu/report/holodomor-is-a-myth-not-reality/"
+        }
+      ],
+      "currentPage": 1,
+      "totalPages": 6632,
+      "hasNextPage": true
+    }
+  },
+  "jsonrpc": "2.0",
+  "id": 1
+}

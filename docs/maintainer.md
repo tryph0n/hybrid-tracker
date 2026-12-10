@@ -8,8 +8,9 @@ dashboard, see the [home page](index.md).
 Install [uv](https://docs.astral.sh/uv/). The project is a package
 (`pyproject.toml`) with a
 lockfile (`uv.lock`). One command installs the package, the runtime
-dependencies and the `dev` group, with the versions of the lockfile, in a
-virtual environment on Python 3.13:
+dependencies and the `dev` and `pipeline` groups (the packages of the data
+run), with the versions of the lockfile, in a virtual environment on Python
+3.13:
 
 ```bash
 uv sync --locked
@@ -78,7 +79,7 @@ downloads that source again and stores `version.json` and the record. Each datas
 run in its message. No data file is committed to the
 repository: the raw store and the two public datasets hold the data.
 
-A context source (a `ContextSource`: Stanford) is not an `EventSource`. It has
+A context source (a `ContextSource`: Stanford or EUvsDisinfo) is not an `EventSource`. It has
 no `extract()` or `normalize()` and no clean table `clean/<name>.parquet`. `tracker ingest stanford`
 fetches the days that the store lacks and the last 7 stored days again, saves
 them (brotli, as served), and writes one month file per calendar month,
@@ -91,6 +92,77 @@ the server sent its full chain, and its certificate is valid to 16 June 2027.
 A TLS error can mean that the server no longer sends the intermediate
 certificate; `openssl s_client -connect waas-nas.stanford.edu:443 -servername
 waas-nas.stanford.edu -showcerts` shows the chain.
+
+`tracker ingest euvsdisinfo` reads the cases of EUvsDisinfo, in pages of 100
+cases, newest first. It does a full read when the raw store holds no complete
+full read, or when the newest complete full read started 7 days ago or more.
+Else it does a head read. The head read starts at offset 0 and goes on until a
+page holds a case dated before the cut-off, or a page is empty, at most 30
+pages. The cut-off is the newest stored day minus 30 days, or 1 January 2022
+when no case is stored. The full read goes on until a page ends before 1
+January 2022 or holds fewer than 100 cases, at most 100 pages. It starts no
+call after 8 minutes from the start of the read, and it saves its pages by 50.
+Both reads save the pages as served. Then the ingest writes one month
+file for each calendar month, `clean/euvsdisinfo/<YYYY>-<MM>.parquet`, and the
+record `clean/euvsdisinfo.json`. `tracker rebuild euvsdisinfo` writes them
+again from the stored pages, with no request, and gives no event row.
+`--if-missing` finds the source by its month files. A case that EUvsDisinfo
+removes leaves the table at the next complete full read: the head read drops
+no stored case. An edited case changes in the table at the next read that
+stores a new version of its page, which is the head read for a recent case.
+
+A local run needs the two variables `EUVSDISINFO_API_URL` and
+`EUVSDISINFO_API_KEY` (see step 6 of [Add a source](#add-a-source)). The
+[Settings](#settings) table lists them. Never write the value of one of them,
+or a host, in the repository, a log or an issue. Each failure has an effect and
+an action:
+
+- A variable is not set, is empty, or is malformed (a character that is not
+  printable ASCII; an address that does not start with `https://`, has no host
+  or cannot be parsed). The source fails before any request. The error names
+  the variable, never its value. The check runs inside the call, so the error
+  has the download mark, and the alert counts it only after three days, as a
+  failed download (row "Data, a source alert"). Action: set the variable or the
+  secret.
+- A call fails in the head read (at any page), or at the first page of a full
+  read. Nothing is saved. It is a failed download, so the alert counts it only
+  after three days. Action: read the error text of the call in the run summary.
+  It names the step of the call (`connect`, `request` or `read`) and the cause:
+  a failed step (the type of the error), an HTTP status with the error of the
+  server when it gives one, an answer with HTTP 200 that holds an error or no
+  response to the request, no answer within 20 seconds, or an answer that has
+  not the recorded form.
+- The head read reaches its 30 pages before the cut-off. This can happen only
+  when cases were stored before the run. Its pages are saved, the source
+  fails, and cases can be missing until the next complete full read. The error
+  has no download mark, so the alert lists it at once. Action: none, unless
+  the next full read is also incomplete, because a complete full read reads
+  every page down to 1 January 2022.
+- A full read is incomplete: it reaches its page cap or its time budget, or a
+  call fails after the first page. Its pages are saved and no case leaves the
+  table. The source fails with a text that names the cause, and the next run
+  tries a full read again. The error has no download mark, so the alert lists
+  it at once. When the page cap or the time budget repeats, the list has more
+  than 100 pages from 1 January 2022, or the pages take more than about 4.8
+  seconds on average (8 minutes for 100 pages). Action: change the cap
+  or the budget in the code, and keep the data job under its 15-minute limit
+  ([data.yml L62](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/data.yml#L62)),
+  because the other sources run in the same job.
+- The mapping refuses a case (for example a case with no id, date or url, an
+  unknown country, a date that is not an integer number of Unix seconds or is
+  outside 1 January 2000 to the day of the run, or an address that is not
+  `https` on the host of the cases), or a stored page has not the form of the
+  recorded answer. When the write of the month files refuses a case or a page,
+  the pages of the run stay saved. A date that a read refuses stops the read
+  before the save of its page: the head read then saves nothing, and the full
+  read keeps only its earlier saves of 50 pages. The error has no download
+  mark, so the alert lists it at once, as a refresh that failed after a
+  download. Action: as in the row "Data, refresh" of the runbook.
+
+Each complete full read stores almost every page again, because a new case
+moves each later case one place. The raw store only grows, and
+[record 0003](decisions/0003-storage.md) says when to review it (see its
+consequences).
 
 The commands need a raw store. Set `TRACKER_STORE=local` and
 `TRACKER_STORE_DIR=<folder>` to work on a local folder, or `TRACKER_STORE=hf`
@@ -272,9 +344,10 @@ a failed download of a live source (`{}` when there is none): `download_error`
 holds the error of that failed download apart from the causes, and a cause of
 `refresh failed` that a later failed download left in place has the time of the
 run where it failed in its `at` field. The `cause` column and the run summary
-list the causes only. The Stanford source (a context
-table) also has the cause `no new day stored since <time> (more than 7 days)`:
-it opens when no run has stored a day for the first time for more than 7 days,
+list the causes only. A context source (Stanford and EUvsDisinfo) also has
+the cause `no new day stored since <time> (more than N days)`: N is 7 for
+Stanford and 14 for EUvsDisinfo, which publishes once a week. It opens when no
+run has stored a day for the first time for more than N days,
 and ends on the first run that stores one. A successful fetch of the days again
 does not end it. The command fails, and writes
 nothing, only when no source has a clean table.
@@ -336,9 +409,10 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
 4. Add any new package with `uv add <package>`, then pin it as `name==version` in
    `pyproject.toml` and run `uv lock`. Commit `pyproject.toml` and `uv.lock`.
 5. For a new domain, category, status or attribution value: add it to
-   `src/tracker/schema.py` and to the labels of `src/streamlit_app.py` (for a
-   domain, also the two colour lists, in the same order, and run the
-   colour-blind check again). For a status or attribution value, also update
+   `src/tracker/schema.py` and to the labels of
+   `src/tracker/display/labels.py` (for a domain, also a colour in each of the
+   two palettes, which are keyed by domain, and run the colour-blind check
+   again). For a status or attribution value, also update
    the list in the section
    [Reading the data](data-dictionary.md#reading-the-data) of the data
    dictionary.
@@ -360,9 +434,9 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
 8. Credit the source in `README.md`: a row in the source table, with the
    homepage, and a line in "Licence and credits", with the citation and the
    licence. The dataset cards are generated from the registry
-   (`src/tracker/pipeline/publish.py`): an `open` source is credited in both cards, an
+   (`src/tracker/pipeline/card.py`): an `open` source is credited in both cards, an
    `nc` source in the `nc` card only. If the scope grows, update the card
-   intros in `publish.py`. If its events start before 2022, also update "since
+   intros in `src/tracker/pipeline/card.py`. If its events start before 2022, also update "since
    2022" in the README description, `pyproject.toml`, the card intros and the
    app caption (`src/streamlit_app.py`). `tests/test_attribution.py` checks the
    credits.
@@ -392,7 +466,8 @@ The curation files `curation/merges.csv` and `curation/splits.csv` join or
 separate rows that the match rule of record 0004 gets wrong. Each line has two
 event ids and a reason. The build fails when a line names an event id that the
 data no longer has: fix or remove that line.
-A renamed column also changes `src/streamlit_app.py`, and for `event_status`
+A renamed column also changes `src/streamlit_app.py` and
+`src/tracker/display/labels.py`, and for `event_status`
 or `attribution`, the section
 [Reading the data](data-dictionary.md#reading-the-data) of the data dictionary.
 
@@ -659,6 +734,8 @@ In the GitHub repository settings, Secrets and variables, Actions:
 | `DOCKER_IMAGE` | variable | Public Docker Hub repository, `<user>/<repository>`. The namespace must be the Docker Hub login: the job logs in with it. |
 | `DOCKERHUB_TOKEN` | secret | Docker Hub access token with Repo Read & Write scope |
 | `RENDER_DEPLOY_HOOK_URL` | secret | Deploy hook of the Render service (Settings, Deploy Hook). The service image must be the repository in `DOCKER_IMAGE`: Render rejects an image from another repository. |
+| `EUVSDISINFO_API_URL` | secret | Address of the EUvsDisinfo server, from the provider. It starts with `https://`. Only the step "Refresh live sources" of `data.yml` reads it. Never write the value in the repository, a log or an issue. |
+| `EUVSDISINFO_API_KEY` | secret | Access key of the EUvsDisinfo server, from the provider. It goes in a request header. Only the step "Refresh live sources" of `data.yml` reads it. Never write the value in the repository, a log or an issue. |
 | `HEARTBEAT_URL` | secret | Ping address of the heartbeat monitor (see "Alerts"). Until it is set, the Heartbeat job is green and sends nothing. |
 
 The Render service is a web service created from the image
@@ -743,7 +820,7 @@ A failed run shows a red job in Actions. Read the log of that job first. The job
 |---|---|---|
 | Lint | Style error | Run `uv run ruff check --fix . && uv run ruff format .` and commit. |
 | Data, refresh | The upstream format changed, an unknown label, the shrink guard, an outage | The source keeps its last clean table and the other sources go on: the run stays green and the run summary names the source with its error. Run `uv run tracker ingest <name>` locally and read the error. Fix the adapter, or wait for the upstream, then run the data run by hand. For a real correction, see [Sources and ingest](#sources-and-ingest). |
-| Data, a source alert | A cause of one source in the quality check: a refresh that failed after a successful download (for a static source, any failed refresh), no clean table, no row, no successful fetch for more than three days, or, for the Stanford source, no new day stored for more than 7 days. The run stays green. | Open the issue `Source alert: <source>` (label `source-alert`): it lists the causes of the last run. Fix each cause as in the row "Data, refresh". A failed download of a live source of less than three days is no cause: the issue lists it apart, under the heading `Failed download (not a cause by itself, it keeps no issue open):`, and this failure alone neither opens nor keeps the issue open. A cause that comes from an earlier run, when a later download failed, has the time of that run. The issue closes by itself on the first run where the source has no cause. |
+| Data, a source alert | A cause of one source in the quality check: a refresh that failed after a successful download (for a static source, any failed refresh), no clean table, no row, no successful fetch for more than three days, or, for a context source, no new day stored for more than 7 days (Stanford) or 14 days (EUvsDisinfo). The run stays green. | Open the issue `Source alert: <source>` (label `source-alert`): it lists the causes of the last run. Fix each cause as in the row "Data, refresh". A failed download of a live source of less than three days is no cause: the issue lists it apart, under the heading `Failed download (not a cause by itself, it keeps no issue open):`, and this failure alone neither opens nor keeps the issue open. A cause that comes from an earlier run, when a later download failed, has the time of that run. The issue closes by itself on the first run where the source has no cause. |
 | Data, build | An adapter bug, or a published table that breaks the schema. The error usually names the column. | Find the cause, fix it, push. |
 | Tests | A failing test, or a coverage under the threshold. The job runs `uv run pytest`. | Run `uv run pytest` locally, find the cause, fix it, push. A failed Tests job in the Checks job of `deploy.yml` stops the deploy. A failed push run of `ci.yml` alone does not stop it. |
 | Docs, architecture | The page does not match the code | Run `uv run python scripts/architecture.py` and commit the page. |
@@ -784,7 +861,7 @@ Three signals tell the owner that the data does not refresh.
   `HEARTBEAT_URL`. A manual run without the input `scheduled` does not ping. The monitor alerts the owner
   when no ping arrives for 48 hours. A daily run that the external scheduler does not start fails
   nothing and opens no issue: only this alert shows it.
-- A source with a cause in the quality check has its own issue, titled `Source alert: <source>`, with the label `source-alert`. The Source alerts job of a daily or manual run opens it, or comments on it when it is already open, with the causes of that run. The comment lists the causes first, each one keeps the issue open. When a live source has a failed download in the run, a second part follows with the heading `Failed download (not a cause by itself, it keeps no issue open):` and the error: a failed download of less than three days opens no issue and keeps none open, and after more than three days it is also the cause "no successful fetch ... (more than 3 days)". A cause that a later failed download left in place (a refresh that failed after a download) names the run where it failed. The closing comment `No cause remains for this source in the run <url>.` carries the second part too when the download still fails. The job closes the issue only on the first run where the source has no cause: a source with two causes stays open until both end. When a source has two or more open alert issues (for example one opened by hand with the same title and label), the job keeps the one with the lowest number, because it holds the history. In the same run it closes each other one with a comment that names the kept issue (`#<number>`) and says that the alert goes on there, with or without a cause. A successful fetch ends only the cause "no successful fetch for more than three days", not "no new day stored" of the Stanford source, which ends when a run stores a new day. The job needs the Data job to succeed, and the Close failure job does not touch this label. The heartbeat pings after a green run even when a source has a cause: it shows that a run succeeded, not that each source is fresh.
+- A source with a cause in the quality check has its own issue, titled `Source alert: <source>`, with the label `source-alert`. The Source alerts job of a daily or manual run opens it, or comments on it when it is already open, with the causes of that run. The comment lists the causes first, each one keeps the issue open. When a live source has a failed download in the run, a second part follows with the heading `Failed download (not a cause by itself, it keeps no issue open):` and the error: a failed download of less than three days opens no issue and keeps none open, and after more than three days it is also the cause "no successful fetch ... (more than 3 days)". A cause that a later failed download left in place (a refresh that failed after a download) names the run where it failed. The closing comment `No cause remains for this source in the run <url>.` carries the second part too when the download still fails. The job closes the issue only on the first run where the source has no cause: a source with two causes stays open until both end. When a source has two or more open alert issues (for example one opened by hand with the same title and label), the job keeps the one with the lowest number, because it holds the history. In the same run it closes each other one with a comment that names the kept issue (`#<number>`) and says that the alert goes on there, with or without a cause. A successful fetch ends only the cause "no successful fetch for more than three days", not "no new day stored" of a context source (7 days for Stanford, 14 days for EUvsDisinfo), which ends when a run stores a new day. The job needs the Data job to succeed, and the Close failure job does not touch this label. The heartbeat pings after a green run even when a source has a cause: it shows that a run succeeded, not that each source is fresh.
 
 On a failure issue, open the linked run and follow the table above. On a
 heartbeat alert, check the run list of `data.yml` in Actions, the invocation log
@@ -809,6 +886,11 @@ repository settings.
 - Render hook: in Render, Settings, Deploy Hook, click Regenerate Hook. The old
   URL stops working at once. Copy the new URL and run
   `gh secret set RENDER_DEPLOY_HOOK_URL`.
+- EUvsDisinfo address: ask EUvsDisinfo for the new address, then run
+  `gh secret set EUVSDISINFO_API_URL` (it prompts for the value).
+- EUvsDisinfo key: ask EUvsDisinfo for a new key, as for the first one (see
+  [Permissions](permissions.md)), then run `gh secret set EUVSDISINFO_API_KEY`
+  (it prompts for the value).
 
 ## Roll back
 

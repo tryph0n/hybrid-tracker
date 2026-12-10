@@ -10,7 +10,7 @@ import pandas as pd
 
 from tracker.errors import UserError
 
-SCHEMA_VERSION = "2.9.0"
+SCHEMA_VERSION = "2.10.0"
 
 # Column order of the clean and published tables.
 COLUMNS = [
@@ -46,6 +46,20 @@ CLUSTER_COLUMNS = [
 ]
 
 PUBLISHED_COLUMNS = [*COLUMNS, *CLUSTER_COLUMNS]
+
+NUMERIC_COLUMNS = ("lat", "lon")
+
+CLUSTER_TYPES = {"cluster_id": "string", "n_sources": "int64", "is_canonical": "bool"}
+
+CLUSTER_SQL_TYPES = {
+    "cluster_id": "VARCHAR",
+    "n_sources": "BIGINT",
+    "is_canonical": "BOOLEAN",
+}
+"""SQL type of each cluster column: a family with no row must still write them."""
+
+# Columns of the sources table, in file order; `source` is the registry key.
+SOURCE_COLUMNS = ["source", "title", "kind", "homepage", "licence", "citation"]
 
 DOMAINS = [
     "air",
@@ -185,6 +199,22 @@ REQUIRED = [
 COUNTRIES_PATTERN = r"[A-Z]{2}(;[A-Z]{2})*"
 
 ACTORS_PATTERN = COUNTRIES_PATTERN
+
+
+def code_list(cell: object) -> list[str]:
+    """Read the codes of one `countries` or `actors` cell, in their order.
+
+    Args:
+        cell: A cell such as "FR;DE". An empty cell of pandas (`NaN`, `None`)
+            is not a string.
+
+    Returns:
+        The codes with no empty code; [] when the cell is not a string.
+    """
+    if not isinstance(cell, str):
+        return []
+    return [code for code in cell.split(";") if code]
+
 
 ALLOWED_VALUES = {
     "date_precision": DATE_PRECISIONS,
