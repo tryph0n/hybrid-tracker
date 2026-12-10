@@ -1,15 +1,20 @@
 """Text of the dataset cards: licences, titles, intro, credits and the sections on the context tables.
 
-`publish.render_card` puts these parts together with the "Versions" section of
+`render_card` puts these parts together with the "Versions" section of
 `cards/versions-<family>.md`.
 """
 
 from collections.abc import Iterable
 from pathlib import Path
 
-from tracker.paths import CARDS_DIR
+from tracker.errors import UserError
+from tracker.layout import ACTORS_FILE, EVENTS_FILE, QUALITY_FILE, SOURCES_FILE
+from tracker.paths import CARDS_DIR, CURATION_DIR
+from tracker.reference import actors
 from tracker.sources import (
+    ACTORS_FAMILY,
     CONTEXT_TABLES,
+    DATASETS,
     REFERENCES,
     SOURCES,
     euvsdisinfo,
@@ -42,7 +47,7 @@ INTRO = {
         "Drone incidents, sabotage, cyber incidents and other events in Europe "
         "since 2022, compiled from open and NonCommercial datasets into one event "
         "table. It holds every row of the [open dataset]"
-        "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents) "
+        f"(https://huggingface.co/datasets/{DATASETS['open']}) "
         "and the rows of the sources whose licence forbids commercial use."
     ),
 }
@@ -205,3 +210,148 @@ def context_section(family: str, published: Iterable[str] | None) -> list[str]:
     if euvsdisinfo.SOURCE in held:
         lines += disinformation_section()
     return lines
+
+
+def configs(files: set[str]) -> str:
+    """The `configs` block of the card, for the Parquet files that are present.
+
+    `events.csv` is not listed: the viewer would show the events twice. A table
+    of month files (`<table>/<YYYY>-<MM>.parquet`) is one config, with the
+    pattern `<table>/*.parquet`, which covers every month file.
+    """
+    entries = [("events", EVENTS_FILE), ("sources", SOURCES_FILE)]
+    if QUALITY_FILE in files:
+        entries.append(("quality", QUALITY_FILE))
+    if ACTORS_FILE in files:
+        entries.append(("threat_actors", ACTORS_FILE))
+    tables = sorted({name.split("/")[0] for name in files if "/" in name})
+    entries += [(table, f"{table}/*.parquet") for table in tables]
+    lines = ["configs:"]
+    for position, (name, path) in enumerate(entries):
+        lines.append(f"  - config_name: {name}")
+        if position == 0:
+            lines.append("    default: true")
+        lines.extend(
+            ["    data_files:", "      - split: train", f"        path: {path}"]
+        )
+    return "\n".join(lines)
+
+
+def curated_countries(lines: list[actors.Curation]) -> list[str]:
+    """The "Curated countries" section: one table row per curated country.
+
+    Returns:
+        Lines of Markdown, or an empty list when no line has a country.
+    """
+    rows = [line for line in lines if line.country]
+    if not rows:
+        return []
+    table = [
+        "| Group | Country | Reserve (words of the source) | Sources |",
+        "| --- | --- | --- | --- |",
+    ]
+    for line in sorted(rows, key=lambda row: row.actor.casefold()):
+        table.append(
+            f"| {line.actor} | {line.country} | "
+            f'"{line.country_quote}" | '
+            f"[{line.country_publisher}]({line.country_url}), "
+            f"[{line.stance_publisher}]({line.stance_url}) |"
+        )
+    return [
+        "## Curated countries",
+        "",
+        (
+            "These countries come from the curation of the project "
+            "(`curation/actors.csv`), not from the MISP galaxy. The quoted "
+            "words give the strength of each source: the first link is the page "
+            "that links the group to the country, the second is the page that "
+            "calls the group pro-Russian. Columns `country_url`, "
+            "`country_publisher`, `country_quote`, `stance_url`, "
+            "`stance_publisher` and `stance_quote` hold the same fields."
+        ),
+        "",
+        *table,
+        "",
+    ]
+
+
+def render_card(
+    family: str,
+    files: set[str],
+    versions: str | None = None,
+    curation: list[actors.Curation] | None = None,
+    published: Iterable[str] | None = None,
+) -> str:
+    """The dataset card of one family.
+
+    Args:
+        family: One of `FAMILIES`.
+        files: Names of the files that the commit holds. A config is declared
+            only when its file is in the set.
+        versions: The "Versions" section. Default: the file of the family in
+            `cards/`.
+        curation: The lines of the curated countries. Default: `curation/actors.csv`.
+            Used only for the open card with `threat_actors.parquet` in `files`.
+        published: The sources that the dataset holds, as in its `sources` table.
+            Default: every source of the registry.
+
+    Returns:
+        The card, front matter first.
+
+    Raises:
+        UserError: The "Versions" section does not start with the heading
+            `## Versions`.
+    """
+    if versions is None:
+        versions = versions_path(family).read_text(encoding="utf-8")
+    if not versions.lstrip().startswith(VERSIONS_HEADING):
+        raise UserError(f"The Versions section of {family} must start with a heading")
+    if family != ACTORS_FAMILY:
+        files = files - {ACTORS_FILE}
+    if curation is None and ACTORS_FILE in files:
+        curation = actors.read_curation(CURATION_DIR / "actors.csv")
+    curated = curated_countries(curation or []) if ACTORS_FILE in files else []
+    licence, licence_url = LICENCE_LINKS[family]
+    front_matter = "\n".join(
+        [
+            f"license: {LICENCES[family]}",
+            f"pretty_name: {TITLES[family]}",
+            "language:",
+            "  - en",
+            configs(files),
+        ]
+    )
+    body = [
+        f"# {TITLES[family]}",
+        "",
+        INTRO[family],
+        "",
+        tables_sentence(family, published),
+        "",
+        "- Code and pipeline: [github.com/tryph0n/hybrid-tracker](https://github.com/tryph0n/hybrid-tracker)",
+        "- Live dashboard: [hybrid-tracker.onrender.com](https://hybrid-tracker.onrender.com)",
+        "- Columns and values: [data dictionary](https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html)",
+        "",
+        "## Sources and licence",
+        "",
+        (
+            "Modified: unified schema. The events of each source are mapped to one "
+            f"common set of columns. The data is distributed under [{licence}]"
+            f"({licence_url}). Reuse must credit the original sources and the "
+            "reference data:"
+        ),
+        "",
+        *credits(family, published),
+        "",
+        (
+            "Approximate coordinates: in the published tables, an event with a "
+            "place and no coordinates gets those of the town of that name in its "
+            "country, with `geo_precision` `place`, matched by name and country."
+        ),
+        "",
+        *curated,
+        *context_section(family, published),
+        versions.strip(),
+        "",
+    ]
+    return f"---\n{front_matter}\n---\n\n" + "\n".join(body)

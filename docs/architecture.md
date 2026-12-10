@@ -284,7 +284,10 @@ flowchart TB
   module_tracker_pipeline_build --> module_tracker_sources_cedb
   module_tracker_pipeline_build --> module_tracker_sources_eurepoc
   module_tracker_pipeline_build --> module_tracker_store
+  module_tracker_pipeline_card --> module_tracker_errors
+  module_tracker_pipeline_card --> module_tracker_layout
   module_tracker_pipeline_card --> module_tracker_paths
+  module_tracker_pipeline_card --> module_tracker_reference_actors
   module_tracker_pipeline_card --> module_tracker_sources
   module_tracker_pipeline_card --> module_tracker_sources_euvsdisinfo
   module_tracker_pipeline_card --> module_tracker_sources_stanford
@@ -298,10 +301,8 @@ flowchart TB
   module_tracker_pipeline_ingest --> module_tracker_store
   module_tracker_pipeline_publish --> module_tracker_errors
   module_tracker_pipeline_publish --> module_tracker_layout
-  module_tracker_pipeline_publish --> module_tracker_paths
   module_tracker_pipeline_publish --> module_tracker_pipeline_card
   module_tracker_pipeline_publish --> module_tracker_provenance
-  module_tracker_pipeline_publish --> module_tracker_reference_actors
   module_tracker_pipeline_publish --> module_tracker_schema
   module_tracker_pipeline_publish --> module_tracker_sources
   module_tracker_pipeline_publish --> module_tracker_summary
