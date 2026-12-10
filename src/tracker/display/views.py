@@ -27,7 +27,7 @@ from tracker.display.labels import (
     country_iso3,
     country_name,
 )
-from tracker.schema import EUROPEAN_STATES
+from tracker.schema import EUROPEAN_STATES, code_list
 
 EMPTY = "—"
 BARS_NAME_PAD_PX = 24
@@ -91,7 +91,7 @@ class Filters:
 
 def split_codes(cells: pd.Series) -> pd.Series:
     """Split cells of ISO codes joined by ";" into lists. An empty cell gives []."""
-    return cells.fillna("").map(lambda cell: [code for code in cell.split(";") if code])
+    return cells.map(code_list)
 
 
 def with_code_lists(events: pd.DataFrame) -> pd.DataFrame:
@@ -125,12 +125,8 @@ def prepare_events(events: pd.DataFrame) -> pd.DataFrame:
         .map(DRONE_PRESENCE_LABELS)
         .fillna(""),
         attributed_by_label=events["attributed_by"].fillna(""),
-        actor_names=events["actors"]
-        .fillna("")
-        .map(
-            lambda cell: ", ".join(
-                country_name(code) for code in cell.split(";") if code
-            )
+        actor_names=events["actors"].map(
+            lambda cell: ", ".join(country_name(code) for code in code_list(cell))
         ),
     )
     events = with_code_lists(with_clusters(events))
