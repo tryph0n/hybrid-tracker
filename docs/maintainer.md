@@ -99,9 +99,9 @@ Else it does a head read. The head read starts at offset 0 and goes on until a
 page holds a case dated before the cut-off, or a page is empty, at most 30
 pages. The cut-off is the newest stored day minus 30 days, or 1 January 2022
 when no case is stored. The full read goes on until a page ends before 1
-January 2022 or holds fewer than 100 cases, at most 100 pages. No call starts
-after 8 minutes from the start of the read, and the full read saves its pages
-by 50. Both reads save the pages as served. Then the ingest writes one month
+January 2022 or holds fewer than 100 cases, at most 100 pages. It starts no
+call after 8 minutes from the start of the read, and it saves its pages by 50.
+Both reads save the pages as served. Then the ingest writes one month
 file for each calendar month, `clean/euvsdisinfo/<YYYY>-<MM>.parquet`, and the
 record `clean/euvsdisinfo.json`. `tracker rebuild euvsdisinfo` writes them
 again from the stored pages, with no request, and gives no event row.
@@ -127,28 +127,36 @@ an action:
   read. Nothing is saved. It is a failed download, so the alert counts it only
   after three days. Action: read the error text of the call in the run summary.
   It names the step of the call (`connect`, `request` or `read`) and the cause:
-  an HTTP status with the error of the server when it gives one, no answer
-  within 20 seconds, or an answer that has not the recorded form.
+  a failed step (the type of the error), an HTTP status with the error of the
+  server when it gives one, an answer with HTTP 200 that holds an error or no
+  response to the request, no answer within 20 seconds, or an answer that has
+  not the recorded form.
 - The head read reaches its 30 pages before the cut-off. This can happen only
   when cases were stored before the run. Its pages are saved, the source
-  fails, and cases can be missing until the next complete full read. Action:
-  none, unless the next full read is also incomplete, because a complete full
-  read reads every page down to 1 January 2022.
+  fails, and cases can be missing until the next complete full read. The error
+  has no download mark, so the alert lists it at once. Action: none, unless
+  the next full read is also incomplete, because a complete full read reads
+  every page down to 1 January 2022.
 - A full read is incomplete: it reaches its page cap or its time budget, or a
   call fails after the first page. Its pages are saved and no case leaves the
   table. The source fails with a text that names the cause, and the next run
-  tries a full read again. When the page cap or the time budget repeats, the
-  list has more than 100 pages from 1 January 2022, or the calls take more
-  than 4.8 seconds on average (8 minutes for 100 pages). Action: change the cap
+  tries a full read again. The error has no download mark, so the alert lists
+  it at once. When the page cap or the time budget repeats, the list has more
+  than 100 pages from 1 January 2022, or the pages take more than about 4.8
+  seconds on average (8 minutes for 100 pages). Action: change the cap
   or the budget in the code, and keep the data job under its 15-minute limit
   ([data.yml L62](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/data.yml#L62)),
   because the other sources run in the same job.
-- The mapping refuses a case (an unknown country, a date outside 1 January 2000
-  to the day of the run, an address that is not `https` on the host of the
-  cases), or a stored page has not the form of the recorded answer. The pages
-  stay saved. The error has no download mark, so the alert lists it at once, as
-  a refresh that failed after a download. Action: as in the row "Data, refresh"
-  of the runbook.
+- The mapping refuses a case (for example a case with no id, date or url, an
+  unknown country, a date that is not an integer number of Unix seconds or is
+  outside 1 January 2000 to the day of the run, or an address that is not
+  `https` on the host of the cases), or a stored page has not the form of the
+  recorded answer. When the write of the month files refuses a case or a page,
+  the pages of the run stay saved. A date that a read refuses stops the read
+  before the save of its page: the head read then saves nothing, and the full
+  read keeps only its earlier saves of 50 pages. The error has no download
+  mark, so the alert lists it at once, as a refresh that failed after a
+  download. Action: as in the row "Data, refresh" of the runbook.
 
 Each complete full read stores almost every page again, because a new case
 moves each later case one place. The raw store only grows, and
