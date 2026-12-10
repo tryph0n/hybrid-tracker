@@ -78,7 +78,7 @@ downloads that source again and stores `version.json` and the record. Each datas
 run in its message. No data file is committed to the
 repository: the raw store and the two public datasets hold the data.
 
-A context source (a `ContextSource`: Stanford) is not an `EventSource`. It has
+A context source (a `ContextSource`: Stanford or EUvsDisinfo) is not an `EventSource`. It has
 no `extract()` or `normalize()` and no clean table `clean/<name>.parquet`. `tracker ingest stanford`
 fetches the days that the store lacks and the last 7 stored days again, saves
 them (brotli, as served), and writes one month file per calendar month,
@@ -91,6 +91,69 @@ the server sent its full chain, and its certificate is valid to 16 June 2027.
 A TLS error can mean that the server no longer sends the intermediate
 certificate; `openssl s_client -connect waas-nas.stanford.edu:443 -servername
 waas-nas.stanford.edu -showcerts` shows the chain.
+
+`tracker ingest euvsdisinfo` reads the cases of EUvsDisinfo, in pages of 100
+cases, newest first. It does a full read when the raw store holds no complete
+full read, or when the newest complete full read started 7 days ago or more.
+Else it does a head read. The head read starts at offset 0 and goes on until a
+page holds a case dated before the cut-off, or a page is empty, at most 30
+pages. The cut-off is the newest stored day minus 30 days, or 1 January 2022
+when no case is stored. The full read goes on until a page ends before 1
+January 2022 or holds fewer than 100 cases, at most 100 pages. No call starts
+after 8 minutes from the start of the read, and the full read saves its pages
+by 50. Both reads save the pages as served. Then the ingest writes one month
+file for each calendar month, `clean/euvsdisinfo/<YYYY>-<MM>.parquet`, and the
+record `clean/euvsdisinfo.json`. `tracker rebuild euvsdisinfo` writes them
+again from the stored pages, with no request, and gives no event row.
+`--if-missing` finds the source by its month files. A case that EUvsDisinfo
+removes leaves the table at the next complete full read: the head read drops
+no stored case. An edited case changes in the table at the next read that
+stores a new version of its page, which is the head read for a recent case.
+
+A local run needs the two variables `EUVSDISINFO_API_URL` and
+`EUVSDISINFO_API_KEY` (see step 6 of [Add a source](#add-a-source)). The
+[Settings](#settings) table lists them. Never write the value of one of them,
+or a host, in the repository, a log or an issue. Each failure has an effect and
+an action:
+
+- A variable is not set, is empty, or is malformed (a character that is not
+  printable ASCII; an address that does not start with `https://`, has no host
+  or cannot be parsed). The source fails before any request. The error names
+  the variable, never its value. The check runs inside the call, so the error
+  has the download mark, and the alert counts it only after three days, as a
+  failed download (row "Data, a source alert"). Action: set the variable or the
+  secret.
+- A call fails in the head read (at any page), or at the first page of a full
+  read. Nothing is saved. It is a failed download, so the alert counts it only
+  after three days. Action: read the error text of the call in the run summary.
+  It names the step of the call (`connect`, `request` or `read`) and the cause:
+  an HTTP status with the error of the server when it gives one, no answer
+  within 20 seconds, or an answer that has not the recorded form.
+- The head read reaches its 30 pages before the cut-off. This can happen only
+  when cases were stored before the run. Its pages are saved, the source
+  fails, and cases can be missing until the next complete full read. Action:
+  none, unless the next full read is also incomplete, because a complete full
+  read reads every page down to 1 January 2022.
+- A full read is incomplete: it reaches its page cap or its time budget, or a
+  call fails after the first page. Its pages are saved and no case leaves the
+  table. The source fails with a text that names the cause, and the next run
+  tries a full read again. When the page cap or the time budget repeats, the
+  list has more than 100 pages from 1 January 2022, or the calls take more
+  than 4.8 seconds on average (8 minutes for 100 pages). Action: change the cap
+  or the budget in the code, and keep the data job under its 15-minute limit
+  ([data.yml L62](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/data.yml#L62)),
+  because the other sources run in the same job.
+- The mapping refuses a case (an unknown country, a date outside 1 January 2000
+  to the day of the run, an address that is not `https` on the host of the
+  cases), or a stored page has not the form of the recorded answer. The pages
+  stay saved. The error has no download mark, so the alert lists it at once, as
+  a refresh that failed after a download. Action: as in the row "Data, refresh"
+  of the runbook.
+
+Each complete full read stores almost every page again, because a new case
+moves each later case one place. The raw store only grows, and
+[record 0003](decisions/0003-storage.md) says when to review it (see its
+consequences).
 
 The commands need a raw store. Set `TRACKER_STORE=local` and
 `TRACKER_STORE_DIR=<folder>` to work on a local folder, or `TRACKER_STORE=hf`
@@ -812,6 +875,11 @@ repository settings.
 - Render hook: in Render, Settings, Deploy Hook, click Regenerate Hook. The old
   URL stops working at once. Copy the new URL and run
   `gh secret set RENDER_DEPLOY_HOOK_URL`.
+- EUvsDisinfo address: ask EUvsDisinfo for the new address, then run
+  `gh secret set EUVSDISINFO_API_URL` (it prompts for the value).
+- EUvsDisinfo key: ask EUvsDisinfo for a new key, as for the first one (see
+  [Permissions](permissions.md)), then run `gh secret set EUVSDISINFO_API_KEY`
+  (it prompts for the value).
 
 ## Roll back
 
