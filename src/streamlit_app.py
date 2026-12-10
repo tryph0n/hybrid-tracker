@@ -3,7 +3,6 @@
 Run from the repository root: streamlit run src/streamlit_app.py
 """
 
-from dataclasses import dataclass
 from datetime import date
 
 import pandas as pd
@@ -32,41 +31,29 @@ from tracker.display.labels import (
 from tracker.display.views import (
     COUNTRIES_HELP,
     ChartNotes,
-    CountryOnly,
     Filters,
-    SourceStop,
+    Tables,
     bars_grid,
     bars_min_width,
+    build_tables,
     coordinate_coverage,
-    count_by_country,
     count_title,
-    country_only,
     country_only_caption,
     domain_hover,
     footer_text,
-    incident_lines,
     is_weekly,
     left_out_note,
     map_notes,
-    memberships,
-    month_note,
     name_px,
     no_country_line,
     no_country_places,
     no_country_title,
-    official_by_actor,
     outside_note,
-    passing_rows,
     prepare_events,
     published_sources,
-    recent_counts,
-    scope_rows,
     shown_name,
-    source_stops,
     sources_table,
-    split_by_scope,
     split_line,
-    split_timeline,
     stop_mark,
     stop_text,
     tile_helps,
@@ -118,21 +105,11 @@ POINT_SOURCES = {
 }
 
 SOURCE_NAMES = {name: source.short_name for name, source in SOURCES.items()}
+GAP_REASONS = {name: source.gap_reason for name, source in SOURCES.items()}
 SHOWN_NAMES = {
     name: shown_name(source.short_name, source.title)
     for name, source in SOURCES.items()
 }
-# The fields of one source: a line shows each of them for each source.
-LINE_FIELDS = [
-    "domain_label",
-    "category_label",
-    "status_label",
-    "drone_presence_label",
-    "attribution_label",
-    "actor_names",
-    "attributed_by_label",
-    "country_names",
-]
 
 
 @st.cache_data(ttl="1h", max_entries=2)
@@ -522,33 +499,6 @@ def country_only_chart(
     return fig
 
 
-@dataclass(frozen=True)
-class Shown:
-    """The tables of one filter state when at least one event passes."""
-
-    rows: pd.DataFrame
-    lines: pd.DataFrame
-    listed: pd.DataFrame
-    in_domain: pd.DataFrame
-    timeline: pd.DataFrame
-    timeline_note: str
-    by_country: pd.DataFrame
-    official: dict[str, int]
-    countries_help: str
-    last_30: int
-    previous_30: int
-    bars: CountryOnly
-
-
-@dataclass(frozen=True)
-class Tables:
-    """What the page shows for one filter state: shared by the sessions, read only."""
-
-    month_note: str
-    stops: list[SourceStop]
-    shown: Shown | None
-
-
 @st.cache_resource(max_entries=TABLE_CACHE_ENTRIES, show_spinner=False)
 def filtered_tables(
     _events: pd.DataFrame,
@@ -557,88 +507,30 @@ def filtered_tables(
     filters: Filters,
     order: list[str],
 ) -> Tables:
-    """Compute the tables of the page for one filter state.
+    """Compute the tables of the page for one filter state, shared by the sessions.
 
-    The cache key is the data revision, the day and the filters: `_events` is
-    the table of `load_events(revision)`, so it is not hashed. The result is
-    shared by all sessions and is never changed after it is built: the link
-    columns are added here, before the tables are cached.
+    The cache key is the data revision, the day, the filters and the order:
+    `_events` is the table of `load_events(revision)`, so it is not hashed.
 
     Args:
         _events: The prepared events of the revision.
         revision: The data revision.
-        today: The UTC day: the period filter and the "Last 30 days" figure depend
-            on it.
+        today: The UTC day.
         filters: The values of the filters.
         order: The sources that the data holds, first in the source order first.
 
     Returns:
-        The tables, with `shown` None when no event passes.
+        The tables, from `build_tables`.
     """
-    scope = scope_rows(_events, sources=filters.sources, order=order)
-    # Every filter except the period: used for the "last 30 days" figure.
-    passing = passing_rows(
-        scope,
-        domains=filters.domains,
-        categories=filters.categories,
-        statuses=filters.statuses,
-        attributions=filters.attributions,
-        actors=filters.actors,
-        countries=filters.countries,
-    )
-    delayed = [name for name in order if SOURCES[name].gap_reason]
-    month_lines = incident_lines(scope, passing, fields=[], names=SOURCE_NAMES)
-    month = month_note(month_lines, filters.days, SHOWN_NAMES)
-    stops = source_stops(
+    return build_tables(
         _events,
-        passing,
-        reasons={name: SOURCES[name].gap_reason for name in order},
-        today=today,
-        days=filters.days,
+        today,
+        filters,
+        order,
+        short_names=SOURCE_NAMES,
+        shown_names=SHOWN_NAMES,
+        gap_reasons=GAP_REASONS,
     )
-    rows = (
-        passing
-        if filters.days is None
-        else passing[passing["line_date"] > today - pd.Timedelta(days=filters.days)]
-    )
-    if rows.empty:
-        return Tables(month, stops, None)
-    lines = incident_lines(
-        scope, rows, fields=LINE_FIELDS, names=SOURCE_NAMES
-    ).sort_values("date", ascending=False, kind="stable")
-    listed = scope[scope["cluster_id"].isin(lines["cluster_id"])]
-    for name in [name for name in order if name in filters.sources]:
-        own = listed[listed["source"] == name].drop_duplicates("cluster_id")
-        links = own.set_index("cluster_id")["url"].to_dict()
-        lines[f"link_{name}"] = [
-            links.get(cluster, "") for cluster in lines["cluster_id"]
-        ]
-    in_list, outside = split_by_scope(
-        memberships(rows, "country_codes"), filters.countries
-    )
-    by_country = count_by_country(in_list)
-    countries_help = (
-        f"{COUNTRIES_HELP} {outside_note(outside, filters.countries, by_country.empty)}"
-    ).strip()
-    last_30, previous_30 = recent_counts(passing, delayed, today)
-    in_domain = memberships(rows, "domain_label")
-    weekly = is_weekly(filters.days)
-    timeline, left_out = split_timeline(in_domain, weekly)
-    shown = Shown(
-        rows=rows,
-        lines=lines,
-        listed=listed,
-        in_domain=in_domain,
-        timeline=timeline,
-        timeline_note=left_out_note(left_out, weekly),
-        by_country=by_country,
-        official=official_by_actor(rows),
-        countries_help=countries_help,
-        last_30=last_30,
-        previous_30=previous_30,
-        bars=country_only(rows, lines, filters.countries),
-    )
-    return Tables(month, stops, shown)
 
 
 st.set_page_config(page_title="Europe Hybrid Incidents Tracker", layout="wide")
@@ -747,22 +639,17 @@ with st.sidebar:
 
 today = utc_today()
 days = PERIODS[period_label]
-tables = filtered_tables(
-    all_events,
-    data_revision,
-    today,
-    Filters.of(
-        days=days,
-        sources=source_names,
-        domains=domains,
-        categories=categories,
-        statuses=statuses,
-        attributions=attributions,
-        actors=actors,
-        countries=countries,
-    ),
-    list(published),
+filters = Filters.of(
+    days=days,
+    sources=source_names,
+    domains=domains,
+    categories=categories,
+    statuses=statuses,
+    attributions=attributions,
+    actors=actors,
+    countries=countries,
 )
+tables = filtered_tables(all_events, data_revision, today, filters, list(published))
 if tables.month_note:
     period_note.caption(tables.month_note)
 
@@ -798,20 +685,18 @@ rows, lines, listed, in_domain, by_country, official = (
     tables.shown.by_country,
     tables.shown.official,
 )
-link_sources = [name for name in published if name in source_names]
-countries_help = tables.shown.countries_help
+link_sources = tables.shown.link_sources
+countries_help = (
+    f"{COUNTRIES_HELP} "
+    f"{outside_note(tables.shown.outside, filters.countries, by_country.empty)}"
+).strip()
 last_30, previous_30 = tables.shown.last_30, tables.shown.previous_30
 
 
 tiles = st.container(horizontal=True)
-delayed_names = [
-    SOURCES[name].short_name
-    for name in published
-    if name in source_names and SOURCES[name].gap_reason
-]
 tile_help = tile_helps(
     countries_help,
-    delayed_names,
+    tables.shown.delayed_names,
     {country_name(code): n for code, n in official.items()},
 )
 tiles.metric(
@@ -831,7 +716,7 @@ tiles.metric(
 )
 tiles.metric(
     "Officially attributed",
-    int(rows.loc[rows["attribution"] == "official", "cluster_id"].nunique()),
+    tables.shown.official_count,
     help=tile_help["Officially attributed"],
     border=True,
 )
@@ -851,7 +736,7 @@ st.plotly_chart(
     timeline_chart(tables.shown.timeline, colors, weekly, surface, marks),
     config=CHART_CONFIG,
 )
-timeline_text = timeline_notes(stop_texts, tables.shown.timeline_note)
+timeline_text = timeline_notes(stop_texts, left_out_note(tables.shown.left_out, weekly))
 chart_note(timeline_text.visible)
 chart_blocks(timeline_text)
 

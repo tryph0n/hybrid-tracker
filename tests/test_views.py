@@ -13,6 +13,7 @@ from tracker.display.views import (
     WhereSplit,
     bars_grid,
     bars_min_width,
+    build_tables,
     coordinate_coverage,
     country_only,
     country_only_caption,
@@ -33,6 +34,7 @@ from tracker.display.views import (
     per_source_values,
     prepare_events,
     published_sources,
+    recent_counts,
     scope_rows,
     shown_name,
     source_date,
@@ -1359,3 +1361,100 @@ def test_prepare_events_keeps_an_unknown_actor_code_and_names_no_actor_for_an_em
 )
 def test_incident_noun_is_singular_for_one_only(count, noun):
     assert incident_noun(count) == noun
+
+
+@pytest.mark.parametrize(
+    ("age_days", "last_30", "previous_30"),
+    [
+        pytest.param(0, 1, 0, id="today-counts-in-the-last-30-days"),
+        pytest.param(29, 1, 0, id="29-days-count-in-the-last-30-days"),
+        pytest.param(30, 0, 1, id="30-days-count-in-the-30-days-before"),
+        pytest.param(59, 0, 1, id="59-days-count-in-the-30-days-before"),
+        pytest.param(60, 0, 0, id="60-days-count-in-neither"),
+    ],
+)
+def test_recent_counts_window_limits(age_days, last_30, previous_30):
+    today = pd.Timestamp("2026-12-01")
+    passing = pd.DataFrame(
+        {
+            "source": ["eodi"],
+            "cluster_id": ["c1"],
+            "line_date": [today - pd.Timedelta(days=age_days)],
+        }
+    )
+
+    assert recent_counts(passing, [], today) == (last_30, previous_30)
+
+
+def test_recent_counts_leaves_out_a_delayed_source_and_counts_an_incident_once():
+    today = pd.Timestamp("2026-12-01")
+    day = today - pd.Timedelta(days=5)
+    passing = pd.DataFrame(
+        {
+            "source": ["eodi", "leiden", "cedb"],
+            "cluster_id": ["c1", "c1", "c2"],
+            "line_date": [day, day, day],
+        }
+    )
+
+    assert recent_counts(passing, ["cedb"], today) == (1, 0)
+
+
+def fixture_events():
+    fixtures = [read_csv(DATA_DIR / f"{name}.csv") for name in OPEN_SOURCES]
+    events = pd.concat(fixtures, ignore_index=True)
+    events["date"] = pd.to_datetime(events["date"])
+    return prepare_events(events)
+
+
+def table_filters(**changes):
+    values = {
+        "days": None,
+        "sources": list(OPEN_SOURCES),
+        "domains": DOMAINS,
+        "categories": CATEGORIES,
+        "statuses": ["confirmed", "unconfirmed"],
+        "attributions": ATTRIBUTIONS,
+        "actors": [],
+        "countries": [],
+    }
+    return Filters.of(**values | changes)
+
+
+def build_fixture_tables(filters, delayed=()):
+    events = fixture_events()
+    order = published_sources(events, list(SOURCES))
+    return order, build_tables(
+        events,
+        pd.Timestamp("2026-12-01"),
+        filters,
+        order,
+        short_names={name: source.short_name for name, source in SOURCES.items()},
+        shown_names={name: name.upper() for name in SOURCES},
+        gap_reasons={name: "late" if name in delayed else "" for name in SOURCES},
+    )
+
+
+def test_the_tables_name_the_delayed_and_linked_sources_of_the_selection():
+    order, _ = build_fixture_tables(table_filters())
+    chosen = order[:2]
+    delayed = order[1]
+
+    _, tables = build_fixture_tables(table_filters(sources=chosen), delayed=[delayed])
+
+    assert tables.shown.link_sources == chosen
+    assert tables.shown.delayed_names == [SOURCES[delayed].short_name]
+    assert all(f"link_{name}" in tables.shown.lines for name in chosen)
+
+
+def test_the_official_count_is_the_incidents_with_an_official_row():
+    _, tables = build_fixture_tables(table_filters())
+
+    assert tables.shown.official_count == 1
+    assert tables.shown.official == {"RU": 1}
+
+
+def test_the_tables_hold_no_shown_part_when_no_event_passes():
+    _, tables = build_fixture_tables(table_filters(statuses=[]))
+
+    assert tables.shown is None

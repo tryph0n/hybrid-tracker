@@ -1253,3 +1253,159 @@ def name_px(name: str) -> int:
         for char in name
     )
     return round(width) + BARS_NAME_PAD_PX
+
+
+LINE_FIELDS = [
+    "domain_label",
+    "category_label",
+    "status_label",
+    "drone_presence_label",
+    "attribution_label",
+    "actor_names",
+    "attributed_by_label",
+    "country_names",
+]
+
+
+@dataclass(frozen=True)
+class Shown:
+    """The tables of one filter state when at least one event passes.
+
+    `outside` and `left_out` are the inputs of the Countries help and of the
+    timeline note: the page builds both texts at each run, so a text never comes
+    from the cache of another session.
+    """
+
+    rows: pd.DataFrame
+    lines: pd.DataFrame
+    listed: pd.DataFrame
+    in_domain: pd.DataFrame
+    timeline: pd.DataFrame
+    left_out: pd.DataFrame
+    by_country: pd.DataFrame
+    outside: pd.DataFrame
+    official: dict[str, int]
+    official_count: int
+    delayed_names: list[str]
+    link_sources: list[str]
+    last_30: int
+    previous_30: int
+    bars: CountryOnly
+
+
+@dataclass(frozen=True)
+class Tables:
+    """What the page shows for one filter state: shared by the sessions, read only."""
+
+    month_note: str
+    stops: list[SourceStop]
+    shown: Shown | None
+
+
+def add_link_columns(
+    lines: pd.DataFrame, listed: pd.DataFrame, link_sources: Sequence[str]
+) -> None:
+    """Add to `lines` one `link_<source>` column with the URL of each incident.
+
+    Args:
+        lines: The incident lines, changed in place.
+        listed: The rows in scope of the incidents in `lines`.
+        link_sources: The sources that get a column.
+    """
+    for name in link_sources:
+        own = listed[listed["source"] == name].drop_duplicates("cluster_id")
+        links = own.set_index("cluster_id")["url"].to_dict()
+        lines[f"link_{name}"] = [
+            links.get(cluster, "") for cluster in lines["cluster_id"]
+        ]
+
+
+def build_tables(
+    events: pd.DataFrame,
+    today: pd.Timestamp,
+    filters: Filters,
+    order: Sequence[str],
+    *,
+    short_names: Mapping[str, str],
+    shown_names: Mapping[str, str],
+    gap_reasons: Mapping[str, str],
+) -> Tables:
+    """Compute the tables of the page for one filter state.
+
+    The result is never changed after it is built: the page shares it between
+    sessions, so the link columns are added here.
+
+    Args:
+        events: The prepared events of the revision.
+        today: The UTC day: the period filter and the "Last 30 days" figure depend
+            on it.
+        filters: The values of the filters.
+        order: The sources that the data holds, first in the source order first.
+        short_names: The short name of each source.
+        shown_names: The name of each source in the page, made to be told apart.
+        gap_reasons: The reason of each source that has a gap at its end, empty
+            for a source with no gap. A source with a reason publishes with a delay
+            or no more.
+
+    Returns:
+        The tables, with `shown` None when no event passes.
+    """
+    scope = scope_rows(events, sources=filters.sources, order=order)
+    passing = passing_rows(
+        scope,
+        domains=filters.domains,
+        categories=filters.categories,
+        statuses=filters.statuses,
+        attributions=filters.attributions,
+        actors=filters.actors,
+        countries=filters.countries,
+    )
+    delayed = [name for name in order if gap_reasons[name]]
+    month_lines = incident_lines(scope, passing, fields=[], names=short_names)
+    month = month_note(month_lines, filters.days, shown_names)
+    stops = source_stops(
+        events,
+        passing,
+        reasons={name: gap_reasons[name] for name in order},
+        today=today,
+        days=filters.days,
+    )
+    rows = (
+        passing
+        if filters.days is None
+        else passing[passing["line_date"] > today - pd.Timedelta(days=filters.days)]
+    )
+    if rows.empty:
+        return Tables(month, stops, None)
+    lines = incident_lines(
+        scope, rows, fields=LINE_FIELDS, names=short_names
+    ).sort_values("date", ascending=False, kind="stable")
+    listed = scope[scope["cluster_id"].isin(lines["cluster_id"])]
+    selected = [name for name in order if name in filters.sources]
+    add_link_columns(lines, listed, selected)
+    in_list, outside = split_by_scope(
+        memberships(rows, "country_codes"), filters.countries
+    )
+    last_30, previous_30 = recent_counts(passing, delayed, today)
+    in_domain = memberships(rows, "domain_label")
+    timeline, left_out = split_timeline(in_domain, is_weekly(filters.days))
+    shown = Shown(
+        rows=rows,
+        lines=lines,
+        listed=listed,
+        in_domain=in_domain,
+        timeline=timeline,
+        left_out=left_out,
+        by_country=count_by_country(in_list),
+        outside=outside,
+        official=official_by_actor(rows),
+        official_count=int(
+            rows.loc[rows["attribution"] == "official", "cluster_id"].nunique()
+        ),
+        delayed_names=[short_names[name] for name in selected if gap_reasons[name]],
+        link_sources=selected,
+        last_30=last_30,
+        previous_30=previous_30,
+        bars=country_only(rows, lines, filters.countries),
+    )
+    return Tables(month, stops, shown)
