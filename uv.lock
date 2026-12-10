@@ -699,16 +699,12 @@ wheels = [
 name = "hybrid-tracker"
 version = "0.2.0"
 source = { editable = "." }
+default-groups = ["dev", "pipeline"]
 dependencies = [
-    { name = "brotli" },
-    { name = "duckdb" },
-    { name = "h3" },
     { name = "huggingface-hub" },
-    { name = "openpyxl" },
     { name = "pandas", extra = ["parquet"] },
     { name = "plotly" },
     { name = "pycountry" },
-    { name = "rapidfuzz" },
     { name = "streamlit" },
 ]
 
@@ -733,18 +729,20 @@ docs = [
     { name = "sphinx-autoapi" },
     { name = "sphinxcontrib-mermaid" },
 ]
+pipeline = [
+    { name = "brotli" },
+    { name = "duckdb" },
+    { name = "h3" },
+    { name = "openpyxl" },
+    { name = "rapidfuzz" },
+]
 
 [package.metadata]
 requires-dist = [
-    { name = "brotli", specifier = "==1.2.1" },
-    { name = "duckdb", specifier = "==2.0.1" },
-    { name = "h3", specifier = "==4.5.1" },
     { name = "huggingface-hub", specifier = "==2.5.0" },
-    { name = "openpyxl", specifier = "==3.1.5" },
     { name = "pandas", extras = ["parquet"], specifier = "==3.1.1" },
     { name = "plotly", specifier = "==7.2.0" },
     { name = "pycountry", specifier = "==26.2.16" },
-    { name = "rapidfuzz", specifier = "==3.14.6" },
     { name = "streamlit", specifier = "==1.67.0" },
 ]
 
@@ -768,6 +766,13 @@ docs = [
     { name = "sphinx", specifier = "==9.2.0" },
     { name = "sphinx-autoapi", specifier = "==3.9.0" },
     { name = "sphinxcontrib-mermaid", specifier = "==2.1.1" },
+]
+pipeline = [
+    { name = "brotli", specifier = "==1.2.1" },
+    { name = "duckdb", specifier = "==2.0.1" },
+    { name = "h3", specifier = "==4.5.1" },
+    { name = "openpyxl", specifier = "==3.1.5" },
+    { name = "rapidfuzz", specifier = "==3.14.6" },
 ]
 
 [[package]]

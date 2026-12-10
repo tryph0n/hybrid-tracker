@@ -8,8 +8,9 @@ dashboard, see the [home page](index.md).
 Install [uv](https://docs.astral.sh/uv/). The project is a package
 (`pyproject.toml`) with a
 lockfile (`uv.lock`). One command installs the package, the runtime
-dependencies and the `dev` group, with the versions of the lockfile, in a
-virtual environment on Python 3.13:
+dependencies and the `dev` and `pipeline` groups (the packages of the data
+run), with the versions of the lockfile, in a virtual environment on Python
+3.13:
 
 ```bash
 uv sync --locked
