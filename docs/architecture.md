@@ -211,8 +211,10 @@ Python files and their imports: an arrow points to the imported module.
 flowchart TB
   module_app_blocks["app.blocks"]
   module_app_cache["app.cache"]
+  module_app_events["app.events"]
   module_app_overview["app.overview"]
   module_app_sidebar["app.sidebar"]
+  module_app_sources["app.sources"]
   module_app_where["app.where"]
   module_start_py["start.py"]
   module_streamlit_app_py["streamlit_app.py"]
@@ -259,6 +261,9 @@ flowchart TB
   module_app_cache --> module_tracker_display_hub
   module_app_cache --> module_tracker_display_views
   module_app_cache --> module_tracker_sources
+  module_app_events --> module_app_cache
+  module_app_events --> module_tracker_display_views
+  module_app_events --> module_tracker_schema
   module_app_overview --> module_app_blocks
   module_app_overview --> module_app_cache
   module_app_overview --> module_tracker_display_charts
@@ -269,6 +274,9 @@ flowchart TB
   module_app_sidebar --> module_tracker_display_labels
   module_app_sidebar --> module_tracker_display_views
   module_app_sidebar --> module_tracker_schema
+  module_app_sources --> module_tracker_display_views
+  module_app_sources --> module_tracker_sources
+  module_app_sources --> module_tracker_sources_base
   module_app_where --> module_app_blocks
   module_app_where --> module_app_cache
   module_app_where --> module_tracker_display_charts
@@ -276,16 +284,16 @@ flowchart TB
   module_start_py --> module_tracker_display_hub
   module_streamlit_app_py --> module_app_blocks
   module_streamlit_app_py --> module_app_cache
+  module_streamlit_app_py --> module_app_events
   module_streamlit_app_py --> module_app_overview
   module_streamlit_app_py --> module_app_sidebar
+  module_streamlit_app_py --> module_app_sources
   module_streamlit_app_py --> module_app_where
   module_streamlit_app_py --> module_tracker_clock
   module_streamlit_app_py --> module_tracker_display_charts
   module_streamlit_app_py --> module_tracker_display_hub
   module_streamlit_app_py --> module_tracker_display_views
-  module_streamlit_app_py --> module_tracker_schema
   module_streamlit_app_py --> module_tracker_sources
-  module_streamlit_app_py --> module_tracker_sources_base
   module_tracker_cli --> module_tracker_errors
   module_tracker_cli --> module_tracker_layout
   module_tracker_cli --> module_tracker_pipeline_alerts
@@ -426,8 +434,10 @@ flowchart TB
 | --- | --- | --- | --- |
 | `app.blocks` | `src/app/blocks.py` | The blocks that the chart sections share. | streamlit |
 | `app.cache` | `src/app/cache.py` | Cached functions of the page: one definition, so each page reads the same cache. | pandas, streamlit |
+| `app.events` | `src/app/events.py` | The Events section of the page. | streamlit |
 | `app.overview` | `src/app/overview.py` | The tiles and the timeline of the page. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
+| `app.sources` | `src/app/sources.py` | The Sources section of the page. | pandas, streamlit |
 | `app.where` | `src/app/where.py` | The Where section and the countries section of the page. | pandas, streamlit |
 | `start.py` | `src/start.py` | Entry of the image: serves the dashboard and warms the process in the background. | streamlit |
 | `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | streamlit |

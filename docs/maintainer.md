@@ -44,8 +44,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   easy to replace later.
 - `src/app/` holds the modules of the page: `cache.py` (the cached functions),
   `sidebar.py` (the filters), `blocks.py` (the note and detail blocks that the
-  chart sections share), `overview.py` (the tiles and the timeline) and
-  `where.py` (the Where section and the countries section). Only the page
+  chart sections share), `overview.py` (the tiles and the timeline),
+  `where.py` (the Where section and the countries section), `events.py` (the
+  Events section and the CSV download) and `sources.py` (the Sources section). Only the page
   script and the warm-up of `src/start.py` import it.
 - `src/streamlit_app.py` is a script, not part of the package. The image copies
   `src/`.
