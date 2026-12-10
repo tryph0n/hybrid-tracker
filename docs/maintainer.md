@@ -42,9 +42,11 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - Only the app imports Streamlit (`src/streamlit_app.py`, `src/app/` and
   `src/start.py`, the entry of the image). Keep it so: the front end must stay
   easy to replace later.
-- `src/app/` holds the modules of the page: `cache.py` (the cached functions)
-  and `sidebar.py` (the filters). Only the page script and the warm-up of
-  `src/start.py` import it.
+- `src/app/` holds the modules of the page: `cache.py` (the cached functions),
+  `sidebar.py` (the filters), `blocks.py` (the note and detail blocks that the
+  chart sections share), `overview.py` (the tiles and the timeline) and
+  `where.py` (the Where section and the countries section). Only the page
+  script and the warm-up of `src/start.py` import it.
 - `src/streamlit_app.py` is a script, not part of the package. The image copies
   `src/`.
 - The image starts `src/start.py`. Its `st.App` runs `src/streamlit_app.py`, and

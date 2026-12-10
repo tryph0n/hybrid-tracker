@@ -5,7 +5,8 @@ Run from the repository root: streamlit run src/streamlit_app.py
 
 import streamlit as st
 
-from app import cache, sidebar
+from app import cache, overview, sidebar, where
+from app.blocks import chart_note
 from tracker.clock import utc_today
 from tracker.display import charts
 from tracker.display.hub import (
@@ -13,35 +14,11 @@ from tracker.display.hub import (
     UNREACHABLE,
     configured_revision,
 )
-from tracker.display.labels import (
-    country_name,
-)
 from tracker.display.views import (
-    COUNTRIES_HELP,
-    ChartNotes,
-    bars_min_width,
-    coordinate_coverage,
-    count_title,
-    country_only_caption,
     footer_text,
-    has_point,
-    is_weekly,
-    left_out_note,
-    map_notes,
-    no_country_line,
-    no_country_places,
-    no_country_title,
-    outside_note,
     published_sources,
     sources_table,
-    split_line,
-    stacked_incidents,
-    stop_mark,
     stop_text,
-    tile_helps,
-    timeline_notes,
-    where_split,
-    without_place,
 )
 from tracker.schema import (
     PUBLISHED_COLUMNS,
@@ -49,7 +26,6 @@ from tracker.schema import (
 from tracker.sources import SOURCES
 from tracker.sources.base import ContextSource
 
-CHART_CONFIG = {"scrollZoom": False}
 st.set_page_config(page_title="Europe Hybrid Incidents Tracker", layout="wide")
 
 theme = charts.theme_of(st.context.theme.type == "dark")
@@ -80,20 +56,6 @@ if tables.month_note:
     period_note.caption(tables.month_note)
 
 
-def chart_note(text: str) -> None:
-    """Show the note of a chart as body text in a bordered block."""
-    with st.container(border=True):
-        st.markdown(text)
-
-
-def chart_blocks(notes: ChartNotes) -> None:
-    """Show the details of a chart, one block each, closed when the page loads."""
-    for label, paragraphs in notes.blocks:
-        with st.expander(label):
-            for paragraph in paragraphs:
-                st.markdown(paragraph)
-
-
 stop_texts = [
     stop_text(stop, cache.SHOWN_NAMES[stop.source], SOURCES[stop.source].gap_reason)
     for stop in tables.stops
@@ -103,185 +65,16 @@ if tables.shown is None:
     if stop_texts:
         chart_note("\n\n".join(stop_texts))
     st.stop()
-rows, lines, listed, in_domain, by_country, official = (
-    tables.shown.rows,
+lines, listed, by_country = (
     tables.shown.lines,
     tables.shown.listed,
-    tables.shown.in_domain,
     tables.shown.by_country,
-    tables.shown.official,
 )
 link_sources = tables.shown.link_sources
-countries_help = (
-    f"{COUNTRIES_HELP} "
-    f"{outside_note(tables.shown.outside, filters.countries, by_country.empty)}"
-).strip()
-last_30, previous_30 = tables.shown.last_30, tables.shown.previous_30
 
-
-tiles = st.container(horizontal=True)
-tile_help = tile_helps(
-    countries_help,
-    tables.shown.delayed_names,
-    {country_name(code): n for code, n in official.items()},
-)
-tiles.metric(
-    "Incidents",
-    f"{len(lines):,}",
-    help=tile_help["Incidents"],
-    border=True,
-)
-tiles.metric("Countries", len(by_country), help=tile_help["Countries"], border=True)
-tiles.metric(
-    "Last 30 days",
-    int(last_30),
-    delta=int(last_30 - previous_30),
-    delta_color="inverse",
-    help=tile_help["Last 30 days"],
-    border=True,
-)
-tiles.metric(
-    "Officially attributed",
-    tables.shown.official_count,
-    help=tile_help["Officially attributed"],
-    border=True,
-)
-with st.expander("What these numbers mean"):
-    for label, text in tile_help.items():
-        st.markdown(f"**{label}:** {text}")
-
-weekly = is_weekly(filters.days)
-st.divider()
-st.subheader(f"Events per {'week' if weekly else 'month'}")
-marks = tuple(
-    (SOURCES[stop.source].short_name, stop_mark(stop.last_day, weekly))
-    for stop in tables.stops
-    if stop.shown
-)
-st.plotly_chart(
-    cache.timeline_chart(tables.shown.timeline, theme, weekly, marks),
-    config=CHART_CONFIG,
-)
-timeline_text = timeline_notes(stop_texts, left_out_note(tables.shown.left_out, weekly))
-chart_note(timeline_text.visible)
-chart_blocks(timeline_text)
-
-st.divider()
-st.subheader("Where")
-located = lines[has_point(lines)]
-coverage = coordinate_coverage(listed)
-split = where_split(lines)
-without_names = ", ".join(cache.SHOWN_NAMES[name] for name in coverage.sources_without)
-bars = tables.shown.bars
-st.markdown(
-    split_line(split, countries_pointer="bars" if not bars.counts.empty else None)
-)
-
-
-BARS_SCROLL_KEY = "country_only_scroll"
-BARS_CHART_KEY = "country_only_bars"
-
-
-def bars_scroll_css(scroll_key: str, chart_key: str, min_width: int) -> str:
-    """The style that lets the bars scroll sideways, and the page not.
-
-    Streamlit never makes a chart wider than its parent, so the chart gets a
-    minimum width and its keyed container scrolls. Drag and zoom stay off, so a
-    swipe up or down over the chart still scrolls the page.
-
-    Args:
-        scroll_key: The key of the container around the chart.
-        chart_key: The key of the chart.
-        min_width: The least width of the chart, in pixels.
-    """
-    return (
-        f"<style>.st-key-{scroll_key} {{ overflow-x: auto; }} "
-        f".st-key-{chart_key} {{ min-width: {min_width}px; }}</style>"
-    )
-
-
-st.markdown(count_title(split.located, "at a place"))
-if located.empty:
-    st.info(
-        "None of the selected events has coordinates. Sources with no "
-        f"coordinates: {without_names}."
-    )
-else:
-    st.plotly_chart(cache.points_map(located, in_domain, theme), config=CHART_CONFIG)
-    chart_blocks(
-        map_notes(
-            stacked_incidents(located),
-            [cache.SHOWN_NAMES[name] for name in coverage.sources_with],
-            [cache.SHOWN_NAMES[name] for name in coverage.sources_without],
-        )
-    )
-if split.countries_only:
-    st.markdown(
-        count_title(split.countries_only, "in a country only (no point on the map)")
-    )
-    if not bars.counts.empty:
-        largest_bar = int(
-            (bars.counts["solid"] + bars.counts["hatched"])
-            .groupby(bars.counts["code"])
-            .sum()
-            .max()
-        )
-        with st.container(key=BARS_SCROLL_KEY):
-            st.html(
-                bars_scroll_css(
-                    BARS_SCROLL_KEY,
-                    BARS_CHART_KEY,
-                    bars_min_width(bars.counts["code"].nunique(), largest_bar),
-                )
-            )
-            st.plotly_chart(
-                cache.country_only_chart(bars.counts, theme),
-                config=CHART_CONFIG,
-                key=BARS_CHART_KEY,
-            )
-    chart_note(country_only_caption(split.countries_only, bars, countries))
-
-no_country_heading = no_country_title(split)
-if no_country_heading:
-    st.markdown(f"#### {no_country_heading}")
-    st.markdown(no_country_line(split, no_country_places(lines)))
-    st.dataframe(
-        without_place(lines)[
-            [
-                "date",
-                "date_precision",
-                "place",
-                "domain_label",
-                "category_label",
-                "title",
-            ]
-        ],
-        hide_index=True,
-        placeholder="",
-        column_config={
-            "date": st.column_config.DateColumn("Date", format="YYYY-MM-DD"),
-            "date_precision": "Date precision",
-            "place": "Place",
-            "domain_label": "Domain",
-            "category_label": "Category",
-            "title": st.column_config.TextColumn("What", width="large"),
-        },
-    )
-
-st.divider()
-st.subheader("Incidents per country")
-st.markdown("#### Incidents per country, states of the European list")
-st.plotly_chart(cache.countries_map(by_country, theme), config=CHART_CONFIG)
-chart_note(
-    "Incidents per country, states of the European list only. An incident "
-    "counts once in each country that one of its sources gives it."
-)
-st.markdown(f"#### Most affected countries (top {charts.TOP_COUNTRIES}, ties kept)")
-st.plotly_chart(cache.countries_bar(by_country), config=CHART_CONFIG)
-chart_note(
-    "Counts every selected incident that names the country, with or without a "
-    "point on the map."
-)
+overview.render(tables.shown, tables.stops, filters, theme, stop_texts)
+where.render_where(tables.shown, theme, countries)
+where.render_countries(by_country, theme)
 
 st.divider()
 st.subheader("Events")
