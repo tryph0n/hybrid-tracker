@@ -24,7 +24,6 @@ from tracker.display.labels import (
     DOMAIN_LABELS,
     DRONE_PRESENCE_LABELS,
     EVENT_STATUS_LABELS,
-    country_iso3,
     country_name,
 )
 from tracker.schema import EUROPEAN_STATES, code_list
@@ -1091,7 +1090,6 @@ def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
         .reset_index(name="events")
     )
     counts["country"] = counts["code"].map(country_name)
-    counts["iso3"] = counts["code"].map(country_iso3)
     return counts
 
 

@@ -6,7 +6,6 @@ from tracker.display.labels import (
     DARK_PALETTE,
     LIGHT_PALETTE,
     NEUTRAL,
-    country_iso3,
     country_name,
 )
 from tracker.schema import DOMAINS
@@ -38,7 +37,3 @@ def test_other_has_the_neutral_grey_in_each_palette(palette):
 )
 def test_country_name(code, name):
     assert country_name(code) == name
-
-
-def test_kosovo_has_no_iso3_code():
-    assert country_iso3("XK") is None

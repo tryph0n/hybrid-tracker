@@ -6,12 +6,16 @@ import pandas as pd
 import pytest
 
 from tracker.display.charts import (
+    COUNTRY_BOXES,
     countries_bar,
     countries_map,
     country_only_chart,
+    map_view,
+    static_url,
     theme_of,
     timeline_chart,
 )
+from tracker.schema import EUROPEAN_STATES
 
 
 def test_the_country_bars_keep_the_countries_tied_at_the_cut():
@@ -105,9 +109,92 @@ def test_bar_charts_do_not_take_drag_or_zoom(build, axes):
     assert all(axis.fixedrange is True for axis in drawn)
 
 
-def test_countries_map_does_not_take_drag():
-    counts = pd.DataFrame({"country": ["Germany"], "iso3": ["DEU"], "events": [1]})
+def counts_of(codes):
+    return pd.DataFrame(
+        {"code": codes, "country": [f"name {code}" for code in codes], "events": 3}
+    )
 
-    fig = countries_map(counts, theme_of(False))
 
+@pytest.mark.parametrize(
+    ("base_path", "url"),
+    [
+        pytest.param("", "/app/static/f.geojson", id="no-base-path"),
+        pytest.param("x", "/x/app/static/f.geojson", id="bare-base-path"),
+        pytest.param("/x/", "/x/app/static/f.geojson", id="slashed-base-path"),
+    ],
+)
+def test_static_url_puts_the_base_path_before_the_static_route(base_path, url):
+    assert static_url("f.geojson", base_path) == url
+
+
+FRAME = {"lon": 10.0, "lat": 53.0, "scale": 1.0}
+LUXEMBOURG = {"LU": (5.72, 49.45, 6.49, 50.17)}
+ICELAND_CYPRUS = {
+    "IS": (-24.48, 63.39, -13.5, 71.14),
+    "CY": (32.3, 34.57, 34.05, 35.18),
+}
+
+
+@pytest.mark.parametrize(
+    ("boxes", "counted"),
+    [
+        pytest.param(LUXEMBOURG, set(), id="no-counted-state"),
+        pytest.param(LUXEMBOURG, {"VA"}, id="counted-code-with-no-shape"),
+    ],
+)
+def test_map_view_is_the_frame_of_the_ranges_when_no_counted_state_has_a_shape(
+    boxes, counted
+):
+    assert map_view(boxes, counted) == FRAME
+
+
+@pytest.mark.parametrize(
+    ("boxes", "counted", "lon", "lat", "scale"),
+    [
+        pytest.param(LUXEMBOURG, {"LU"}, 6.105, 49.81, 51.42, id="one-small-state"),
+        pytest.param(
+            ICELAND_CYPRUS, {"IS", "CY"}, 4.785, 52.855, 0.930, id="states-far-apart"
+        ),
+        pytest.param(
+            {**LUXEMBOURG, **ICELAND_CYPRUS},
+            {"IS", "CY"},
+            4.785,
+            52.855,
+            0.930,
+            id="uncounted-state-is-ignored",
+        ),
+    ],
+)
+def test_map_view_fits_the_box_of_the_counted_states(boxes, counted, lon, lat, scale):
+    view = map_view(boxes, counted)
+
+    assert view["lon"] == pytest.approx(lon)
+    assert view["lat"] == pytest.approx(lat)
+    assert view["scale"] == pytest.approx(scale, rel=0.002)
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_countries_map_traces_hold_the_url_and_split_counted_from_other_shapes(dark):
+    theme = theme_of(dark)
+
+    fig = countries_map(counts_of(["LU", "XK"]), theme, "/app/static/f.geojson")
+
+    base, counted = fig.data
+    assert [base.geojson, counted.geojson] == ["/app/static/f.geojson"] * 2
+    assert base.featureidkey == counted.featureidkey == "properties.ISO_A2_EH"
+    assert sorted(counted.locations) == ["LU", "XK"]
+    assert {"CY", "DE", "-99"} <= set(base.locations)
+    assert not {"LU", "XK"} & set(base.locations)
+    assert base.marker.line.color == counted.marker.line.color == theme.border
+    assert fig.layout.geo.fitbounds is False
+    assert fig.layout.geo.visible is False
     assert fig.layout.dragmode is False
+
+
+def test_countries_map_with_the_43_states_counted_holds_no_shape():
+    codes = sorted(EUROPEAN_STATES)
+
+    fig = countries_map(counts_of(codes), theme_of(False), "/app/static/f.geojson")
+
+    assert set(fig.data[1].locations) == EUROPEAN_STATES <= set(COUNTRY_BOXES)
+    assert len(fig.to_json()) < 20_000
