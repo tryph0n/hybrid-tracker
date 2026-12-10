@@ -356,8 +356,8 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
 
     Both traces give the URL of the map file, not the shapes: the browser
     fetches the file once and each trace draws the features of its codes. The
-    base trace draws the other shapes of the file (the neighbours, and the
-    states with no count) with the border colour and no fill.
+    base trace draws the states of the list with no count, with the border colour
+    and no fill.
 
     Args:
         counts: The incidents of each state, with `code`, `country` and `events`.

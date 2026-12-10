@@ -183,8 +183,7 @@ def test_countries_map_traces_hold_the_url_and_split_counted_from_other_shapes(d
     assert [base.geojson, counted.geojson] == ["/app/static/f.geojson"] * 2
     assert base.featureidkey == counted.featureidkey == "properties.ISO_A2_EH"
     assert sorted(counted.locations) == ["LU", "XK"]
-    assert {"CY", "DE", "-99"} <= set(base.locations)
-    assert not {"LU", "XK"} & set(base.locations)
+    assert set(base.locations) == EUROPEAN_STATES - {"LU", "XK"}
     assert base.marker.line.color == counted.marker.line.color == theme.border
     ramp = [colour for _, colour in counted.colorscale]
     assert (ramp[0], ramp[-1]) == (

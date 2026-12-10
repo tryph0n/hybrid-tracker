@@ -56,11 +56,11 @@ def points_of(cut_feature):
     ]
 
 
-def test_each_european_state_has_one_non_empty_shape_in_the_cut():
+def test_the_cut_holds_one_non_empty_shape_for_each_european_state_and_no_other():
     cut = real_cut()
     codes = codes_of(cut)
 
-    assert [c for c in EUROPEAN_STATES if codes.count(c) != 1] == []
+    assert sorted(codes) == sorted(EUROPEAN_STATES)
     shapes = {f["properties"]["ISO_A2_EH"]: f for f in cut["features"]}
     for code in EUROPEAN_STATES:
         polygons = shapes[code]["geometry"]["coordinates"]
@@ -128,24 +128,25 @@ def test_a_ring_that_rounds_to_less_than_three_points_is_dropped():
     ]
 
 
-def test_cut_collection_drops_what_the_cut_leaves_empty():
+def test_cut_collection_drops_what_the_cut_leaves_empty_and_the_states_outside_the_list():
     outer = square(10, 40, 20, 50)
     far_hole = square(100, 40, 101, 41)
     source = collection(
-        feature("AA", [outer, square(12, 42, 14, 44)]),
-        feature("BB", [square(-170, -10, -160, -5)]),
+        feature("AT", [outer, square(12, 42, 14, 44)]),
+        feature("BE", [square(-170, -10, -160, -5)]),
         feature(
             "NO",
             [square(5, 60, 6, 61)],
             [square(19, 74.3, 19.3, 74.5)],
             [square(-9, 70.5, -8, 71)],
         ),
-        feature("CC", [outer, far_hole]),
+        feature("CH", [outer, far_hole]),
+        feature("RU", [outer]),
     )
 
     cut = cut_map.cut_collection(source)
 
-    assert codes_of(cut) == ["AA", "NO", "CC"]
+    assert codes_of(cut) == ["AT", "NO", "CH"]
     assert len(cut["features"][0]["geometry"]["coordinates"][0]) == 2
     assert len(cut["features"][1]["geometry"]["coordinates"]) == 1
     assert cut["features"][1]["geometry"]["coordinates"][0][0][0] == [5, 60]

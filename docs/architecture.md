@@ -430,6 +430,7 @@ flowchart TB
   module_tracker_store --> module_tracker_clock
   module_architecture_py --> module_tracker_layout
   module_architecture_py --> module_tracker_sources
+  module_cut_country_map_py --> module_tracker_schema
 ```
 
 | Module | File | Purpose | Third-party imports |

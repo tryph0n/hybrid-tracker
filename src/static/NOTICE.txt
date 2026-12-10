@@ -1,4 +1,5 @@
-countries-3fb085542b0b.geojson: a cut of Natural Earth 1:50m admin-0 countries.
+countries-57ad795c71bf.geojson: a cut of Natural Earth 1:50m admin-0 countries,
+the 43 states of the European list only.
 Source: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson
 Version: 5.1.2
 Licence: Public domain. Natural Earth terms of use: https://www.naturalearthdata.com/about/terms-of-use/

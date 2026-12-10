@@ -734,10 +734,13 @@ commit.
 
 ## Countries map file
 
-The countries map draws the shapes of the Natural Earth admin-0 countries file
-(1:50m, version 5.1.2, public domain), which the browser fetches from
-`/app/static/`. `src/static/NOTICE.txt` gives the source URL, the version and the
-licence. The repository holds a cut of the file, not the file:
+The countries map draws the 43 states of the European list from the Natural
+Earth admin-0 countries file (1:50m, version 5.1.2, public domain), which the
+browser fetches from `/app/static/`. `src/static/NOTICE.txt` gives the source
+URL, the version and the licence. The repository holds a cut of the file, not
+the file, and the cut keeps only the 43 states (`EUROPEAN_STATES`): the data
+covers only them, so a neighbour shape would carry no data and shows as an empty
+area:
 
 - `src/static/countries-<hash>.geojson`, where `<hash>` is the first 12 hex
   digits of the SHA-256 of its content, so a new cut has a new URL and no browser
@@ -751,7 +754,7 @@ To make the cut again, for example for a new Natural Earth version (change
 `uv run python scripts/cut_country_map.py`. The script downloads the file, cuts
 it, removes the old cut file and writes the notice and the table. Commit the new
 file, the notice and the table together, and run `uv run pytest`: the tests check
-that each state of the European list has one shape, that the name matches the
+that the cut holds one shape for each state of the European list and no other, that the name matches the
 content, and that the table matches the file. A new version can change shapes or
 fields, so also look at the map in both themes. If the file is missing or not
 served, the map area stays empty and only the browser console gives the error;

@@ -14,6 +14,9 @@ box is clipped to it), rounds the coordinates, and writes:
   lon/lat ranges of the map and, for each code of the cut, the box (west,
   south, east, north) of its parts that lie wholly inside those ranges.
 
+Only the 43 states of the European list are kept (the data covers only them):
+a neighbour shape would carry no data.
+
 The shapes are found by the field `ISO_A2_EH`: `ISO_A2` holds `-99` for
 France, Norway and Kosovo. The parts of Norway that ISO 3166-1 codes as `SJ`
 (Svalbard, Jan Mayen) are left out, because the data counts by ISO code.
@@ -28,6 +31,8 @@ import logging
 import urllib.request
 from pathlib import Path
 from typing import Any
+
+from tracker.schema import EUROPEAN_STATES
 
 logger = logging.getLogger(__name__)
 
@@ -155,10 +160,12 @@ def cut_polygon(rings: list[Any], code: str) -> list[list[list[float]]]:
 
 
 def cut_collection(collection: dict[str, Any]) -> dict[str, Any]:
-    """The features of the collection, clipped to the box of the cut."""
+    """The features of the 43 states of the European list, clipped to the box of the cut."""
     features = []
     for feature in collection["features"]:
         code = feature["properties"][CODE_FIELD]
+        if code not in EUROPEAN_STATES:
+            continue
         geometry = feature["geometry"]
         polygons = (
             [geometry["coordinates"]]
@@ -228,7 +235,8 @@ def write_cut(collection: dict[str, Any], static_dir: Path, table_path: Path) ->
         old.unlink()
     (static_dir / name).write_bytes(content)
     (static_dir / "NOTICE.txt").write_text(
-        f"{name}: a cut of Natural Earth 1:50m admin-0 countries.\n"
+        f"{name}: a cut of Natural Earth 1:50m admin-0 countries,\n"
+        "the 43 states of the European list only.\n"
         f"Source: {SOURCE_URL}\n"
         f"Version: {VERSION}\n"
         f"Licence: {LICENCE}\n"
