@@ -59,8 +59,12 @@ from tracker.pipeline import dedup
 from tracker.reference import actors, geonames
 from tracker.schema import (
     CLUSTER_COLUMNS,
+    CLUSTER_SQL_TYPES,
+    CLUSTER_TYPES,
     COLUMNS,
+    NUMERIC_COLUMNS,
     PUBLISHED_COLUMNS,
+    SOURCE_COLUMNS,
     read_csv,
     validate_published,
 )
@@ -77,19 +81,6 @@ from tracker.sources.base import ContextSource
 from tracker.store import Store
 
 logger = logging.getLogger(__name__)
-
-NUMERIC_COLUMNS = ("lat", "lon")
-
-CLUSTER_TYPES = {"cluster_id": "string", "n_sources": "int64", "is_canonical": "bool"}
-
-CLUSTER_SQL_TYPES = {
-    "cluster_id": "VARCHAR",
-    "n_sources": "BIGINT",
-    "is_canonical": "BOOLEAN",
-}
-"""SQL type of each cluster column: a family with no row must still write them."""
-
-SOURCE_COLUMNS = ["source", "title", "kind", "homepage", "licence", "citation"]
 
 
 def expected_types() -> dict[str, str]:
@@ -304,12 +295,12 @@ def prepare(
         [
             {
                 "source": name,
-                "title": source.title,
-                "kind": source.kind,
-                "homepage": source.homepage,
-                "licence": source.licence,
+                **{
+                    column: getattr(source, column)
+                    for column in SOURCE_COLUMNS
+                    if column != "source"
+                },
                 "family": source.family,
-                "citation": source.citation,
             }
             for name, source in SOURCES.items()
             if name in names or name in context
