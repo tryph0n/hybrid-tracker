@@ -270,6 +270,7 @@ flowchart TB
   module_tracker_cli --> module_tracker_store
   module_tracker_cli --> module_tracker_summary
   module_tracker_display_charts --> module_tracker_display_labels
+  module_tracker_display_charts --> module_tracker_display_views
   module_tracker_display_hub --> module_tracker_errors
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
@@ -395,7 +396,7 @@ flowchart TB
 | Module | File | Purpose | Third-party imports |
 | --- | --- | --- | --- |
 | `start.py` | `src/start.py` | Entry of the image: serves the dashboard and warms the process in the background. | streamlit |
-| `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | pandas, plotly, streamlit |
+| `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | pandas, streamlit |
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |

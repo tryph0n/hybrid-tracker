@@ -740,9 +740,8 @@ def country_only(
 def domain_hover(domain: str, country: str, solid: int, hatched: int) -> str:
     """The hover text of one domain in one country: its count and its split."""
     total = solid + hatched
-    unit = "incident" if total == 1 else "incidents"
     return (
-        f"{domain}<br>{total:,} {unit}: {solid:,} name only {country}, "
+        f"{domain}<br>{total:,} {incident_noun(total)}: {solid:,} name only {country}, "
         f"{hatched:,} also name other countries"
     )
 
@@ -785,7 +784,7 @@ def bars_grid(
             texts=[f"{by_country[code]:,}" for code in countries],
             hovers=[
                 f"All domains<br>{country_name(code)}: {by_country[code]:,} "
-                f"{'incident' if by_country[code] == 1 else 'incidents'}"
+                f"{incident_noun(by_country[code])}"
                 for code in countries
             ],
         )
