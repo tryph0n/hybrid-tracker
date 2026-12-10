@@ -221,6 +221,7 @@ flowchart TB
   module_tracker_paths["tracker.paths"]
   module_tracker_pipeline_alerts["tracker.pipeline.alerts"]
   module_tracker_pipeline_build["tracker.pipeline.build"]
+  module_tracker_pipeline_card["tracker.pipeline.card"]
   module_tracker_pipeline_dedup["tracker.pipeline.dedup"]
   module_tracker_pipeline_ingest["tracker.pipeline.ingest"]
   module_tracker_pipeline_publish["tracker.pipeline.publish"]
@@ -283,6 +284,10 @@ flowchart TB
   module_tracker_pipeline_build --> module_tracker_sources_cedb
   module_tracker_pipeline_build --> module_tracker_sources_eurepoc
   module_tracker_pipeline_build --> module_tracker_store
+  module_tracker_pipeline_card --> module_tracker_paths
+  module_tracker_pipeline_card --> module_tracker_sources
+  module_tracker_pipeline_card --> module_tracker_sources_euvsdisinfo
+  module_tracker_pipeline_card --> module_tracker_sources_stanford
   module_tracker_pipeline_dedup --> module_tracker_errors
   module_tracker_pipeline_ingest --> module_tracker_errors
   module_tracker_pipeline_ingest --> module_tracker_layout
@@ -294,12 +299,11 @@ flowchart TB
   module_tracker_pipeline_publish --> module_tracker_errors
   module_tracker_pipeline_publish --> module_tracker_layout
   module_tracker_pipeline_publish --> module_tracker_paths
+  module_tracker_pipeline_publish --> module_tracker_pipeline_card
   module_tracker_pipeline_publish --> module_tracker_provenance
   module_tracker_pipeline_publish --> module_tracker_reference_actors
   module_tracker_pipeline_publish --> module_tracker_schema
   module_tracker_pipeline_publish --> module_tracker_sources
-  module_tracker_pipeline_publish --> module_tracker_sources_euvsdisinfo
-  module_tracker_pipeline_publish --> module_tracker_sources_stanford
   module_tracker_pipeline_publish --> module_tracker_summary
   module_tracker_pipeline_quality --> module_tracker_clock
   module_tracker_pipeline_quality --> module_tracker_errors
@@ -395,6 +399,7 @@ flowchart TB
 | `tracker.paths` | `src/tracker/paths.py` | The folders of the repository, found from the path of this file. |  |
 | `tracker.pipeline.alerts` | `src/tracker/pipeline/alerts.py` | One alert issue per source, kept open while the source has a cause. |  |
 | `tracker.pipeline.build` | `src/tracker/pipeline/build.py` | Build the published tables from the clean tables of the raw store. | duckdb, pandas, pyarrow |
+| `tracker.pipeline.card` | `src/tracker/pipeline/card.py` | Text of the dataset cards: licences, titles, intro, credits and the sections on the context tables. |  |
 | `tracker.pipeline.dedup` | `src/tracker/pipeline/dedup.py` | Clusters of the rows that two sources record for one incident. | pandas, pycountry, rapidfuzz |
 | `tracker.pipeline.ingest` | `src/tracker/pipeline/ingest.py` | Download sources, keep their payloads in the raw store and write clean tables. | pandas |
 | `tracker.pipeline.publish` | `src/tracker/pipeline/publish.py` | Publish the tables of \`tracker build\` to the two public Hugging Face datasets. | huggingface_hub, pandas |
