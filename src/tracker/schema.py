@@ -47,6 +47,20 @@ CLUSTER_COLUMNS = [
 
 PUBLISHED_COLUMNS = [*COLUMNS, *CLUSTER_COLUMNS]
 
+NUMERIC_COLUMNS = ("lat", "lon")
+
+CLUSTER_TYPES = {"cluster_id": "string", "n_sources": "int64", "is_canonical": "bool"}
+
+CLUSTER_SQL_TYPES = {
+    "cluster_id": "VARCHAR",
+    "n_sources": "BIGINT",
+    "is_canonical": "BOOLEAN",
+}
+"""SQL type of each cluster column: a family with no row must still write them."""
+
+# Columns of the sources table, in file order; `source` is the registry key.
+SOURCE_COLUMNS = ["source", "title", "kind", "homepage", "licence", "citation"]
+
 DOMAINS = [
     "air",
     "sabotage",
