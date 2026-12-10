@@ -215,6 +215,7 @@ flowchart TB
   module_app_blocks["app.blocks"]
   module_app_cache["app.cache"]
   module_app_events["app.events"]
+  module_app_language["app.language"]
   module_app_navigation["app.navigation"]
   module_app_overview["app.overview"]
   module_app_page_overview["app.page_overview"]
@@ -273,6 +274,8 @@ flowchart TB
   module_app_events --> module_app_cache
   module_app_events --> module_tracker_display_views
   module_app_events --> module_tracker_schema
+  module_app_language --> module_app_state
+  module_app_language --> module_tracker_display_i18n
   module_app_navigation --> module_app_cache
   module_app_navigation --> module_app_page_overview
   module_app_overview --> module_app_blocks
@@ -306,6 +309,7 @@ flowchart TB
   module_app_where --> module_tracker_display_views
   module_start_py --> module_tracker_display_hub
   module_streamlit_app_py --> module_app_cache
+  module_streamlit_app_py --> module_app_language
   module_streamlit_app_py --> module_app_navigation
   module_streamlit_app_py --> module_app_sidebar
   module_streamlit_app_py --> module_app_state
@@ -451,6 +455,7 @@ flowchart TB
 | `app.blocks` | `src/app/blocks.py` | The blocks that the chart sections share. | streamlit |
 | `app.cache` | `src/app/cache.py` | Cached functions of the page: one definition, so each page reads the same cache. | pandas, streamlit |
 | `app.events` | `src/app/events.py` | The Events section of the page. | streamlit |
+| `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
 | `app.overview` | `src/app/overview.py` | The tiles and the timeline of the page. | streamlit |
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the dashboard as it was before the navigation. | streamlit |

@@ -37,7 +37,7 @@ from conftest import (
 from streamlit.elements.lib import policies
 from streamlit.testing.v1 import AppTest
 
-from app import sidebar
+from app import language, sidebar
 from tracker import clock
 from tracker.clock import utc_today
 from tracker.display import hub, views
@@ -1127,7 +1127,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(default_pag
     assert section[1].value == "#### 8 incidents at a place"
     assert section[9].value == f"#### 9 {BARS_TITLE}"
     assert section[13].value.startswith(BARS_LIMIT)
-    assert not at.segmented_control
+    assert [switch.key for switch in at.segmented_control] == ["language"]
     assert len(at.get("plotly_chart")) == 5
     map_figure = pio.from_json(section[2].proto.spec)
     assert pio.from_json(section[11].proto.spec) == bars_chart(at)
@@ -2064,3 +2064,77 @@ def test_the_address_keeps_the_parameters_that_the_filters_do_not_own(
     assert at.query_params == {"lang": "fr", "sources": "leiden", "utm_source": "x"}
     at.multiselect(key="sources").set_value(["eodi", "leiden"]).run()
     assert at.query_params == {"lang": "fr", "utm_source": "x"}
+
+
+@pytest.mark.parametrize(
+    ("from_address", "from_session", "locale", "expected"),
+    [
+        (["fr"], "en", "en-US", "fr"),
+        ([], "fr", "en-US", "fr"),
+        ([], None, "fr-CA", "fr"),
+        ([], None, "FR_ca", "fr"),
+        ([], None, "de-DE", "en"),
+        ([], None, None, "en"),
+        (["de"], "fr", None, "fr"),
+        ([""], None, "fr", "fr"),
+        (["';alert(1)//"], None, None, "en"),
+        (["x", "fr", "en"], None, None, "fr"),
+    ],
+    ids=[
+        "address-first",
+        "session-second",
+        "locale-region-third",
+        "locale-underscore-capitals",
+        "other-locale",
+        "no-locale",
+        "other-code-ignored",
+        "empty-ignored",
+        "quote-ignored",
+        "first-valid-of-a-repeated-key",
+    ],
+)
+def test_the_language_order_is_address_session_locale_then_english(
+    from_address, from_session, locale, expected
+):
+    assert language.choose_language(from_address, from_session, locale) == expected
+
+
+def test_the_page_is_french_only_with_a_compiled_french_catalogue(tmp_path):
+    assert language.page_language("fr", tmp_path) == "en"
+    catalogue = tmp_path / "fr" / "LC_MESSAGES"
+    catalogue.mkdir(parents=True)
+    (catalogue / "messages.mo").write_bytes(b"")
+    assert language.page_language("fr", tmp_path) == "fr"
+    assert language.page_language("en", tmp_path) == "en"
+
+
+def test_the_script_of_the_page_language_is_written_for_en_and_fr_only():
+    assert language.language_script("fr") == (
+        "<script>document.documentElement.lang='fr'</script>"
+    )
+    assert language.language_script("';alert(1)//") is None
+
+
+def test_the_switch_changes_the_language_and_the_address_and_the_link_keeps_it(
+    sample_data_dir,
+):
+    at = run_app()
+    assert at.query_params == {}
+    assert at.code[0].value == ""
+    at.get("segmented_control")[0].set_value("fr").run()
+    assert at.query_params == {"lang": "fr"}
+    assert at.session_state["view"].language == "fr"
+    assert at.code[0].value.endswith("?lang=fr")
+    at.selectbox(key="period").set_value("90d").run()
+    assert at.code[0].value.endswith("?period=90d&lang=fr")
+
+
+def test_a_link_with_lang_opens_the_page_in_that_language_and_the_link_keeps_it(
+    sample_data_dir,
+):
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.query_params["lang"] = "fr"
+    at.run()
+    assert not at.exception
+    assert at.session_state["view"].language == "fr"
+    assert at.code[0].value.endswith("?lang=fr")

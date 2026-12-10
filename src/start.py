@@ -31,6 +31,7 @@ DASHBOARD_MODULES = (
     "app.blocks",
     "app.cache",
     "app.events",
+    "app.language",
     "app.navigation",
     "app.overview",
     "app.page_overview",
@@ -44,6 +45,7 @@ DASHBOARD_MODULES = (
     "tracker.sources",
     "tracker.sources.base",
     "tracker.display.charts",
+    "tracker.display.i18n",
     "tracker.display.labels",
     "tracker.display.views",
 )
