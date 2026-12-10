@@ -1,4 +1,4 @@
-"""The sync check and the structure test of scripts/check_translations.py."""
+"""Tests of scripts/check_translations.py: the docs checks and the app catalogue check."""
 
 import importlib.util
 
@@ -100,7 +100,7 @@ def test_message_problems_name_each_failure_case(tmp_path):
         "d: no translation for 'empty'.",
         "d: fuzzy translation for 'fuzzy'.",
         "d: no translation for 'new text'.",
-        "d: the English pages no longer have 'old text'.",
+        "d: the template no longer has 'old text'.",
     ]
 
 
@@ -197,3 +197,106 @@ def test_the_sync_command_prints_a_missing_translation_and_fails(
     out = capsys.readouterr().out
     assert "sub: no translation for 'text'." in out
     assert "Every French page follows its English page." not in out
+
+
+PLURAL_HEADER = (
+    'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n'
+    '"Plural-Forms: nplurals=2; plural=(n > 1);\\n"\n\n'
+)
+
+
+def plural_catalogue(*forms):
+    """A catalogue with one plural entry whose msgstr forms are given."""
+    entry = 'msgid "%(count)d event"\nmsgid_plural "%(count)d events"\n'
+    return (
+        PLURAL_HEADER
+        + entry
+        + "".join(f'msgstr[{index}] "{form}"\n' for index, form in enumerate(forms))
+    )
+
+
+@pytest.mark.parametrize(
+    ("forms", "expected"),
+    [
+        (("evenement", "evenements"), []),
+        (("evenement", ""), ["d: no translation for '%(count)d event'."]),
+    ],
+    ids=["all forms filled", "one form empty"],
+)
+def test_message_problems_fail_on_a_plural_entry_with_an_empty_form(
+    tmp_path, forms, expected
+):
+    pot = tmp_path / "d.pot"
+    po = tmp_path / "d.po"
+    pot.write_text(plural_catalogue("", ""))
+    po.write_text(plural_catalogue(*forms))
+    assert check.message_problems("d", pot, po) == expected
+
+
+def test_template_check_ignores_the_header_and_the_locations(tmp_path):
+    committed = tmp_path / "committed.pot"
+    fresh = tmp_path / "fresh.pot"
+    committed.write_text(
+        "# Copyright (C) 2026\n"
+        'msgid ""\nmsgstr ""\n"Generated-By: Babel 2.19.0\\n"\n'
+        '"POT-Creation-Date: 2026-12-10 17:10+0100\\n"\n\n'
+        '#: src/a.py\nmsgid "same"\nmsgstr ""\n'
+    )
+    fresh.write_text(
+        "# Copyright (C) 2027\n"
+        'msgid ""\nmsgstr ""\n"Generated-By: Babel 2.20.0\\n"\n'
+        '"POT-Creation-Date: 2027-01-01 00:05+0000\\n"\n\n'
+        '#: src/a.py:42\nmsgid "same"\nmsgstr ""\n'
+    )
+    assert check.template_problems(committed, fresh) == []
+
+
+def test_template_check_names_a_new_and_a_dropped_message(tmp_path):
+    committed = tmp_path / "committed.pot"
+    fresh = tmp_path / "fresh.pot"
+    committed.write_text(catalogue(("", "same", ""), ("", "dropped", "")))
+    fresh.write_text(catalogue(("", "same", ""), ("", "new", "")))
+    assert check.template_problems(committed, fresh) == [
+        "app: the template lacks 'new'.",
+        "app: the template has 'dropped', which the code no longer has.",
+    ]
+
+
+def test_app_check_passes_on_the_branch_with_no_catalogue(tmp_path):
+    template = ROOT / "src" / "tracker" / "locales" / "messages.pot"
+    assert check.app_problems(tmp_path, template) == []
+
+
+def test_app_check_reads_the_catalogue_of_each_language(tmp_path, monkeypatch):
+    template = tmp_path / "messages.pot"
+    template.write_text(catalogue(("", "text", "")))
+    monkeypatch.setattr(
+        check,
+        "extract_template",
+        lambda target: target.write_text(template.read_text()),
+    )
+    fr = tmp_path / "fr" / "LC_MESSAGES"
+    fr.mkdir(parents=True)
+    (fr / "messages.po").write_text(catalogue(("", "text", "")))
+    assert check.app_problems(tmp_path, template) == [
+        "app/fr: no translation for 'text'."
+    ]
+
+
+def test_message_problems_match_the_plural_form_and_the_context(tmp_path):
+    pot = tmp_path / "d.pot"
+    po = tmp_path / "d.po"
+    pot.write_text(
+        plural_catalogue("", "") + '\nmsgctxt "menu"\nmsgid "Open"\nmsgstr ""\n'
+    )
+    po.write_text(
+        PLURAL_HEADER
+        + 'msgid "%(count)d event"\nmsgstr "evenement"\n\n'
+        + 'msgid "Open"\nmsgstr "Ouvert"\n'
+    )
+    assert check.message_problems("d", pot, po) == [
+        "d: no translation for '%(count)d event'.",
+        "d: no translation for 'Open'.",
+        "d: the template no longer has '%(count)d event'.",
+        "d: the template no longer has 'Open'.",
+    ]

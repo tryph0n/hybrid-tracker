@@ -92,6 +92,8 @@ flowchart LR
 | Lint | Lint |  | `uv run ruff check . && uv run ruff format --check .` |
 | Lint | Type check |  | `uv run --locked mypy` |
 | Tests | Install |  | `uv sync --locked` |
+| Tests | Check the app catalogue |  | `uv run python scripts/check_translations.py app` |
+| Tests | Compile the app catalogues |  | `if compgen -G "src/tracker/locales/*/LC_MESSAGES/messages.po" > /dev/null; then uv run pybabel compile -d src/tracker/locales; fi` |
 | Tests | Run the tests |  | `uv run pytest -n auto --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"` |
 | Docs | Install |  | `uv sync --locked --group docs` |
 | Docs | Check the architecture page |  | `uv run python scripts/architecture.py --check` |

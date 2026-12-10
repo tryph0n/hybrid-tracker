@@ -630,6 +630,14 @@ Steps 3 and 4 exit 1 with "no message catalogs found" while the folder holds no
 compiled catalogue shows the English text. The compile does not fail on a missing
 or a fuzzy entry: it leaves them out.
 
+CI runs `uv run python scripts/check_translations.py app` before the tests. It
+fails when the template differs from a new extract (the header, the locations
+and the order are left out), and when a catalogue has a missing or a fuzzy entry,
+an entry that the template no longer has, or a plural entry with an empty form.
+Run it after step 1, and
+after step 3 for each language. CI then compiles the catalogues, and skips the
+step while the folder holds no `.po` file.
+
 ## Run the checks
 
 In the order of the pipeline:
