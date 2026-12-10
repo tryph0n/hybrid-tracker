@@ -43,7 +43,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `src/start.py`, the entry of the image). Keep it so: the front end must stay
   easy to replace later.
 - `src/app/` holds the modules of the page: `cache.py` (the cached functions)
-  and `sidebar.py` (the filters). Nothing else imports it.
+  and `sidebar.py` (the filters). Only the page script and the warm-up of
+  `src/start.py` import it.
 - `src/streamlit_app.py` is a script, not part of the package. The image copies
   `src/`.
 - The image starts `src/start.py`. Its `st.App` runs `src/streamlit_app.py`, and
