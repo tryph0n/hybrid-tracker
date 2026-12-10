@@ -220,9 +220,9 @@ def disinformation_section() -> list[str]:
         "",
         (
             "1. A case that EUvsDisinfo removes stays in the table, and a case "
-            "that it edits keeps its stored version, until the next complete "
-            "full read: every 7 or 8 days, longer when a full read fails, which "
-            "the alert shows."
+            "dated before the last 30 days that it edits keeps its stored "
+            "version, until the next complete full read: every 7 or 8 days, "
+            "longer when a full read fails, which the alert shows."
         ),
         (
             "2. When EUvsDisinfo removes a case during a full read, the pages "

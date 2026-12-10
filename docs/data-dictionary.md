@@ -123,15 +123,15 @@ point on the map. It holds the cases dated from 1 January 2022.
 | --- | --- |
 | `case_id` | The identifier of the case at EUvsDisinfo, as text. |
 | `day` | The date of the case, as EUvsDisinfo gives it. |
-| `countries_discussed` | The countries that the claim is about, as ISO 3166-1 alpha-2 codes joined by `;`, not the place of an attack. A region (for example `EU` or `Europe`) or a former state (for example `USSR`) gives no code, so a case that names only these has an empty cell. |
+| `countries_discussed` | The countries that the claim is about, as alpha-2 codes (ISO 3166-1, plus `XK` for Kosovo) joined by `;`, not the place of an attack. A region (for example `EU` or `Europe`) or a former state (for example `USSR`) gives no code, so a case that names only these has an empty cell. |
 | `title` | The headline of the case as EUvsDisinfo writes it. It sums up a claim that EUvsDisinfo records as disinformation, and it is not a statement of fact. |
 | `url` | The page of the case on `euvsdisinfo.eu`. |
 
 Each run reads the last 30 days again, and a full read reads every case again every
 7 or 8 days, so the rows may still change. A case that EUvsDisinfo removes stays in
-the table, and a case that it edits keeps its stored version, until the next
-complete full read: every 7 or 8 days, longer when a full read fails, which the
-alert shows. When EUvsDisinfo removes a case during a full read, the pages shift
+the table, and a case dated before the last 30 days that it edits keeps its
+stored version, until the next complete full read: every 7 or 8 days, longer
+when a full read fails, which the alert shows. When EUvsDisinfo removes a case during a full read, the pages shift
 and the full read can miss one other case; that case comes back at the next
 complete full read.
 

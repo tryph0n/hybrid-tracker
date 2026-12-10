@@ -319,6 +319,10 @@ def test_each_card_has_the_disinformation_section_with_its_words_and_two_limits(
     )
     assert "dated from 1 January 2022" in section
     assert "A case that EUvsDisinfo removes stays in the table" in section
+    assert (
+        "a case dated before the last 30 days that it edits keeps its stored version"
+        in section
+    )
     assert "keeps its stored version, until the next complete full read" in section
     assert "can miss one other case" in section
     assert "(https://www.eeas.europa.eu/eeas/legal-notice_en#1229)" in section
