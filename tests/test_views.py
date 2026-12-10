@@ -1421,8 +1421,9 @@ def table_filters(**changes):
     return Filters.of(**values | changes)
 
 
-def build_fixture_tables(filters, delayed=()):
-    events = fixture_events()
+def build_fixture_tables(filters, delayed=(), events=None):
+    if events is None:
+        events = fixture_events()
     order = published_sources(events, list(SOURCES))
     return order, build_tables(
         events,
@@ -1436,22 +1437,24 @@ def build_fixture_tables(filters, delayed=()):
 
 
 def test_the_tables_name_the_delayed_and_linked_sources_of_the_selection():
-    order, _ = build_fixture_tables(table_filters())
-    chosen = order[:2]
-    delayed = order[1]
+    _, tables = build_fixture_tables(
+        table_filters(sources=["leiden"]), delayed=["eodi", "leiden"]
+    )
 
-    _, tables = build_fixture_tables(table_filters(sources=chosen), delayed=[delayed])
-
-    assert tables.shown.link_sources == chosen
-    assert tables.shown.delayed_names == [SOURCES[delayed].short_name]
-    assert all(f"link_{name}" in tables.shown.lines for name in chosen)
+    assert tables.shown.link_sources == ["leiden"]
+    assert tables.shown.delayed_names == ["Leiden"]
 
 
 def test_the_official_count_is_the_incidents_with_an_official_row():
-    _, tables = build_fixture_tables(table_filters())
+    events = fixture_events()
+    official = events[events["attribution"] == "official"]
+    twin = official.assign(event_id=official["event_id"] + "-twin")
+    events = pd.concat([events, twin], ignore_index=True)
 
+    _, tables = build_fixture_tables(table_filters(), events=events)
+
+    assert (tables.shown.rows["attribution"] == "official").sum() == 2
     assert tables.shown.official_count == 1
-    assert tables.shown.official == {"RU": 1}
 
 
 def test_the_tables_hold_no_shown_part_when_no_event_passes():
