@@ -1,0 +1,22 @@
+"""The blocks that the chart sections share."""
+
+import streamlit as st
+
+from tracker.display.views import ChartNotes
+
+CHART_CONFIG = {"scrollZoom": False}
+"""The Plotly config of each chart of the page."""
+
+
+def chart_note(text: str) -> None:
+    """Show the note of a chart as body text in a bordered block."""
+    with st.container(border=True):
+        st.markdown(text)
+
+
+def chart_blocks(notes: ChartNotes) -> None:
+    """Show the details of a chart, one block each, closed when the page loads."""
+    for label, paragraphs in notes.blocks:
+        with st.expander(label):
+            for paragraph in paragraphs:
+                st.markdown(paragraph)

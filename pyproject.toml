@@ -86,7 +86,7 @@ ignore_missing_imports = true
 
 [tool.coverage.run]
 branch = true
-source = ["tracker"]
+source = ["tracker", "app"]
 
 [tool.coverage.report]
 fail_under = 90
