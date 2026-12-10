@@ -107,6 +107,7 @@ flowchart LR
 | Docker build check | Build the image |  | `docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc` |
 | Docker build check | Check the user and the health check |  | a script |
 | Docker build check | Start the container and wait for the health answer |  | a script |
+| Docker build check | Check that the container serves the country map file |  | a script |
 | Docker build check | Check that the container runs the entry with the warm-up |  | a script |
 | Docker build check | Check that the warm-up reads the snapshot with no network |  | a script |
 
@@ -255,6 +256,7 @@ flowchart TB
   module_check_changelog_py["check_changelog.py"]
   module_check_mermaid_py["check_mermaid.py"]
   module_check_translations_py["check_translations.py"]
+  module_cut_country_map_py["cut_country_map.py"]
   module_measure_load_py["measure_load.py"]
   module_app_blocks --> module_tracker_display_views
   module_app_cache --> module_tracker_display_charts
@@ -478,4 +480,5 @@ flowchart TB
 | `check_changelog.py` | `scripts/check_changelog.py` | Check that the changelog names each data version and links each entry to its commit. |  |
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |
 | `check_translations.py` | `scripts/check_translations.py` | Fail when a French version of a docs page does not follow its English page. | babel |
+| `cut_country_map.py` | `scripts/cut_country_map.py` | Cut the Natural Earth admin-0 countries file for the countries map. |  |
 | `measure_load.py` | `scripts/measure_load.py` | Measure the load and interaction times of the dashboard in a limited process. | playwright |
