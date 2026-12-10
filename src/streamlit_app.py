@@ -30,6 +30,7 @@ from tracker.display.labels import (
     country_name,
 )
 from tracker.display.views import (
+    COUNTRIES_HELP,
     ChartNotes,
     CountryOnly,
     Filters,
@@ -38,9 +39,11 @@ from tracker.display.views import (
     bars_min_width,
     coordinate_coverage,
     count_by_country,
+    count_title,
     country_only,
     country_only_caption,
     domain_hover,
+    footer_text,
     incident_lines,
     is_weekly,
     left_out_note,
@@ -166,12 +169,6 @@ def load_events(
         published.quality,
         published.context,
     )
-
-
-COUNTRIES_HELP = (
-    "States of the European list of the data scope (43 states) that the "
-    "selected incidents name."
-)
 
 
 CHART_CONFIG = {"scrollZoom": False}
@@ -652,8 +649,9 @@ ink = "#edebe8" if dark else "#2f2d2b"
 palette = DARK_PALETTE if dark else LIGHT_PALETTE
 colors = {label: palette[domain] for domain, label in DOMAIN_LABELS.items()}
 
+configured = configured_revision()
 all_events, data_revision, data_date, hub_failure, quality, context = load_events(
-    configured_revision()
+    configured
 )
 published = published_sources(all_events, list(SOURCES))
 listed_sources = published_sources(all_events, list(SOURCES), context)
@@ -891,11 +889,6 @@ def bars_scroll_css(scroll_key: str, chart_key: str, min_width: int) -> str:
     )
 
 
-def count_title(count: int, text: str) -> str:
-    """The level 4 heading of a chart: the count, "incident(s)", then the text."""
-    return f"#### {count:,} {'incident' if count == 1 else 'incidents'} {text}"
-
-
 st.markdown(count_title(split.located, "at a place"))
 if located.empty:
     st.info(
@@ -1084,18 +1077,15 @@ st.caption(
         f"{SOURCES[name].citation} {SOURCES[name].licence}." for name in listed_sources
     )
 )
-revision_note = f"revision {data_revision[:7]}" + (
-    f" of {data_date}" if data_date else ""
+footer, failed = footer_text(
+    repo_id=REPO_ID,
+    revision=data_revision,
+    revision_date=data_date,
+    configured=configured,
+    hub_failure=hub_failure,
+    unreachable=UNREACHABLE,
 )
-if hub_failure:
-    cause = (
-        "The Hub could not be reached"
-        if hub_failure == UNREACHABLE
-        else f"The data could not be read at revision {configured_revision()}"
-    )
-    st.markdown(
-        f"{cause}: showing the snapshot bundled with the app "
-        f"({revision_note}). The data may be older than the published tables."
-    )
+if failed:
+    st.markdown(footer)
 else:
-    st.caption(f"Data: {REPO_ID} on Hugging Face, {revision_note}.")
+    st.caption(footer)

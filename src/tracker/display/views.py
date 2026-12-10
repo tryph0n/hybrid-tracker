@@ -353,6 +353,66 @@ def split_timeline(
     return in_domain[~left_out], in_domain[left_out]
 
 
+COUNTRIES_HELP = (
+    "States of the European list of the data scope (43 states) that the "
+    "selected incidents name."
+)
+
+
+def incident_noun(count: int) -> str:
+    """Give "incident" for a count of 1 and "incidents" for each other count."""
+    return "incident" if count == 1 else "incidents"
+
+
+def count_title(count: int, text: str) -> str:
+    """Build the level 4 heading of a chart: the count, "incident(s)", then the text.
+
+    Args:
+        count: The number of incidents that the chart shows.
+        text: The words that follow the noun.
+    """
+    return f"#### {count:,} {incident_noun(count)} {text}"
+
+
+def footer_text(
+    *,
+    repo_id: str,
+    revision: str,
+    revision_date: str | None,
+    configured: str,
+    hub_failure: str | None,
+    unreachable: str,
+) -> tuple[str, bool]:
+    """Build the footer: the revision of the data, or why the snapshot is shown.
+
+    Args:
+        repo_id: The Hub dataset that the data comes from.
+        revision: The revision of the data that the page shows.
+        revision_date: The date of that revision, or None.
+        configured: The revision that the app is set to read.
+        hub_failure: Why the Hub was not used, or None when it was.
+        unreachable: The value of `hub_failure` when the Hub gave no answer.
+
+    Returns:
+        The text, and whether it is a failure notice (shown as a paragraph)
+        rather than a plain caption.
+    """
+    revision_note = f"revision {revision[:7]}" + (
+        f" of {revision_date}" if revision_date else ""
+    )
+    if not hub_failure:
+        return f"Data: {repo_id} on Hugging Face, {revision_note}.", False
+    cause = (
+        "The Hub could not be reached"
+        if hub_failure == unreachable
+        else f"The data could not be read at revision {configured}"
+    )
+    return (
+        f"{cause}: showing the snapshot bundled with the app "
+        f"({revision_note}). The data may be older than the published tables."
+    ), True
+
+
 def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
     """Say how many incidents the bars leave out, and why. Empty when none.
 
@@ -372,7 +432,7 @@ def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
     per_year = ", ".join(f"{year}: {count}" for year, count in years.items())
     count = len(incidents)
     return (
-        f"{count} incident{'s' if count > 1 else ''} of this selection "
+        f"{count} {incident_noun(count)} of this selection "
         f"{'are' if count > 1 else 'is'} left out of the bars, because the date "
         f"is known to {known} and the bars are "
         f"{'weekly' if weekly else 'monthly'} ({per_year}). "
@@ -586,7 +646,7 @@ def split_line(split: WhereSplit, *, countries_pointer: str | None = "bars") -> 
             return f"0 {text}"
         return f"{count:,} {text} ({pointer})" if pointer else f"{count:,} {text}"
 
-    unit = "incident" if split.total == 1 else "incidents"
+    unit = incident_noun(split.total)
     last = "at sea only" if split.at_sea else "with no country"
     return (
         f"{split.total:,} {unit}: "
@@ -745,7 +805,7 @@ def no_country_title(split: WhereSplit) -> str | None:
     """
     if not split.no_country:
         return None
-    unit = "incident" if split.no_country == 1 else "incidents"
+    unit = incident_noun(split.no_country)
     kind = "at sea only, no country" if split.at_sea else "with no country"
     return f"{split.no_country:,} {unit} {kind} (no point on the map, no bar)"
 

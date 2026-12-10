@@ -17,6 +17,7 @@ from tracker.display.views import (
     country_only,
     country_only_caption,
     incident_lines,
+    incident_noun,
     latest_dates,
     left_out_note,
     map_notes,
@@ -1349,3 +1350,12 @@ def test_prepare_events_keeps_an_unknown_actor_code_and_names_no_actor_for_an_em
     assert result["domain_label"].tolist() == ["Air", "Other"]
     assert result["drone_presence_label"].tolist() == ["Ruled out", ""]
     assert result["attributed_by_label"].tolist() == ["", "Ministry"]
+
+
+@pytest.mark.parametrize(
+    ("count", "noun"),
+    [(0, "incidents"), (1, "incident"), (2, "incidents")],
+    ids=["none", "one", "many"],
+)
+def test_incident_noun_is_singular_for_one_only(count, noun):
+    assert incident_noun(count) == noun
