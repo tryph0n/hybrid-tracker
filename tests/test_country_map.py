@@ -1,0 +1,184 @@
+"""The cut script of the country map, and the cut file and table that it wrote."""
+
+import importlib.util
+import json
+
+import pytest
+from conftest import ROOT
+
+from tracker.schema import EUROPEAN_STATES
+
+spec = importlib.util.spec_from_file_location(
+    "cut_country_map", ROOT / "scripts" / "cut_country_map.py"
+)
+cut_map = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cut_map)
+
+STATIC = ROOT / "src" / "static"
+TABLE = json.loads(
+    (ROOT / "src" / "tracker" / "reference" / "country_map.json").read_text()
+)
+
+
+def square(west, south, east, north):
+    """A closed ring of a box."""
+    return [[west, south], [east, south], [east, north], [west, north], [west, south]]
+
+
+def feature(code, *rings_of_polygons):
+    """A MultiPolygon feature; each argument is the list of rings of one polygon."""
+    return {
+        "type": "Feature",
+        "properties": {"ISO_A2_EH": code},
+        "geometry": {"type": "MultiPolygon", "coordinates": list(rings_of_polygons)},
+    }
+
+
+def collection(*features):
+    return {"type": "FeatureCollection", "features": list(features)}
+
+
+def real_cut():
+    return json.loads((STATIC / TABLE["file"]).read_text())
+
+
+def codes_of(cut):
+    return [f["properties"]["ISO_A2_EH"] for f in cut["features"]]
+
+
+def points_of(cut_feature):
+    return [
+        point
+        for polygon in cut_feature["geometry"]["coordinates"]
+        for ring in polygon
+        for point in ring
+    ]
+
+
+def test_each_european_state_has_one_non_empty_shape_in_the_cut():
+    cut = real_cut()
+    codes = codes_of(cut)
+
+    assert [c for c in EUROPEAN_STATES if codes.count(c) != 1] == []
+    shapes = {f["properties"]["ISO_A2_EH"]: f for f in cut["features"]}
+    for code in EUROPEAN_STATES:
+        polygons = shapes[code]["geometry"]["coordinates"]
+        assert polygons and all(len(polygon[0]) >= 4 for polygon in polygons), code
+
+
+def test_cut_holds_no_point_outside_the_box_and_no_part_of_svalbard_or_jan_mayen():
+    shapes = {f["properties"]["ISO_A2_EH"]: f for f in real_cut()["features"]}
+    west, south, east, north = cut_map.CUT_BOX
+    for shape in shapes.values():
+        for x, y in points_of(shape):
+            assert west <= x <= east and south <= y <= north
+
+    norway = points_of(shapes["NO"])
+    assert max(y for _, y in norway) < 74
+    assert min(x for x, _ in norway) > -7
+
+
+def test_the_name_of_the_cut_file_is_the_hash_of_its_content_and_the_table_gives_it():
+    files = sorted(p.name for p in STATIC.glob("countries-*"))
+
+    assert files == [TABLE["file"]]
+    assert cut_map.hashed_name((STATIC / TABLE["file"]).read_bytes()) == TABLE["file"]
+
+
+def test_the_table_boxes_are_those_of_the_cut_file():
+    assert cut_map.code_boxes(real_cut()) == TABLE["boxes"]
+
+
+@pytest.mark.parametrize(
+    ("ring", "expected"),
+    [
+        pytest.param(square(0, 0, 1, 1), [(0, 0), (1, 0), (1, 1), (0, 1)], id="inside"),
+        pytest.param(square(20, 20, 21, 21), [], id="outside"),
+        pytest.param(
+            square(5, 5, 15, 8),
+            [(10, 5), (5, 5), (5, 8), (10, 8)],
+            id="crossing-one-edge",
+        ),
+    ],
+)
+def test_clip_ring_keeps_the_part_inside_the_box(ring, expected):
+    clipped = cut_map.clip_ring([tuple(p) for p in ring], (0, 0, 10, 10))
+
+    assert sorted(clipped) == sorted(expected)
+
+
+def test_a_ring_that_rounds_to_less_than_three_points_is_dropped():
+    tiny = [(1.0001, 1.0001), (1.0002, 1.0001), (1.0001, 1.0002)]
+
+    assert cut_map.round_ring(tiny) == []
+    assert cut_map.round_ring([(0.001, 0), (1.004, 0), (1.004, 1.0)]) == [
+        [0.0, 0.0],
+        [1.0, 0.0],
+        [1.0, 1.0],
+        [0.0, 0.0],
+    ]
+
+
+def test_cut_collection_drops_what_the_cut_leaves_empty():
+    outer = square(10, 40, 20, 50)
+    far_hole = square(100, 40, 101, 41)
+    source = collection(
+        feature("AA", [outer, square(12, 42, 14, 44)]),
+        feature("BB", [square(-170, -10, -160, -5)]),
+        feature(
+            "NO",
+            [square(5, 60, 6, 61)],
+            [square(15, 78, 16, 79)],
+            [square(-9, 70.5, -8, 71)],
+        ),
+        feature("CC", [outer, far_hole]),
+    )
+
+    cut = cut_map.cut_collection(source)
+
+    assert codes_of(cut) == ["AA", "NO", "CC"]
+    assert len(cut["features"][0]["geometry"]["coordinates"][0]) == 2
+    assert len(cut["features"][1]["geometry"]["coordinates"]) == 1
+    assert cut["features"][1]["geometry"]["coordinates"][0][0][0] == [5, 60]
+    assert len(cut["features"][2]["geometry"]["coordinates"][0]) == 1
+
+
+def test_code_boxes_use_only_the_parts_wholly_inside_the_map_ranges():
+    mainland = [square(-9, 36, 3, 43)]
+    canary = [square(-18, 27, -13, 29)]
+    crossing = [square(40, 50, 50, 55)]
+    pair = ([square(-20, 60, -14, 66)], [square(30, 35, 34, 36)])
+    cut = collection(
+        feature("ES", mainland, canary),
+        feature("XX", crossing),
+        feature("IS", *pair[:1]),
+        feature("IS", *pair[1:]),
+        feature("YY", canary),
+    )
+
+    assert cut_map.code_boxes(cut) == {
+        "ES": [-9, 36, 3, 43],
+        "IS": [-20, 35, 34, 66],
+    }
+
+
+def test_write_cut_replaces_the_old_cut_file_and_writes_the_table_and_the_notice(
+    tmp_path,
+):
+    static = tmp_path / "static"
+    static.mkdir()
+    (static / "countries-000000000000.geojson").write_text("old")
+    table_path = tmp_path / "table.json"
+
+    name = cut_map.write_cut(
+        collection(feature("LU", [square(5.7, 49.4, 6.5, 50.2)])), static, table_path
+    )
+
+    assert sorted(p.name for p in static.iterdir()) == ["NOTICE.txt", name]
+    assert name == cut_map.hashed_name((static / name).read_bytes())
+    assert json.loads(table_path.read_text()) == {
+        "file": name,
+        "boxes": {"LU": [5.7, 49.4, 6.5, 50.2]},
+    }
+    notice = (static / "NOTICE.txt").read_text()
+    assert "v5.1.2" in notice and "Public domain" in notice
