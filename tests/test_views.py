@@ -14,8 +14,6 @@ from tracker.display.views import (
     bars_grid,
     bars_min_width,
     coordinate_coverage,
-    country_iso3,
-    country_name,
     country_only,
     country_only_caption,
     incident_lines,
@@ -32,6 +30,7 @@ from tracker.display.views import (
     outside_note,
     passing_rows,
     per_source_values,
+    prepare_events,
     published_sources,
     scope_rows,
     shown_name,
@@ -1244,22 +1243,6 @@ def test_stop_text_names_the_last_covered_day_and_the_reason(covers, last_day, w
     assert "does not mean fewer incidents" in text
 
 
-def test_kosovo_has_a_name_and_no_iso3_code():
-    assert country_name("XK") == "Kosovo"
-    assert country_iso3("XK") is None
-
-
-@pytest.mark.parametrize(
-    ("code", "name"),
-    [
-        pytest.param("MD", "Moldova", id="common-name"),
-        pytest.param("ZZ", "ZZ", id="unknown-code"),
-    ],
-)
-def test_country_name_prefers_the_common_name_and_falls_back_to_the_code(code, name):
-    assert country_name(code) == name
-
-
 def test_the_outside_note_with_a_filter_and_a_counted_state_of_the_list_says_also():
     outside = pd.DataFrame({"value": ["US"]})
 
@@ -1342,3 +1325,27 @@ def test_a_name_keeps_8_px_to_the_grid_but_the_pad_does_not_grow_past_30_px(
     The tick takes up to 12 px between the axis and the name.
     """
     assert drawn + 12 + 8 <= name_px(name) <= drawn + 30
+
+
+def test_prepare_events_keeps_an_unknown_actor_code_and_names_no_actor_for_an_empty_cell():
+    events = pd.DataFrame(
+        {
+            "event_id": ["a", "b"],
+            "domain": ["air", "other"],
+            "category": ["drone_overflight", "unclassified"],
+            "attribution": ["official", "none"],
+            "event_status": ["confirmed", "dismissed"],
+            "drone_presence": ["ruled_out", None],
+            "attributed_by": [None, "Ministry"],
+            "actors": ["RU;ZZ", None],
+            "countries": ["PL;XK", ""],
+        }
+    )
+
+    result = prepare_events(events)
+
+    assert result["actor_names"].tolist() == ["Russian Federation, ZZ", ""]
+    assert result["country_names"].tolist() == ["Poland, Kosovo", ""]
+    assert result["domain_label"].tolist() == ["Air", "Other"]
+    assert result["drone_presence_label"].tolist() == ["Ruled out", ""]
+    assert result["attributed_by_label"].tolist() == ["", "Ministry"]

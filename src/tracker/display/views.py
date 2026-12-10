@@ -17,8 +17,16 @@ from datetime import date
 from typing import Any
 
 import pandas as pd
-import pycountry
 
+from tracker.display.labels import (
+    ATTRIBUTION_LABELS,
+    CATEGORY_LABELS,
+    DOMAIN_LABELS,
+    DRONE_PRESENCE_LABELS,
+    EVENT_STATUS_LABELS,
+    country_iso3,
+    country_name,
+)
 from tracker.schema import EUROPEAN_STATES
 
 EMPTY = "—"
@@ -92,6 +100,44 @@ def with_code_lists(events: pd.DataFrame) -> pd.DataFrame:
         country_codes=split_codes(events["countries"]),
         actor_codes=split_codes(events["actors"]),
     )
+
+
+def prepare_events(events: pd.DataFrame) -> pd.DataFrame:
+    """Add the label columns, the actor and country names and the code lists.
+
+    Args:
+        events: The published events, with `drone_presence` and the other
+            published columns.
+
+    Returns:
+        The events with `domain_label`, `category_label`, `attribution_label`,
+        `status_label`, `drone_presence_label`, `attributed_by_label`,
+        `actor_names`, `country_codes`, `actor_codes`, the cluster columns and
+        `country_names`. A code with no name keeps the code as its name, and an
+        empty `actors` cell gives an empty name.
+    """
+    events = events.assign(
+        domain_label=events["domain"].map(DOMAIN_LABELS),
+        category_label=events["category"].map(CATEGORY_LABELS),
+        attribution_label=events["attribution"].map(ATTRIBUTION_LABELS),
+        status_label=events["event_status"].map(EVENT_STATUS_LABELS),
+        drone_presence_label=events["drone_presence"]
+        .map(DRONE_PRESENCE_LABELS)
+        .fillna(""),
+        attributed_by_label=events["attributed_by"].fillna(""),
+        actor_names=events["actors"]
+        .fillna("")
+        .map(
+            lambda cell: ", ".join(
+                country_name(code) for code in cell.split(";") if code
+            )
+        ),
+    )
+    events = with_code_lists(with_clusters(events))
+    events["country_names"] = events["country_codes"].map(
+        lambda codes: ", ".join(country_name(code) for code in codes)
+    )
+    return events
 
 
 def with_clusters(events: pd.DataFrame) -> pd.DataFrame:
@@ -435,29 +481,6 @@ class WhereSplit:
 
 
 NO_PLACE = "no place in the source"
-
-
-UNREGISTERED_COUNTRIES = {"XK": "Kosovo"}
-
-
-def country_name(code: str) -> str:
-    """The common name of a country from its ISO 3166-1 alpha-2 code.
-
-    A code of the European list that pycountry does not know (`XK`, Kosovo)
-    gets its fixed name. Any other unknown code gives the code.
-    """
-    if code in UNREGISTERED_COUNTRIES:
-        return UNREGISTERED_COUNTRIES[code]
-    country = pycountry.countries.get(alpha_2=code)
-    if country is None:
-        return code
-    return getattr(country, "common_name", country.name)
-
-
-def country_iso3(code: str) -> str | None:
-    """The ISO 3166-1 alpha-3 code of a country from its alpha-2 code, or None if unknown."""
-    country = pycountry.countries.get(alpha_2=code)
-    return country.alpha_3 if country else None
 
 
 def shown_name(short_name: str, title: str) -> str:

@@ -19,6 +19,16 @@ from tracker.display.hub import (
     load_published,
     snapshot_dir,
 )
+from tracker.display.labels import (
+    ATTRIBUTION_LABELS,
+    CATEGORY_LABELS,
+    DARK_PALETTE,
+    DOMAIN_LABELS,
+    EVENT_STATUS_LABELS,
+    LIGHT_PALETTE,
+    NEUTRAL,
+    country_name,
+)
 from tracker.display.views import (
     ChartNotes,
     CountryOnly,
@@ -28,7 +38,6 @@ from tracker.display.views import (
     bars_min_width,
     coordinate_coverage,
     count_by_country,
-    country_name,
     country_only,
     country_only_caption,
     domain_hover,
@@ -45,6 +54,7 @@ from tracker.display.views import (
     official_by_actor,
     outside_note,
     passing_rows,
+    prepare_events,
     published_sources,
     recent_counts,
     scope_rows,
@@ -59,8 +69,6 @@ from tracker.display.views import (
     tile_helps,
     timeline_notes,
     where_split,
-    with_clusters,
-    with_code_lists,
     without_place,
 )
 from tracker.schema import (
@@ -74,54 +82,6 @@ from tracker.schema import (
 from tracker.sources import SOURCES
 from tracker.sources.base import ContextSource
 
-DOMAIN_LABELS = {
-    "air": "Air",
-    "sabotage": "Sabotage",
-    "violence": "Violence",
-    "maritime": "Maritime",
-    "cyber": "Cyber",
-    "information": "Information",
-    "espionage": "Espionage",
-    "other": "Other",
-}
-
-CATEGORY_LABELS = {
-    "drone_overflight": "Drone overflight",
-    "airport_disruption": "Airport disruption",
-    "airspace_incursion": "Airspace incursion",
-    "airspace_disruption": "Airspace disruption",
-    "sabotage": "Sabotage",
-    "arson": "Arson",
-    "bomb_or_threat": "Bomb or threat",
-    "assassination": "Assassination",
-    "cable_or_pipeline_damage": "Cable or pipeline damage",
-    "vessel_incident": "Vessel incident",
-    "service_disruption": "Service disruption",
-    "intrusion": "Intrusion",
-    "data_theft_or_leak": "Data theft or leak",
-    "influence_operation": "Influence operation",
-    "symbolic_vandalism": "Symbolic vandalism",
-    "reconnaissance": "Reconnaissance",
-    "instrumentalised_migration": "Instrumentalised migration",
-    "unclassified": "Unclassified",
-}
-EVENT_STATUS_LABELS = {
-    "confirmed": "Confirmed",
-    "unconfirmed": "Reported, not confirmed",
-    "dismissed": "Dismissed by the source",
-}
-DRONE_PRESENCE_LABELS = {
-    "confirmed": "Confirmed",
-    "not_confirmed": "Not confirmed",
-    "not_substantiated": "Not substantiated",
-    "ruled_out": "Ruled out",
-}
-ATTRIBUTION_LABELS = {
-    "official": "Attributed by an authority",
-    "assessed": "Assessed by the source's analysts",
-    "claimed": "Claimed by a group",
-    "none": "No attribution in the source",
-}
 PERIODS = {
     "All time": None,
     "Last 12 months": 365,
@@ -129,28 +89,6 @@ PERIODS = {
     "Last 30 days": 30,
 }
 
-# One fixed colour per domain, in DOMAIN_LABELS order, checked for colour-blind
-# separation on each theme. "Other" stays neutral grey.
-LIGHT_COLORS = [
-    "#0072b2",
-    "#d55e00",
-    "#7a1f5c",
-    "#56b4e9",
-    "#00634a",
-    "#c99700",
-    "#e58fc0",
-    "#898781",
-]
-DARK_COLORS = [
-    "#2f7fd0",
-    "#e8742a",
-    "#b0558f",
-    "#8fd0f5",
-    "#3fd0a0",
-    "#f0c040",
-    "#f0a0c8",
-    "#898781",
-]
 # Single-hue ramp for magnitudes, from few to many on a light background.
 BLUE_RAMP = [
     "#cde2fb",
@@ -219,27 +157,7 @@ def load_events(
         events["drone_presence"] = None
     events["date"] = pd.to_datetime(events["date"])
     events["end_date"] = pd.to_datetime(events["end_date"])
-    events["domain_label"] = events["domain"].map(DOMAIN_LABELS)
-    events["category_label"] = events["category"].map(CATEGORY_LABELS)
-    events["attribution_label"] = events["attribution"].map(ATTRIBUTION_LABELS)
-    events["status_label"] = events["event_status"].map(EVENT_STATUS_LABELS)
-    events["drone_presence_label"] = (
-        events["drone_presence"].map(DRONE_PRESENCE_LABELS).fillna("")
-    )
-    events["attributed_by_label"] = events["attributed_by"].fillna("")
-    events["actor_names"] = (
-        events["actors"]
-        .fillna("")
-        .map(
-            lambda cell: ", ".join(
-                country_name(code) for code in cell.split(";") if code
-            )
-        )
-    )
-    events = with_code_lists(with_clusters(events))
-    events["country_names"] = events["country_codes"].map(
-        lambda codes: ", ".join(country_name(code) for code in codes)
-    )
+    events = prepare_events(events)
     return (
         events,
         published.revision,
@@ -257,7 +175,6 @@ COUNTRIES_HELP = (
 
 
 CHART_CONFIG = {"scrollZoom": False}
-STOP_COLOR = "#898781"
 STOP_LABEL_STEP = 0.08
 BAR_FILL = 0.8
 COUNTRY_ONLY_HEIGHT = 700
@@ -330,7 +247,7 @@ def timeline_chart(
             y0=0,
             y1=1,
             yref="paper",
-            line={"color": STOP_COLOR, "width": 2, "dash": "dash"},
+            line={"color": NEUTRAL, "width": 2, "dash": "dash"},
         )
         fig.add_annotation(
             x=day,
@@ -529,8 +446,8 @@ def country_only_chart(
         name="Hatched: also names other countries",
         legend="legend2",
         marker={
-            "color": STOP_COLOR,
-            "pattern": {"shape": "/", "bgcolor": STOP_COLOR, "fgcolor": surface},
+            "color": NEUTRAL,
+            "pattern": {"shape": "/", "bgcolor": NEUTRAL, "fgcolor": surface},
         },
         row=1,
         col=1,
@@ -732,7 +649,8 @@ st.set_page_config(page_title="Europe Hybrid Incidents Tracker", layout="wide")
 dark = st.context.theme.type == "dark"
 surface = "#0e1117" if dark else "#ffffff"
 ink = "#edebe8" if dark else "#2f2d2b"
-colors = dict(zip(DOMAIN_LABELS.values(), DARK_COLORS if dark else LIGHT_COLORS))
+palette = DARK_PALETTE if dark else LIGHT_PALETTE
+colors = {label: palette[domain] for domain, label in DOMAIN_LABELS.items()}
 
 all_events, data_revision, data_date, hub_failure, quality, context = load_events(
     configured_revision()
