@@ -409,9 +409,10 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
 4. Add any new package with `uv add <package>`, then pin it as `name==version` in
    `pyproject.toml` and run `uv lock`. Commit `pyproject.toml` and `uv.lock`.
 5. For a new domain, category, status or attribution value: add it to
-   `src/tracker/schema.py` and to the labels of `src/streamlit_app.py` (for a
-   domain, also the two colour lists, in the same order, and run the
-   colour-blind check again). For a status or attribution value, also update
+   `src/tracker/schema.py` and to the labels of
+   `src/tracker/display/labels.py` (for a domain, also a colour in each of the
+   two palettes, which are keyed by domain, and run the colour-blind check
+   again). For a status or attribution value, also update
    the list in the section
    [Reading the data](data-dictionary.md#reading-the-data) of the data
    dictionary.
@@ -465,7 +466,8 @@ The curation files `curation/merges.csv` and `curation/splits.csv` join or
 separate rows that the match rule of record 0004 gets wrong. Each line has two
 event ids and a reason. The build fails when a line names an event id that the
 data no longer has: fix or remove that line.
-A renamed column also changes `src/streamlit_app.py`, and for `event_status`
+A renamed column also changes `src/streamlit_app.py` and
+`src/tracker/display/labels.py`, and for `event_status`
 or `attribution`, the section
 [Reading the data](data-dictionary.md#reading-the-data) of the data dictionary.
 

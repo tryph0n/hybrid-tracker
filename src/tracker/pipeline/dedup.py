@@ -23,6 +23,7 @@ import pycountry
 from rapidfuzz import fuzz
 
 from tracker.errors import UserError
+from tracker.schema import code_list
 
 DISTANCE_KM = 25.0
 WORD_THRESHOLD = 75.0
@@ -108,11 +109,7 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 def codes(cell: object) -> set[str]:
     """The ISO codes of a `countries` cell."""
-    return (
-        {code for code in str(cell).split(";") if code}
-        if isinstance(cell, str)
-        else set()
-    )
+    return set(code_list(cell))
 
 
 def country_words(country_codes: Collection[str]) -> set[str]:

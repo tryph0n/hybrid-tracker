@@ -200,6 +200,22 @@ COUNTRIES_PATTERN = r"[A-Z]{2}(;[A-Z]{2})*"
 
 ACTORS_PATTERN = COUNTRIES_PATTERN
 
+
+def code_list(cell: object) -> list[str]:
+    """Read the codes of one `countries` or `actors` cell, in their order.
+
+    Args:
+        cell: A cell such as "FR;DE". An empty cell of pandas (`NaN`, `None`)
+            is not a string.
+
+    Returns:
+        The codes with no empty code; [] when the cell is not a string.
+    """
+    if not isinstance(cell, str):
+        return []
+    return [code for code in cell.split(";") if code]
+
+
 ALLOWED_VALUES = {
     "date_precision": DATE_PRECISIONS,
     "geo_precision": GEO_PRECISIONS,

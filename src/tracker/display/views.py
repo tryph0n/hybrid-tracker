@@ -17,9 +17,17 @@ from datetime import date
 from typing import Any
 
 import pandas as pd
-import pycountry
 
-from tracker.schema import EUROPEAN_STATES
+from tracker.display.labels import (
+    ATTRIBUTION_LABELS,
+    CATEGORY_LABELS,
+    DOMAIN_LABELS,
+    DRONE_PRESENCE_LABELS,
+    EVENT_STATUS_LABELS,
+    country_iso3,
+    country_name,
+)
+from tracker.schema import EUROPEAN_STATES, code_list
 
 EMPTY = "—"
 BARS_NAME_PAD_PX = 24
@@ -83,7 +91,7 @@ class Filters:
 
 def split_codes(cells: pd.Series) -> pd.Series:
     """Split cells of ISO codes joined by ";" into lists. An empty cell gives []."""
-    return cells.fillna("").map(lambda cell: [code for code in cell.split(";") if code])
+    return cells.map(code_list)
 
 
 def with_code_lists(events: pd.DataFrame) -> pd.DataFrame:
@@ -92,6 +100,40 @@ def with_code_lists(events: pd.DataFrame) -> pd.DataFrame:
         country_codes=split_codes(events["countries"]),
         actor_codes=split_codes(events["actors"]),
     )
+
+
+def prepare_events(events: pd.DataFrame) -> pd.DataFrame:
+    """Add the label columns, the actor and country names and the code lists.
+
+    Args:
+        events: The published events, with `drone_presence` and the other
+            published columns.
+
+    Returns:
+        The events with `domain_label`, `category_label`, `attribution_label`,
+        `status_label`, `drone_presence_label`, `attributed_by_label`,
+        `actor_names`, `country_codes`, `actor_codes`, the cluster columns and
+        `country_names`. A code with no name keeps the code as its name, and an
+        empty `actors` cell gives an empty name.
+    """
+    events = events.assign(
+        domain_label=events["domain"].map(DOMAIN_LABELS),
+        category_label=events["category"].map(CATEGORY_LABELS),
+        attribution_label=events["attribution"].map(ATTRIBUTION_LABELS),
+        status_label=events["event_status"].map(EVENT_STATUS_LABELS),
+        drone_presence_label=events["drone_presence"]
+        .map(DRONE_PRESENCE_LABELS)
+        .fillna(""),
+        attributed_by_label=events["attributed_by"].fillna(""),
+        actor_names=events["actors"].map(
+            lambda cell: ", ".join(country_name(code) for code in code_list(cell))
+        ),
+    )
+    events = with_code_lists(with_clusters(events))
+    events["country_names"] = events["country_codes"].map(
+        lambda codes: ", ".join(country_name(code) for code in codes)
+    )
+    return events
 
 
 def with_clusters(events: pd.DataFrame) -> pd.DataFrame:
@@ -307,6 +349,66 @@ def split_timeline(
     return in_domain[~left_out], in_domain[left_out]
 
 
+COUNTRIES_HELP = (
+    "States of the European list of the data scope (43 states) that the "
+    "selected incidents name."
+)
+
+
+def incident_noun(count: int) -> str:
+    """Give "incident" for a count of 1 and "incidents" for each other count."""
+    return "incident" if count == 1 else "incidents"
+
+
+def count_title(count: int, text: str) -> str:
+    """Build the level 4 heading of a chart: the count, "incident(s)", then the text.
+
+    Args:
+        count: The number of incidents that the chart shows.
+        text: The words that follow the noun.
+    """
+    return f"#### {count:,} {incident_noun(count)} {text}"
+
+
+def footer_text(
+    *,
+    repo_id: str,
+    revision: str,
+    revision_date: str | None,
+    configured: str,
+    hub_failure: str | None,
+    unreachable: str,
+) -> tuple[str, bool]:
+    """Build the footer: the revision of the data, or why the snapshot is shown.
+
+    Args:
+        repo_id: The Hub dataset that the data comes from.
+        revision: The revision of the data that the page shows.
+        revision_date: The date of that revision, or None.
+        configured: The revision that the app is set to read.
+        hub_failure: Why the Hub was not used, or None when it was.
+        unreachable: The value of `hub_failure` when the Hub gave no answer.
+
+    Returns:
+        The text, and whether it is a failure notice (shown as a paragraph)
+        rather than a plain caption.
+    """
+    revision_note = f"revision {revision[:7]}" + (
+        f" of {revision_date}" if revision_date else ""
+    )
+    if not hub_failure:
+        return f"Data: {repo_id} on Hugging Face, {revision_note}.", False
+    cause = (
+        "The Hub could not be reached"
+        if hub_failure == unreachable
+        else f"The data could not be read at revision {configured}"
+    )
+    return (
+        f"{cause}: showing the snapshot bundled with the app "
+        f"({revision_note}). The data may be older than the published tables."
+    ), True
+
+
 def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
     """Say how many incidents the bars leave out, and why. Empty when none.
 
@@ -326,7 +428,7 @@ def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
     per_year = ", ".join(f"{year}: {count}" for year, count in years.items())
     count = len(incidents)
     return (
-        f"{count} incident{'s' if count > 1 else ''} of this selection "
+        f"{count} {incident_noun(count)} of this selection "
         f"{'are' if count > 1 else 'is'} left out of the bars, because the date "
         f"is known to {known} and the bars are "
         f"{'weekly' if weekly else 'monthly'} ({per_year}). "
@@ -437,29 +539,6 @@ class WhereSplit:
 NO_PLACE = "no place in the source"
 
 
-UNREGISTERED_COUNTRIES = {"XK": "Kosovo"}
-
-
-def country_name(code: str) -> str:
-    """The common name of a country from its ISO 3166-1 alpha-2 code.
-
-    A code of the European list that pycountry does not know (`XK`, Kosovo)
-    gets its fixed name. Any other unknown code gives the code.
-    """
-    if code in UNREGISTERED_COUNTRIES:
-        return UNREGISTERED_COUNTRIES[code]
-    country = pycountry.countries.get(alpha_2=code)
-    if country is None:
-        return code
-    return getattr(country, "common_name", country.name)
-
-
-def country_iso3(code: str) -> str | None:
-    """The ISO 3166-1 alpha-3 code of a country from its alpha-2 code, or None if unknown."""
-    country = pycountry.countries.get(alpha_2=code)
-    return country.alpha_3 if country else None
-
-
 def shown_name(short_name: str, title: str) -> str:
     """The name of a source in the app: its short name, a dash, then its title.
 
@@ -513,9 +592,33 @@ def month_note(lines: pd.DataFrame, days: int | None, names: Mapping[str, str]) 
     )
 
 
+def has_point(rows: pd.DataFrame) -> pd.Series:
+    """Tell for each row whether it has a point: both a latitude and a longitude.
+
+    Args:
+        rows: Rows with `lat` and `lon` columns.
+
+    Returns:
+        A boolean series on the index of `rows`.
+    """
+    return rows["lat"].notna() & rows["lon"].notna()
+
+
+def stacked_incidents(located: pd.DataFrame) -> int:
+    """Count the incidents that share their point with another incident.
+
+    Args:
+        located: One row for each incident, with `lat` and `lon` columns.
+
+    Returns:
+        The number of rows whose latitude and longitude another row also has.
+    """
+    return int(located.duplicated(["lat", "lon"], keep=False).sum())
+
+
 def coordinate_coverage(scope: pd.DataFrame) -> CoordinateCoverage:
     """Split the sources of the rows in scope by whether they give coordinates."""
-    row_coordinates = scope["lat"].notna() & scope["lon"].notna()
+    row_coordinates = has_point(scope)
     with_coordinates = set(scope.loc[row_coordinates, "source"])
     sources = list(dict.fromkeys(scope["source"]))
     return CoordinateCoverage(
@@ -526,7 +629,7 @@ def coordinate_coverage(scope: pd.DataFrame) -> CoordinateCoverage:
 
 def without_place(lines: pd.DataFrame) -> pd.DataFrame:
     """The lines with no coordinates and no country, in the order of `lines`."""
-    has_coordinates = lines["lat"].notna() & lines["lon"].notna()
+    has_coordinates = has_point(lines)
     return lines[~has_coordinates & ~lines["has_country"]]
 
 
@@ -536,7 +639,7 @@ def where_split(lines: pd.DataFrame) -> WhereSplit:
     Args:
         lines: The lines from `incident_lines`.
     """
-    has_coordinates = lines["lat"].notna() & lines["lon"].notna()
+    has_coordinates = has_point(lines)
     nowhere = without_place(lines)
     return WhereSplit(
         total=len(lines),
@@ -563,7 +666,7 @@ def split_line(split: WhereSplit, *, countries_pointer: str | None = "bars") -> 
             return f"0 {text}"
         return f"{count:,} {text} ({pointer})" if pointer else f"{count:,} {text}"
 
-    unit = "incident" if split.total == 1 else "incidents"
+    unit = incident_noun(split.total)
     last = "at sea only" if split.at_sea else "with no country"
     return (
         f"{split.total:,} {unit}: "
@@ -605,7 +708,7 @@ def country_only(
         lines: The lines from `incident_lines`.
         selected: The codes of the Countries filter. Empty keeps every code.
     """
-    no_point = lines["lat"].isna() | lines["lon"].isna()
+    no_point = ~has_point(lines)
     shown = set(lines.loc[no_point & lines["has_country"], "cluster_id"])
     mine = rows[rows["cluster_id"].isin(shown)]
     named = memberships(mine, "country_codes")
@@ -633,9 +736,8 @@ def country_only(
 def domain_hover(domain: str, country: str, solid: int, hatched: int) -> str:
     """The hover text of one domain in one country: its count and its split."""
     total = solid + hatched
-    unit = "incident" if total == 1 else "incidents"
     return (
-        f"{domain}<br>{total:,} {unit}: {solid:,} name only {country}, "
+        f"{domain}<br>{total:,} {incident_noun(total)}: {solid:,} name only {country}, "
         f"{hatched:,} also name other countries"
     )
 
@@ -678,7 +780,7 @@ def bars_grid(
             texts=[f"{by_country[code]:,}" for code in countries],
             hovers=[
                 f"All domains<br>{country_name(code)}: {by_country[code]:,} "
-                f"{'incident' if by_country[code] == 1 else 'incidents'}"
+                f"{incident_noun(by_country[code])}"
                 for code in countries
             ],
         )
@@ -722,7 +824,7 @@ def no_country_title(split: WhereSplit) -> str | None:
     """
     if not split.no_country:
         return None
-    unit = "incident" if split.no_country == 1 else "incidents"
+    unit = incident_noun(split.no_country)
     kind = "at sea only, no country" if split.at_sea else "with no country"
     return f"{split.no_country:,} {unit} {kind} (no point on the map, no bar)"
 
@@ -1170,3 +1272,159 @@ def name_px(name: str) -> int:
         for char in name
     )
     return round(width) + BARS_NAME_PAD_PX
+
+
+LINE_FIELDS = [
+    "domain_label",
+    "category_label",
+    "status_label",
+    "drone_presence_label",
+    "attribution_label",
+    "actor_names",
+    "attributed_by_label",
+    "country_names",
+]
+
+
+@dataclass(frozen=True)
+class Shown:
+    """The tables of one filter state when at least one event passes.
+
+    `outside` and `left_out` are the inputs of the Countries help and of the
+    timeline note: the page builds both texts at each run, so a text never comes
+    from the cache of another session.
+    """
+
+    rows: pd.DataFrame
+    lines: pd.DataFrame
+    listed: pd.DataFrame
+    in_domain: pd.DataFrame
+    timeline: pd.DataFrame
+    left_out: pd.DataFrame
+    by_country: pd.DataFrame
+    outside: pd.DataFrame
+    official: dict[str, int]
+    official_count: int
+    delayed_names: list[str]
+    link_sources: list[str]
+    last_30: int
+    previous_30: int
+    bars: CountryOnly
+
+
+@dataclass(frozen=True)
+class Tables:
+    """What the page shows for one filter state: shared by the sessions, read only."""
+
+    month_note: str
+    stops: list[SourceStop]
+    shown: Shown | None
+
+
+def add_link_columns(
+    lines: pd.DataFrame, listed: pd.DataFrame, link_sources: Sequence[str]
+) -> None:
+    """Add to `lines` one `link_<source>` column with the URL of each incident.
+
+    Args:
+        lines: The incident lines, changed in place.
+        listed: The rows in scope of the incidents in `lines`.
+        link_sources: The sources that get a column.
+    """
+    for name in link_sources:
+        own = listed[listed["source"] == name].drop_duplicates("cluster_id")
+        links = own.set_index("cluster_id")["url"].to_dict()
+        lines[f"link_{name}"] = [
+            links.get(cluster, "") for cluster in lines["cluster_id"]
+        ]
+
+
+def build_tables(
+    events: pd.DataFrame,
+    today: pd.Timestamp,
+    filters: Filters,
+    order: Sequence[str],
+    *,
+    short_names: Mapping[str, str],
+    shown_names: Mapping[str, str],
+    gap_reasons: Mapping[str, str],
+) -> Tables:
+    """Compute the tables of the page for one filter state.
+
+    The result is never changed after it is built: the page shares it between
+    sessions, so the link columns are added here.
+
+    Args:
+        events: The prepared events of the revision.
+        today: The UTC day: the period filter and the "Last 30 days" figure depend
+            on it.
+        filters: The values of the filters.
+        order: The sources that the data holds, first in the source order first.
+        short_names: The short name of each source.
+        shown_names: The name of each source in the page, made to be told apart.
+        gap_reasons: The reason of each source that has a gap at its end, empty
+            for a source with no gap. A source with a reason publishes with a delay
+            or no more.
+
+    Returns:
+        The tables, with `shown` None when no event passes.
+    """
+    scope = scope_rows(events, sources=filters.sources, order=order)
+    passing = passing_rows(
+        scope,
+        domains=filters.domains,
+        categories=filters.categories,
+        statuses=filters.statuses,
+        attributions=filters.attributions,
+        actors=filters.actors,
+        countries=filters.countries,
+    )
+    delayed = [name for name in order if gap_reasons[name]]
+    month_lines = incident_lines(scope, passing, fields=[], names=short_names)
+    month = month_note(month_lines, filters.days, shown_names)
+    stops = source_stops(
+        events,
+        passing,
+        reasons={name: gap_reasons[name] for name in order},
+        today=today,
+        days=filters.days,
+    )
+    rows = (
+        passing
+        if filters.days is None
+        else passing[passing["line_date"] > today - pd.Timedelta(days=filters.days)]
+    )
+    if rows.empty:
+        return Tables(month, stops, None)
+    lines = incident_lines(
+        scope, rows, fields=LINE_FIELDS, names=short_names
+    ).sort_values("date", ascending=False, kind="stable")
+    listed = scope[scope["cluster_id"].isin(lines["cluster_id"])]
+    selected = [name for name in order if name in filters.sources]
+    add_link_columns(lines, listed, selected)
+    in_list, outside = split_by_scope(
+        memberships(rows, "country_codes"), filters.countries
+    )
+    last_30, previous_30 = recent_counts(passing, delayed, today)
+    in_domain = memberships(rows, "domain_label")
+    timeline, left_out = split_timeline(in_domain, is_weekly(filters.days))
+    shown = Shown(
+        rows=rows,
+        lines=lines,
+        listed=listed,
+        in_domain=in_domain,
+        timeline=timeline,
+        left_out=left_out,
+        by_country=count_by_country(in_list),
+        outside=outside,
+        official=official_by_actor(rows),
+        official_count=int(
+            rows.loc[rows["attribution"] == "official", "cluster_id"].nunique()
+        ),
+        delayed_names=[short_names[name] for name in selected if gap_reasons[name]],
+        link_sources=selected,
+        last_30=last_30,
+        previous_30=previous_30,
+        bars=country_only(rows, lines, filters.countries),
+    )
+    return Tables(month, stops, shown)
