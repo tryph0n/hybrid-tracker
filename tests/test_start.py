@@ -57,7 +57,7 @@ def test_a_warm_up_that_raises_logs_one_warning_and_no_end(monkeypatch, caplog):
     monkeypatch.setattr(start, "load_published", failing_load)
     with caplog.at_level(logging.INFO, logger="start"):
         start.warm_up()
-    assert caplog.record_tuples == [
+    assert [r for r in caplog.record_tuples if r[0] == "start"] == [
         (
             "start",
             logging.WARNING,

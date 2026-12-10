@@ -3,34 +3,23 @@
 Run from the repository root: streamlit run src/streamlit_app.py
 """
 
-from datetime import date
-
-import pandas as pd
 import streamlit as st
 
+from app import cache, sidebar
 from tracker.clock import utc_today
 from tracker.display import charts
 from tracker.display.hub import (
     REPO_ID,
     UNREACHABLE,
     configured_revision,
-    load_published,
-    snapshot_dir,
 )
 from tracker.display.labels import (
-    ATTRIBUTION_LABELS,
-    CATEGORY_LABELS,
-    DOMAIN_LABELS,
-    EVENT_STATUS_LABELS,
     country_name,
 )
 from tracker.display.views import (
     COUNTRIES_HELP,
     ChartNotes,
-    Filters,
-    Tables,
     bars_min_width,
-    build_tables,
     coordinate_coverage,
     count_title,
     country_only_caption,
@@ -43,9 +32,7 @@ from tracker.display.views import (
     no_country_places,
     no_country_title,
     outside_note,
-    prepare_events,
     published_sources,
-    shown_name,
     sources_table,
     split_line,
     stacked_incidents,
@@ -57,132 +44,18 @@ from tracker.display.views import (
     without_place,
 )
 from tracker.schema import (
-    ATTRIBUTIONS,
-    CATEGORIES,
-    CATEGORY_DOMAINS,
-    DOMAINS,
-    EVENT_STATUSES,
     PUBLISHED_COLUMNS,
 )
 from tracker.sources import SOURCES
 from tracker.sources.base import ContextSource
 
-PERIODS = {
-    "All time": None,
-    "Last 12 months": 365,
-    "Last 90 days": 90,
-    "Last 30 days": 30,
-}
-
-# Figures that the sessions share, keyed by all their inputs: the cache is bounded
-# because the host has 512 MB.
-FIGURE_CACHE_ENTRIES = 64
-
-# Tables that the sessions share, one for each filter state: bounded for the same reason.
-TABLE_CACHE_ENTRIES = 32
-
-SOURCE_NAMES = {name: source.short_name for name, source in SOURCES.items()}
-GAP_REASONS = {name: source.gap_reason for name, source in SOURCES.items()}
-SHOWN_NAMES = {
-    name: shown_name(source.short_name, source.title)
-    for name, source in SOURCES.items()
-}
-
-
-@st.cache_data(ttl="1h", max_entries=2)
-def load_events(
-    revision: str,
-) -> tuple[
-    pd.DataFrame,
-    str,
-    str,
-    str,
-    pd.DataFrame | None,
-    dict[str, tuple[date, date] | None],
-]:
-    """Load and prepare the published events: the Hub is read once an hour.
-
-    Returns:
-        The events, the revision read, its date and whether the bundled
-        snapshot was used because the Hub could not be read, the quality
-        table (None when it could not be read), and the first and the newest day
-        of each context source (see `tracker.display.hub.Published.context`).
-    """
-    published = load_published(revision, snapshot_dir())
-    events = published.events
-    if "drone_presence" not in events:
-        events["drone_presence"] = None
-    events["date"] = pd.to_datetime(events["date"])
-    events["end_date"] = pd.to_datetime(events["end_date"])
-    events = prepare_events(events)
-    return (
-        events,
-        published.revision,
-        published.date,
-        published.failure,
-        published.quality,
-        published.context,
-    )
-
-
 CHART_CONFIG = {"scrollZoom": False}
-timeline_chart = st.cache_resource(
-    max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False
-)(charts.timeline_chart)
-points_map = st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)(
-    charts.points_map
-)
-countries_map = st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)(
-    charts.countries_map
-)
-countries_bar = st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)(
-    charts.countries_bar
-)
-country_only_chart = st.cache_resource(
-    max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False
-)(charts.country_only_chart)
-
-
-@st.cache_resource(max_entries=TABLE_CACHE_ENTRIES, show_spinner=False)
-def filtered_tables(
-    _events: pd.DataFrame,
-    revision: str,
-    today: pd.Timestamp,
-    filters: Filters,
-    order: list[str],
-) -> Tables:
-    """Compute the tables of the page for one filter state, shared by the sessions.
-
-    The cache key is the data revision, the day, the filters and the order:
-    `_events` is the table of `load_events(revision)`, so it is not hashed.
-
-    Args:
-        _events: The prepared events of the revision.
-        revision: The data revision.
-        today: The UTC day.
-        filters: The values of the filters.
-        order: The sources that the data holds, first in the source order first.
-
-    Returns:
-        The tables, from `build_tables`.
-    """
-    return build_tables(
-        _events,
-        today,
-        filters,
-        order,
-        short_names=SOURCE_NAMES,
-        shown_names=SHOWN_NAMES,
-        gap_reasons=GAP_REASONS,
-    )
-
-
 st.set_page_config(page_title="Europe Hybrid Incidents Tracker", layout="wide")
 
 theme = charts.theme_of(st.context.theme.type == "dark")
 
 configured = configured_revision()
-all_events, data_revision, data_date, hub_failure, quality, context = load_events(
+all_events, data_revision, data_date, hub_failure, quality, context = cache.load_events(
     configured
 )
 published = published_sources(all_events, list(SOURCES))
@@ -198,98 +71,11 @@ st.markdown(
 )
 
 
-def select_domain_categories():
-    """Select every category of the chosen domains: runs when the Domain changes."""
-    st.session_state["categories"] = [
-        c for c in CATEGORIES if CATEGORY_DOMAINS[c] in st.session_state["domains"]
-    ]
-
-
-with st.sidebar:
-    st.header("Filters")
-    period_label = st.selectbox("Period", list(PERIODS), key="period")
-    period_note = st.container()
-    source_names = st.multiselect(
-        "Sources",
-        published,
-        default=published,
-        format_func=SHOWN_NAMES.__getitem__,
-        key="sources",
-    )
-    domains = st.multiselect(
-        "Domain",
-        DOMAINS,
-        default=DOMAINS,
-        format_func=lambda key: DOMAIN_LABELS[key],
-        on_change=select_domain_categories,
-        key="domains",
-    )
-    category_options = [c for c in CATEGORIES if CATEGORY_DOMAINS[c] in domains]
-    if "categories" not in st.session_state:
-        st.session_state["categories"] = category_options
-    categories = st.multiselect(
-        "Category",
-        category_options,
-        format_func=lambda key: CATEGORY_LABELS[key],
-        key="categories",
-    )
-    actor_options = sorted(
-        {code for codes in all_events["actor_codes"] for code in codes},
-        key=country_name,
-    )
-    actors = st.multiselect(
-        "Actor",
-        actor_options,
-        format_func=country_name,
-        placeholder="All events",
-        help="A state that a source links to the event. Empty keeps every event, "
-        "also those with no state named.",
-        key="actors",
-    )
-    attributions = st.multiselect(
-        "Attribution",
-        ATTRIBUTIONS,
-        default=ATTRIBUTIONS,
-        format_func=lambda key: ATTRIBUTION_LABELS[key],
-        help="Who links the event to the actor. Every level is shown by default.",
-        key="attributions",
-    )
-    statuses = st.multiselect(
-        "Event status",
-        EVENT_STATUSES,
-        default=["confirmed", "unconfirmed"],
-        format_func=lambda key: EVENT_STATUS_LABELS[key],
-        help=(
-            "Dismissed events (a source or an authority denies that the "
-            "incident happened) are hidden by default."
-        ),
-        key="statuses",
-    )
-    country_options = sorted(
-        {code for codes in all_events["country_codes"] for code in codes if code},
-        key=country_name,
-    )
-    countries = st.multiselect(
-        "Countries",
-        country_options,
-        format_func=country_name,
-        placeholder="All countries",
-        key="countries",
-    )
-
+filters, countries, period_note = sidebar.render(all_events, published)
 today = utc_today()
-days = PERIODS[period_label]
-filters = Filters.of(
-    days=days,
-    sources=source_names,
-    domains=domains,
-    categories=categories,
-    statuses=statuses,
-    attributions=attributions,
-    actors=actors,
-    countries=countries,
+tables = cache.filtered_tables(
+    all_events, data_revision, today, filters, list(published)
 )
-tables = filtered_tables(all_events, data_revision, today, filters, list(published))
 if tables.month_note:
     period_note.caption(tables.month_note)
 
@@ -309,7 +95,7 @@ def chart_blocks(notes: ChartNotes) -> None:
 
 
 stop_texts = [
-    stop_text(stop, SHOWN_NAMES[stop.source], SOURCES[stop.source].gap_reason)
+    stop_text(stop, cache.SHOWN_NAMES[stop.source], SOURCES[stop.source].gap_reason)
     for stop in tables.stops
 ]
 if tables.shown is None:
@@ -364,7 +150,7 @@ with st.expander("What these numbers mean"):
     for label, text in tile_help.items():
         st.markdown(f"**{label}:** {text}")
 
-weekly = is_weekly(days)
+weekly = is_weekly(filters.days)
 st.divider()
 st.subheader(f"Events per {'week' if weekly else 'month'}")
 marks = tuple(
@@ -373,7 +159,7 @@ marks = tuple(
     if stop.shown
 )
 st.plotly_chart(
-    timeline_chart(tables.shown.timeline, theme, weekly, marks),
+    cache.timeline_chart(tables.shown.timeline, theme, weekly, marks),
     config=CHART_CONFIG,
 )
 timeline_text = timeline_notes(stop_texts, left_out_note(tables.shown.left_out, weekly))
@@ -385,7 +171,7 @@ st.subheader("Where")
 located = lines[has_point(lines)]
 coverage = coordinate_coverage(listed)
 split = where_split(lines)
-without_names = ", ".join(SHOWN_NAMES[name] for name in coverage.sources_without)
+without_names = ", ".join(cache.SHOWN_NAMES[name] for name in coverage.sources_without)
 bars = tables.shown.bars
 st.markdown(
     split_line(split, countries_pointer="bars" if not bars.counts.empty else None)
@@ -421,12 +207,12 @@ if located.empty:
         f"coordinates: {without_names}."
     )
 else:
-    st.plotly_chart(points_map(located, in_domain, theme), config=CHART_CONFIG)
+    st.plotly_chart(cache.points_map(located, in_domain, theme), config=CHART_CONFIG)
     chart_blocks(
         map_notes(
             stacked_incidents(located),
-            [SHOWN_NAMES[name] for name in coverage.sources_with],
-            [SHOWN_NAMES[name] for name in coverage.sources_without],
+            [cache.SHOWN_NAMES[name] for name in coverage.sources_with],
+            [cache.SHOWN_NAMES[name] for name in coverage.sources_without],
         )
     )
 if split.countries_only:
@@ -449,7 +235,7 @@ if split.countries_only:
                 )
             )
             st.plotly_chart(
-                country_only_chart(bars.counts, theme),
+                cache.country_only_chart(bars.counts, theme),
                 config=CHART_CONFIG,
                 key=BARS_CHART_KEY,
             )
@@ -485,13 +271,13 @@ if no_country_heading:
 st.divider()
 st.subheader("Incidents per country")
 st.markdown("#### Incidents per country, states of the European list")
-st.plotly_chart(countries_map(by_country, theme), config=CHART_CONFIG)
+st.plotly_chart(cache.countries_map(by_country, theme), config=CHART_CONFIG)
 chart_note(
     "Incidents per country, states of the European list only. An incident "
     "counts once in each country that one of its sources gives it."
 )
 st.markdown(f"#### Most affected countries (top {charts.TOP_COUNTRIES}, ties kept)")
-st.plotly_chart(countries_bar(by_country), config=CHART_CONFIG)
+st.plotly_chart(cache.countries_bar(by_country), config=CHART_CONFIG)
 chart_note(
     "Counts every selected incident that names the country, with or without a "
     "point on the map."
@@ -536,7 +322,7 @@ st.dataframe(
         "attributed_by_label": "Attributed by",
         **{
             f"link_{name}": st.column_config.LinkColumn(
-                SOURCE_NAMES[name], display_text="Open"
+                cache.SOURCE_NAMES[name], display_text="Open"
             )
             for name in link_sources
         },

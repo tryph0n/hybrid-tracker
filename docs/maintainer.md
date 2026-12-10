@@ -39,9 +39,11 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 
 - `src/tracker/` is the package. It holds the sources, the schema and the
   ingest. It does not import Streamlit.
-- Only the app imports Streamlit (`src/streamlit_app.py`, and `src/start.py`,
-  the entry of the image). Keep it so: the front end must stay easy to replace
-  later.
+- Only the app imports Streamlit (`src/streamlit_app.py`, `src/app/` and
+  `src/start.py`, the entry of the image). Keep it so: the front end must stay
+  easy to replace later.
+- `src/app/` holds the modules of the page: `cache.py` (the cached functions)
+  and `sidebar.py` (the filters). Nothing else imports it.
 - `src/streamlit_app.py` is a script, not part of the package. The image copies
   `src/`.
 - The image starts `src/start.py`. Its `st.App` runs `src/streamlit_app.py`, and
@@ -593,7 +595,8 @@ The Mermaid check runs after the docs build: it parses each diagram of the built
 
 A new Mermaid major comes in by hand: Dependabot opens no update for a major of `@mermaid-js/mermaid-cli`. Move `mermaid_version` in `docs/conf.py`, `overrides.mermaid` in `scripts/mermaid/package.json` and `@mermaid-js/mermaid-cli` together, to a mermaid-cli whose `mermaid` range includes the pinned version (`npm view @mermaid-js/mermaid-cli@<version> dependencies.mermaid`). Then run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid` and commit the lockfile with the three versions. Check that the diagrams keep their layout and look (`mermaid_init_config` in `docs/conf.py`).
 
-To print the branch coverage of `src/tracker` with the missing lines, run
+To print the branch coverage of `src/tracker` and `src/app` with the missing
+lines (the page script `src/streamlit_app.py` is not counted), run
 `uv run pytest --cov`. The run fails when the total is under `fail_under` in
 `pyproject.toml` (90). The CI run writes the per-file table in its job summary.
 `src/streamlit_app.py` is not counted: the app test runs it as a script, so it
@@ -708,7 +711,7 @@ The dashboard reads `events.parquet` of `sam-bot/europe-hybrid-incidents-nc`
 (`tracker.display.hub`), which holds the rows of both licence families. It resolves the
 revision to a commit, downloads the file at that commit (Hugging Face disk
 cache), and keeps the result for one hour (`st.cache_data(ttl="1h")` in
-`src/streamlit_app.py`). The footer gives the revision and the date of that
+`src/app/cache.py`). The footer gives the revision and the date of that
 commit.
 
 - `HYBRID_TRACKER_REVISION` sets the revision: a branch, a tag or a commit. The
