@@ -415,7 +415,7 @@ def render() -> str:
     image = (
         "The Docker image holds "
         + ", ".join(f"`{path}`" for path in copied)
-        + ", and the packages of `uv.lock`"
+        + ", and the runtime packages of `uv.lock` (not the `dev`, `docs` and `pipeline` groups)"
     )
     pipelines = [
         block
