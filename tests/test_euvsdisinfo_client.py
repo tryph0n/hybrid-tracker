@@ -80,6 +80,7 @@ def server(tls_certificate):
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     httpd.daemon_threads = True
     tls = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    tls.minimum_version = ssl.TLSVersion.TLSv1_2
     tls.load_cert_chain(cert, key)
     httpd.socket = tls.wrap_socket(httpd.socket, server_side=True)
     thread = threading.Thread(

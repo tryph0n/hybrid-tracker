@@ -325,7 +325,10 @@ def connect(
     raw = socket.create_connection((host, port), timeout=timeout)
     raw.settimeout(None)
     keep(raw)
-    secure = (context or ssl.create_default_context()).wrap_socket(
+    if context is None:
+        context = ssl.create_default_context()
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+    secure = context.wrap_socket(
         raw, server_hostname=host, do_handshake_on_connect=False
     )
     keep(secure)
