@@ -10,7 +10,7 @@ COPY --from=uv /uv /uvx /bin/
 
 WORKDIR /app
 
-ENV UV_NO_DEV=1 \
+ENV UV_NO_DEFAULT_GROUPS=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=0

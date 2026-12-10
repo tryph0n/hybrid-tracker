@@ -59,8 +59,12 @@ from tracker.pipeline import dedup
 from tracker.reference import actors, geonames
 from tracker.schema import (
     CLUSTER_COLUMNS,
+    CLUSTER_SQL_TYPES,
+    CLUSTER_TYPES,
     COLUMNS,
+    NUMERIC_COLUMNS,
     PUBLISHED_COLUMNS,
+    SOURCE_COLUMNS,
     read_csv,
     validate_published,
 )
@@ -77,19 +81,6 @@ from tracker.sources.base import ContextSource
 from tracker.store import Store
 
 logger = logging.getLogger(__name__)
-
-NUMERIC_COLUMNS = ("lat", "lon")
-
-CLUSTER_TYPES = {"cluster_id": "string", "n_sources": "int64", "is_canonical": "bool"}
-
-CLUSTER_SQL_TYPES = {
-    "cluster_id": "VARCHAR",
-    "n_sources": "BIGINT",
-    "is_canonical": "BOOLEAN",
-}
-"""SQL type of each cluster column: a family with no row must still write them."""
-
-SOURCE_COLUMNS = ["source", "title", "kind", "homepage", "licence", "citation"]
 
 
 def expected_types() -> dict[str, str]:
@@ -304,12 +295,12 @@ def prepare(
         [
             {
                 "source": name,
-                "title": source.title,
-                "kind": source.kind,
-                "homepage": source.homepage,
-                "licence": source.licence,
+                **{
+                    column: getattr(source, column)
+                    for column in SOURCE_COLUMNS
+                    if column != "source"
+                },
                 "family": source.family,
-                "citation": source.citation,
             }
             for name, source in SOURCES.items()
             if name in names or name in context
@@ -440,22 +431,20 @@ def export(con: duckdb.DuckDBPyConnection, family: str, folder: Path) -> None:
     )
 
 
-def check(
-    family: str, folder: Path, counts: dict[str, int], context: Collection[str]
-) -> None:
-    """Check the published files of one family.
+def check_events(family: str, folder: Path) -> pd.DataFrame:
+    """Check the events files of one family against the schema and each other.
 
     Args:
         family: One of `FAMILIES`.
         folder: Where `export` wrote the family.
-        counts: Row count of the clean table of each built source.
-        context: The context sources that are built. They have no event row
-            and a row in `sources.parquet`.
+
+    Returns:
+        The rows of `events.parquet`.
 
     Raises:
-        ValueError: The columns or types differ from the schema, `validate`
-            fails, a source has a different row count than its clean table, or
-            the CSV file does not hold the rows of the Parquet file.
+        UserError: The columns or types differ from the schema, `validate`
+            fails, or the CSV file does not hold the rows of the Parquet file.
+        ValueError: A date does not parse (raised by `validate_published`).
     """
     events_file = folder / EVENTS_FILE
     schema = pq.read_schema(events_file)
@@ -474,7 +463,22 @@ def check(
             f"{family}: events.csv has {len(csv_events)} rows, "
             f"events.parquet has {len(events)}"
         )
+    return events
 
+
+def check_source_counts(
+    family: str, events: pd.DataFrame, counts: dict[str, int]
+) -> None:
+    """Check that each source has as many event rows as its clean table.
+
+    Args:
+        family: One of `FAMILIES`.
+        events: The rows of `events.parquet` of the family.
+        counts: Row count of the clean table of each built source.
+
+    Raises:
+        UserError: A source has a different row count than its clean table.
+    """
     published = {
         str(name): int(count) for name, count in events["source"].value_counts().items()
     }
@@ -486,6 +490,22 @@ def check(
                 f"{expected.get(name, 0)} in the clean table"
             )
 
+
+def check_sources_file(
+    family: str, folder: Path, counts: dict[str, int], context: Collection[str]
+) -> None:
+    """Check the columns and the source list of `sources.parquet`.
+
+    Args:
+        family: One of `FAMILIES`.
+        folder: Where `export` wrote the family.
+        counts: Row count of the clean table of each built source.
+        context: The context sources that are built.
+
+    Raises:
+        UserError: The columns differ from `SOURCE_COLUMNS`, or the file does
+            not list the built sources and the context sources of the family.
+    """
     listed = pd.read_parquet(folder / SOURCES_FILE)
     if list(listed.columns) != SOURCE_COLUMNS:
         raise UserError(f"{family}: unexpected sources columns {list(listed.columns)}")
@@ -495,6 +515,82 @@ def check(
             f"{family}: sources.parquet lists {sorted(listed['source'])}, "
             f"expected {names}"
         )
+
+
+def check(
+    family: str, folder: Path, counts: dict[str, int], context: Collection[str]
+) -> None:
+    """Check the published files of one family.
+
+    Args:
+        family: One of `FAMILIES`.
+        folder: Where `export` wrote the family.
+        counts: Row count of the clean table of each built source.
+        context: The context sources that are built. They have no event row
+            and a row in `sources.parquet`.
+
+    Raises:
+        UserError: A check of `check_events`, `check_source_counts` or
+            `check_sources_file` fails.
+        ValueError: A date does not parse (see `check_events`).
+    """
+    events = check_events(family, folder)
+    check_source_counts(family, events, counts)
+    check_sources_file(family, folder, counts, context)
+
+
+def stage_families(
+    con: duckdb.DuckDBPyConnection,
+    work: Path,
+    threat_actors: pd.DataFrame,
+    counts: dict[str, int],
+    context: Collection[str],
+) -> Path:
+    """Write and check the files of each family in the work folder.
+
+    Args:
+        con: The connection that holds the tables of `prepare`.
+        work: The work folder, which holds the context tables.
+        threat_actors: The actors table, written with the actors family.
+        counts: Row count of the clean table of each built source.
+        context: The context sources that are built.
+
+    Returns:
+        The folder that holds one subfolder per family.
+
+    Raises:
+        UserError: A check of `check` or `check_actors` fails.
+        ValueError: A date does not parse (see `check`).
+    """
+    staged = work / "out"
+    for family in FAMILIES:
+        export(con, family, staged / family)
+        check(family, staged / family, counts, context)
+        if family == ACTORS_FAMILY:
+            export_actors(threat_actors, staged / family)
+            check_actors(staged / family, threat_actors)
+        for name in family_sources(family, context):
+            table = CONTEXT_TABLES[name]
+            shutil.copytree(work / table, staged / family / table)
+    return staged
+
+
+def copy_to_out(staged: Path, out: Path) -> None:
+    """Copy the checked files of each family to the output folder.
+
+    Args:
+        staged: The folder that `stage_families` returned.
+        out: Folder that gets one subfolder per family. Existing files of the
+            same names are replaced.
+    """
+    for family in FAMILIES:
+        target = out / family
+        target.mkdir(parents=True, exist_ok=True)
+        for file in (staged / family).iterdir():
+            if file.is_dir():
+                shutil.copytree(file, target / file.name, dirs_exist_ok=True)
+            else:
+                shutil.copyfile(file, target / file.name)
 
 
 def build(
@@ -541,26 +637,10 @@ def build(
                 con.execute(file.read_text())
             check_coordinates(con)
             add_clusters(con, curation_dir or CURATION_DIR, built)
-            staged = work / "out"
-            for family in FAMILIES:
-                export(con, family, staged / family)
-                check(family, staged / family, counts, context)
-                if family == ACTORS_FAMILY:
-                    export_actors(threat_actors, staged / family)
-                    check_actors(staged / family, threat_actors)
-                for name in family_sources(family, context):
-                    table = CONTEXT_TABLES[name]
-                    shutil.copytree(work / table, staged / family / table)
+            staged = stage_families(con, work, threat_actors, counts, context)
         finally:
             con.close()
-        for family in FAMILIES:
-            target = out / family
-            target.mkdir(parents=True, exist_ok=True)
-            for file in (staged / family).iterdir():
-                if file.is_dir():
-                    shutil.copytree(file, target / file.name, dirs_exist_ok=True)
-                else:
-                    shutil.copyfile(file, target / file.name)
+        copy_to_out(staged, out)
     for family in FAMILIES:
         logger.info(
             "%s: %d sources", family, len(family_sources(family, [*built, *context]))

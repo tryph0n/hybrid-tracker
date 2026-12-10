@@ -7,6 +7,7 @@ import logging
 import sys
 import threading
 
+import pytest
 from conftest import ROOT
 
 from tracker.display import hub
@@ -82,18 +83,80 @@ def test_the_warm_up_loads_the_configured_revision_and_logs_its_end(
     assert any("Warm-up done in" in r.getMessage() for r in caplog.records)
 
 
-def imported_modules(path) -> set[str]:
-    """The names of the modules that a file imports, standard library left out."""
+def is_module(name: str) -> bool:
+    try:
+        return importlib.util.find_spec(name) is not None
+    except ModuleNotFoundError:
+        return False
+
+
+def module_level_imports(source: str) -> set[str]:
+    """The non-standard-library modules that a source loads when it is imported."""
     names = set()
-    for node in ast.walk(ast.parse(path.read_text())):
+    pending = list(ast.parse(source).body)
+    while pending:
+        node = pending.pop()
         if isinstance(node, ast.Import):
             names |= {alias.name for alias in node.names}
         elif isinstance(node, ast.ImportFrom):
-            names.add(node.module)
+            for alias in node.names:
+                full = f"{node.module}.{alias.name}"
+                names.add(full if is_module(full) else node.module)
+        elif not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            pending.extend(ast.iter_child_nodes(node))
     return {name for name in names if name.split(".")[0] not in sys.stdlib_module_names}
 
 
-def test_the_warm_up_imports_the_modules_that_the_app_imports():
-    app = imported_modules(ROOT / "src" / "streamlit_app.py")
-    entry = imported_modules(ROOT / "src" / "start.py")
-    assert set(start.DASHBOARD_MODULES) == app - entry
+def unlisted_modules(source: str, entry_source: str) -> set[str]:
+    """The modules that a page loads and that the warm-up list does not name."""
+    return (
+        module_level_imports(source)
+        - set(start.DASHBOARD_MODULES)
+        - module_level_imports(entry_source)
+    )
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("import plotly.express as px", {"plotly.express"}),
+        ("from tracker.display import views", {"tracker.display.views"}),
+        ("from tracker.display.views import Filters", {"tracker.display.views"}),
+        ("from tracker.sources import SOURCES", {"tracker.sources"}),
+        ("import json", set()),
+        ("def show():\n    import plotly.express", set()),
+    ],
+    ids=[
+        "import-gives-dotted-name",
+        "from-import-of-module",
+        "from-import-of-name-in-module",
+        "from-import-of-name-in-package",
+        "standard-library-skipped",
+        "import-in-function-skipped",
+    ],
+)
+def test_the_module_name_rule_of_a_module_level_import(source, expected):
+    assert module_level_imports(source) == expected
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("import numpy", {"numpy"}),
+        ("import pandas", set()),
+        ("import streamlit", set()),
+    ],
+    ids=["not-in-list-named", "in-list-passes", "imported-by-entry-passes"],
+)
+def test_the_check_names_a_module_that_the_list_does_not_hold(source, expected):
+    assert unlisted_modules(source, "import streamlit") == expected
+
+
+def test_the_warm_up_names_each_module_that_the_page_imports():
+    entry_source = (ROOT / "src" / "start.py").read_text()
+    pages = [ROOT / "src" / "streamlit_app.py", *(ROOT / "src" / "app").glob("*.py")]
+    missing = {
+        str(page.relative_to(ROOT)): unlisted_modules(page.read_text(), entry_source)
+        for page in pages
+    }
+    assert missing == {str(page.relative_to(ROOT)): set() for page in pages}

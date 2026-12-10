@@ -7,6 +7,16 @@ never moved.
 
 This dataset starts with schema 2.1.0. It has no earlier version.
 
+### 2.10.0
+
+A new context table, `disinformation_cases`, from EUvsDisinfo (a project of the
+East StratCom Task Force of the EEAS, reuse authorised with acknowledgement of
+the source): one row per case of disinformation that it records, dated from
+1 January 2022, in month files. It is not a list of events: no row of `events`
+comes from it. The `sources` table has a row for the source. No column and no
+value of a column of the other tables changes. The tag `v2.10.0` is on the
+commit of the first upload.
+
 ### 2.9.0
 
 The rows of the Cyber Events Database of the University of Maryland (CEDB,

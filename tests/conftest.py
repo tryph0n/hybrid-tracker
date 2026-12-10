@@ -36,7 +36,7 @@ from stanford_helpers import FIXTURE
 from tracker import http as shared_http
 from tracker.display import hub
 from tracker.schema import read_csv
-from tracker.sources import SOURCES, cedb, eodi, eurepoc, leiden
+from tracker.sources import SOURCES, cedb, eodi, eurepoc, euvsdisinfo, leiden
 
 EVENT_SOURCES = {
     name: source for name, source in SOURCES.items() if source.table == "events"
@@ -56,6 +56,24 @@ REVISION_DATE = "2026-11-26"
 DATA_DIR = FIXTURES / "events"
 
 SOCKET_WARNING = "A test tried to use socket"
+
+
+@pytest.fixture(autouse=True)
+def no_euvsdisinfo_server(request, monkeypatch):
+    """Answer each call of the EUvsDisinfo client with a page of no case.
+
+    A run of `ingest live` with the registry calls this client. With no secret and
+    no server, the call fails, and the failure goes to the run summary. The tests of
+    the client and of the source (`test_euvsdisinfo_*`) set their own.
+    """
+    if request.module.__name__.startswith("test_euvsdisinfo"):
+        return
+    result = {"content": [], "structuredContent": {"cases": []}}
+    page = json.dumps({"jsonrpc": "2.0", "id": 1, "result": result}).encode()
+    fake = create_autospec(
+        euvsdisinfo.call_cases, return_value=euvsdisinfo.ToolAnswer([], page)
+    )
+    monkeypatch.setattr(euvsdisinfo, "call_cases", fake)
 
 
 @pytest.hookimpl(wrapper=True)

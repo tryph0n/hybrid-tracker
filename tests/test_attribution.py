@@ -11,7 +11,7 @@ import yaml
 from conftest import ROOT
 
 from tracker.errors import UserError
-from tracker.pipeline.publish import render_card, versions_path
+from tracker.pipeline.card import render_card, versions_path
 from tracker.reference import actors
 from tracker.schema import SCHEMA_VERSION
 from tracker.sources import FAMILIES, REFERENCES, SOURCES, family_sources
@@ -272,3 +272,65 @@ def test_a_card_whose_published_sources_have_no_context_source_keeps_the_events_
 
     assert "from the sources listed in `sources`" in nc
     assert "`gnss_interference` (month files" not in nc
+
+
+@pytest.mark.parametrize(
+    ("family", "published", "events"),
+    [
+        ("open", ["eodi", "leiden", "euvsdisinfo"], "EODI and Leiden"),
+        ("nc", ["eodi", "stanford", "euvsdisinfo"], "EODI"),
+    ],
+    ids=["open-card", "nc-card-with-stanford"],
+)
+def test_each_card_names_the_euvsdisinfo_table_with_one_row_per_case_and_no_event(
+    family, published, events
+):
+    text = split(render_card(family, FILES, published=published))[1]
+
+    assert f"`events` (one row per event, from {events})" in text
+    assert (
+        "`disinformation_cases` (month files, one row per case, from EUvsDisinfo; "
+        "it has no event)"
+    ) in text
+
+
+@pytest.mark.parametrize("family", ["open", "nc"])
+def test_each_card_has_the_disinformation_section_with_its_words_and_two_limits(
+    family,
+):
+    text = split(render_card(family, FILES))[1]
+    section = " ".join(
+        text.split("## Disinformation cases")[1].split("\n## ")[0].split()
+    )
+
+    for column in (
+        "`case_id`",
+        "`day`",
+        "`countries_discussed`",
+        "`title`",
+        "`url`",
+    ):
+        assert column in section
+    assert "a published claim, not an incident" in section
+    assert "A region (for example `EU` or `Europe`) or a former state" in section
+    assert (
+        "gives no country code, so a case that names only these has an empty cell"
+        in section
+    )
+    assert "dated from 1 January 2022" in section
+    assert "A case that EUvsDisinfo removes stays in the table" in section
+    assert (
+        "a case dated before the last 30 days that it edits keeps its stored version"
+        in section
+    )
+    assert "keeps its stored version, until the next complete full read" in section
+    assert "can miss one other case" in section
+    assert "(https://www.eeas.europa.eu/eeas/legal-notice_en#1229)" in section
+    assert section.count("Two limits:") == 1
+    assert "3. " not in section
+
+
+def test_a_card_without_euvsdisinfo_has_no_disinformation_section():
+    text = split(render_card("open", FILES, published=["eodi", "leiden"]))[1]
+
+    assert "Disinformation cases" not in text

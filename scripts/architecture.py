@@ -69,9 +69,14 @@ PIPELINE = (
 )
 MODULES = "Python files and their imports: an arrow points to the imported module."
 
+INGEST_COMMAND = r"tracker ingest (\w+)"
+
 # The service that a workflow step reaches, found by a pattern in its command
 # or in its `with` options (one `key: value` per line).
-# A step that uses secrets or variables and matches none shows its job name.
+# A step that runs `tracker ingest` and matches none adds no node: the sources
+# that it reaches are drawn already, each with an edge that names the job.
+# Any other step that uses secrets or variables and matches none shows its job
+# name, because that node shows a new outside service that needs a pattern.
 SERVICES = {
     r"docker (buildx )?push|^push: true$|imagetools (create|inspect)|docker login|^push-to-registry: true$": "Docker Hub",
     r"RENDER_DEPLOY_HOOK_URL": "Render",
@@ -162,6 +167,8 @@ def service(step: dict, job_name: str) -> str:
     for pattern, name in SERVICES.items():
         if re.search(pattern, text, re.MULTILINE):
             return name
+    if re.search(INGEST_COMMAND, step.get("run", "")):
+        return ""
     if references(step, "secrets") or references(step, "vars"):
         return job_name
     return ""
@@ -210,8 +217,7 @@ def overview(workflows: dict, copied: list[str]) -> list[str]:
         runners = [
             jobs[file, job].get("name", job) + " job"
             for file, job, step in steps
-            if {key, source.kind}
-            & set(re.findall(r"tracker ingest (\w+)", step.get("run", "")))
+            if {key, source.kind} & set(re.findall(INGEST_COMMAND, step.get("run", "")))
         ]
         text = label(", ".join(dict.fromkeys(runners)) or "by hand")
         edges.append(f"  {node_id('source', key)} -->|{text}| ingest")
@@ -409,7 +415,7 @@ def render() -> str:
     image = (
         "The Docker image holds "
         + ", ".join(f"`{path}`" for path in copied)
-        + ", and the packages of `uv.lock`"
+        + ", and the runtime packages of `uv.lock` (not the `dev`, `docs` and `pipeline` groups)"
     )
     pipelines = [
         block

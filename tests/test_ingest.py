@@ -632,6 +632,7 @@ def one_live_source(tmp_path, monkeypatch):
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "summary.md"))
     monkeypatch.delitem(sources.SOURCES, "stanford")
     monkeypatch.delitem(sources.SOURCES, "cedb")
+    monkeypatch.delitem(sources.SOURCES, "euvsdisinfo")
     serve_recorded(monkeypatch, "eodi")
     cli.main(["ingest", "live"])
     return open_store()

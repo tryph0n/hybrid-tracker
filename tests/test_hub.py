@@ -1,5 +1,6 @@
 """The loader of the published tables: Hub read, snapshot fallback, revision."""
 
+import ast
 import datetime
 import json
 import subprocess
@@ -9,6 +10,7 @@ from unittest.mock import create_autospec
 
 import pandas as pd
 import pytest
+from conftest import ROOT
 
 from tracker.display import hub
 from tracker.errors import UserError
@@ -144,7 +146,7 @@ def test_a_snapshot_with_no_info_file_has_an_unknown_revision(snapshot):
     (snapshot / hub.SNAPSHOT_INFO).unlink()
     published = hub.read_snapshot(snapshot)
     assert (published.revision, published.date) == ("unknown", "")
-    assert published.context == {"stanford": None}
+    assert published.context == {"stanford": None, "euvsdisinfo": None}
 
 
 def test_no_snapshot_and_no_hub_raises(tmp_path, monkeypatch):
@@ -236,7 +238,7 @@ def test_a_month_file_with_rows_and_no_statistics_has_no_bounds(tmp_path):
             create_autospec(
                 hub.fetch_month_ends, side_effect=ConnectionError("no network")
             ),
-            {"stanford": None},
+            {"stanford": None, "euvsdisinfo": None},
         ),
     ],
     ids=["no-month-file", "read-error"],
@@ -271,12 +273,25 @@ def test_fetch_month_ends_downloads_the_oldest_and_the_newest_month_file(monkeyp
     ]
 
 
+def dashboard_modules() -> list[str]:
+    """The names of the warm-up list of the entry, read from its source."""
+    tree = ast.parse((ROOT / "src" / "start.py").read_text())
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and node.targets[0].id == "DASHBOARD_MODULES":
+            return list(ast.literal_eval(node.value))
+    raise AssertionError("DASHBOARD_MODULES not found in src/start.py")
+
+
 def test_dashboard_modules_do_not_import_pipeline_readers():
     """The dashboard reads Parquet files: it must not pay for the data run's readers."""
+    names = ["tracker.display.hub"] + [
+        name for name in dashboard_modules() if name.startswith("tracker.")
+    ]
     code = (
-        "import sys\n"
-        "import tracker.display.hub, tracker.display.views, tracker.sources, tracker.schema, tracker.clock\n"
-        "print([m for m in ('openpyxl', 'duckdb', 'brotli', 'h3') if m in sys.modules])\n"
+        "import importlib, sys\n"
+        f"for name in {names!r}:\n"
+        "    importlib.import_module(name)\n"
+        "print([m for m in ('openpyxl', 'duckdb', 'streamlit', 'brotli', 'h3', 'rapidfuzz') if m in sys.modules])\n"
     )
     result = subprocess.run(
         [sys.executable, "-I", "-c", code],
