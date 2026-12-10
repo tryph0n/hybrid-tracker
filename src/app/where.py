@@ -7,6 +7,12 @@ from app import cache
 from app.blocks import CHART_CONFIG, chart_blocks, chart_note
 from tracker.display import charts
 from tracker.display.charts import Theme
+from tracker.display.texts import (
+    map_notes,
+    no_country_line,
+    no_country_title,
+    split_line,
+)
 from tracker.display.views import (
     Shown,
     bars_min_width,
@@ -14,11 +20,7 @@ from tracker.display.views import (
     count_title,
     country_only_caption,
     has_point,
-    map_notes,
-    no_country_line,
     no_country_places,
-    no_country_title,
-    split_line,
     stacked_incidents,
     where_split,
     without_place,

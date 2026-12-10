@@ -6,6 +6,15 @@ import pandas as pd
 import pytest
 from conftest import DATA_DIR, OPEN_SOURCES
 
+from tracker.display.texts import (
+    left_out_note,
+    map_notes,
+    no_country_line,
+    no_country_title,
+    split_line,
+    tile_helps,
+    timeline_notes,
+)
 from tracker.display.views import (
     CountryOnly,
     Filters,
@@ -21,14 +30,10 @@ from tracker.display.views import (
     incident_lines,
     incident_noun,
     latest_dates,
-    left_out_note,
-    map_notes,
     memberships,
     month_note,
     name_px,
-    no_country_line,
     no_country_places,
-    no_country_title,
     official_by_actor,
     outside_note,
     passing_rows,
@@ -41,13 +46,10 @@ from tracker.display.views import (
     source_date,
     source_stops,
     split_by_scope,
-    split_line,
     split_timeline,
     stacked_incidents,
     stop_mark,
     stop_text,
-    tile_helps,
-    timeline_notes,
     where_split,
     with_clusters,
     with_code_lists,

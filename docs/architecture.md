@@ -231,6 +231,7 @@ flowchart TB
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
+  module_tracker_display_texts["tracker.display.texts"]
   module_tracker_display_views["tracker.display.views"]
   module_tracker_errors["tracker.errors"]
   module_tracker_http["tracker.http"]
@@ -265,7 +266,7 @@ flowchart TB
   module_check_translations_py["check_translations.py"]
   module_cut_country_map_py["cut_country_map.py"]
   module_measure_load_py["measure_load.py"]
-  module_app_blocks --> module_tracker_display_views
+  module_app_blocks --> module_tracker_display_texts
   module_app_cache --> module_tracker_clock
   module_app_cache --> module_tracker_display_charts
   module_app_cache --> module_tracker_display_hub
@@ -282,6 +283,7 @@ flowchart TB
   module_app_overview --> module_app_cache
   module_app_overview --> module_tracker_display_charts
   module_app_overview --> module_tracker_display_labels
+  module_app_overview --> module_tracker_display_texts
   module_app_overview --> module_tracker_display_views
   module_app_overview --> module_tracker_sources
   module_app_page_overview --> module_app_blocks
@@ -306,6 +308,7 @@ flowchart TB
   module_app_where --> module_app_blocks
   module_app_where --> module_app_cache
   module_app_where --> module_tracker_display_charts
+  module_app_where --> module_tracker_display_texts
   module_app_where --> module_tracker_display_views
   module_start_py --> module_tracker_display_hub
   module_streamlit_app_py --> module_app_cache
@@ -330,6 +333,7 @@ flowchart TB
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
+  module_tracker_display_texts --> module_tracker_display_views
   module_tracker_display_views --> module_tracker_display_labels
   module_tracker_display_views --> module_tracker_schema
   module_tracker_http --> module_tracker_errors
@@ -471,6 +475,7 @@ flowchart TB
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours and country names of the dashboard. | pycountry |
+| `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |
 | `tracker.http` | `src/tracker/http.py` | One HTTP GET and one User-Agent text for every source and reference dataset. |  |

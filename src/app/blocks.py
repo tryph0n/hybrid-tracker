@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from tracker.display.views import ChartNotes
+from tracker.display.texts import ChartNotes
 
 CHART_CONFIG = {"scrollZoom": False}
 """The Plotly config of each chart of the page."""
