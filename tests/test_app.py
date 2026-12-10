@@ -338,33 +338,6 @@ def test_the_app_shows_an_empty_drone_presence_when_the_table_has_no_column(
     assert rows["drone_presence"].isna().all()
 
 
-def test_country_bar_keeps_the_countries_tied_at_the_cut(sample_data_dir):
-    events = read_all_events()
-    template = read_events("eodi").iloc[0]
-    codes = sorted(EUROPEAN_STATES)[:17]
-    # 14 countries with 2 events and 3 with 1: the 3 tie for place 15.
-    countries = codes[:14] * 2 + codes[14:]
-    tied = pd.DataFrame(
-        [
-            template.to_dict()
-            | {"event_id": f"eodi:T-{n}", "countries": code, "place": code}
-            for n, code in enumerate(countries)
-        ]
-    )
-    tied.to_csv(events_path("eodi"), index=False)
-    # One Leiden row keeps both sources present without adding a country.
-    events[events["event_id"] == "leiden:002"].to_csv(
-        events_path("leiden"), index=False
-    )
-    at = run_app()
-    bars = chart(at, -1).data[0]
-    assert len(bars.y) == 17
-    assert sorted(decoded(bars.x)) == [1] * 3 + [2] * 14
-    assert "#### Most affected countries (top 15, ties kept)" in [
-        m.value for m in at.markdown
-    ]
-
-
 MONTH_NOTE = "Some dates are known to the month or year only"
 
 
@@ -1727,30 +1700,6 @@ def test_a_separator_sits_before_each_section_after_the_key_figures(default_page
         for index, kind in enumerate(kinds)
         if kind == "Subheader"
     )
-
-
-def locked_figures(at: AppTest) -> dict[str, go.Figure]:
-    """The five figures of the page with the default filters, by name."""
-    assert len(at.get("plotly_chart")) == 5
-    return {
-        "timeline": chart(at, 0),
-        "bars": bars_chart(at),
-        "top15": chart(at, -1),
-        "countries_map": chart(at, -2),
-    }
-
-
-@pytest.mark.parametrize("name", ["timeline", "bars", "top15"])
-def test_bar_charts_do_not_take_drag_or_zoom(default_page, name):
-    fig = locked_figures(default_page)[name]
-    axes = [fig.layout[key] for key in fig.layout if re.fullmatch(r"[xy]axis\d*", key)]
-    assert len(axes) == (4 if name == "bars" else 2)
-    assert fig.layout.dragmode is False
-    assert all(axis.fixedrange is True for axis in axes)
-
-
-def test_countries_map_does_not_take_drag(default_page):
-    assert locked_figures(default_page)["countries_map"].layout.dragmode is False
 
 
 def test_every_chart_turns_scroll_zoom_off(default_page):

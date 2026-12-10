@@ -13,12 +13,13 @@ from tracker.display.views import (
     WhereSplit,
     bars_grid,
     bars_min_width,
+    build_tables,
     coordinate_coverage,
-    country_iso3,
-    country_name,
     country_only,
     country_only_caption,
+    has_point,
     incident_lines,
+    incident_noun,
     latest_dates,
     left_out_note,
     map_notes,
@@ -32,7 +33,9 @@ from tracker.display.views import (
     outside_note,
     passing_rows,
     per_source_values,
+    prepare_events,
     published_sources,
+    recent_counts,
     scope_rows,
     shown_name,
     source_date,
@@ -40,6 +43,7 @@ from tracker.display.views import (
     split_by_scope,
     split_line,
     split_timeline,
+    stacked_incidents,
     stop_mark,
     stop_text,
     tile_helps,
@@ -1244,22 +1248,6 @@ def test_stop_text_names_the_last_covered_day_and_the_reason(covers, last_day, w
     assert "does not mean fewer incidents" in text
 
 
-def test_kosovo_has_a_name_and_no_iso3_code():
-    assert country_name("XK") == "Kosovo"
-    assert country_iso3("XK") is None
-
-
-@pytest.mark.parametrize(
-    ("code", "name"),
-    [
-        pytest.param("MD", "Moldova", id="common-name"),
-        pytest.param("ZZ", "ZZ", id="unknown-code"),
-    ],
-)
-def test_country_name_prefers_the_common_name_and_falls_back_to_the_code(code, name):
-    assert country_name(code) == name
-
-
 def test_the_outside_note_with_a_filter_and_a_counted_state_of_the_list_says_also():
     outside = pd.DataFrame({"value": ["US"]})
 
@@ -1342,3 +1330,164 @@ def test_a_name_keeps_8_px_to_the_grid_but_the_pad_does_not_grow_past_30_px(
     The tick takes up to 12 px between the axis and the name.
     """
     assert drawn + 12 + 8 <= name_px(name) <= drawn + 30
+
+
+def test_prepare_events_keeps_an_unknown_actor_code_and_names_no_actor_for_an_empty_cell():
+    events = pd.DataFrame(
+        {
+            "event_id": ["a", "b"],
+            "domain": ["air", "other"],
+            "category": ["drone_overflight", "unclassified"],
+            "attribution": ["official", "none"],
+            "event_status": ["confirmed", "dismissed"],
+            "drone_presence": ["ruled_out", None],
+            "attributed_by": [None, "Ministry"],
+            "actors": ["RU;ZZ", None],
+            "countries": ["PL;XK", ""],
+        }
+    )
+
+    result = prepare_events(events)
+
+    assert result["actor_names"].tolist() == ["Russian Federation, ZZ", ""]
+    assert result["country_names"].tolist() == ["Poland, Kosovo", ""]
+    assert result["domain_label"].tolist() == ["Air", "Other"]
+    assert result["drone_presence_label"].tolist() == ["Ruled out", ""]
+    assert result["attributed_by_label"].tolist() == ["", "Ministry"]
+
+
+@pytest.mark.parametrize(
+    ("count", "noun"),
+    [(0, "incidents"), (1, "incident"), (2, "incidents")],
+    ids=["none", "one", "many"],
+)
+def test_incident_noun_is_singular_for_one_only(count, noun):
+    assert incident_noun(count) == noun
+
+
+@pytest.mark.parametrize(
+    ("age_days", "last_30", "previous_30"),
+    [
+        pytest.param(0, 1, 0, id="today-counts-in-the-last-30-days"),
+        pytest.param(29, 1, 0, id="29-days-count-in-the-last-30-days"),
+        pytest.param(30, 0, 1, id="30-days-count-in-the-30-days-before"),
+        pytest.param(59, 0, 1, id="59-days-count-in-the-30-days-before"),
+        pytest.param(60, 0, 0, id="60-days-count-in-neither"),
+    ],
+)
+def test_recent_counts_window_limits(age_days, last_30, previous_30):
+    today = pd.Timestamp("2026-12-01")
+    passing = pd.DataFrame(
+        {
+            "source": ["eodi"],
+            "cluster_id": ["c1"],
+            "line_date": [today - pd.Timedelta(days=age_days)],
+        }
+    )
+
+    assert recent_counts(passing, [], today) == (last_30, previous_30)
+
+
+def test_recent_counts_leaves_out_a_delayed_source_and_counts_an_incident_once():
+    today = pd.Timestamp("2026-12-01")
+    day = today - pd.Timedelta(days=5)
+    passing = pd.DataFrame(
+        {
+            "source": ["eodi", "leiden", "cedb"],
+            "cluster_id": ["c1", "c1", "c2"],
+            "line_date": [day, day, day],
+        }
+    )
+
+    assert recent_counts(passing, ["cedb"], today) == (1, 0)
+
+
+def fixture_events():
+    fixtures = [read_csv(DATA_DIR / f"{name}.csv") for name in OPEN_SOURCES]
+    events = pd.concat(fixtures, ignore_index=True)
+    events["date"] = pd.to_datetime(events["date"])
+    return prepare_events(events)
+
+
+def table_filters(**changes):
+    values = {
+        "days": None,
+        "sources": list(OPEN_SOURCES),
+        "domains": DOMAINS,
+        "categories": CATEGORIES,
+        "statuses": ["confirmed", "unconfirmed"],
+        "attributions": ATTRIBUTIONS,
+        "actors": [],
+        "countries": [],
+    }
+    return Filters.of(**values | changes)
+
+
+def build_fixture_tables(filters, delayed=(), events=None):
+    if events is None:
+        events = fixture_events()
+    order = published_sources(events, list(SOURCES))
+    return order, build_tables(
+        events,
+        pd.Timestamp("2026-12-01"),
+        filters,
+        order,
+        short_names={name: source.short_name for name, source in SOURCES.items()},
+        shown_names={name: name.upper() for name in SOURCES},
+        gap_reasons={name: "late" if name in delayed else "" for name in SOURCES},
+    )
+
+
+def test_the_tables_name_the_delayed_and_linked_sources_of_the_selection():
+    _, tables = build_fixture_tables(
+        table_filters(sources=["leiden"]), delayed=["eodi", "leiden"]
+    )
+
+    assert tables.shown.link_sources == ["leiden"]
+    assert tables.shown.delayed_names == ["Leiden"]
+
+
+def test_the_official_count_is_the_incidents_with_an_official_row():
+    events = fixture_events()
+    official = events[events["attribution"] == "official"]
+    twin = official.assign(event_id=official["event_id"] + "-twin")
+    events = pd.concat([events, twin], ignore_index=True)
+
+    _, tables = build_fixture_tables(table_filters(), events=events)
+
+    assert (tables.shown.rows["attribution"] == "official").sum() == 2
+    assert tables.shown.official_count == 1
+
+
+def test_the_tables_hold_no_shown_part_when_no_event_passes():
+    _, tables = build_fixture_tables(table_filters(statuses=[]))
+
+    assert tables.shown is None
+
+
+@pytest.mark.parametrize(
+    ("lat", "lon", "expected"),
+    [
+        pytest.param(50.0, 8.0, True, id="both"),
+        pytest.param(50.0, None, False, id="latitude-only"),
+        pytest.param(None, 8.0, False, id="longitude-only"),
+        pytest.param(None, None, False, id="neither"),
+    ],
+)
+def test_a_row_has_a_point_only_with_a_latitude_and_a_longitude(lat, lon, expected):
+    rows = pd.DataFrame({"lat": [lat], "lon": [lon]}, dtype="float64")
+
+    assert has_point(rows).tolist() == [expected]
+
+
+@pytest.mark.parametrize(
+    ("places", "expected"),
+    [
+        pytest.param([(50.0, 8.0), (51.0, 9.0)], 0, id="no-shared-place"),
+        pytest.param([(50.0, 8.0), (50.0, 8.0), (51.0, 9.0)], 2, id="two-at-one-place"),
+    ],
+)
+def test_the_stacked_incidents_are_those_that_share_a_place(places, expected):
+    located = pd.DataFrame(places, columns=["lat", "lon"])
+
+    assert stacked_incidents(located) == expected
