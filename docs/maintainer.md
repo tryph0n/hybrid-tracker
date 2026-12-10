@@ -432,9 +432,9 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
 8. Credit the source in `README.md`: a row in the source table, with the
    homepage, and a line in "Licence and credits", with the citation and the
    licence. The dataset cards are generated from the registry
-   (`src/tracker/pipeline/publish.py`): an `open` source is credited in both cards, an
+   (`src/tracker/pipeline/card.py`): an `open` source is credited in both cards, an
    `nc` source in the `nc` card only. If the scope grows, update the card
-   intros in `publish.py`. If its events start before 2022, also update "since
+   intros in `src/tracker/pipeline/card.py`. If its events start before 2022, also update "since
    2022" in the README description, `pyproject.toml`, the card intros and the
    app caption (`src/streamlit_app.py`). `tests/test_attribution.py` checks the
    credits.

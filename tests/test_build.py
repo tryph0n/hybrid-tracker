@@ -20,7 +20,7 @@ from stanford_helpers import FIXTURE, seed
 from tracker import cli, sources
 from tracker.errors import UserError
 from tracker.layout import ACTORS_FILE, clean_path
-from tracker.pipeline import build, publish
+from tracker.pipeline import build, card
 from tracker.reference import actors, geonames
 from tracker.schema import PUBLISHED_COLUMNS, read_csv
 from tracker.sources import euvsdisinfo, stanford
@@ -786,7 +786,7 @@ def test_a_context_source_has_a_row_in_the_nc_sources_table_only(
     ]
     others = listed[listed["source"] != stanford.SOURCE].reset_index(drop=True)
     assert others.equals(pd.read_parquet(before / "nc" / "sources.parquet"))
-    credit_lines = "\n".join(publish.credits("nc", listed["source"]))
+    credit_lines = "\n".join(card.credits("nc", listed["source"]))
     assert f"- {CONTEXT_CITATION} CC BY-NC 4.0." in credit_lines
     open_sources = "open/sources.parquet"
     assert (out / open_sources).read_bytes() == (before / open_sources).read_bytes()
