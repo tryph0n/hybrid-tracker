@@ -90,6 +90,10 @@ def test_the_name_of_the_cut_file_is_the_hash_of_its_content_and_the_table_gives
     assert content.endswith(b"\n")
 
 
+def test_the_table_gives_the_map_ranges_of_the_script():
+    assert TABLE["ranges"] == list(cut_map.MAP_RANGES)
+
+
 def test_the_table_boxes_are_those_of_the_cut_file():
     assert cut_map.code_boxes(real_cut()) == TABLE["boxes"]
 
@@ -183,6 +187,7 @@ def test_write_cut_replaces_the_old_cut_file_and_writes_the_table_and_the_notice
     assert name == f"countries-{digest[:12]}.geojson"
     assert json.loads(table_path.read_text()) == {
         "file": name,
+        "ranges": [-25.0, 34.0, 45.0, 72.0],
         "boxes": {"LU": [5.7, 49.4, 6.5, 50.2]},
     }
     notice = (static / "NOTICE.txt").read_text()

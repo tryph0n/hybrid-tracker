@@ -742,8 +742,9 @@ licence. The repository holds a cut of the file, not the file:
 - `src/static/countries-<hash>.geojson`, where `<hash>` is the first 12 hex
   digits of the SHA-256 of its content, so a new cut has a new URL and no browser
   uses an old copy;
-- `src/tracker/reference/country_map.json`, with the name of that file and the
-  box of each code, which the view of the map reads.
+- `src/tracker/reference/country_map.json`, with the name of that file, the
+  lon/lat ranges of the map and the box of each code, which the view of the map
+  reads.
 
 To make the cut again, for example for a new Natural Earth version (change
 `VERSION` in `scripts/cut_country_map.py` first), run

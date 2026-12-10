@@ -46,7 +46,12 @@ COUNTRY_BOXES: dict[str, Box] = {
 }
 FEATURE_ID = "properties.ISO_A2_EH"
 # West, south, east, north: the lon/lat ranges of the countries map.
-MAP_RANGES: Box = (-25.0, 34.0, 45.0, 72.0)
+MAP_RANGES: Box = (
+    COUNTRY_MAP["ranges"][0],
+    COUNTRY_MAP["ranges"][1],
+    COUNTRY_MAP["ranges"][2],
+    COUNTRY_MAP["ranges"][3],
+)
 MAP_ROTATION = 15
 # plotly.js pads a fit so that the data fill 90% of the range (measured in a render).
 MAP_PADDING = 1 / 18
@@ -310,8 +315,9 @@ def _projected_size(box: Box) -> tuple[float, float]:
 def map_view(boxes: dict[str, Box], counted: set[str]) -> dict[str, float]:
     """The centre and the scale of the countries map, fitted to the counted states.
 
-    The box of the counted states with a shape is padded as plotly.js pads a fit, and the scale is the largest one at which the padded
-    box fits in the frame of the lon/lat ranges.
+    The box of the counted states with a shape is padded as plotly.js pads a
+    fit, and the scale is the largest one at which the padded box fits in the
+    frame of the lon/lat ranges.
 
     Args:
         boxes: The box (west, south, east, north) of each code of the map file.

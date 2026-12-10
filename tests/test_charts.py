@@ -186,6 +186,10 @@ def test_countries_map_traces_hold_the_url_and_split_counted_from_other_shapes(d
     assert {"CY", "DE", "-99"} <= set(base.locations)
     assert not {"LU", "XK"} & set(base.locations)
     assert base.marker.line.color == counted.marker.line.color == theme.border
+    ramp = [colour for _, colour in counted.colorscale]
+    assert (ramp[0], ramp[-1]) == (
+        ("#0d366b", "#cde2fb") if dark else ("#cde2fb", "#0d366b")
+    )
     assert fig.layout.geo.fitbounds is False
     assert fig.layout.geo.visible is False
     assert fig.layout.dragmode is False

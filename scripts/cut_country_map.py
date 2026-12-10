@@ -10,9 +10,9 @@ box is clipped to it), rounds the coordinates, and writes:
   cut never comes from an old copy in a browser. The script removes the other
   cut files of the folder.
 - `src/static/NOTICE.txt`: the source URL, the version and the licence.
-- `src/tracker/reference/country_map.json`: the name of the cut file and, for
-  each code of the cut, the box (west, south, east, north) of its parts that
-  lie wholly inside the lon/lat ranges of the map.
+- `src/tracker/reference/country_map.json`: the name of the cut file, the
+  lon/lat ranges of the map and, for each code of the cut, the box (west,
+  south, east, north) of its parts that lie wholly inside those ranges.
 
 The shapes are found by the field `ISO_A2_EH`: `ISO_A2` holds `-99` for
 France, Norway and Kosovo. The parts of Norway that ISO 3166-1 codes as `SJ`
@@ -234,7 +234,11 @@ def write_cut(collection: dict[str, Any], static_dir: Path, table_path: Path) ->
         f"Licence: {LICENCE}\n"
         "Made again with: uv run python scripts/cut_country_map.py\n"
     )
-    table = {"file": name, "boxes": code_boxes(cut)}
+    table = {
+        "file": name,
+        "ranges": list(MAP_RANGES),
+        "boxes": code_boxes(cut),
+    }
     table_path.write_bytes(serialize(table) + b"\n")
     return name
 
