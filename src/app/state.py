@@ -1,0 +1,35 @@
+"""The view state: the one object that holds the page, the filters and the language."""
+
+from dataclasses import dataclass, field
+
+import streamlit as st
+
+from tracker.display.views import Filters
+
+DEFAULT_LANGUAGE = "en"
+SESSION_KEY = "view"
+
+
+@dataclass
+class ViewState:
+    """What a visitor looks at. The entry point and the pages read and write it.
+
+    Attributes:
+        page: The `url_path` of the page that runs, empty for the default page,
+            which Streamlit serves at the root.
+        filters: The values of the sidebar filters, None before the sidebar is drawn.
+        countries: The countries picked in the Countries filter, as picked.
+        language: The language code of the page.
+    """
+
+    page: str = ""
+    filters: Filters | None = None
+    countries: list[str] = field(default_factory=list)
+    language: str = DEFAULT_LANGUAGE
+
+
+def view_state() -> ViewState:
+    """Return the view state of the session, made on first use."""
+    if SESSION_KEY not in st.session_state:
+        st.session_state[SESSION_KEY] = ViewState()
+    return st.session_state[SESSION_KEY]

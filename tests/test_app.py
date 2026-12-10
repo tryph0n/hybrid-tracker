@@ -2,6 +2,7 @@
 
 import base64
 import collections
+import copy
 import dataclasses
 import importlib
 import io
@@ -1957,3 +1958,18 @@ def test_the_blocks_show_the_shared_place_sentence_only_when_places_are_shared(
         "on no map",
     ):
         assert gone not in captions(at)
+
+
+def test_the_view_state_follows_the_filters_and_returns_to_its_start_after_an_undo(
+    sample_data_dir,
+):
+    at = run_app()
+    start = copy.deepcopy(at.session_state["view"])
+    at.multiselect(key="countries").set_value(["BE", "AT"]).run()
+    assert at.session_state["view"] == dataclasses.replace(
+        start,
+        filters=dataclasses.replace(start.filters, countries=("AT", "BE")),
+        countries=["BE", "AT"],
+    )
+    at.multiselect(key="countries").set_value([]).run()
+    assert at.session_state["view"] == start

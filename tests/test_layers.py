@@ -1,6 +1,7 @@
-"""The import layer rule of the modules of `src/tracker` (parent issue #374)."""
+"""The import rules: the layers of `src/tracker` (parent issue #374) and the files of `src/` that may import Streamlit."""
 
 import ast
+from pathlib import Path
 
 import pytest
 from conftest import ROOT
@@ -58,7 +59,7 @@ def layer_of(module: str) -> str | None:
 
 
 def imported_modules(tree: ast.AST, known: set[str]) -> list[str]:
-    """Internal and Streamlit modules imported anywhere in a syntax tree."""
+    """Internal modules imported anywhere in a syntax tree."""
     found = []
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.level:
@@ -70,9 +71,7 @@ def imported_modules(tree: ast.AST, known: set[str]) -> list[str]:
         elif isinstance(node, ast.Import):
             found.extend(alias.name for alias in node.names)
     return [
-        name
-        for name in found
-        if name == "relative" or name.split(".")[0] in {"tracker", "streamlit"}
+        name for name in found if name == "relative" or name.split(".")[0] == "tracker"
     ]
 
 
@@ -85,8 +84,6 @@ def violations(module: str, source: str, known: set[str]) -> list[str]:
     for target in imported_modules(ast.parse(source), known):
         if target == "relative":
             problems.append(f"{module} uses a relative import")
-        elif target.split(".")[0] == "streamlit":
-            problems.append(f"{module} ({layer}) imports {target}")
         elif (target_layer := layer_of(target)) is None:
             problems.append(f"{module} imports {target}, which has no layer")
         elif target_layer not in ALLOWED[layer]:
@@ -199,22 +196,6 @@ def test_an_import_that_the_layer_allows_passes(module, source):
 
 
 @pytest.mark.parametrize(
-    ("source", "target"),
-    [
-        ("import streamlit", "streamlit"),
-        ("import streamlit as st", "streamlit"),
-        ("from streamlit import cache_data", "streamlit"),
-        ("from streamlit.web import cli", "streamlit.web"),
-        ("def f():\n    if True:\n        import streamlit.web", "streamlit.web"),
-    ],
-)
-def test_a_module_that_imports_streamlit_fails(source, target):
-    assert violations("tracker.cli", source, KNOWN) == [
-        f"tracker.cli (command line) imports {target}"
-    ]
-
-
-@pytest.mark.parametrize(
     ("module", "source", "message"),
     [
         pytest.param(
@@ -241,3 +222,68 @@ def test_an_unplaced_module_and_a_relative_import_fail_with_the_module_name(
     module, source, message
 ):
     assert violations(module, source, KNOWN) == [message]
+
+
+SRC = ROOT / "src"
+FRONT_END_FILES = {"streamlit_app.py", "start.py"}
+
+
+def imports_streamlit(source: str) -> bool:
+    """Whether a source file imports Streamlit, at any depth."""
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and not node.level:
+            names = [node.module or ""]
+        else:
+            continue
+        if any(name.split(".")[0] == "streamlit" for name in names):
+            return True
+    return False
+
+
+def streamlit_importers(src: Path) -> set[str]:
+    """Paths under `src` of the files that import Streamlit and may not."""
+    found = set()
+    for path in src.rglob("*.py"):
+        relative = path.relative_to(src)
+        if relative.parts[0] == "app" or relative.as_posix() in FRONT_END_FILES:
+            continue
+        if imports_streamlit(path.read_text(encoding="utf-8")):
+            found.add(relative.as_posix())
+    return found
+
+
+def test_only_the_entry_points_and_the_app_package_import_streamlit():
+    assert streamlit_importers(SRC) == set()
+
+
+@pytest.mark.parametrize(
+    ("path", "source", "found"),
+    [
+        pytest.param("streamlit_app.py", "import streamlit", False, id="entry-point"),
+        pytest.param("start.py", "import streamlit", False, id="image-entry"),
+        pytest.param("app/page.py", "import streamlit", False, id="app-package"),
+        pytest.param("tracker/clean.py", "import json", False, id="no-streamlit"),
+        pytest.param(
+            "tracker/start.py", "import streamlit", True, id="entry-name-in-subfolder"
+        ),
+        pytest.param("other.py", "import streamlit", True, id="import"),
+        pytest.param("other.py", "import streamlit as st", True, id="import-as"),
+        pytest.param("other.py", "from streamlit import cache_data", True, id="from"),
+        pytest.param("other.py", "from streamlit.web import cli", True, id="from-sub"),
+        pytest.param(
+            "tracker/late.py",
+            "def f():\n    if True:\n        import streamlit.web",
+            True,
+            id="nested-submodule",
+        ),
+    ],
+)
+def test_a_file_outside_the_front_end_that_imports_streamlit_is_found(
+    tmp_path, path, source, found
+):
+    target = tmp_path / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(source)
+    assert streamlit_importers(tmp_path) == ({path} if found else set())

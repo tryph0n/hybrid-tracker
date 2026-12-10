@@ -1,1 +1,1 @@
-"""Modules of the dashboard page: the caches and the filters of the sidebar."""
+"""The front end: the pages, their navigation, the view state, the caches and the filters."""

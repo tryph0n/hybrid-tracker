@@ -1,17 +1,20 @@
 """Cached functions of the page: one definition, so each page reads the same cache."""
 
 from datetime import date
+from typing import NamedTuple
 
 import pandas as pd
 import streamlit as st
 
+from tracker import clock
 from tracker.display import charts
-from tracker.display.hub import load_published, snapshot_dir
+from tracker.display.hub import configured_revision, load_published, snapshot_dir
 from tracker.display.views import (
     Filters,
     Tables,
     build_tables,
     prepare_events,
+    published_sources,
     shown_name,
 )
 from tracker.sources import SOURCES
@@ -114,4 +117,42 @@ def filtered_tables(
         short_names=SOURCE_NAMES,
         shown_names=SHOWN_NAMES,
         gap_reasons={name: source.gap_reason for name, source in SOURCES.items()},
+    )
+
+
+class Loaded(NamedTuple):
+    """The published data that every page reads, from `load`."""
+
+    events: pd.DataFrame
+    revision: str
+    revision_date: str
+    configured: str
+    hub_failure: str
+    quality: pd.DataFrame | None
+    context: dict[str, tuple[date, date] | None]
+    published: list[str]
+    listed_sources: list[str]
+
+
+def load() -> Loaded:
+    """Read the cached events and the sources that they hold."""
+    configured = configured_revision()
+    events, revision, data_date, hub_failure, quality, context = load_events(configured)
+    return Loaded(
+        events=events,
+        revision=revision,
+        revision_date=data_date,
+        configured=configured,
+        hub_failure=hub_failure,
+        quality=quality,
+        context=context,
+        published=published_sources(events, list(SOURCES)),
+        listed_sources=published_sources(events, list(SOURCES), context),
+    )
+
+
+def tables_of(loaded: Loaded, filters: Filters) -> Tables:
+    """Return the cached tables of one filter state, as of the UTC day."""
+    return filtered_tables(
+        loaded.events, loaded.revision, clock.utc_today(), filters, loaded.published
     )
