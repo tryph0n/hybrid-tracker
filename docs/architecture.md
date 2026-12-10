@@ -36,7 +36,6 @@ flowchart TB
   source_euvsdisinfo("euvsdisinfo<br/>live")
   ingest["tracker.pipeline.ingest"]
   app["streamlit_app.py"]
-  service_Data("Data")
   service_Hugging_Face("Hugging Face")
   service_Heartbeat_monitor("Heartbeat monitor")
   service_Docker_Hub("Docker Hub")
