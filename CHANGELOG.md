@@ -10,6 +10,11 @@ The version number is set by hand in `pyproject.toml` only.
 
 ### Added
 
+- Schema 2.10.0: both datasets have a new context table,
+  `disinformation_cases`, from EUvsDisinfo (reuse authorised with
+  acknowledgement of the source): one row per case of disinformation since
+  2022, with the day, the countries that the claim is about, the title and the
+  link. It holds no event.
 - Schema 2.9.0: the NonCommercial dataset has a new source, the Cyber Events
   Database of the University of Maryland (non-commercial use by written
   permission): cyber events with a European target since 2022, updated each

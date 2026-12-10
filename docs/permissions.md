@@ -18,5 +18,5 @@ its public pages.
 | EuRepoC (reviewed rows after 2024, and the non-commercial term) | 2 December 2026 | Waiting | Nothing yet |
 | Washington Institute, Iranian External Operations | 2 December 2026 | Waiting | Nothing yet |
 | Freedom House, transnational repression | 2 December 2026 | Waiting | Nothing yet |
-| EUvsDisinfo | 2 December 2026 | Automated answer on 2 December 2026: an access key, no answer on the licence. Follow-up sent the same day. | Nothing yet |
+| EUvsDisinfo | 2 December 2026 | Automated answer on 2 December 2026: an access key, no answer on the licence. Follow-up sent the same day; no answer to it came by 9 December 2026 (recorded by the owner on 8 December 2026). | Nothing was granted. The cases are used under the EEAS legal notice (https://www.eeas.europa.eu/eeas/legal-notice_en#1229, read on 9 December 2026): "Reuse is authorised, provided the source is acknowledged." |
 | GPSJam | 2 December 2026 | Waiting | Nothing yet |

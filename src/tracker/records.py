@@ -1,8 +1,8 @@
 """Lineage and failure records of the sources, kept in the raw store.
 
 `ingest` writes them, `tracker.pipeline.quality` reads them, and the Stanford
-adapter writes its own lineage record. They live here so that the adapter does
-not import a data-run module.
+and EUvsDisinfo adapters write their own lineage record. They live here so that
+an adapter does not import a data-run module.
 """
 
 import hashlib

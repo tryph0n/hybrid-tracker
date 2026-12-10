@@ -29,3 +29,22 @@ def test_check_fails_with_the_command_to_run_when_the_page_is_stale(
     ):
         architecture.main()
     assert "-old" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("step", "expected"),
+    [
+        pytest.param(
+            {"run": "uv run tracker ingest live", "env": {"KEY": "${{ secrets.KEY }}"}},
+            "",
+            id="ingest-with-secret-adds-no-node",
+        ),
+        pytest.param(
+            {"run": "./probe.sh", "env": {"KEY": "${{ secrets.KEY }}"}},
+            "Data",
+            id="other-step-with-secret-gives-job-name",
+        ),
+    ],
+)
+def test_service_of_a_step_that_uses_a_secret_and_matches_no_pattern(step, expected):
+    assert architecture.service(step, "Data") == expected

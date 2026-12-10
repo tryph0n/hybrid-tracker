@@ -33,6 +33,7 @@ flowchart TB
   source_eurepoc("eurepoc<br/>static")
   source_cedb("cedb<br/>live")
   source_stanford("stanford<br/>live")
+  source_euvsdisinfo("euvsdisinfo<br/>live")
   ingest["tracker.pipeline.ingest"]
   app["streamlit_app.py"]
   service_Hugging_Face("Hugging Face")
@@ -44,6 +45,7 @@ flowchart TB
   source_eurepoc -->|"Data job"| ingest
   source_cedb -->|"Data job"| ingest
   source_stanford -->|"Data job"| ingest
+  source_euvsdisinfo -->|"Data job"| ingest
   ingest -->|"Hugging Face publish job"| service_Hugging_Face
   app -->|"Docker image job"| service_Docker_Hub
   service_Docker_Hub -->|"Deploy to Render job"| service_Render
@@ -57,6 +59,7 @@ flowchart TB
 | `eurepoc` | [EuRepoC, Global Dataset of Cyber Incidents](https://doi.org/10.5281/zenodo.14965395) | static | CC BY-NC 4.0 | `clean/eurepoc.parquet` |
 | `cedb` | [University of Maryland, Cyber Events Database](https://cybereventsdatabase.org) | live | Non-commercial use, by written permission of 2 December 2026 | `clean/cedb.parquet` |
 | `stanford` | [Stanford GNSS interference](https://rfi.stanford.edu) | live | CC BY-NC 4.0 | `clean/stanford/` |
+| `euvsdisinfo` | [EUvsDisinfo, Disinfo Database](https://euvsdisinfo.eu/) | live | Reuse authorised with acknowledgement of the source (EEAS legal notice) | `clean/euvsdisinfo/` |
 
 ## Pipeline
 
@@ -138,7 +141,7 @@ flowchart LR
 | Job | Runs if | Secrets and variables |
 | --- | --- | --- |
 | Stanford history | `inputs.history && github.ref == 'refs/heads/main'` |  |
-| Data |  |  |
+| Data |  | `EUVSDISINFO_API_KEY` (secret), `EUVSDISINFO_API_URL` (secret) |
 | Hugging Face publish | `github.ref == 'refs/heads/main'` |  |
 | Report failure | `failure() \|\| (!cancelled() && contains(needs.*.result, 'cancelled'))` |  |
 | Source alerts | `github.ref == 'refs/heads/main'` |  |
@@ -233,6 +236,7 @@ flowchart TB
   module_tracker_sources_countries["tracker.sources.countries"]
   module_tracker_sources_eodi["tracker.sources.eodi"]
   module_tracker_sources_eurepoc["tracker.sources.eurepoc"]
+  module_tracker_sources_euvsdisinfo["tracker.sources.euvsdisinfo"]
   module_tracker_sources_leiden["tracker.sources.leiden"]
   module_tracker_sources_stanford["tracker.sources.stanford"]
   module_tracker_store["tracker.store"]
@@ -294,6 +298,7 @@ flowchart TB
   module_tracker_pipeline_publish --> module_tracker_reference_actors
   module_tracker_pipeline_publish --> module_tracker_schema
   module_tracker_pipeline_publish --> module_tracker_sources
+  module_tracker_pipeline_publish --> module_tracker_sources_euvsdisinfo
   module_tracker_pipeline_publish --> module_tracker_sources_stanford
   module_tracker_pipeline_publish --> module_tracker_summary
   module_tracker_pipeline_quality --> module_tracker_clock
@@ -323,6 +328,7 @@ flowchart TB
   module_tracker_sources --> module_tracker_sources_cedb
   module_tracker_sources --> module_tracker_sources_eodi
   module_tracker_sources --> module_tracker_sources_eurepoc
+  module_tracker_sources --> module_tracker_sources_euvsdisinfo
   module_tracker_sources --> module_tracker_sources_leiden
   module_tracker_sources --> module_tracker_sources_stanford
   module_tracker_sources --> module_tracker_store
@@ -348,6 +354,14 @@ flowchart TB
   module_tracker_sources_eurepoc --> module_tracker_schema
   module_tracker_sources_eurepoc --> module_tracker_sources_base
   module_tracker_sources_eurepoc --> module_tracker_store
+  module_tracker_sources_euvsdisinfo --> module_tracker_clock
+  module_tracker_sources_euvsdisinfo --> module_tracker_errors
+  module_tracker_sources_euvsdisinfo --> module_tracker_http
+  module_tracker_sources_euvsdisinfo --> module_tracker_layout
+  module_tracker_sources_euvsdisinfo --> module_tracker_records
+  module_tracker_sources_euvsdisinfo --> module_tracker_sources_base
+  module_tracker_sources_euvsdisinfo --> module_tracker_sources_countries
+  module_tracker_sources_euvsdisinfo --> module_tracker_store
   module_tracker_sources_leiden --> module_tracker_errors
   module_tracker_sources_leiden --> module_tracker_http
   module_tracker_sources_leiden --> module_tracker_schema
@@ -396,6 +410,7 @@ flowchart TB
 | `tracker.sources.countries` | `src/tracker/sources/countries.py` | Read a country label by its name, shared by the sources. | pycountry |
 | `tracker.sources.eodi` | `src/tracker/sources/eodi.py` | European Observatory of Drone Incidents (EODI) - live source. | pandas |
 | `tracker.sources.eurepoc` | `src/tracker/sources/eurepoc.py` | EuRepoC, Global Dataset of Cyber Incidents - static source. | pandas, pycountry |
+| `tracker.sources.euvsdisinfo` | `src/tracker/sources/euvsdisinfo.py` | EUvsDisinfo: the \`cases\` tool of the provider's MCP server, and the reads. | pandas, pyarrow |
 | `tracker.sources.leiden` | `src/tracker/sources/leiden.py` | Russian Operations Against Europe Dataset (Leiden University) - static source. | openpyxl, pandas |
 | `tracker.sources.stanford` | `src/tracker/sources/stanford.py` | Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table. | brotli, h3, pandas, pyarrow |
 | `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | huggingface_hub |

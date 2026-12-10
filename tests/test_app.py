@@ -1417,7 +1417,11 @@ def add_context_source(monkeypatch, tmp_path) -> None:
         path = tmp_path / f"{month}.parquet"
         table.to_parquet(path, index=False)
         files[f"{stanford.TABLE}/{month}.parquet"] = path
-    monkeypatch.setattr(hub, "fetch_month_ends", lambda commit, folder: files)
+    monkeypatch.setattr(
+        hub,
+        "fetch_month_ends",
+        lambda commit, folder: files if folder == stanford.TABLE else {},
+    )
 
 
 def sources_sent(at: AppTest) -> tuple[pa.Schema, str | None]:
@@ -1474,7 +1478,7 @@ def test_a_context_source_whose_month_files_cannot_be_read_shows_blank_days(
     at = run_app()
 
     table = at.dataframe[-1].value.set_index("Source")
-    assert list(table.index)[-1] == CONTEXT_TITLE
+    assert list(table.index)[-2:] == [CONTEXT_TITLE, SOURCES["euvsdisinfo"].title]
     assert table.loc[CONTEXT_TITLE, ["Events", "From", "To"]].isna().all()
     assert sources_sent(at)[1] == ""
     assert CONTEXT_CITATION in captions(at)

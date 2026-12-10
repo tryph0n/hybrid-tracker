@@ -64,10 +64,11 @@ flowchart LR
 
 A source is a dataset that gives events. The registry `SOURCES` in
 [`src/tracker/sources/__init__.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources/__init__.py)
-holds the sources, for example `eodi`, `leiden`, `eurepoc`, `cedb` and `stanford`. A source has a
-kind: `live` is downloaded again each day, `static` is a frozen snapshot. A
-source also has a table kind: `events` for event rows, `context` for the
-Stanford table of interference by cell and day, which holds no event.
+holds the sources, for example `eodi`, `leiden`, `eurepoc`, `cedb`, `stanford` and
+`euvsdisinfo`. A source has a kind: `live` is downloaded again each day, `static`
+is a frozen snapshot. A source also has a table kind: `events` for event rows,
+`context` for the Stanford table of interference by cell and day and the
+EUvsDisinfo table of disinformation cases, which hold no event.
 
 A reference is a file that the build reads to complete events. It gives no
 event. The registry `REFERENCES` holds `geonames` (place names and
@@ -225,8 +226,8 @@ holds a GitHub token with the repository permission "Actions: write" on this
 repository only ([GitHub REST](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens)),
 because the dispatch call needs it and nothing more.
 
-The repository secrets are `DOCKERHUB_TOKEN`, `RENDER_DEPLOY_HOOK_URL` and
-`HEARTBEAT_URL`, and the repository variable is `DOCKER_IMAGE`; the section
+The repository secrets are `DOCKERHUB_TOKEN`, `RENDER_DEPLOY_HOOK_URL`,
+`EUVSDISINFO_API_URL`, `EUVSDISINFO_API_KEY` and `HEARTBEAT_URL`, and the repository variable is `DOCKER_IMAGE`; the section
 [Settings](maintainer.md#settings) of the maintainer guide says what each one holds.
 The datasets, the docs and the app are public and need no credential to read.
 
