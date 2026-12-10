@@ -275,6 +275,21 @@ def unauthorized(handler):
 MESSAGE = f"denied {KEY} at localhost"
 
 
+def split_event_failure(handler):
+    """A 401 event stream: one JSON error on two `data:` lines, with a U+2028."""
+    error = {"code": -32001, "message": f"{MESSAGE}\u2028end"}
+    text = json.dumps(
+        {"jsonrpc": "2.0", "id": None, "error": error}, ensure_ascii=False
+    )
+    first, second = text.split(', "error"')
+    body = f'event: message\ndata: {first},\ndata: "error"{second}\n\n'.encode()
+    handler.send_response(401)
+    handler.send_header("Content-Type", "text/event-stream")
+    handler.send_header("Content-Length", str(len(body)))
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
 def recorded_with(**changes):
     """The recorded result, with members set, or removed when the value is None."""
     result = copy.deepcopy(RESULT)
@@ -299,6 +314,11 @@ def recorded_with(**changes):
             lambda handler: reply_json(handler, {}, status=500),
             "HTTP 500",
             id="500-without-error-member",
+        ),
+        pytest.param(
+            split_event_failure,
+            "HTTP 401, JSON-RPC error -32001: denied \\[masked\\] at \\[masked\\]\u2028end$",
+            id="401-event-stream-on-two-data-lines",
         ),
         pytest.param(
             lambda handler: reply_json(

@@ -164,7 +164,9 @@ class ContextSource(ABC):
 
     @abstractmethod
     def stored_days(self, store: Store) -> list[date]:
-        """The days that the raw store holds, oldest first.
+        """The days of the stored data of the source, oldest first.
+
+        A source may read them from the raw store or from the clean store.
 
         Args:
             store: The raw store.

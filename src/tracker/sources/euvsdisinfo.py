@@ -241,17 +241,25 @@ def describe(error: Any) -> str:
     return f"JSON-RPC error {error.get('code')}: {message}"
 
 
+def message_candidates(body: bytes) -> list[str]:
+    """The texts of a body that can hold a JSON message.
+
+    They are the whole body, then the data of each event of the body read as an
+    event stream: a line ends at CRLF, CR or LF only, and the `data:` lines of
+    one event are one text.
+    """
+    return [body.decode("utf-8", "replace")] + [
+        data for data, _ in events(io.BytesIO(body))
+    ]
+
+
 def rpc_error(body: bytes) -> str:
     """Name the JSON-RPC error in the body of a failed HTTP answer, if any.
 
     The body is JSON or an event stream. Returns an empty string when it holds
     no `error` member.
     """
-    candidates = [body.decode("utf-8", "replace")]
-    candidates += [
-        line[5:] for line in candidates[0].splitlines() if line.startswith("data:")
-    ]
-    for text in candidates:
+    for text in message_candidates(body):
         try:
             message = json.loads(text)
         except ValueError:
@@ -613,9 +621,7 @@ def stored_cases(body: bytes) -> list[Any]:
     Raises:
         UserError: The body holds no response in the recorded form.
     """
-    candidates = [body.decode("utf-8", "replace")]
-    candidates += [data for data, _ in events(io.BytesIO(body))]
-    for candidate in candidates:
+    for candidate in message_candidates(body):
         try:
             message = json.loads(candidate)
         except ValueError:
@@ -669,13 +675,16 @@ def head_read(
         The manifest line of each page saved.
 
     Raises:
+        StoreError: The manifest points to a payload that is missing
+            (`newest_stored_day`).
         OSError: A call failed (nothing is saved), or a case was stored before
             the run and the cap came before the cut-off (the pages are saved
             first, and the error has no download mark).
         UserError: A secret is unset, empty or malformed (`call_cases`; the
             error has the download mark), or a stored case, or a case read in
             order up to the first one dated before the cut-off, has a `date`
-            that `case_day` refuses (no download mark). Nothing is saved.
+            that `case_day` refuses (no download mark), or a stored page has not
+            the form of the recorded answer (`stored_cases`). Nothing is saved.
     """
     newest = newest_stored_day(store)
     cutoff = START_DAY if newest is None else newest - timedelta(days=HEAD_DAYS)
@@ -844,7 +853,8 @@ def fetch_pages(
 
     Raises:
         OSError: See `full_read` and `head_read`.
-        UserError: See `full_read` and `head_read`.
+        UserError: See `full_read` and `head_read`, or a start time in the
+            manifest is not a time (`latest_full_read`).
     """
     now = clock.utc_now()
     latest = latest_full_read(store)
