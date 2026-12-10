@@ -7,17 +7,17 @@ from app.blocks import CHART_CONFIG, chart_blocks, chart_note
 from tracker.display.charts import Theme
 from tracker.display.labels import country_name
 from tracker.display.texts import (
+    COUNTRIES_HELP,
     left_out_note,
+    outside_note,
     tile_helps,
     timeline_notes,
 )
 from tracker.display.views import (
-    COUNTRIES_HELP,
     Filters,
     Shown,
     SourceStop,
     is_weekly,
-    outside_note,
     stop_mark,
 )
 from tracker.sources import SOURCES

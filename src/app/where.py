@@ -8,6 +8,8 @@ from app.blocks import CHART_CONFIG, chart_blocks, chart_note
 from tracker.display import charts
 from tracker.display.charts import Theme
 from tracker.display.texts import (
+    count_title,
+    country_only_caption,
     map_notes,
     no_country_line,
     no_country_title,
@@ -17,8 +19,6 @@ from tracker.display.views import (
     Shown,
     bars_min_width,
     coordinate_coverage,
-    count_title,
-    country_only_caption,
     has_point,
     no_country_places,
     stacked_incidents,

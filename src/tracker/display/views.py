@@ -348,64 +348,9 @@ def split_timeline(
     return in_domain[~left_out], in_domain[left_out]
 
 
-COUNTRIES_HELP = (
-    "States of the European list of the data scope (43 states) that the "
-    "selected incidents name."
-)
-
-
 def incident_noun(count: int) -> str:
     """Give "incident" for a count of 1 and "incidents" for each other count."""
     return "incident" if count == 1 else "incidents"
-
-
-def count_title(count: int, text: str) -> str:
-    """Build the level 4 heading of a chart: the count, "incident(s)", then the text.
-
-    Args:
-        count: The number of incidents that the chart shows.
-        text: The words that follow the noun.
-    """
-    return f"#### {count:,} {incident_noun(count)} {text}"
-
-
-def footer_text(
-    *,
-    repo_id: str,
-    revision: str,
-    revision_date: str | None,
-    configured: str,
-    hub_failure: str | None,
-    unreachable: str,
-) -> tuple[str, bool]:
-    """Build the footer: the revision of the data, or why the snapshot is shown.
-
-    Args:
-        repo_id: The Hub dataset that the data comes from.
-        revision: The revision of the data that the page shows.
-        revision_date: The date of that revision, or None.
-        configured: The revision that the app is set to read.
-        hub_failure: Why the Hub was not used, or None when it was.
-        unreachable: The value of `hub_failure` when the Hub gave no answer.
-
-    Returns:
-        The text, and whether it is a failure notice (shown as a paragraph)
-        rather than a plain caption.
-    """
-    revision_note = f"revision {revision[:7]}" + (
-        f" of {revision_date}" if revision_date else ""
-    )
-    if not hub_failure:
-        return f"Data: {repo_id} on Hugging Face, {revision_note}.", False
-    cause = (
-        "The Hub could not be reached"
-        if hub_failure == unreachable
-        else f"The data could not be read at revision {configured}"
-    )
-    return (
-        f"{cause}: showing the snapshot bundled with the app "
-        f"({revision_note}). The data may be older than the published tables."
-    ), True
 
 
 def split_by_scope(
@@ -845,21 +790,6 @@ def source_stops(
     return stops
 
 
-def stop_text(stop: SourceStop, name: str, reason: str) -> str:
-    """Say where a frozen source stops, why, and what the bars do after that."""
-    last = stop.last_day
-    when = {
-        "day": f"{last.day} {last:%B %Y}",
-        "month": f"{last:%B %Y}",
-        "year": f"{last:%Y}",
-    }[stop.covers]
-    return (
-        f"{name} covers events up to {when}. {reason} After "
-        "that date the bars leave out this source, so a lower bar after it does "
-        "not mean fewer incidents."
-    )
-
-
 def stop_mark(last_day: pd.Timestamp, weekly: bool) -> pd.Timestamp:
     """The date between the bar of the bin that holds `last_day` and the next bar.
 
@@ -885,70 +815,6 @@ def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
     )
     counts["country"] = counts["code"].map(country_name)
     return counts
-
-
-def outside_note(
-    outside: pd.DataFrame, selected: Collection[str], on_list_empty: bool
-) -> str:
-    """The sentence that names the states outside the list that incidents name.
-
-    Args:
-        outside: The memberships of the states outside the list.
-        selected: The codes of the Countries filter.
-        on_list_empty: True when no state of the list is counted.
-
-    Returns:
-        The sentence, or "" when the incidents name no such state.
-    """
-    counts = count_by_country(outside).sort_values(
-        ["events", "country"], ascending=[False, True], kind="stable"
-    )
-    if counts.empty:
-        return ""
-    named = ", ".join(
-        f"{name} ({n:,})" for name, n in zip(counts["country"], counts["events"])
-    )
-    start = (
-        "The Countries filter selects states outside the list"
-        if selected and on_list_empty
-        else "The incidents also name states outside the list"
-    )
-    return f"{start}, not counted here: {named}."
-
-
-def country_only_caption(
-    total: int, bars: CountryOnly, selected: Collection[str]
-) -> str:
-    """The caption of the bars: its limit, then the sentences that apply.
-
-    Args:
-        total: The incidents with a country and no point.
-        bars: The counts from `country_only`.
-        selected: The codes of the Countries filter.
-    """
-    text = (
-        "Incidents with a country and no point on the map, states of the European "
-        "list only. An incident counts once in each country and each domain that "
-        "its sources give it."
-    )
-    added = int((bars.counts["solid"] + bars.counts["hatched"]).sum())
-    if added > total:
-        text += f" The bars add up to {added:,}, more than the {total:,} incidents."
-    if bars.several:
-        text += (
-            f" {bars.several:,} of these {total:,} incidents name several "
-            "countries: their parts are hatched."
-        )
-    if not bars.counts.empty:
-        text += (
-            " The bars use a linear scale, so small parts can be too thin to see: "
-            "the grid under them gives every count. The first row counts all "
-            "domains and keeps that count when a domain is hidden. A click on a "
-            "domain in the legend hides its bars and its row; a double-click "
-            "shows it alone, with the scale fitted to it."
-        )
-    note = outside_note(bars.outside, selected, bars.counts.empty)
-    return f"{text} {note}".strip()
 
 
 def sources_table(

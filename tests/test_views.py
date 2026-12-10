@@ -7,11 +7,14 @@ import pytest
 from conftest import DATA_DIR, OPEN_SOURCES
 
 from tracker.display.texts import (
+    country_only_caption,
     left_out_note,
     map_notes,
     no_country_line,
     no_country_title,
+    outside_note,
     split_line,
+    stop_text,
     tile_helps,
     timeline_notes,
 )
@@ -25,7 +28,6 @@ from tracker.display.views import (
     build_tables,
     coordinate_coverage,
     country_only,
-    country_only_caption,
     has_point,
     incident_lines,
     incident_noun,
@@ -35,7 +37,6 @@ from tracker.display.views import (
     name_px,
     no_country_places,
     official_by_actor,
-    outside_note,
     passing_rows,
     per_source_values,
     prepare_events,
@@ -49,7 +50,6 @@ from tracker.display.views import (
     split_timeline,
     stacked_incidents,
     stop_mark,
-    stop_text,
     where_split,
     with_clusters,
     with_code_lists,

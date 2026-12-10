@@ -295,7 +295,7 @@ flowchart TB
   module_app_page_overview --> module_app_where
   module_app_page_overview --> module_tracker_display_charts
   module_app_page_overview --> module_tracker_display_hub
-  module_app_page_overview --> module_tracker_display_views
+  module_app_page_overview --> module_tracker_display_texts
   module_app_page_overview --> module_tracker_sources
   module_app_sidebar --> module_app_cache
   module_app_sidebar --> module_tracker_display_labels

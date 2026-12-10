@@ -7,7 +7,7 @@ from app.blocks import chart_note, share_link
 from app.state import view_state
 from tracker.display import charts
 from tracker.display.hub import REPO_ID, UNREACHABLE
-from tracker.display.views import footer_text, stop_text
+from tracker.display.texts import footer_text, stop_text
 from tracker.sources import SOURCES
 
 URL_PATH = "overview"
