@@ -2,24 +2,25 @@
 
 The builders here return the notes, the help texts and the lines that say where
 each incident is shown, from the counts that `tracker.display.views` computes. They
-read `incident_noun` and `WhereSplit` from that module, which imports nothing
+read `WhereSplit` and the other counts from that module, which imports nothing
 from this one. This module has no Streamlit code.
 """
 
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 import pandas as pd
 
+from tracker.display.i18n import gettext, lazy_gettext, ngettext
 from tracker.display.views import (
     CountryOnly,
     SourceStop,
     WhereSplit,
     count_by_country,
-    incident_noun,
 )
 
-COUNTRIES_HELP = (
+COUNTRIES_HELP = lazy_gettext(
     "States of the European list of the data scope (43 states) that the "
     "selected incidents name."
 )
@@ -35,20 +36,74 @@ def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
     incidents = left_out.drop_duplicates("cluster_id")
     if incidents.empty:
         return ""
-    precisions = set(incidents["line_precision"])
-    known = {
-        frozenset({"year"}): "the year only",
-        frozenset({"month"}): "the month only",
-    }.get(frozenset(precisions), "the month or the year only")
+    precisions = frozenset(incidents["line_precision"])
     years = incidents["line_date"].dt.year.value_counts().sort_index()
     per_year = ", ".join(f"{year}: {count}" for year, count in years.items())
     count = len(incidents)
-    return (
-        f"{count} {incident_noun(count)} of this selection "
-        f"{'are' if count > 1 else 'is'} left out of the bars, because the date "
-        f"is known to {known} and the bars are "
-        f"{'weekly' if weekly else 'monthly'} ({per_year}). "
-        "They still count in the totals."
+    if precisions == {"year"} and weekly:
+        return ngettext(
+            "%(count)d incident of this selection is left out of the bars, "
+            "because the date is known to the year only and the bars are weekly "
+            "(%(years)s). They still count in the totals.",
+            "%(count)d incidents of this selection are left out of the bars, "
+            "because the date is known to the year only and the bars are weekly "
+            "(%(years)s). They still count in the totals.",
+            count,
+            years=per_year,
+        )
+    if precisions == {"year"}:
+        return ngettext(
+            "%(count)d incident of this selection is left out of the bars, "
+            "because the date is known to the year only and the bars are monthly "
+            "(%(years)s). They still count in the totals.",
+            "%(count)d incidents of this selection are left out of the bars, "
+            "because the date is known to the year only and the bars are monthly "
+            "(%(years)s). They still count in the totals.",
+            count,
+            years=per_year,
+        )
+    if precisions == {"month"} and weekly:
+        return ngettext(
+            "%(count)d incident of this selection is left out of the bars, "
+            "because the date is known to the month only and the bars are weekly "
+            "(%(years)s). They still count in the totals.",
+            "%(count)d incidents of this selection are left out of the bars, "
+            "because the date is known to the month only and the bars are weekly "
+            "(%(years)s). They still count in the totals.",
+            count,
+            years=per_year,
+        )
+    if precisions == {"month"}:
+        return ngettext(
+            "%(count)d incident of this selection is left out of the bars, "
+            "because the date is known to the month only and the bars are monthly "
+            "(%(years)s). They still count in the totals.",
+            "%(count)d incidents of this selection are left out of the bars, "
+            "because the date is known to the month only and the bars are monthly "
+            "(%(years)s). They still count in the totals.",
+            count,
+            years=per_year,
+        )
+    if weekly:
+        return ngettext(
+            "%(count)d incident of this selection is left out of the bars, "
+            "because the date is known to the month or the year only and the bars "
+            "are weekly (%(years)s). They still count in the totals.",
+            "%(count)d incidents of this selection are left out of the bars, "
+            "because the date is known to the month or the year only and the bars "
+            "are weekly (%(years)s). They still count in the totals.",
+            count,
+            years=per_year,
+        )
+    return ngettext(
+        "%(count)d incident of this selection is left out of the bars, "
+        "because the date is known to the month or the year only and the bars "
+        "are monthly (%(years)s). They still count in the totals.",
+        "%(count)d incidents of this selection are left out of the bars, "
+        "because the date is known to the month or the year only and the bars "
+        "are monthly (%(years)s). They still count in the totals.",
+        count,
+        years=per_year,
     )
 
 
@@ -69,56 +124,84 @@ def tile_helps(
         official: The count of official attributions by state name.
 
     Returns:
-        The help text by tile label, in the order of the tiles.
+        The help text by tile, in the order of the tiles. The keys are the
+        English tile labels, used as codes: the page looks a text up by its key
+        and translates the label where it shows it.
     """
-    last_30 = "Compared with the 30 days before. Ignores the period filter."
     if delayed_names:
-        last_30 += (
-            f" Leaves out {', '.join(delayed_names)}: a source that publishes "
-            "with a delay or has stopped always has fewer events in the last "
-            "30 days."
-        )
-    if official:
-        attributed = "Events a public authority attributed to a state, by state: " + (
-            ", ".join(f"{name} {n:,}" for name, n in official.items()) + "."
+        last_30 = gettext(
+            "Compared with the 30 days before. Ignores the period filter. "
+            "Leaves out %(names)s: a source that publishes with a delay or has "
+            "stopped always has fewer events in the last 30 days.",
+            names=", ".join(delayed_names),
         )
     else:
-        attributed = "No event of this selection has an official attribution."
+        last_30 = gettext(
+            "Compared with the 30 days before. Ignores the period filter."
+        )
+    if official:
+        attributed = gettext(
+            "Events a public authority attributed to a state, by state: "
+            "%(states)s. An attribution is a statement of its author, not a fact.",
+            states=", ".join(f"{name} {n:,}" for name, n in official.items()),
+        )
+    else:
+        attributed = gettext(
+            "No event of this selection has an official attribution. "
+            "An attribution is a statement of its author, not a fact."
+        )
     return {
-        "Incidents": "Events that more than one source reports count once.",
+        "Incidents": gettext("Events that more than one source reports count once."),
         "Countries": countries_help,
         "Last 30 days": last_30,
-        "Officially attributed": (
-            attributed + " An attribution is a statement of its author, not a fact."
-        ),
+        "Officially attributed": attributed,
     }
 
 
-def split_line(split: WhereSplit, *, countries_pointer: str | None = "bars") -> str:
+def split_line(split: WhereSplit, *, with_bars: bool = True) -> str:
     """The line that says where each listed incident is shown.
 
     A part with no incident has no pointer.
 
     Args:
         split: The counts from `where_split`.
-        countries_pointer: Where the incidents of a country only are shown, or
-            None when nothing shows them.
+        with_bars: True when the bars show the incidents of a country only, False
+            when nothing shows them.
     """
-
-    def part(count: int, text: str, pointer: str | None) -> str:
-        if not count:
-            return f"0 {text}"
-        return f"{count:,} {text} ({pointer})" if pointer else f"{count:,} {text}"
-
-    unit = incident_noun(split.total)
-    last = "at sea only" if split.at_sea else "with no country"
-    return (
-        f"{split.total:,} {unit}: "
-        + part(split.located, "at a place", "map")
-        + ", "
-        + part(split.countries_only, "in a country only", countries_pointer)
-        + ", "
-        + part(split.no_country, last, "listed below")
+    located = (
+        gettext("%(count)s at a place (map)", count=f"{split.located:,}")
+        if split.located
+        else gettext("%(count)s at a place", count="0")
+    )
+    if not split.countries_only:
+        countries = gettext("%(count)s in a country only", count="0")
+    elif with_bars:
+        countries = gettext(
+            "%(count)s in a country only (bars)", count=f"{split.countries_only:,}"
+        )
+    else:
+        countries = gettext(
+            "%(count)s in a country only", count=f"{split.countries_only:,}"
+        )
+    no_country = f"{split.no_country:,}"
+    if not split.no_country:
+        last = (
+            gettext("%(count)s at sea only", count="0")
+            if split.at_sea
+            else gettext("%(count)s with no country", count="0")
+        )
+    elif split.at_sea:
+        last = gettext("%(count)s at sea only (listed below)", count=no_country)
+    else:
+        last = gettext("%(count)s with no country (listed below)", count=no_country)
+    return ngettext(
+        "%(total)s incident: %(located)s, %(countries)s, %(last)s",
+        "%(total)s incidents: %(located)s, %(countries)s, %(last)s",
+        split.total,
+        total=f"{split.total:,}",
+        located=located,
+        countries=countries,
+        last=last,
     )
 
 
@@ -130,15 +213,29 @@ def no_country_title(split: WhereSplit) -> str | None:
     """
     if not split.no_country:
         return None
-    unit = incident_noun(split.no_country)
-    kind = "at sea only, no country" if split.at_sea else "with no country"
-    return f"{split.no_country:,} {unit} {kind} (no point on the map, no bar)"
+    count = f"{split.no_country:,}"
+    if split.at_sea:
+        return ngettext(
+            "%(number)s incident at sea only, no country (no point on the map, no bar)",
+            "%(number)s incidents at sea only, no country (no point on the map, "
+            "no bar)",
+            split.no_country,
+            number=count,
+        )
+    return ngettext(
+        "%(number)s incident with no country (no point on the map, no bar)",
+        "%(number)s incidents with no country (no point on the map, no bar)",
+        split.no_country,
+        number=count,
+    )
 
 
 def no_country_line(split: WhereSplit, places: Sequence[tuple[str, int]]) -> str:
     """The line that lists the places of the incidents with no country."""
-    start = "At sea only, no country" if split.at_sea else "With no country"
-    return f"{start}: " + ", ".join(f"{place} ({n:,})" for place, n in places) + "."
+    listed = ", ".join(f"{place} ({n:,})" for place, n in places)
+    if split.at_sea:
+        return gettext("At sea only, no country: %(places)s.", places=listed)
+    return gettext("With no country: %(places)s.", places=listed)
 
 
 @dataclass(frozen=True)
@@ -166,14 +263,16 @@ def timeline_notes(stop_texts: Sequence[str], left_out: str) -> ChartNotes:
         The warning, then "How to read the counts", then "Where each source
         stops" when at least one source stops.
     """
-    visible = (
+    visible = gettext(
         "Counts follow source coverage, not only reality: each source covers its "
         "own period (see the Sources table)."
     )
     if stop_texts:
-        visible += " A lower bar after a source stops does not mean fewer incidents."
+        visible += " " + gettext(
+            "A lower bar after a source stops does not mean fewer incidents."
+        )
     reading = [
-        (
+        gettext(
             "An incident counts in each domain that one of its sources gives it, "
             "so the counts by domain can add up to more than the number of "
             "incidents."
@@ -181,9 +280,9 @@ def timeline_notes(stop_texts: Sequence[str], left_out: str) -> ChartNotes:
     ]
     if left_out:
         reading.append(left_out)
-    blocks = [("How to read the counts", tuple(reading))]
+    blocks = [(gettext("How to read the counts"), tuple(reading))]
     if stop_texts:
-        blocks.append(("Where each source stops", tuple(stop_texts)))
+        blocks.append((gettext("Where each source stops"), tuple(stop_texts)))
     return ChartNotes(visible, tuple(blocks))
 
 
@@ -205,40 +304,63 @@ def map_notes(
     markers = []
     if stacked:
         markers.append(
-            f"{stacked:,} of the incidents on the map share their place with "
-            "other events: hover over a marker to see how many are there. "
-            "The Events table lists them all."
+            gettext(
+                "%(count)s of the incidents on the map share their place with "
+                "other events: hover over a marker to see how many are there. "
+                "The Events table lists them all.",
+                count=f"{stacked:,}",
+            )
         )
     markers += [
-        (
+        gettext(
             "An event has one marker for each domain that one of its sources "
             "gives it, at the same place."
         ),
-        (
+        gettext(
             "The legend lists only the domains of the events that have "
             "coordinates: it is not the Domain filter."
         ),
     ]
-    sources = [f"Sources with coordinates: {', '.join(names_with)}."]
+    sources = [
+        gettext("Sources with coordinates: %(names)s.", names=", ".join(names_with))
+    ]
     if names_without:
-        sources.append(f"Sources with no coordinates: {', '.join(names_without)}.")
+        sources.append(
+            gettext(
+                "Sources with no coordinates: %(names)s.",
+                names=", ".join(names_without),
+            )
+        )
     return ChartNotes(
         "",
         (
-            ("Markers and legend", tuple(markers)),
-            ("Sources with and without coordinates", tuple(sources)),
+            (gettext("Markers and legend"), tuple(markers)),
+            (gettext("Sources with and without coordinates"), tuple(sources)),
         ),
     )
 
 
-def count_title(count: int, text: str) -> str:
-    """Build the level 4 heading of a chart: the count, "incident(s)", then the text.
+def count_title(count: int, where: Literal["located", "country_only"]) -> str:
+    """Build the level 4 heading of a chart: the count, "incident(s)", then where.
 
     Args:
         count: The number of incidents that the chart shows.
-        text: The words that follow the noun.
+        where: `located` for the incidents at a place, `country_only` for those
+            in a country with no point on the map.
     """
-    return f"#### {count:,} {incident_noun(count)} {text}"
+    if where == "located":
+        return ngettext(
+            "#### %(number)s incident at a place",
+            "#### %(number)s incidents at a place",
+            count,
+            number=f"{count:,}",
+        )
+    return ngettext(
+        "#### %(number)s incident in a country only (no point on the map)",
+        "#### %(number)s incidents in a country only (no point on the map)",
+        count,
+        number=f"{count:,}",
+    )
 
 
 def footer_text(
@@ -264,20 +386,43 @@ def footer_text(
         The text, and whether it is a failure notice (shown as a paragraph)
         rather than a plain caption.
     """
-    revision_note = f"revision {revision[:7]}" + (
-        f" of {revision_date}" if revision_date else ""
-    )
+    if revision_date:
+        revision_note = gettext(
+            "revision %(revision)s of %(date)s",
+            revision=revision[:7],
+            date=revision_date,
+        )
+    else:
+        revision_note = gettext("revision %(revision)s", revision=revision[:7])
     if not hub_failure:
-        return f"Data: {repo_id} on Hugging Face, {revision_note}.", False
-    cause = (
-        "The Hub could not be reached"
-        if hub_failure == unreachable
-        else f"The data could not be read at revision {configured}"
-    )
+        return (
+            gettext(
+                "Data: %(repo)s on Hugging Face, %(note)s.",
+                repo=repo_id,
+                note=revision_note,
+            ),
+            False,
+        )
+    if hub_failure == unreachable:
+        return (
+            gettext(
+                "The Hub could not be reached: showing the snapshot bundled with "
+                "the app (%(note)s). The data may be older than the published "
+                "tables.",
+                note=revision_note,
+            ),
+            True,
+        )
     return (
-        f"{cause}: showing the snapshot bundled with the app "
-        f"({revision_note}). The data may be older than the published tables."
-    ), True
+        gettext(
+            "The data could not be read at revision %(configured)s: showing the "
+            "snapshot bundled with the app (%(note)s). The data may be older than "
+            "the published tables.",
+            configured=configured,
+            note=revision_note,
+        ),
+        True,
+    )
 
 
 def stop_text(stop: SourceStop, name: str, reason: str) -> str:
@@ -288,10 +433,13 @@ def stop_text(stop: SourceStop, name: str, reason: str) -> str:
         "month": f"{last:%B %Y}",
         "year": f"{last:%Y}",
     }[stop.covers]
-    return (
-        f"{name} covers events up to {when}. {reason} After "
-        "that date the bars leave out this source, so a lower bar after it does "
-        "not mean fewer incidents."
+    return gettext(
+        "%(name)s covers events up to %(when)s. %(reason)s After that date the "
+        "bars leave out this source, so a lower bar after it does not mean fewer "
+        "incidents.",
+        name=name,
+        when=when,
+        reason=reason,
     )
 
 
@@ -316,12 +464,17 @@ def outside_note(
     named = ", ".join(
         f"{name} ({n:,})" for name, n in zip(counts["country"], counts["events"])
     )
-    start = (
-        "The Countries filter selects states outside the list"
-        if selected and on_list_empty
-        else "The incidents also name states outside the list"
+    if selected and on_list_empty:
+        return gettext(
+            "The Countries filter selects states outside the list, not counted "
+            "here: %(states)s.",
+            states=named,
+        )
+    return gettext(
+        "The incidents also name states outside the list, not counted here: "
+        "%(states)s.",
+        states=named,
     )
-    return f"{start}, not counted here: {named}."
 
 
 def country_only_caption(
@@ -334,29 +487,43 @@ def country_only_caption(
         bars: The counts from `country_only`.
         selected: The codes of the Countries filter.
     """
-    text = (
-        "Incidents with a country and no point on the map, states of the European "
-        "list only. An incident counts once in each country and each domain that "
-        "its sources give it."
-    )
+    sentences = [
+        gettext(
+            "Incidents with a country and no point on the map, states of the "
+            "European list only. An incident counts once in each country and each "
+            "domain that its sources give it."
+        )
+    ]
     added = int((bars.counts["solid"] + bars.counts["hatched"]).sum())
     if added > total:
-        text += f" The bars add up to {added:,}, more than the {total:,} incidents."
+        sentences.append(
+            gettext(
+                "The bars add up to %(added)s, more than the %(total)s incidents.",
+                added=f"{added:,}",
+                total=f"{total:,}",
+            )
+        )
     if bars.several:
-        text += (
-            f" {bars.several:,} of these {total:,} incidents name several "
-            "countries: their parts are hatched."
+        sentences.append(
+            gettext(
+                "%(several)s of these %(total)s incidents name several countries: "
+                "their parts are hatched.",
+                several=f"{bars.several:,}",
+                total=f"{total:,}",
+            )
         )
     if not bars.counts.empty:
-        text += (
-            " The bars use a linear scale, so small parts can be too thin to see: "
-            "the grid under them gives every count. The first row counts all "
-            "domains and keeps that count when a domain is hidden. A click on a "
-            "domain in the legend hides its bars and its row; a double-click "
-            "shows it alone, with the scale fitted to it."
+        sentences.append(
+            gettext(
+                "The bars use a linear scale, so small parts can be too thin to "
+                "see: the grid under them gives every count. The first row counts "
+                "all domains and keeps that count when a domain is hidden. A click "
+                "on a domain in the legend hides its bars and its row; a "
+                "double-click shows it alone, with the scale fitted to it."
+            )
         )
     note = outside_note(bars.outside, selected, bars.counts.empty)
-    return f"{text} {note}".strip()
+    return f"{' '.join(sentences)} {note}".strip()
 
 
 def month_note(lines: pd.DataFrame, days: int | None, names: Mapping[str, str]) -> str:
@@ -380,10 +547,11 @@ def month_note(lines: pd.DataFrame, days: int | None, names: Mapping[str, str]) 
     if not named:
         return ""
     listed = ", ".join(shown for name, shown in names.items() if name in named)
-    return (
-        f"Some dates are known to the month or year only ({listed}): the event "
+    return gettext(
+        "Some dates are known to the month or year only (%(names)s): the event "
         "is dated the 1st of the month the source gives, or 1 January when it "
         "gives the year only. Such an event counts in a period only if that "
         "date falls inside it, so an event of the month that contains the "
-        "period start can be left out."
+        "period start can be left out.",
+        names=listed,
     )

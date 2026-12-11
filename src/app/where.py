@@ -67,11 +67,9 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
     without_names = ", ".join(
         cache.SHOWN_NAMES[name] for name in coverage.sources_without
     )
-    st.markdown(
-        split_line(split, countries_pointer="bars" if not bars.counts.empty else None)
-    )
+    st.markdown(split_line(split, with_bars=not bars.counts.empty))
 
-    st.markdown(count_title(split.located, "at a place"))
+    st.markdown(count_title(split.located, "located"))
     if located.empty:
         st.info(
             "None of the selected events has coordinates. Sources with no "
@@ -90,9 +88,7 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
             )
         )
     if split.countries_only:
-        st.markdown(
-            count_title(split.countries_only, "in a country only (no point on the map)")
-        )
+        st.markdown(count_title(split.countries_only, "country_only"))
         if not bars.counts.empty:
             largest_bar = int(
                 (bars.counts["solid"] + bars.counts["hatched"])

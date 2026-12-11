@@ -350,11 +350,6 @@ def split_timeline(
     return in_domain[~left_out], in_domain[left_out]
 
 
-def incident_noun(count: int) -> str:
-    """Give "incident" for a count of 1 and "incidents" for each other count."""
-    return "incident" if count == 1 else "incidents"
-
-
 def split_by_scope(
     in_country: pd.DataFrame, selected: Collection[str] = ()
 ) -> tuple[pd.DataFrame, pd.DataFrame]:

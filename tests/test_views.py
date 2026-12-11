@@ -7,6 +7,7 @@ import pytest
 from conftest import DATA_DIR, OPEN_SOURCES
 
 from tracker.display.texts import (
+    count_title,
     country_only_caption,
     left_out_note,
     map_notes,
@@ -31,7 +32,6 @@ from tracker.display.views import (
     country_only,
     has_point,
     incident_lines,
-    incident_noun,
     latest_dates,
     memberships,
     name_px,
@@ -700,15 +700,15 @@ def test_the_bars_caption_explains_the_grid_only_when_the_bars_show(
     ("options", "expected"),
     [
         (
-            {"countries_pointer": "Map page"},
-            "1 incident: 0 at a place, 1 in a country only (Map page), 0 at sea only",
+            {"with_bars": True},
+            "1 incident: 0 at a place, 1 in a country only (bars), 0 at sea only",
         ),
         (
-            {"countries_pointer": None},
+            {"with_bars": False},
             "1 incident: 0 at a place, 1 in a country only, 0 at sea only",
         ),
     ],
-    ids=["named", "none"],
+    ids=["bars", "none"],
 )
 def test_the_split_line_puts_the_pointer_only_where_the_country_part_shows(
     options, expected
@@ -1359,12 +1359,23 @@ def test_prepare_events_keeps_an_unknown_actor_code_and_names_no_actor_for_an_em
 
 
 @pytest.mark.parametrize(
-    ("count", "noun"),
-    [(0, "incidents"), (1, "incident"), (2, "incidents")],
-    ids=["none", "one", "many"],
+    ("lang", "count", "expected"),
+    [
+        ("en", 0, "#### 0 incidents at a place"),
+        ("en", 1, "#### 1 incident at a place"),
+        ("en", 2, "#### 2 incidents at a place"),
+        ("fr", 0, "[fr] #### 0 incident at a place"),
+        ("fr", 1, "[fr] #### 1 incident at a place"),
+        ("fr", 2, "[fr] #### 2 incidents at a place"),
+    ],
+    ids=["en-0", "en-1", "en-2", "fr-0", "fr-1", "fr-2"],
 )
-def test_incident_noun_is_singular_for_one_only(count, noun):
-    assert incident_noun(count) == noun
+def test_a_count_takes_the_plural_form_of_the_language_of_the_session(
+    marked_french_catalogue, language, lang, count, expected
+):
+    language(lang)
+
+    assert count_title(count, "located") == expected
 
 
 @pytest.mark.parametrize(
