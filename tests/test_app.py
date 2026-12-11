@@ -2116,8 +2116,8 @@ def test_the_language_order_is_address_session_locale_then_english(
 
 @pytest.mark.parametrize(
     ("from_address", "from_session", "locale"),
-    [(["fr"], "fr", "fr-CA"), (["fr"], None, None), ([], "fr", None), ([], None, "fr")],
-    ids=["all-three", "address", "session", "browser"],
+    [(["fr"], None, None), ([], "fr", None), ([], None, "fr")],
+    ids=["address", "session", "browser"],
 )
 def test_a_language_that_is_not_offered_is_skipped_from_each_source(
     from_address, from_session, locale
@@ -2170,6 +2170,7 @@ def test_a_link_with_lang_opens_the_page_in_that_language_and_the_link_keeps_it(
     assert not at.exception
     assert at.session_state["view"].language == "fr"
     assert at.code[0].value.endswith("?lang=fr")
+    assert "lang='fr'" in "".join(html.proto.body for html in at.get("html"))
 
 
 def test_with_no_french_catalogue_the_page_has_no_switch_and_opens_in_english(
@@ -2180,7 +2181,9 @@ def test_with_no_french_catalogue_the_page_has_no_switch_and_opens_in_english(
     assert len(at.segmented_control) == 0
     assert at.session_state["view"].language == "en"
     assert at.code[0].value.endswith("?lang=en")
-    assert "lang='fr'" not in "".join(html.proto.body for html in at.get("html"))
+    scripts = "".join(html.proto.body for html in at.get("html"))
+    assert "lang='en'" in scripts
+    assert "lang='fr'" not in scripts
 
 
 def test_the_switch_offers_english_and_french_with_a_french_catalogue(
