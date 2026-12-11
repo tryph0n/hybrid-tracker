@@ -267,6 +267,7 @@ flowchart TB
   module_cut_country_map_py["cut_country_map.py"]
   module_measure_load_py["measure_load.py"]
   module_app_blocks --> module_tracker_display_texts
+  module_app_cache --> module_app_language
   module_app_cache --> module_tracker_clock
   module_app_cache --> module_tracker_display_charts
   module_app_cache --> module_tracker_display_hub
@@ -281,6 +282,7 @@ flowchart TB
   module_app_navigation --> module_app_page_overview
   module_app_overview --> module_app_blocks
   module_app_overview --> module_app_cache
+  module_app_overview --> module_app_language
   module_app_overview --> module_tracker_display_charts
   module_app_overview --> module_tracker_display_labels
   module_app_overview --> module_tracker_display_texts
@@ -307,6 +309,7 @@ flowchart TB
   module_app_state --> module_tracker_display_views
   module_app_where --> module_app_blocks
   module_app_where --> module_app_cache
+  module_app_where --> module_app_language
   module_app_where --> module_tracker_display_charts
   module_app_where --> module_tracker_display_texts
   module_app_where --> module_tracker_display_views
@@ -328,12 +331,14 @@ flowchart TB
   module_tracker_cli --> module_tracker_sources_stanford
   module_tracker_cli --> module_tracker_store
   module_tracker_cli --> module_tracker_summary
+  module_tracker_display_charts --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_labels
   module_tracker_display_charts --> module_tracker_display_views
   module_tracker_display_hub --> module_tracker_errors
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
+  module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_views
   module_tracker_display_views --> module_tracker_display_labels
   module_tracker_display_views --> module_tracker_schema
@@ -458,7 +463,7 @@ flowchart TB
 | Module | File | Purpose | Third-party imports |
 | --- | --- | --- | --- |
 | `app.blocks` | `src/app/blocks.py` | The blocks that the chart sections share. | streamlit |
-| `app.cache` | `src/app/cache.py` | Cached functions of the page: one definition, so each page reads the same cache. | pandas, streamlit |
+| `app.cache` | `src/app/cache.py` | Cached functions of the page: one definition, so each page reads the same cache. | pandas, plotly, streamlit |
 | `app.events` | `src/app/events.py` | The Events section of the page. | streamlit |
 | `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
