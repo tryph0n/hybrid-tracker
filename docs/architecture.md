@@ -339,7 +339,9 @@ flowchart TB
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
   module_tracker_display_labels --> module_tracker_display_i18n
+  module_tracker_display_texts --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_views
+  module_tracker_display_views --> module_tracker_display_i18n
   module_tracker_display_views --> module_tracker_display_labels
   module_tracker_display_views --> module_tracker_schema
   module_tracker_http --> module_tracker_errors
