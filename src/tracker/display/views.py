@@ -437,36 +437,6 @@ def shown_name(short_name: str, title: str) -> str:
     return f"{short_name} — {title}"
 
 
-def month_note(lines: pd.DataFrame, days: int | None, names: Mapping[str, str]) -> str:
-    """Say which sources give some dates to the month or year only.
-
-    Args:
-        lines: The lines of `incident_lines` of the selected sources, before the
-            period filter.
-        days: Length of the period filter in days, None for all time.
-        names: The shown name of each source, in the order of the registry.
-
-    Returns:
-        The note, or "" for all time or when no line has a `month` or `year`
-        date precision.
-    """
-    if days is None:
-        return ""
-    named = set(
-        lines.loc[lines["date_precision"].isin(["month", "year"]), "line_source"]
-    )
-    if not named:
-        return ""
-    listed = ", ".join(shown for name, shown in names.items() if name in named)
-    return (
-        f"Some dates are known to the month or year only ({listed}): the event "
-        "is dated the 1st of the month the source gives, or 1 January when it "
-        "gives the year only. Such an event counts in a period only if that "
-        "date falls inside it, so an event of the month that contains the "
-        "period start can be left out."
-    )
-
-
 def has_point(rows: pd.DataFrame) -> pd.Series:
     """Tell for each row whether it has a point: both a latitude and a longitude.
 
@@ -974,7 +944,7 @@ class Shown:
 class Tables:
     """What the page shows for one filter state: shared by the sessions, read only."""
 
-    month_note: str
+    month_sources: pd.DataFrame
     stops: list[SourceStop]
     shown: Shown | None
 
@@ -1004,7 +974,6 @@ def build_tables(
     order: Sequence[str],
     *,
     short_names: Mapping[str, str],
-    shown_names: Mapping[str, str],
     gap_reasons: Mapping[str, str],
 ) -> Tables:
     """Compute the tables of the page for one filter state.
@@ -1019,7 +988,6 @@ def build_tables(
         filters: The values of the filters.
         order: The sources that the data holds, first in the source order first.
         short_names: The short name of each source.
-        shown_names: The name of each source in the page, made to be told apart.
         gap_reasons: The reason of each source that has a gap at its end, empty
             for a source with no gap. A source with a reason publishes with a delay
             or no more.
@@ -1039,7 +1007,7 @@ def build_tables(
     )
     delayed = [name for name in order if gap_reasons[name]]
     month_lines = incident_lines(scope, passing, fields=[], names=short_names)
-    month = month_note(month_lines, filters.days, shown_names)
+    month_sources = month_lines[["line_source", "date_precision"]].drop_duplicates()
     stops = source_stops(
         events,
         passing,
@@ -1053,7 +1021,7 @@ def build_tables(
         else passing[passing["line_date"] > today - pd.Timedelta(days=filters.days)]
     )
     if rows.empty:
-        return Tables(month, stops, None)
+        return Tables(month_sources, stops, None)
     lines = incident_lines(
         scope, rows, fields=LINE_FIELDS, names=short_names
     ).sort_values("date", ascending=False, kind="stable")
@@ -1085,4 +1053,4 @@ def build_tables(
         previous_30=previous_30,
         bars=country_only(rows, lines, filters.countries),
     )
-    return Tables(month, stops, shown)
+    return Tables(month_sources, stops, shown)

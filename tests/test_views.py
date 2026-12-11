@@ -10,6 +10,7 @@ from tracker.display.texts import (
     country_only_caption,
     left_out_note,
     map_notes,
+    month_note,
     no_country_line,
     no_country_title,
     outside_note,
@@ -33,7 +34,6 @@ from tracker.display.views import (
     incident_noun,
     latest_dates,
     memberships,
-    month_note,
     name_px,
     no_country_places,
     official_by_actor,
@@ -1435,9 +1435,16 @@ def build_fixture_tables(filters, delayed=(), events=None):
         filters,
         order,
         short_names={name: source.short_name for name, source in SOURCES.items()},
-        shown_names={name: name.upper() for name in SOURCES},
         gap_reasons={name: "late" if name in delayed else "" for name in SOURCES},
     )
+
+
+def test_the_tables_keep_one_entry_for_each_source_and_date_precision():
+    _, tables = build_fixture_tables(table_filters())
+
+    pairs = tables.month_sources[["line_source", "date_precision"]]
+    assert len(pairs) > 1
+    assert not pairs.duplicated().any()
 
 
 def test_the_tables_name_the_delayed_and_linked_sources_of_the_selection():

@@ -9,6 +9,7 @@ import streamlit as st
 
 from app import cache, language, navigation, sidebar
 from app.state import view_state
+from tracker.display.texts import month_note
 
 st.set_page_config(page_title="Europe Hybrid Incidents Tracker", layout="wide")
 
@@ -26,7 +27,8 @@ view.query = language.with_language(
     selection.query, view.language, language.PARAM in st.query_params
 )
 tables = cache.tables_of(loaded, selection.filters)
-if tables.month_note:
-    selection.period_note.caption(tables.month_note)
+note = month_note(tables.month_sources, selection.filters.days, cache.SHOWN_NAMES)
+if note:
+    selection.period_note.caption(note)
 
 page.run()

@@ -115,7 +115,6 @@ def filtered_tables(
         filters,
         order,
         short_names=SOURCE_NAMES,
-        shown_names=SHOWN_NAMES,
         gap_reasons={name: source.gap_reason for name, source in SOURCES.items()},
     )
 

@@ -357,3 +357,33 @@ def country_only_caption(
         )
     note = outside_note(bars.outside, selected, bars.counts.empty)
     return f"{text} {note}".strip()
+
+
+def month_note(lines: pd.DataFrame, days: int | None, names: Mapping[str, str]) -> str:
+    """Say which sources give some dates to the month or year only.
+
+    Args:
+        lines: The lines of `incident_lines` of the selected sources, before the
+            period filter.
+        days: Length of the period filter in days, None for all time.
+        names: The shown name of each source, in the order of the registry.
+
+    Returns:
+        The note, or "" for all time or when no line has a `month` or `year`
+        date precision.
+    """
+    if days is None:
+        return ""
+    named = set(
+        lines.loc[lines["date_precision"].isin(["month", "year"]), "line_source"]
+    )
+    if not named:
+        return ""
+    listed = ", ".join(shown for name, shown in names.items() if name in named)
+    return (
+        f"Some dates are known to the month or year only ({listed}): the event "
+        "is dated the 1st of the month the source gives, or 1 January when it "
+        "gives the year only. Such an event counts in a period only if that "
+        "date falls inside it, so an event of the month that contains the "
+        "period start can be left out."
+    )
