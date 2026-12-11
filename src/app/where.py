@@ -69,7 +69,7 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
     )
     st.markdown(split_line(split, with_bars=not bars.counts.empty))
 
-    st.markdown(count_title(split.located, "located"))
+    st.markdown(f"#### {count_title(split.located, 'located')}")
     if located.empty:
         st.info(
             "None of the selected events has coordinates. Sources with no "
@@ -88,7 +88,7 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
             )
         )
     if split.countries_only:
-        st.markdown(count_title(split.countries_only, "country_only"))
+        st.markdown(f"#### {count_title(split.countries_only, 'country_only')}")
         if not bars.counts.empty:
             largest_bar = int(
                 (bars.counts["solid"] + bars.counts["hatched"])

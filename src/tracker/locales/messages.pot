@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 09:31+0100\n"
+"POT-Creation-Date: 2026-12-11 09:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -473,15 +473,15 @@ msgstr ""
 
 #: src/tracker/display/texts.py:353
 #, python-format
-msgid "#### %(number)s incident at a place"
-msgid_plural "#### %(number)s incidents at a place"
+msgid "%(number)s incident at a place"
+msgid_plural "%(number)s incidents at a place"
 msgstr[0] ""
 msgstr[1] ""
 
 #: src/tracker/display/texts.py:359
 #, python-format
-msgid "#### %(number)s incident in a country only (no point on the map)"
-msgid_plural "#### %(number)s incidents in a country only (no point on the map)"
+msgid "%(number)s incident in a country only (no point on the map)"
+msgid_plural "%(number)s incidents in a country only (no point on the map)"
 msgstr[0] ""
 msgstr[1] ""
 

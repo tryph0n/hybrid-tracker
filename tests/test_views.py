@@ -1359,23 +1359,36 @@ def test_prepare_events_keeps_an_unknown_actor_code_and_names_no_actor_for_an_em
 
 
 @pytest.mark.parametrize(
-    ("lang", "count", "expected"),
+    ("where", "count", "expected"),
     [
-        ("en", 0, "#### 0 incidents at a place"),
-        ("en", 1, "#### 1 incident at a place"),
-        ("en", 2, "#### 2 incidents at a place"),
-        ("fr", 0, "[fr] #### 0 incident at a place"),
-        ("fr", 1, "[fr] #### 1 incident at a place"),
-        ("fr", 2, "[fr] #### 2 incidents at a place"),
+        ("located", 0, "[fr] 0 incident at a place"),
+        ("located", 1, "[fr] 1 incident at a place"),
+        ("located", 2, "[fr] 2 incidents at a place"),
+        (
+            "country_only",
+            1,
+            "[fr] 1 incident in a country only (no point on the map)",
+        ),
+        (
+            "country_only",
+            2,
+            "[fr] 2 incidents in a country only (no point on the map)",
+        ),
     ],
-    ids=["en-0", "en-1", "en-2", "fr-0", "fr-1", "fr-2"],
+    ids=[
+        "located-0",
+        "located-1",
+        "located-2",
+        "country-only-1",
+        "country-only-2",
+    ],
 )
 def test_a_count_takes_the_plural_form_of_the_language_of_the_session(
-    marked_french_catalogue, language, lang, count, expected
+    marked_french_catalogue, language, where, count, expected
 ):
-    language(lang)
+    language("fr")
 
-    assert count_title(count, "located") == expected
+    assert count_title(count, where) == expected
 
 
 @pytest.mark.parametrize(

@@ -341,7 +341,7 @@ def map_notes(
 
 
 def count_title(count: int, where: Literal["located", "country_only"]) -> str:
-    """Build the level 4 heading of a chart: the count, "incident(s)", then where.
+    """Build the heading of a chart: the count, "incident(s)", then where.
 
     Args:
         count: The number of incidents that the chart shows.
@@ -350,14 +350,14 @@ def count_title(count: int, where: Literal["located", "country_only"]) -> str:
     """
     if where == "located":
         return ngettext(
-            "#### %(number)s incident at a place",
-            "#### %(number)s incidents at a place",
+            "%(number)s incident at a place",
+            "%(number)s incidents at a place",
             count,
             number=f"{count:,}",
         )
     return ngettext(
-        "#### %(number)s incident in a country only (no point on the map)",
-        "#### %(number)s incidents in a country only (no point on the map)",
+        "%(number)s incident in a country only (no point on the map)",
+        "%(number)s incidents in a country only (no point on the map)",
         count,
         number=f"{count:,}",
     )
