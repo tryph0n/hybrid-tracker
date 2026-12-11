@@ -598,6 +598,9 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme) -> go.Figure:
             "itemdoubleclick": False,
         },
         height=COUNTRY_ONLY_HEIGHT,
+        # The grid has no point on an empty cell, so the default distance of 20 px
+        # would show the label of the next cell, about 10 px away.
+        hoverdistance=5,
     )
     set_layout(fig, right=BAR_RIGHT_PX, top=BARS_TOP_PX, legend_y=1.02)
     lock_zoom(fig)
