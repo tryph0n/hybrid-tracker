@@ -101,7 +101,7 @@ def render() -> None:
     st.session_state[KEY] = view.language
     with st.container(horizontal=True):
         st.segmented_control(
-            "Language",
+            i18n.gettext("Language"),
             list(LANGUAGES),
             format_func=LANGUAGES.__getitem__,
             required=True,

@@ -8,6 +8,7 @@ import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 from app.cache import SHOWN_NAMES
+from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     CATEGORY_LABELS,
@@ -28,10 +29,10 @@ PERIODS = {"all": None, "12m": 365, "90d": 90, "30d": 30}
 """The days of each period, by the code that the link carries."""
 
 PERIOD_LABELS = {
-    "all": "All time",
-    "12m": "Last 12 months",
-    "90d": "Last 90 days",
-    "30d": "Last 30 days",
+    "all": lazy_gettext("All time"),
+    "12m": lazy_gettext("Last 12 months"),
+    "90d": lazy_gettext("Last 90 days"),
+    "30d": lazy_gettext("Last 30 days"),
 }
 
 DEFAULT_STATUSES = ["confirmed", "unconfirmed"]
@@ -168,64 +169,68 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
     )
     start_from_link("countries", country_options, [])
     with st.sidebar:
-        st.header("Filters")
+        st.header(gettext("Filters"))
         period = st.selectbox(
-            "Period",
+            gettext("Period"),
             list(PERIODS),
-            format_func=PERIOD_LABELS.__getitem__,
+            format_func=lambda key: str(PERIOD_LABELS[key]),
             key="period",
         )
         period_note = st.container()
         source_names = st.multiselect(
-            "Sources",
+            gettext("Sources"),
             published,
             format_func=SHOWN_NAMES.__getitem__,
             key="sources",
         )
         domains = st.multiselect(
-            "Domain",
+            gettext("Domain"),
             DOMAINS,
             format_func=lambda key: str(DOMAIN_LABELS[key]),
             on_change=select_domain_categories,
             key="domains",
         )
         categories = st.multiselect(
-            "Category",
+            gettext("Category"),
             category_options,
             format_func=lambda key: str(CATEGORY_LABELS[key]),
             key="categories",
         )
         actors = st.multiselect(
-            "Actor",
+            gettext("Actor"),
             actor_options,
             format_func=country_name,
-            placeholder="All events",
-            help="A state that a source links to the event. Empty keeps every event, "
-            "also those with no state named.",
+            placeholder=gettext("All events"),
+            help=gettext(
+                "A state that a source links to the event. Empty keeps every "
+                "event, also those with no state named."
+            ),
             key="actors",
         )
         attributions = st.multiselect(
-            "Attribution",
+            gettext("Attribution"),
             ATTRIBUTIONS,
             format_func=lambda key: str(ATTRIBUTION_LABELS[key]),
-            help="Who links the event to the actor. Every level is shown by default.",
+            help=gettext(
+                "Who links the event to the actor. Every level is shown by default."
+            ),
             key="attributions",
         )
         statuses = st.multiselect(
-            "Event status",
+            gettext("Event status"),
             EVENT_STATUSES,
             format_func=lambda key: str(EVENT_STATUS_LABELS[key]),
-            help=(
+            help=gettext(
                 "Dismissed events (a source or an authority denies that the "
                 "incident happened) are hidden by default."
             ),
             key="statuses",
         )
         countries = st.multiselect(
-            "Countries",
+            gettext("Countries"),
             country_options,
             format_func=country_name,
-            placeholder="All countries",
+            placeholder=gettext("All countries"),
             key="countries",
         )
     filters = Filters.of(

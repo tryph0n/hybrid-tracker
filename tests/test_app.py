@@ -255,7 +255,7 @@ def test_country_filter_restricts_kpi_and_bar(sample_data_dir):
 
 
 def countries_help(at: AppTest) -> str:
-    return next(m.help for m in at.metric if m.label == "Countries")
+    return next(m.help for m in at.metric if m.label.endswith("Countries"))
 
 
 def test_counts_by_country_keep_the_european_list_only(sample_data_dir):
@@ -2223,3 +2223,83 @@ def test_two_sessions_in_two_languages_each_read_the_notes_and_the_help_in_their
     assert english["countries"].startswith("States of the European list")
     assert "The incidents also name states outside the list" in english["countries"]
     assert not any("[fr]" in text for text in english.values())
+
+
+CHOSEN_SOURCES = ["leiden", "cedb"]
+TEXT_ELEMENTS = {"title", "header", "subheader", "markdown", "caption", "info"}
+
+
+def page_texts(at: AppTest) -> list[str]:
+    """Each text that the page shows, from the sidebar and the main block.
+
+    Titles, notes, labels, helps, placeholders and the labels, helps and link
+    texts of the table columns. A link column named after a source is data.
+    """
+    found = []
+
+    def walk(block):
+        for child in block.children.values():
+            if child.type in TEXT_ELEMENTS:
+                found.append(child.value)
+            for attribute in ("label", "help", "placeholder"):
+                text = getattr(child, attribute, None)
+                if isinstance(text, str) and text:
+                    found.append(text)
+            if child.type == "dataframe":
+                for name, column in json.loads(child.proto.columns).items():
+                    if not name.startswith("link_"):
+                        found.append(column.get("label", ""))
+                    found.append(column.get("help", ""))
+                    found.append(column.get("type_config", {}).get("display_text", ""))
+            if hasattr(child, "children"):
+                walk(child)
+
+    walk(at.main)
+    walk(at.sidebar)
+    return [text for text in found if text]
+
+
+def is_data(text: str) -> bool:
+    """A text that the page takes from the registry as written: the citations."""
+    return any(source.citation in text for source in SOURCES.values())
+
+
+def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
+    sample_data_dir, marked_french_catalogue, language, monkeypatch, tmp_path
+):
+    set_today(monkeypatch, "2026-12-02")
+    publish_with_cedb(monkeypatch, tmp_path)
+    french = run_app("fr")
+    # The provider answers French while the values of the multiselect are read:
+    # see the test of the notes above.
+    i18n.set_language_provider(lambda: "fr")
+    french.multiselect(key="sources").set_value(CHOSEN_SOURCES).run()
+    assert not french.exception
+    assert french.multiselect(key="sources").value == CHOSEN_SOURCES
+    english = run_app("en")
+    i18n.set_language_provider(lambda: "en")
+
+    unmarked = [text for text in page_texts(french) if "[fr]" not in text]
+    assert [text for text in unmarked if not is_data(text)] == []
+    assert not any("[fr]" in text for text in page_texts(english))
+    for at, mark, stop, update, licence in [
+        (
+            french,
+            "[fr] ",
+            "[fr] The dataset covers 2022 to 2025.",
+            "[fr] Monthly refresh",
+            "[fr] Non-commercial use, by written permission of 2 December 2026",
+        ),
+        (
+            english,
+            "",
+            "The dataset covers 2022 to 2025.",
+            "Monthly refresh",
+            "Non-commercial use, by written permission of 2 December 2026",
+        ),
+    ]:
+        assert any(stop in note for note in body_notes(at))
+        table = at.dataframe[-1].value.set_index("Short name")
+        assert table.loc["CEDB", "Update"] == update
+        assert table.loc["CEDB", "Licence"] == licence
+        assert table.loc["Leiden", "Licence"] == "CC BY 4.0"

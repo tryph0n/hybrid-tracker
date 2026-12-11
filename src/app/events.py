@@ -3,6 +3,7 @@
 import streamlit as st
 
 from app import cache
+from tracker.display.i18n import gettext
 from tracker.display.views import Shown
 from tracker.schema import PUBLISHED_COLUMNS
 
@@ -17,11 +18,13 @@ def render(shown: Shown) -> None:
     listed = shown.listed
     link_sources = shown.link_sources
     st.divider()
-    st.subheader("Events")
+    st.subheader(gettext("Events"))
     st.caption(
-        "One line for each incident. A value that the sources do not share is "
-        "shown with the name of each source. The title, the dates and the place "
-        "are those of the first source in the list of sources."
+        gettext(
+            "One line for each incident. A value that the sources do not share is "
+            "shown with the name of each source. The title, the dates and the "
+            "place are those of the first source in the list of sources."
+        )
     )
     st.dataframe(
         lines[
@@ -42,20 +45,22 @@ def render(shown: Shown) -> None:
         ],
         hide_index=True,
         column_config={
-            "date": st.column_config.DateColumn("Date", format="YYYY-MM-DD"),
-            "end_date": st.column_config.DateColumn("End date", format="YYYY-MM-DD"),
-            "country_names": "Country",
-            "domain_label": "Domain",
-            "category_label": "Category",
-            "title": st.column_config.TextColumn("What", width="large"),
-            "status_label": "Status",
-            "drone_presence_label": "Drone presence",
-            "attribution_label": "Attribution",
-            "actor_names": "Actors",
-            "attributed_by_label": "Attributed by",
+            "date": st.column_config.DateColumn(gettext("Date"), format="YYYY-MM-DD"),
+            "end_date": st.column_config.DateColumn(
+                gettext("End date"), format="YYYY-MM-DD"
+            ),
+            "country_names": gettext("Country"),
+            "domain_label": gettext("Domain"),
+            "category_label": gettext("Category"),
+            "title": st.column_config.TextColumn(gettext("What"), width="large"),
+            "status_label": gettext("Status"),
+            "drone_presence_label": gettext("Drone presence"),
+            "attribution_label": gettext("Attribution"),
+            "actor_names": gettext("Actors"),
+            "attributed_by_label": gettext("Attributed by"),
             **{
                 f"link_{name}": st.column_config.LinkColumn(
-                    cache.SOURCE_NAMES[name], display_text="Open"
+                    cache.SOURCE_NAMES[name], display_text=gettext("Open")
                 )
                 for name in link_sources
             },
@@ -70,7 +75,7 @@ def render(shown: Shown) -> None:
         )[PUBLISHED_COLUMNS].to_csv(index=False)
 
     st.download_button(
-        "Download selection (CSV)",
+        gettext("Download selection (CSV)"),
         data=selection_csv,
         file_name="hybrid_incidents.csv",
         mime="text/csv",
