@@ -1187,7 +1187,8 @@ def test_the_grid_has_all_domains_then_each_domain_in_the_order_of_the_bars(
         "3",
         "3",
     )
-    assert (rows["Air"]["Germany"], rows["Sabotage"]["Germany"]) == ("", "")
+    assert "Germany" not in rows["Air"]
+    assert "Germany" not in rows["Sabotage"]
     assert (rows["All domains"]["Bulgaria"], rows["Sabotage"]["Bulgaria"]) == ("2", "1")
     assert fig.layout.height == 700
 

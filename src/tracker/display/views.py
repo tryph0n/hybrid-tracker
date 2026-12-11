@@ -565,13 +565,15 @@ def domain_hover(domain: str, country: str, solid: int, hatched: int) -> str:
 class GridRow:
     """One row of the grid of counts under the bars.
 
-    `domain` is None for the row of all domains. `texts` and `hovers` have one
-    entry for each country, in the order of the bars; a country with no
-    incident has the empty text and the empty hover.
+    `domain` is None for the row of all domains. `countries`, `texts` and
+    `hovers` have one entry for each cell with a count, in the order of the
+    bars; a country with no incident in the domain has no cell, so it has no
+    text and no hover.
     """
 
     domain: str | None
     name: str
+    countries: list[str]
     texts: list[str]
     hovers: list[str]
 
@@ -589,13 +591,15 @@ def bars_grid(
 
     Returns:
         The row "All domains", then one row for each domain of `counts`. A
-        domain cell is the solid plus the hatched count.
+        domain cell is the solid plus the hatched count; a country with no
+        incident in the domain has no cell.
     """
     by_country = (counts["solid"] + counts["hatched"]).groupby(counts["code"]).sum()
     rows = [
         GridRow(
             domain=None,
             name=gettext("All domains"),
+            countries=list(countries),
             texts=[f"{by_country[code]:,}" for code in countries],
             hovers=[
                 ngettext(
@@ -613,16 +617,19 @@ def bars_grid(
         own = counts[counts["domain"] == domain].set_index("code")
         solids = own["solid"].astype(int).to_dict()
         hatcheds = own["hatched"].astype(int).to_dict()
-        texts, hovers = [], []
+        cells, texts, hovers = [], [], []
         for code in countries:
             if code not in solids:
-                texts.append("")
-                hovers.append("")
                 continue
+            cells.append(code)
             solid, hatched = solids[code], hatcheds[code]
             texts.append(f"{solid + hatched:,}")
             hovers.append(domain_hover(domain, country_name(code), solid, hatched))
-        rows.append(GridRow(domain=domain, name=domain, texts=texts, hovers=hovers))
+        rows.append(
+            GridRow(
+                domain=domain, name=domain, countries=cells, texts=texts, hovers=hovers
+            )
+        )
     return rows
 
 

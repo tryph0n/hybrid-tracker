@@ -649,10 +649,10 @@ def test_the_grid_starts_with_all_domains_then_one_row_per_domain_with_a_count()
 
     rows = bars_grid(counts, GRID_DOMAINS, ["DE", "FR"])
 
-    assert [(row.domain, row.texts) for row in rows] == [
-        (None, ["7", "1"]),
-        ("Air", ["4", ""]),
-        ("Information", ["3", "1"]),
+    assert [(row.domain, row.countries, row.texts) for row in rows] == [
+        (None, ["DE", "FR"], ["7", "1"]),
+        ("Air", ["DE"], ["4"]),
+        ("Information", ["DE", "FR"], ["3", "1"]),
     ]
 
 
