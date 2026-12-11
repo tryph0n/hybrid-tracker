@@ -1,7 +1,6 @@
 """The language of the session: its choice, its switch and the language of the page."""
 
 import gettext
-from pathlib import Path
 from urllib.parse import urlencode
 
 import streamlit as st
@@ -21,45 +20,50 @@ def valid(code: str | None) -> str | None:
     return code if code in LANGUAGES else None
 
 
+def offered() -> list[str]:
+    """Return the codes of the languages that the page can show.
+
+    English is always offered. Another language is offered only when its compiled
+    catalogue is in the locale folder, as gettext gives the English text without
+    it. The folder is read at each call, so a catalogue added later is seen.
+    """
+    return [
+        code
+        for code in LANGUAGES
+        if code == DEFAULT_LANGUAGE or gettext.find("messages", i18n.LOCALES, [code])
+    ]
+
+
 def choose_language(
-    from_address: list[str], from_session: str | None, locale: str | None
+    from_address: list[str],
+    from_session: str | None,
+    locale: str | None,
+    offered_codes: list[str],
 ) -> str:
     """Return the language of the session.
 
-    The order is the first valid value of `?lang=`, the value that the session holds, the
-    language of the browser, then English. A value that is not a language of the
-    page is skipped, so `?lang=de` leaves the next source in charge.
+    The order is the first offered value of `?lang=`, the value that the session
+    holds, the language of the browser, then English. A value that the page does not
+    offer is skipped, so `?lang=de` leaves the next source in charge.
 
     Args:
         from_address: The values of `?lang=`, empty when the address has none.
         from_session: The language that the session holds, None on the first run.
         locale: The locale of the browser (`st.context.locale`), such as `fr-CA`.
+        offered_codes: The codes that the page offers (`offered()`).
 
     Returns:
-        A code of `LANGUAGES`.
+        A code of `offered_codes`.
     """
     from_browser = locale.replace("_", "-").split("-")[0].lower() if locale else None
-    return (
-        next((code for code in from_address if valid(code)), None)
-        or valid(from_session)
-        or valid(from_browser)
-        or DEFAULT_LANGUAGE
+    return next(
+        (
+            code
+            for code in [*from_address, from_session, from_browser]
+            if code in offered_codes
+        ),
+        DEFAULT_LANGUAGE,
     )
-
-
-def page_language(language: str, localedir: Path | None = None) -> str:
-    """Return the language that the text of the page is in.
-
-    The page is French only when the language is French and a compiled French
-    catalogue exists, as the text stays English before it does.
-
-    Args:
-        language: The language of the session.
-        localedir: The folder of the catalogues, that of the core by default.
-    """
-    if language == "fr" and gettext.find("messages", localedir or i18n.LOCALES, ["fr"]):
-        return "fr"
-    return DEFAULT_LANGUAGE
 
 
 def language_script(language: str) -> str | None:
@@ -92,23 +96,28 @@ def session_language() -> str:
 
 
 def render() -> None:
-    """Draw the switch, register the provider and set the page language."""
+    """Draw the switch if the page offers a choice, and set the page language."""
     i18n.set_language_provider(session_language)
     view = view_state()
+    codes = offered()
     view.language = choose_language(
-        st.query_params.get_all(PARAM), st.session_state.get(KEY), st.context.locale
+        st.query_params.get_all(PARAM),
+        st.session_state.get(KEY),
+        st.context.locale,
+        codes,
     )
     st.session_state[KEY] = view.language
     with st.container(horizontal=True):
-        st.segmented_control(
-            i18n.gettext("Language"),
-            list(LANGUAGES),
-            format_func=LANGUAGES.__getitem__,
-            required=True,
-            key=KEY,
-            on_change=write_address,
-            label_visibility="collapsed",
-        )
-        script = language_script(page_language(view.language))
+        if len(codes) > 1:
+            st.segmented_control(
+                i18n.gettext("Language"),
+                codes,
+                format_func=LANGUAGES.__getitem__,
+                required=True,
+                key=KEY,
+                on_change=write_address,
+                label_visibility="collapsed",
+            )
+        script = language_script(view.language)
         if script:
             st.html(script, width="content", unsafe_allow_javascript=True)

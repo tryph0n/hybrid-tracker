@@ -630,8 +630,9 @@ docs catalogues above: it has its own folder, one `messages` domain, and
 
 Steps 3 and 4 exit 1 with "no message catalogs found" while the folder holds no
 `.po` file, so run step 2 first (a test catalogue is enough). A language with no
-compiled catalogue shows the English text. The compile does not fail on a missing
-or a fuzzy entry: it leaves them out.
+compiled catalogue shows the English text, and the language switch of the page
+offers a language only when its compiled catalogue exists. The compile does not
+fail on a missing or a fuzzy entry: it leaves them out.
 
 CI runs `uv run python scripts/check_translations.py app` before the tests. It
 fails when the template differs from a new extract (the header, the locations

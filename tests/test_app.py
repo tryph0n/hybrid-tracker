@@ -1129,7 +1129,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(default_pag
     assert section[1].value == "#### 8 incidents at a place"
     assert section[9].value == f"#### 9 {BARS_TITLE}"
     assert section[13].value.startswith(BARS_LIMIT)
-    assert [switch.key for switch in at.segmented_control] == ["language"]
+    assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 5
     map_figure = pio.from_json(section[2].proto.spec)
     assert pio.from_json(section[11].proto.spec) == bars_chart(at)
@@ -2108,16 +2108,34 @@ def test_the_address_keeps_the_parameters_that_the_filters_do_not_own(
 def test_the_language_order_is_address_session_locale_then_english(
     from_address, from_session, locale, expected
 ):
-    assert language.choose_language(from_address, from_session, locale) == expected
+    both = ["en", "fr"]
+    assert (
+        language.choose_language(from_address, from_session, locale, both) == expected
+    )
 
 
-def test_the_page_is_french_only_with_a_compiled_french_catalogue(tmp_path):
-    assert language.page_language("fr", tmp_path) == "en"
+@pytest.mark.parametrize(
+    ("from_address", "from_session", "locale"),
+    [(["fr"], "fr", "fr-CA"), (["fr"], None, None), ([], "fr", None), ([], None, "fr")],
+    ids=["all-three", "address", "session", "browser"],
+)
+def test_a_language_that_is_not_offered_is_skipped_from_each_source(
+    from_address, from_session, locale
+):
+    assert language.choose_language(from_address, from_session, locale, ["en"]) == "en"
+
+
+def test_the_page_offers_french_only_with_a_compiled_french_catalogue(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(i18n, "LOCALES", tmp_path)
+    assert language.offered() == ["en"]
     catalogue = tmp_path / "fr" / "LC_MESSAGES"
     catalogue.mkdir(parents=True)
+    (catalogue / "messages.po").write_text("")
+    assert language.offered() == ["en"]
     (catalogue / "messages.mo").write_bytes(b"")
-    assert language.page_language("fr", tmp_path) == "fr"
-    assert language.page_language("en", tmp_path) == "en"
+    assert language.offered() == ["en", "fr"]
 
 
 def test_the_script_of_the_page_language_is_written_for_en_and_fr_only():
@@ -2128,7 +2146,7 @@ def test_the_script_of_the_page_language_is_written_for_en_and_fr_only():
 
 
 def test_the_switch_changes_the_language_and_the_address_and_the_link_keeps_it(
-    sample_data_dir,
+    sample_data_dir, labels_catalogue, language
 ):
     at = run_app()
     assert at.query_params == {}
@@ -2137,12 +2155,14 @@ def test_the_switch_changes_the_language_and_the_address_and_the_link_keeps_it(
     assert at.query_params == {"lang": "fr"}
     assert at.session_state["view"].language == "fr"
     assert at.code[0].value.endswith("?lang=fr")
+    i18n.set_language_provider(lambda: "fr")
     at.selectbox(key="period").set_value("90d").run()
+    assert at.selectbox(key="period").value == "90d"
     assert at.code[0].value.endswith("?period=90d&lang=fr")
 
 
 def test_a_link_with_lang_opens_the_page_in_that_language_and_the_link_keeps_it(
-    sample_data_dir,
+    sample_data_dir, labels_catalogue
 ):
     at = AppTest.from_file(str(APP), default_timeout=30)
     at.query_params["lang"] = "fr"
@@ -2150,6 +2170,24 @@ def test_a_link_with_lang_opens_the_page_in_that_language_and_the_link_keeps_it(
     assert not at.exception
     assert at.session_state["view"].language == "fr"
     assert at.code[0].value.endswith("?lang=fr")
+
+
+def test_with_no_french_catalogue_the_page_has_no_switch_and_opens_in_english(
+    sample_data_dir, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(i18n, "LOCALES", tmp_path)
+    at = run_app("fr")
+    assert len(at.segmented_control) == 0
+    assert at.session_state["view"].language == "en"
+    assert at.code[0].value.endswith("?lang=en")
+    assert "lang='fr'" not in "".join(html.proto.body for html in at.get("html"))
+
+
+def test_the_switch_offers_english_and_french_with_a_french_catalogue(
+    sample_data_dir, labels_catalogue
+):
+    at = run_app()
+    assert at.segmented_control(key="language").options == ["English", "Français"]
 
 
 def top_countries_bars(at: AppTest):
