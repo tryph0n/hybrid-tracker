@@ -58,7 +58,7 @@ def test_the_solid_and_the_hatched_parts_of_each_country_add_up_to_its_total():
 
     drawn = {}
     for trace in fig.data:
-        if trace.type == "bar" and trace.x[0] is not None:
+        if trace.type == "bar" and trace.x != (None,):
             for country, count in zip(trace.x, trace.y):
                 drawn[country] = drawn.get(country, 0) + count
     assert drawn == {"Germany": 6, "France": 2}
@@ -80,6 +80,62 @@ def test_the_bars_follow_the_order_of_the_domain_labels_not_the_counts():
         trace.name for trace in fig.data if trace.type == "bar" and trace.showlegend
     ]
     assert bars == ["Air", "Cyber"]
+
+
+def test_a_point_with_no_incident_has_no_hover_in_the_bars_and_in_the_grid():
+    counts = bars_counts(
+        ("DE", "Air", 3, 1),
+        ("DE", "Cyber", 2, 0),
+        ("FR", "Air", 0, 2),
+    )
+
+    fig = country_only_chart(counts, theme_of(False))
+
+    bars = {
+        (trace.name, bool(trace.marker.pattern.shape)): dict(
+            zip(trace.x, trace.customdata)
+        )
+        for trace in fig.data
+        if trace.type == "bar" and trace.x != (None,)
+    }
+    assert bars == {
+        ("Air", False): {
+            "Germany": "Air<br>4 incidents: 3 name only Germany, 1 also name other countries"
+        },
+        ("Air", True): {
+            "Germany": "Air<br>4 incidents: 3 name only Germany, 1 also name other countries",
+            "France": "Air<br>2 incidents: 0 name only France, 2 also name other countries",
+        },
+        ("Cyber", True): {},
+        ("Cyber", False): {
+            "Germany": "Cyber<br>2 incidents: 2 name only Germany, 0 also name other countries"
+        },
+    }
+    grid = {
+        trace.name: (list(trace.x), list(trace.customdata))
+        for trace in fig.data
+        if trace.type == "scatter"
+    }
+    assert grid == {
+        "All domains, counts": (
+            ["Germany", "France"],
+            [
+                "All domains<br>Germany: 6 incidents",
+                "All domains<br>France: 2 incidents",
+            ],
+        ),
+        "Air, counts": (
+            ["Germany", "France"],
+            [
+                "Air<br>4 incidents: 3 name only Germany, 1 also name other countries",
+                "Air<br>2 incidents: 0 name only France, 2 also name other countries",
+            ],
+        ),
+        "Cyber, counts": (
+            ["Germany"],
+            ["Cyber<br>2 incidents: 2 name only Germany, 0 also name other countries"],
+        ),
+    }
 
 
 def timeline_frame():

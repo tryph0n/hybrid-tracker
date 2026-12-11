@@ -492,11 +492,12 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme) -> go.Figure:
     for domain in domains:
         own = counts[counts["domain"] == domain].set_index("country")
         own = own[["solid", "hatched", "total"]].reindex(order["country"]).fillna(0)
-        texts = [
-            domain_hover(domain, str(country), int(row.solid), int(row.hatched))
-            for country, row in own.iterrows()
-        ]
         for part, hatched in (("solid", False), ("hatched", True)):
+            drawn = own[own[part] > 0]
+            texts = [
+                domain_hover(domain, str(country), int(row.solid), int(row.hatched))
+                for country, row in drawn.iterrows()
+            ]
             marker = {
                 "color": colors[domain],
                 "line": {"color": surface, "width": 1},
@@ -508,8 +509,8 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme) -> go.Figure:
                     "fgcolor": surface,
                 }
             fig.add_bar(
-                x=names,
-                y=own[part].astype(int).tolist(),
+                x=list(drawn.index),
+                y=drawn[part].astype(int).tolist(),
                 name=domain,
                 legendgroup=domain,
                 showlegend=not hatched,
@@ -538,8 +539,8 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme) -> go.Figure:
             label = f'<span style="color:{colors[row.domain]}">\u25a0</span> {label}'
         labels.append(label)
         fig.add_scatter(
-            x=names,
-            y=[label] * len(names),
+            x=[country_name(code) for code in row.countries],
+            y=[label] * len(row.countries),
             mode="text",
             text=row.texts,
             textfont={"size": GRID_TEXT_SIZE, "color": ink},
