@@ -266,6 +266,7 @@ flowchart TB
   module_check_translations_py["check_translations.py"]
   module_cut_country_map_py["cut_country_map.py"]
   module_measure_load_py["measure_load.py"]
+  module_app_blocks --> module_tracker_display_i18n
   module_app_blocks --> module_tracker_display_texts
   module_app_cache --> module_app_language
   module_app_cache --> module_tracker_clock
@@ -274,6 +275,7 @@ flowchart TB
   module_app_cache --> module_tracker_display_views
   module_app_cache --> module_tracker_sources
   module_app_events --> module_app_cache
+  module_app_events --> module_tracker_display_i18n
   module_app_events --> module_tracker_display_views
   module_app_events --> module_tracker_schema
   module_app_language --> module_app_state
@@ -284,6 +286,7 @@ flowchart TB
   module_app_overview --> module_app_cache
   module_app_overview --> module_app_language
   module_app_overview --> module_tracker_display_charts
+  module_app_overview --> module_tracker_display_i18n
   module_app_overview --> module_tracker_display_labels
   module_app_overview --> module_tracker_display_texts
   module_app_overview --> module_tracker_display_views
@@ -297,12 +300,15 @@ flowchart TB
   module_app_page_overview --> module_app_where
   module_app_page_overview --> module_tracker_display_charts
   module_app_page_overview --> module_tracker_display_hub
+  module_app_page_overview --> module_tracker_display_i18n
   module_app_page_overview --> module_tracker_display_texts
   module_app_page_overview --> module_tracker_sources
   module_app_sidebar --> module_app_cache
+  module_app_sidebar --> module_tracker_display_i18n
   module_app_sidebar --> module_tracker_display_labels
   module_app_sidebar --> module_tracker_display_views
   module_app_sidebar --> module_tracker_schema
+  module_app_sources --> module_tracker_display_i18n
   module_app_sources --> module_tracker_display_views
   module_app_sources --> module_tracker_sources
   module_app_sources --> module_tracker_sources_base
@@ -311,6 +317,7 @@ flowchart TB
   module_app_where --> module_app_cache
   module_app_where --> module_app_language
   module_app_where --> module_tracker_display_charts
+  module_app_where --> module_tracker_display_i18n
   module_app_where --> module_tracker_display_texts
   module_app_where --> module_tracker_display_views
   module_start_py --> module_tracker_display_hub
@@ -319,6 +326,7 @@ flowchart TB
   module_streamlit_app_py --> module_app_navigation
   module_streamlit_app_py --> module_app_sidebar
   module_streamlit_app_py --> module_app_state
+  module_streamlit_app_py --> module_tracker_display_i18n
   module_streamlit_app_py --> module_tracker_display_texts
   module_tracker_cli --> module_tracker_errors
   module_tracker_cli --> module_tracker_layout
