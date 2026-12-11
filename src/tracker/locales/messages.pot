@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-10 17:10+0100\n"
+"POT-Creation-Date: 2026-12-11 09:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,3 +17,210 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
+
+#: src/tracker/display/charts.py:63
+msgid "Coordinates from the source"
+msgstr ""
+
+#: src/tracker/display/charts.py:64
+msgid "Town centre (GeoNames) of the place that the source names"
+msgstr ""
+
+#: src/tracker/display/charts.py:182 src/tracker/display/charts.py:394
+#: src/tracker/display/charts.py:398 src/tracker/display/charts.py:435
+msgid "Events"
+msgstr ""
+
+#: src/tracker/display/charts.py:206
+#, python-format
+msgid "%(name)s ends"
+msgstr ""
+
+#: src/tracker/display/charts.py:253
+msgid "Date"
+msgstr ""
+
+#: src/tracker/display/charts.py:254
+msgid "Place"
+msgstr ""
+
+#: src/tracker/display/charts.py:255
+msgid "Category"
+msgstr ""
+
+#: src/tracker/display/charts.py:256
+msgid "Drone presence"
+msgstr ""
+
+#: src/tracker/display/charts.py:257
+msgid "Attribution"
+msgstr ""
+
+#: src/tracker/display/charts.py:258
+msgid "Attributed by"
+msgstr ""
+
+#: src/tracker/display/charts.py:259
+msgid "Actors"
+msgstr ""
+
+#: src/tracker/display/charts.py:260
+msgid "Events here"
+msgstr ""
+
+#: src/tracker/display/charts.py:261
+msgid "Point"
+msgstr ""
+
+#: src/tracker/display/charts.py:525
+msgid "Hatched: also names other countries"
+msgstr ""
+
+#: src/tracker/display/charts.py:546
+#, python-format
+msgid "%(name)s, counts"
+msgstr ""
+
+#: src/tracker/display/charts.py:571
+msgid "Incidents"
+msgstr ""
+
+#: src/tracker/display/labels.py:14
+msgid "Air"
+msgstr ""
+
+#: src/tracker/display/labels.py:15 src/tracker/display/labels.py:29
+msgid "Sabotage"
+msgstr ""
+
+#: src/tracker/display/labels.py:16
+msgid "Violence"
+msgstr ""
+
+#: src/tracker/display/labels.py:17
+msgid "Maritime"
+msgstr ""
+
+#: src/tracker/display/labels.py:18
+msgid "Cyber"
+msgstr ""
+
+#: src/tracker/display/labels.py:19
+msgid "Information"
+msgstr ""
+
+#: src/tracker/display/labels.py:20
+msgid "Espionage"
+msgstr ""
+
+#: src/tracker/display/labels.py:21
+msgid "Other"
+msgstr ""
+
+#: src/tracker/display/labels.py:25
+msgid "Drone overflight"
+msgstr ""
+
+#: src/tracker/display/labels.py:26
+msgid "Airport disruption"
+msgstr ""
+
+#: src/tracker/display/labels.py:27
+msgid "Airspace incursion"
+msgstr ""
+
+#: src/tracker/display/labels.py:28
+msgid "Airspace disruption"
+msgstr ""
+
+#: src/tracker/display/labels.py:30
+msgid "Arson"
+msgstr ""
+
+#: src/tracker/display/labels.py:31
+msgid "Bomb or threat"
+msgstr ""
+
+#: src/tracker/display/labels.py:32
+msgid "Assassination"
+msgstr ""
+
+#: src/tracker/display/labels.py:33
+msgid "Cable or pipeline damage"
+msgstr ""
+
+#: src/tracker/display/labels.py:34
+msgid "Vessel incident"
+msgstr ""
+
+#: src/tracker/display/labels.py:35
+msgid "Service disruption"
+msgstr ""
+
+#: src/tracker/display/labels.py:36
+msgid "Intrusion"
+msgstr ""
+
+#: src/tracker/display/labels.py:37
+msgid "Data theft or leak"
+msgstr ""
+
+#: src/tracker/display/labels.py:38
+msgid "Influence operation"
+msgstr ""
+
+#: src/tracker/display/labels.py:39
+msgid "Symbolic vandalism"
+msgstr ""
+
+#: src/tracker/display/labels.py:40
+msgid "Reconnaissance"
+msgstr ""
+
+#: src/tracker/display/labels.py:41
+msgid "Instrumentalised migration"
+msgstr ""
+
+#: src/tracker/display/labels.py:42
+msgid "Unclassified"
+msgstr ""
+
+#: src/tracker/display/labels.py:45 src/tracker/display/labels.py:50
+msgid "Confirmed"
+msgstr ""
+
+#: src/tracker/display/labels.py:46
+msgid "Reported, not confirmed"
+msgstr ""
+
+#: src/tracker/display/labels.py:47
+msgid "Dismissed by the source"
+msgstr ""
+
+#: src/tracker/display/labels.py:51
+msgid "Not confirmed"
+msgstr ""
+
+#: src/tracker/display/labels.py:52
+msgid "Not substantiated"
+msgstr ""
+
+#: src/tracker/display/labels.py:53
+msgid "Ruled out"
+msgstr ""
+
+#: src/tracker/display/labels.py:56
+msgid "Attributed by an authority"
+msgstr ""
+
+#: src/tracker/display/labels.py:57
+msgid "Assessed by the source's analysts"
+msgstr ""
+
+#: src/tracker/display/labels.py:58
+msgid "Claimed by a group"
+msgstr ""
+
+#: src/tracker/display/labels.py:59
+msgid "No attribution in the source"
+msgstr ""

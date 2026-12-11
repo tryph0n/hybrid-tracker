@@ -185,14 +185,14 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
         domains = st.multiselect(
             "Domain",
             DOMAINS,
-            format_func=lambda key: DOMAIN_LABELS[key],
+            format_func=lambda key: str(DOMAIN_LABELS[key]),
             on_change=select_domain_categories,
             key="domains",
         )
         categories = st.multiselect(
             "Category",
             category_options,
-            format_func=lambda key: CATEGORY_LABELS[key],
+            format_func=lambda key: str(CATEGORY_LABELS[key]),
             key="categories",
         )
         actors = st.multiselect(
@@ -207,14 +207,14 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
         attributions = st.multiselect(
             "Attribution",
             ATTRIBUTIONS,
-            format_func=lambda key: ATTRIBUTION_LABELS[key],
+            format_func=lambda key: str(ATTRIBUTION_LABELS[key]),
             help="Who links the event to the actor. Every level is shown by default.",
             key="attributions",
         )
         statuses = st.multiselect(
             "Event status",
             EVENT_STATUSES,
-            format_func=lambda key: EVENT_STATUS_LABELS[key],
+            format_func=lambda key: str(EVENT_STATUS_LABELS[key]),
             help=(
                 "Dismissed events (a source or an authority denies that the "
                 "incident happened) are hidden by default."

@@ -8,22 +8,6 @@ from tracker.display import i18n
 
 
 @pytest.fixture
-def language():
-    """Returns a function that sets the language through the public provider hook.
-
-    The provider goes back to its default after the test.
-    """
-    current = {"value": "en"}
-    i18n.set_language_provider(lambda: current["value"])
-
-    def set_language(value):
-        current["value"] = value
-
-    yield set_language
-    i18n.set_language_provider(lambda: i18n.DEFAULT_LANGUAGE)
-
-
-@pytest.fixture
 def french_catalogue(tmp_path, monkeypatch):
     """A French catalogue compiled to a .mo file in a temporary locale folder."""
     catalog = Catalog(locale="fr")

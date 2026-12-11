@@ -13,9 +13,9 @@ from tracker.display.texts import month_note
 
 st.set_page_config(page_title="Europe Hybrid Incidents Tracker", layout="wide")
 
-loaded = cache.load()
 view = view_state()
 language.render()
+loaded = cache.load()
 
 page = st.navigation(navigation.pages(loaded))
 view.page = page.url_path

@@ -25,6 +25,7 @@ from tracker.display.labels import (
     DRONE_PRESENCE_LABELS,
     EVENT_STATUS_LABELS,
     country_name,
+    translated,
 )
 from tracker.schema import EUROPEAN_STATES, code_list
 
@@ -116,12 +117,12 @@ def prepare_events(events: pd.DataFrame) -> pd.DataFrame:
         empty `actors` cell gives an empty name.
     """
     events = events.assign(
-        domain_label=events["domain"].map(DOMAIN_LABELS),
-        category_label=events["category"].map(CATEGORY_LABELS),
-        attribution_label=events["attribution"].map(ATTRIBUTION_LABELS),
-        status_label=events["event_status"].map(EVENT_STATUS_LABELS),
+        domain_label=events["domain"].map(translated(DOMAIN_LABELS)),
+        category_label=events["category"].map(translated(CATEGORY_LABELS)),
+        attribution_label=events["attribution"].map(translated(ATTRIBUTION_LABELS)),
+        status_label=events["event_status"].map(translated(EVENT_STATUS_LABELS)),
         drone_presence_label=events["drone_presence"]
-        .map(DRONE_PRESENCE_LABELS)
+        .map(translated(DRONE_PRESENCE_LABELS))
         .fillna(""),
         attributed_by_label=events["attributed_by"].fillna(""),
         actor_names=events["actors"].map(

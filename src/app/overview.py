@@ -4,6 +4,7 @@ import streamlit as st
 
 from app import cache
 from app.blocks import CHART_CONFIG, chart_blocks, chart_note
+from app.language import session_language
 from tracker.display.charts import Theme
 from tracker.display.labels import country_name
 from tracker.display.texts import (
@@ -85,7 +86,7 @@ def render(
         if stop.shown
     )
     st.plotly_chart(
-        cache.timeline_chart(shown.timeline, theme, weekly, marks),
+        cache.timeline_chart(shown.timeline, theme, weekly, marks, session_language()),
         config=CHART_CONFIG,
     )
     timeline_text = timeline_notes(stop_texts, left_out_note(shown.left_out, weekly))

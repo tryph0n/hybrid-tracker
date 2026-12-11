@@ -5,6 +5,7 @@ import streamlit as st
 
 from app import cache
 from app.blocks import CHART_CONFIG, chart_blocks, chart_note
+from app.language import session_language
 from tracker.display import charts
 from tracker.display.charts import Theme
 from tracker.display.texts import (
@@ -78,7 +79,8 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
         )
     else:
         st.plotly_chart(
-            cache.points_map(located, shown.in_domain, theme), config=CHART_CONFIG
+            cache.points_map(located, shown.in_domain, theme, session_language()),
+            config=CHART_CONFIG,
         )
         chart_blocks(
             map_notes(
@@ -107,7 +109,7 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
                     )
                 )
                 st.plotly_chart(
-                    cache.country_only_chart(bars.counts, theme),
+                    cache.country_only_chart(bars.counts, theme, session_language()),
                     config=CHART_CONFIG,
                     key=BARS_CHART_KEY,
                 )
@@ -154,13 +156,18 @@ def render_countries(by_country: pd.DataFrame, theme: Theme) -> None:
     url = charts.static_url(
         charts.COUNTRY_MAP["file"], str(st.get_option("server.baseUrlPath") or "")
     )
-    st.plotly_chart(cache.countries_map(by_country, theme, url), config=CHART_CONFIG)
+    st.plotly_chart(
+        cache.countries_map(by_country, theme, url, session_language()),
+        config=CHART_CONFIG,
+    )
     chart_note(
         "Incidents per country, states of the European list only. An incident "
         "counts once in each country that one of its sources gives it."
     )
     st.markdown(f"#### Most affected countries (top {charts.TOP_COUNTRIES}, ties kept)")
-    st.plotly_chart(cache.countries_bar(by_country), config=CHART_CONFIG)
+    st.plotly_chart(
+        cache.countries_bar(by_country, session_language()), config=CHART_CONFIG
+    )
     chart_note(
         "Counts every selected incident that names the country, with or without a "
         "point on the map."

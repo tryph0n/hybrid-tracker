@@ -1,58 +1,62 @@
 """Labels, colours and country names of the dashboard.
 
-This module has no Streamlit code and imports no other module of `tracker.display`:
-the other modules read the label maps and the country names from here.
+This module has no Streamlit code and imports no other module of `tracker.display`
+but `i18n`: the other modules read the label maps and the country names from here.
+A label is a lazy string, so it follows the language of the session; `translated`
+turns a map into texts.
 """
 
 import pycountry
 
+from tracker.display.i18n import LazyString, lazy_gettext
+
 DOMAIN_LABELS = {
-    "air": "Air",
-    "sabotage": "Sabotage",
-    "violence": "Violence",
-    "maritime": "Maritime",
-    "cyber": "Cyber",
-    "information": "Information",
-    "espionage": "Espionage",
-    "other": "Other",
+    "air": lazy_gettext("Air"),
+    "sabotage": lazy_gettext("Sabotage"),
+    "violence": lazy_gettext("Violence"),
+    "maritime": lazy_gettext("Maritime"),
+    "cyber": lazy_gettext("Cyber"),
+    "information": lazy_gettext("Information"),
+    "espionage": lazy_gettext("Espionage"),
+    "other": lazy_gettext("Other"),
 }
 
 CATEGORY_LABELS = {
-    "drone_overflight": "Drone overflight",
-    "airport_disruption": "Airport disruption",
-    "airspace_incursion": "Airspace incursion",
-    "airspace_disruption": "Airspace disruption",
-    "sabotage": "Sabotage",
-    "arson": "Arson",
-    "bomb_or_threat": "Bomb or threat",
-    "assassination": "Assassination",
-    "cable_or_pipeline_damage": "Cable or pipeline damage",
-    "vessel_incident": "Vessel incident",
-    "service_disruption": "Service disruption",
-    "intrusion": "Intrusion",
-    "data_theft_or_leak": "Data theft or leak",
-    "influence_operation": "Influence operation",
-    "symbolic_vandalism": "Symbolic vandalism",
-    "reconnaissance": "Reconnaissance",
-    "instrumentalised_migration": "Instrumentalised migration",
-    "unclassified": "Unclassified",
+    "drone_overflight": lazy_gettext("Drone overflight"),
+    "airport_disruption": lazy_gettext("Airport disruption"),
+    "airspace_incursion": lazy_gettext("Airspace incursion"),
+    "airspace_disruption": lazy_gettext("Airspace disruption"),
+    "sabotage": lazy_gettext("Sabotage"),
+    "arson": lazy_gettext("Arson"),
+    "bomb_or_threat": lazy_gettext("Bomb or threat"),
+    "assassination": lazy_gettext("Assassination"),
+    "cable_or_pipeline_damage": lazy_gettext("Cable or pipeline damage"),
+    "vessel_incident": lazy_gettext("Vessel incident"),
+    "service_disruption": lazy_gettext("Service disruption"),
+    "intrusion": lazy_gettext("Intrusion"),
+    "data_theft_or_leak": lazy_gettext("Data theft or leak"),
+    "influence_operation": lazy_gettext("Influence operation"),
+    "symbolic_vandalism": lazy_gettext("Symbolic vandalism"),
+    "reconnaissance": lazy_gettext("Reconnaissance"),
+    "instrumentalised_migration": lazy_gettext("Instrumentalised migration"),
+    "unclassified": lazy_gettext("Unclassified"),
 }
 EVENT_STATUS_LABELS = {
-    "confirmed": "Confirmed",
-    "unconfirmed": "Reported, not confirmed",
-    "dismissed": "Dismissed by the source",
+    "confirmed": lazy_gettext("Confirmed"),
+    "unconfirmed": lazy_gettext("Reported, not confirmed"),
+    "dismissed": lazy_gettext("Dismissed by the source"),
 }
 DRONE_PRESENCE_LABELS = {
-    "confirmed": "Confirmed",
-    "not_confirmed": "Not confirmed",
-    "not_substantiated": "Not substantiated",
-    "ruled_out": "Ruled out",
+    "confirmed": lazy_gettext("Confirmed"),
+    "not_confirmed": lazy_gettext("Not confirmed"),
+    "not_substantiated": lazy_gettext("Not substantiated"),
+    "ruled_out": lazy_gettext("Ruled out"),
 }
 ATTRIBUTION_LABELS = {
-    "official": "Attributed by an authority",
-    "assessed": "Assessed by the source's analysts",
-    "claimed": "Claimed by a group",
-    "none": "No attribution in the source",
+    "official": lazy_gettext("Attributed by an authority"),
+    "assessed": lazy_gettext("Assessed by the source's analysts"),
+    "claimed": lazy_gettext("Claimed by a group"),
+    "none": lazy_gettext("No attribution in the source"),
 }
 
 NEUTRAL = "#898781"
@@ -80,6 +84,17 @@ DARK_PALETTE = {
     "espionage": "#f0a0c8",
     "other": NEUTRAL,
 }
+
+
+def translated(labels: dict[str, LazyString]) -> dict[str, str]:
+    """The labels as texts, in the language of the current session.
+
+    Use it before a label is a key, a value of a frame or an argument of a
+    cached function: a lazy string held there would show the language of a later
+    session.
+    """
+    return {code: str(label) for code, label in labels.items()}
+
 
 UNREGISTERED_COUNTRIES = {"XK": "Kosovo"}
 

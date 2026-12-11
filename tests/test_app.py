@@ -67,8 +67,10 @@ def fake_hub(hub_fetches):
     """The app reads the Hub through `hub_fetches`, never the network."""
 
 
-def run_app() -> AppTest:
+def run_app(lang: str | None = None) -> AppTest:
     at = AppTest.from_file(str(APP), default_timeout=30)
+    if lang:
+        at.query_params["lang"] = lang
     at.run()
     assert not at.exception, [error.value for error in at.exception]
     return at
@@ -2138,3 +2140,26 @@ def test_a_link_with_lang_opens_the_page_in_that_language_and_the_link_keeps_it(
     assert not at.exception
     assert at.session_state["view"].language == "fr"
     assert at.code[0].value.endswith("?lang=fr")
+
+
+def top_countries_bars(at: AppTest):
+    for index in range(len(at.get("plotly_chart"))):
+        fig = chart(at, index)
+        if fig.data and fig.data[0].type == "bar" and fig.data[0].orientation == "h":
+            return fig
+    return None
+
+
+def test_two_sessions_in_two_languages_each_read_the_labels_and_figures_in_their_own(
+    sample_data_dir, labels_catalogue
+):
+    french = run_app("fr")
+    english = run_app("en")
+    for at, domain, axis in [
+        (french, "Aerien", "Evenements"),
+        (english, "Air", "Events"),
+    ]:
+        assert domain in at.multiselect(key="domains").options
+        assert domain in set(event_table(at)["domain_label"])
+        assert top_countries_bars(at).layout.xaxis.title.text == axis
+    assert "Aerien" not in english.multiselect(key="domains").options

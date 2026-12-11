@@ -14,12 +14,14 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
+from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     DARK_PALETTE,
     DOMAIN_LABELS,
     LIGHT_PALETTE,
     NEUTRAL,
     country_name,
+    translated,
 )
 from tracker.display.views import bars_grid, domain_hover, name_px
 
@@ -58,8 +60,8 @@ MAP_PADDING = 1 / 18
 EDGE_SAMPLES = 20
 
 POINT_SOURCES = {
-    "exact": "Coordinates from the source",
-    "place": "Town centre (GeoNames) of the place that the source names",
+    "exact": lazy_gettext("Coordinates from the source"),
+    "place": lazy_gettext("Town centre (GeoNames) of the place that the source names"),
 }
 
 STOP_COLOR = NEUTRAL
@@ -80,8 +82,9 @@ class Theme:
     """The colours of one page theme.
 
     The value is hashable and equal for equal colours, so two sessions in the
-    same theme share the cached figures. `domains` holds the label and the colour
-    of each domain, in the order of the legends; `border` colours the
+    same theme and language share the cached figures. `domains` holds the label, in
+    the language of the session, and the colour of each domain, in the order of the
+    legends; `border` colours the
     countries map; `surface` is the page colour and `ink` the text colour.
     """
 
@@ -110,7 +113,8 @@ def theme_of(dark: bool) -> Theme:
         ink="#edebe8" if dark else "#2f2d2b",
         border="#555555" if dark else "#c3c2b7",
         domains=tuple(
-            (label, palette[domain]) for domain, label in DOMAIN_LABELS.items()
+            (label, palette[domain])
+            for domain, label in translated(DOMAIN_LABELS).items()
         ),
     )
 
@@ -175,7 +179,7 @@ def timeline_chart(
         color="value",
         category_orders={"value": list(colors)},
         color_discrete_map=colors,
-        labels={"period": "", "events": "Events", "value": ""},
+        labels={"period": "", "events": gettext("Events"), "value": ""},
     )
     fig.update_traces(
         marker_line_color=theme.surface, marker_line_width=1, width=BAR_FILL * bin_ms
@@ -199,7 +203,7 @@ def timeline_chart(
             x=day,
             y=1 - STOP_LABEL_STEP * place,
             yref="paper",
-            text=f"{name} ends",
+            text=gettext("%(name)s ends", name=name),
             showarrow=False,
             xanchor="left",
             yanchor="top",
@@ -217,7 +221,7 @@ def points_map(
     located = located.assign(
         day=located["date"].dt.strftime("%Y-%m-%d"),
         here=located.groupby(["lat", "lon"])["lat"].transform("size"),
-        point=located["geo_precision"].map(POINT_SOURCES).fillna(""),
+        point=located["geo_precision"].map(translated(POINT_SOURCES)).fillna(""),
     ).merge(
         in_domain[["cluster_id", "value"]].rename(columns={"value": "marker_domain"}),
         on="cluster_id",
@@ -246,15 +250,15 @@ def points_map(
         color_discrete_map=colors,
         labels={
             "marker_domain": "",
-            "day": "Date",
-            "place": "Place",
-            "category_label": "Category",
-            "drone_presence_label": "Drone presence",
-            "attribution_label": "Attribution",
-            "attributed_by_label": "Attributed by",
-            "actor_names": "Actors",
-            "here": "Events here",
-            "point": "Point",
+            "day": gettext("Date"),
+            "place": gettext("Place"),
+            "category_label": gettext("Category"),
+            "drone_presence_label": gettext("Drone presence"),
+            "attribution_label": gettext("Attribution"),
+            "attributed_by_label": gettext("Attributed by"),
+            "actor_names": gettext("Actors"),
+            "here": gettext("Events here"),
+            "point": gettext("Point"),
         },
         opacity=0.75,
         zoom=2.7,
@@ -386,10 +390,12 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
                 locations=shown["code"],
                 z=shown["events"],
                 hovertext=shown["country"],
-                hovertemplate="%{hovertext}<br>Events=%{z}<extra></extra>",
+                hovertemplate=(
+                    f"%{{hovertext}}<br>{gettext('Events')}=%{{z}}<extra></extra>"
+                ),
                 # On a dark background the low end must be the dark one.
                 colorscale=BLUE_RAMP[::-1] if theme.dark else BLUE_RAMP,
-                colorbar={"title": {"text": "Events"}},
+                colorbar={"title": {"text": gettext("Events")}},
                 marker_line=border,
             ),
         ]
@@ -426,7 +432,7 @@ def countries_bar(counts: pd.DataFrame) -> go.Figure:
         y="country",
         orientation="h",
         text="events",
-        labels={"events": "Events", "country": ""},
+        labels={"events": gettext("Events"), "country": ""},
     )
     fig.update_traces(
         marker_color=BLUE_RAMP[3], textposition="outside", cliponaxis=False
@@ -516,7 +522,7 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme) -> go.Figure:
     fig.add_bar(
         x=[None],
         y=[None],
-        name="Hatched: also names other countries",
+        name=gettext("Hatched: also names other countries"),
         legend="legend2",
         marker={
             "color": NEUTRAL,
@@ -537,7 +543,7 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme) -> go.Figure:
             mode="text",
             text=row.texts,
             textfont={"size": GRID_TEXT_SIZE, "color": ink},
-            name=f"{row.name}, counts",
+            name=gettext("%(name)s, counts", name=row.name),
             legendgroup=row.domain,
             showlegend=False,
             customdata=row.hovers,
@@ -562,7 +568,7 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme) -> go.Figure:
         yaxis={
             "type": "linear",
             "rangemode": "tozero",
-            "title": "Incidents",
+            "title": gettext("Incidents"),
             "domain": [(grid_px + gap_px) / avail, 1],
         },
         xaxis2={
