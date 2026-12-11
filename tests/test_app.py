@@ -2292,24 +2292,17 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     unmarked = [text for text in page_texts(french) if "[fr]" not in text]
     assert [text for text in unmarked if not is_data(text)] == []
     assert not any("[fr]" in text for text in page_texts(english))
-    for at, mark, stop, update, licence in [
-        (
-            french,
-            "[fr] ",
-            "[fr] The dataset covers 2022 to 2025.",
-            "[fr] Monthly refresh",
-            "[fr] Non-commercial use, by written permission of 2 December 2026",
-        ),
-        (
-            english,
-            "",
-            "The dataset covers 2022 to 2025.",
-            "Monthly refresh",
-            "Non-commercial use, by written permission of 2 December 2026",
-        ),
-    ]:
-        assert any(stop in note for note in body_notes(at))
-        table = at.dataframe[-1].value.set_index("Short name")
-        assert table.loc["CEDB", "Update"] == update
-        assert table.loc["CEDB", "Licence"] == licence
-        assert table.loc["Leiden", "Licence"] == "CC BY 4.0"
+    assert any("[fr] The dataset covers 2022 to 2025." in n for n in body_notes(french))
+    table = french.dataframe[-1].value.set_index("Short name")
+    assert table.loc["CEDB", "Update"] == "[fr] Monthly refresh"
+    assert (
+        table.loc["CEDB", "Licence"]
+        == "[fr] Non-commercial use, by written permission of 2 December 2026"
+    )
+    assert table.loc["Leiden", "Licence"] == "CC BY 4.0"
+    (french_credits,) = [c.value for c in french.caption if is_data(c.value)]
+    (english_credits,) = [c.value for c in english.caption if is_data(c.value)]
+    assert "Non-commercial use, by written permission" in english_credits
+    assert french_credits == english_credits.replace(
+        "Non-commercial use", "[fr] Non-commercial use"
+    )

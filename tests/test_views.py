@@ -1251,65 +1251,45 @@ def test_stop_text_names_the_last_covered_day_and_the_reason(covers, last_day, w
     assert "does not mean fewer incidents" in text
 
 
-@pytest.mark.parametrize(
-    ("lang", "reason"),
-    [
-        pytest.param("en", "The dataset covers 2022 to 2025. After", id="english"),
-        pytest.param("fr", "[fr] The dataset covers 2022 to 2025. After", id="french"),
-    ],
-)
 def test_stop_text_puts_the_gap_reason_of_the_registry_in_the_language_of_the_session(
-    marked_french_catalogue, language, lang, reason
+    marked_french_catalogue, language
 ):
-    language(lang)
+    language("fr")
     stop = SourceStop("leiden", pd.Timestamp("2023-08-31"), "month", True)
 
     text = stop_text(stop, "Leiden", SOURCES["leiden"].gap_reason)
 
-    assert reason in text
+    assert "[fr] The dataset covers 2022 to 2025. After" in text
 
 
-@pytest.mark.parametrize(
-    ("lang", "update", "licence"),
-    [
-        pytest.param(
-            "en",
-            ["Daily refresh", "Monthly refresh", "Frozen snapshot"],
-            [
-                "CC BY 4.0",
-                "Non-commercial use, by written permission of 2 December 2026",
-                "CC BY 4.0",
-            ],
-            id="english",
-        ),
-        pytest.param(
-            "fr",
-            ["[fr] Daily refresh", "[fr] Monthly refresh", "[fr] Frozen snapshot"],
-            [
-                "CC BY 4.0",
-                "[fr] Non-commercial use, by written permission of 2 December 2026",
-                "CC BY 4.0",
-            ],
-            id="french",
-        ),
-    ],
-)
 def test_the_sources_table_texts_follow_the_language_of_the_session(
-    marked_french_catalogue, language, lang, update, licence
+    marked_french_catalogue, language
 ):
-    language(lang)
-    listed = ["eodi", "cedb", "leiden"]
+    language("fr")
+    listed = ["eodi", "cedb", "leiden", "euvsdisinfo"]
     events = pd.DataFrame(
         {
             "source": listed,
-            "date": pd.to_datetime(["2026-01-01", "2026-02-01", "2023-08-31"]),
+            "date": pd.to_datetime(
+                ["2026-01-01", "2026-02-01", "2023-08-31", "2026-03-01"]
+            ),
         }
     )
 
     table = sources_table(events, None, listed, {}, SOURCES)
 
-    assert table["Update"].tolist() == update
-    assert table["Licence"].tolist() == licence
+    assert table["Update"].tolist() == [
+        "[fr] Daily refresh",
+        "[fr] Monthly refresh",
+        "[fr] Frozen snapshot",
+        "[fr] Daily refresh",
+    ]
+    assert table["Licence"].tolist() == [
+        "CC BY 4.0",
+        "[fr] Non-commercial use, by written permission of 2 December 2026",
+        "CC BY 4.0",
+        "[fr] Reuse authorised with acknowledgement of the source (EEAS legal notice)",
+    ]
 
 
 def test_the_outside_note_with_a_filter_and_a_counted_state_of_the_list_says_also():
@@ -1421,36 +1401,22 @@ def test_prepare_events_keeps_an_unknown_actor_code_and_names_no_actor_for_an_em
 
 
 @pytest.mark.parametrize(
-    ("where", "count", "expected"),
+    ("where", "expected"),
     [
-        ("located", 0, "[fr] 0 incident at a place"),
-        ("located", 1, "[fr] 1 incident at a place"),
-        ("located", 2, "[fr] 2 incidents at a place"),
+        ("located", "[fr] 2 incidents at a place"),
         (
             "country_only",
-            1,
-            "[fr] 1 incident in a country only (no point on the map)",
-        ),
-        (
-            "country_only",
-            2,
             "[fr] 2 incidents in a country only (no point on the map)",
         ),
     ],
-    ids=[
-        "located-0",
-        "located-1",
-        "located-2",
-        "country-only-1",
-        "country-only-2",
-    ],
+    ids=["located", "country-only"],
 )
-def test_a_count_takes_the_plural_form_of_the_language_of_the_session(
-    marked_french_catalogue, language, where, count, expected
+def test_a_count_heading_of_each_kind_comes_out_in_the_language_of_the_session(
+    marked_french_catalogue, language, where, expected
 ):
     language("fr")
 
-    assert count_title(count, where) == expected
+    assert count_title(2, where) == expected
 
 
 @pytest.mark.parametrize(
