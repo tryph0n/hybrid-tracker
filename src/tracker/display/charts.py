@@ -84,8 +84,8 @@ class Theme:
     The value is hashable and equal for equal colours, so two sessions in the
     same theme and language share the cached figures. `domains` holds the label, in
     the language of the session, and the colour of each domain, in the order of the
-    legends; `border` colours the
-    countries map; `surface` is the page colour and `ink` the text colour.
+    legends; `border` colours the countries map; `surface` is the page colour and
+    `ink` the text colour.
     """
 
     dark: bool

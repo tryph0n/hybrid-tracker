@@ -59,7 +59,8 @@ def load_events(
     """Load and prepare the published events: the Hub is read once an hour.
 
     The label columns are in `language`, so the cache holds one copy of the events
-    for each language: at most two revisions of each language, on a host of 512 MB.
+    for each language: at most `2 * len(LANGUAGES)` entries in all, shared by the
+    revisions and the languages, on a host of 512 MB.
 
     Args:
         revision: The revision to read.

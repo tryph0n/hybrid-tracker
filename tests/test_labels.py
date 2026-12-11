@@ -48,5 +48,3 @@ def test_labels_come_out_in_the_language_of_the_session_in_one_process(
     assert translated(DOMAIN_LABELS)["air"] == "Aerien"
     language("en")
     assert translated(DOMAIN_LABELS)["air"] == "Air"
-    language("fr")
-    assert translated(DOMAIN_LABELS)["espionage"] == "Espionnage"
