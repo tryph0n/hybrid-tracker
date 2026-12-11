@@ -5,20 +5,24 @@ import streamlit as st
 
 from app import cache
 from app.blocks import CHART_CONFIG, chart_blocks, chart_note
+from app.language import session_language
 from tracker.display import charts
 from tracker.display.charts import Theme
+from tracker.display.i18n import gettext
+from tracker.display.texts import (
+    count_title,
+    country_only_caption,
+    map_notes,
+    no_country_line,
+    no_country_title,
+    split_line,
+)
 from tracker.display.views import (
     Shown,
     bars_min_width,
     coordinate_coverage,
-    count_title,
-    country_only_caption,
     has_point,
-    map_notes,
-    no_country_line,
     no_country_places,
-    no_country_title,
-    split_line,
     stacked_incidents,
     where_split,
     without_place,
@@ -57,26 +61,28 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
     lines = shown.lines
     bars = shown.bars
     st.divider()
-    st.subheader("Where")
+    st.subheader(gettext("Where"))
     located = lines[has_point(lines)]
     coverage = coordinate_coverage(shown.listed)
     split = where_split(lines)
     without_names = ", ".join(
         cache.SHOWN_NAMES[name] for name in coverage.sources_without
     )
-    st.markdown(
-        split_line(split, countries_pointer="bars" if not bars.counts.empty else None)
-    )
+    st.markdown(split_line(split, with_bars=not bars.counts.empty))
 
-    st.markdown(count_title(split.located, "at a place"))
+    st.markdown(f"#### {count_title(split.located, 'located')}")
     if located.empty:
         st.info(
-            "None of the selected events has coordinates. Sources with no "
-            f"coordinates: {without_names}."
+            gettext(
+                "None of the selected events has coordinates. Sources with no "
+                "coordinates: %(names)s.",
+                names=without_names,
+            )
         )
     else:
         st.plotly_chart(
-            cache.points_map(located, shown.in_domain, theme), config=CHART_CONFIG
+            cache.points_map(located, shown.in_domain, theme, session_language()),
+            config=CHART_CONFIG,
         )
         chart_blocks(
             map_notes(
@@ -86,9 +92,7 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
             )
         )
     if split.countries_only:
-        st.markdown(
-            count_title(split.countries_only, "in a country only (no point on the map)")
-        )
+        st.markdown(f"#### {count_title(split.countries_only, 'country_only')}")
         if not bars.counts.empty:
             largest_bar = int(
                 (bars.counts["solid"] + bars.counts["hatched"])
@@ -105,7 +109,7 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
                     )
                 )
                 st.plotly_chart(
-                    cache.country_only_chart(bars.counts, theme),
+                    cache.country_only_chart(bars.counts, theme, session_language()),
                     config=CHART_CONFIG,
                     key=BARS_CHART_KEY,
                 )
@@ -129,12 +133,14 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
             hide_index=True,
             placeholder="",
             column_config={
-                "date": st.column_config.DateColumn("Date", format="YYYY-MM-DD"),
-                "date_precision": "Date precision",
-                "place": "Place",
-                "domain_label": "Domain",
-                "category_label": "Category",
-                "title": st.column_config.TextColumn("What", width="large"),
+                "date": st.column_config.DateColumn(
+                    gettext("Date"), format="YYYY-MM-DD"
+                ),
+                "date_precision": gettext("Date precision"),
+                "place": gettext("Place"),
+                "domain_label": gettext("Domain"),
+                "category_label": gettext("Category"),
+                "title": st.column_config.TextColumn(gettext("What"), width="large"),
             },
         )
 
@@ -147,19 +153,31 @@ def render_countries(by_country: pd.DataFrame, theme: Theme) -> None:
         theme: The theme of the charts.
     """
     st.divider()
-    st.subheader("Incidents per country")
-    st.markdown("#### Incidents per country, states of the European list")
+    st.subheader(gettext("Incidents per country"))
+    st.markdown(f"#### {gettext('Incidents per country, states of the European list')}")
     url = charts.static_url(
         charts.COUNTRY_MAP["file"], str(st.get_option("server.baseUrlPath") or "")
     )
-    st.plotly_chart(cache.countries_map(by_country, theme, url), config=CHART_CONFIG)
-    chart_note(
-        "Incidents per country, states of the European list only. An incident "
-        "counts once in each country that one of its sources gives it."
+    st.plotly_chart(
+        cache.countries_map(by_country, theme, url, session_language()),
+        config=CHART_CONFIG,
     )
-    st.markdown(f"#### Most affected countries (top {charts.TOP_COUNTRIES}, ties kept)")
-    st.plotly_chart(cache.countries_bar(by_country), config=CHART_CONFIG)
     chart_note(
-        "Counts every selected incident that names the country, with or without a "
-        "point on the map."
+        gettext(
+            "Incidents per country, states of the European list only. An incident "
+            "counts once in each country that one of its sources gives it."
+        )
+    )
+    most_affected = gettext(
+        "Most affected countries (top %(top)d, ties kept)", top=charts.TOP_COUNTRIES
+    )
+    st.markdown(f"#### {most_affected}")
+    st.plotly_chart(
+        cache.countries_bar(by_country, session_language()), config=CHART_CONFIG
+    )
+    chart_note(
+        gettext(
+            "Counts every selected incident that names the country, with or "
+            "without a point on the map."
+        )
     )

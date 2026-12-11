@@ -13,6 +13,10 @@ build shows the English text for it) and a French message that the English
 pages no longer have. It also fails when the hash that a French diagram block
 records is not the hash of its English block.
 
+`app` re-extracts the template of the app catalogue (`src/tracker/locales`),
+fails when its messages differ from the committed template, and applies the
+`sync` rules on messages to each app catalogue.
+
 `structure` compares the built English and French HTML of each translated
 page, and fails when the headings (levels, count and order), the diagram node
 IDs or the link targets differ.
@@ -42,6 +46,7 @@ Usage (from the repository root, with `uv sync --group docs`):
     uv run sphinx-build -W --keep-going -b html -D language=fr docs docs/_build/html-fr
     uv run python scripts/check_translations.py structure
     uv run python scripts/check_translations.py diagram-hash <diagram file>
+    uv run python scripts/check_translations.py app
 
 To write or update the French catalogue of a domain:
     uv run pybabel init -i docs/_build/gettext/<domain>.pot -d docs/locale -l fr -D <domain>
@@ -51,9 +56,11 @@ To write or update the French catalogue of a domain:
 import hashlib
 import re
 import sys
+import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
 
+from babel.messages.frontend import CommandLineInterface
 from babel.messages.pofile import read_po
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,6 +70,8 @@ LOCALE = DOCS / "locale" / LANGUAGE / "LC_MESSAGES"
 POT = DOCS / "_build" / "gettext"
 ENGLISH_HTML = DOCS / "_build" / "html"
 FRENCH_HTML = DOCS / "_build" / f"html-{LANGUAGE}"
+APP_LOCALES = ROOT / "src" / "tracker" / "locales"
+APP_TEMPLATE = APP_LOCALES / "messages.pot"
 
 ONLY = re.compile(
     r"^(?P<fence>`{4,})\{only\} lang_(?P<lang>en|fr)\n(?P<body>.*?)^(?P=fence)$",
@@ -145,24 +154,87 @@ def diagram_problems(name: str, text: str) -> list[str]:
     return problems
 
 
+def shown_id(message_id: str | tuple[str, ...]) -> str:
+    """A short form of a message ID for a report (the singular of a plural message)."""
+    singular = message_id if isinstance(message_id, str) else message_id[0]
+    return singular.replace("\n", " ")[:60]
+
+
 def message_problems(domain: str, pot: Path, po: Path) -> list[str]:
     """The messages of a French catalogue that do not follow the English one."""
-    english = read_po(pot.open("rb"))
-    french = read_po(po.open("rb"))
+    english = {(m.id, m.context): m for m in read_po(pot.open("rb")) if m.id}
+    french = {(m.id, m.context): m for m in read_po(po.open("rb")) if m.id}
     problems = []
-    for message in english:
-        if not message.id:
-            continue
-        found = french.get(message.id)
-        shown = str(message.id).replace("\n", " ")[:60]
-        if found is None or not found.string:
+    for key, message in english.items():
+        found = french.get(key)
+        shown = shown_id(message.id)
+        forms = found.string if found is not None else ""
+        if isinstance(forms, str):
+            forms = (forms,)
+        if found is None or not all(forms):
             problems.append(f"{domain}: no translation for {shown!r}.")
         elif found.fuzzy:
             problems.append(f"{domain}: fuzzy translation for {shown!r}.")
-    for message in french:
-        if message.id and message.id not in english:
-            shown = str(message.id).replace("\n", " ")[:60]
-            problems.append(f"{domain}: the English pages no longer have {shown!r}.")
+    for key, message in french.items():
+        if key not in english:
+            shown = shown_id(message.id)
+            problems.append(f"{domain}: the template no longer has {shown!r}.")
+    return problems
+
+
+def message_keys(pot: Path) -> set[tuple[object, str | None]]:
+    """The (message, context) pairs of a template, with no header and no location."""
+    return {
+        (message.id, message.context)
+        for message in read_po(pot.open("rb"))
+        if message.id
+    }
+
+
+def template_problems(committed: Path, fresh: Path) -> list[str]:
+    """The messages that a new extract adds to or drops from the committed template.
+
+    The header is left out: a new extract writes the year, the Babel version and
+    the creation date in it.
+    """
+    old, new = message_keys(committed), message_keys(fresh)
+    added = [
+        f"app: the template lacks {shown_id(key[0])!r}."
+        for key in sorted(new - old, key=repr)
+    ]
+    dropped = [
+        f"app: the template has {shown_id(key[0])!r}, which the code no longer has."
+        for key in sorted(old - new, key=repr)
+    ]
+    return added + dropped
+
+
+def extract_template(target: Path) -> None:
+    """Extract the messages of `src` with the command of the maintainer guide."""
+    CommandLineInterface().run(
+        [
+            "pybabel",
+            "-q",
+            "extract",
+            "-F",
+            str(ROOT / "babel.cfg"),
+            "-k",
+            "lazy_gettext",
+            "-k",
+            "translatable",
+        ]
+        + ["--project=hybrid-tracker", "-o", str(target), str(ROOT / "src")]
+    )
+
+
+def app_problems(locales: Path, template: Path) -> list[str]:
+    """The template check, then the missing and fuzzy entries, and the entries that the template no longer has, of each catalogue."""
+    with tempfile.TemporaryDirectory() as folder:
+        fresh = Path(folder) / "messages.pot"
+        extract_template(fresh)
+        problems = template_problems(template, fresh)
+    for po in sorted(locales.glob("*/LC_MESSAGES/messages.po")):
+        problems += message_problems(f"app/{po.parts[-3]}", template, po)
     return problems
 
 
@@ -315,6 +387,11 @@ def main(argv: list[str]) -> int:
         return report(
             sync_problems(DOCS, LOCALE, POT),
             "Every French page follows its English page.",
+        )
+    if command == "app":
+        return report(
+            app_problems(APP_LOCALES, APP_TEMPLATE),
+            "The app template and catalogues follow the code.",
         )
     if command == "structure":
         return report(

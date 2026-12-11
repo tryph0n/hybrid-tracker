@@ -44,7 +44,7 @@ from tracker.records import (
     read_lineage,
     without_commit,
 )
-from tracker.sources.base import ContextSource
+from tracker.sources.base import ContextSource, translatable
 from tracker.sources.countries import country_code
 from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
 
@@ -1138,7 +1138,7 @@ class EUvsDisinfo(ContextSource):
     key = SOURCE
     table = TABLE
     columns = COLUMNS
-    holds = "Cases that EUvsDisinfo records as disinformation, by day"
+    holds = translatable("Cases that EUvsDisinfo records as disinformation, by day")
     max_new_day_age_days = 14
 
     @override

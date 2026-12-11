@@ -37,10 +37,10 @@ from conftest import (
 from streamlit.elements.lib import policies
 from streamlit.testing.v1 import AppTest
 
-from app import sidebar
+from app import language, sidebar
 from tracker import clock
 from tracker.clock import utc_today
-from tracker.display import hub, views
+from tracker.display import hub, i18n, views
 from tracker.pipeline import build, ingest, quality
 from tracker.reference import actors, geonames
 from tracker.schema import (
@@ -67,8 +67,10 @@ def fake_hub(hub_fetches):
     """The app reads the Hub through `hub_fetches`, never the network."""
 
 
-def run_app() -> AppTest:
+def run_app(lang: str | None = None) -> AppTest:
     at = AppTest.from_file(str(APP), default_timeout=30)
+    if lang:
+        at.query_params["lang"] = lang
     at.run()
     assert not at.exception, [error.value for error in at.exception]
     return at
@@ -253,7 +255,7 @@ def test_country_filter_restricts_kpi_and_bar(sample_data_dir):
 
 
 def countries_help(at: AppTest) -> str:
-    return next(m.help for m in at.metric if m.label == "Countries")
+    return next(m.help for m in at.metric if m.label.endswith("Countries"))
 
 
 def test_counts_by_country_keep_the_european_list_only(sample_data_dir):
@@ -1127,7 +1129,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(default_pag
     assert section[1].value == "#### 8 incidents at a place"
     assert section[9].value == f"#### 9 {BARS_TITLE}"
     assert section[13].value.startswith(BARS_LIMIT)
-    assert not at.segmented_control
+    assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 5
     map_figure = pio.from_json(section[2].proto.spec)
     assert pio.from_json(section[11].proto.spec) == bars_chart(at)
@@ -1452,6 +1454,16 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     name = SOURCES[stanford.SOURCE].short_name
     assert f"{name} holds GNSS interference by day" in captions(at)
     assert "no incidents" in captions(at)
+
+
+def test_the_context_note_names_what_the_table_holds_in_the_language_of_the_session(
+    sample_data_dir, marked_french_catalogue, language, monkeypatch, tmp_path
+):
+    add_context_source(monkeypatch, tmp_path)
+    at = run_app("fr")
+
+    name = SOURCES[stanford.SOURCE].short_name
+    assert f"{name} holds [fr] GNSS interference by day, no incidents" in captions(at)
 
 
 def refuse(*args):
@@ -2064,3 +2076,274 @@ def test_the_address_keeps_the_parameters_that_the_filters_do_not_own(
     assert at.query_params == {"lang": "fr", "sources": "leiden", "utm_source": "x"}
     at.multiselect(key="sources").set_value(["eodi", "leiden"]).run()
     assert at.query_params == {"lang": "fr", "utm_source": "x"}
+
+
+@pytest.mark.parametrize(
+    ("from_address", "from_session", "locale", "expected"),
+    [
+        (["fr"], "en", "en-US", "fr"),
+        ([], "fr", "en-US", "fr"),
+        ([], None, "fr-CA", "fr"),
+        ([], None, "FR_ca", "fr"),
+        ([], None, "de-DE", "en"),
+        ([], None, None, "en"),
+        (["de"], "fr", None, "fr"),
+        ([""], None, "fr", "fr"),
+        (["';alert(1)//"], None, None, "en"),
+        (["x", "fr", "en"], None, None, "fr"),
+    ],
+    ids=[
+        "address-first",
+        "session-second",
+        "locale-region-third",
+        "locale-underscore-capitals",
+        "other-locale",
+        "no-locale",
+        "other-code-ignored",
+        "empty-ignored",
+        "quote-ignored",
+        "first-valid-of-a-repeated-key",
+    ],
+)
+def test_the_language_order_is_address_session_locale_then_english(
+    from_address, from_session, locale, expected
+):
+    both = ["en", "fr"]
+    assert (
+        language.choose_language(from_address, from_session, locale, both) == expected
+    )
+
+
+@pytest.mark.parametrize(
+    ("from_address", "from_session", "locale"),
+    [(["fr"], None, None), ([], "fr", None), ([], None, "fr")],
+    ids=["address", "session", "browser"],
+)
+def test_a_language_that_is_not_offered_is_skipped_from_each_source(
+    from_address, from_session, locale
+):
+    assert language.choose_language(from_address, from_session, locale, ["en"]) == "en"
+
+
+def test_the_page_offers_french_only_with_a_compiled_french_catalogue(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(i18n, "LOCALES", tmp_path)
+    assert language.offered() == ["en"]
+    catalogue = tmp_path / "fr" / "LC_MESSAGES"
+    catalogue.mkdir(parents=True)
+    (catalogue / "messages.po").write_text("")
+    assert language.offered() == ["en"]
+    (catalogue / "messages.mo").write_bytes(b"")
+    assert language.offered() == ["en", "fr"]
+
+
+def test_the_script_of_the_page_language_is_written_for_en_and_fr_only():
+    assert language.language_script("fr") == (
+        "<script>document.documentElement.lang='fr'</script>"
+    )
+    assert language.language_script("';alert(1)//") is None
+
+
+def test_the_switch_changes_the_language_and_the_address_and_the_link_keeps_it(
+    sample_data_dir, labels_catalogue, language
+):
+    at = run_app()
+    assert at.query_params == {}
+    assert at.code[0].value == ""
+    at.get("segmented_control")[0].set_value("fr").run()
+    assert at.query_params == {"lang": "fr"}
+    assert at.session_state["view"].language == "fr"
+    assert at.code[0].value.endswith("?lang=fr")
+    i18n.set_language_provider(lambda: "fr")
+    at.selectbox(key="period").set_value("90d").run()
+    assert at.selectbox(key="period").value == "90d"
+    assert at.code[0].value.endswith("?period=90d&lang=fr")
+
+
+def test_a_link_with_lang_opens_the_page_in_that_language_and_the_link_keeps_it(
+    sample_data_dir, labels_catalogue
+):
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.query_params["lang"] = "fr"
+    at.run()
+    assert not at.exception
+    assert at.session_state["view"].language == "fr"
+    assert at.code[0].value.endswith("?lang=fr")
+    assert "lang='fr'" in "".join(html.proto.body for html in at.get("html"))
+
+
+def test_with_no_french_catalogue_the_page_has_no_switch_and_opens_in_english(
+    sample_data_dir, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(i18n, "LOCALES", tmp_path)
+    at = run_app("fr")
+    assert len(at.segmented_control) == 0
+    assert at.session_state["view"].language == "en"
+    assert at.code[0].value.endswith("?lang=en")
+    scripts = "".join(html.proto.body for html in at.get("html"))
+    assert "lang='en'" in scripts
+    assert "lang='fr'" not in scripts
+
+
+def test_the_switch_offers_english_and_french_with_a_french_catalogue(
+    sample_data_dir, labels_catalogue
+):
+    at = run_app()
+    assert at.segmented_control(key="language").options == ["English", "Français"]
+
+
+def top_countries_bars(at: AppTest):
+    for index in range(len(at.get("plotly_chart"))):
+        fig = chart(at, index)
+        if fig.data and fig.data[0].type == "bar" and fig.data[0].orientation == "h":
+            return fig
+    return None
+
+
+def test_two_sessions_in_two_languages_each_read_the_labels_and_figures_in_their_own(
+    sample_data_dir, labels_catalogue
+):
+    french = run_app("fr")
+    english = run_app("en")
+    for at, domain, axis in [
+        (french, "Aerien", "Evenements"),
+        (english, "Air", "Events"),
+    ]:
+        assert domain in at.multiselect(key="domains").options
+        assert domain in set(event_table(at)["domain_label"])
+        assert top_countries_bars(at).layout.xaxis.title.text == axis
+    assert "Aerien" not in english.multiselect(key="domains").options
+
+
+def add_incidents_for_the_notes():
+    """Add to EODI an incident dated to 2026 only and one in the United States."""
+    eodi = read_events("eodi")
+    year = eodi.iloc[0].to_dict() | {
+        "event_id": "eodi:YEAR",
+        "date": "2026-01-01",
+        "date_precision": "year",
+        "countries": "DE",
+    }
+    outside = eodi.iloc[0].to_dict() | {
+        "event_id": "eodi:US",
+        "date": "2026-03-01",
+        "countries": "US",
+    }
+    rows = pd.DataFrame([year, outside])
+    pd.concat([eodi, rows]).to_csv(events_path("eodi"), index=False)
+
+
+def notes_of(at: AppTest) -> dict[str, str]:
+    (left_out,) = [text for text in block_texts(at) if "left out of the bars" in text]
+    (month,) = month_notes(at)
+    return {"left_out": left_out, "month": month, "countries": countries_help(at)}
+
+
+def block_texts(at: AppTest) -> list[str]:
+    return [md.value for block in at.expander for md in block.markdown]
+
+
+def test_two_sessions_in_two_languages_each_read_the_notes_and_the_help_in_their_own(
+    sample_data_dir, marked_french_catalogue, language, monkeypatch
+):
+    set_today(monkeypatch, "2026-12-02")
+    add_incidents_for_the_notes()
+    sessions = {}
+    for lang in ["fr", "en"]:
+        at = run_app(lang)
+        # AppTest sends each multiselect value as its shown text, made by the
+        # format function after the run: the provider must give the language of
+        # this session then, or the values do not match the options and drop.
+        i18n.set_language_provider(lambda lang=lang: lang)
+        at.selectbox(key="period").set_value(LAST_YEAR)
+        at.multiselect(key="sources").set_value(EVERY_SOURCE).run()
+        assert not at.exception
+        assert at.selectbox(key="period").value == LAST_YEAR
+        assert at.multiselect(key="sources").value == EVERY_SOURCE
+        assert at.multiselect(key="domains").value == DOMAINS
+        sessions[lang] = notes_of(at)
+
+    french, english = sessions["fr"], sessions["en"]
+    assert french["left_out"].startswith("[fr] 1 incident of this selection")
+    assert french["month"].startswith("[fr] Some dates are known")
+    assert french["countries"].startswith("[fr] States of the European list")
+    assert "[fr] The incidents also name states outside the list" in french["countries"]
+    assert english["left_out"].startswith("1 incident of this selection")
+    assert english["month"].startswith("Some dates are known")
+    assert english["countries"].startswith("States of the European list")
+    assert "The incidents also name states outside the list" in english["countries"]
+    assert not any("[fr]" in text for text in english.values())
+
+
+CHOSEN_SOURCES = ["leiden", "cedb"]
+TEXT_ELEMENTS = {"title", "header", "subheader", "markdown", "caption", "info"}
+
+
+def page_texts(at: AppTest) -> list[str]:
+    """Each text that the page shows, from the sidebar and the main block.
+
+    Titles, notes, labels, helps, placeholders and the labels, helps and link
+    texts of the table columns. A link column named after a source is data.
+    """
+    found = []
+
+    def walk(block):
+        for child in block.children.values():
+            if child.type in TEXT_ELEMENTS:
+                found.append(child.value)
+            for attribute in ("label", "help", "placeholder"):
+                text = getattr(child, attribute, None)
+                if isinstance(text, str) and text:
+                    found.append(text)
+            if child.type == "dataframe":
+                for name, column in json.loads(child.proto.columns).items():
+                    if not name.startswith("link_"):
+                        found.append(column.get("label", ""))
+                    found.append(column.get("help", ""))
+                    found.append(column.get("type_config", {}).get("display_text", ""))
+            if hasattr(child, "children"):
+                walk(child)
+
+    walk(at.main)
+    walk(at.sidebar)
+    return [text for text in found if text]
+
+
+def is_data(text: str) -> bool:
+    """A text that the page takes from the registry as written: the citations."""
+    return any(source.citation in text for source in SOURCES.values())
+
+
+def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
+    sample_data_dir, marked_french_catalogue, language, monkeypatch, tmp_path
+):
+    set_today(monkeypatch, "2026-12-02")
+    publish_with_cedb(monkeypatch, tmp_path)
+    french = run_app("fr")
+    # The provider answers French while the values of the multiselect are read:
+    # see the test of the notes above.
+    i18n.set_language_provider(lambda: "fr")
+    french.multiselect(key="sources").set_value(CHOSEN_SOURCES).run()
+    assert not french.exception
+    assert french.multiselect(key="sources").value == CHOSEN_SOURCES
+    english = run_app("en")
+    i18n.set_language_provider(lambda: "en")
+
+    unmarked = [text for text in page_texts(french) if "[fr]" not in text]
+    assert [text for text in unmarked if not is_data(text)] == []
+    assert not any("[fr]" in text for text in page_texts(english))
+    assert any("[fr] The dataset covers 2022 to 2025." in n for n in body_notes(french))
+    table = french.dataframe[-1].value.set_index("Short name")
+    assert table.loc["CEDB", "Update"] == "[fr] Monthly refresh"
+    assert (
+        table.loc["CEDB", "Licence"]
+        == "[fr] Non-commercial use, by written permission of 2 December 2026"
+    )
+    assert table.loc["Leiden", "Licence"] == "CC BY 4.0"
+    (french_credits,) = [c.value for c in french.caption if is_data(c.value)]
+    (english_credits,) = [c.value for c in english.caption if is_data(c.value)]
+    assert "Non-commercial use, by written permission" in english_credits
+    assert french_credits == english_credits.replace(
+        "Non-commercial use", "[fr] Non-commercial use"
+    )

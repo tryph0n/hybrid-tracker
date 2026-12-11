@@ -6,6 +6,20 @@ import pandas as pd
 import pytest
 from conftest import DATA_DIR, OPEN_SOURCES
 
+from tracker.display.texts import (
+    count_title,
+    country_only_caption,
+    left_out_note,
+    map_notes,
+    month_note,
+    no_country_line,
+    no_country_title,
+    outside_note,
+    split_line,
+    stop_text,
+    tile_helps,
+    timeline_notes,
+)
 from tracker.display.views import (
     CountryOnly,
     Filters,
@@ -16,21 +30,13 @@ from tracker.display.views import (
     build_tables,
     coordinate_coverage,
     country_only,
-    country_only_caption,
     has_point,
     incident_lines,
-    incident_noun,
     latest_dates,
-    left_out_note,
-    map_notes,
     memberships,
-    month_note,
     name_px,
-    no_country_line,
     no_country_places,
-    no_country_title,
     official_by_actor,
-    outside_note,
     passing_rows,
     per_source_values,
     prepare_events,
@@ -40,14 +46,11 @@ from tracker.display.views import (
     shown_name,
     source_date,
     source_stops,
+    sources_table,
     split_by_scope,
-    split_line,
     split_timeline,
     stacked_incidents,
     stop_mark,
-    stop_text,
-    tile_helps,
-    timeline_notes,
     where_split,
     with_clusters,
     with_code_lists,
@@ -698,15 +701,15 @@ def test_the_bars_caption_explains_the_grid_only_when_the_bars_show(
     ("options", "expected"),
     [
         (
-            {"countries_pointer": "Map page"},
-            "1 incident: 0 at a place, 1 in a country only (Map page), 0 at sea only",
+            {"with_bars": True},
+            "1 incident: 0 at a place, 1 in a country only (bars), 0 at sea only",
         ),
         (
-            {"countries_pointer": None},
+            {"with_bars": False},
             "1 incident: 0 at a place, 1 in a country only, 0 at sea only",
         ),
     ],
-    ids=["named", "none"],
+    ids=["bars", "none"],
 )
 def test_the_split_line_puts_the_pointer_only_where_the_country_part_shows(
     options, expected
@@ -1248,6 +1251,47 @@ def test_stop_text_names_the_last_covered_day_and_the_reason(covers, last_day, w
     assert "does not mean fewer incidents" in text
 
 
+def test_stop_text_puts_the_gap_reason_of_the_registry_in_the_language_of_the_session(
+    marked_french_catalogue, language
+):
+    language("fr")
+    stop = SourceStop("leiden", pd.Timestamp("2023-08-31"), "month", True)
+
+    text = stop_text(stop, "Leiden", SOURCES["leiden"].gap_reason)
+
+    assert "[fr] The dataset covers 2022 to 2025. After" in text
+
+
+def test_the_sources_table_texts_follow_the_language_of_the_session(
+    marked_french_catalogue, language
+):
+    language("fr")
+    listed = ["eodi", "cedb", "leiden", "euvsdisinfo"]
+    events = pd.DataFrame(
+        {
+            "source": listed,
+            "date": pd.to_datetime(
+                ["2026-01-01", "2026-02-01", "2023-08-31", "2026-03-01"]
+            ),
+        }
+    )
+
+    table = sources_table(events, None, listed, {}, SOURCES)
+
+    assert table["Update"].tolist() == [
+        "[fr] Daily refresh",
+        "[fr] Monthly refresh",
+        "[fr] Frozen snapshot",
+        "[fr] Daily refresh",
+    ]
+    assert table["Licence"].tolist() == [
+        "CC BY 4.0",
+        "[fr] Non-commercial use, by written permission of 2 December 2026",
+        "CC BY 4.0",
+        "[fr] Reuse authorised with acknowledgement of the source (EEAS legal notice)",
+    ]
+
+
 def test_the_outside_note_with_a_filter_and_a_counted_state_of_the_list_says_also():
     outside = pd.DataFrame({"value": ["US"]})
 
@@ -1357,12 +1401,22 @@ def test_prepare_events_keeps_an_unknown_actor_code_and_names_no_actor_for_an_em
 
 
 @pytest.mark.parametrize(
-    ("count", "noun"),
-    [(0, "incidents"), (1, "incident"), (2, "incidents")],
-    ids=["none", "one", "many"],
+    ("where", "expected"),
+    [
+        ("located", "[fr] 2 incidents at a place"),
+        (
+            "country_only",
+            "[fr] 2 incidents in a country only (no point on the map)",
+        ),
+    ],
+    ids=["located", "country-only"],
 )
-def test_incident_noun_is_singular_for_one_only(count, noun):
-    assert incident_noun(count) == noun
+def test_a_count_heading_of_each_kind_comes_out_in_the_language_of_the_session(
+    marked_french_catalogue, language, where, expected
+):
+    language("fr")
+
+    assert count_title(2, where) == expected
 
 
 @pytest.mark.parametrize(
@@ -1433,9 +1487,16 @@ def build_fixture_tables(filters, delayed=(), events=None):
         filters,
         order,
         short_names={name: source.short_name for name, source in SOURCES.items()},
-        shown_names={name: name.upper() for name in SOURCES},
         gap_reasons={name: "late" if name in delayed else "" for name in SOURCES},
     )
+
+
+def test_the_tables_keep_one_entry_for_each_source_and_date_precision():
+    _, tables = build_fixture_tables(table_filters())
+
+    pairs = tables.month_sources[["line_source", "date_precision"]]
+    assert len(pairs) > 1
+    assert not pairs.duplicated().any()
 
 
 def test_the_tables_name_the_delayed_and_linked_sources_of_the_selection():

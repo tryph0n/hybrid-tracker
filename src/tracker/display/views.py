@@ -18,6 +18,7 @@ from typing import Any
 
 import pandas as pd
 
+from tracker.display.i18n import gettext, ngettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     CATEGORY_LABELS,
@@ -25,6 +26,7 @@ from tracker.display.labels import (
     DRONE_PRESENCE_LABELS,
     EVENT_STATUS_LABELS,
     country_name,
+    translated,
 )
 from tracker.schema import EUROPEAN_STATES, code_list
 
@@ -116,12 +118,12 @@ def prepare_events(events: pd.DataFrame) -> pd.DataFrame:
         empty `actors` cell gives an empty name.
     """
     events = events.assign(
-        domain_label=events["domain"].map(DOMAIN_LABELS),
-        category_label=events["category"].map(CATEGORY_LABELS),
-        attribution_label=events["attribution"].map(ATTRIBUTION_LABELS),
-        status_label=events["event_status"].map(EVENT_STATUS_LABELS),
+        domain_label=events["domain"].map(translated(DOMAIN_LABELS)),
+        category_label=events["category"].map(translated(CATEGORY_LABELS)),
+        attribution_label=events["attribution"].map(translated(ATTRIBUTION_LABELS)),
+        status_label=events["event_status"].map(translated(EVENT_STATUS_LABELS)),
         drone_presence_label=events["drone_presence"]
-        .map(DRONE_PRESENCE_LABELS)
+        .map(translated(DRONE_PRESENCE_LABELS))
         .fillna(""),
         attributed_by_label=events["attributed_by"].fillna(""),
         actor_names=events["actors"].map(
@@ -348,93 +350,6 @@ def split_timeline(
     return in_domain[~left_out], in_domain[left_out]
 
 
-COUNTRIES_HELP = (
-    "States of the European list of the data scope (43 states) that the "
-    "selected incidents name."
-)
-
-
-def incident_noun(count: int) -> str:
-    """Give "incident" for a count of 1 and "incidents" for each other count."""
-    return "incident" if count == 1 else "incidents"
-
-
-def count_title(count: int, text: str) -> str:
-    """Build the level 4 heading of a chart: the count, "incident(s)", then the text.
-
-    Args:
-        count: The number of incidents that the chart shows.
-        text: The words that follow the noun.
-    """
-    return f"#### {count:,} {incident_noun(count)} {text}"
-
-
-def footer_text(
-    *,
-    repo_id: str,
-    revision: str,
-    revision_date: str | None,
-    configured: str,
-    hub_failure: str | None,
-    unreachable: str,
-) -> tuple[str, bool]:
-    """Build the footer: the revision of the data, or why the snapshot is shown.
-
-    Args:
-        repo_id: The Hub dataset that the data comes from.
-        revision: The revision of the data that the page shows.
-        revision_date: The date of that revision, or None.
-        configured: The revision that the app is set to read.
-        hub_failure: Why the Hub was not used, or None when it was.
-        unreachable: The value of `hub_failure` when the Hub gave no answer.
-
-    Returns:
-        The text, and whether it is a failure notice (shown as a paragraph)
-        rather than a plain caption.
-    """
-    revision_note = f"revision {revision[:7]}" + (
-        f" of {revision_date}" if revision_date else ""
-    )
-    if not hub_failure:
-        return f"Data: {repo_id} on Hugging Face, {revision_note}.", False
-    cause = (
-        "The Hub could not be reached"
-        if hub_failure == unreachable
-        else f"The data could not be read at revision {configured}"
-    )
-    return (
-        f"{cause}: showing the snapshot bundled with the app "
-        f"({revision_note}). The data may be older than the published tables."
-    ), True
-
-
-def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
-    """Say how many incidents the bars leave out, and why. Empty when none.
-
-    Args:
-        left_out: The left-out memberships, from `split_timeline`.
-        weekly: True for weekly bins, False for monthly bins.
-    """
-    incidents = left_out.drop_duplicates("cluster_id")
-    if incidents.empty:
-        return ""
-    precisions = set(incidents["line_precision"])
-    known = {
-        frozenset({"year"}): "the year only",
-        frozenset({"month"}): "the month only",
-    }.get(frozenset(precisions), "the month or the year only")
-    years = incidents["line_date"].dt.year.value_counts().sort_index()
-    per_year = ", ".join(f"{year}: {count}" for year, count in years.items())
-    count = len(incidents)
-    return (
-        f"{count} {incident_noun(count)} of this selection "
-        f"{'are' if count > 1 else 'is'} left out of the bars, because the date "
-        f"is known to {known} and the bars are "
-        f"{'weekly' if weekly else 'monthly'} ({per_year}). "
-        "They still count in the totals."
-    )
-
-
 def split_by_scope(
     in_country: pd.DataFrame, selected: Collection[str] = ()
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -466,48 +381,6 @@ def official_by_actor(rows: pd.DataFrame) -> dict[str, int]:
     return {str(code): int(n) for code, n in counts.items()}
 
 
-def tile_helps(
-    countries_help: str,
-    delayed_names: Sequence[str],
-    official: Mapping[str, int],
-) -> dict[str, str]:
-    """Build the help text of each summary tile, in tile order.
-
-    One value feeds the help icon of a tile and its entry in the block that
-    explains the tiles, so the two cannot differ.
-
-    Args:
-        countries_help: The help text of the Countries tile.
-        delayed_names: The short names of the selected sources that publish with
-            a delay or have stopped.
-        official: The count of official attributions by state name.
-
-    Returns:
-        The help text by tile label, in the order of the tiles.
-    """
-    last_30 = "Compared with the 30 days before. Ignores the period filter."
-    if delayed_names:
-        last_30 += (
-            f" Leaves out {', '.join(delayed_names)}: a source that publishes "
-            "with a delay or has stopped always has fewer events in the last "
-            "30 days."
-        )
-    if official:
-        attributed = "Events a public authority attributed to a state, by state: " + (
-            ", ".join(f"{name} {n:,}" for name, n in official.items()) + "."
-        )
-    else:
-        attributed = "No event of this selection has an official attribution."
-    return {
-        "Incidents": "Events that more than one source reports count once.",
-        "Countries": countries_help,
-        "Last 30 days": last_30,
-        "Officially attributed": (
-            attributed + " An attribution is a statement of its author, not a fact."
-        ),
-    }
-
-
 @dataclass(frozen=True)
 class CoordinateCoverage:
     """Where the listed incidents can be seen, and which sources give coordinates.
@@ -535,9 +408,6 @@ class WhereSplit:
     at_sea: bool
 
 
-NO_PLACE = "no place in the source"
-
-
 def shown_name(short_name: str, title: str) -> str:
     """The name of a source in the app: its short name, a dash, then its title.
 
@@ -559,36 +429,6 @@ def shown_name(short_name: str, title: str) -> str:
     }:
         title = title[len(short_name) + 1 :].lstrip()
     return f"{short_name} — {title}"
-
-
-def month_note(lines: pd.DataFrame, days: int | None, names: Mapping[str, str]) -> str:
-    """Say which sources give some dates to the month or year only.
-
-    Args:
-        lines: The lines of `incident_lines` of the selected sources, before the
-            period filter.
-        days: Length of the period filter in days, None for all time.
-        names: The shown name of each source, in the order of the registry.
-
-    Returns:
-        The note, or "" for all time or when no line has a `month` or `year`
-        date precision.
-    """
-    if days is None:
-        return ""
-    named = set(
-        lines.loc[lines["date_precision"].isin(["month", "year"]), "line_source"]
-    )
-    if not named:
-        return ""
-    listed = ", ".join(shown for name, shown in names.items() if name in named)
-    return (
-        f"Some dates are known to the month or year only ({listed}): the event "
-        "is dated the 1st of the month the source gives, or 1 January when it "
-        "gives the year only. Such an event counts in a period only if that "
-        "date falls inside it, so an event of the month that contains the "
-        "period start can be left out."
-    )
 
 
 def has_point(rows: pd.DataFrame) -> pd.Series:
@@ -646,34 +486,6 @@ def where_split(lines: pd.DataFrame) -> WhereSplit:
         countries_only=int((~has_coordinates & lines["has_country"]).sum()),
         no_country=len(nowhere),
         at_sea=bool((nowhere["geo_precision"] == "sea").all()),
-    )
-
-
-def split_line(split: WhereSplit, *, countries_pointer: str | None = "bars") -> str:
-    """The line that says where each listed incident is shown.
-
-    A part with no incident has no pointer.
-
-    Args:
-        split: The counts from `where_split`.
-        countries_pointer: Where the incidents of a country only are shown, or
-            None when nothing shows them.
-    """
-
-    def part(count: int, text: str, pointer: str | None) -> str:
-        if not count:
-            return f"0 {text}"
-        return f"{count:,} {text} ({pointer})" if pointer else f"{count:,} {text}"
-
-    unit = incident_noun(split.total)
-    last = "at sea only" if split.at_sea else "with no country"
-    return (
-        f"{split.total:,} {unit}: "
-        + part(split.located, "at a place", "map")
-        + ", "
-        + part(split.countries_only, "in a country only", countries_pointer)
-        + ", "
-        + part(split.no_country, last, "listed below")
     )
 
 
@@ -735,9 +547,17 @@ def country_only(
 def domain_hover(domain: str, country: str, solid: int, hatched: int) -> str:
     """The hover text of one domain in one country: its count and its split."""
     total = solid + hatched
-    return (
-        f"{domain}<br>{total:,} {incident_noun(total)}: {solid:,} name only {country}, "
-        f"{hatched:,} also name other countries"
+    return ngettext(
+        "%(domain)s<br>%(total)s incident: %(solid)s name only %(country)s, "
+        "%(hatched)s also name other countries",
+        "%(domain)s<br>%(total)s incidents: %(solid)s name only %(country)s, "
+        "%(hatched)s also name other countries",
+        total,
+        domain=domain,
+        total=f"{total:,}",
+        solid=f"{solid:,}",
+        country=country,
+        hatched=f"{hatched:,}",
     )
 
 
@@ -775,11 +595,16 @@ def bars_grid(
     rows = [
         GridRow(
             domain=None,
-            name="All domains",
+            name=gettext("All domains"),
             texts=[f"{by_country[code]:,}" for code in countries],
             hovers=[
-                f"All domains<br>{country_name(code)}: {by_country[code]:,} "
-                f"{incident_noun(by_country[code])}"
+                ngettext(
+                    "All domains<br>%(country)s: %(number)s incident",
+                    "All domains<br>%(country)s: %(number)s incidents",
+                    int(by_country[code]),
+                    country=country_name(code),
+                    number=f"{by_country[code]:,}",
+                )
                 for code in countries
             ],
         )
@@ -806,32 +631,17 @@ def no_country_places(lines: pd.DataFrame) -> list[tuple[str, int]]:
 
     Returns:
         Each place with its number of incidents, the largest count first, then
-        by place from A to Z. An empty place reads `NO_PLACE`.
+        by place from A to Z. An empty place reads "no place in the source".
     """
-    places = without_place(lines)["place"].fillna("").replace("", NO_PLACE)
+    places = (
+        without_place(lines)["place"]
+        .fillna("")
+        .replace("", gettext("no place in the source"))
+    )
     counts = places.value_counts()
     return sorted(
         ((str(p), int(n)) for p, n in counts.items()), key=lambda x: (-x[1], x[0])
     )
-
-
-def no_country_title(split: WhereSplit) -> str | None:
-    """The heading of the block of the incidents with no point and no country.
-
-    Returns:
-        The heading, or None when no incident is in that block.
-    """
-    if not split.no_country:
-        return None
-    unit = incident_noun(split.no_country)
-    kind = "at sea only, no country" if split.at_sea else "with no country"
-    return f"{split.no_country:,} {unit} {kind} (no point on the map, no bar)"
-
-
-def no_country_line(split: WhereSplit, places: Sequence[tuple[str, int]]) -> str:
-    """The line that lists the places of the incidents with no country."""
-    start = "At sea only, no country" if split.at_sea else "With no country"
-    return f"{start}: " + ", ".join(f"{place} ({n:,})" for place, n in places) + "."
 
 
 def source_date(value: Any) -> str:
@@ -961,21 +771,6 @@ def source_stops(
     return stops
 
 
-def stop_text(stop: SourceStop, name: str, reason: str) -> str:
-    """Say where a frozen source stops, why, and what the bars do after that."""
-    last = stop.last_day
-    when = {
-        "day": f"{last.day} {last:%B %Y}",
-        "month": f"{last:%B %Y}",
-        "year": f"{last:%Y}",
-    }[stop.covers]
-    return (
-        f"{name} covers events up to {when}. {reason} After "
-        "that date the bars leave out this source, so a lower bar after it does "
-        "not mean fewer incidents."
-    )
-
-
 def stop_mark(last_day: pd.Timestamp, weekly: bool) -> pd.Timestamp:
     """The date between the bar of the bin that holds `last_day` and the next bar.
 
@@ -985,96 +780,6 @@ def stop_mark(last_day: pd.Timestamp, weekly: bool) -> pd.Timestamp:
     current = last_day.to_period("W" if weekly else "M")
     start, following = current.start_time, (current + 1).start_time
     return start + (following - start) / 2
-
-
-@dataclass(frozen=True)
-class ChartNotes:
-    """The text of a chart split in a warning and details.
-
-    `visible` is the warning, shown as body text (empty when there is none).
-    `blocks` are the details, as pairs of a label and its paragraphs: each pair
-    is one block that opens on a tap, closed when the page loads.
-    """
-
-    visible: str
-    blocks: tuple[tuple[str, tuple[str, ...]], ...]
-
-
-def timeline_notes(stop_texts: Sequence[str], left_out: str) -> ChartNotes:
-    """Split the note of the timeline in its warning and its blocks.
-
-    Args:
-        stop_texts: One paragraph for each source that stops.
-        left_out: The note on the incidents that the bars leave out, or an empty
-            string.
-
-    Returns:
-        The warning, then "How to read the counts", then "Where each source
-        stops" when at least one source stops.
-    """
-    visible = (
-        "Counts follow source coverage, not only reality: each source covers its "
-        "own period (see the Sources table)."
-    )
-    if stop_texts:
-        visible += " A lower bar after a source stops does not mean fewer incidents."
-    reading = [
-        (
-            "An incident counts in each domain that one of its sources gives it, "
-            "so the counts by domain can add up to more than the number of "
-            "incidents."
-        )
-    ]
-    if left_out:
-        reading.append(left_out)
-    blocks = [("How to read the counts", tuple(reading))]
-    if stop_texts:
-        blocks.append(("Where each source stops", tuple(stop_texts)))
-    return ChartNotes(visible, tuple(blocks))
-
-
-def map_notes(
-    stacked: int, names_with: Sequence[str], names_without: Sequence[str]
-) -> ChartNotes:
-    """Split the note of the points map in its two blocks, with no warning.
-
-    Args:
-        stacked: The count of incidents on the map that share their place with
-            other events.
-        names_with: The shown names of the sources with coordinates.
-        names_without: The shown names of the sources with no coordinates.
-
-    Returns:
-        The blocks "Markers and legend" and "Sources with and without
-        coordinates".
-    """
-    markers = []
-    if stacked:
-        markers.append(
-            f"{stacked:,} of the incidents on the map share their place with "
-            "other events: hover over a marker to see how many are there. "
-            "The Events table lists them all."
-        )
-    markers += [
-        (
-            "An event has one marker for each domain that one of its sources "
-            "gives it, at the same place."
-        ),
-        (
-            "The legend lists only the domains of the events that have "
-            "coordinates: it is not the Domain filter."
-        ),
-    ]
-    sources = [f"Sources with coordinates: {', '.join(names_with)}."]
-    if names_without:
-        sources.append(f"Sources with no coordinates: {', '.join(names_without)}.")
-    return ChartNotes(
-        "",
-        (
-            ("Markers and legend", tuple(markers)),
-            ("Sources with and without coordinates", tuple(sources)),
-        ),
-    )
 
 
 def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
@@ -1091,70 +796,6 @@ def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
     )
     counts["country"] = counts["code"].map(country_name)
     return counts
-
-
-def outside_note(
-    outside: pd.DataFrame, selected: Collection[str], on_list_empty: bool
-) -> str:
-    """The sentence that names the states outside the list that incidents name.
-
-    Args:
-        outside: The memberships of the states outside the list.
-        selected: The codes of the Countries filter.
-        on_list_empty: True when no state of the list is counted.
-
-    Returns:
-        The sentence, or "" when the incidents name no such state.
-    """
-    counts = count_by_country(outside).sort_values(
-        ["events", "country"], ascending=[False, True], kind="stable"
-    )
-    if counts.empty:
-        return ""
-    named = ", ".join(
-        f"{name} ({n:,})" for name, n in zip(counts["country"], counts["events"])
-    )
-    start = (
-        "The Countries filter selects states outside the list"
-        if selected and on_list_empty
-        else "The incidents also name states outside the list"
-    )
-    return f"{start}, not counted here: {named}."
-
-
-def country_only_caption(
-    total: int, bars: CountryOnly, selected: Collection[str]
-) -> str:
-    """The caption of the bars: its limit, then the sentences that apply.
-
-    Args:
-        total: The incidents with a country and no point.
-        bars: The counts from `country_only`.
-        selected: The codes of the Countries filter.
-    """
-    text = (
-        "Incidents with a country and no point on the map, states of the European "
-        "list only. An incident counts once in each country and each domain that "
-        "its sources give it."
-    )
-    added = int((bars.counts["solid"] + bars.counts["hatched"]).sum())
-    if added > total:
-        text += f" The bars add up to {added:,}, more than the {total:,} incidents."
-    if bars.several:
-        text += (
-            f" {bars.several:,} of these {total:,} incidents name several "
-            "countries: their parts are hatched."
-        )
-    if not bars.counts.empty:
-        text += (
-            " The bars use a linear scale, so small parts can be too thin to see: "
-            "the grid under them gives every count. The first row counts all "
-            "domains and keeps that count when a domain is hidden. A click on a "
-            "domain in the legend hides its bars and its row; a double-click "
-            "shows it alone, with the scale fitted to it."
-        )
-    note = outside_note(bars.outside, selected, bars.counts.empty)
-    return f"{text} {note}".strip()
 
 
 def sources_table(
@@ -1188,18 +829,23 @@ def sources_table(
         else:
             count = len(own)
             first, last = own["date"].min().date(), own["date"].max().date()
+        if source.refresh:
+            update = gettext(source.refresh)
+        elif source.kind == "live":
+            update = gettext("Daily refresh")
+        else:
+            update = gettext("Frozen snapshot")
         rows.append(
             {
                 "Short name": source.short_name,
                 "Source": source.title,
-                "Update": source.refresh
-                or ("Daily refresh" if source.kind == "live" else "Frozen snapshot"),
+                "Update": update,
                 "Events": count,
                 "Downloaded": dates.get(name, ("", ""))[0],
                 "Updated by source": dates.get(name, ("", ""))[1],
                 "From": first,
                 "To": last,
-                "Licence": source.licence,
+                "Licence": gettext(source.licence),
                 "Link": source.homepage,
             }
         )
@@ -1314,7 +960,7 @@ class Shown:
 class Tables:
     """What the page shows for one filter state: shared by the sessions, read only."""
 
-    month_note: str
+    month_sources: pd.DataFrame
     stops: list[SourceStop]
     shown: Shown | None
 
@@ -1344,7 +990,6 @@ def build_tables(
     order: Sequence[str],
     *,
     short_names: Mapping[str, str],
-    shown_names: Mapping[str, str],
     gap_reasons: Mapping[str, str],
 ) -> Tables:
     """Compute the tables of the page for one filter state.
@@ -1359,7 +1004,6 @@ def build_tables(
         filters: The values of the filters.
         order: The sources that the data holds, first in the source order first.
         short_names: The short name of each source.
-        shown_names: The name of each source in the page, made to be told apart.
         gap_reasons: The reason of each source that has a gap at its end, empty
             for a source with no gap. A source with a reason publishes with a delay
             or no more.
@@ -1379,7 +1023,7 @@ def build_tables(
     )
     delayed = [name for name in order if gap_reasons[name]]
     month_lines = incident_lines(scope, passing, fields=[], names=short_names)
-    month = month_note(month_lines, filters.days, shown_names)
+    month_sources = month_lines[["line_source", "date_precision"]].drop_duplicates()
     stops = source_stops(
         events,
         passing,
@@ -1393,7 +1037,7 @@ def build_tables(
         else passing[passing["line_date"] > today - pd.Timedelta(days=filters.days)]
     )
     if rows.empty:
-        return Tables(month, stops, None)
+        return Tables(month_sources, stops, None)
     lines = incident_lines(
         scope, rows, fields=LINE_FIELDS, names=short_names
     ).sort_values("date", ascending=False, kind="stable")
@@ -1425,4 +1069,4 @@ def build_tables(
         previous_30=previous_30,
         bars=country_only(rows, lines, filters.countries),
     )
-    return Tables(month, stops, shown)
+    return Tables(month_sources, stops, shown)

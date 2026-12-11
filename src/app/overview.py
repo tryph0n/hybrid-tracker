@@ -4,21 +4,33 @@ import streamlit as st
 
 from app import cache
 from app.blocks import CHART_CONFIG, chart_blocks, chart_note
+from app.language import session_language
 from tracker.display.charts import Theme
+from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import country_name
-from tracker.display.views import (
+from tracker.display.texts import (
     COUNTRIES_HELP,
+    left_out_note,
+    outside_note,
+    tile_helps,
+    timeline_notes,
+)
+from tracker.display.views import (
     Filters,
     Shown,
     SourceStop,
     is_weekly,
-    left_out_note,
-    outside_note,
     stop_mark,
-    tile_helps,
-    timeline_notes,
 )
 from tracker.sources import SOURCES
+
+TILE_LABELS = {
+    "Incidents": lazy_gettext("Incidents"),
+    "Countries": lazy_gettext("Countries"),
+    "Last 30 days": lazy_gettext("Last 30 days"),
+    "Officially attributed": lazy_gettext("Officially attributed"),
+}
+"""The shown label of each tile, by the code that `tile_helps` uses as its key."""
 
 
 def render(
@@ -48,16 +60,19 @@ def render(
         {country_name(code): n for code, n in shown.official.items()},
     )
     tiles.metric(
-        "Incidents",
+        str(TILE_LABELS["Incidents"]),
         f"{len(shown.lines):,}",
         help=tile_help["Incidents"],
         border=True,
     )
     tiles.metric(
-        "Countries", len(shown.by_country), help=tile_help["Countries"], border=True
+        str(TILE_LABELS["Countries"]),
+        len(shown.by_country),
+        help=tile_help["Countries"],
+        border=True,
     )
     tiles.metric(
-        "Last 30 days",
+        str(TILE_LABELS["Last 30 days"]),
         int(shown.last_30),
         delta=int(shown.last_30 - shown.previous_30),
         delta_color="inverse",
@@ -65,25 +80,25 @@ def render(
         border=True,
     )
     tiles.metric(
-        "Officially attributed",
+        str(TILE_LABELS["Officially attributed"]),
         shown.official_count,
         help=tile_help["Officially attributed"],
         border=True,
     )
-    with st.expander("What these numbers mean"):
-        for label, text in tile_help.items():
-            st.markdown(f"**{label}:** {text}")
+    with st.expander(gettext("What these numbers mean")):
+        for code, text in tile_help.items():
+            st.markdown(f"**{TILE_LABELS[code]}:** {text}")
 
     weekly = is_weekly(filters.days)
     st.divider()
-    st.subheader(f"Events per {'week' if weekly else 'month'}")
+    st.subheader(gettext("Events per week") if weekly else gettext("Events per month"))
     marks = tuple(
         (SOURCES[stop.source].short_name, stop_mark(stop.last_day, weekly))
         for stop in stops
         if stop.shown
     )
     st.plotly_chart(
-        cache.timeline_chart(shown.timeline, theme, weekly, marks),
+        cache.timeline_chart(shown.timeline, theme, weekly, marks, session_language()),
         config=CHART_CONFIG,
     )
     timeline_text = timeline_notes(stop_texts, left_out_note(shown.left_out, weekly))

@@ -18,6 +18,18 @@ from tracker.display.charts import (
 from tracker.schema import EUROPEAN_STATES
 
 
+def test_a_figure_text_and_the_domain_legend_follow_the_language_of_the_session(
+    labels_catalogue, language
+):
+    counts = pd.DataFrame({"country": ["Belgium"], "events": [2]})
+    language("fr")
+    assert countries_bar(counts).layout.xaxis.title.text == "Evenements"
+    assert list(theme_of(False).colors)[:2] == ["Aerien", "Sabotage"]
+    language("en")
+    assert countries_bar(counts).layout.xaxis.title.text == "Events"
+    assert list(theme_of(False).colors)[:2] == ["Air", "Sabotage"]
+
+
 def test_the_country_bars_keep_the_countries_tied_at_the_cut():
     # 14 countries with 2 events and 3 with 1: the 3 tie for place 15.
     events = [2] * 14 + [1] * 3

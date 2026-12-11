@@ -92,6 +92,8 @@ flowchart LR
 | Lint | Lint |  | `uv run ruff check . && uv run ruff format --check .` |
 | Lint | Type check |  | `uv run --locked mypy` |
 | Tests | Install |  | `uv sync --locked` |
+| Tests | Check the app catalogue |  | `uv run python scripts/check_translations.py app` |
+| Tests | Compile the app catalogues |  | `if compgen -G "src/tracker/locales/*/LC_MESSAGES/messages.po" > /dev/null; then uv run pybabel compile -d src/tracker/locales; fi` |
 | Tests | Run the tests |  | `uv run pytest -n auto --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"` |
 | Docs | Install |  | `uv sync --locked --group docs` |
 | Docs | Check the architecture page |  | `uv run python scripts/architecture.py --check` |
@@ -213,6 +215,7 @@ flowchart TB
   module_app_blocks["app.blocks"]
   module_app_cache["app.cache"]
   module_app_events["app.events"]
+  module_app_language["app.language"]
   module_app_navigation["app.navigation"]
   module_app_overview["app.overview"]
   module_app_page_overview["app.page_overview"]
@@ -226,7 +229,9 @@ flowchart TB
   module_tracker_clock["tracker.clock"]
   module_tracker_display_charts["tracker.display.charts"]
   module_tracker_display_hub["tracker.display.hub"]
+  module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
+  module_tracker_display_texts["tracker.display.texts"]
   module_tracker_display_views["tracker.display.views"]
   module_tracker_errors["tracker.errors"]
   module_tracker_http["tracker.http"]
@@ -261,21 +266,29 @@ flowchart TB
   module_check_translations_py["check_translations.py"]
   module_cut_country_map_py["cut_country_map.py"]
   module_measure_load_py["measure_load.py"]
-  module_app_blocks --> module_tracker_display_views
+  module_app_blocks --> module_tracker_display_i18n
+  module_app_blocks --> module_tracker_display_texts
+  module_app_cache --> module_app_language
   module_app_cache --> module_tracker_clock
   module_app_cache --> module_tracker_display_charts
   module_app_cache --> module_tracker_display_hub
   module_app_cache --> module_tracker_display_views
   module_app_cache --> module_tracker_sources
   module_app_events --> module_app_cache
+  module_app_events --> module_tracker_display_i18n
   module_app_events --> module_tracker_display_views
   module_app_events --> module_tracker_schema
+  module_app_language --> module_app_state
+  module_app_language --> module_tracker_display_i18n
   module_app_navigation --> module_app_cache
   module_app_navigation --> module_app_page_overview
   module_app_overview --> module_app_blocks
   module_app_overview --> module_app_cache
+  module_app_overview --> module_app_language
   module_app_overview --> module_tracker_display_charts
+  module_app_overview --> module_tracker_display_i18n
   module_app_overview --> module_tracker_display_labels
+  module_app_overview --> module_tracker_display_texts
   module_app_overview --> module_tracker_display_views
   module_app_overview --> module_tracker_sources
   module_app_page_overview --> module_app_blocks
@@ -287,25 +300,34 @@ flowchart TB
   module_app_page_overview --> module_app_where
   module_app_page_overview --> module_tracker_display_charts
   module_app_page_overview --> module_tracker_display_hub
-  module_app_page_overview --> module_tracker_display_views
+  module_app_page_overview --> module_tracker_display_i18n
+  module_app_page_overview --> module_tracker_display_texts
   module_app_page_overview --> module_tracker_sources
   module_app_sidebar --> module_app_cache
+  module_app_sidebar --> module_tracker_display_i18n
   module_app_sidebar --> module_tracker_display_labels
   module_app_sidebar --> module_tracker_display_views
   module_app_sidebar --> module_tracker_schema
+  module_app_sources --> module_tracker_display_i18n
   module_app_sources --> module_tracker_display_views
   module_app_sources --> module_tracker_sources
   module_app_sources --> module_tracker_sources_base
   module_app_state --> module_tracker_display_views
   module_app_where --> module_app_blocks
   module_app_where --> module_app_cache
+  module_app_where --> module_app_language
   module_app_where --> module_tracker_display_charts
+  module_app_where --> module_tracker_display_i18n
+  module_app_where --> module_tracker_display_texts
   module_app_where --> module_tracker_display_views
   module_start_py --> module_tracker_display_hub
   module_streamlit_app_py --> module_app_cache
+  module_streamlit_app_py --> module_app_language
   module_streamlit_app_py --> module_app_navigation
   module_streamlit_app_py --> module_app_sidebar
   module_streamlit_app_py --> module_app_state
+  module_streamlit_app_py --> module_tracker_display_i18n
+  module_streamlit_app_py --> module_tracker_display_texts
   module_tracker_cli --> module_tracker_errors
   module_tracker_cli --> module_tracker_layout
   module_tracker_cli --> module_tracker_pipeline_alerts
@@ -317,12 +339,17 @@ flowchart TB
   module_tracker_cli --> module_tracker_sources_stanford
   module_tracker_cli --> module_tracker_store
   module_tracker_cli --> module_tracker_summary
+  module_tracker_display_charts --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_labels
   module_tracker_display_charts --> module_tracker_display_views
   module_tracker_display_hub --> module_tracker_errors
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
+  module_tracker_display_labels --> module_tracker_display_i18n
+  module_tracker_display_texts --> module_tracker_display_i18n
+  module_tracker_display_texts --> module_tracker_display_views
+  module_tracker_display_views --> module_tracker_display_i18n
   module_tracker_display_views --> module_tracker_display_labels
   module_tracker_display_views --> module_tracker_schema
   module_tracker_http --> module_tracker_errors
@@ -446,8 +473,9 @@ flowchart TB
 | Module | File | Purpose | Third-party imports |
 | --- | --- | --- | --- |
 | `app.blocks` | `src/app/blocks.py` | The blocks that the chart sections share. | streamlit |
-| `app.cache` | `src/app/cache.py` | Cached functions of the page: one definition, so each page reads the same cache. | pandas, streamlit |
+| `app.cache` | `src/app/cache.py` | Cached functions of the page: one definition, so each page reads the same cache. | pandas, plotly, streamlit |
 | `app.events` | `src/app/events.py` | The Events section of the page. | streamlit |
+| `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
 | `app.overview` | `src/app/overview.py` | The tiles and the timeline of the page. | streamlit |
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the dashboard as it was before the navigation. | streamlit |
@@ -461,7 +489,9 @@ flowchart TB
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
+| `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours and country names of the dashboard. | pycountry |
+| `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |
 | `tracker.http` | `src/tracker/http.py` | One HTTP GET and one User-Agent text for every source and reference dataset. |  |

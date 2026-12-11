@@ -31,10 +31,13 @@ import brotli
 import openpyxl
 import pandas as pd
 import pytest
+from babel.messages.catalog import Catalog
+from babel.messages.mofile import write_mo
+from babel.messages.pofile import read_po
 from stanford_helpers import FIXTURE
 
 from tracker import http as shared_http
-from tracker.display import hub
+from tracker.display import hub, i18n
 from tracker.schema import read_csv
 from tracker.sources import SOURCES, cedb, eodi, eurepoc, euvsdisinfo, leiden
 
@@ -74,6 +77,74 @@ def no_euvsdisinfo_server(request, monkeypatch):
         euvsdisinfo.call_cases, return_value=euvsdisinfo.ToolAnswer([], page)
     )
     monkeypatch.setattr(euvsdisinfo, "call_cases", fake)
+
+
+@pytest.fixture
+def language():
+    """Returns a function that sets the language through the public provider hook.
+
+    The provider goes back to its default after the test.
+    """
+    current = {"value": "en"}
+    i18n.set_language_provider(lambda: current["value"])
+
+    def set_language(value):
+        current["value"] = value
+
+    yield set_language
+    i18n.set_language_provider(lambda: i18n.DEFAULT_LANGUAGE)
+
+
+@pytest.fixture
+def labels_catalogue(tmp_path, monkeypatch):
+    """A French catalogue of a few labels and figure texts, compiled to a .mo file.
+
+    The core reads it from a temporary locale folder. The French words are not
+    those of the real catalogue.
+    """
+    catalog = Catalog(locale="fr")
+    catalog.add("Air", "Aerien")
+    catalog.add("Espionage", "Espionnage")
+    catalog.add("Events", "Evenements")
+    folder = tmp_path / "fr" / "LC_MESSAGES"
+    folder.mkdir(parents=True)
+    with (folder / "messages.mo").open("wb") as file:
+        write_mo(file, catalog)
+    monkeypatch.setattr(i18n, "LOCALES", tmp_path)
+    return tmp_path
+
+
+FRENCH_MARK = "[fr] "
+
+
+@pytest.fixture
+def marked_french_catalogue(tmp_path, monkeypatch):
+    """A French catalogue of every message of the app template, each marked "[fr] ".
+
+    The core reads it from a temporary locale folder. A text that went through
+    gettext in French starts with the mark, and a plural message has the forms of
+    the French rule (0 and 1 take the singular, so 2 takes the plural).
+    """
+    with (Path(i18n.LOCALES) / "messages.pot").open("rb") as file:
+        template = read_po(file)
+    catalog = Catalog(locale="fr")
+    for message in template:
+        if not message.id:
+            continue
+        if isinstance(message.id, tuple):
+            singular, plural = message.id
+            string = (FRENCH_MARK + singular,) + (FRENCH_MARK + plural,) * (
+                catalog.num_plurals - 1
+            )
+        else:
+            string = FRENCH_MARK + message.id
+        catalog.add(message.id, string, context=message.context)
+    folder = tmp_path / "fr" / "LC_MESSAGES"
+    folder.mkdir(parents=True)
+    with (folder / "messages.mo").open("wb") as file:
+        write_mo(file, catalog)
+    monkeypatch.setattr(i18n, "LOCALES", tmp_path)
+    return tmp_path
 
 
 @pytest.hookimpl(wrapper=True)

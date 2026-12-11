@@ -19,7 +19,7 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
     return [
         st.Page(
             partial(page_overview.render, loaded),
-            title=page_overview.TITLE,
+            title=str(page_overview.TITLE),
             url_path=page_overview.URL_PATH,
             default=True,
         )

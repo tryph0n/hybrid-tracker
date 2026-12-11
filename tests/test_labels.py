@@ -4,9 +4,11 @@ import pytest
 
 from tracker.display.labels import (
     DARK_PALETTE,
+    DOMAIN_LABELS,
     LIGHT_PALETTE,
     NEUTRAL,
     country_name,
+    translated,
 )
 from tracker.schema import DOMAINS
 
@@ -37,3 +39,12 @@ def test_other_has_the_neutral_grey_in_each_palette(palette):
 )
 def test_country_name(code, name):
     assert country_name(code) == name
+
+
+def test_labels_come_out_in_the_language_of_the_session_in_one_process(
+    labels_catalogue, language
+):
+    language("fr")
+    assert translated(DOMAIN_LABELS)["air"] == "Aerien"
+    language("en")
+    assert translated(DOMAIN_LABELS)["air"] == "Air"

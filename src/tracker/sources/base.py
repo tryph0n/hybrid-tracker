@@ -10,6 +10,16 @@ from tracker import http
 from tracker.store import Payload, Store
 
 
+def translatable(message: str) -> str:
+    """Mark a text of the registry for the catalogue and return it unchanged.
+
+    The registry may not import `tracker.display` (layer rule), so it cannot call
+    gettext. The extract of the catalogue finds this marker, and the page that
+    shows the text translates it.
+    """
+    return message
+
+
 class EventSource(ABC):
     """A source whose clean table holds events of the unified schema.
 

@@ -7,13 +7,17 @@ and the filters), then runs the page that the visitor chose.
 
 import streamlit as st
 
-from app import cache, navigation, sidebar
+from app import cache, language, navigation, sidebar
 from app.state import view_state
+from tracker.display.i18n import gettext
+from tracker.display.texts import month_note
 
-st.set_page_config(page_title="Europe Hybrid Incidents Tracker", layout="wide")
+st.set_page_config(layout="wide")
 
-loaded = cache.load()
 view = view_state()
+language.render()
+st.set_page_config(page_title=gettext("Europe Hybrid Incidents Tracker"))
+loaded = cache.load()
 
 page = st.navigation(navigation.pages(loaded))
 view.page = page.url_path
@@ -21,9 +25,12 @@ view.page = page.url_path
 selection = sidebar.render(loaded.events, loaded.published)
 view.filters = selection.filters
 view.countries = selection.countries
-view.query = selection.query
+view.query = language.with_language(
+    selection.query, view.language, language.PARAM in st.query_params
+)
 tables = cache.tables_of(loaded, selection.filters)
-if tables.month_note:
-    selection.period_note.caption(tables.month_note)
+note = month_note(tables.month_sources, selection.filters.days, cache.SHOWN_NAMES)
+if note:
+    selection.period_note.caption(note)
 
 page.run()

@@ -605,6 +605,43 @@ For a page with no French version yet, create the catalogue with
 and translate every entry. A page in a folder shares the catalogue of its
 folder (`gettext_compact`). Each version links the other at the top of the page.
 
+## Update the app catalogue
+
+The text of the dashboard is English in the code, wrapped by `gettext`,
+`ngettext` or `lazy_gettext` from `tracker.display.i18n`. A text of the source
+registry (`gap_reason`, `refresh`, and a licence written as a sentence) is marked
+with `translatable` from `tracker.sources.base`, because the registry may not import
+`tracker.display`; the page translates it where it shows it. The translations are
+in `src/tracker/locales/<lang>/LC_MESSAGES/messages.po`; the template
+`src/tracker/locales/messages.pot` is committed, and the compiled `messages.mo`
+files are not (the image and CI build them). This catalogue is not one of the
+docs catalogues above: it has its own folder, one `messages` domain, and
+`babel.cfg`.
+
+1. Extract the template (the `-k` option adds the lazy form to the keywords):
+   `uv run pybabel extract -F babel.cfg -k lazy_gettext -k translatable --project=hybrid-tracker -o src/tracker/locales/messages.pot src`
+2. Create a catalogue for a new language:
+   `uv run pybabel init -i src/tracker/locales/messages.pot -d src/tracker/locales -l fr`
+3. Update the catalogues of the existing languages after a new extract:
+   `uv run pybabel update --ignore-obsolete -i src/tracker/locales/messages.pot -d src/tracker/locales`
+   A new entry has an empty `msgstr`; a changed one has the flag `#, fuzzy`,
+   which the compiler skips. Translate it and delete the flag.
+4. Compile the `.mo` files: `uv run pybabel compile -d src/tracker/locales`.
+
+Steps 3 and 4 exit 1 with "no message catalogs found" while the folder holds no
+`.po` file, so run step 2 first (a test catalogue is enough). A language with no
+compiled catalogue shows the English text, and the language switch of the page
+offers a language only when its compiled catalogue exists. The compile does not
+fail on a missing or a fuzzy entry: it leaves them out.
+
+CI runs `uv run python scripts/check_translations.py app` before the tests. It
+fails when the template differs from a new extract (the header, the locations
+and the order are left out), and when a catalogue has a missing or a fuzzy entry,
+an entry that the template no longer has, or a plural entry with an empty form.
+Run it after step 1, and
+after step 3 for each language. CI then compiles the catalogues, and skips the
+step while the folder holds no `.po` file.
+
 ## Run the checks
 
 In the order of the pipeline:

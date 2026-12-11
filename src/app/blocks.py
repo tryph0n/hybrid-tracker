@@ -2,7 +2,8 @@
 
 import streamlit as st
 
-from tracker.display.views import ChartNotes
+from tracker.display.i18n import gettext
+from tracker.display.texts import ChartNotes
 
 CHART_CONFIG = {"scrollZoom": False}
 """The Plotly config of each chart of the page."""
@@ -21,7 +22,7 @@ def share_link(query: str) -> None:
         query: The query string of the filters that are not at their default.
     """
     base = st.context.url or ""
-    st.caption("Link to this view")
+    st.caption(gettext("Link to this view"))
     st.code(f"{base}?{query}" if query else base, language=None, wrap_lines=True)
 
 
