@@ -40,7 +40,7 @@ from streamlit.testing.v1 import AppTest
 from app import language, sidebar
 from tracker import clock
 from tracker.clock import utc_today
-from tracker.display import hub, views
+from tracker.display import hub, i18n, views
 from tracker.pipeline import build, ingest, quality
 from tracker.reference import actors, geonames
 from tracker.schema import (
@@ -2163,3 +2163,63 @@ def test_two_sessions_in_two_languages_each_read_the_labels_and_figures_in_their
         assert domain in set(event_table(at)["domain_label"])
         assert top_countries_bars(at).layout.xaxis.title.text == axis
     assert "Aerien" not in english.multiselect(key="domains").options
+
+
+def add_incidents_for_the_notes():
+    """Add to EODI an incident dated to 2026 only and one in the United States."""
+    eodi = read_events("eodi")
+    year = eodi.iloc[0].to_dict() | {
+        "event_id": "eodi:YEAR",
+        "date": "2026-01-01",
+        "date_precision": "year",
+        "countries": "DE",
+    }
+    outside = eodi.iloc[0].to_dict() | {
+        "event_id": "eodi:US",
+        "date": "2026-03-01",
+        "countries": "US",
+    }
+    rows = pd.DataFrame([year, outside])
+    pd.concat([eodi, rows]).to_csv(events_path("eodi"), index=False)
+
+
+def notes_of(at: AppTest) -> dict[str, str]:
+    (left_out,) = [text for text in block_texts(at) if "left out of the bars" in text]
+    (month,) = month_notes(at)
+    return {"left_out": left_out, "month": month, "countries": countries_help(at)}
+
+
+def block_texts(at: AppTest) -> list[str]:
+    return [md.value for block in at.expander for md in block.markdown]
+
+
+def test_two_sessions_in_two_languages_each_read_the_notes_and_the_help_in_their_own(
+    sample_data_dir, marked_french_catalogue, language, monkeypatch
+):
+    set_today(monkeypatch, "2026-12-02")
+    add_incidents_for_the_notes()
+    sessions = {}
+    for lang in ["fr", "en"]:
+        at = run_app(lang)
+        # AppTest sends each multiselect value as its shown text, made by the
+        # format function after the run: the provider must give the language of
+        # this session then, or the values do not match the options and drop.
+        i18n.set_language_provider(lambda lang=lang: lang)
+        at.selectbox(key="period").set_value(LAST_YEAR)
+        at.multiselect(key="sources").set_value(EVERY_SOURCE).run()
+        assert not at.exception
+        assert at.selectbox(key="period").value == LAST_YEAR
+        assert at.multiselect(key="sources").value == EVERY_SOURCE
+        assert at.multiselect(key="domains").value == DOMAINS
+        sessions[lang] = notes_of(at)
+
+    french, english = sessions["fr"], sessions["en"]
+    assert french["left_out"].startswith("[fr] 1 incident of this selection")
+    assert french["month"].startswith("[fr] Some dates are known")
+    assert french["countries"].startswith("[fr] States of the European list")
+    assert "[fr] The incidents also name states outside the list" in french["countries"]
+    assert english["left_out"].startswith("1 incident of this selection")
+    assert english["month"].startswith("Some dates are known")
+    assert english["countries"].startswith("States of the European list")
+    assert "The incidents also name states outside the list" in english["countries"]
+    assert not any("[fr]" in text for text in english.values())
