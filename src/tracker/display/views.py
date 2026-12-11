@@ -18,6 +18,7 @@ from typing import Any
 
 import pandas as pd
 
+from tracker.display.i18n import gettext, ngettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     CATEGORY_LABELS,
@@ -412,9 +413,6 @@ class WhereSplit:
     at_sea: bool
 
 
-NO_PLACE = "no place in the source"
-
-
 def shown_name(short_name: str, title: str) -> str:
     """The name of a source in the app: its short name, a dash, then its title.
 
@@ -554,9 +552,17 @@ def country_only(
 def domain_hover(domain: str, country: str, solid: int, hatched: int) -> str:
     """The hover text of one domain in one country: its count and its split."""
     total = solid + hatched
-    return (
-        f"{domain}<br>{total:,} {incident_noun(total)}: {solid:,} name only {country}, "
-        f"{hatched:,} also name other countries"
+    return ngettext(
+        "%(domain)s<br>%(total)s incident: %(solid)s name only %(country)s, "
+        "%(hatched)s also name other countries",
+        "%(domain)s<br>%(total)s incidents: %(solid)s name only %(country)s, "
+        "%(hatched)s also name other countries",
+        total,
+        domain=domain,
+        total=f"{total:,}",
+        solid=f"{solid:,}",
+        country=country,
+        hatched=f"{hatched:,}",
     )
 
 
@@ -594,11 +600,16 @@ def bars_grid(
     rows = [
         GridRow(
             domain=None,
-            name="All domains",
+            name=gettext("All domains"),
             texts=[f"{by_country[code]:,}" for code in countries],
             hovers=[
-                f"All domains<br>{country_name(code)}: {by_country[code]:,} "
-                f"{incident_noun(by_country[code])}"
+                ngettext(
+                    "All domains<br>%(country)s: %(number)s incident",
+                    "All domains<br>%(country)s: %(number)s incidents",
+                    int(by_country[code]),
+                    country=country_name(code),
+                    number=f"{by_country[code]:,}",
+                )
                 for code in countries
             ],
         )
@@ -625,9 +636,13 @@ def no_country_places(lines: pd.DataFrame) -> list[tuple[str, int]]:
 
     Returns:
         Each place with its number of incidents, the largest count first, then
-        by place from A to Z. An empty place reads `NO_PLACE`.
+        by place from A to Z. An empty place reads "no place in the source".
     """
-    places = without_place(lines)["place"].fillna("").replace("", NO_PLACE)
+    places = (
+        without_place(lines)["place"]
+        .fillna("")
+        .replace("", gettext("no place in the source"))
+    )
     counts = places.value_counts()
     return sorted(
         ((str(p), int(n)) for p, n in counts.items()), key=lambda x: (-x[1], x[0])
@@ -824,7 +839,11 @@ def sources_table(
                 "Short name": source.short_name,
                 "Source": source.title,
                 "Update": source.refresh
-                or ("Daily refresh" if source.kind == "live" else "Frozen snapshot"),
+                or (
+                    gettext("Daily refresh")
+                    if source.kind == "live"
+                    else gettext("Frozen snapshot")
+                ),
                 "Events": count,
                 "Downloaded": dates.get(name, ("", ""))[0],
                 "Updated by source": dates.get(name, ("", ""))[1],

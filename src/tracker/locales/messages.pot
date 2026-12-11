@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 09:02+0100\n"
+"POT-Creation-Date: 2026-12-11 09:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -223,4 +223,38 @@ msgstr ""
 
 #: src/tracker/display/labels.py:59
 msgid "No attribution in the source"
+msgstr ""
+
+#: src/tracker/display/views.py:556
+#, python-format
+msgid ""
+"%(domain)s<br>%(total)s incident: %(solid)s name only %(country)s, "
+"%(hatched)s also name other countries"
+msgid_plural ""
+"%(domain)s<br>%(total)s incidents: %(solid)s name only %(country)s, "
+"%(hatched)s also name other countries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/tracker/display/views.py:603
+msgid "All domains"
+msgstr ""
+
+#: src/tracker/display/views.py:607
+#, python-format
+msgid "All domains<br>%(country)s: %(number)s incident"
+msgid_plural "All domains<br>%(country)s: %(number)s incidents"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/tracker/display/views.py:644
+msgid "no place in the source"
+msgstr ""
+
+#: src/tracker/display/views.py:843
+msgid "Daily refresh"
+msgstr ""
+
+#: src/tracker/display/views.py:845
+msgid "Frozen snapshot"
 msgstr ""
