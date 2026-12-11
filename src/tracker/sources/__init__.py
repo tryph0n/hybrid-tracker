@@ -9,6 +9,16 @@ from tracker.sources.base import ContextSource, EventSource
 from tracker.store import Payload
 
 
+def translatable(message: str) -> str:
+    """Mark a text of the registry for the catalogue and return it unchanged.
+
+    The registry may not import `tracker.display` (layer rule), so it cannot call
+    gettext. The extract of the catalogue finds this marker, and the page that
+    shows the text translates it.
+    """
+    return message
+
+
 @dataclass(frozen=True)
 class Source:
     """A data source: its metadata and the adapter that holds its code."""
@@ -31,7 +41,9 @@ class Source:
     the dataset card."""
 
     licence: str
-    """Licence name, for example "CC BY 4.0". It must appear in the README."""
+    """Licence name, for example "CC BY 4.0". It must appear in the README. A
+    licence that the project writes as a sentence is marked with `translatable`;
+    the name of a published licence is not, as it is the same in each language."""
 
     licence_page: str
     """Page that states the licence, as recorded in `docs/sources.md`."""
@@ -52,14 +64,15 @@ class Source:
 
     gap_reason: str = ""
     """A short sentence that says why the events of the source stop before today,
-    shown in the note under the timeline. Set for a static source, and for a live
+    shown in the note under the timeline, in the language of the session (mark it
+    with `translatable`). Set for a static source, and for a live
     source that publishes its events with a delay. Empty for a live source with
     no such delay. The "Last 30 days" tile leaves out each source that has one."""
 
     refresh: str = ""
     """Text of the Update column of the Sources table when the default for the
     kind ("Daily refresh" for a live source, "Frozen snapshot" for a static one)
-    is wrong, for example "Monthly refresh"."""
+    is wrong, for example "Monthly refresh" (mark it with `translatable`)."""
 
     @property
     def table(self) -> str:
@@ -149,7 +162,7 @@ SOURCES = {
             "2022-2025, Harvard Dataverse, V4."
         ),
         adapter=leiden.ADAPTER,
-        gap_reason="The dataset covers 2022 to 2025.",
+        gap_reason=translatable("The dataset covers 2022 to 2025."),
     ),
     "eurepoc": Source(
         title="EuRepoC, Global Dataset of Cyber Incidents",
@@ -167,7 +180,9 @@ SOURCES = {
             "https://doi.org/10.5281/zenodo.14965395"
         ),
         adapter=eurepoc.ADAPTER,
-        gap_reason="Its newer data are not yet fully reviewed by EuRepoC.",
+        gap_reason=translatable(
+            "Its newer data are not yet fully reviewed by EuRepoC."
+        ),
     ),
     # The University of Maryland database said yes on 2 December 2026
     # (docs/permissions.md). Granted: non-commercial use, credit to the site in
@@ -178,7 +193,9 @@ SOURCES = {
         short_name="CEDB",
         kind="live",
         homepage="https://cybereventsdatabase.org",
-        licence="Non-commercial use, by written permission of 2 December 2026",
+        licence=translatable(
+            "Non-commercial use, by written permission of 2 December 2026"
+        ),
         licence_page=(
             "https://github.com/tryph0n/hybrid-tracker/blob/main/docs/permissions.md"
         ),
@@ -191,10 +208,10 @@ SOURCES = {
             "17(3), 17-31."
         ),
         adapter=cedb.ADAPTER,
-        gap_reason=(
+        gap_reason=translatable(
             "It publishes the events of a month about two weeks after the month ends."
         ),
-        refresh="Monthly refresh",
+        refresh=translatable("Monthly refresh"),
     ),
     "stanford": Source(
         title="Stanford GNSS interference",
@@ -212,7 +229,7 @@ SOURCES = {
         short_name="EUvsDisinfo",
         kind="live",
         homepage="https://euvsdisinfo.eu/",
-        licence=(
+        licence=translatable(
             "Reuse authorised with acknowledgement of the source (EEAS legal notice)"
         ),
         licence_page="https://www.eeas.europa.eu/eeas/legal-notice_en#1229",

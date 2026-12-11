@@ -608,7 +608,10 @@ folder (`gettext_compact`). Each version links the other at the top of the page.
 ## Update the app catalogue
 
 The text of the dashboard is English in the code, wrapped by `gettext`,
-`ngettext` or `lazy_gettext` from `tracker.display.i18n`. The translations are
+`ngettext` or `lazy_gettext` from `tracker.display.i18n`. A text of the source
+registry (`gap_reason`, `refresh`, and a licence written as a sentence) is marked
+with `translatable` from `tracker.sources`, because the registry may not import
+`tracker.display`; the page translates it where it shows it. The translations are
 in `src/tracker/locales/<lang>/LC_MESSAGES/messages.po`; the template
 `src/tracker/locales/messages.pot` is committed, and the compiled `messages.mo`
 files are not (the image and CI build them). This catalogue is not one of the
@@ -616,7 +619,7 @@ docs catalogues above: it has its own folder, one `messages` domain, and
 `babel.cfg`.
 
 1. Extract the template (the `-k` option adds the lazy form to the keywords):
-   `uv run pybabel extract -F babel.cfg -k lazy_gettext --project=hybrid-tracker -o src/tracker/locales/messages.pot src`
+   `uv run pybabel extract -F babel.cfg -k lazy_gettext -k translatable --project=hybrid-tracker -o src/tracker/locales/messages.pot src`
 2. Create a catalogue for a new language:
    `uv run pybabel init -i src/tracker/locales/messages.pot -d src/tracker/locales -l fr`
 3. Update the catalogues of the existing languages after a new extract:

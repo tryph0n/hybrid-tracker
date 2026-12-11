@@ -829,22 +829,23 @@ def sources_table(
         else:
             count = len(own)
             first, last = own["date"].min().date(), own["date"].max().date()
+        if source.refresh:
+            update = gettext(source.refresh)
+        elif source.kind == "live":
+            update = gettext("Daily refresh")
+        else:
+            update = gettext("Frozen snapshot")
         rows.append(
             {
                 "Short name": source.short_name,
                 "Source": source.title,
-                "Update": source.refresh
-                or (
-                    gettext("Daily refresh")
-                    if source.kind == "live"
-                    else gettext("Frozen snapshot")
-                ),
+                "Update": update,
                 "Events": count,
                 "Downloaded": dates.get(name, ("", ""))[0],
                 "Updated by source": dates.get(name, ("", ""))[1],
                 "From": first,
                 "To": last,
-                "Licence": source.licence,
+                "Licence": gettext(source.licence),
                 "Link": source.homepage,
             }
         )

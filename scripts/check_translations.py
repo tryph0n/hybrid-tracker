@@ -220,6 +220,8 @@ def extract_template(target: Path) -> None:
             str(ROOT / "babel.cfg"),
             "-k",
             "lazy_gettext",
+            "-k",
+            "translatable",
         ]
         + ["--project=hybrid-tracker", "-o", str(target), str(ROOT / "src")]
     )

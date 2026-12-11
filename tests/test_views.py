@@ -46,6 +46,7 @@ from tracker.display.views import (
     shown_name,
     source_date,
     source_stops,
+    sources_table,
     split_by_scope,
     split_timeline,
     stacked_incidents,
@@ -1248,6 +1249,67 @@ def test_stop_text_names_the_last_covered_day_and_the_reason(covers, last_day, w
 
     assert text.startswith(f"Leiden covers events up to {when}. Frozen. ")
     assert "does not mean fewer incidents" in text
+
+
+@pytest.mark.parametrize(
+    ("lang", "reason"),
+    [
+        pytest.param("en", "The dataset covers 2022 to 2025. After", id="english"),
+        pytest.param("fr", "[fr] The dataset covers 2022 to 2025. After", id="french"),
+    ],
+)
+def test_stop_text_puts_the_gap_reason_of_the_registry_in_the_language_of_the_session(
+    marked_french_catalogue, language, lang, reason
+):
+    language(lang)
+    stop = SourceStop("leiden", pd.Timestamp("2023-08-31"), "month", True)
+
+    text = stop_text(stop, "Leiden", SOURCES["leiden"].gap_reason)
+
+    assert reason in text
+
+
+@pytest.mark.parametrize(
+    ("lang", "update", "licence"),
+    [
+        pytest.param(
+            "en",
+            ["Daily refresh", "Monthly refresh", "Frozen snapshot"],
+            [
+                "CC BY 4.0",
+                "Non-commercial use, by written permission of 2 December 2026",
+                "CC BY 4.0",
+            ],
+            id="english",
+        ),
+        pytest.param(
+            "fr",
+            ["[fr] Daily refresh", "[fr] Monthly refresh", "[fr] Frozen snapshot"],
+            [
+                "CC BY 4.0",
+                "[fr] Non-commercial use, by written permission of 2 December 2026",
+                "CC BY 4.0",
+            ],
+            id="french",
+        ),
+    ],
+)
+def test_the_sources_table_texts_follow_the_language_of_the_session(
+    marked_french_catalogue, language, lang, update, licence
+):
+    language(lang)
+    listed = ["eodi", "cedb", "leiden"]
+    events = pd.DataFrame(
+        {
+            "source": listed,
+            "date": pd.to_datetime(["2026-01-01", "2026-02-01", "2023-08-31"]),
+        }
+    )
+
+    table = sources_table(events, None, listed, {}, SOURCES)
+
+    assert table["Update"].tolist() == update
+    assert table["Licence"].tolist() == licence
 
 
 def test_the_outside_note_with_a_filter_and_a_counted_state_of_the_list_says_also():

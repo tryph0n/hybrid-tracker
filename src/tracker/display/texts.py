@@ -439,7 +439,7 @@ def stop_text(stop: SourceStop, name: str, reason: str) -> str:
         "incidents.",
         name=name,
         when=when,
-        reason=reason,
+        reason=gettext(reason),
     )
 
 
