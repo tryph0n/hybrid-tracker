@@ -37,7 +37,7 @@ from tracker.records import (
     read_lineage,
     without_commit,
 )
-from tracker.sources.base import ContextSource
+from tracker.sources.base import ContextSource, translatable
 from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
 from tracker.summary import write_summary
 
@@ -918,7 +918,7 @@ class Stanford(ContextSource):
     key = SOURCE
     table = TABLE
     columns = COLUMNS
-    holds = "GNSS interference by day"
+    holds = translatable("GNSS interference by day")
 
     @override
     def ingest(self, store: Store) -> None:

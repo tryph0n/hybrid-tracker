@@ -65,7 +65,7 @@ def render(
         gettext(
             "%(name)s holds %(holds)s, no incidents: its Events cell is blank.",
             name=SOURCES[name].short_name,
-            holds=adapter.holds,
+            holds=gettext(adapter.holds),
         )
         for name in listed_sources
         if isinstance(adapter := SOURCES[name].adapter, ContextSource)

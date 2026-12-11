@@ -610,7 +610,7 @@ folder (`gettext_compact`). Each version links the other at the top of the page.
 The text of the dashboard is English in the code, wrapped by `gettext`,
 `ngettext` or `lazy_gettext` from `tracker.display.i18n`. A text of the source
 registry (`gap_reason`, `refresh`, and a licence written as a sentence) is marked
-with `translatable` from `tracker.sources`, because the registry may not import
+with `translatable` from `tracker.sources.base`, because the registry may not import
 `tracker.display`; the page translates it where it shows it. The translations are
 in `src/tracker/locales/<lang>/LC_MESSAGES/messages.po`; the template
 `src/tracker/locales/messages.pot` is committed, and the compiled `messages.mo`

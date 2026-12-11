@@ -1456,6 +1456,16 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert "no incidents" in captions(at)
 
 
+def test_the_context_note_names_what_the_table_holds_in_the_language_of_the_session(
+    sample_data_dir, marked_french_catalogue, language, monkeypatch, tmp_path
+):
+    add_context_source(monkeypatch, tmp_path)
+    at = run_app("fr")
+
+    name = SOURCES[stanford.SOURCE].short_name
+    assert f"{name} holds [fr] GNSS interference by day, no incidents" in captions(at)
+
+
 def refuse(*args):
     raise ConnectionError("no network")
 

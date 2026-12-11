@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 09:56+0100\n"
+"POT-Creation-Date: 2026-12-11 10:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -851,26 +851,34 @@ msgstr ""
 msgid "Frozen snapshot"
 msgstr ""
 
-#: src/tracker/sources/__init__.py:165
+#: src/tracker/sources/__init__.py:155
 msgid "The dataset covers 2022 to 2025."
 msgstr ""
 
-#: src/tracker/sources/__init__.py:184
+#: src/tracker/sources/__init__.py:174
 msgid "Its newer data are not yet fully reviewed by EuRepoC."
 msgstr ""
 
-#: src/tracker/sources/__init__.py:197
+#: src/tracker/sources/__init__.py:187
 msgid "Non-commercial use, by written permission of 2 December 2026"
 msgstr ""
 
-#: src/tracker/sources/__init__.py:212
+#: src/tracker/sources/__init__.py:202
 msgid "It publishes the events of a month about two weeks after the month ends."
 msgstr ""
 
-#: src/tracker/sources/__init__.py:214
+#: src/tracker/sources/__init__.py:204
 msgid "Monthly refresh"
 msgstr ""
 
-#: src/tracker/sources/__init__.py:233
+#: src/tracker/sources/__init__.py:223
 msgid "Reuse authorised with acknowledgement of the source (EEAS legal notice)"
+msgstr ""
+
+#: src/tracker/sources/euvsdisinfo.py:1142
+msgid "Cases that EUvsDisinfo records as disinformation, by day"
+msgstr ""
+
+#: src/tracker/sources/stanford.py:921
+msgid "GNSS interference by day"
 msgstr ""

@@ -5,18 +5,8 @@ from dataclasses import dataclass
 
 from tracker.reference import actors, geonames
 from tracker.sources import cedb, eodi, eurepoc, euvsdisinfo, leiden, stanford
-from tracker.sources.base import ContextSource, EventSource
+from tracker.sources.base import ContextSource, EventSource, translatable
 from tracker.store import Payload
-
-
-def translatable(message: str) -> str:
-    """Mark a text of the registry for the catalogue and return it unchanged.
-
-    The registry may not import `tracker.display` (layer rule), so it cannot call
-    gettext. The extract of the catalogue finds this marker, and the page that
-    shows the text translates it.
-    """
-    return message
 
 
 @dataclass(frozen=True)
