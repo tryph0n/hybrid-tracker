@@ -478,6 +478,7 @@ def test_empty_selection_stops_with_a_message(sample_data_dir):
     assert at.info[0].value == "No event matches these filters."
     assert not at.metric
     assert not at.expander
+    assert not at.get("page_link")
 
 
 def test_country_filter_restricts_kpi_and_bar(sample_data_dir):
@@ -3484,6 +3485,17 @@ def test_the_overview_small_map_has_the_credit_of_the_theme_right_after_it(
     assert len(small.data) == len(full.data)
 
 
+def map_link_of(at: AppTest):
+    """The link under the split line of the Overview page, which opens the Map page."""
+    (link,) = [
+        item.proto
+        for item in at.get("page_link")
+        if item.proto.page_script_hash == calc_hash("map")
+        and item.proto.label.startswith("Open the Map page")
+    ]
+    return link
+
+
 def test_the_overview_split_line_gives_the_counts_of_the_map_page_and_links_to_it(
     sample_data_dir,
 ):
@@ -3496,7 +3508,7 @@ def test_the_overview_split_line_gives_the_counts_of_the_map_page_and_links_to_i
         )
 
     without_lang = overview_at(sources="eodi")
-    link = without_lang.get("page_link")[0].proto
+    link = map_link_of(without_lang)
     assert (link.page_script_hash, link.query_string) == (
         calc_hash("map"),
         "sources=eodi",
@@ -3507,8 +3519,7 @@ def test_the_overview_split_line_gives_the_counts_of_the_map_page_and_links_to_i
     assert "(map)" not in line_of_overview(without_lang)
 
     with_lang = overview_at(sources="eodi", lang="en")
-    link = with_lang.get("page_link")[0].proto
-    assert link.query_string == "sources=eodi&lang=en"
+    assert map_link_of(with_lang).query_string == "sources=eodi&lang=en"
 
 
 def test_the_overview_refresh_line_gives_the_time_and_the_number_of_sources(
@@ -3552,3 +3563,81 @@ def test_the_overview_without_coordinates_has_no_source_block_and_one_notice(
         f"{LEIDEN_SHOWN}."
     )
     assert info_texts(at) == [notice]
+
+
+def explore_links(at: AppTest) -> list:
+    """The links of the Explore line, in order."""
+    return [
+        item.proto
+        for item in at.get("page_link")
+        if not item.proto.label.startswith("Open the Map page")
+    ]
+
+
+def test_the_explore_line_links_every_other_page_in_the_order_of_the_navigation_with_a_tooltip(
+    sample_data_dir,
+):
+    at = overview_at()
+
+    links = explore_links(at)
+    assert [(link.label, link.page_script_hash) for link in links] == [
+        ("Map", calc_hash("map")),
+        ("Events", calc_hash("events")),
+        ("Data and method", calc_hash("data")),
+        ("Credits", calc_hash("credits")),
+        ("About", calc_hash("about")),
+    ]
+    assert links[3].help == (
+        "Who makes each dataset, where it comes from and how to credit it."
+    )
+    assert all(link.help for link in links)
+    assert len({link.help for link in links}) == len(links)
+
+
+def test_the_explore_line_sits_between_the_headline_figures_and_the_timeline(
+    sample_data_dir,
+):
+    at = overview_at()
+
+    elements = list(at.main)
+    kinds = [element.type for element in elements]
+    first_link = kinds.index("page_link")
+    assert elements[first_link - 1].type == "flex_container"
+    assert elements[first_link - 2].value == "**Explore**"
+    figures = next(n for n, e in enumerate(elements) if e.type == "expander")
+    timeline = next(n for n, e in enumerate(elements) if e.type == "subheader")
+    assert figures < first_link < timeline
+    assert elements[timeline].value.startswith("Events per ")
+
+
+def test_the_explore_links_carry_the_filters_and_lang_only_from_the_address(
+    sample_data_dir,
+):
+    without_lang = overview_at(sources="eodi")
+    assert {link.query_string for link in explore_links(without_lang)} == {
+        "sources=eodi"
+    }
+    without_lang.multiselect(key="countries").set_value(["DE", "BE"]).run()
+    assert {link.query_string for link in explore_links(without_lang)} == {
+        "sources=eodi&countries=DE&countries=BE"
+    }
+
+    with_lang = overview_at(sources="eodi", lang="en")
+    assert {link.query_string for link in explore_links(with_lang)} == {
+        "sources=eodi&lang=en"
+    }
+
+
+def test_the_navigation_menu_is_in_the_top_header(sample_data_dir, monkeypatch):
+    positions = []
+    real = st.navigation
+
+    def spy(pages, **options):
+        positions.append(options.get("position"))
+        return real(pages, **options)
+
+    monkeypatch.setattr(st, "navigation", spy)
+
+    overview_at()
+
+    assert positions == ["top"]

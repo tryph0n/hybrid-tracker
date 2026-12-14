@@ -117,6 +117,25 @@ def headline_figures(
             st.markdown(f"**{TILE_LABELS[code]}:** {text}")
 
 
+def explore(pages: list[st.Page], current: str, params: dict[str, list[str]]) -> None:
+    """Draw the Explore line: one link for each page of the navigation but this one.
+
+    The tooltip of each link is the help of its page. The links wrap to the next
+    line on a narrow screen.
+
+    Args:
+        pages: The pages of the navigation, in order.
+        current: The title of the page that draws the line. The default page has
+            an empty `url_path`, so the title tells it from the others.
+        params: The query parameters of each link, as `link_params` gives them.
+    """
+    st.markdown(f"**{gettext('Explore')}**")
+    links = st.container(horizontal=True)
+    for page in pages:
+        if page.title != current:
+            links.page_link(page, query_params=params)
+
+
 def timeline(
     shown: Shown,
     stops: list[SourceStop],

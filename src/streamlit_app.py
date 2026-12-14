@@ -19,7 +19,7 @@ language.render()
 st.set_page_config(page_title=gettext("Europe Hybrid Incidents Tracker"))
 loaded = cache.load()
 
-page = st.navigation(navigation.pages(loaded))
+page = st.navigation(navigation.pages(loaded), position="top")
 view.page = page.url_path
 
 selection = sidebar.render(loaded.events, loaded.published)

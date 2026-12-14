@@ -1,11 +1,12 @@
 """The blocks that the chart sections share."""
 
 from typing import Any
+from urllib.parse import parse_qs
 
 import pandas as pd
 import streamlit as st
 
-from app import cache
+from app import cache, language
 from tracker.display.i18n import gettext
 from tracker.display.texts import ChartNotes, stop_text
 from tracker.display.views import Shown, SourceStop, Tables
@@ -22,6 +23,27 @@ OPENFREEMAP_URL = "https://openfreemap.org"
 
 OPENMAPTILES_URL = "https://openmaptiles.org/"
 """The site of the schema and design of the dark basemap, as its licence asks."""
+
+
+def link_params(
+    query: str, language_code: str, in_address: bool
+) -> dict[str, list[str]]:
+    """Return the query parameters of a link from one page to another.
+
+    A link opened in a new tab starts a session that takes the filters from the
+    address only, so the link carries them. `lang` goes along only when the
+    address of the view holds it, so that the filters and the language stay the
+    same from page to page.
+
+    Args:
+        query: The query string of the filters, as `share_query` gives it.
+        language_code: The language of the view.
+        in_address: True when the address of the view holds `lang`.
+    """
+    params = parse_qs(query, keep_blank_values=True)
+    if in_address:
+        params[language.PARAM] = [language_code]
+    return params
 
 
 def map_credit(dark: bool) -> None:

@@ -9,6 +9,9 @@ from tracker.sources import REFERENCES, SOURCES
 
 URL_PATH = "credits"
 TITLE = lazy_gettext("Credits")
+DESCRIPTION = lazy_gettext(
+    "Who makes each dataset, where it comes from and how to credit it."
+)
 
 
 def entry_text(credit: Credit) -> str:

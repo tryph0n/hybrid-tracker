@@ -5,7 +5,7 @@ from collections.abc import Callable
 import streamlit as st
 
 from app import cache, language, overview, page_map
-from app.blocks import shown_or_stop, stop_texts
+from app.blocks import link_params, shown_or_stop, stop_texts
 from app.state import view_state
 from tracker.display import charts
 from tracker.display.hub import REPO_ID, UNREACHABLE
@@ -14,13 +14,21 @@ from tracker.display.texts import footer_text
 
 URL_PATH = "overview"
 TITLE = lazy_gettext("Overview")
+DESCRIPTION = lazy_gettext(
+    "The headline figures, the timeline by domain, a small map and the latest events."
+)
 
 
-def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
+def render(
+    loaded: cache.Loaded,
+    pages: Callable[[], list[st.Page]],
+    page_of: Callable[[str], st.Page],
+) -> None:
     """Draw the title, the sections and the footer for the filters of the view.
 
     Args:
         loaded: The published data, from `cache.load`.
+        pages: Gives the pages of the navigation, for the Explore line.
         page_of: Gives the page of an address path, for the link to the Map page.
     """
     view = view_state()
@@ -42,9 +50,11 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     tables = cache.tables_of(loaded, view.filters)
     shown = shown_or_stop(tables)
 
+    params = link_params(view.query, view.language, language.PARAM in st.query_params)
     overview.headline_figures(
         shown, view.filters, loaded.quality, len(loaded.published)
     )
+    overview.explore(pages(), str(TITLE), params)
     overview.timeline(
         shown, tables.stops, view.filters, theme, stop_texts(tables.stops)
     )
@@ -52,9 +62,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         shown,
         theme,
         page_of(page_map.URL_PATH),
-        page_map.events_link_params(
-            view.query, view.language, language.PARAM in st.query_params
-        ),
+        params,
     )
     overview.latest_events(shown)
 

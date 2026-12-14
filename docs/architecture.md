@@ -272,6 +272,7 @@ flowchart TB
   module_cut_country_map_py["cut_country_map.py"]
   module_measure_load_py["measure_load.py"]
   module_app_blocks --> module_app_cache
+  module_app_blocks --> module_app_language
   module_app_blocks --> module_tracker_display_i18n
   module_app_blocks --> module_tracker_display_texts
   module_app_blocks --> module_tracker_display_views
