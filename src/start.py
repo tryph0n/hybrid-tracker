@@ -30,6 +30,7 @@ DASHBOARD_MODULES = (
     "plotly.graph_objects",
     "app.blocks",
     "app.cache",
+    "app.data_limits",
     "app.language",
     "app.navigation",
     "app.overview",

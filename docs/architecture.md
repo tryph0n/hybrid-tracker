@@ -214,6 +214,7 @@ Python files and their imports: an arrow points to the imported module.
 flowchart TB
   module_app_blocks["app.blocks"]
   module_app_cache["app.cache"]
+  module_app_data_limits["app.data_limits"]
   module_app_language["app.language"]
   module_app_navigation["app.navigation"]
   module_app_overview["app.overview"]
@@ -281,6 +282,8 @@ flowchart TB
   module_app_cache --> module_tracker_display_hub
   module_app_cache --> module_tracker_display_views
   module_app_cache --> module_tracker_sources
+  module_app_data_limits --> module_tracker_display_i18n
+  module_app_data_limits --> module_tracker_sources
   module_app_language --> module_app_state
   module_app_language --> module_tracker_display_i18n
   module_app_navigation --> module_app_cache
@@ -308,6 +311,7 @@ flowchart TB
   module_app_page_credits --> module_tracker_sources
   module_app_page_data --> module_app_blocks
   module_app_page_data --> module_app_cache
+  module_app_page_data --> module_app_data_limits
   module_app_page_data --> module_app_page_about
   module_app_page_data --> module_app_page_credits
   module_app_page_data --> module_tracker_display_i18n
@@ -508,6 +512,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | `app.blocks` | `src/app/blocks.py` | The blocks that the chart sections share. | pandas, streamlit |
 | `app.cache` | `src/app/cache.py` | Cached functions of the page: one definition, so each page reads the same cache. | pandas, plotly, streamlit |
+| `app.data_limits` | `src/app/data_limits.py` | The measured counts of the Data and method page, under the known limits. | pandas, streamlit |
 | `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
 | `app.overview` | `src/app/overview.py` | The tiles and the timeline of the page. | streamlit |
