@@ -1156,6 +1156,68 @@ def recent_counts(
     return int(last_30), int(previous_30)
 
 
+def month_dated_in_windows(
+    passing: pd.DataFrame, delayed: Collection[str], today: pd.Timestamp
+) -> bool:
+    """Tell if an incident of the "last 30 days" figure has a date known to the month or year.
+
+    Such an incident is dated the 1st of the month or 1 January, so it counts in
+    a window only if that date falls inside it. The test takes the incidents that
+    the figure keeps (no delayed source) whose month or year reaches the two
+    windows. A `date_precision` of `approximate` is a day.
+
+    Args:
+        passing: The rows that pass every filter except the period.
+        delayed: The names of the sources that publish with a delay.
+        today: The UTC day.
+    """
+    kept = passing[~passing["source"].isin(delayed)].drop_duplicates("cluster_id")
+    dates = kept["line_date"]
+    ends = dates.mask(
+        kept["line_precision"] == "month", dates + pd.offsets.MonthEnd(0)
+    ).mask(kept["line_precision"] == "year", dates + pd.offsets.YearEnd(0))
+    coarse = kept["line_precision"].isin(["month", "year"])
+    return bool((coarse & (ends > today - pd.Timedelta(days=60))).any())
+
+
+def latest_event(lines: pd.DataFrame) -> str:
+    """The date of the newest incident, as its source gives it.
+
+    A date known to the month shows as `YYYY-MM`, to the year as `YYYY`. When
+    several incidents share the newest date, the most precise date wins.
+
+    Args:
+        lines: The incident lines, with `date` and `date_precision`.
+    """
+    newest = lines[lines["date"] == lines["date"].max()]
+    covers = newest["date_precision"].map(COVERS)
+    precision = covers.loc[covers.map(WIDTH).idxmin()]
+    day = newest["date"].iloc[0]
+    return str(
+        day.strftime({"day": "%Y-%m-%d", "month": "%Y-%m", "year": "%Y"}[precision])
+    )
+
+
+def last_fetch(quality: pd.DataFrame | None) -> str:
+    """The time of the newest successful fetch of any source, as `source_date` shows it.
+
+    Args:
+        quality: The quality table of the data, or None.
+
+    Returns:
+        An empty text when the table is missing, lacks the columns, or holds no
+        fetch time.
+    """
+    if quality is None or not {"source", "run_at", "last_fetch_at"} <= set(
+        quality.columns
+    ):
+        return ""
+    newest = quality.sort_values("run_at").groupby("source").tail(1)
+    fetched = pd.to_datetime(newest["last_fetch_at"], utc=True, errors="coerce")
+    latest = fetched.max()
+    return "" if pd.isna(latest) else source_date(latest)
+
+
 def bars_min_width(countries: int, largest: int = 0) -> int:
     """The least width, in pixels, of the bars of the incidents in a country only.
 
@@ -1228,6 +1290,9 @@ class Shown:
     link_sources: list[str]
     last_30: int
     previous_30: int
+    last_30_month_dated: bool
+    """True when the "last 30 days" figure counts an incident dated to the month or year."""
+
     bars: CountryOnly
 
 
@@ -1342,6 +1407,7 @@ def build_tables(
         link_sources=selected,
         last_30=last_30,
         previous_30=previous_30,
+        last_30_month_dated=month_dated_in_windows(passing, delayed, today),
         bars=country_only(rows, lines, filters.countries),
     )
     return Tables(month_sources, stops, shown)

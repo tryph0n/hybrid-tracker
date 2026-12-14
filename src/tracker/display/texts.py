@@ -111,8 +111,10 @@ def tile_helps(
     countries_help: str,
     delayed_names: Sequence[str],
     official: Mapping[str, int],
+    official_count: int = 0,
+    total: int = 0,
 ) -> dict[str, str]:
-    """Build the help text of each summary tile, in tile order.
+    """Build the help text of each headline figure, in the order of the figures.
 
     One value feeds the help icon of a tile and its entry in the block that
     explains the tiles, so the two cannot differ.
@@ -122,6 +124,8 @@ def tile_helps(
         delayed_names: The short names of the selected sources that publish with
             a delay or have stopped.
         official: The count of official attributions by state name.
+        official_count: The incidents with an `official` row.
+        total: The incidents of the selection.
 
     Returns:
         The help text by tile, in the order of the tiles. The keys are the
@@ -141,8 +145,11 @@ def tile_helps(
         )
     if official:
         attributed = gettext(
-            "Events a public authority attributed to a state, by state: "
-            "%(states)s. An attribution is a statement of its author, not a fact.",
+            "%(count)s of %(total)s incidents have an official attribution: a "
+            "public authority attributed them to a state, by state: %(states)s. "
+            "An attribution is a statement of its author, not a fact.",
+            count=f"{official_count:,}",
+            total=f"{total:,}",
             states=", ".join(f"{name} {n:,}" for name, n in official.items()),
         )
     else:
@@ -158,7 +165,9 @@ def tile_helps(
     }
 
 
-def split_line(split: WhereSplit, *, with_bars: bool = True) -> str:
+def split_line(
+    split: WhereSplit, *, with_bars: bool = True, pointers: bool = True
+) -> str:
     """The line that says where each listed incident is shown.
 
     A part with no incident has no pointer.
@@ -167,15 +176,17 @@ def split_line(split: WhereSplit, *, with_bars: bool = True) -> str:
         split: The counts from `where_split`.
         with_bars: True when the bars show the incidents of a country only, False
             when nothing shows them.
+        pointers: False to leave out the pointers to the views ("(map)", "(bars)",
+            "(listed below)"), for a page that links to the page of those views.
     """
     located = (
         gettext("%(count)s at a place (map)", count=f"{split.located:,}")
-        if split.located
-        else gettext("%(count)s at a place", count="0")
+        if split.located and pointers
+        else gettext("%(count)s at a place", count=f"{split.located:,}")
     )
     if not split.countries_only:
         countries = gettext("%(count)s in a country only", count="0")
-    elif with_bars:
+    elif with_bars and pointers:
         countries = gettext(
             "%(count)s in a country only (bars)", count=f"{split.countries_only:,}"
         )
@@ -191,9 +202,17 @@ def split_line(split: WhereSplit, *, with_bars: bool = True) -> str:
             else gettext("%(count)s with no country", count="0")
         )
     elif split.at_sea:
-        last = gettext("%(count)s at sea only (listed below)", count=no_country)
+        last = (
+            gettext("%(count)s at sea only (listed below)", count=no_country)
+            if pointers
+            else gettext("%(count)s at sea only", count=no_country)
+        )
     else:
-        last = gettext("%(count)s with no country (listed below)", count=no_country)
+        last = (
+            gettext("%(count)s with no country (listed below)", count=no_country)
+            if pointers
+            else gettext("%(count)s with no country", count=no_country)
+        )
     return ngettext(
         "%(total)s incident: %(located)s, %(countries)s, %(last)s",
         "%(total)s incidents: %(located)s, %(countries)s, %(last)s",
@@ -286,6 +305,28 @@ def timeline_notes(stop_texts: Sequence[str], left_out: str) -> ChartNotes:
     return ChartNotes(visible, tuple(blocks))
 
 
+def coordinate_sources(
+    names_with: Sequence[str], names_without: Sequence[str]
+) -> tuple[str, ...]:
+    """The paragraphs that name the sources with and without coordinates.
+
+    Args:
+        names_with: The shown names of the sources with coordinates.
+        names_without: The shown names of the sources with no coordinates.
+    """
+    paragraphs = [
+        gettext("Sources with coordinates: %(names)s.", names=", ".join(names_with))
+    ]
+    if names_without:
+        paragraphs.append(
+            gettext(
+                "Sources with no coordinates: %(names)s.",
+                names=", ".join(names_without),
+            )
+        )
+    return tuple(paragraphs)
+
+
 def map_notes(names_with: Sequence[str], names_without: Sequence[str]) -> ChartNotes:
     """Split the note of the points map in its two blocks, with no warning.
 
@@ -315,21 +356,12 @@ def map_notes(names_with: Sequence[str], names_without: Sequence[str]) -> ChartN
             "filter."
         ),
     ]
-    sources = [
-        gettext("Sources with coordinates: %(names)s.", names=", ".join(names_with))
-    ]
-    if names_without:
-        sources.append(
-            gettext(
-                "Sources with no coordinates: %(names)s.",
-                names=", ".join(names_without),
-            )
-        )
+    sources = coordinate_sources(names_with, names_without)
     return ChartNotes(
         "",
         (
             (gettext("Markers and legend"), tuple(markers)),
-            (gettext("Sources with and without coordinates"), tuple(sources)),
+            (gettext("Sources with and without coordinates"), sources),
         ),
     )
 
@@ -548,4 +580,37 @@ def month_note(lines: pd.DataFrame, days: int | None, names: Mapping[str, str]) 
         "date falls inside it, so an event of the month that contains the "
         "period start can be left out.",
         names=listed,
+    )
+
+
+def last_30_note() -> str:
+    """The caption of the "last 30 days" figure when it counts a month or year date."""
+    return gettext(
+        "An event with a date known to the month or year only is dated the 1st of "
+        "the month or 1 January, and counts in a window only if that date falls "
+        "inside it."
+    )
+
+
+def refresh_line(fetched: str, sources: int) -> str:
+    """The line on when the data was last refreshed and from how many sources.
+
+    Args:
+        fetched: The time of the newest successful fetch, from `last_fetch`, or
+            an empty text when the quality table cannot be read.
+        sources: The number of sources that have rows in the data.
+    """
+    if not fetched:
+        return ngettext(
+            "Refresh time unknown (no quality table). Data from %(sources)d source.",
+            "Refresh time unknown (no quality table). Data from %(sources)d sources.",
+            sources,
+            sources=sources,
+        )
+    return ngettext(
+        "Last refreshed %(time)s. Data from %(sources)d source.",
+        "Last refreshed %(time)s. Data from %(sources)d sources.",
+        sources,
+        time=fetched,
+        sources=sources,
     )
