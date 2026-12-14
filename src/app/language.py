@@ -12,6 +12,7 @@ LANGUAGES = {"en": "English", "fr": "Français"}
 
 KEY = "language"
 PARAM = "lang"
+IN_ADDRESS_KEY = "language_in_address"
 
 
 def valid(code: str | None) -> str | None:
@@ -81,6 +82,22 @@ def write_address() -> None:
     st.query_params[PARAM] = st.session_state[KEY]
 
 
+def keep_in_address(language: str) -> None:
+    """Keep `lang` in the address of a session whose address held it.
+
+    A switch to another page clears the parameters that no widget is bound to, so
+    the address would lose `lang` and a copy of it would open in the language of
+    the browser. A session whose address never held `lang` gets none.
+
+    Args:
+        language: The language of the session.
+    """
+    if st.query_params.get_all(PARAM):
+        st.session_state[IN_ADDRESS_KEY] = True
+    elif st.session_state.get(IN_ADDRESS_KEY):
+        st.query_params[PARAM] = language
+
+
 def session_language() -> str:
     """Return the language of the current session, for the provider of the core."""
     return view_state().language
@@ -98,6 +115,7 @@ def render() -> None:
         codes,
     )
     st.session_state[KEY] = view.language
+    keep_in_address(view.language)
     with st.container(horizontal=True):
         if len(codes) > 1:
             st.segmented_control(

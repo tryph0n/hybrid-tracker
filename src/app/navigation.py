@@ -4,7 +4,7 @@ from functools import partial
 
 import streamlit as st
 
-from app import cache, page_overview
+from app import cache, page_credits, page_overview
 
 
 def pages(loaded: cache.Loaded) -> list[st.Page]:
@@ -22,5 +22,29 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
             title=str(page_overview.TITLE),
             url_path=page_overview.URL_PATH,
             default=True,
-        )
+        ),
+        st.Page(
+            partial(page_credits.render, loaded),
+            title=str(page_credits.TITLE),
+            url_path=page_credits.URL_PATH,
+        ),
     ]
+
+
+def page_of(loaded: cache.Loaded, url_path: str) -> st.Page:
+    """Return the page of the navigation with this address path.
+
+    `st.page_link` and `st.switch_page` take a `Page` for a page built from a
+    function, so a link names its target through this function.
+
+    Args:
+        loaded: The published data, as for `pages`.
+        url_path: The `url_path` of the page.
+
+    Raises:
+        KeyError: No page has this address path.
+    """
+    for page in pages(loaded):
+        if page.url_path == url_path:
+            return page
+    raise KeyError(url_path)

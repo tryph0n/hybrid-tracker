@@ -218,6 +218,7 @@ flowchart TB
   module_app_language["app.language"]
   module_app_navigation["app.navigation"]
   module_app_overview["app.overview"]
+  module_app_page_credits["app.page_credits"]
   module_app_page_overview["app.page_overview"]
   module_app_sidebar["app.sidebar"]
   module_app_sources["app.sources"]
@@ -228,6 +229,7 @@ flowchart TB
   module_tracker_cli["tracker.cli"]
   module_tracker_clock["tracker.clock"]
   module_tracker_display_charts["tracker.display.charts"]
+  module_tracker_display_credits["tracker.display.credits"]
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
@@ -281,6 +283,7 @@ flowchart TB
   module_app_language --> module_app_state
   module_app_language --> module_tracker_display_i18n
   module_app_navigation --> module_app_cache
+  module_app_navigation --> module_app_page_credits
   module_app_navigation --> module_app_page_overview
   module_app_overview --> module_app_blocks
   module_app_overview --> module_app_cache
@@ -291,6 +294,10 @@ flowchart TB
   module_app_overview --> module_tracker_display_texts
   module_app_overview --> module_tracker_display_views
   module_app_overview --> module_tracker_sources
+  module_app_page_credits --> module_app_cache
+  module_app_page_credits --> module_tracker_display_credits
+  module_app_page_credits --> module_tracker_display_i18n
+  module_app_page_credits --> module_tracker_sources
   module_app_page_overview --> module_app_blocks
   module_app_page_overview --> module_app_cache
   module_app_page_overview --> module_app_events
@@ -342,6 +349,9 @@ flowchart TB
   module_tracker_display_charts --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_labels
   module_tracker_display_charts --> module_tracker_display_views
+  module_tracker_display_credits --> module_tracker_display_i18n
+  module_tracker_display_credits --> module_tracker_display_views
+  module_tracker_display_credits --> module_tracker_sources
   module_tracker_display_hub --> module_tracker_errors
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
@@ -478,6 +488,7 @@ flowchart TB
 | `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
 | `app.overview` | `src/app/overview.py` | The tiles and the timeline of the page. | streamlit |
+| `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the dashboard as it was before the navigation. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
 | `app.sources` | `src/app/sources.py` | The Sources section of the page. | pandas, streamlit |
@@ -488,6 +499,7 @@ flowchart TB
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
+| `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours and country names of the dashboard. | pycountry |

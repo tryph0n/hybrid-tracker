@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 09:23+0100\n"
+"POT-Creation-Date: 2026-12-14 09:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -93,7 +93,7 @@ msgstr ""
 msgid "Download selection (CSV)"
 msgstr ""
 
-#: src/app/language.py:104
+#: src/app/language.py:122
 msgid "Language"
 msgstr ""
 
@@ -123,6 +123,24 @@ msgstr ""
 
 #: src/app/overview.py:94
 msgid "Events per month"
+msgstr ""
+
+#: src/app/page_credits.py:11 src/app/page_credits.py:34
+msgid "Credits"
+msgstr ""
+
+#: src/app/page_credits.py:23 src/app/sources.py:60
+msgid "Licence"
+msgstr ""
+
+#: src/app/page_credits.py:24
+msgid "Citation"
+msgstr ""
+
+#: src/app/page_credits.py:37
+msgid ""
+"The data on this site comes from the teams below. The project thanks them"
+" for their work and for the right to reuse it."
 msgstr ""
 
 #: src/app/page_overview.py:15
@@ -238,10 +256,6 @@ msgstr ""
 
 #: src/app/sources.py:59
 msgid "To"
-msgstr ""
-
-#: src/app/sources.py:60
-msgid "Licence"
 msgstr ""
 
 #: src/app/sources.py:61

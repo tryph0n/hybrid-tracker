@@ -37,6 +37,7 @@ from conftest import (
 )
 from streamlit.elements.lib import policies
 from streamlit.testing.v1 import AppTest
+from streamlit.util import calc_hash
 
 from app import language, sidebar
 from tracker import clock
@@ -73,6 +74,23 @@ def run_app(lang: str | None = None) -> AppTest:
     at = AppTest.from_file(str(APP), default_timeout=30)
     if lang:
         at.query_params["lang"] = lang
+    at.run()
+    assert not at.exception, [error.value for error in at.exception]
+    return at
+
+
+def open_page(at: AppTest, url_path: str) -> AppTest:
+    """Open the page with this address path in a session that has run, as a browser.
+
+    `AppTest.switch_page` takes only a page file and raises `ValueError` for a
+    page built from a function, and every page of the app is one. Streamlit gives
+    a page the id `calc_hash(url_path)`, and a run asks for the page in the private
+    `_page_hash`: change this helper when AppTest can switch to such a page. The
+    query parameters are cleared first, as a browser clears the parameters that no
+    widget is bound to; AppTest sends them again on each run.
+    """
+    at.query_params.clear()
+    at._page_hash = calc_hash(url_path)
     at.run()
     assert not at.exception, [error.value for error in at.exception]
     return at
@@ -2386,3 +2404,98 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     assert french_credits == english_credits.replace(
         "Non-commercial use", "[fr] Non-commercial use"
     )
+
+
+THANKS = (
+    "The data on this site comes from the teams below. The project thanks them "
+    "for their work and for the right to reuse it."
+)
+
+
+def credit_entries(at: AppTest) -> list[str]:
+    """The Markdown of each entry of the Credits page, after the thank-you line."""
+    return [md.value for md in at.markdown if md.value.startswith("**[")]
+
+
+def test_the_credits_page_thanks_then_lists_each_listed_source_and_each_reference(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "credits")
+
+    assert [title.value for title in at.title] == ["Credits"]
+    assert at.markdown[0].value == THANKS
+    entries = credit_entries(at)
+    assert [entry.split("**")[1] for entry in entries] == [
+        f"[{EODI_SHOWN}](https://droneobservatory.eu)",
+        f"[{LEIDEN_SHOWN}]({SOURCES['leiden'].homepage})",
+        "[GeoNames populated places (cities500)](https://www.geonames.org)",
+        "[MISP galaxy, threat-actor cluster](https://github.com/MISP/misp-galaxy)",
+    ]
+    assert entries[0].endswith(
+        f"Licence: CC BY 4.0  \nCitation: {SOURCES['eodi'].citation}"
+    )
+    assert (
+        "Licence: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)"
+        in entries[3]
+    )
+
+
+def test_the_credits_page_has_no_entry_for_a_source_with_no_published_row(
+    sample_data_dir,
+):
+    drop_source("leiden")
+    at = open_page(run_app(), "credits")
+
+    entries = credit_entries(at)
+    assert len(entries) == 3
+    assert SOURCES["leiden"].citation not in " ".join(entries)
+
+
+def test_opening_the_credits_page_leaves_the_overview(sample_data_dir):
+    at = run_app()
+    assert THANKS not in [md.value for md in at.markdown]
+    assert open_page(at, "credits").markdown[0].value == THANKS
+
+
+def test_the_credits_page_is_in_french_except_the_values_of_the_registry(
+    sample_data_dir, marked_french_catalogue, language
+):
+    french = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    at = open_page(french, "credits")
+
+    assert at.markdown[0].value == f"[fr] {THANKS}"
+    assert [title.value for title in at.title] == ["[fr] Credits"]
+    entry = credit_entries(at)[0]
+    assert "[fr] Licence: CC BY 4.0" in entry
+    assert f"[fr] Citation: {SOURCES['eodi'].citation}" in entry
+    assert "[fr]" not in entry.split("**")[1]
+
+
+def test_a_filter_and_lang_stay_in_the_address_after_a_switch_to_another_page(
+    sample_data_dir, marked_french_catalogue, language
+):
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.query_params.update({"lang": "fr", "sources": "leiden"})
+    at.run()
+    i18n.set_language_provider(lambda: "fr")
+    assert at.multiselect(key="sources").value == ["leiden"]
+
+    open_page(at, "credits")
+
+    assert at.multiselect(key="sources").value == ["leiden"]
+    assert at.query_params == {"lang": "fr", "sources": "leiden"}
+    assert at.markdown[0].value == f"[fr] {THANKS}"
+
+
+def test_an_address_with_no_lang_gets_none_after_a_switch(
+    sample_data_dir, marked_french_catalogue, language
+):
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.query_params["sources"] = "leiden"
+    at.run()
+
+    open_page(at, "credits")
+
+    assert at.multiselect(key="sources").value == ["leiden"]
+    assert at.query_params == {"sources": "leiden"}
