@@ -233,8 +233,8 @@ def inclusion_section(listed_sources: list[str]) -> None:
 def limits_section(listed_sources: list[str]) -> None:
     """Draw the four known limits of the counts, then their measured counts.
 
-    The limit on a CEDB row and the EuRepoC row of one incident shows once: its
-    size follows it when the sources that the size names have published rows.
+    The limit on a CEDB row and the EuRepoC row of one incident shows once, here;
+    its size is in the measured counts.
 
     Args:
         listed_sources: The sources of the Sources table, context sources included.
@@ -247,8 +247,6 @@ def limits_section(listed_sources: list[str]) -> None:
         st.markdown(
             gettext("A CEDB row and the EuRepoC row of one incident count twice.")
         )
-        for size in data_limits.size_of_twice(listed_sources):
-            st.markdown(size)
     st.markdown(
         gettext(
             "Counts over time follow the coverage of each source, shown in the "

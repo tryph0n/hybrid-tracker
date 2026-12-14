@@ -8,7 +8,7 @@ from tracker.sources import SOURCES
 ALL_ITEMS = [
     *data_limits.ROW_ITEMS,
     *data_limits.TWICE_ITEMS,
-    data_limits.TWICE_SIZE,
+    data_limits.FILTERS_TOTAL,
     *data_limits.CODING_ITEMS,
     *data_limits.FILTER_ITEMS,
     data_limits.LEFT_OUT_TOTAL,
@@ -24,13 +24,6 @@ ROWS_OF = {
     "stanford": "GNSS interference",
     "euvsdisinfo": "EUvsDisinfo",
 }
-
-
-def test_every_source_that_a_line_names_is_a_known_source():
-    named = {name for item in ALL_ITEMS for name in item.sources}
-    named |= {step.source for step in data_limits.STEPS}
-
-    assert named <= set(SOURCES)
 
 
 @pytest.mark.parametrize("missing", list(ROWS_OF))

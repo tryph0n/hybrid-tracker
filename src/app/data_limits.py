@@ -101,8 +101,15 @@ STEPS = [
 
 FILTERS_NOTE = lazy_gettext(
     "The steps are in the order in which the tracker applies them, so a row that "
-    "fails two filters counts at the first one. The four published counts add up "
-    "to the 1,832 rows of the NonCommercial dataset, which form 1,821 incidents."
+    "fails two filters counts at the first one."
+)
+
+FILTERS_TOTAL = Item(
+    ("cedb", "eurepoc", "eodi", "leiden"),
+    lazy_gettext(
+        "The four published counts add up to the 1,832 rows of the NonCommercial "
+        "dataset, which form 1,821 incidents."
+    ),
 )
 
 ROW_ITEMS = [
@@ -112,13 +119,7 @@ ROW_ITEMS = [
             "CEDB can record one wave of attacks as several rows, one for each "
             "affected organisation: 12 CEDB rows record the NoName057(16) DDoS "
             "attacks of 11 January 2025 on Italian institutional and company "
-            "sites."
-        ),
-    ),
-    Item(
-        ("cedb",),
-        lazy_gettext(
-            "159 CEDB rows share their title with another CEDB row (47 titles)."
+            "sites. 159 CEDB rows share their title with another CEDB row (47 titles)."
         ),
     ),
     Item(
@@ -152,15 +153,17 @@ ROWS_CLOSING = lazy_gettext(
     url=DUPLICATES_URL,
 )
 
+TWICE_SOURCES = ("eodi", "leiden", "eurepoc", "cedb")
+
 TWICE_ITEMS = [
     Item(
-        ("eodi", "leiden"),
+        TWICE_SOURCES,
         lazy_gettext(
             "The de-duplication joins rows of EODI and Leiden only: 11 incidents."
         ),
     ),
     Item(
-        (),
+        TWICE_SOURCES,
         lazy_gettext(
             "A pair matches only when both rows have coordinates, or when the "
             "place of one row, below the country, is close to the title of the "
@@ -168,7 +171,7 @@ TWICE_ITEMS = [
         ),
     ),
     Item(
-        ("eodi", "eurepoc", "cedb", "leiden"),
+        TWICE_SOURCES,
         lazy_gettext(
             "Only EODI rows have coordinates or a place below the country, so a "
             "EuRepoC, CEDB or Leiden row can join only an EODI row ([decision "
@@ -176,16 +179,15 @@ TWICE_ITEMS = [
             url=MATCH_RULE_URL,
         ),
     ),
-]
-
-TWICE_SIZE = Item(
-    ("eurepoc", "cedb", "leiden"),
-    lazy_gettext(
-        "A check of the published data found about 62 to 69 of the 1,821 "
-        "incidents (3.4% to 3.8%) that are a second or third record of a cyber "
-        "incident that EuRepoC, CEDB or Leiden also records."
+    Item(
+        TWICE_SOURCES,
+        lazy_gettext(
+            "A check of the published data found about 62 to 69 of the 1,821 "
+            "incidents (3.4% to 3.8%) that are a second or third record of a "
+            "cyber incident that EuRepoC, CEDB or Leiden also records."
+        ),
     ),
-)
+]
 
 CODING_ITEMS = [
     Item(
@@ -194,13 +196,7 @@ CODING_ITEMS = [
             "By the coding of the source: of the CEDB rows of 2022 or later with "
             "a European target, CEDB codes 1,221 `Criminal` and 11 `Hobbyist`. "
             "The tracker leaves them out as common crime, because it takes the "
-            "actor type that the source records."
-        ),
-    ),
-    Item(
-        ("cedb",),
-        lazy_gettext(
-            "25 of the `Criminal` rows give the motive Protest (13), "
+            "actor type that the source records. 25 of the `Criminal` rows give the motive Protest (13), "
             "Political-Espionage (8) or Sabotage (4)."
         ),
     ),
@@ -343,11 +339,6 @@ def steps_table(listed_sources: list[str]) -> pd.DataFrame:
     )
 
 
-def size_of_twice(listed_sources: list[str]) -> list[str]:
-    """Return the sentence that gives the size of the double count, or nothing."""
-    return shown([TWICE_SIZE], listed_sources)
-
-
 def heading(title: str) -> None:
     """Draw the title of one part."""
     st.markdown(f"**{title}**")
@@ -391,6 +382,8 @@ def measured_section(listed_sources: list[str]) -> None:
                 },
             )
             st.markdown(str(FILTERS_NOTE))
+            for text in shown([FILTERS_TOTAL], listed_sources):
+                st.markdown(text)
         if rows:
             heading(gettext("What one row is in each source"))
             st.markdown("\n".join(f"- {text}" for text in rows))

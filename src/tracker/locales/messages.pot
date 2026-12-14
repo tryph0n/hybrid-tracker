@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 14:19+0100\n"
+"POT-Creation-Date: 2026-12-14 14:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -152,40 +152,41 @@ msgstr ""
 #: src/app/data_limits.py:103
 msgid ""
 "The steps are in the order in which the tracker applies them, so a row "
-"that fails two filters counts at the first one. The four published counts"
-" add up to the 1,832 rows of the NonCommercial dataset, which form 1,821 "
-"incidents."
+"that fails two filters counts at the first one."
 msgstr ""
 
-#: src/app/data_limits.py:112
+#: src/app/data_limits.py:110
+msgid ""
+"The four published counts add up to the 1,832 rows of the NonCommercial "
+"dataset, which form 1,821 incidents."
+msgstr ""
+
+#: src/app/data_limits.py:119
 msgid ""
 "CEDB can record one wave of attacks as several rows, one for each "
 "affected organisation: 12 CEDB rows record the NoName057(16) DDoS attacks"
-" of 11 January 2025 on Italian institutional and company sites."
+" of 11 January 2025 on Italian institutional and company sites. 159 CEDB "
+"rows share their title with another CEDB row (47 titles)."
 msgstr ""
 
-#: src/app/data_limits.py:121
-msgid "159 CEDB rows share their title with another CEDB row (47 titles)."
-msgstr ""
-
-#: src/app/data_limits.py:127
+#: src/app/data_limits.py:128
 msgid ""
 "EuRepoC records one row for each incident or campaign. No two EuRepoC "
 "rows have the same title."
 msgstr ""
 
-#: src/app/data_limits.py:134
+#: src/app/data_limits.py:135
 msgid ""
 "Leiden can record one long activity as one row for each period: 24 Leiden"
 " rows share their title with another Leiden row (10 titles), for example "
 "Operation Doppelganger (4 rows, May 2022 to January 2025)."
 msgstr ""
 
-#: src/app/data_limits.py:143
+#: src/app/data_limits.py:144
 msgid "EODI: 6 rows share their title with another EODI row (3 titles)."
 msgstr ""
 
-#: src/app/data_limits.py:149
+#: src/app/data_limits.py:150
 #, python-format
 msgid ""
 "The tracker keeps the rows of one source apart ([decision record 0004, "
@@ -193,17 +194,17 @@ msgid ""
 "incident."
 msgstr ""
 
-#: src/app/data_limits.py:159
+#: src/app/data_limits.py:162
 msgid "The de-duplication joins rows of EODI and Leiden only: 11 incidents."
 msgstr ""
 
-#: src/app/data_limits.py:165
+#: src/app/data_limits.py:168
 msgid ""
 "A pair matches only when both rows have coordinates, or when the place of"
 " one row, below the country, is close to the title of the other."
 msgstr ""
 
-#: src/app/data_limits.py:173
+#: src/app/data_limits.py:176
 #, python-format
 msgid ""
 "Only EODI rows have coordinates or a place below the country, so a "
@@ -211,66 +212,61 @@ msgid ""
 "0004, Match rule](%(url)s))."
 msgstr ""
 
-#: src/app/data_limits.py:184
+#: src/app/data_limits.py:185
 msgid ""
 "A check of the published data found about 62 to 69 of the 1,821 incidents"
 " (3.4% to 3.8%) that are a second or third record of a cyber incident "
 "that EuRepoC, CEDB or Leiden also records."
 msgstr ""
 
-#: src/app/data_limits.py:194
+#: src/app/data_limits.py:196
 msgid ""
 "By the coding of the source: of the CEDB rows of 2022 or later with a "
 "European target, CEDB codes 1,221 `Criminal` and 11 `Hobbyist`. The "
 "tracker leaves them out as common crime, because it takes the actor type "
-"that the source records."
+"that the source records. 25 of the `Criminal` rows give the motive "
+"Protest (13), Political-Espionage (8) or Sabotage (4)."
 msgstr ""
 
-#: src/app/data_limits.py:203
-msgid ""
-"25 of the `Criminal` rows give the motive Protest (13), Political-"
-"Espionage (8) or Sabotage (4)."
-msgstr ""
-
-#: src/app/data_limits.py:213
+#: src/app/data_limits.py:209
 msgid ""
 "9 CEDB rows with the event type `Undetermined` and 1 EuRepoC incident "
 "with the incident type \"Not available\": the tracker has no category for"
 " them."
 msgstr ""
 
-#: src/app/data_limits.py:221
+#: src/app/data_limits.py:217
 msgid ""
 "23 EuRepoC incidents with a European receiver, a kept initiator and an "
 "incident type, and no start date: the tracker cannot place them in time."
 msgstr ""
 
-#: src/app/data_limits.py:229
+#: src/app/data_limits.py:225
 msgid ""
 "EuRepoC incidents that start before 2022 are left out, also when they run"
 " into 2022: about 5, for example EuRepoC 1502, the disruption of Albanian"
 " government services in July 2022, which starts on 1 May 2021."
 msgstr ""
 
-#: src/app/data_limits.py:238
+#: src/app/data_limits.py:234
 msgid ""
 "About 16 CEDB rows with no target country whose text names a European "
 "target (Europe, the EU, NATO in Europe, the Baltic states)."
 msgstr ""
 
-#: src/app/data_limits.py:246
+#: src/app/data_limits.py:242
 msgid ""
 "2 CEDB rows of 2026 on Greenland, which is not on the European list of 43"
 " states."
 msgstr ""
 
-#: src/app/data_limits.py:255
+#: src/app/data_limits.py:251
 msgid ""
 "In all, about 81 rows of CEDB and EuRepoC (25 + 9 + 1 + 23 + 5 + 16 + 2 ="
 " 81), against 1,248 published rows of these two sources."
 msgstr ""
 
-#: src/app/data_limits.py:264
+#: src/app/data_limits.py:260
 msgid ""
 "The Leiden dataset lists in a separate sheet 78 incidents of 2022 to 2025"
 " that its author leaves out of the dataset; the reasons that the sheet "
@@ -280,7 +276,7 @@ msgid ""
 "dataset."
 msgstr ""
 
-#: src/app/data_limits.py:278
+#: src/app/data_limits.py:274
 msgid ""
 "The GNSS interference table has no row for 6 days: 8 and 10 October 2022,"
 " 31 October 2024, 24 December 2025, 17 February 2026 and 9 May 2026. On "
@@ -289,7 +285,7 @@ msgid ""
 "interference took place."
 msgstr ""
 
-#: src/app/data_limits.py:291
+#: src/app/data_limits.py:287
 #, python-format
 msgid ""
 "The cases per month in the tracker: 77 to 199 from January 2022 to May "
@@ -301,12 +297,12 @@ msgid ""
 "change of August 2025, because no source states one."
 msgstr ""
 
-#: src/app/data_limits.py:367
+#: src/app/data_limits.py:358
 #, python-format
 msgid "Measured counts, %(date)s"
 msgstr ""
 
-#: src/app/data_limits.py:370
+#: src/app/data_limits.py:361
 #, python-format
 msgid ""
 "The counts of this part are fixed values measured on %(date)s. The rows "
@@ -317,48 +313,48 @@ msgid ""
 "not follow the filters of the app."
 msgstr ""
 
-#: src/app/data_limits.py:381
+#: src/app/data_limits.py:372
 msgid "Filters of the event sources"
 msgstr ""
 
-#: src/app/data_limits.py:386 src/app/page_data.py:74
+#: src/app/data_limits.py:377 src/app/page_data.py:74
 #: src/app/page_events.py:132
 msgid "Source"
 msgstr ""
 
-#: src/app/data_limits.py:387
+#: src/app/data_limits.py:378
 msgid "Step"
 msgstr ""
 
-#: src/app/data_limits.py:389
+#: src/app/data_limits.py:380
 msgid "Rows left"
 msgstr ""
 
-#: src/app/data_limits.py:395
+#: src/app/data_limits.py:388
 msgid "What one row is in each source"
 msgstr ""
 
-#: src/app/data_limits.py:399
+#: src/app/data_limits.py:392
 msgid "Cyber incidents counted twice"
 msgstr ""
 
-#: src/app/data_limits.py:404
+#: src/app/data_limits.py:397
 msgid "Leiden `Excluded` sheet"
 msgstr ""
 
-#: src/app/data_limits.py:405
+#: src/app/data_limits.py:398
 msgid "Stanford days with no row"
 msgstr ""
 
-#: src/app/data_limits.py:406
+#: src/app/data_limits.py:399
 msgid "EUvsDisinfo cases per month"
 msgstr ""
 
-#: src/app/data_limits.py:425
+#: src/app/data_limits.py:418
 msgid "Rows that the filters leave out and that the inclusion rule can take"
 msgstr ""
 
-#: src/app/data_limits.py:429
+#: src/app/data_limits.py:422
 msgid "By a filter of the tracker:"
 msgstr ""
 
@@ -412,12 +408,12 @@ msgstr ""
 msgid "Code: [Apache License 2.0]({url})"
 msgstr ""
 
-#: src/app/page_about.py:40 src/app/page_data.py:291
+#: src/app/page_about.py:40 src/app/page_data.py:289
 #, python-brace-format
 msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
 msgstr ""
 
-#: src/app/page_about.py:45 src/app/page_data.py:296
+#: src/app/page_about.py:45 src/app/page_data.py:294
 #, python-brace-format
 msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""
@@ -646,38 +642,38 @@ msgstr ""
 msgid "A CEDB row and the EuRepoC row of one incident count twice."
 msgstr ""
 
-#: src/app/page_data.py:254
+#: src/app/page_data.py:252
 msgid ""
 "Counts over time follow the coverage of each source, shown in the chart "
 "above."
 msgstr ""
 
-#: src/app/page_data.py:260
+#: src/app/page_data.py:258
 msgid ""
 "Some dates are to the month or the year only: the event is dated the 1st "
 "of the month that the source gives, or 1 January when the source gives "
 "the year only."
 msgstr ""
 
-#: src/app/page_data.py:270
+#: src/app/page_data.py:268
 msgid "Report an error"
 msgstr ""
 
-#: src/app/page_data.py:273
+#: src/app/page_data.py:271
 #, python-format
 msgid ""
 "To report an error in the data, [open a Data error issue](%(url)s): the "
 "form asks for the fields that a fix needs."
 msgstr ""
 
-#: src/app/page_data.py:280
+#: src/app/page_data.py:278
 msgid ""
 "Report an error in the source data to that source. For a daily source, "
 "the next refresh brings the fix. A frozen snapshot changes only with a "
 "new version of the source."
 msgstr ""
 
-#: src/app/page_data.py:289
+#: src/app/page_data.py:287
 msgid "Published datasets"
 msgstr ""
 

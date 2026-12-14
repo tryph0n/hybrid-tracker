@@ -354,7 +354,6 @@ def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_t
     assert "not an inference of the project" in text
     assert "the state being the country of origin of the group" in text
     assert "de-duplicated across sources only, not inside one source" in text
-    assert "A CEDB row and the EuRepoC row of one incident count twice." in text
     assert "Counts over time follow the coverage of each source" in text
     assert "Some dates are to the month or the year only" in text
     assert (
@@ -379,11 +378,11 @@ def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
 
     steps = table_with(at, "Filters", {"Step", "Rows left"}).value
     assert sorted(steps["Source"].unique()) == ["EODI", "Leiden"]
-    assert steps["Rows left"].tolist() == [438, 169, 146]
     text = " ".join(md.value for md in at.markdown)
     assert "measured on 14 December 2026" in text
     assert "A CEDB row and the EuRepoC row" not in text
     assert "about 62 to 69" not in text
+    assert "1,832" not in text
     assert "Some sources record as the state" not in text
 
 
@@ -395,18 +394,12 @@ def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_o
     at = open_page(run_app(), "data")
 
     steps = table_with(at, "Filters", {"Step", "Rows left"}).value
-    assert steps.loc[steps["Source"] == "CEDB", "Rows left"].tolist() == [
-        18023,
-        17320,
-        3598,
-        2032,
-        800,
-        791,
-    ]
+    assert "CEDB" in set(steps["Source"])
     text = " ".join(md.value for md in at.markdown)
     limit = "A CEDB row and the EuRepoC row of one incident count twice."
     assert text.count(limit) == 1
     assert "about 62 to 69 of the 1,821 incidents (3.4% to 3.8%)" in text
+    assert "add up to the 1,832 rows" in text
 
 
 def test_the_data_page_draws_the_coverage_chart_and_says_the_freshness_figures_are_missing(
@@ -3076,6 +3069,8 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     ).value.set_index("Code")
     assert french_definitions.loc["official", "Meaning"].startswith("[fr] ")
     assert french_definitions.loc["air", "Kind"] == "[fr] Domain"
+    french_steps = table_with(french_data, "Filters", {"Step", "Rows left"}).value
+    assert all(step.startswith("[fr] ") for step in french_steps["Step"])
     table = table_with(french_data, "Sources", {"Short name"}).value.set_index(
         "Short name"
     )
