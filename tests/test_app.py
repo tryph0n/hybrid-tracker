@@ -832,6 +832,7 @@ def test_the_events_page_says_that_no_event_matches_the_filters_and_stops(
     at = run_app()
     at.multiselect(key="sources").set_value([]).run()
     open_page(at, "events")
+    assert [title.value for title in at.title] == ["Events"]
 
     assert at.info[0].value == STOPPED
     assert not at.dataframe
