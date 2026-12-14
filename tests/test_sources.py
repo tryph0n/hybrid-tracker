@@ -3,7 +3,7 @@
 import pytest
 from conftest import ROOT
 
-from tracker.sources import FAMILIES, REFERENCES, SOURCES
+from tracker.sources import FAMILIES, REFERENCES, SOURCES, credit_lines
 
 ENTRIES = {f"source {k}": v for k, v in SOURCES.items()} | {
     f"reference {k}": v for k, v in REFERENCES.items()
@@ -50,3 +50,23 @@ def test_eurepoc_and_cedb_come_after_the_sources_that_they_are_deduplicated_agai
 )
 def test_a_static_source_says_why_it_stops(source):
     assert source.gap_reason.strip()
+
+
+@pytest.mark.parametrize(
+    ("family", "names", "credited", "not_credited"),
+    [
+        ("open", ["eodi", "eurepoc"], {"eodi", *REFERENCES}, {"eurepoc"}),
+        ("nc", ["eurepoc"], {"eurepoc", *REFERENCES}, {"eodi"}),
+    ],
+    ids=["open-file-skips-the-nc-source", "nc-file-credits-every-reference"],
+)
+def test_the_credit_lines_of_a_family_name_its_published_sources_and_references(
+    family, names, credited, not_credited
+):
+    entries = {**SOURCES, **REFERENCES}
+    text = "\n".join(credit_lines(family, names))
+
+    for key in credited:
+        assert entries[key].citation in text
+    for key in not_credited:
+        assert entries[key].citation not in text

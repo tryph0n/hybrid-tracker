@@ -244,6 +244,33 @@ def search_incidents(rows: pd.DataFrame, text: str) -> set[str]:
     return set(rows.loc[found, "cluster_id"])
 
 
+def cc_by_rows(
+    listed: pd.DataFrame, events: pd.DataFrame, open_sources: Collection[str]
+) -> pd.DataFrame:
+    """Keep the rows of the CC BY file: those of an `open` source.
+
+    `n_sources` becomes the number of `open` sources that have a row in the
+    cluster in `events`, in scope or not: the loaded data also holds the
+    NonCommercial rows, and its `n_sources` counts them. `cluster_id` and
+    `is_canonical` stay as loaded.
+
+    Args:
+        listed: The rows in scope of the listed incidents.
+        events: The loaded events, every row.
+        open_sources: The keys of the sources of the `open` family.
+
+    Returns:
+        The `open` rows of `listed`, in their order.
+    """
+    counts = (
+        events[events["source"].isin(open_sources)]
+        .groupby("cluster_id")["source"]
+        .nunique()
+    )
+    rows = listed[listed["source"].isin(open_sources)]
+    return rows.assign(n_sources=rows["cluster_id"].map(counts).astype("int64"))
+
+
 def per_source_values(
     scope: pd.DataFrame, column: str, names: Mapping[str, str]
 ) -> pd.Series:

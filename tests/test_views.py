@@ -28,6 +28,7 @@ from tracker.display.views import (
     bars_grid,
     bars_min_width,
     build_tables,
+    cc_by_rows,
     coordinate_coverage,
     country_only,
     has_point,
@@ -1586,3 +1587,21 @@ def test_the_search_keeps_the_incidents_with_the_text_in_a_title_or_a_place(
     scope = scope_of(events)
 
     assert search_incidents(scope, text) == found
+
+
+def test_the_cc_by_rows_are_the_open_rows_with_the_count_of_open_sources_of_the_loaded_data():
+    loaded = pd.DataFrame(
+        {
+            "event_id": ["a", "b", "c", "d", "e", "f"],
+            "source": ["eodi", "cedb", "cedb", "eodi", "leiden", "cedb"],
+            "cluster_id": ["a", "a", "c", "d", "d", "d"],
+            "n_sources": [2, 2, 1, 3, 3, 3],
+        }
+    )
+    in_scope = loaded[loaded["event_id"] != "e"]
+
+    rows = cc_by_rows(in_scope, loaded, ["eodi", "leiden"])
+
+    assert list(rows["event_id"]) == ["a", "d"]
+    assert list(rows["n_sources"]) == [1, 2]
+    assert list(rows["cluster_id"]) == ["a", "d"]

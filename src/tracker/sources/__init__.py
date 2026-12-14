@@ -290,3 +290,23 @@ REFERENCES = {
 }
 """Reference datasets by key. Each one is a raw store source with payloads and
 no clean table."""
+
+
+def credit_lines(family: str, published: Iterable[str] | None = None) -> list[str]:
+    """Credit lines of the sources and reference datasets of one family.
+
+    An `open` source or reference is credited in both families, because the `nc`
+    dataset holds its rows too. An `nc` one is credited in the `nc` family only.
+    A source is credited only when it is in `published` (default: every source).
+    """
+    lines = [
+        f"- {SOURCES[name].citation} {SOURCES[name].licence}. <{SOURCES[name].homepage}>"
+        for name in family_sources(family, published)
+    ]
+    for reference in REFERENCES.values():
+        if family == "nc" or reference.family == family:
+            lines.append(
+                f"- {reference.citation} {reference.licence}. <{reference.homepage}> "
+                f"([licence]({reference.licence_url}))"
+            )
+    return lines
