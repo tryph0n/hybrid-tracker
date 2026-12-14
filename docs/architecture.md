@@ -272,6 +272,7 @@ flowchart TB
   module_cut_country_map_py["cut_country_map.py"]
   module_measure_load_py["measure_load.py"]
   module_app_blocks --> module_app_cache
+  module_app_blocks --> module_app_language
   module_app_blocks --> module_tracker_display_i18n
   module_app_blocks --> module_tracker_display_texts
   module_app_blocks --> module_tracker_display_views
@@ -336,7 +337,9 @@ flowchart TB
   module_app_page_map --> module_tracker_display_i18n
   module_app_page_overview --> module_app_blocks
   module_app_page_overview --> module_app_cache
+  module_app_page_overview --> module_app_language
   module_app_page_overview --> module_app_overview
+  module_app_page_overview --> module_app_page_map
   module_app_page_overview --> module_app_state
   module_app_page_overview --> module_tracker_display_charts
   module_app_page_overview --> module_tracker_display_hub
@@ -515,13 +518,13 @@ flowchart TB
 | `app.data_limits` | `src/app/data_limits.py` | The measured counts of the Data and method page, under the known limits. | pandas, streamlit |
 | `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
-| `app.overview` | `src/app/overview.py` | The tiles and the timeline of the page. | streamlit |
+| `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the timeline, the small map and the latest events. | pandas, streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
 | `app.page_data` | `src/app/page_data.py` | The Data and method page: the sources, the definitions and the known limits. | pandas, streamlit |
 | `app.page_events` | `src/app/page_events.py` | The Events page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |
 | `app.page_map` | `src/app/page_map.py` | The Map page: the points map, the countries and the places-less list, with a period slider. | streamlit |
-| `app.page_overview` | `src/app/page_overview.py` | The Overview page: the dashboard as it was before the navigation. | streamlit |
+| `app.page_overview` | `src/app/page_overview.py` | The Overview page: the headline figures, the timeline, the small map and the latest events. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
 | `app.state` | `src/app/state.py` | The view state: the one object that holds the page, the filters and the language. | streamlit |
 | `app.where` | `src/app/where.py` | The Where section and the countries section of the page. | pandas, streamlit |

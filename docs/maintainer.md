@@ -40,14 +40,25 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - `src/tracker/` is the package. It holds the sources, the schema and the
   ingest. It does not import Streamlit.
 - `src/streamlit_app.py` is the entry point and the frame of every page. On
-  each rerun it loads the cached data, calls `st.navigation`, draws the shared
-  filters of the sidebar, writes them to the view state, and runs the page that
-  the visitor chose. It is a script, not part of the package.
+  each rerun it loads the cached data, calls `st.navigation` with
+  `position="top"`, draws the shared filters of the sidebar, writes them to the
+  view state, and runs the page that the visitor chose. The menu of pages is in
+  the top header, which stays visible when the sidebar is closed on a phone; the
+  sidebar holds the filters only. It is a script, not part of the package.
 - `src/app/` holds the modules of the front end. The pages are listed in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
   there are six pages. Overview (`page_overview.py`) runs the section
-  module `overview.py` (the tiles and the timeline). Data and method
+  module `overview.py` (the tiles, the timeline, the small map and the latest
+  events). Between the tiles and the timeline it draws the Explore line
+  (`overview.explore`): one `st.page_link` for each page of the navigation
+  other than Overview, in the order of the navigation, so a new page joins it
+  with no edit of the Overview page. The tooltip of a link is the `help` of its
+  page, which `navigation.py` takes from the `DESCRIPTION` of the page module
+  (the top menu shows the same text). Each link carries the filters of the view
+  in its query, and `lang` only when the address holds it
+  (`blocks.link_params`). The links wrap to the next line on a narrow screen.
+  Data and method
   (`page_data.py`, address path `data`) draws the Sources section: the table of
   the sources, the notes on the context sources and the link to Credits; every
   figure of the page is about the whole published data and ignores the filters.
@@ -71,7 +82,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `navigation.page_of(loaded, url_path)` and give it to `st.page_link` or
   `st.switch_page`: Streamlit accepts only a `Page` for a page built from a
   function. `navigation.pages` passes `partial(page_of, loaded)` to a page that
-  links to another one (see `page_map.render`). To test a page, open it
+  links to another one (see `page_map.render`). The Overview page also gets `partial(pages, loaded)`
+  for the Explore line. To test a page, open it
   with `open_page(at, url_path)` in `tests/test_app.py`: `AppTest.switch_page`
   takes only a page file, so the helper sets the private `_page_hash` and clears
   the query parameters first, as a browser does.

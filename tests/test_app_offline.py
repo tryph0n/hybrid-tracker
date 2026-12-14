@@ -6,6 +6,7 @@ import pytest
 import streamlit as st
 from conftest import APP, read_all_events
 from streamlit.testing.v1 import AppTest
+from test_app import incident_count
 
 from tracker.display import hub
 from tracker.layout import EVENTS_FILE
@@ -54,9 +55,7 @@ def test_the_app_starts_on_the_snapshot_and_shows_the_notice(snapshot, monkeypat
     assert "snapshot" in footer
     assert f"revision {SNAPSHOT_REVISION[:7]} of 2026-11-20" in footer
     shown = snapshot[snapshot["event_status"] != "dismissed"]
-    assert {metric.label: metric.value for metric in at.metric}["Incidents"] == (
-        f"{len(shown):,}"
-    )
+    assert incident_count(at) == len(shown)
 
 
 def test_an_unknown_revision_says_the_data_could_not_be_read(snapshot, monkeypatch):

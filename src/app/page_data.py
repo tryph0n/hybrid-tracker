@@ -20,6 +20,9 @@ from tracker.sources.base import ContextSource
 URL_PATH = "data"
 DATA_ERROR_FORM_URL = f"{page_about.REPOSITORY_URL}/issues/new?template=data-error.yml"
 TITLE = lazy_gettext("Data and method")
+DESCRIPTION = lazy_gettext(
+    "Where the data comes from, how fresh it is, and what is counted and what is not."
+)
 
 
 def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:

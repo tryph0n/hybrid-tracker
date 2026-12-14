@@ -15,6 +15,9 @@ from tracker.sources import credit_lines, family_sources
 
 URL_PATH = "events"
 TITLE = lazy_gettext("Events")
+DESCRIPTION = lazy_gettext(
+    "The table of incidents with a search, a detail panel for each incident and the CSV downloads."
+)
 SEARCH_KEY = "search"
 TABLE_KEY = "events_table"
 

@@ -16,6 +16,7 @@ from tracker.display.texts import (
     no_country_line,
     no_country_title,
     outside_note,
+    refresh_line,
     split_line,
     stop_text,
     tile_helps,
@@ -38,8 +39,11 @@ from tracker.display.views import (
     has_point,
     incident_lines,
     incident_panel,
+    last_fetch,
     latest_dates,
+    latest_event,
     memberships,
+    month_dated_in_windows,
     name_px,
     no_country_places,
     official_by_actor,
@@ -733,6 +737,27 @@ def test_the_split_line_puts_the_pointer_only_where_the_country_part_shows(
     assert split_line(split, **options) == expected
 
 
+def test_the_split_line_without_pointers_keeps_the_three_counts_and_drops_the_pointers():
+    split = where_split_of(total=7, located=3, countries_only=2, no_country=2)
+
+    with_pointers = split_line(split)
+    plain = split_line(split, pointers=False)
+
+    assert with_pointers == (
+        "7 incidents: 3 at a place (map), 2 in a country only (bars), "
+        "2 at sea only (listed below)"
+    )
+    assert plain == ("7 incidents: 3 at a place, 2 in a country only, 2 at sea only")
+
+
+def test_the_split_line_without_pointers_names_a_no_country_part_that_is_not_at_sea():
+    split = WhereSplit(total=7, located=3, countries_only=2, no_country=2, at_sea=False)
+
+    assert split_line(split, pointers=False) == (
+        "7 incidents: 3 at a place, 2 in a country only, 2 with no country"
+    )
+
+
 FILTER_VALUES = {
     "days": None,
     "sources": ["eodi", "leiden"],
@@ -1126,7 +1151,7 @@ def test_the_note_gives_the_figures_and_the_reason(
             [],
             {"Russia": 1200},
             "Officially attributed",
-            ["Russia 1,200"],
+            ["Russia 1,200", "1,200 of 4,800 incidents"],
             ["No event of this selection"],
             id="official-by-state",
         ),
@@ -1135,18 +1160,18 @@ def test_the_note_gives_the_figures_and_the_reason(
 def test_tile_helps_follow_the_selection(
     countries_help, delayed, official, key, present, absent
 ):
-    helps = tile_helps(countries_help, delayed, official)
+    helps = tile_helps(countries_help, delayed, official, sum(official.values()), 4800)
 
     assert all(text in helps[key] for text in present)
     assert not any(text in helps[key] for text in absent)
 
 
-def test_the_tile_helps_come_in_the_order_of_the_tiles():
+def test_the_tile_helps_come_in_the_order_of_the_headline_figures():
     assert list(tile_helps("", [], {})) == [
-        "Incidents",
-        "Countries",
         "Last 30 days",
+        "Countries",
         "Officially attributed",
+        "Latest event",
     ]
 
 
@@ -1468,6 +1493,116 @@ def test_recent_counts_leaves_out_a_delayed_source_and_counts_an_incident_once()
     )
 
     assert recent_counts(passing, ["cedb"], today) == (1, 0)
+
+
+@pytest.mark.parametrize(
+    ("source", "precision", "date", "expected"),
+    [
+        pytest.param(
+            "eodi", "month", "2026-11-01", True, id="month-inside-the-windows"
+        ),
+        pytest.param(
+            "eodi", "year", "2026-01-01", True, id="year-reaching-the-windows"
+        ),
+        pytest.param(
+            "eodi", "month", "2026-09-01", False, id="month-ended-before-the-windows"
+        ),
+        pytest.param(
+            "eodi",
+            "month",
+            "2026-10-01",
+            True,
+            id="month-reaching-only-the-previous-window",
+        ),
+        pytest.param("eodi", "day", "2026-11-25", False, id="day-date"),
+        pytest.param(
+            "eodi", "approximate", "2026-11-25", False, id="approximate-is-a-day"
+        ),
+        pytest.param(
+            "cedb", "month", "2026-11-01", False, id="delayed-source-left-out"
+        ),
+    ],
+)
+def test_month_dated_in_windows_tells_a_month_or_year_date_that_reaches_the_figure(
+    source, precision, date, expected
+):
+    today = pd.Timestamp("2026-12-01")
+    passing = pd.DataFrame(
+        {
+            "source": [source],
+            "cluster_id": ["c1"],
+            "line_date": [pd.Timestamp(date)],
+            "line_precision": [precision],
+        }
+    )
+
+    assert month_dated_in_windows(passing, ["cedb"], today) is expected
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        pytest.param([("2026-11-25", "day")], "2026-11-25", id="day"),
+        pytest.param([("2026-11-01", "month")], "2026-11", id="month"),
+        pytest.param([("2026-01-01", "year")], "2026", id="year"),
+        pytest.param(
+            [("2026-11-25", "approximate")], "2026-11-25", id="approximate-is-a-day"
+        ),
+        pytest.param(
+            [("2026-11-01", "month"), ("2026-11-01", "day"), ("2026-10-30", "day")],
+            "2026-11-01",
+            id="tie-keeps-the-most-precise-date",
+        ),
+    ],
+)
+def test_latest_event_shows_the_newest_date_as_its_source_gives_it(rows, expected):
+    lines = pd.DataFrame(
+        {
+            "date": [pd.Timestamp(day) for day, _ in rows],
+            "date_precision": [precision for _, precision in rows],
+        }
+    )
+
+    assert latest_event(lines) == expected
+
+
+def test_last_fetch_is_the_newest_fetch_of_the_newest_rows_or_empty():
+    assert last_fetch(quality_runs()) == "2026-11-26 02:30 UTC"
+    assert last_fetch(None) == ""
+    assert last_fetch(quality_runs().drop(columns="last_fetch_at")) == ""
+    assert last_fetch(quality_runs().assign(last_fetch_at=None)) == ""
+
+
+@pytest.mark.parametrize(
+    ("fetched", "sources", "has_table", "expected"),
+    [
+        pytest.param(
+            "2026-11-26 02:30 UTC",
+            5,
+            True,
+            "Last refreshed 2026-11-26 02:30 UTC. Data from 5 sources.",
+            id="known-time",
+        ),
+        pytest.param(
+            "",
+            1,
+            False,
+            "Refresh time unknown (no quality table). Data from 1 source.",
+            id="no-quality-table",
+        ),
+        pytest.param(
+            "",
+            2,
+            True,
+            "Refresh time unknown. Data from 2 sources.",
+            id="table-without-a-time",
+        ),
+    ],
+)
+def test_the_refresh_line_gives_the_time_or_says_it_is_unknown(
+    fetched, sources, has_table, expected
+):
+    assert refresh_line(fetched, sources, has_table=has_table) == expected
 
 
 def fixture_events():

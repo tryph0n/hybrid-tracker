@@ -27,34 +27,45 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
     """
     return [
         st.Page(
-            partial(page_overview.render, loaded),
+            partial(
+                page_overview.render,
+                loaded,
+                partial(pages, loaded),
+                partial(page_of, loaded),
+            ),
             title=str(page_overview.TITLE),
+            help=str(page_overview.DESCRIPTION),
             url_path=page_overview.URL_PATH,
             default=True,
         ),
         st.Page(
             partial(page_map.render, loaded, partial(page_of, loaded)),
             title=str(page_map.TITLE),
+            help=str(page_map.DESCRIPTION),
             url_path=page_map.URL_PATH,
         ),
         st.Page(
             partial(page_events.render, loaded),
             title=str(page_events.TITLE),
+            help=str(page_events.DESCRIPTION),
             url_path=page_events.URL_PATH,
         ),
         st.Page(
             partial(page_data.render, loaded, partial(page_of, loaded)),
             title=str(page_data.TITLE),
+            help=str(page_data.DESCRIPTION),
             url_path=page_data.URL_PATH,
         ),
         st.Page(
             partial(page_credits.render, loaded),
             title=str(page_credits.TITLE),
+            help=str(page_credits.DESCRIPTION),
             url_path=page_credits.URL_PATH,
         ),
         st.Page(
             partial(page_about.render, partial(page_of, loaded)),
             title=str(page_about.TITLE),
+            help=str(page_about.DESCRIPTION),
             url_path=page_about.URL_PATH,
         ),
     ]

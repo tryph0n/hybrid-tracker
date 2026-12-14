@@ -10,6 +10,9 @@ from tracker.sources import DATASETS
 
 URL_PATH = "about"
 TITLE = lazy_gettext("About")
+DESCRIPTION = lazy_gettext(
+    "Who maintains the project, the licences and how to contribute."
+)
 
 MAINTAINER = "Samy Antoine SAAD"
 REPOSITORY_URL = "https://github.com/tryph0n/hybrid-tracker"
