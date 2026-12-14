@@ -1,8 +1,10 @@
 """The Overview page: the dashboard as it was before the navigation."""
 
+from collections.abc import Callable
+
 import streamlit as st
 
-from app import cache, events, overview, sources, where
+from app import cache, events, overview, page_credits, sources, where
 from app.blocks import chart_note
 from app.state import view_state
 from tracker.display import charts
@@ -15,11 +17,12 @@ URL_PATH = "overview"
 TITLE = lazy_gettext("Overview")
 
 
-def render(loaded: cache.Loaded) -> None:
+def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     """Draw the title, the sections and the footer for the filters of the view.
 
     Args:
         loaded: The published data, from `cache.load`.
+        page_of: Gives the page of an address path, for the links to other pages.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
@@ -53,7 +56,13 @@ def render(loaded: cache.Loaded) -> None:
     where.render_countries(tables.shown.by_country, theme)
 
     events.render(tables.shown)
-    sources.render(loaded.events, loaded.quality, loaded.listed_sources, loaded.context)
+    sources.render(
+        loaded.events,
+        loaded.quality,
+        loaded.listed_sources,
+        loaded.context,
+        page_of(page_credits.URL_PATH),
+    )
     footer, failed = footer_text(
         repo_id=REPO_ID,
         revision=loaded.revision,

@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 09:38+0100\n"
+"POT-Creation-Date: 2026-12-14 09:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: src/app/page_overview.py:28 src/streamlit_app.py:19
+#: src/app/page_overview.py:31 src/streamlit_app.py:19
 msgid "Europe Hybrid Incidents Tracker"
 msgstr ""
 
@@ -26,7 +26,7 @@ msgstr ""
 msgid "© OpenStreetMap contributors"
 msgstr ""
 
-#: src/app/events.py:21 src/app/sources.py:41 src/tracker/display/charts.py:182
+#: src/app/events.py:21 src/app/sources.py:43 src/tracker/display/charts.py:182
 #: src/tracker/display/charts.py:396 src/tracker/display/charts.py:400
 #: src/tracker/display/charts.py:437
 msgid "Events"
@@ -125,11 +125,11 @@ msgstr ""
 msgid "Events per month"
 msgstr ""
 
-#: src/app/page_credits.py:11 src/app/page_credits.py:34
+#: src/app/page_credits.py:11 src/app/page_credits.py:34 src/app/sources.py:77
 msgid "Credits"
 msgstr ""
 
-#: src/app/page_credits.py:23 src/app/sources.py:60
+#: src/app/page_credits.py:23 src/app/sources.py:62
 msgid "Licence"
 msgstr ""
 
@@ -143,11 +143,11 @@ msgid ""
 " for their work and for the right to reuse it."
 msgstr ""
 
-#: src/app/page_overview.py:15
+#: src/app/page_overview.py:17
 msgid "Overview"
 msgstr ""
 
-#: src/app/page_overview.py:31
+#: src/app/page_overview.py:34
 msgid ""
 "Maps and charts of drone incidents, sabotage, cyber incidents and other "
 "events in Europe since 2022, as open and NonCommercial datasets record "
@@ -156,7 +156,7 @@ msgid ""
 "each event, not an established fact: use the filters."
 msgstr ""
 
-#: src/app/page_overview.py:46
+#: src/app/page_overview.py:49
 msgid "No event matches these filters."
 msgstr ""
 
@@ -180,7 +180,7 @@ msgstr ""
 msgid "Period"
 msgstr ""
 
-#: src/app/sidebar.py:180 src/app/sources.py:29
+#: src/app/sidebar.py:180 src/app/sources.py:31
 msgid "Sources"
 msgstr ""
 
@@ -216,53 +216,53 @@ msgstr ""
 msgid "All countries"
 msgstr ""
 
-#: src/app/sources.py:37
+#: src/app/sources.py:39
 msgid "Short name"
 msgstr ""
 
-#: src/app/sources.py:38
+#: src/app/sources.py:40
 msgid "Source"
 msgstr ""
 
-#: src/app/sources.py:39
+#: src/app/sources.py:41
 msgid "Update"
 msgstr ""
 
-#: src/app/sources.py:43
+#: src/app/sources.py:45
 msgid "Blank: the source holds no incidents (see the note below)."
 msgstr ""
 
-#: src/app/sources.py:47
+#: src/app/sources.py:49
 msgid "Downloaded"
 msgstr ""
 
-#: src/app/sources.py:48
+#: src/app/sources.py:50
 msgid "Time of the download whose data this table shows."
 msgstr ""
 
-#: src/app/sources.py:51
+#: src/app/sources.py:53
 msgid "Updated by source"
 msgstr ""
 
-#: src/app/sources.py:53
+#: src/app/sources.py:55
 msgid ""
 "Date of the last change that the source gives. Blank: the source gives no"
 " date. The To column gives the newest day of its data."
 msgstr ""
 
-#: src/app/sources.py:58
+#: src/app/sources.py:60
 msgid "From"
 msgstr ""
 
-#: src/app/sources.py:59
+#: src/app/sources.py:61
 msgid "To"
 msgstr ""
 
-#: src/app/sources.py:61
+#: src/app/sources.py:63
 msgid "Link"
 msgstr ""
 
-#: src/app/sources.py:66
+#: src/app/sources.py:68
 #, python-format
 msgid "%(name)s holds %(holds)s, no incidents: its Events cell is blank."
 msgstr ""

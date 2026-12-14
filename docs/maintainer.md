@@ -46,15 +46,23 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - `src/app/` holds the modules of the front end. The pages are listed in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
-  there is one page, Overview (`page_overview.py`), which runs the section
+  there are two pages. Overview (`page_overview.py`) runs the section
   modules in order: `overview.py` (the tiles and the timeline), `where.py` (the
   Where section and the countries section), `events.py` (the Events section and
-  the CSV download) and `sources.py` (the Sources section). A new page adds its
-  module and one line in `navigation.py`; its `url_path` is unique, has no `/`
-  and is the same in every language.
+  the CSV download) and `sources.py` (the Sources section). Credits
+  (`page_credits.py`) draws one entry for each listed source and each reference
+  dataset, from the plain function `credits_of` in `tracker/display/credits.py`.
+  A new page adds its module and one `st.Page` in `navigation.py`; its `url_path`
+  is unique, has no `/` and is the same in every language. To link to a page,
+  take its `Page` with `navigation.page_of(loaded, url_path)` and give it to
+  `st.page_link` or `st.switch_page`: Streamlit accepts only a `Page` for a page
+  built from a function. `navigation.pages` passes `partial(page_of, loaded)` to a
+  page that links to another one (see `page_overview.render`). To test a page,
+  open it with `open_page(at, url_path)` in `tests/test_app.py`: `AppTest.switch_page`
+  takes only a page file, so the helper sets the private `_page_hash` and clears
+  the query parameters first, as a browser does.
 - `src/app/state.py` holds the view state, one `ViewState` object in the
-  session: the page, the filters, the countries, the language and the query
-  string of the link. The entry
+  session: the page, the filters, the countries and the language. The entry
   point and the pages read and write it. The widgets keep their own values under
   their `key`, as Streamlit needs. `cache.py` holds every cached function, so
   that each page reads the same cached data, tables and figures. `sidebar.py`
@@ -66,7 +74,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   visitor emptied gives an empty parameter (`?sources=`), a value that is not an
   option is dropped, a list with no valid value keeps its default, and a
   repeated value counts once. Only the keys of the filters are set or deleted, so
-  other parameters stay in the address. The address carries codes (`period=90d`,
+  other parameters stay in the address. A switch to another page clears the
+  parameters, so `language.keep_in_address` writes `lang` back when the address
+  held it before (an address with no `lang` gets none). The address carries codes (`period=90d`,
   `countries=BE`), not shown names, so a link means the same in any language. We
   do not use `bind="query-params"` for this: it writes the shown name of an
   option (the `format_func` text), which changes with the language. The address of

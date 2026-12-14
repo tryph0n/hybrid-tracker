@@ -11,14 +11,15 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
     """Return the pages of the navigation, the first one is the default.
 
     A new page adds one `st.Page` here: its `url_path` is unique, has no `/`
-    and is the same in every language.
+    and is the same in every language. A page that links to another one gets
+    `partial(page_of, loaded)` and calls it with the address path of its target.
 
     Args:
         loaded: The published data, which each page reads.
     """
     return [
         st.Page(
-            partial(page_overview.render, loaded),
+            partial(page_overview.render, loaded, partial(page_of, loaded)),
             title=str(page_overview.TITLE),
             url_path=page_overview.URL_PATH,
             default=True,

@@ -16,14 +16,16 @@ def render(
     quality: pd.DataFrame | None,
     listed_sources: list[str],
     context: dict[str, tuple[date, date] | None],
+    credits_page: st.Page,
 ) -> None:
-    """Draw the Sources section: the table, the context notes and the citations.
+    """Draw the Sources section: the table, the context notes and the Credits link.
 
     Args:
         all_events: The published events, before the filters.
         quality: The quality table of the download, or None.
         listed_sources: The sources of the table, context sources included.
         context: The first and the newest day of each context source.
+        credits_page: The Credits page, which holds the citation of each source.
     """
     st.divider()
     st.subheader(gettext("Sources"))
@@ -72,9 +74,4 @@ def render(
     ]
     if context_notes:
         st.caption(" ".join(context_notes))
-    st.caption(
-        " ".join(
-            f"{SOURCES[name].citation} {gettext(SOURCES[name].licence)}."
-            for name in listed_sources
-        )
-    )
+    st.page_link(credits_page, label=gettext("Credits"))

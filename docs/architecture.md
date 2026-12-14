@@ -302,6 +302,7 @@ flowchart TB
   module_app_page_overview --> module_app_cache
   module_app_page_overview --> module_app_events
   module_app_page_overview --> module_app_overview
+  module_app_page_overview --> module_app_page_credits
   module_app_page_overview --> module_app_sources
   module_app_page_overview --> module_app_state
   module_app_page_overview --> module_app_where
