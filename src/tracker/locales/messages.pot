@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 10:10+0100\n"
+"POT-Creation-Date: 2026-12-14 08:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -20,10 +20,6 @@ msgstr ""
 
 #: src/app/page_overview.py:28 src/streamlit_app.py:19
 msgid "Europe Hybrid Incidents Tracker"
-msgstr ""
-
-#: src/app/blocks.py:25
-msgid "Link to this view"
 msgstr ""
 
 #: src/app/events.py:21 src/app/sources.py:41 src/tracker/display/charts.py:182
@@ -51,11 +47,11 @@ msgstr ""
 msgid "Country"
 msgstr ""
 
-#: src/app/events.py:53 src/app/sidebar.py:187 src/app/where.py:141
+#: src/app/events.py:53 src/app/sidebar.py:186 src/app/where.py:141
 msgid "Domain"
 msgstr ""
 
-#: src/app/events.py:54 src/app/sidebar.py:194 src/app/where.py:142
+#: src/app/events.py:54 src/app/sidebar.py:193 src/app/where.py:142
 #: src/tracker/display/charts.py:255
 msgid "Category"
 msgstr ""
@@ -72,7 +68,7 @@ msgstr ""
 msgid "Drone presence"
 msgstr ""
 
-#: src/app/events.py:58 src/app/sidebar.py:211
+#: src/app/events.py:58 src/app/sidebar.py:210
 #: src/tracker/display/charts.py:257
 msgid "Attribution"
 msgstr ""
@@ -97,11 +93,11 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: src/app/overview.py:28 src/tracker/display/charts.py:571
+#: src/app/overview.py:28 src/tracker/display/charts.py:572
 msgid "Incidents"
 msgstr ""
 
-#: src/app/overview.py:29 src/app/sidebar.py:230
+#: src/app/overview.py:29 src/app/sidebar.py:229
 msgid "Countries"
 msgstr ""
 
@@ -138,7 +134,7 @@ msgid ""
 "each event, not an established fact: use the filters."
 msgstr ""
 
-#: src/app/page_overview.py:48
+#: src/app/page_overview.py:46
 msgid "No event matches these filters."
 msgstr ""
 
@@ -154,47 +150,47 @@ msgstr ""
 msgid "Last 90 days"
 msgstr ""
 
-#: src/app/sidebar.py:172
+#: src/app/sidebar.py:171
 msgid "Filters"
 msgstr ""
 
-#: src/app/sidebar.py:174
+#: src/app/sidebar.py:173
 msgid "Period"
 msgstr ""
 
-#: src/app/sidebar.py:181 src/app/sources.py:29
+#: src/app/sidebar.py:180 src/app/sources.py:29
 msgid "Sources"
 msgstr ""
 
-#: src/app/sidebar.py:200
+#: src/app/sidebar.py:199
 msgid "Actor"
 msgstr ""
 
-#: src/app/sidebar.py:203
+#: src/app/sidebar.py:202
 msgid "All events"
 msgstr ""
 
-#: src/app/sidebar.py:205
+#: src/app/sidebar.py:204
 msgid ""
 "A state that a source links to the event. Empty keeps every event, also "
 "those with no state named."
 msgstr ""
 
-#: src/app/sidebar.py:215
+#: src/app/sidebar.py:214
 msgid "Who links the event to the actor. Every level is shown by default."
 msgstr ""
 
-#: src/app/sidebar.py:220
+#: src/app/sidebar.py:219
 msgid "Event status"
 msgstr ""
 
-#: src/app/sidebar.py:224
+#: src/app/sidebar.py:223
 msgid ""
 "Dismissed events (a source or an authority denies that the incident "
 "happened) are hidden by default."
 msgstr ""
 
-#: src/app/sidebar.py:233
+#: src/app/sidebar.py:232
 msgid "All countries"
 msgstr ""
 
@@ -318,11 +314,11 @@ msgstr ""
 msgid "Point"
 msgstr ""
 
-#: src/tracker/display/charts.py:525
+#: src/tracker/display/charts.py:526
 msgid "Hatched: also names other countries"
 msgstr ""
 
-#: src/tracker/display/charts.py:546
+#: src/tracker/display/charts.py:547
 #, python-format
 msgid "%(name)s, counts"
 msgstr ""
@@ -828,26 +824,26 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/views.py:598
+#: src/tracker/display/views.py:601
 msgid "All domains"
 msgstr ""
 
-#: src/tracker/display/views.py:602
+#: src/tracker/display/views.py:606
 #, python-format
 msgid "All domains<br>%(country)s: %(number)s incident"
 msgid_plural "All domains<br>%(country)s: %(number)s incidents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/views.py:639
+#: src/tracker/display/views.py:646
 msgid "no place in the source"
 msgstr ""
 
-#: src/tracker/display/views.py:835
+#: src/tracker/display/views.py:842
 msgid "Daily refresh"
 msgstr ""
 
-#: src/tracker/display/views.py:837
+#: src/tracker/display/views.py:844
 msgid "Frozen snapshot"
 msgstr ""
 
@@ -875,7 +871,7 @@ msgstr ""
 msgid "Reuse authorised with acknowledgement of the source (EEAS legal notice)"
 msgstr ""
 
-#: src/tracker/sources/euvsdisinfo.py:1142
+#: src/tracker/sources/euvsdisinfo.py:1141
 msgid "Cases that EUvsDisinfo records as disinformation, by day"
 msgstr ""
 

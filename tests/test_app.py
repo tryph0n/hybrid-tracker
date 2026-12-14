@@ -1984,7 +1984,6 @@ def test_the_view_state_follows_the_filters_and_returns_to_its_start_after_an_un
         start,
         filters=dataclasses.replace(start.filters, countries=("AT", "BE")),
         countries=["BE", "AT"],
-        query="countries=BE&countries=AT",
     )
     at.multiselect(key="countries").set_value([]).run()
     assert at.session_state["view"] == start
@@ -2051,7 +2050,18 @@ def test_a_link_with_three_filters_shows_the_figures_of_the_same_filters_set_by_
     for key, value in THREE_FILTERS.items():
         assert at.multiselect(key=key).value == value
     assert app_state(at, downloads) == expected
-    assert at.code[0].value == "?sources=leiden&statuses=confirmed&countries=BE"
+    assert at.query_params == {
+        "sources": "leiden",
+        "statuses": "confirmed",
+        "countries": "BE",
+    }
+
+
+def test_the_overview_page_shows_no_box_with_the_address(sample_data_dir):
+    at = run_app()
+    assert not at.exception
+    assert len(at.code) == 0
+    assert "Link to this view" not in [caption.value for caption in at.caption]
 
 
 def test_the_address_follows_the_filters_and_loses_a_filter_set_back_to_its_default(
@@ -2151,15 +2161,13 @@ def test_the_switch_changes_the_language_and_the_address_and_the_link_keeps_it(
 ):
     at = run_app()
     assert at.query_params == {}
-    assert at.code[0].value == ""
     at.get("segmented_control")[0].set_value("fr").run()
     assert at.query_params == {"lang": "fr"}
     assert at.session_state["view"].language == "fr"
-    assert at.code[0].value.endswith("?lang=fr")
     i18n.set_language_provider(lambda: "fr")
     at.selectbox(key="period").set_value("90d").run()
     assert at.selectbox(key="period").value == "90d"
-    assert at.code[0].value.endswith("?period=90d&lang=fr")
+    assert at.query_params == {"lang": "fr", "period": "90d"}
 
 
 def test_a_link_with_lang_opens_the_page_in_that_language_and_the_link_keeps_it(
@@ -2170,7 +2178,7 @@ def test_a_link_with_lang_opens_the_page_in_that_language_and_the_link_keeps_it(
     at.run()
     assert not at.exception
     assert at.session_state["view"].language == "fr"
-    assert at.code[0].value.endswith("?lang=fr")
+    assert at.query_params == {"lang": "fr"}
     assert "lang='fr'" in "".join(html.proto.body for html in at.get("html"))
 
 
@@ -2181,7 +2189,6 @@ def test_with_no_french_catalogue_the_page_has_no_switch_and_opens_in_english(
     at = run_app("fr")
     assert len(at.segmented_control) == 0
     assert at.session_state["view"].language == "en"
-    assert at.code[0].value.endswith("?lang=en")
     scripts = "".join(html.proto.body for html in at.get("html"))
     assert "lang='en'" in scripts
     assert "lang='fr'" not in scripts

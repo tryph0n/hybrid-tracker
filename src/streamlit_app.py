@@ -25,9 +25,6 @@ view.page = page.url_path
 selection = sidebar.render(loaded.events, loaded.published)
 view.filters = selection.filters
 view.countries = selection.countries
-view.query = language.with_language(
-    selection.query, view.language, language.PARAM in st.query_params
-)
 tables = cache.tables_of(loaded, selection.filters)
 note = month_note(tables.month_sources, selection.filters.days, cache.SHOWN_NAMES)
 if note:
