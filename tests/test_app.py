@@ -340,8 +340,9 @@ def test_the_data_page_says_it_ignores_the_filters_and_explains_the_events_count
 
 
 def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_the_links(
-    sample_data_dir, monkeypatch
+    sample_data_dir, monkeypatch, tmp_path
 ):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
     monkeypatch.setitem(DATASETS, "open", "someone/renamed-open")
     monkeypatch.setitem(DATASETS, "nc", "someone/renamed-nc")
 
@@ -369,6 +370,42 @@ def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_t
         "(https://huggingface.co/datasets/someone/renamed-nc)"
     ) in text
     assert not at.exception
+
+
+def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    steps = table_with(at, "Filters", {"Step", "Rows left"}).value
+    assert sorted(steps["Source"].unique()) == ["EODI", "Leiden"]
+    assert steps["Rows left"].tolist() == [438, 169, 146]
+    text = " ".join(md.value for md in at.markdown)
+    assert "measured on 14 December 2026" in text
+    assert "A CEDB row and the EuRepoC row" not in text
+    assert "about 62 to 69" not in text
+
+
+def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_once(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+
+    at = open_page(run_app(), "data")
+
+    steps = table_with(at, "Filters", {"Step", "Rows left"}).value
+    assert steps.loc[steps["Source"] == "CEDB", "Rows left"].tolist() == [
+        18023,
+        17320,
+        3598,
+        2032,
+        800,
+        791,
+    ]
+    text = " ".join(md.value for md in at.markdown)
+    limit = "A CEDB row and the EuRepoC row of one incident count twice."
+    assert text.count(limit) == 1
+    assert "about 62 to 69 of the 1,821 incidents (3.4% to 3.8%)" in text
 
 
 def test_the_data_page_draws_the_coverage_chart_and_says_the_freshness_figures_are_missing(
@@ -1381,6 +1418,14 @@ def test_sources_show_the_two_dates_and_blank_cells(sample_data_dir, monkeypatch
     assert table.loc[leiden, "Updated by source"] == ""
     assert table.loc[eodi, "Update"] == "Daily refresh"
     assert "None" not in table.astype(str).to_string()
+
+
+def publish_with_sources(monkeypatch, tmp_path, *names):
+    """Serve the open samples and the samples of these sources."""
+    frames = [read_all_events(), *(read_events(name) for name in names)]
+    path = tmp_path / "with-sources.parquet"
+    pd.concat(frames, ignore_index=True).to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
 
 
 def publish_with_cedb(monkeypatch, tmp_path, day=None):

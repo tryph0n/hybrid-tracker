@@ -5,7 +5,7 @@ from collections.abc import Callable
 import pandas as pd
 import streamlit as st
 
-from app import cache, page_about, page_credits
+from app import cache, data_limits, page_about, page_credits
 from app.blocks import CHART_CONFIG
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.views import (
@@ -47,7 +47,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     freshness_section(loaded.quality, loaded.listed_sources)
     definitions_section()
     inclusion_section()
-    limits_section()
+    limits_section(loaded.listed_sources)
     errors_section()
     datasets_section()
 
@@ -222,13 +222,25 @@ def inclusion_section() -> None:
     )
 
 
-def limits_section() -> None:
-    """Draw the four known limits of the counts."""
+def limits_section(listed_sources: list[str]) -> None:
+    """Draw the four known limits of the counts, then their measured counts.
+
+    The limit on a CEDB row and the EuRepoC row of one incident shows once: its
+    size follows it when the sources that the size names have published rows.
+
+    Args:
+        listed_sources: The sources of the Sources table, context sources included.
+    """
     st.subheader(gettext("Known limits"))
     st.markdown(
         gettext("Counts are de-duplicated across sources only, not inside one source.")
     )
-    st.markdown(gettext("A CEDB row and the EuRepoC row of one incident count twice."))
+    if all(name in listed_sources for name in ("cedb", "eurepoc")):
+        st.markdown(
+            gettext("A CEDB row and the EuRepoC row of one incident count twice.")
+        )
+        for size in data_limits.size_of_twice(listed_sources):
+            st.markdown(size)
     st.markdown(
         gettext(
             "Counts over time follow the coverage of each source, shown in the "
@@ -242,6 +254,7 @@ def limits_section() -> None:
             "gives the year only."
         )
     )
+    data_limits.measured_section(listed_sources)
 
 
 def errors_section() -> None:
