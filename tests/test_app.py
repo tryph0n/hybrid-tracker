@@ -323,6 +323,28 @@ def test_credits_every_source(sample_data_dir):
         assert source.citation in credits_text
 
 
+def test_the_data_page_says_it_ignores_the_filters_and_explains_the_events_count(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    assert [title.value for title in at.title] == ["Data and method"]
+    assert at.caption[0].value == (
+        "Every figure on this page is about the whole published data and "
+        "ignores the filters."
+    )
+    help_text = json.loads(sources_table(at).proto.columns)["Events"]["help"]
+    assert "whatever the filters" in help_text
+    assert "One incident can have rows from several sources" in help_text
+    assert "Blank: the source holds no incidents" in help_text
+
+
+def test_the_overview_timeline_note_names_the_data_and_method_page(default_page):
+    assert "(see the Sources table on the Data and method page)" in captions(
+        default_page
+    )
+
+
 def test_empty_selection_stops_with_a_message(sample_data_dir):
     at = run_app()
     at.multiselect(key="sources").set_value([]).run()
@@ -777,6 +799,9 @@ def events_table(at: AppTest):
 
 
 def sources_table(at: AppTest):
+    """The Sources table: opens the Data and method page first, as it is only there."""
+    if at._page_hash != calc_hash("data"):
+        open_page(at, "data")
     return table_with(at, "Sources", {"Short name"})
 
 
@@ -1397,6 +1422,7 @@ def test_a_source_that_keeps_its_last_data_shows_the_dates_of_its_accepted_downl
     )
     at = run_app()
     table = sources_table(at).value.set_index("Source")
+    open_page(at, "overview")
     leiden = table.loc[SOURCES["leiden"].title]
     assert leiden["Events"] == (published["source"] == "leiden").sum() > 0
     assert leiden["Downloaded"] == "2026-03-05 10:00 UTC"
@@ -1987,6 +2013,8 @@ def test_the_context_note_names_what_the_table_holds_in_the_language_of_the_sess
 ):
     add_context_source(monkeypatch, tmp_path)
     at = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    open_page(at, "data")
 
     name = SOURCES[stanford.SOURCE].short_name
     assert f"{name} holds [fr] GNSS interference by day, no incidents" in captions(at)
@@ -2253,7 +2281,7 @@ def test_the_key_figures_are_bordered_tiles_in_one_wrapping_row(default_page):
 @pytest.mark.parametrize(
     ("page", "first", "expected"),
     [
-        ("default_page", 1, ["Sources"]),
+        ("default_page", 1, []),
         ("map_page", 0, ["Where", "Incidents per country"]),
     ],
     ids=["overview", "map"],
@@ -2883,7 +2911,15 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     assert [text for text in page_texts(french) if "[fr]" not in text] == []
     assert not any("[fr]" in text for text in page_texts(english))
     assert any("[fr] The dataset covers 2022 to 2025." in n for n in body_notes(french))
-    table = sources_table(french).value.set_index("Short name")
+    i18n.set_language_provider(lambda: "fr")
+    french_data = open_page(french, "data")
+    i18n.set_language_provider(lambda: "en")
+    english_data = open_page(english, "data")
+    assert [t for t in page_texts(french_data) if "[fr]" not in t] == []
+    assert not any("[fr]" in t for t in page_texts(english_data))
+    table = table_with(french_data, "Sources", {"Short name"}).value.set_index(
+        "Short name"
+    )
     assert table.loc["CEDB", "Update"] == "[fr] Monthly refresh"
     assert (
         table.loc["CEDB", "Licence"]
@@ -2999,13 +3035,13 @@ def test_an_address_with_no_lang_gets_none_after_a_switch(
 
 
 def test_a_link_under_the_sources_table_opens_the_credits_page(sample_data_dir):
-    at = run_app()
+    at = open_page(run_app(), "data")
 
     (link,) = at.get("page_link")
     assert link.proto.label == "Credits"
     assert link.proto.page == "credits"
     assert not any(s.citation in captions(at) for s in SOURCES.values())
-    assert at.markdown[0].value != THANKS
+    assert [title.value for title in at.title] == ["Data and method"]
     assert open_page(at, link.proto.page).markdown[0].value == THANKS
 
 

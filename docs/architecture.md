@@ -219,11 +219,11 @@ flowchart TB
   module_app_overview["app.overview"]
   module_app_page_about["app.page_about"]
   module_app_page_credits["app.page_credits"]
+  module_app_page_data["app.page_data"]
   module_app_page_events["app.page_events"]
   module_app_page_map["app.page_map"]
   module_app_page_overview["app.page_overview"]
   module_app_sidebar["app.sidebar"]
-  module_app_sources["app.sources"]
   module_app_state["app.state"]
   module_app_where["app.where"]
   module_start_py["start.py"]
@@ -286,6 +286,7 @@ flowchart TB
   module_app_navigation --> module_app_cache
   module_app_navigation --> module_app_page_about
   module_app_navigation --> module_app_page_credits
+  module_app_navigation --> module_app_page_data
   module_app_navigation --> module_app_page_events
   module_app_navigation --> module_app_page_map
   module_app_navigation --> module_app_page_overview
@@ -305,6 +306,12 @@ flowchart TB
   module_app_page_credits --> module_tracker_display_credits
   module_app_page_credits --> module_tracker_display_i18n
   module_app_page_credits --> module_tracker_sources
+  module_app_page_data --> module_app_cache
+  module_app_page_data --> module_app_page_credits
+  module_app_page_data --> module_tracker_display_i18n
+  module_app_page_data --> module_tracker_display_views
+  module_app_page_data --> module_tracker_sources
+  module_app_page_data --> module_tracker_sources_base
   module_app_page_events --> module_app_blocks
   module_app_page_events --> module_app_cache
   module_app_page_events --> module_app_state
@@ -324,8 +331,6 @@ flowchart TB
   module_app_page_overview --> module_app_blocks
   module_app_page_overview --> module_app_cache
   module_app_page_overview --> module_app_overview
-  module_app_page_overview --> module_app_page_credits
-  module_app_page_overview --> module_app_sources
   module_app_page_overview --> module_app_state
   module_app_page_overview --> module_tracker_display_charts
   module_app_page_overview --> module_tracker_display_hub
@@ -336,10 +341,6 @@ flowchart TB
   module_app_sidebar --> module_tracker_display_labels
   module_app_sidebar --> module_tracker_display_views
   module_app_sidebar --> module_tracker_schema
-  module_app_sources --> module_tracker_display_i18n
-  module_app_sources --> module_tracker_display_views
-  module_app_sources --> module_tracker_sources
-  module_app_sources --> module_tracker_sources_base
   module_app_state --> module_tracker_display_views
   module_app_where --> module_app_blocks
   module_app_where --> module_app_cache
@@ -510,11 +511,11 @@ flowchart TB
 | `app.overview` | `src/app/overview.py` | The tiles and the timeline of the page. | streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
+| `app.page_data` | `src/app/page_data.py` | The Data and method page: the Sources table and the notes that read it. | pandas, streamlit |
 | `app.page_events` | `src/app/page_events.py` | The Events page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |
 | `app.page_map` | `src/app/page_map.py` | The Map page: the points map, the countries and the places-less list, with a period slider. | streamlit |
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the dashboard as it was before the navigation. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
-| `app.sources` | `src/app/sources.py` | The Sources section of the page. | pandas, streamlit |
 | `app.state` | `src/app/state.py` | The view state: the one object that holds the page, the filters and the language. | streamlit |
 | `app.where` | `src/app/where.py` | The Where section and the countries section of the page. | pandas, streamlit |
 | `start.py` | `src/start.py` | Entry of the image: serves the dashboard and warms the process in the background. | streamlit |
