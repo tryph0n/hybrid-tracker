@@ -23,7 +23,6 @@ from tracker.display.views import (
     coordinate_coverage,
     has_point,
     no_country_places,
-    stacked_incidents,
     where_split,
     without_place,
 )
@@ -100,7 +99,6 @@ def render_where(
         map_credit(theme.dark)
         chart_blocks(
             map_notes(
-                stacked_incidents(located),
                 [cache.SHOWN_NAMES[name] for name in coverage.sources_with],
                 [cache.SHOWN_NAMES[name] for name in coverage.sources_without],
             )

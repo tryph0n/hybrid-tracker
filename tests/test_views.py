@@ -41,6 +41,7 @@ from tracker.display.views import (
     official_by_actor,
     passing_rows,
     per_source_values,
+    places,
     prepare_events,
     published_sources,
     recent_counts,
@@ -52,7 +53,6 @@ from tracker.display.views import (
     sources_table,
     split_by_scope,
     split_timeline,
-    stacked_incidents,
     stop_mark,
     where_split,
     with_clusters,
@@ -1179,20 +1179,20 @@ def test_the_timeline_warning_and_blocks_follow_the_stops(
 
 
 def test_the_map_blocks_hold_the_details_and_no_warning():
-    plain = map_notes(0, ["A", "B"], [])
-    shared = map_notes(5, ["A"], ["C"])
+    plain = map_notes(["A", "B"], [])
+    shared = map_notes(["A"], ["C"])
 
     assert plain.visible == ""
     assert [label for label, _ in plain.blocks] == [
         "Markers and legend",
         "Sources with and without coordinates",
     ]
-    assert len(dict(plain.blocks)["Markers and legend"]) == 2
+    assert len(dict(plain.blocks)["Markers and legend"]) == 3
     assert dict(plain.blocks)["Sources with and without coordinates"] == (
         "Sources with coordinates: A, B.",
     )
     assert dict(shared.blocks)["Markers and legend"][0].startswith(
-        "5 of the incidents on the map share their place"
+        "One marker shows each place."
     )
     assert dict(shared.blocks)["Sources with and without coordinates"][1] == (
         "Sources with no coordinates: C."
@@ -1550,17 +1550,32 @@ def test_a_row_has_a_point_only_with_a_latitude_and_a_longitude(lat, lon, expect
     assert has_point(rows).tolist() == [expected]
 
 
-@pytest.mark.parametrize(
-    ("places", "expected"),
-    [
-        pytest.param([(50.0, 8.0), (51.0, 9.0)], 0, id="no-shared-place"),
-        pytest.param([(50.0, 8.0), (50.0, 8.0), (51.0, 9.0)], 2, id="two-at-one-place"),
-    ],
-)
-def test_the_stacked_incidents_are_those_that_share_a_place(places, expected):
-    located = pd.DataFrame(places, columns=["lat", "lon"])
+def test_places_group_the_incidents_by_point_and_count_each_domain_of_a_place():
+    located = pd.DataFrame(
+        {
+            "cluster_id": ["a", "b", "c", "d"],
+            "lat": [50.0, 50.0, 50.0, 51.0],
+            "lon": [8.0, 8.0, 8.0, 9.0],
+            "date": pd.to_datetime(
+                ["2025-01-01", "2025-03-01", "2025-02-01", "2025-01-05"]
+            ),
+            "title": ["old", "new", "mid", "alone"],
+        }
+    )
+    in_domain = pd.DataFrame(
+        {
+            "cluster_id": ["a", "b", "b", "c", "d"],
+            "value": ["Air", "Air", "Sabotage", "Sabotage", "Violence"],
+        }
+    )
 
-    assert stacked_incidents(located) == expected
+    found = places(located, in_domain, ["Air", "Sabotage", "Violence"])
+
+    assert [(p.lat, p.lon, p.count) for p in found] == [(50.0, 8.0, 3), (51.0, 9.0, 1)]
+    assert found[0].domain_counts == {"Air": 2, "Sabotage": 2}
+    assert list(found[0].incidents["title"]) == ["new", "mid", "old"]
+    assert found[1].domain_counts == {"Violence": 1}
+    assert sum(p.count for p in found) == len(located)
 
 
 @pytest.mark.parametrize(

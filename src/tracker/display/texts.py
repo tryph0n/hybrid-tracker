@@ -286,14 +286,10 @@ def timeline_notes(stop_texts: Sequence[str], left_out: str) -> ChartNotes:
     return ChartNotes(visible, tuple(blocks))
 
 
-def map_notes(
-    stacked: int, names_with: Sequence[str], names_without: Sequence[str]
-) -> ChartNotes:
+def map_notes(names_with: Sequence[str], names_without: Sequence[str]) -> ChartNotes:
     """Split the note of the points map in its two blocks, with no warning.
 
     Args:
-        stacked: The count of incidents on the map that share their place with
-            other events.
         names_with: The shown names of the sources with coordinates.
         names_without: The shown names of the sources with no coordinates.
 
@@ -301,20 +297,16 @@ def map_notes(
         The blocks "Markers and legend" and "Sources with and without
         coordinates".
     """
-    markers = []
-    if stacked:
-        markers.append(
-            gettext(
-                "%(count)s of the incidents on the map share their place with "
-                "other events: hover over a marker to see how many are there. "
-                "The Events page lists them all.",
-                count=f"{stacked:,}",
-            )
-        )
-    markers += [
+    markers = [
         gettext(
-            "An event has one marker for each domain that one of its sources "
-            "gives it, at the same place."
+            "One marker shows each place. A place with several incidents shows "
+            "their number on its marker; a place with one incident shows no "
+            "number. Hover over a marker to see the incidents there."
+        ),
+        gettext(
+            "A place whose incidents are all in one domain has the colour of "
+            'that domain. A place with several domains has the colour "Several '
+            'domains"; an incident in two domains counts in both.'
         ),
         gettext(
             "The legend lists only the domains of the events that have "

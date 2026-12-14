@@ -1,16 +1,19 @@
 """Figure builders of the dashboard, on frames built by hand."""
 
 import re
+from pathlib import Path
 
 import pandas as pd
 import pytest
 
+from tracker.display import charts
 from tracker.display.charts import (
     COUNTRY_BOXES,
     countries_bar,
     countries_map,
     country_only_chart,
     map_view,
+    points_map,
     static_url,
     theme_of,
     timeline_chart,
@@ -269,3 +272,101 @@ def test_countries_map_with_the_43_states_counted_holds_no_shape():
 
     assert set(fig.data[1].locations) == EUROPEAN_STATES <= set(COUNTRY_BOXES)
     assert len(fig.to_json()) < 20_000
+
+
+def map_frames(extra_titles=()):
+    """Located incidents: two at one place (one in two domains), one alone."""
+    titles = ["a", "b", "c", *extra_titles]
+    located = pd.DataFrame(
+        {
+            "cluster_id": titles,
+            "lat": [50.0, 50.0, 51.0] + [52.0] * len(extra_titles),
+            "lon": [8.0, 8.0, 9.0] + [10.0] * len(extra_titles),
+            "date": pd.date_range("2025-01-01", periods=len(titles)),
+            "title": titles,
+            "place": "Somewhere",
+            "geo_precision": "exact",
+            "category_label": "Cat",
+            "drone_presence_label": "",
+            "attribution_label": "",
+            "attributed_by_label": "",
+            "actor_names": "",
+        }
+    )
+    in_domain = pd.DataFrame(
+        {
+            "cluster_id": ["a", "b", "b", "c", *extra_titles],
+            "value": [
+                "Air",
+                "Air",
+                "Sabotage",
+                "Air",
+                *["Violence"] * len(extra_titles),
+            ],
+        }
+    )
+    return located, in_domain
+
+
+@pytest.mark.parametrize(
+    ("dark", "air_number", "several_number"),
+    [
+        pytest.param(False, "#0c0c0c", "#ffffff", id="light"),
+        pytest.param(True, "#ffffff", "#0c0c0c", id="dark"),
+    ],
+)
+def test_the_markers_take_the_domain_colour_or_the_ink_and_a_readable_number(
+    dark, air_number, several_number
+):
+    theme = theme_of(dark)
+
+    fig = points_map(*map_frames(), theme)
+
+    traces = {trace.name: trace for trace in fig.data}
+    assert list(traces) == ["Air", "Several domains"]
+    assert traces["Air"].marker.color == theme.colors["Air"]
+    assert traces["Several domains"].marker.color == theme.ink
+    assert traces["Air"].text == ("",)
+    assert traces["Several domains"].text == ("2",)
+    assert traces["Air"].textfont.color == air_number
+    assert traces["Several domains"].textfont.color == several_number
+    assert [t.showlegend is not False for t in fig.data] == [True, True]
+
+
+def test_the_numbers_of_the_dark_map_use_a_font_that_its_glyph_server_serves():
+    dark = points_map(*map_frames(), theme_of(True))
+    light = points_map(*map_frames(), theme_of(False))
+
+    comment = re.search(
+        r'DARK_MAP_STYLE = .*?\n"""(.*?)"""',
+        Path(charts.__file__).read_text(),
+        re.DOTALL,
+    )[1].replace("\n", " ")
+    assert f"`{dark.data[0].textfont.family}`" in comment
+    assert light.data[0].textfont.family is None
+
+
+def test_the_hover_of_a_place_gives_the_count_of_each_domain_five_incidents_and_the_rest():
+    long_title = "A very long title that has to wrap at about forty characters"
+    located, in_domain = map_frames([f"{long_title} {n}" for n in range(7)])
+
+    fig = points_map(located, in_domain, theme_of(False))
+
+    (violence,) = [trace for trace in fig.data if trace.name == "Violence"]
+    lines = violence.hovertext[0].split("<br>")
+    assert lines[0] == "<b>7 incidents here</b>"
+    assert lines[1] == "Violence: 7"
+    assert sum(line.startswith("A very long") for line in lines) == 5
+    assert lines[-1] == "+2 more"
+    assert all(len(line) <= 40 or " " not in line for line in lines)
+
+
+def test_the_hover_of_the_place_with_two_domains_counts_an_incident_in_both():
+    fig = points_map(*map_frames(), theme_of(False))
+
+    several = fig.data[1].hovertext[0]
+    assert several.split("<br>")[:3] == [
+        "<b>2 incidents here</b>",
+        "Air: 2",
+        "Sabotage: 1",
+    ]

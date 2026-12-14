@@ -14,7 +14,7 @@ import re
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 
@@ -545,16 +545,63 @@ def has_point(rows: pd.DataFrame) -> pd.Series:
     return rows["lat"].notna() & rows["lon"].notna()
 
 
-def stacked_incidents(located: pd.DataFrame) -> int:
-    """Count the incidents that share their point with another incident.
+@dataclass(frozen=True)
+class Place:
+    """One place of the points map: its point, its incidents and their domains.
+
+    `incidents` holds the located lines of the place, the newest first.
+    `domain_counts` maps each domain label of these incidents to the number of
+    incidents in it, in the order of the labels given to `places`: an incident
+    in two domains counts in both.
+    """
+
+    lat: float
+    lon: float
+    incidents: pd.DataFrame
+    domain_counts: dict[str, int]
+
+    @property
+    def count(self) -> int:
+        """The number of incidents at the place."""
+        return len(self.incidents)
+
+
+def places(
+    located: pd.DataFrame, in_domain: pd.DataFrame, order: Sequence[str]
+) -> list[Place]:
+    """Group the located incidents by their point.
 
     Args:
-        located: One row for each incident, with `lat` and `lon` columns.
+        located: One line for each incident with a point, with `lat`, `lon`,
+            `date`, `title` and `cluster_id`.
+        in_domain: The memberships of the domains, from `memberships`.
+        order: The domain labels in the order of the legend.
 
     Returns:
-        The number of rows whose latitude and longitude another row also has.
+        One place for each distinct `lat` and `lon`, the one with the most
+        incidents first, then by `lat` and `lon`. The counts of the places add up
+        to the number of lines of `located`.
     """
-    return int(located.duplicated(["lat", "lon"], keep=False).sum())
+    rank = {label: n for n, label in enumerate(order)}
+    domains = in_domain.merge(located[["cluster_id", "lat", "lon"]], on="cluster_id")
+    counts: dict[tuple[float, float], dict[str, int]] = {}
+    by_domain = domains.groupby(["lat", "lon", "value"]).size().reset_index(name="n")
+    for lat, lon, label, n in by_domain.itertuples(index=False):
+        counts.setdefault((lat, lon), {})[label] = int(n)
+    newest = located.sort_values(["date", "title"], ascending=[False, True])
+    found = []
+    for key, incidents in newest.groupby(["lat", "lon"], sort=False):
+        lat, lon = cast(tuple[float, float], key)
+        mine = counts.get((lat, lon), {})
+        found.append(
+            Place(
+                lat=float(lat),
+                lon=float(lon),
+                incidents=incidents,
+                domain_counts=dict(sorted(mine.items(), key=lambda x: rank[x[0]])),
+            )
+        )
+    return sorted(found, key=lambda place: (-place.count, place.lat, place.lon))
 
 
 def coordinate_coverage(scope: pd.DataFrame) -> CoordinateCoverage:

@@ -8,7 +8,6 @@ import importlib
 import io
 import json
 import logging
-import re
 import zipfile
 from collections.abc import Callable
 from datetime import date
@@ -42,7 +41,7 @@ from streamlit.util import calc_hash
 from app import language, sidebar
 from tracker import clock
 from tracker.clock import utc_today
-from tracker.display import hub, i18n, views
+from tracker.display import charts, hub, i18n, views
 from tracker.display.charts import theme_of
 from tracker.pipeline import build, ingest, quality
 from tracker.reference import actors, geonames
@@ -242,9 +241,45 @@ NONE_LABEL = "No attribution in the source"
 HOVER_LABELS = ("Date", "Place", "Category", "Attribution", "Attributed by", "Actors")
 
 
+def hovers(at: AppTest) -> list[str]:
+    """The hover text of every marker of the points map."""
+    return [text for trace in chart(at, 0).data for text in trace.hovertext]
+
+
+def single_hovers(at: AppTest) -> list[dict[str, str]]:
+    """The fields of the hover of each place with one incident, by label.
+
+    A line with no colon goes on the value above it: the hover wraps long lines.
+    The title, which also wraps, comes before the line "Date".
+    """
+    found = []
+    for hover in hovers(at):
+        lines = hover.split("<br>")
+        if "incidents here" in lines[0]:
+            continue
+        fields: dict[str, str] = {}
+        key = None
+        for line in lines[
+            lines.index(next(x for x in lines if x.startswith("Date:"))) :
+        ]:
+            label, colon, value = line.partition(":")
+            if colon:
+                key, fields[label] = label, value.strip()
+            else:
+                fields[key] = f"{fields[key]} {line}"
+        found.append(fields)
+    return found
+
+
+def marker_counts(fig) -> list[int]:
+    """The count that each marker of the points map shows: no text is one incident."""
+    return [int(text) if text else 1 for trace in fig.data for text in trace.text]
+
+
 def hover_rows(at: AppTest) -> list[tuple]:
-    columns = [hover_values(at, label) for label in HOVER_LABELS]
-    return list(zip(*columns, strict=True))
+    return [
+        tuple(fields[label] for label in HOVER_LABELS) for fields in single_hovers(at)
+    ]
 
 
 def hover_words(at: AppTest) -> set[str]:
@@ -342,23 +377,23 @@ def test_country_filter_on_a_state_outside_the_list_counts_nothing(sample_data_d
     assert len(chart(at, -2).data[1].locations) == 0
 
 
-def test_markers_say_how_many_events_are_at_their_place(sample_data_dir):
+def test_a_place_of_three_incidents_has_one_marker_with_its_count_and_a_single_has_none(
+    sample_data_dir,
+):
     share_places(3)
-    at = run_map()
-    traces = chart(at, 0).data
-    assert all("Events here=" in trace.hovertemplate for trace in traces)
-    position = int(
-        re.search(r"Events here=%\{customdata\[(\d+)\]", traces[0].hovertemplate)[1]
-    )
-    on_markers = sorted(row[position] for trace in traces for row in trace.customdata)
-    assert on_markers == [1, 1, 1, 1, 3, 3, 3]
+    traces = chart(run_map(), 0).data
+    assert sum(len(decoded(trace.lat)) for trace in traces) == 5
+    assert sorted(text for trace in traces for text in trace.text) == [
+        "",
+        "",
+        "",
+        "",
+        "3",
+    ]
 
 
 def hover_values(at: AppTest, label: str) -> list:
-    traces = chart(at, 0).data
-    pattern = rf"{label}=%\{{customdata\[(\d+)\]"
-    index = int(re.search(pattern, traces[0].hovertemplate)[1])
-    return [row[index] for trace in traces for row in trace.customdata]
+    return [fields[label] for fields in single_hovers(at)]
 
 
 def test_the_table_and_the_hover_show_the_drone_presence(sample_data_dir):
@@ -375,7 +410,7 @@ def test_the_table_and_the_hover_show_the_drone_presence(sample_data_dir):
     )
     assert (table["drone_presence_label"] == "").any()
     open_page(at, "map")
-    assert "Drone presence=" in chart(at, 0).data[0].hovertemplate
+    assert "Drone presence:" in " ".join(hovers(at))
     hovered = set(hover_values(at, "Drone presence"))
     assert {"Ruled out", "Confirmed"} <= hovered
     assert not {"nan", "None"} & {str(value) for value in hovered}
@@ -1012,22 +1047,21 @@ def test_the_events_page_says_that_no_event_matches_the_filters_and_stops(
     assert downloads == []
 
 
-def test_the_map_has_one_marker_for_each_domain_of_an_incident(sample_data_dir):
+def test_an_incident_in_two_domains_has_one_marker_with_the_colour_of_several_domains(
+    sample_data_dir,
+):
     link_incidents()
     at = run_map()
     eodi = read_events("eodi").set_index("event_id")
     place = (eodi.loc[BROGEL_EODI, "lat"], eodi.loc[BROGEL_EODI, "lon"])
-    traces = {trace.name: trace for trace in chart(at, 0).data}
-    markers_at_place = {
-        name: sum(
-            point == place
-            for point in zip(
-                decoded(traces[name].lat), decoded(traces[name].lon), strict=True
-            )
-        )
-        for name in ("Air", "Espionage")
+    markers = {
+        trace.name: point
+        for trace in chart(at, 0).data
+        for point in zip(decoded(trace.lat), decoded(trace.lon), strict=True)
+        if point == place
     }
-    assert markers_at_place == {"Air": 1, "Espionage": 1}
+    assert markers == {"Several domains": place}
+    assert "Domain: Air, Espionage" in hover_text(at)
 
 
 def test_last_30_days_tests_the_date_of_the_line(sample_data_dir, monkeypatch):
@@ -1317,27 +1351,25 @@ def test_the_split_line_and_the_line_under_the_map(map_page):
         "1 at sea only (listed below)" in captions(at)
     )
     assert "At sea only, no country: North Sea; Baltic Sea (1)." in captions(at)
-    assert sum(len(trace.customdata) for trace in chart(at, 0).data) == 8
+    assert sum(marker_counts(chart(at, 0))) == 8
 
 
-def hover_point(at):
-    traces = chart(at, 0).data
-    position = int(
-        re.search(r"Point=%\{customdata\[(\d+)\]", traces[0].hovertemplate)[1]
-    )
-    return {row[position] for trace in traces for row in trace.customdata}
+def hover_text(at):
+    return " ".join(hovers(at)).replace("<br>", " ")
 
 
 def test_the_hover_says_where_the_point_comes_from(sample_data_dir):
-    assert hover_point(run_map()) == {"Coordinates from the source"}
+    before = hover_text(run_map())
+    assert "Point: Coordinates from the source" in before
+    assert "Town centre" not in before
     eodi = read_events("eodi")
     located = eodi[eodi["lat"].notna()]
     eodi.loc[located.index[0], "geo_precision"] = "place"
     eodi.to_csv(events_path("eodi"), index=False)
     st.cache_data.clear()
     st.cache_resource.clear()
-    assert "Town centre (GeoNames) of the place that the source names" in hover_point(
-        run_map()
+    assert "Point: Town centre (GeoNames) of the place that the source names" in (
+        hover_text(run_map())
     )
 
 
@@ -1469,6 +1501,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
         "Markers and legend",
         "markdown",
         "markdown",
+        "markdown",
         "Sources with and without coordinates",
         "markdown",
         "markdown",
@@ -1492,21 +1525,21 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
         "markdown",
     ]
     assert section[2].value == "#### 8 incidents at a place"
-    assert section[11].value == f"#### 9 {BARS_TITLE}"
-    assert section[15].value.startswith(BARS_LIMIT)
-    assert section[20].value == "Incidents per country"
-    assert section[25].value.startswith("#### Most affected countries")
+    assert section[12].value == f"#### 9 {BARS_TITLE}"
+    assert section[16].value.startswith(BARS_LIMIT)
+    assert section[21].value == "Incidents per country"
+    assert section[26].value.startswith("#### Most affected countries")
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 4
     assert section[4].value == (
         "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
     )
     map_figure = pio.from_json(section[3].proto.spec)
-    assert pio.from_json(section[13].proto.spec) == bars_chart(at)
-    assert any(len(trace.customdata or []) for trace in map_figure.data)
+    assert pio.from_json(section[14].proto.spec) == bars_chart(at)
+    assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
-    assert pio.from_json(section[22].proto.spec).data[0].type == "choropleth"
-    assert pio.from_json(section[26].proto.spec).data[0].type == "bar"
+    assert pio.from_json(section[23].proto.spec).data[0].type == "choropleth"
+    assert pio.from_json(section[27].proto.spec).data[0].type == "bar"
 
 
 def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
@@ -1647,9 +1680,12 @@ def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
         colours = theme_of(theme == "dark").colors
         assert map_figure.layout.map.style == styles[theme]
         assert map_figure.data
+        colours["Several domains"] = theme_of(theme == "dark").ink
         for trace in map_figure.data:
             assert trace.marker.color == colours[trace.name]
             assert trace.marker.opacity == 0.85
+            assert trace.textfont.color in {"#ffffff", "#0c0c0c"}
+            assert (trace.textfont.family is not None) == (theme == "dark")
         assert caption.type == "caption"
         assert caption.value == credits[theme]
 
@@ -1943,7 +1979,7 @@ def built_figures(monkeypatch):
 
     monkeypatch.setattr(px, "bar", counted(px.bar, bar_label))
     monkeypatch.setattr(
-        px, "scatter_map", counted(px.scatter_map, lambda kwargs: "points_map")
+        charts, "places", counted(charts.places, lambda kwargs: "points_map")
     )
     monkeypatch.setattr(
         go, "Choropleth", counted(go.Choropleth, lambda kwargs: "countries_map")
@@ -2421,23 +2457,6 @@ def test_the_map_blocks_do_not_show_when_no_selected_event_has_coordinates(
     at.multiselect(key="sources").set_value(["leiden"]).run()
     assert not at.exception
     assert not at.expander
-
-
-def test_the_blocks_show_the_shared_place_sentence_only_when_places_are_shared(
-    sample_data_dir,
-):
-    share_places(3)
-    at = run_map()
-    markers = blocks(at)["Markers and legend"]
-    assert markers[0].startswith(
-        "3 of the incidents on the map share their place with other events"
-    )
-    for gone in (
-        "selected events have coordinates",
-        "in the Countries view only",
-        "on no map",
-    ):
-        assert gone not in captions(at)
 
 
 def test_the_view_state_follows_the_filters_and_returns_to_its_start_after_an_undo(

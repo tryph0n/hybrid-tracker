@@ -5,10 +5,14 @@ returns a Plotly figure. The page caches the figures, so the builders import no
 Streamlit.
 """
 
+import html
 import json
 import math
+import textwrap
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import plotly.express as px
@@ -23,7 +27,7 @@ from tracker.display.labels import (
     country_name,
     translated,
 )
-from tracker.display.views import bars_grid, domain_hover, name_px
+from tracker.display.views import Place, bars_grid, domain_hover, name_px, places
 
 # Single-hue ramp for magnitudes, from few to many on a light background.
 BLUE_RAMP = [
@@ -48,6 +52,23 @@ list: a text trace on this map sets `textfont.family` to one of them, else the
 browser draws the text in a local font. The light map keeps a font of the plotly.js
 list, because its glyph server does not serve these two.
 """
+
+DARK_NUMBER_FONT = "Noto Sans Bold"
+"""The glyph font of the numbers on the dark map: one that its comment names."""
+
+LIGHT_LAND = "#f2efe9"
+DARK_LAND = "#0c0c0c"
+"""The land colours of the light OpenStreetMap tiles and of the dark basemap."""
+
+DARK_NUMBER = "#0c0c0c"
+"""The dark colour of a number on a light marker; the other colour is white."""
+
+MARKER_OPACITY = 0.85
+SINGLE_MARKER_PX = 9
+NUMBER_MARKER_PX = 14
+NUMBER_SIZE = 11
+HOVER_WIDTH = 40
+HOVER_INCIDENTS = 5
 
 Box = tuple[float, float, float, float]
 
@@ -224,66 +245,167 @@ def timeline_chart(
     return fig
 
 
+def luminance(color: str) -> float:
+    """The relative luminance of a `#rrggbb` colour (WCAG 2.2)."""
+    channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    red, green, blue = (
+        c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels
+    )
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast(first: str, second: str) -> float:
+    """The contrast ratio of two `#rrggbb` colours (WCAG 2.2)."""
+    high, low = sorted((luminance(first), luminance(second)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def blend(top: str, below: str, opacity: float) -> str:
+    """The `#rrggbb` colour of `top` at `opacity` over `below`."""
+    mixed = (
+        round(
+            int(top[i : i + 2], 16) * opacity
+            + int(below[i : i + 2], 16) * (1 - opacity)
+        )
+        for i in (1, 3, 5)
+    )
+    return "#" + "".join(f"{value:02x}" for value in mixed)
+
+
+def number_color(marker: str, land: str) -> str:
+    """White or `DARK_NUMBER`, the one with the higher contrast on a marker.
+
+    Args:
+        marker: The colour of the marker.
+        land: The land colour of the basemap under it.
+    """
+    seen = blend(marker, land, MARKER_OPACITY)
+    return max(("#ffffff", DARK_NUMBER), key=lambda color: contrast(color, seen))
+
+
+def wrapped(text: str) -> str:
+    """Wrap a hover line at `HOVER_WIDTH` characters, with `<br>` between lines.
+
+    A word longer than the width stays whole. The text is escaped for the hover.
+    """
+    lines = textwrap.wrap(
+        text, HOVER_WIDTH, break_long_words=False, break_on_hyphens=False
+    )
+    return "<br>".join(html.escape(line, quote=False) for line in lines)
+
+
+def shown(value: Any) -> str:
+    """A value of a hover as text: a missing value reads empty."""
+    return "" if pd.isna(value) else str(value)
+
+
+def incident_hover(row: pd.Series, domains: Collection[str]) -> str:
+    """The hover of a place with one incident: its title, then its fields.
+
+    The domains show only when the incident has several, because the marker of
+    such a place has the colour "Several domains".
+    """
+    fields = [
+        (gettext("Date"), row["date"].strftime("%Y-%m-%d")),
+        (gettext("Place"), shown(row["place"])),
+        (gettext("Category"), shown(row["category_label"])),
+        (gettext("Drone presence"), shown(row["drone_presence_label"])),
+        (gettext("Attribution"), shown(row["attribution_label"])),
+        (gettext("Attributed by"), shown(row["attributed_by_label"])),
+        (gettext("Actors"), shown(row["actor_names"])),
+        (gettext("Point"), shown(translated(POINT_SOURCES).get(row["geo_precision"]))),
+    ]
+    if len(domains) > 1:
+        fields.insert(3, (gettext("Domain"), ", ".join(domains)))
+    return "<br>".join(
+        [f"<b>{wrapped(row['title'])}</b>"]
+        + [wrapped(f"{label}: {value}") for label, value in fields]
+    )
+
+
+def place_hover(place: Place) -> str:
+    """The hover of a place: the count, each domain, then the newest incidents."""
+    if place.count == 1:
+        return incident_hover(place.incidents.iloc[0], list(place.domain_counts))
+    lines = [
+        f"<b>{gettext('%(count)s incidents here', count=f'{place.count:,}')}</b>",
+        *(wrapped(f"{label}: {n:,}") for label, n in place.domain_counts.items()),
+        "",
+    ]
+    points = translated(POINT_SOURCES)
+    for _, row in place.incidents.head(HOVER_INCIDENTS).iterrows():
+        lines.append(wrapped(row["title"]))
+        source = points.get(row["geo_precision"])
+        if source:
+            lines.append(wrapped(f"{gettext('Point')}: {source}"))
+    if place.count > HOVER_INCIDENTS:
+        lines.append(gettext("+%(count)s more", count=place.count - HOVER_INCIDENTS))
+    return "<br>".join(lines)
+
+
 def points_map(
     located: pd.DataFrame, in_domain: pd.DataFrame, theme: Theme
 ) -> go.Figure:
-    """One marker for each incident and domain of its passing rows, at its place.
+    """One marker for each place, with the count of its incidents when it has several.
 
-    The tiles and the marker colours follow the theme: the dark theme draws the
-    dark basemap, and a domain has the colour of the other charts.
+    A place whose incidents are all in one domain has the colour of that domain; a
+    place with several domains has the text colour of the theme and the legend entry
+    "Several domains". One trace holds the places of each colour, so the legend has
+    one entry for each colour on the map. The tiles follow the theme: the dark theme
+    draws the dark basemap.
     """
-    colors = theme.colors
-    located = located.assign(
-        day=located["date"].dt.strftime("%Y-%m-%d"),
-        here=located.groupby(["lat", "lon"])["lat"].transform("size"),
-        point=located["geo_precision"].map(translated(POINT_SOURCES)).fillna(""),
-    ).merge(
-        in_domain[["cluster_id", "value"]].rename(columns={"value": "marker_domain"}),
-        on="cluster_id",
-    )
-    fig = px.scatter_map(
-        located,
-        lat="lat",
-        lon="lon",
-        color="marker_domain",
-        hover_name="title",
-        hover_data={
-            "day": True,
-            "place": True,
-            "category_label": True,
-            "drone_presence_label": True,
-            "attribution_label": True,
-            "attributed_by_label": True,
-            "actor_names": True,
-            "here": True,
-            "point": True,
-            "lat": False,
-            "lon": False,
-            "marker_domain": False,
+    several = gettext("Several domains")
+    colors = theme.colors | {several: theme.ink}
+    land = DARK_LAND if theme.dark else LIGHT_LAND
+    by_color: dict[str, list[Place]] = {label: [] for label in colors}
+    for place in places(located, in_domain, list(theme.colors)):
+        label = (
+            next(iter(place.domain_counts))
+            if len(place.domain_counts) == 1
+            else several
+        )
+        by_color[label].append(place)
+    fig = go.Figure()
+    for label, group in by_color.items():
+        if not group:
+            continue
+        fig.add_trace(
+            go.Scattermap(
+                name=label,
+                lat=[place.lat for place in group],
+                lon=[place.lon for place in group],
+                mode="markers+text",
+                text=[str(place.count) if place.count > 1 else "" for place in group],
+                textposition="middle center",
+                textfont={
+                    "color": number_color(colors[label], land),
+                    "size": NUMBER_SIZE,
+                    **({"family": DARK_NUMBER_FONT} if theme.dark else {}),
+                },
+                hovertext=[place_hover(place) for place in group],
+                hovertemplate="%{hovertext}<extra></extra>",
+                marker={
+                    "color": colors[label],
+                    "opacity": MARKER_OPACITY,
+                    "size": [marker_size(place.count) for place in group],
+                },
+            )
+        )
+    fig.update_layout(
+        map={
+            "style": DARK_MAP_STYLE if theme.dark else "open-street-map",
+            "zoom": 2.7,
+            "center": EUROPE_CENTER,
         },
-        category_orders={"marker_domain": list(colors)},
-        color_discrete_map=colors,
-        labels={
-            "marker_domain": "",
-            "day": gettext("Date"),
-            "place": gettext("Place"),
-            "category_label": gettext("Category"),
-            "drone_presence_label": gettext("Drone presence"),
-            "attribution_label": gettext("Attribution"),
-            "attributed_by_label": gettext("Attributed by"),
-            "actor_names": gettext("Actors"),
-            "here": gettext("Events here"),
-            "point": gettext("Point"),
-        },
-        opacity=0.85,
-        zoom=2.7,
-        center=EUROPE_CENTER,
-        map_style=DARK_MAP_STYLE if theme.dark else "open-street-map",
         height=560,
     )
-    fig.update_traces(marker_size=9)
     set_layout(fig, legend_y=1.01)
     return fig
+
+
+def marker_size(count: int) -> int:
+    """The diameter of a marker: a small dot, or a disc that holds the digits."""
+    return SINGLE_MARKER_PX if count == 1 else NUMBER_MARKER_PX + 6 * len(str(count))
 
 
 def static_url(name: str, base_path: str) -> str:
