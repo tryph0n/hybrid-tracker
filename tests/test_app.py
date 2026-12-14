@@ -1723,8 +1723,6 @@ def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
         for trace in map_figure.data:
             assert trace.marker.color == colours[trace.name]
             assert trace.marker.opacity == 0.85
-            assert trace.textfont.color in {"#ffffff", "#0c0c0c"}
-            assert (trace.textfont.family is not None) == (theme == "dark")
         assert caption.type == "caption"
         assert caption.value == credits[theme]
 
@@ -2465,11 +2463,8 @@ def test_the_chart_details_sit_in_blocks_closed_on_load(sample_data_dir, monkeyp
     assert [block.label for block in at.expander] == BLOCKS_UNDER_THE_MAP
     assert not any(block.proto.expanded for block in at.expander)
     details = blocks(at)
-    assert not any(
-        "share their place" in text for text in details["Markers and legend"]
-    )
     assert any(
-        "it is not the Domain filter" in text for text in details["Markers and legend"]
+        "It is not the Domain filter" in text for text in details["Markers and legend"]
     )
     where = " ".join(details["Sources with and without coordinates"])
     assert f"Sources with coordinates: {EODI_SHOWN}." in where

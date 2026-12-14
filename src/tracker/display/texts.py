@@ -310,8 +310,9 @@ def map_notes(names_with: Sequence[str], names_without: Sequence[str]) -> ChartN
             'domains"; an incident in two domains counts in both.'
         ),
         gettext(
-            "The legend lists only the domains of the events that have "
-            "coordinates: it is not the Domain filter."
+            "The legend lists only the colours on the map: the domain of each "
+            'place of one domain, and "Several domains". It is not the Domain '
+            "filter."
         ),
     ]
     sources = [

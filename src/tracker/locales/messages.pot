@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 12:59+0100\n"
+"POT-Creation-Date: 2026-12-14 13:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -88,7 +88,7 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: src/app/overview.py:28 src/tracker/display/charts.py:709
+#: src/app/overview.py:28 src/tracker/display/charts.py:710
 msgid "Incidents"
 msgstr ""
 
@@ -184,8 +184,8 @@ msgid ""
 msgstr ""
 
 #: src/app/page_events.py:17 src/app/page_events.py:35 src/app/sources.py:43
-#: src/tracker/display/charts.py:214 src/tracker/display/charts.py:531
-#: src/tracker/display/charts.py:535 src/tracker/display/charts.py:572
+#: src/tracker/display/charts.py:214 src/tracker/display/charts.py:532
+#: src/tracker/display/charts.py:536 src/tracker/display/charts.py:573
 msgid "Events"
 msgstr ""
 
@@ -435,34 +435,34 @@ msgid ""
 " %(names)s."
 msgstr ""
 
-#: src/app/where.py:195
+#: src/app/where.py:207
 msgid "List the incidents of a place with several incidents"
 msgstr ""
 
-#: src/app/where.py:199
+#: src/app/where.py:211
 msgid "Choose a place"
 msgstr ""
 
-#: src/app/where.py:213
+#: src/app/where.py:225
 msgid "Incidents per country"
 msgstr ""
 
-#: src/app/where.py:214
+#: src/app/where.py:226
 msgid "Incidents per country, states of the European list"
 msgstr ""
 
-#: src/app/where.py:224
+#: src/app/where.py:236
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
 msgstr ""
 
-#: src/app/where.py:229
+#: src/app/where.py:241
 #, python-format
 msgid "Most affected countries (top %(top)d, ties kept)"
 msgstr ""
 
-#: src/app/where.py:237
+#: src/app/where.py:249
 msgid ""
 "Counts every selected incident that names the country, with or without a "
 "point on the map."
@@ -499,11 +499,11 @@ msgstr ""
 msgid "Several domains"
 msgstr ""
 
-#: src/tracker/display/charts.py:663
+#: src/tracker/display/charts.py:664
 msgid "Hatched: also names other countries"
 msgstr ""
 
-#: src/tracker/display/charts.py:684
+#: src/tracker/display/charts.py:685
 #, python-format
 msgid "%(name)s, counts"
 msgstr ""
@@ -873,65 +873,65 @@ msgstr ""
 
 #: src/tracker/display/texts.py:313
 msgid ""
-"The legend lists only the domains of the events that have coordinates: it"
-" is not the Domain filter."
+"The legend lists only the colours on the map: the domain of each place of"
+" one domain, and \"Several domains\". It is not the Domain filter."
 msgstr ""
 
-#: src/tracker/display/texts.py:318
+#: src/tracker/display/texts.py:319
 #, python-format
 msgid "Sources with coordinates: %(names)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:323
+#: src/tracker/display/texts.py:324
 #, python-format
 msgid "Sources with no coordinates: %(names)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:330
+#: src/tracker/display/texts.py:331
 msgid "Markers and legend"
 msgstr ""
 
-#: src/tracker/display/texts.py:331
+#: src/tracker/display/texts.py:332
 msgid "Sources with and without coordinates"
 msgstr ""
 
-#: src/tracker/display/texts.py:346
+#: src/tracker/display/texts.py:347
 #, python-format
 msgid "%(number)s incident at a place"
 msgid_plural "%(number)s incidents at a place"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:352
+#: src/tracker/display/texts.py:353
 #, python-format
 msgid "%(number)s incident in a country only (no point on the map)"
 msgid_plural "%(number)s incidents in a country only (no point on the map)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:384
+#: src/tracker/display/texts.py:385
 #, python-format
 msgid "revision %(revision)s of %(date)s"
 msgstr ""
 
-#: src/tracker/display/texts.py:389
+#: src/tracker/display/texts.py:390
 #, python-format
 msgid "revision %(revision)s"
 msgstr ""
 
-#: src/tracker/display/texts.py:393
+#: src/tracker/display/texts.py:394
 #, python-format
 msgid "Data: %(repo)s on Hugging Face, %(note)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:402
+#: src/tracker/display/texts.py:403
 #, python-format
 msgid ""
 "The Hub could not be reached: showing the snapshot bundled with the app "
 "(%(note)s). The data may be older than the published tables."
 msgstr ""
 
-#: src/tracker/display/texts.py:411
+#: src/tracker/display/texts.py:412
 #, python-format
 msgid ""
 "The data could not be read at revision %(configured)s: showing the "
@@ -939,7 +939,7 @@ msgid ""
 "published tables."
 msgstr ""
 
-#: src/tracker/display/texts.py:430
+#: src/tracker/display/texts.py:431
 #, python-format
 msgid ""
 "%(name)s covers events up to %(when)s. %(reason)s After that date the "
@@ -947,40 +947,40 @@ msgid ""
 "incidents."
 msgstr ""
 
-#: src/tracker/display/texts.py:462
+#: src/tracker/display/texts.py:463
 #, python-format
 msgid ""
 "The Countries filter selects states outside the list, not counted here: "
 "%(states)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:467
+#: src/tracker/display/texts.py:468
 #, python-format
 msgid ""
 "The incidents also name states outside the list, not counted here: "
 "%(states)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:485
+#: src/tracker/display/texts.py:486
 msgid ""
 "Incidents with a country and no point on the map, states of the European "
 "list only. An incident counts once in each country and each domain that "
 "its sources give it."
 msgstr ""
 
-#: src/tracker/display/texts.py:494
+#: src/tracker/display/texts.py:495
 #, python-format
 msgid "The bars add up to %(added)s, more than the %(total)s incidents."
 msgstr ""
 
-#: src/tracker/display/texts.py:502
+#: src/tracker/display/texts.py:503
 #, python-format
 msgid ""
 "%(several)s of these %(total)s incidents name several countries: their "
 "parts are hatched."
 msgstr ""
 
-#: src/tracker/display/texts.py:511
+#: src/tracker/display/texts.py:512
 msgid ""
 "The bars use a linear scale, so small parts can be too thin to see: the "
 "grid under them gives every count. The first row counts all domains and "
@@ -989,7 +989,7 @@ msgid ""
 "the scale fitted to it."
 msgstr ""
 
-#: src/tracker/display/texts.py:544
+#: src/tracker/display/texts.py:545
 #, python-format
 msgid ""
 "Some dates are known to the month or year only (%(names)s): the event is "

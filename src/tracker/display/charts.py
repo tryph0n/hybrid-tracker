@@ -372,6 +372,7 @@ def points_map(
         fig.add_trace(
             go.Scattermap(
                 name=label,
+                showlegend=True,
                 lat=[place.lat for place in group],
                 lon=[place.lon for place in group],
                 mode="markers+text",
