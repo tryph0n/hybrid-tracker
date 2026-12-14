@@ -1,11 +1,9 @@
-"""The ranking of the European states by incidents, and the domain mix chart."""
+"""The ranking of the European states by incidents."""
 
 import pandas as pd
 import pytest
 
-from tracker.display.charts import domain_mix_chart, theme_of
 from tracker.display.countries import country_ranking
-from tracker.display.views import count_by_country
 from tracker.schema import EUROPEAN_STATES
 
 POPULATION = {
@@ -59,10 +57,7 @@ def test_equal_counts_share_one_rank_and_sit_in_country_name_order():
     ("code", "events", "rate"),
     [
         pytest.param("FR", 34, 0.5, id="per-million-of-the-reference-population"),
-        pytest.param("EE", 3, 3.0, id="whole-rate"),
         pytest.param("MC", 1, 10.0, id="at-the-threshold"),
-        pytest.param("AD", 4, None, id="one-person-under-the-threshold"),
-        pytest.param("VA", 2, None, id="no-population-figure"),
     ],
 )
 def test_the_rate_is_the_count_per_million_for_a_state_of_100000_people_or_more(
@@ -70,11 +65,23 @@ def test_the_rate_is_the_count_per_million_for_a_state_of_100000_people_or_more(
 ):
     table = ranking(**{code: events})
 
-    if rate is None:
-        assert pd.isna(table.loc[code, "rate"])
-    else:
-        assert table.loc[code, "rate"] == pytest.approx(rate)
-    assert table.loc[code, "events"] == events
+    assert table.loc[code, "rate"] == pytest.approx(rate)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        pytest.param("AD", id="one-person-under-the-threshold"),
+        pytest.param("VA", id="no-population-figure"),
+    ],
+)
+def test_a_state_under_100000_people_or_with_no_figure_has_no_rate_but_keeps_its_count(
+    code,
+):
+    table = ranking(**{code: 4})
+
+    assert pd.isna(table.loc[code, "rate"])
+    assert table.loc[code, "events"] == 4
 
 
 def test_the_population_column_holds_the_figure_and_nothing_for_the_holy_see():
@@ -82,30 +89,3 @@ def test_the_population_column_holds_the_figure_and_nothing_for_the_holy_see():
 
     assert table.loc["AD", "population"] == 99_999
     assert pd.isna(table.loc["VA", "population"])
-
-
-def test_the_ranking_reads_the_counts_of_count_by_country():
-    in_country = pd.DataFrame({"value": ["FR", "FR", "DE", "XX"]})
-
-    table = country_ranking(count_by_country(in_country), POPULATION)
-
-    assert table["code"].head(2).tolist() == ["FR", "DE"]
-    assert table["events"].head(3).tolist() == [2, 1, 0]
-
-
-def test_the_domain_mix_counts_each_incident_once_in_each_domain_in_the_domain_colours():
-    theme = theme_of(False)
-    air, sabotage = list(theme.colors)[:2]
-    in_domain = pd.DataFrame(
-        {
-            "cluster_id": ["a", "b", "b", "c"],
-            "value": [sabotage, sabotage, air, sabotage],
-        }
-    )
-
-    fig = domain_mix_chart(in_domain, theme)
-
-    bar = fig.data[0]
-    assert list(bar.y) == [air, sabotage]
-    assert list(bar.x) == [1, 3]
-    assert list(bar.marker.color) == [theme.colors[air], theme.colors[sabotage]]

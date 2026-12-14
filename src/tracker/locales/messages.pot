@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 18:40+0100\n"
+"POT-Creation-Date: 2026-12-14 18:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -30,7 +30,7 @@ msgstr ""
 msgid "No event matches these filters."
 msgstr ""
 
-#: src/app/blocks.py:139 src/app/page_countries.py:145
+#: src/app/blocks.py:139 src/app/page_countries.py:150
 #: src/app/page_events.py:136 src/app/where.py:158
 #: src/tracker/display/charts.py:382
 msgid "Date"
@@ -40,12 +40,12 @@ msgstr ""
 msgid "End date"
 msgstr ""
 
-#: src/app/blocks.py:143 src/app/page_countries.py:99
-#: src/app/page_countries.py:221
+#: src/app/blocks.py:143 src/app/page_countries.py:103
+#: src/app/page_countries.py:226
 msgid "Country"
 msgstr ""
 
-#: src/app/blocks.py:144 src/app/page_countries.py:147
+#: src/app/blocks.py:144 src/app/page_countries.py:152
 #: src/app/page_events.py:144 src/app/sidebar.py:212 src/app/where.py:162
 #: src/tracker/display/charts.py:392 src/tracker/display/views.py:1109
 msgid "Domain"
@@ -56,7 +56,7 @@ msgstr ""
 msgid "Category"
 msgstr ""
 
-#: src/app/blocks.py:146 src/app/page_countries.py:146
+#: src/app/blocks.py:146 src/app/page_countries.py:151
 #: src/app/page_events.py:147 src/app/where.py:164
 msgid "What"
 msgstr ""
@@ -502,7 +502,7 @@ msgid ""
 "European list with the incidents per million people."
 msgstr ""
 
-#: src/app/page_countries.py:60
+#: src/app/page_countries.py:62
 #, python-format
 msgid ""
 "The figures, the timeline, the domains and the latest incidents below are"
@@ -510,78 +510,78 @@ msgid ""
 "sidebar with this country. The other filters apply."
 msgstr ""
 
-#: src/app/page_countries.py:68
+#: src/app/page_countries.py:70
 msgid "No incident of this country matches these filters."
 msgstr ""
 
-#: src/app/page_countries.py:127
+#: src/app/page_countries.py:132
 msgid "Domains"
 msgstr ""
 
-#: src/app/page_countries.py:134
+#: src/app/page_countries.py:139
 msgid ""
 "An incident in two domains counts in both, so the bars can add up to more"
 " than the incidents."
 msgstr ""
 
-#: src/app/page_countries.py:139
+#: src/app/page_countries.py:144
 msgid "Latest incidents"
 msgstr ""
 
-#: src/app/page_countries.py:152
+#: src/app/page_countries.py:157
 #, python-format
 msgid ""
 "Up to %(count)d incidents of this country, the newest first. The Events "
 "page lists all of them: filter it by this country."
 msgstr ""
 
-#: src/app/page_countries.py:176 src/app/page_countries.py:222
+#: src/app/page_countries.py:181 src/app/page_countries.py:227
 #: src/tracker/display/charts.py:793
 msgid "Incidents"
 msgstr ""
 
-#: src/app/page_countries.py:178
+#: src/app/page_countries.py:183
 msgid "The incidents of this country that pass the filters."
 msgstr ""
 
-#: src/app/page_countries.py:207
+#: src/app/page_countries.py:212
 msgid "Ranking of the states"
 msgstr ""
 
-#: src/app/page_countries.py:210
+#: src/app/page_countries.py:215
 msgid ""
 "All 43 states of the European list, with the filters of the sidebar "
 "except the Countries filter. States with the same number of incidents "
 "share a rank."
 msgstr ""
 
-#: src/app/page_countries.py:220
+#: src/app/page_countries.py:225
 msgid "Rank"
 msgstr ""
 
-#: src/app/page_countries.py:224
+#: src/app/page_countries.py:229
 msgid "Population"
 msgstr ""
 
-#: src/app/page_countries.py:227
+#: src/app/page_countries.py:232
 msgid "Incidents per million"
 msgstr ""
 
-#: src/app/page_countries.py:233
+#: src/app/page_countries.py:238
 #, python-format
 msgid ""
 "A state of fewer than %(minimum)s people shows no rate: one incident "
 "there would give a rate that reads as high."
 msgstr ""
 
-#: src/app/page_countries.py:240
+#: src/app/page_countries.py:245
 #, python-format
 msgid ""
-"%(country)s shows no rate: the World Bank gives no population figure for "
-"it."
+"No rate is shown for %(countries)s: the World Bank gives no population "
+"figure."
 msgstr ""
 
-#: src/app/page_countries.py:248
+#: src/app/page_countries.py:260
 #, python-format
 msgid ""
 "Population: %(source)s, reference year %(year)d. The rate is the "

@@ -418,3 +418,21 @@ def test_the_coverage_chart_draws_one_neutral_bar_per_source_up_to_the_end_of_it
     assert [int(width) // 86_400_000 for width in trace.x] == [1159, 1]
     assert trace.marker.color == charts.NEUTRAL
     assert fig.layout.dragmode is False
+
+
+def test_the_domain_mix_counts_each_incident_once_in_each_domain_in_the_domain_colours():
+    theme = theme_of(False)
+    air, sabotage = list(theme.colors)[:2]
+    in_domain = pd.DataFrame(
+        {
+            "cluster_id": ["a", "b", "b", "c"],
+            "value": [sabotage, sabotage, air, sabotage],
+        }
+    )
+
+    fig = charts.domain_mix_chart(in_domain, theme)
+
+    bar = fig.data[0]
+    assert list(bar.y) == [air, sabotage]
+    assert list(bar.x) == [1, 3]
+    assert list(bar.marker.color) == [theme.colors[air], theme.colors[sabotage]]

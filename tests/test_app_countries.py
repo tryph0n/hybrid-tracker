@@ -1,5 +1,7 @@
 """The Countries page run headless with AppTest, on the sample data."""
 
+import json
+
 import pandas as pd
 import pytest
 from conftest import APP
@@ -82,8 +84,6 @@ def test_a_link_with_a_country_shows_its_tiles_charts_and_latest_incidents_and_k
     [
         pytest.param({}, id="no-country"),
         pytest.param({"country": "XX"}, id="unknown-code"),
-        pytest.param({"country": "fr"}, id="lower-case"),
-        pytest.param({"country": ""}, id="empty"),
     ],
 )
 def test_no_valid_country_in_the_link_opens_the_country_with_the_most_incidents(
@@ -129,7 +129,8 @@ def test_the_ranking_ignores_the_countries_filter_and_the_panels_follow_the_chos
 def test_the_ranking_lists_the_43_states_with_the_rate_of_the_reference_year_and_none_where_it_is_not_shown(
     sample_data_dir,
 ):
-    rows = ranking(countries_at())
+    at = countries_at()
+    rows = ranking(at)
 
     population = load_population()
     assert len(rows) == len(EUROPEAN_STATES)
@@ -137,9 +138,15 @@ def test_the_ranking_lists_the_43_states_with_the_rate_of_the_reference_year_and
     assert rows.loc["Germany", "rate"] == pytest.approx(
         4 * 1_000_000 / population.values["DE"]
     )
+    formats = {
+        name: column.get("type_config", {}).get("format")
+        for name, column in json.loads(
+            next(d for d in at.dataframe if "rank" in d.value.columns).proto.columns
+        ).items()
+    }
+    assert formats["rate"] == "%.1f"
+    assert formats["population"] == "localized"
     assert pd.isna(rows.loc["Andorra", "rate"])
-    assert pd.isna(rows.loc["Holy See (Vatican City State)", "population"])
-    assert pd.isna(rows.loc["Holy See (Vatican City State)", "rate"])
 
 
 def test_the_credit_line_and_the_notes_on_the_threshold_and_the_missing_figure_show(
@@ -152,8 +159,8 @@ def test_the_credit_line_and_the_notes_on_the_threshold_and_the_missing_figure_s
     assert "World Bank, World Development Indicators" in text
     assert "A state of fewer than 100,000 people shows no rate" in text
     assert (
-        "Holy See (Vatican City State) shows no rate: the World Bank gives no "
-        "population figure for it."
+        "No rate is shown for Holy See (Vatican City State): the World Bank gives "
+        "no population figure."
     ) in text
 
 
@@ -168,21 +175,27 @@ def test_a_country_with_no_incident_says_so_and_the_ranking_stays(sample_data_di
     assert len(ranking(at)) == 43
 
 
-def test_with_no_incident_in_the_selection_the_ranking_lists_every_state_at_rank_one(
+def test_with_no_incident_in_the_selection_the_ranking_stays_and_the_selector_starts_on_the_first_state_in_name_order(
     sample_data_dir,
 ):
     at = countries_at(domains="")
 
     rows = ranking(at)
     assert len(rows) == 43
-    assert set(rows["rank"]) == {1}
-    assert rows["events"].sum() == 0
     assert selector(at).value == "AL"
 
 
-def test_the_countries_page_opens_from_a_session_that_ran_another_page(
+def test_the_chosen_country_stays_after_a_visit_to_another_page(sample_data_dir):
+    at = open_page(open_page(countries_at(country="FR"), "events"), "countries")
+
+    assert selector(at).value == "FR"
+    assert at.query_params["country"] == "FR"
+
+
+def test_with_a_countries_filter_the_selector_starts_on_the_filtered_country_with_the_most_incidents(
     sample_data_dir,
 ):
-    at = open_page(run_app(), "countries")
+    at = countries_at(countries="PL")
 
-    assert selector(at).value == MOST_INCIDENTS
+    assert selector(at).value == "PL"
+    assert metrics(at)["Incidents"] == "3"

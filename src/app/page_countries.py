@@ -31,8 +31,8 @@ PARAM = "country"
 LATEST = 10
 """The number of incidents in the table of the latest incidents of the country."""
 
-NO_FIGURE = "VA"
-"""The state that the population table does not cover: the Holy See."""
+CHOSEN = "country_chosen"
+"""The session key of the chosen country: no widget owns it, so it outlasts a page switch."""
 
 
 def render(loaded: cache.Loaded) -> None:
@@ -54,7 +54,9 @@ def render(loaded: cache.Loaded) -> None:
         else pd.DataFrame({"code": [], "events": []})
     )
     ranking = country_ranking(counts, population.values)
-    code = choose_country(str(ranking.iloc[0]["code"]))
+    in_filter = ranking[ranking["code"].isin(view.filters.countries)]
+    start = in_filter if len(in_filter) else ranking
+    code = choose_country(str(start.iloc[0]["code"]))
     st.caption(
         gettext(
             "The figures, the timeline, the domains and the latest incidents "
@@ -87,14 +89,16 @@ def choose_country(default: str) -> str:
     change of page clears a parameter that no widget is bound to.
 
     Args:
-        default: The code of the country with the most incidents, the start value
-            when the address names no valid country.
+        default: The start value when the address names no valid country and the
+            session has no earlier choice: the country with the most incidents
+            among the Countries filter of the sidebar (all states when it is empty).
+            The choice is kept under `CHOSEN`, so it stays after a visit to another page.
 
     Returns:
         The code of the chosen country.
     """
     options = sorted(EUROPEAN_STATES, key=country_name)
-    sidebar.start_from_link(PARAM, options, default)
+    sidebar.start_from_link(PARAM, options, st.session_state.get(CHOSEN, default))
     code = st.selectbox(
         gettext("Country"),
         options,
@@ -102,6 +106,7 @@ def choose_country(default: str) -> str:
         key=PARAM,
         required=True,
     )
+    st.session_state[CHOSEN] = code
     if st.query_params.get(PARAM) != code:
         st.query_params[PARAM] = code
     return code
@@ -221,7 +226,7 @@ def ranking_table(ranking: pd.DataFrame, population: Population) -> None:
             "country": gettext("Country"),
             "events": st.column_config.NumberColumn(gettext("Incidents"), format="%d"),
             "population": st.column_config.NumberColumn(
-                gettext("Population"), format="%d"
+                gettext("Population"), format="localized"
             ),
             "rate": st.column_config.NumberColumn(
                 gettext("Incidents per million"), format="%.1f"
@@ -237,9 +242,14 @@ def ranking_table(ranking: pd.DataFrame, population: Population) -> None:
     )
     st.caption(
         gettext(
-            "%(country)s shows no rate: the World Bank gives no population "
-            "figure for it.",
-            country=country_name(NO_FIGURE),
+            "No rate is shown for %(countries)s: the World Bank gives no "
+            "population figure.",
+            countries=", ".join(
+                sorted(
+                    country_name(code)
+                    for code in EUROPEAN_STATES - population.values.keys()
+                )
+            ),
         )
     )
     source = APP_DATASETS["population"]
