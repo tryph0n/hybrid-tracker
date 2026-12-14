@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 15:02+0100\n"
+"POT-Creation-Date: 2026-12-14 15:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -378,48 +378,48 @@ msgstr ""
 msgid "Latest event"
 msgstr ""
 
-#: src/app/overview.py:113
+#: src/app/overview.py:115
 msgid "What these numbers mean"
 msgstr ""
 
-#: src/app/overview.py:136
+#: src/app/overview.py:138
 msgid "Events per week"
 msgstr ""
 
-#: src/app/overview.py:136
+#: src/app/overview.py:138
 msgid "Events per month"
 msgstr ""
 
-#: src/app/overview.py:172 src/app/where.py:79
+#: src/app/overview.py:174 src/app/where.py:79
 msgid "Where"
 msgstr ""
 
-#: src/app/overview.py:178
+#: src/app/overview.py:180
 msgid "Open the Map page: points, countries and the other incidents"
 msgstr ""
 
-#: src/app/overview.py:186 src/tracker/display/texts.py:368
+#: src/app/overview.py:188 src/tracker/display/texts.py:368
 msgid "Sources with and without coordinates"
 msgstr ""
 
-#: src/app/overview.py:196 src/app/where.py:97
+#: src/app/overview.py:198 src/app/where.py:97
 #, python-format
 msgid ""
 "None of the selected events has coordinates. Sources with no coordinates:"
 " %(names)s."
 msgstr ""
 
-#: src/app/overview.py:215
+#: src/app/overview.py:217
 msgid ""
 "This map shows only the incidents that have a point. The line above "
 "counts the others, and the Map page shows them."
 msgstr ""
 
-#: src/app/overview.py:224
+#: src/app/overview.py:226
 msgid "Latest events"
 msgstr ""
 
-#: src/app/overview.py:228
+#: src/app/overview.py:230
 #, python-format
 msgid ""
 "The %(count)d events with the newest dates, newest first, one line for "
@@ -1502,14 +1502,21 @@ msgid ""
 "inside it."
 msgstr ""
 
-#: src/tracker/display/texts.py:609
+#: src/tracker/display/texts.py:611
+#, python-format
+msgid "Refresh time unknown. Data from %(sources)d source."
+msgid_plural "Refresh time unknown. Data from %(sources)d sources."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/tracker/display/texts.py:618
 #, python-format
 msgid "Refresh time unknown (no quality table). Data from %(sources)d source."
 msgid_plural "Refresh time unknown (no quality table). Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:615
+#: src/tracker/display/texts.py:624
 #, python-format
 msgid "Last refreshed %(time)s. Data from %(sources)d source."
 msgid_plural "Last refreshed %(time)s. Data from %(sources)d sources."

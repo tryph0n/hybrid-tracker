@@ -109,7 +109,9 @@ def headline_figures(
     )
     if shown.last_30_month_dated:
         st.caption(last_30_note())
-    st.caption(refresh_line(last_fetch(quality), sources))
+    st.caption(
+        refresh_line(last_fetch(quality), sources, has_table=quality is not None)
+    )
     with st.expander(gettext("What these numbers mean")):
         for code, text in tile_help.items():
             st.markdown(f"**{TILE_LABELS[code]}:** {text}")

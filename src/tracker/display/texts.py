@@ -596,14 +596,23 @@ def last_30_note() -> str:
     )
 
 
-def refresh_line(fetched: str, sources: int) -> str:
+def refresh_line(fetched: str, sources: int, *, has_table: bool) -> str:
     """The line on when the data was last refreshed and from how many sources.
 
     Args:
         fetched: The time of the newest successful fetch, from `last_fetch`, or
-            an empty text when the quality table cannot be read.
+            an empty text when there is none.
         sources: The number of sources that have rows in the data.
+        has_table: Whether the quality table could be read. It tells a missing
+            table from a table that holds no fetch time.
     """
+    if not fetched and has_table:
+        return ngettext(
+            "Refresh time unknown. Data from %(sources)d source.",
+            "Refresh time unknown. Data from %(sources)d sources.",
+            sources,
+            sources=sources,
+        )
     if not fetched:
         return ngettext(
             "Refresh time unknown (no quality table). Data from %(sources)d source.",
