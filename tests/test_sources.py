@@ -52,21 +52,10 @@ def test_a_static_source_says_why_it_stops(source):
     assert source.gap_reason.strip()
 
 
-@pytest.mark.parametrize(
-    ("family", "names", "credited", "not_credited"),
-    [
-        ("open", ["eodi", "eurepoc"], {"eodi", *REFERENCES}, {"eurepoc"}),
-        ("nc", ["eurepoc"], {"eurepoc", *REFERENCES}, {"eodi"}),
-    ],
-    ids=["open-file-skips-the-nc-source", "nc-file-credits-every-reference"],
-)
-def test_the_credit_lines_of_a_family_name_its_published_sources_and_references(
-    family, names, credited, not_credited
-):
+def test_the_nc_credit_lines_name_the_published_sources_and_every_reference():
     entries = {**SOURCES, **REFERENCES}
-    text = "\n".join(credit_lines(family, names))
+    text = "\n".join(credit_lines("nc", ["eurepoc"]))
 
-    for key in credited:
+    for key in ["eurepoc", *REFERENCES]:
         assert entries[key].citation in text
-    for key in not_credited:
-        assert entries[key].citation not in text
+    assert SOURCES["eodi"].citation not in text

@@ -16,12 +16,10 @@ from tracker.sources import (
     CONTEXT_TABLES,
     DATASETS,
     SOURCES,
+    credit_lines,
     euvsdisinfo,
     family_sources,
     stanford,
-)
-from tracker.sources import (
-    credit_lines as credits,
 )
 
 LICENCES = {"open": "cc-by-4.0", "nc": "cc-by-nc-4.0"}
@@ -322,7 +320,7 @@ def render_card(
             "reference data:"
         ),
         "",
-        *credits(family, published),
+        *credit_lines(family, published),
         "",
         (
             "Approximate coordinates: in the published tables, an event with a "
