@@ -37,6 +37,7 @@ from conftest import (
 )
 from streamlit.elements.lib import policies
 from streamlit.testing.v1 import AppTest
+from streamlit.util import calc_hash
 
 from app import language, sidebar
 from tracker import clock
@@ -53,7 +54,7 @@ from tracker.schema import (
     PUBLISHED_COLUMNS,
     read_csv,
 )
-from tracker.sources import SOURCES, stanford
+from tracker.sources import DATASETS, SOURCES, stanford
 from tracker.store import LocalBackend, Payload, Store
 
 
@@ -73,6 +74,23 @@ def run_app(lang: str | None = None) -> AppTest:
     at = AppTest.from_file(str(APP), default_timeout=30)
     if lang:
         at.query_params["lang"] = lang
+    at.run()
+    assert not at.exception, [error.value for error in at.exception]
+    return at
+
+
+def open_page(at: AppTest, url_path: str) -> AppTest:
+    """Open the page with this address path in a session that has run, as a browser.
+
+    `AppTest.switch_page` takes only a page file and raises `ValueError` for a
+    page built from a function, and every page of the app is one. Streamlit gives
+    a page the id `calc_hash(url_path)`, and a run asks for the page in the private
+    `_page_hash`: change this helper when AppTest can switch to such a page. The
+    query parameters are cleared first, as a browser clears the parameters that no
+    widget is bound to; AppTest sends them again on each run.
+    """
+    at.query_params.clear()
+    at._page_hash = calc_hash(url_path)
     at.run()
     assert not at.exception, [error.value for error in at.exception]
     return at
@@ -224,8 +242,6 @@ def test_map_hover_of_an_unattributed_event_shows_the_data(sample_data_dir):
 
 def test_credits_every_source(sample_data_dir):
     at = run_app()
-    for source in OPEN_SOURCES.values():
-        assert source.citation in captions(at)
     table = at.dataframe[-1].value
     assert list(table["Short name"]) == ["EODI", "Leiden"]
     assert list(table["Source"]) == [
@@ -235,6 +251,9 @@ def test_credits_every_source(sample_data_dir):
     assert list(table["Licence"]) == [
         source.licence for source in OPEN_SOURCES.values()
     ]
+    credits_text = credits_page_text(at)
+    for source in OPEN_SOURCES.values():
+        assert source.citation in credits_text
 
 
 def test_empty_selection_stops_with_a_message(sample_data_dir):
@@ -886,9 +905,12 @@ def test_a_source_with_no_published_row_is_not_named(sample_data_dir):
     assert at.multiselect(key="sources").options == [EODI_SHOWN]
     assert at.multiselect(key="sources").value == ["eodi"]
     assert list(at.dataframe[-1].value["Source"]) == [SOURCES["eodi"].title]
-    assert SOURCES["eodi"].citation in captions(at)
-    assert SOURCES["leiden"].citation not in captions(at)
     assert link_columns(at) == {"link_eodi": "EODI"}
+    credits_entries = credit_entries(open_page(at, "credits"))
+    assert len(credits_entries) == 3
+    credits_text = " ".join(credits_entries)
+    assert SOURCES["eodi"].citation in credits_text
+    assert SOURCES["leiden"].citation not in credits_text
 
 
 def serve_at(monkeypatch, name: str, day: int, files: dict[str, bytes]) -> None:
@@ -1472,7 +1494,6 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert pd.isna(table.loc[CONTEXT_TITLE, "Events"])
     assert str(table.loc[CONTEXT_TITLE, "From"]) == "2026-10-30"
     assert str(table.loc[CONTEXT_TITLE, "To"]) == "2026-11-03"
-    assert CONTEXT_CITATION in captions(at)
     assert at.multiselect(key="sources").options == [EODI_SHOWN, LEIDEN_SHOWN]
     assert at.multiselect(key="sources").value == ["eodi", "leiden"]
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
@@ -1482,6 +1503,7 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     name = SOURCES[stanford.SOURCE].short_name
     assert f"{name} holds GNSS interference by day" in captions(at)
     assert "no incidents" in captions(at)
+    assert CONTEXT_CITATION in credits_page_text(at)
 
 
 def test_the_context_note_names_what_the_table_holds_in_the_language_of_the_session(
@@ -1509,7 +1531,7 @@ def test_a_context_source_whose_month_files_cannot_be_read_shows_blank_days(
     assert list(table.index)[-2:] == [CONTEXT_TITLE, SOURCES["euvsdisinfo"].title]
     assert table.loc[CONTEXT_TITLE, ["Events", "From", "To"]].isna().all()
     assert sources_sent(at)[1] == ""
-    assert CONTEXT_CITATION in captions(at)
+    assert CONTEXT_CITATION in credits_page_text(at)
 
 
 def test_a_context_source_with_no_month_file_on_the_hub_is_not_listed(
@@ -1520,7 +1542,7 @@ def test_a_context_source_with_no_month_file_on_the_hub_is_not_listed(
     at = run_app()
 
     assert CONTEXT_TITLE not in set(at.dataframe[-1].value["Source"])
-    assert CONTEXT_CITATION not in captions(at)
+    assert CONTEXT_CITATION not in credits_page_text(at)
 
 
 @pytest.fixture
@@ -2345,11 +2367,6 @@ def page_texts(at: AppTest) -> list[str]:
     return [text for text in found if text]
 
 
-def is_data(text: str) -> bool:
-    """A text that the page takes from the registry as written: the citations."""
-    return any(source.citation in text for source in SOURCES.values())
-
-
 def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     sample_data_dir, marked_french_catalogue, language, monkeypatch, tmp_path
 ):
@@ -2369,8 +2386,7 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     english = run_app("en")
     i18n.set_language_provider(lambda: "en")
 
-    unmarked = [text for text in page_texts(french) if "[fr]" not in text]
-    assert [text for text in unmarked if not is_data(text)] == []
+    assert [text for text in page_texts(french) if "[fr]" not in text] == []
     assert not any("[fr]" in text for text in page_texts(english))
     assert any("[fr] The dataset covers 2022 to 2025." in n for n in body_notes(french))
     table = french.dataframe[-1].value.set_index("Short name")
@@ -2380,9 +2396,134 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
         == "[fr] Non-commercial use, by written permission of 2 December 2026"
     )
     assert table.loc["Leiden", "Licence"] == "CC BY 4.0"
-    (french_credits,) = [c.value for c in french.caption if is_data(c.value)]
-    (english_credits,) = [c.value for c in english.caption if is_data(c.value)]
-    assert "Non-commercial use, by written permission" in english_credits
-    assert french_credits == english_credits.replace(
-        "Non-commercial use", "[fr] Non-commercial use"
+    i18n.set_language_provider(lambda: "fr")
+    french_page = open_page(french, "credits")
+    i18n.set_language_provider(lambda: "en")
+    english_page = open_page(english, "credits")
+    assert [text for text in page_texts(french_page) if "[fr]" not in text] == []
+    english_entries = credit_entries(english_page)
+    assert any(
+        "Non-commercial use, by written permission" in e for e in english_entries
     )
+    assert credit_entries(french_page) == [
+        entry.replace("Licence:", "[fr] Licence:")
+        .replace("Citation:", "[fr] Citation:")
+        .replace("Non-commercial use", "[fr] Non-commercial use")
+        for entry in english_entries
+    ]
+    i18n.set_language_provider(lambda: "fr")
+    french_about = open_page(french, "about")
+    i18n.set_language_provider(lambda: "en")
+    english_about = open_page(english, "about")
+    assert [t for t in page_texts(french_about) if "[fr]" not in t] == []
+    assert not any("[fr]" in t for t in page_texts(english_about))
+    assert "[fr] Maintainer: Samy Antoine SAAD" in " ".join(
+        md.value for md in french_about.markdown
+    )
+
+
+THANKS = (
+    "The data on this site comes from the teams below. The project thanks them "
+    "for their work and for the right to reuse it."
+)
+
+
+def credits_page_text(at: AppTest) -> str:
+    """Open the Credits page and return the text of its entries."""
+    return " ".join(credit_entries(open_page(at, "credits")))
+
+
+def credit_entries(at: AppTest) -> list[str]:
+    """The Markdown of each entry of the Credits page, after the thank-you line."""
+    return [md.value for md in at.markdown if md.value.startswith("**[")]
+
+
+def test_the_credits_page_thanks_then_lists_each_listed_source_and_each_reference(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "credits")
+
+    assert [title.value for title in at.title] == ["Credits"]
+    assert at.markdown[0].value == THANKS
+    entries = credit_entries(at)
+    assert [entry.split("**")[1] for entry in entries] == [
+        f"[{EODI_SHOWN}](https://droneobservatory.eu)",
+        f"[{LEIDEN_SHOWN}]({SOURCES['leiden'].homepage})",
+        "[GeoNames populated places (cities500)](https://www.geonames.org)",
+        "[MISP galaxy, threat-actor cluster](https://github.com/MISP/misp-galaxy)",
+    ]
+    assert entries[0].endswith(
+        f"Licence: CC BY 4.0  \nCitation: {SOURCES['eodi'].citation}"
+    )
+    assert (
+        "Licence: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)"
+        in entries[3]
+    )
+
+
+def test_a_filter_and_lang_stay_in_the_address_after_a_switch_to_another_page(
+    sample_data_dir, marked_french_catalogue, language
+):
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.query_params.update({"lang": "fr", "sources": "leiden"})
+    at.run()
+    i18n.set_language_provider(lambda: "fr")
+    assert at.multiselect(key="sources").value == ["leiden"]
+
+    open_page(at, "credits")
+
+    assert at.multiselect(key="sources").value == ["leiden"]
+    assert at.query_params == {"lang": "fr", "sources": "leiden"}
+    assert at.markdown[0].value == f"[fr] {THANKS}"
+
+
+def test_an_address_with_no_lang_gets_none_after_a_switch(
+    sample_data_dir, marked_french_catalogue, language
+):
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.query_params["sources"] = "leiden"
+    at.run()
+
+    open_page(at, "credits")
+
+    assert at.multiselect(key="sources").value == ["leiden"]
+    assert at.query_params == {"sources": "leiden"}
+
+
+def test_a_link_under_the_sources_table_opens_the_credits_page(sample_data_dir):
+    at = run_app()
+
+    (link,) = at.get("page_link")
+    assert link.proto.label == "Credits"
+    assert link.proto.page == "credits"
+    assert not any(s.citation in captions(at) for s in SOURCES.values())
+    assert at.markdown[0].value != THANKS
+    assert open_page(at, link.proto.page).markdown[0].value == THANKS
+
+
+def test_the_about_page_links_the_datasets_from_datasets_and_the_credits_page(
+    sample_data_dir, monkeypatch
+):
+    monkeypatch.setitem(DATASETS, "open", "someone/renamed-open")
+    monkeypatch.setitem(DATASETS, "nc", "someone/renamed-nc")
+
+    at = open_page(run_app(), "about")
+
+    text = " ".join(md.value for md in at.markdown)
+    assert [title.value for title in at.title] == ["About"]
+    assert "Maintainer: Samy Antoine SAAD" in text
+    assert "(https://github.com/tryph0n/hybrid-tracker/blob/main/LICENSE)" in text
+    assert (
+        "CC BY 4.0, on the Hub as [someone/renamed-open]"
+        "(https://huggingface.co/datasets/someone/renamed-open)"
+    ) in text
+    assert (
+        "CC BY-NC 4.0, on the Hub as [someone/renamed-nc]"
+        "(https://huggingface.co/datasets/someone/renamed-nc)"
+    ) in text
+    assert "Pull requests are not accepted" in text
+    assert "(https://github.com/tryph0n/hybrid-tracker/issues/new/choose)" in text
+    assert "(https://github.com/tryph0n/hybrid-tracker/blob/main/SECURITY.md)" in text
+    (link,) = at.get("page_link")
+    assert link.proto.label == "Credits"
+    assert link.proto.page == "credits"
