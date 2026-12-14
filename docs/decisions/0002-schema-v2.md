@@ -3,6 +3,11 @@
 Status: Accepted.
 Date: 2026-11-25.
 
+2026-12-14: issue #541 named, in the State link section, the case of a state that
+a source records as the country of origin of the group that it names. The rule
+does not change: the new bullet names a case that the first bullet already
+covers.
+
 ## Context
 
 Schema v1 links each event to Russia only (`russia_link`) and has seven
@@ -45,6 +50,11 @@ table.
   the nationality or origin of a perpetrator. When a source records a state for
   an event, the event takes that state as the source gives it, and
   `attributed_by` says who gives it.
+- When a source records as the state the country of origin of the group that it
+  names, the event takes that state as the source gives it, and `attributed_by`
+  holds the words "the state being the country of origin of the group". Reason:
+  the source records this state, and the project takes it as the source gives
+  it; the project does not derive a state from a group.
 - Example, out: the murder of Samuel Paty, France, 2020. It is terrorism, and no
   state involvement is established
   ([source](https://en.wikipedia.org/wiki/Murder_of_Samuel_Paty)).
