@@ -384,6 +384,7 @@ def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
     assert "measured on 14 December 2026" in text
     assert "A CEDB row and the EuRepoC row" not in text
     assert "about 62 to 69" not in text
+    assert "Some sources record as the state" not in text
 
 
 def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_once(

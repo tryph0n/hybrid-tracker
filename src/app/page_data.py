@@ -46,7 +46,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     coverage_section(table)
     freshness_section(loaded.quality, loaded.listed_sources)
     definitions_section()
-    inclusion_section()
+    inclusion_section(loaded.listed_sources)
     limits_section(loaded.listed_sources)
     errors_section()
     datasets_section()
@@ -187,8 +187,15 @@ def definitions_section() -> None:
     )
 
 
-def inclusion_section() -> None:
-    """Draw the inclusion rule and the sentence on a state taken from a group."""
+def inclusion_section(listed_sources: list[str]) -> None:
+    """Draw the inclusion rule and the sentence on a state taken from a group.
+
+    The paragraph on the sources that record the country of origin of a group
+    names CEDB and EuRepoC, so it shows only when both have published rows.
+
+    Args:
+        listed_sources: The sources of the Sources table, context sources included.
+    """
     st.subheader(gettext("What the data includes"))
     st.markdown(
         gettext(
@@ -206,20 +213,21 @@ def inclusion_section() -> None:
             "source gives it, and `attributed_by` says who gives it."
         )
     )
-    st.markdown(
-        gettext(
-            "Some sources record as the state the country of origin of the group "
-            "that they name: CEDB for the actor types `Hacktivist` and "
-            "`Undetermined`, EuRepoC for the initiator categories "
-            "`Non-state-group`, `Unknown` and `Other` and the subcategories "
-            "`Hacktivist(s)`, `Ethnic actors` and `Religious actors`. The event "
-            "takes that state too, and its `attributed_by` holds the words "
-            '"the state being the country of origin of the group". Such a '
-            "state is a statement of the source, not an inference of the "
-            "project: the project reads it from a field of the source and does "
-            "not derive it from the group."
+    if all(name in listed_sources for name in ("cedb", "eurepoc")):
+        st.markdown(
+            gettext(
+                "Some sources record as the state the country of origin of the group "
+                "that they name: CEDB for the actor types `Hacktivist` and "
+                "`Undetermined`, EuRepoC for the initiator categories "
+                "`Non-state-group`, `Unknown` and `Other` and the subcategories "
+                "`Hacktivist(s)`, `Ethnic actors` and `Religious actors`. The event "
+                "takes that state too, and its `attributed_by` holds the words "
+                '"the state being the country of origin of the group". Such a '
+                "state is a statement of the source, not an inference of the "
+                "project: the project reads it from a field of the source and does "
+                "not derive it from the group."
+            )
         )
-    )
 
 
 def limits_section(listed_sources: list[str]) -> None:

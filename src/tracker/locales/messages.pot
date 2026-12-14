@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 14:04+0100\n"
+"POT-Creation-Date: 2026-12-14 14:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -412,12 +412,12 @@ msgstr ""
 msgid "Code: [Apache License 2.0]({url})"
 msgstr ""
 
-#: src/app/page_about.py:40 src/app/page_data.py:283
+#: src/app/page_about.py:40 src/app/page_data.py:291
 #, python-brace-format
 msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
 msgstr ""
 
-#: src/app/page_about.py:45 src/app/page_data.py:288
+#: src/app/page_about.py:45 src/app/page_data.py:296
 #, python-brace-format
 msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""
@@ -601,11 +601,11 @@ msgstr ""
 msgid "Meaning"
 msgstr ""
 
-#: src/app/page_data.py:192
+#: src/app/page_data.py:199
 msgid "What the data includes"
 msgstr ""
 
-#: src/app/page_data.py:195
+#: src/app/page_data.py:202
 msgid ""
 "Every event of a category in scope that a source of the register records "
 "is in the data, whatever its attribution. Attribution `none` means that "
@@ -613,7 +613,7 @@ msgid ""
 "Terrorism and common crime with no state link stay out."
 msgstr ""
 
-#: src/app/page_data.py:203
+#: src/app/page_data.py:210
 msgid ""
 "A state link is a statement by a source. The project never infers a state"
 " from the nationality or origin of a perpetrator. When a source records a"
@@ -621,7 +621,7 @@ msgid ""
 "and `attributed_by` says who gives it."
 msgstr ""
 
-#: src/app/page_data.py:211
+#: src/app/page_data.py:219
 msgid ""
 "Some sources record as the state the country of origin of the group that "
 "they name: CEDB for the actor types `Hacktivist` and `Undetermined`, "
@@ -634,50 +634,50 @@ msgid ""
 " and does not derive it from the group."
 msgstr ""
 
-#: src/app/page_data.py:234
+#: src/app/page_data.py:242
 msgid "Known limits"
 msgstr ""
 
-#: src/app/page_data.py:236
+#: src/app/page_data.py:244
 msgid "Counts are de-duplicated across sources only, not inside one source."
 msgstr ""
 
-#: src/app/page_data.py:240
+#: src/app/page_data.py:248
 msgid "A CEDB row and the EuRepoC row of one incident count twice."
 msgstr ""
 
-#: src/app/page_data.py:246
+#: src/app/page_data.py:254
 msgid ""
 "Counts over time follow the coverage of each source, shown in the chart "
 "above."
 msgstr ""
 
-#: src/app/page_data.py:252
+#: src/app/page_data.py:260
 msgid ""
 "Some dates are to the month or the year only: the event is dated the 1st "
 "of the month that the source gives, or 1 January when the source gives "
 "the year only."
 msgstr ""
 
-#: src/app/page_data.py:262
+#: src/app/page_data.py:270
 msgid "Report an error"
 msgstr ""
 
-#: src/app/page_data.py:265
+#: src/app/page_data.py:273
 #, python-format
 msgid ""
 "To report an error in the data, [open a Data error issue](%(url)s): the "
 "form asks for the fields that a fix needs."
 msgstr ""
 
-#: src/app/page_data.py:272
+#: src/app/page_data.py:280
 msgid ""
 "Report an error in the source data to that source. For a daily source, "
 "the next refresh brings the fix. A frozen snapshot changes only with a "
 "new version of the source."
 msgstr ""
 
-#: src/app/page_data.py:281
+#: src/app/page_data.py:289
 msgid "Published datasets"
 msgstr ""
 
