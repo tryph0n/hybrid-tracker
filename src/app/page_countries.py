@@ -80,6 +80,11 @@ def render(loaded: cache.Loaded) -> None:
     ranking_table(ranking, population)
 
 
+def remember_choice() -> None:
+    """Keep the country that the user picked in the selector under `CHOSEN`."""
+    st.session_state[CHOSEN] = st.session_state[PARAM]
+
+
 def choose_country(default: str) -> str:
     """Draw the selector, keep the chosen code in the address and return it.
 
@@ -92,12 +97,15 @@ def choose_country(default: str) -> str:
         default: The start value when the address names no valid country and the
             session has no earlier choice: the country with the most incidents
             among the Countries filter of the sidebar (all states when it is empty).
-            The choice is kept under `CHOSEN`, so it stays after a visit to another page.
+            A default is not a choice: only a pick in the selector or a valid
+            `country` in the address is kept under `CHOSEN`, so that choice
+            stays after a visit to another page.
 
     Returns:
         The code of the chosen country.
     """
     options = sorted(EUROPEAN_STATES, key=country_name)
+    first_draw = PARAM not in st.session_state
     sidebar.start_from_link(PARAM, options, st.session_state.get(CHOSEN, default))
     code = st.selectbox(
         gettext("Country"),
@@ -105,8 +113,10 @@ def choose_country(default: str) -> str:
         format_func=country_name,
         key=PARAM,
         required=True,
+        on_change=remember_choice,
     )
-    st.session_state[CHOSEN] = code
+    if first_draw and st.query_params.get(PARAM) in options:
+        st.session_state[CHOSEN] = code
     if st.query_params.get(PARAM) != code:
         st.query_params[PARAM] = code
     return code

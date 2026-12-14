@@ -65,7 +65,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   (`blocks.link_params`). The links wrap to the next line on a narrow screen.
   Countries (`page_countries.py`, address path `countries`) draws the figures
   of one country and the ranking of the 43 states. The selector is the address
-  parameter `country` (read once into the session, written back on each run);
+  parameter `country` (read once into the session, written back on each run; a country that the
+  user picked or that the address named is kept under `country_chosen` and
+  outlasts a visit to another page, the default is not kept);
   the panels use the shared filters with the Countries filter replaced by the
   chosen state, and the ranking (`tracker/display/countries.py`) uses them
   without it. The population is `tracker.reference.population`.

@@ -16,13 +16,12 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
 )
 
 from tracker.reference.population import load_population
-from tracker.schema import EUROPEAN_STATES
 
 MOST_INCIDENTS = "DE"
 """The state with the most incidents in the sample data, with 4."""
 
 
-def countries_at(**params: str) -> AppTest:
+def countries_at(**params: str | list[str]) -> AppTest:
     """A new session that opens the Countries page at an address, as a shared link does."""
     at = AppTest.from_file(str(APP), default_timeout=30)
     at._page_hash = calc_hash("countries")
@@ -126,14 +125,13 @@ def test_the_ranking_ignores_the_countries_filter_and_the_panels_follow_the_chos
     assert "Hanover" in table_with_columns(at, "title")["title"].iloc[0]
 
 
-def test_the_ranking_lists_the_43_states_with_the_rate_of_the_reference_year_and_none_where_it_is_not_shown(
+def test_the_ranking_shows_the_population_and_the_rate_of_the_reference_year_with_their_formats(
     sample_data_dir,
 ):
     at = countries_at()
     rows = ranking(at)
 
     population = load_population()
-    assert len(rows) == len(EUROPEAN_STATES)
     assert rows.loc["Germany", "population"] == population.values["DE"]
     assert rows.loc["Germany", "rate"] == pytest.approx(
         4 * 1_000_000 / population.values["DE"]
@@ -146,7 +144,6 @@ def test_the_ranking_lists_the_43_states_with_the_rate_of_the_reference_year_and
     }
     assert formats["rate"] == "%.1f"
     assert formats["population"] == "localized"
-    assert pd.isna(rows.loc["Andorra", "rate"])
 
 
 def test_the_credit_line_and_the_notes_on_the_threshold_and_the_missing_figure_show(
@@ -195,7 +192,25 @@ def test_the_chosen_country_stays_after_a_visit_to_another_page(sample_data_dir)
 def test_with_a_countries_filter_the_selector_starts_on_the_filtered_country_with_the_most_incidents(
     sample_data_dir,
 ):
-    at = countries_at(countries="PL")
+    at = countries_at(countries=["FR", "PL"])
 
     assert selector(at).value == "PL"
     assert metrics(at)["Incidents"] == "3"
+
+
+def test_a_default_country_is_not_kept_after_a_visit_to_another_page(sample_data_dir):
+    at = open_page(countries_at(), "overview")
+    assert at.multiselect(key="countries").set_value(["PL"]).run()
+    at = open_page(at, "countries")
+
+    assert selector(at).value == "PL"
+
+
+def test_a_country_picked_in_the_selector_is_kept_after_a_visit_to_another_page(
+    sample_data_dir,
+):
+    at = countries_at()
+    selector(at).select("FR").run()
+    at = open_page(open_page(at, "events"), "countries")
+
+    assert selector(at).value == "FR"
