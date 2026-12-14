@@ -14,7 +14,7 @@ import re
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 
@@ -28,7 +28,7 @@ from tracker.display.labels import (
     country_name,
     translated,
 )
-from tracker.schema import EUROPEAN_STATES, code_list
+from tracker.schema import EUROPEAN_STATES, PUBLISHED_COLUMNS, code_list
 
 EMPTY = "—"
 BARS_NAME_PAD_PX = 24
@@ -217,6 +217,108 @@ def passing_rows(
     if countries:
         keep &= overlaps(scope["country_codes"], countries)
     return scope[keep]
+
+
+def search_incidents(rows: pd.DataFrame, text: str) -> set[str]:
+    """Give the incidents that have a title or a place with the typed text.
+
+    The text is matched as plain text (a `(` or a `*` is a character, not a
+    pattern), with no regard to case. An incident matches when the title or the
+    place of any of its rows matches, because each source gives its own title and
+    place. A text of spaces only matches every incident, as an empty text does.
+
+    Args:
+        rows: The rows in scope of the incidents to search, with `cluster_id`,
+            `title` and `place`.
+        text: The text that the reader typed.
+
+    Returns:
+        The `cluster_id` of each matching incident.
+    """
+    needle = text.strip()
+    if not needle:
+        return set(rows["cluster_id"])
+    found = rows["title"].str.contains(
+        needle, case=False, regex=False, na=False
+    ) | rows["place"].str.contains(needle, case=False, regex=False, na=False)
+    return set(rows.loc[found, "cluster_id"])
+
+
+def cc_by_rows(
+    listed: pd.DataFrame, events: pd.DataFrame, open_sources: Collection[str]
+) -> pd.DataFrame:
+    """Keep the rows of the CC BY file: those of an `open` source.
+
+    `n_sources` becomes the number of `open` sources that have a row in the
+    cluster in `events`, in scope or not: the loaded data also holds the
+    NonCommercial rows, and its `n_sources` counts them. `cluster_id` and
+    `is_canonical` stay as loaded.
+
+    Args:
+        listed: The rows in scope of the listed incidents.
+        events: The loaded events, every row.
+        open_sources: The keys of the sources of the `open` family.
+
+    Returns:
+        The `open` rows of `listed`, in their order.
+    """
+    counts = (
+        events[events["source"].isin(open_sources)]
+        .groupby("cluster_id")["source"]
+        .nunique()
+    )
+    rows = listed[listed["source"].isin(open_sources)]
+    return rows.assign(n_sources=rows["cluster_id"].map(counts).astype("int64"))
+
+
+@dataclass(frozen=True)
+class Panel:
+    """What the detail panel of one incident shows.
+
+    `n_sources` is the number of sources that have a row in the cluster in the
+    loaded data, so it also counts the sources outside the filters. Each item of
+    `rows` is one in-scope row of the cluster, in the source order, with a text
+    for each column of `PUBLISHED_COLUMNS`.
+    """
+
+    n_sources: int
+    rows: list[dict[str, str]]
+
+
+def field_text(value: Any) -> str:
+    """The text of one field: a date as `YYYY-MM-DD`, a missing value as an empty text."""
+    if pd.isna(value):
+        return ""
+    if isinstance(value, pd.Timestamp):
+        return value.strftime("%Y-%m-%d")
+    return str(value)
+
+
+def incident_panel(
+    lines: pd.DataFrame, listed: pd.DataFrame, positions: Sequence[int]
+) -> Panel | None:
+    """Give the panel of the incident at the chosen line of the table.
+
+    Args:
+        lines: The incident lines in the order of the table, with `cluster_id`.
+        listed: The rows in scope of those incidents, in the source order.
+        positions: The chosen row positions of the table (the selection).
+
+    Returns:
+        The panel of the first chosen line, or None when no line is chosen or the
+        position is not in `lines`: the rows of the table change with the
+        filters and the search, so an old position can point past the end.
+    """
+    if not positions or not 0 <= positions[0] < len(lines):
+        return None
+    rows = listed[listed["cluster_id"] == lines["cluster_id"].iloc[positions[0]]]
+    return Panel(
+        n_sources=int(rows["n_sources"].iloc[0]),
+        rows=[
+            {column: field_text(row[column]) for column in PUBLISHED_COLUMNS}
+            for _, row in rows.iterrows()
+        ],
+    )
 
 
 def per_source_values(
@@ -443,16 +545,63 @@ def has_point(rows: pd.DataFrame) -> pd.Series:
     return rows["lat"].notna() & rows["lon"].notna()
 
 
-def stacked_incidents(located: pd.DataFrame) -> int:
-    """Count the incidents that share their point with another incident.
+@dataclass(frozen=True)
+class Place:
+    """One place of the points map: its point, its incidents and their domains.
+
+    `incidents` holds the located lines of the place, the newest first.
+    `domain_counts` maps each domain label of these incidents to the number of
+    incidents in it, in the order of the labels given to `places`: an incident
+    in two domains counts in both.
+    """
+
+    lat: float
+    lon: float
+    incidents: pd.DataFrame
+    domain_counts: dict[str, int]
+
+    @property
+    def count(self) -> int:
+        """The number of incidents at the place."""
+        return len(self.incidents)
+
+
+def places(
+    located: pd.DataFrame, in_domain: pd.DataFrame, order: Sequence[str]
+) -> list[Place]:
+    """Group the located incidents by their point.
 
     Args:
-        located: One row for each incident, with `lat` and `lon` columns.
+        located: One line for each incident with a point, with `lat`, `lon`,
+            `date`, `title` and `cluster_id`.
+        in_domain: The memberships of the domains, from `memberships`.
+        order: The domain labels in the order of the legend.
 
     Returns:
-        The number of rows whose latitude and longitude another row also has.
+        One place for each distinct `lat` and `lon`, the one with the most
+        incidents first, then by `lat` and `lon`. The counts of the places add up
+        to the number of lines of `located`.
     """
-    return int(located.duplicated(["lat", "lon"], keep=False).sum())
+    rank = {label: n for n, label in enumerate(order)}
+    domains = in_domain.merge(located[["cluster_id", "lat", "lon"]], on="cluster_id")
+    counts: dict[tuple[float, float], dict[str, int]] = {}
+    by_domain = domains.groupby(["lat", "lon", "value"]).size().reset_index(name="n")
+    for lat, lon, label, n in by_domain.itertuples(index=False):
+        counts.setdefault((lat, lon), {})[label] = int(n)
+    newest = located.sort_values(["date", "title"], ascending=[False, True])
+    found = []
+    for key, incidents in newest.groupby(["lat", "lon"], sort=False):
+        lat, lon = cast(tuple[float, float], key)
+        mine = counts.get((lat, lon), {})
+        found.append(
+            Place(
+                lat=float(lat),
+                lon=float(lon),
+                incidents=incidents,
+                domain_counts=dict(sorted(mine.items(), key=lambda x: rank[x[0]])),
+            )
+        )
+    return sorted(found, key=lambda place: (-place.count, place.lat, place.lon))
 
 
 def coordinate_coverage(scope: pd.DataFrame) -> CoordinateCoverage:

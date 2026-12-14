@@ -23,6 +23,11 @@ each domain, with each number under the bar of its country. The rows of
 numbers show the domain series again as numbers, so they are not more series
 under the rule "At most eight series per chart". The decision does not change.
 
+2026-12-14: issue #537 gives the points map one marker for each place, with the
+colour "Several domains" for a place with several domains, so the points map may
+show nine colours: the eight domains and "Several domains". The decision does
+not change.
+
 ## Context
 
 The dashboard grows from one page to seven pages in two languages, with a

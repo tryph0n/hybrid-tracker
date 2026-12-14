@@ -15,8 +15,8 @@ from tracker.sources import (
     ACTORS_FAMILY,
     CONTEXT_TABLES,
     DATASETS,
-    REFERENCES,
     SOURCES,
+    credit_lines,
     euvsdisinfo,
     family_sources,
     stanford,
@@ -63,27 +63,6 @@ CONTEXT_ROWS = {
     euvsdisinfo.SOURCE: "one row per case",
 }
 """What a row of each context table is, for the sentence of the card that lists the tables."""
-
-
-def credits(family: str, published: Iterable[str] | None = None) -> list[str]:
-    """Credit lines of the sources and reference datasets of one family.
-
-    An `open` source or reference is credited in both cards, because the `nc`
-    dataset holds its rows too. An `nc` one is credited in the `nc` card only.
-    A source is credited only when it is in `published` (default: every source).
-    """
-    names = family_sources(family, published)
-    lines = [
-        f"- {SOURCES[name].citation} {SOURCES[name].licence}. <{SOURCES[name].homepage}>"
-        for name in names
-    ]
-    for reference in REFERENCES.values():
-        if family == "nc" or reference.family == family:
-            lines.append(
-                f"- {reference.citation} {reference.licence}. <{reference.homepage}> "
-                f"([licence]({reference.licence_url}))"
-            )
-    return lines
 
 
 def join_names(names: list[str]) -> str:
@@ -341,7 +320,7 @@ def render_card(
             "reference data:"
         ),
         "",
-        *credits(family, published),
+        *credit_lines(family, published),
         "",
         (
             "Approximate coordinates: in the published tables, an event with a "

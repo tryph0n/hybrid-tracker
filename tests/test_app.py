@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import zipfile
+from collections.abc import Callable
 from datetime import date
 from unittest.mock import create_autospec
 
@@ -38,10 +39,10 @@ from streamlit.elements.lib import policies
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 
-from app import language, sidebar
+from app import language, sidebar, where
 from tracker import clock
 from tracker.clock import utc_today
-from tracker.display import hub, i18n, views
+from tracker.display import charts, hub, i18n, views
 from tracker.display.charts import theme_of
 from tracker.pipeline import build, ingest, quality
 from tracker.reference import actors, geonames
@@ -53,7 +54,7 @@ from tracker.schema import (
     PUBLISHED_COLUMNS,
     read_csv,
 )
-from tracker.sources import DATASETS, SOURCES, stanford
+from tracker.sources import DATASETS, REFERENCES, SOURCES, stanford
 from tracker.store import LocalBackend, Payload, Store
 
 
@@ -76,6 +77,14 @@ def run_app(lang: str | None = None) -> AppTest:
     at.run()
     assert not at.exception, [error.value for error in at.exception]
     return at
+
+
+def run_map(lang: str | None = None) -> AppTest:
+    """The Map page of a new session, opened from the Overview page as a browser does."""
+    at = run_app(lang)
+    if lang:
+        i18n.set_language_provider(lambda: lang)
+    return open_page(at, "map")
 
 
 def open_page(at: AppTest, url_path: str) -> AppTest:
@@ -114,6 +123,27 @@ def default_page(tmp_path_factory):
         st.cache_data.clear()
         st.cache_resource.clear()
         return run_app()
+
+
+@pytest.fixture(scope="module")
+def map_page(tmp_path_factory):
+    """The Map page with the default filters and the fixture data, run once.
+
+    It is read only, as `default_page` is. It writes its own published file from
+    the same fixture data, and sets the Hub fakes of `hub_fetches`, which a module
+    fixture cannot use.
+    """
+    published = tmp_path_factory.mktemp("map-page") / "published.parquet"
+    read_all_events().to_parquet(published)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            hub, "fetch", lambda revision: (published, REVISION, REVISION_DATE)
+        )
+        patch.setattr(hub, "fetch_quality", missing_quality_table)
+        patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
+        st.cache_data.clear()
+        st.cache_resource.clear()
+        return run_map()
 
 
 def metrics(at: AppTest) -> dict[str, str]:
@@ -204,16 +234,53 @@ def test_every_chart_is_coloured_by_domain(sample_data_dir):
     at = run_app()
     names = {trace.name for trace in chart(at, 0).data}
     assert names == {"Air", "Espionage", "Information", "Sabotage", "Violence"}
-    assert {trace.name for trace in chart(at, 1).data} == {"Air"}
+    open_page(at, "map")
+    assert {trace.name for trace in chart(at, 0).data} == {"Air"}
 
 
 NONE_LABEL = "No attribution in the source"
 HOVER_LABELS = ("Date", "Place", "Category", "Attribution", "Attributed by", "Actors")
 
 
+def hovers(at: AppTest) -> list[str]:
+    """The hover text of every marker of the points map."""
+    return [text for trace in chart(at, 0).data for text in trace.hovertext]
+
+
+def single_hovers(at: AppTest) -> list[dict[str, str]]:
+    """The fields of the hover of each place with one incident, by label.
+
+    A line with no colon goes on the value above it: the hover wraps long lines.
+    The title, which also wraps, comes before the line "Date".
+    """
+    found = []
+    for hover in hovers(at):
+        lines = hover.split("<br>")
+        if "incidents here" in lines[0]:
+            continue
+        fields: dict[str, str] = {}
+        key = None
+        for line in lines[
+            lines.index(next(x for x in lines if x.startswith("Date:"))) :
+        ]:
+            label, colon, value = line.partition(":")
+            if colon:
+                key, fields[label] = label, value.strip()
+            else:
+                fields[key] = f"{fields[key]} {line}"
+        found.append(fields)
+    return found
+
+
+def marker_counts(fig) -> list[int]:
+    """The count that each marker of the points map shows: no text is one incident."""
+    return [int(text) if text else 1 for trace in fig.data for text in trace.text]
+
+
 def hover_rows(at: AppTest) -> list[tuple]:
-    columns = [hover_values(at, label) for label in HOVER_LABELS]
-    return list(zip(*columns, strict=True))
+    return [
+        tuple(fields[label] for label in HOVER_LABELS) for fields in single_hovers(at)
+    ]
 
 
 def hover_words(at: AppTest) -> set[str]:
@@ -222,11 +289,12 @@ def hover_words(at: AppTest) -> set[str]:
 
 def test_map_hover_of_an_unattributed_event_shows_the_data(sample_data_dir):
     at = run_app()
-    table = at.dataframe[-2].value
+    table = events_table(at).value
     assert {"attribution_label", "attributed_by_label", "end_date"} <= set(
         table.columns
     )
     assert "Polish government" in set(table["attributed_by_label"])
+    open_page(at, "map")
     hanover = (
         "2025-12-26",
         "Hanover, Germany",
@@ -241,7 +309,7 @@ def test_map_hover_of_an_unattributed_event_shows_the_data(sample_data_dir):
 
 def test_credits_every_source(sample_data_dir):
     at = run_app()
-    table = at.dataframe[-1].value
+    table = sources_table(at).value
     assert list(table["Short name"]) == ["EODI", "Leiden"]
     assert list(table["Source"]) == [
         "European Observatory of Drone Incidents",
@@ -270,6 +338,7 @@ def test_country_filter_restricts_kpi_and_bar(sample_data_dir):
     assert not at.exception
     assert metrics(at)["Countries"] == "1"
     assert "not counted here" not in countries_help(at)
+    open_page(at, "map")
     assert chart(at, -1).data[0].y == ("Germany",)
     assert chart(at, -2).data[1].locations == ("DE",)
 
@@ -281,17 +350,18 @@ def countries_help(at: AppTest) -> str:
 def test_counts_by_country_keep_the_european_list_only(sample_data_dir):
     at = run_app()
     assert "United States" in at.multiselect(key="countries").options
-    table = event_table(at)
-    row = table[table["country_names"].str.contains("United States")]
-    assert len(row) == 1
-    assert "Ukraine" in row.iloc[0]["country_names"]
     help_text = countries_help(at)
     assert help_text.endswith("not counted here: Ukraine (1), United States (1).")
     assert "decision record" not in help_text
+    open_page(at, "map")
     assert set(chart(at, -1).data[0].y).isdisjoint({"United States", "Ukraine"})
     assert len(chart(at, -1).data[0].y) == 20
     assert set(chart(at, -2).data[0].locations).isdisjoint({"USA", "UKR"})
     assert "states of the European list only" in captions(at)
+    table = event_table(at)
+    row = table[table["country_names"].str.contains("United States")]
+    assert len(row) == 1
+    assert "Ukraine" in row.iloc[0]["country_names"]
 
 
 def test_country_filter_on_a_state_outside_the_list_counts_nothing(sample_data_dir):
@@ -303,27 +373,88 @@ def test_country_filter_on_a_state_outside_the_list_counts_nothing(sample_data_d
         "The Countries filter selects states outside the list, "
         "not counted here: United States (1)."
     )
+    open_page(at, "map")
     assert all(len(trace.y) == 0 for trace in chart(at, -1).data)
     assert len(chart(at, -2).data[1].locations) == 0
 
 
-def test_markers_say_how_many_events_are_at_their_place(sample_data_dir):
+def test_a_place_of_three_incidents_has_one_marker_with_its_count_and_a_single_has_none(
+    sample_data_dir,
+):
     share_places(3)
-    at = run_app()
-    traces = chart(at, 1).data
-    assert all("Events here=" in trace.hovertemplate for trace in traces)
-    position = int(
-        re.search(r"Events here=%\{customdata\[(\d+)\]", traces[0].hovertemplate)[1]
+    traces = chart(run_map(), 0).data
+    assert sum(len(decoded(trace.lat)) for trace in traces) == 5
+    assert sorted(text for trace in traces for text in trace.text) == [
+        "",
+        "",
+        "",
+        "",
+        "3",
+    ]
+
+
+def place_selector(at: AppTest):
+    return next(
+        box for box in at.selectbox if box.label.startswith("List the incidents of")
     )
-    on_markers = sorted(row[position] for trace in traces for row in trace.customdata)
-    assert on_markers == [1, 1, 1, 1, 3, 3, 3]
+
+
+def test_the_selector_lists_the_place_of_three_incidents_once_and_shows_its_incidents(
+    sample_data_dir,
+):
+    share_places(3)
+    eodi = read_events("eodi")
+    first_three = expected_events(eodi[eodi["lat"].notna()]).head(3)
+    at = run_map()
+    selector = place_selector(at)
+    assert len(selector.options) == 1
+    assert selector.format_func(0).endswith("(3)")
+    assert selector.value is None
+    assert not [t for t in at.dataframe if "status_label" in t.value.columns]
+
+    selector.select_index(0).run()
+
+    assert not at.exception
+    table = table_with(at, "chosen place", {"status_label"}).value
+    assert sorted(table["title"]) == sorted(first_three["title"])
+    assert len(table) == 3
+
+
+def test_the_selector_names_a_place_by_its_newest_place_text_and_adds_the_point_to_a_repeat():
+    def place(lat, titles_places):
+        frame = pd.DataFrame(
+            {"place": [p for p in titles_places]},
+        )
+        return where.Place(lat=lat, lon=1.0, incidents=frame, domain_counts={})
+
+    found = [
+        place(50.0, ["Brogel", "Hasselt"]),
+        place(51.0, ["Brogel", None]),
+        place(52.0, [None, None]),
+        place(53.0, ["Brogel", "Brogel"]),
+    ]
+
+    assert where.place_labels(found) == [
+        "Brogel (2), 50.0, 1.0",
+        "Brogel (2), 51.0, 1.0",
+        "52.0, 1.0 (2)",
+        "Brogel (2), 53.0, 1.0",
+    ]
+
+
+def test_the_marker_counts_add_up_to_the_located_incidents_after_a_domain_filter(
+    sample_data_dir,
+):
+    link_incidents()
+    at = run_map()
+    at.multiselect(key="domains").set_value(["espionage"]).run()
+    located = int(re.search(r"(\d+) at a place", captions(at))[1])
+    assert located == 2
+    assert sum(marker_counts(chart(at, 0))) == located
 
 
 def hover_values(at: AppTest, label: str) -> list:
-    traces = chart(at, 1).data
-    pattern = rf"{label}=%\{{customdata\[(\d+)\]"
-    index = int(re.search(pattern, traces[0].hovertemplate)[1])
-    return [row[index] for trace in traces for row in trace.customdata]
+    return [fields[label] for fields in single_hovers(at)]
 
 
 def test_the_table_and_the_hover_show_the_drone_presence(sample_data_dir):
@@ -333,13 +464,14 @@ def test_the_table_and_the_hover_show_the_drone_presence(sample_data_dir):
     line = line_of(at, VILNIUS_TITLE)
     assert line["status_label"] == "Confirmed"
     assert line["drone_presence_label"] == "Ruled out"
-    assert "Drone presence" in str(at.dataframe[-2].proto.columns)
+    assert "Drone presence" in str(events_table(at).proto.columns)
     table = event_table(at)
     assert {"Ruled out", "Confirmed", "Not confirmed"} <= set(
         table["drone_presence_label"]
     )
     assert (table["drone_presence_label"] == "").any()
-    assert "Drone presence=" in chart(at, 1).data[0].hovertemplate
+    open_page(at, "map")
+    assert "Drone presence:" in " ".join(hovers(at))
     hovered = set(hover_values(at, "Drone presence"))
     assert {"Ruled out", "Confirmed"} <= hovered
     assert not {"nan", "None"} & {str(value) for value in hovered}
@@ -356,8 +488,9 @@ def test_the_app_shows_an_empty_drone_presence_when_the_table_has_no_column(
     monkeypatch.setattr(hub, "fetch", fetch_old_table)
     at = run_app()
     assert set(event_table(at)["drone_presence_label"]) == {""}
-    assert set(hover_values(at, "Drone presence")) == {""}
     rows = csv_of(downloads)
+    open_page(at, "map")
+    assert set(hover_values(at, "Drone presence")) == {""}
     assert "drone_presence" in rows.columns
     assert rows["drone_presence"].isna().all()
 
@@ -427,8 +560,9 @@ def test_adding_a_domain_back_selects_its_categories_again(
     assert not at.exception
     assert at.multiselect(key="categories").value == list(CATEGORY_DOMAINS)
     assert metrics(at)["Incidents"] == before
+    open_page(at, "map")
     assert not any("has coordinates" in text for text in info_texts(at))
-    assert {trace.name for trace in chart(at, 1).data} == {"Air"}
+    assert {trace.name for trace in chart(at, 0).data} == {"Air"}
     assert "also had its value set via the Session State API" not in caplog.text
 
 
@@ -453,7 +587,7 @@ def test_narrowed_categories_survive_a_change_of_another_filter(sample_data_dir)
 
 
 def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
-    at = run_app()
+    at = run_map()
     at.multiselect(key="sources").set_value(["eodi"]).run()
     assert not at.exception
     text = captions(at)
@@ -472,7 +606,7 @@ def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
         "8 incidents: 0 at a place, 7 in a country only (bars), "
         "1 at sea only (listed below)" in captions(at)
     )
-    assert len(at.get("plotly_chart")) == 4
+    assert len(at.get("plotly_chart")) == 3
     assert not any("OpenStreetMap" in text for text in captions(at))
     at.multiselect(key="sources").set_value(["eodi", "leiden"]).run()
     at.multiselect(key="domains").set_value(["sabotage"]).run()
@@ -570,16 +704,37 @@ def link_incidents(**changes):
         both[both["source"] == name].to_csv(events_path(name), index=False)
 
 
+CC_BY_FILE = "hybrid_incidents_cc_by.csv"
+CC_BY_NC_FILE = "hybrid_incidents_cc_by_nc.csv"
+
+
+@dataclasses.dataclass(frozen=True)
+class Download:
+    """A button that the app gave to `st.download_button`."""
+
+    file_name: str
+    data: Callable[[], str]
+    disabled: bool
+
+
+class Downloads(list):
+    """The buttons that the app gave, latest last."""
+
+    def latest(self, file_name: str) -> Download:
+        """The latest button with this file name."""
+        return [item for item in self if item.file_name == file_name][-1]
+
+
 @pytest.fixture
 def downloads(monkeypatch):
-    """The CSV builders that the app gave to `st.download_button`, latest last.
+    """The download buttons that the app drew, latest last.
 
-    The list holds the `data` callables, which the app must not call itself.
+    Each holds the `data` callable, which the app must not call itself.
     """
-    given = []
+    given = Downloads()
 
-    def record(label, data, **kwargs):
-        given.append(data)
+    def record(label, data, file_name=None, disabled=False, **kwargs):
+        given.append(Download(file_name, data, disabled))
         return False
 
     monkeypatch.setattr(
@@ -588,12 +743,61 @@ def downloads(monkeypatch):
     return given
 
 
-def csv_of(downloads) -> pd.DataFrame:
-    return read_csv(io.StringIO(downloads[-1]()))
+def csv_of(downloads, file_name: str = CC_BY_NC_FILE) -> pd.DataFrame:
+    """The rows of the latest file with this name (default: the CC BY-NC file)."""
+    return read_csv(io.StringIO(downloads.latest(file_name).data()))
+
+
+def table_with(at: AppTest, name: str, columns: set[str]):
+    """The one table element of the page that has all these column ids.
+
+    The ids are read from the value, not from the labels of the proto: the
+    labels follow the language, the ids do not.
+    """
+    found = [t for t in at.dataframe if columns <= set(t.value.columns)]
+    assert len(found) == 1, (
+        f"the {name} table: {len(found)} tables of the page have the columns "
+        f"{sorted(columns)}, expected 1"
+    )
+    return found[0]
+
+
+def where_table(at: AppTest):
+    """The table of the incidents with no point and no country: it opens the Map page."""
+    if at._page_hash != calc_hash("map"):
+        open_page(at, "map")
+    return table_with(at, "where", {"date_precision"})
+
+
+def events_table(at: AppTest):
+    """The Events table: opens the Events page first, as the table is only there."""
+    if at._page_hash != calc_hash("events"):
+        open_page(at, "events")
+    return table_with(at, "Events", {"status_label"})
+
+
+def sources_table(at: AppTest):
+    return table_with(at, "Sources", {"Short name"})
+
+
+def draw_tables(count: int) -> None:
+    import pandas as pd
+    import streamlit as st
+
+    for _ in range(count):
+        st.dataframe(pd.DataFrame({"status_label": ["x"], "other": [1]}))
+
+
+@pytest.mark.parametrize("count", [0, 2], ids=["no table", "two tables"])
+def test_a_table_lookup_fails_with_the_table_name_and_the_match_count(count):
+    at = AppTest.from_function(draw_tables, args=(count,)).run()
+
+    with pytest.raises(AssertionError, match=rf"the Events table: {count} tables"):
+        table_with(at, "Events", {"status_label"})
 
 
 def event_table(at: AppTest) -> pd.DataFrame:
-    return at.dataframe[-2].value.astype(str)
+    return events_table(at).value.astype(str)
 
 
 def line_of(at: AppTest, title: str) -> dict:
@@ -604,19 +808,33 @@ def line_of(at: AppTest, title: str) -> dict:
 
 
 def app_state(at: AppTest, downloads: list | None = None) -> dict:
-    """Figures, charts, table values, captions and CSV that a filter can change."""
-    return {
+    """Figures, charts, table values, captions and CSV that a filter can change.
+
+    It reads the Overview page, the Map page, then the Events page, where the
+    session stays.
+    """
+    open_page(at, "overview")
+    state = {
         "figures": metrics(at),
         "charts": [item.proto.spec for item in at.get("plotly_chart")],
+        "texts": captions(at) + " ".join(info_texts(at)),
+    }
+    open_page(at, "map")
+    state |= {
+        "map_charts": [item.proto.spec for item in at.get("plotly_chart")],
+        "map_texts": captions(at) + " ".join(info_texts(at)),
+    }
+    open_page(at, "events")
+    return state | {
         "table": event_table(at).to_dict("list") if at.dataframe else None,
-        "columns": str(at.dataframe[-2].proto.columns) if at.dataframe else None,
+        "columns": str(events_table(at).proto.columns) if at.dataframe else None,
         "links": (
-            at.dataframe[-2].value.filter(like="link_").to_dict("list")
+            events_table(at).value.filter(like="link_").to_dict("list")
             if at.dataframe
             else None
         ),
-        "texts": captions(at) + " ".join(info_texts(at)),
-        "csv": downloads[-1]() if downloads else None,
+        "events_texts": captions(at) + " ".join(info_texts(at)),
+        "csv": ([item.data() for item in downloads[-2:]] if downloads else None),
     }
 
 
@@ -653,6 +871,7 @@ def test_the_countries_filter_shows_the_countries_of_each_source(sample_data_dir
     assert line_of(at, BROGEL_TITLE)["country_names"] == (
         "Belgium (EODI); Belgium, Sweden (Leiden)"
     )
+    open_page(at, "overview")
     assert metrics(at)["Countries"] == "1"
     assert metrics(at)["Incidents"] == "1"
 
@@ -661,7 +880,7 @@ def test_the_download_holds_the_rows_in_scope_of_the_listed_incidents(
     sample_data_dir, downloads
 ):
     link_incidents()
-    at = run_app()
+    at = open_page(run_app(), "events")
     rows = csv_of(downloads)
     assert list(rows.columns) == PUBLISHED_COLUMNS
     brogel = rows[rows["cluster_id"] == BROGEL_EODI].set_index("source")
@@ -677,22 +896,233 @@ def test_the_download_holds_the_rows_in_scope_of_the_listed_incidents(
     assert set(csv_of(downloads)["source"]) == {"leiden"}
 
 
-def test_the_map_has_one_marker_for_each_domain_of_an_incident(sample_data_dir):
+JOINED_EODI = "eodi:EODI-2025-00001"
+
+
+def serve_with_eurepoc(monkeypatch, tmp_path):
+    """Serve the linked samples and the Eurepoc rows, one of them in an EODI cluster.
+
+    The published table holds the rows of both licence families, as the NonCommercial
+    dataset does, and `n_sources` counts every row of a cluster.
+    """
+    link_incidents()
+    eurepoc = read_events("eurepoc")
+    eurepoc = eurepoc.assign(
+        cluster_id=eurepoc["event_id"], n_sources=1, is_canonical=True
+    )
+    events = pd.concat([read_all_events(), eurepoc], ignore_index=True)
+    joined = events["event_id"] == "eurepoc:3908"
+    events.loc[joined, ["cluster_id", "is_canonical"]] = [JOINED_EODI, False]
+    events["n_sources"] = events.groupby("cluster_id")["source"].transform("nunique")
+    path = tmp_path / "with-eurepoc.parquet"
+    events.to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
+
+
+def events_with(at: AppTest, sources: list[str]) -> AppTest:
+    """The Events page with these sources selected."""
+    at.multiselect(key="sources").set_value(sources).run()
+    assert not at.exception
+    return open_page(at, "events")
+
+
+def credit_captions(at: AppTest) -> list[str]:
+    return [c.value for c in at.caption if c.value.startswith("Credits of this file:")]
+
+
+def test_the_two_downloads_hold_the_rows_of_their_licence(
+    sample_data_dir, downloads, monkeypatch, tmp_path
+):
+    serve_with_eurepoc(monkeypatch, tmp_path)
+    events_with(run_app(), ["eodi", "eurepoc"])
+
+    cc_by = csv_of(downloads, CC_BY_FILE)
+    cc_by_nc = csv_of(downloads)
+    assert list(cc_by.columns) == PUBLISHED_COLUMNS
+    assert set(cc_by["source"]) == {"eodi"}
+    assert set(cc_by_nc["source"]) == {"eodi", "eurepoc"}
+    assert set(cc_by["event_id"]) == set(
+        cc_by_nc.loc[cc_by_nc["source"] != "eurepoc", "event_id"]
+    )
+    assert set(cc_by["cluster_id"]) <= set(cc_by["event_id"])
+    assert "eurepoc:3908" in set(cc_by_nc["event_id"])
+    mixed = cc_by["cluster_id"] == JOINED_EODI
+    assert list(cc_by.loc[mixed, "n_sources"]) == [1]
+    both = cc_by_nc["cluster_id"] == JOINED_EODI
+    assert list(cc_by_nc.loc[both, "n_sources"]) == [2, 2]
+    two_open = cc_by["cluster_id"] == BROGEL_EODI
+    assert list(cc_by.loc[two_open, "n_sources"]) == [2]
+
+
+def test_a_search_narrows_both_downloads_to_the_incidents_listed(
+    sample_data_dir, downloads, monkeypatch, tmp_path
+):
+    serve_with_eurepoc(monkeypatch, tmp_path)
+    at = events_with(run_app(), ["eodi", "leiden", "eurepoc"])
+    at.text_input(key="search").set_value("Hacking Group GoldenJackal").run()
+
+    assert set(csv_of(downloads, CC_BY_FILE)["event_id"]) == {JOINED_EODI}
+
+
+def test_the_credits_under_each_button_name_the_sources_of_its_file_only(
+    sample_data_dir, downloads, monkeypatch, tmp_path
+):
+    serve_with_eurepoc(monkeypatch, tmp_path)
+    at = events_with(run_app(), ["eodi", "eurepoc"])
+
+    by, by_nc = credit_captions(at)
+    for text in (by, by_nc):
+        for reference in REFERENCES.values():
+            assert reference.citation in text
+        assert SOURCES["leiden"].citation not in text
+        assert SOURCES["cedb"].citation not in text
+    assert SOURCES["eurepoc"].citation not in by
+    assert SOURCES["eurepoc"].citation in by_nc
+    assert SOURCES["eodi"].citation in by
+    assert SOURCES["eodi"].citation in by_nc
+
+
+def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_listed(
+    sample_data_dir, downloads, monkeypatch, tmp_path
+):
+    serve_with_eurepoc(monkeypatch, tmp_path)
+    at = events_with(run_app(), ["eurepoc"])
+
+    assert downloads.latest(CC_BY_FILE).disabled
+    assert not downloads.latest(CC_BY_NC_FILE).disabled
+    assert "No row of the selection comes from a CC BY source." in [
+        c.value for c in at.caption
+    ]
+    assert len(credit_captions(at)) == 1
+    at = events_with(at, ["eodi", "eurepoc"])
+    assert not downloads.latest(CC_BY_FILE).disabled
+    assert "No row of the selection comes from a CC BY source." not in [
+        c.value for c in at.caption
+    ]
+    assert len(credit_captions(at)) == 2
+
+
+def test_the_overview_page_has_no_events_table_and_no_download(
+    sample_data_dir, downloads
+):
+    at = run_app()
+
+    assert [t for t in at.dataframe if "status_label" in t.value.columns] == []
+    assert downloads == []
+
+
+def test_the_events_page_lists_as_many_lines_as_the_overview_counts_incidents(
+    sample_data_dir,
+):
     link_incidents()
     at = run_app()
+    at.multiselect(key="domains").set_value(["espionage"]).run()
+
+    incidents = int(app_state(at)["figures"]["Incidents"])
+
+    assert incidents < 18
+    assert len(event_table(at)) == incidents
+
+
+SEARCH_PLACE = "Zzyzx"
+
+
+def search_page(text: str) -> AppTest:
+    """The Events page of the linked incidents, with `text` in the search box.
+
+    Brogel has two sources: only the place of the Leiden row holds `Zzyzx`.
+    """
+    link_incidents(**{"leiden:K": {"place": SEARCH_PLACE}})
+    at = open_page(run_app(), "events")
+    at.text_input(key="search").set_value(text).run()
+    assert not at.exception
+    return at
+
+
+def test_a_word_in_the_place_of_the_second_source_keeps_the_incident(
+    sample_data_dir, downloads
+):
+    at = search_page("zzyzx")
+
+    assert list(event_table(at)["title"]) == [BROGEL_TITLE]
+    assert set(csv_of(downloads)["cluster_id"]) == {BROGEL_EODI}
+    assert set(csv_of(downloads)["source"]) == {"eodi", "leiden"}
+
+
+def test_a_search_that_matches_nothing_shows_no_table_and_no_download(
+    sample_data_dir, downloads
+):
+    link_incidents()
+    at = open_page(run_app(), "events")
+    built = len(downloads)
+    at.text_input(key="search").set_value("no title or place has this").run()
+
+    assert not at.exception
+    assert at.info[0].value == "No event matches this search."
+    assert not at.dataframe
+    assert len(downloads) == built
+    at.text_input(key="search").set_value("").run()
+    assert len(event_table(at)) == 18
+    assert len(downloads) > built
+
+
+def test_a_link_with_a_search_fills_the_box_and_the_address_keeps_the_text(
+    sample_data_dir, downloads
+):
+    link_incidents(**{"leiden:K": {"place": SEARCH_PLACE}})
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at._page_hash = calc_hash("events")
+    at.query_params["search"] = SEARCH_PLACE
+    at.run()
+    assert not at.exception
+
+    assert at.text_input(key="search").value == SEARCH_PLACE
+    assert list(event_table(at)["title"]) == [BROGEL_TITLE]
+    assert at.query_params["search"] == SEARCH_PLACE
+    at.text_input(key="search").set_value("").run()
+    assert "search" not in at.query_params
+    at.text_input(key="search").set_value(SEARCH_PLACE).run()
+    at.text_input(key="search").set_value("   ").run()
+    assert "search" not in at.query_params
+
+
+def test_the_events_table_shows_an_empty_cell_not_none(sample_data_dir):
+    at = open_page(run_app(), "events")
+
+    proto = events_table(at).proto
+    assert proto.HasField("placeholder")
+    assert proto.placeholder == ""
+
+
+def test_the_events_page_says_that_no_event_matches_the_filters_and_stops(
+    sample_data_dir, downloads
+):
+    at = run_app()
+    at.multiselect(key="sources").set_value([]).run()
+    open_page(at, "events")
+    assert [title.value for title in at.title] == ["Events"]
+
+    assert at.info[0].value == STOPPED
+    assert not at.dataframe
+    assert not at.text_input
+    assert downloads == []
+
+
+def test_an_incident_in_two_domains_has_one_marker_with_the_colour_of_several_domains(
+    sample_data_dir,
+):
+    link_incidents()
+    at = run_map()
     eodi = read_events("eodi").set_index("event_id")
     place = (eodi.loc[BROGEL_EODI, "lat"], eodi.loc[BROGEL_EODI, "lon"])
-    traces = {trace.name: trace for trace in chart(at, 1).data}
-    markers_at_place = {
-        name: sum(
-            point == place
-            for point in zip(
-                decoded(traces[name].lat), decoded(traces[name].lon), strict=True
-            )
-        )
-        for name in ("Air", "Espionage")
+    markers = {
+        trace.name: point
+        for trace in chart(at, 0).data
+        for point in zip(decoded(trace.lat), decoded(trace.lon), strict=True)
+        if point == place
     }
-    assert markers_at_place == {"Air": 1, "Espionage": 1}
+    assert markers == {"Several domains": place}
+    assert "Domain: Air, Espionage" in hover_text(at)
 
 
 def test_last_30_days_tests_the_date_of_the_line(sample_data_dir, monkeypatch):
@@ -752,7 +1182,7 @@ def test_a_change_of_a_filter_and_its_undo_restore_the_whole_state(
 
 def link_columns(at: AppTest) -> dict[str, str]:
     """The link columns of the table, by column id, with their headers."""
-    columns = json.loads(str(at.dataframe[-2].proto.columns))
+    columns = json.loads(str(events_table(at).proto.columns))
     return {
         name: config["label"]
         for name, config in columns.items()
@@ -761,7 +1191,7 @@ def link_columns(at: AppTest) -> dict[str, str]:
 
 
 def links_of(at: AppTest, title: str) -> dict[str, object]:
-    table = at.dataframe[-2].value
+    table = events_table(at).value
     row = table[table["title"] == title].iloc[0]
     return {name: row[name] for name in link_columns(at)}
 
@@ -770,9 +1200,9 @@ def test_the_table_has_a_link_column_for_each_selected_source(sample_data_dir):
     link_incidents()
     at = run_app()
     rows = read_all_events().set_index("event_id")
-    assert "url" not in at.dataframe[-2].value.columns
+    assert "url" not in events_table(at).value.columns
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
-    assert list(at.dataframe[-2].value.columns)[-2:] == ["link_eodi", "link_leiden"]
+    assert list(events_table(at).value.columns)[-2:] == ["link_eodi", "link_leiden"]
     assert links_of(at, BROGEL_TITLE) == {
         "link_eodi": rows.loc[BROGEL_EODI, "url"],
         "link_leiden": rows.loc["leiden:K", "url"],
@@ -825,7 +1255,7 @@ def test_sources_show_the_two_dates_and_blank_cells(sample_data_dir, monkeypatch
     )
     monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
     at = run_app()
-    frame = at.dataframe[-1].value
+    frame = sources_table(at).value
     table = frame.set_index("Source")
     assert list(frame.columns[:7]) == [
         "Short name",
@@ -860,7 +1290,7 @@ def test_the_update_column_tells_a_daily_a_monthly_and_a_frozen_source(
     sample_data_dir, monkeypatch, tmp_path
 ):
     publish_with_cedb(monkeypatch, tmp_path)
-    table = run_app().dataframe[-1].value
+    table = sources_table(run_app()).value
     assert (table["Downloaded"] == "").all()
     assert (table["Updated by source"] == "").all()
     table = table.set_index("Source")
@@ -903,7 +1333,7 @@ def test_a_source_with_no_published_row_is_not_named(sample_data_dir):
     at = run_app()
     assert at.multiselect(key="sources").options == [EODI_SHOWN]
     assert at.multiselect(key="sources").value == ["eodi"]
-    assert list(at.dataframe[-1].value["Source"]) == [SOURCES["eodi"].title]
+    assert list(sources_table(at).value["Source"]) == [SOURCES["eodi"].title]
     assert link_columns(at) == {"link_eodi": "EODI"}
     credits_entries = credit_entries(open_page(at, "credits"))
     assert len(credits_entries) == 3
@@ -966,7 +1396,7 @@ def test_a_source_that_keeps_its_last_data_shows_the_dates_of_its_accepted_downl
         hub, "fetch_quality", lambda commit: pd.read_parquet(family / "quality.parquet")
     )
     at = run_app()
-    table = at.dataframe[-1].value.set_index("Source")
+    table = sources_table(at).value.set_index("Source")
     leiden = table.loc[SOURCES["leiden"].title]
     assert leiden["Events"] == (published["source"] == "leiden").sum() > 0
     assert leiden["Downloaded"] == "2026-03-05 10:00 UTC"
@@ -975,34 +1405,32 @@ def test_a_source_that_keeps_its_last_data_shows_the_dates_of_its_accepted_downl
     assert at.caption[-1].value.endswith(f"revision {REVISION[:7]}.")
 
 
-def test_the_split_line_and_the_line_under_the_map(default_page):
-    at = default_page
+def test_the_split_line_and_the_line_under_the_map(map_page):
+    at = map_page
     assert (
         "18 incidents: 8 at a place (map), 9 in a country only (bars), "
         "1 at sea only (listed below)" in captions(at)
     )
     assert "At sea only, no country: North Sea; Baltic Sea (1)." in captions(at)
-    assert sum(len(trace.customdata) for trace in chart(at, 1).data) == 8
+    assert sum(marker_counts(chart(at, 0))) == 8
 
 
-def hover_point(at):
-    traces = chart(at, 1).data
-    position = int(
-        re.search(r"Point=%\{customdata\[(\d+)\]", traces[0].hovertemplate)[1]
-    )
-    return {row[position] for trace in traces for row in trace.customdata}
+def hover_text(at):
+    return " ".join(hovers(at)).replace("<br>", " ")
 
 
 def test_the_hover_says_where_the_point_comes_from(sample_data_dir):
-    assert hover_point(run_app()) == {"Coordinates from the source"}
+    before = hover_text(run_map())
+    assert "Point: Coordinates from the source" in before
+    assert "Town centre" not in before
     eodi = read_events("eodi")
     located = eodi[eodi["lat"].notna()]
     eodi.loc[located.index[0], "geo_precision"] = "place"
     eodi.to_csv(events_path("eodi"), index=False)
     st.cache_data.clear()
     st.cache_resource.clear()
-    assert "Town centre (GeoNames) of the place that the source names" in hover_point(
-        run_app()
+    assert "Point: Town centre (GeoNames) of the place that the source names" in (
+        hover_text(run_map())
     )
 
 
@@ -1078,8 +1506,8 @@ def bars_title(at: AppTest) -> list[str]:
     return [m.value for m in at.markdown if "in a country only (no point" in m.value]
 
 
-def test_the_bars_count_the_incidents_in_a_country_only(default_page):
-    at = default_page
+def test_the_bars_count_the_incidents_in_a_country_only(map_page):
+    at = map_page
     fig = bars_chart(at)
     found = bar_segments(fig)
     assert {key: found[key] for key in found if key[0] == "Latvia"} == {
@@ -1111,20 +1539,15 @@ def test_the_bars_count_the_incidents_in_a_country_only(default_page):
     assert fig.layout.xaxis.autorange != "reversed"
 
 
-def test_the_points_map_comes_before_the_bars_and_the_next_subheader(default_page):
-    at = default_page
+def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
+    at = map_page
     elements = list(at.main)
     where = next(
         n
         for n, element in enumerate(elements)
         if element.type == "subheader" and element.value == "Where"
     )
-    next_subheader = next(
-        n
-        for n, element in enumerate(elements)
-        if n > where and element.type == "subheader"
-    )
-    section = elements[where + 1 : next_subheader]
+    section = elements[where + 1 :]
     kinds = [
         element.label if element.type == "expander" else element.type
         for element in section
@@ -1132,10 +1555,12 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(default_pag
     assert not at.columns
     assert kinds == [
         "markdown",
+        "page_link",
         "markdown",
         "plotly_chart",
         "caption",
         "Markers and legend",
+        "markdown",
         "markdown",
         "markdown",
         "Sources with and without coordinates",
@@ -1150,27 +1575,38 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(default_pag
         "markdown",
         "dataframe",
         "divider",
+        "subheader",
+        "markdown",
+        "plotly_chart",
+        "flex_container",
+        "markdown",
+        "markdown",
+        "plotly_chart",
+        "flex_container",
+        "markdown",
     ]
-    assert section[1].value == "#### 8 incidents at a place"
-    assert section[10].value == f"#### 9 {BARS_TITLE}"
-    assert section[14].value.startswith(BARS_LIMIT)
+    assert section[2].value == "#### 8 incidents at a place"
+    assert section[12].value == f"#### 9 {BARS_TITLE}"
+    assert section[16].value.startswith(BARS_LIMIT)
+    assert section[21].value == "Incidents per country"
+    assert section[26].value.startswith("#### Most affected countries")
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
-    assert len(at.get("plotly_chart")) == 5
-    assert section[3].value == (
+    assert len(at.get("plotly_chart")) == 4
+    assert section[4].value == (
         "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
     )
-    map_figure = pio.from_json(section[2].proto.spec)
-    assert pio.from_json(section[12].proto.spec) == bars_chart(at)
-    assert any(len(trace.customdata or []) for trace in map_figure.data)
+    map_figure = pio.from_json(section[3].proto.spec)
+    assert pio.from_json(section[14].proto.spec) == bars_chart(at)
+    assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
+    assert pio.from_json(section[23].proto.spec).data[0].type == "choropleth"
+    assert pio.from_json(section[27].proto.spec).data[0].type == "bar"
 
 
-def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(default_page):
+def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
     from tracker.display.charts import COUNTRY_MAP
 
-    specs = [
-        pio.from_json(item.proto.spec) for item in default_page.get("plotly_chart")
-    ]
+    specs = [pio.from_json(item.proto.spec) for item in map_page.get("plotly_chart")]
     figure = next(fig for fig in specs if fig.data[0].type == "choropleth")
 
     assert [trace.geojson for trace in figure.data] == [
@@ -1179,9 +1615,9 @@ def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(default_
 
 
 def test_the_bars_legend_has_one_entry_for_each_domain_and_the_hatch_key_ignores_clicks(
-    default_page,
+    map_page,
 ):
-    fig = bars_chart(default_page)
+    fig = bars_chart(map_page)
     bars = [trace for trace in fig.data if trace.type == "bar"]
     entries = [trace.name for trace in bars if trace.showlegend is not False]
     assert entries == [*BAR_DOMAINS, HATCH_KEY]
@@ -1205,9 +1641,9 @@ def test_the_bars_legend_has_one_entry_for_each_domain_and_the_hatch_key_ignores
 
 
 def test_the_grid_has_all_domains_then_each_domain_in_the_order_of_the_bars(
-    default_page,
+    map_page,
 ):
-    fig = bars_chart(default_page)
+    fig = bars_chart(map_page)
     rows = grid_rows(fig)
     assert list(rows) == ["All domains", *BAR_DOMAINS]
     assert list(rows["All domains"]) == list(fig.layout.xaxis.categoryarray)
@@ -1222,9 +1658,9 @@ def test_the_grid_has_all_domains_then_each_domain_in_the_order_of_the_bars(
 
 
 def test_the_grid_rows_add_no_legend_entry_and_only_domain_rows_have_a_legend_group(
-    default_page,
+    map_page,
 ):
-    groups = grid_groups(bars_chart(default_page))
+    groups = grid_groups(bars_chart(map_page))
     assert groups == {
         "All domains": (None, False),
         "Air": ("Air", False),
@@ -1241,7 +1677,7 @@ def test_the_grid_text_and_row_names_keep_4_5_to_1_on_the_page(
     at = AppTest.from_file(str(APP), default_timeout=30)
     at.context["theme"] = theme
     at.run()
-    assert not at.exception
+    open_page(at, "map")
     colours = grid_text_colours(bars_chart(at))
     assert len(colours) == 1
     assert contrast(next(iter(colours)), page) >= 4.5
@@ -1253,7 +1689,7 @@ def test_each_segment_has_the_colour_of_its_domain_in_each_theme(sample_data_dir
         at = AppTest.from_file(str(APP), default_timeout=30)
         at.context["theme"] = theme
         at.run()
-        assert not at.exception
+        open_page(at, "map")
         traces = [t for t in bars_chart(at).data if t.name in BAR_DOMAINS]
         assert len(traces) == 2 * len(BAR_DOMAINS)
         colours[theme] = {t.name: t.marker.color for t in traces}
@@ -1300,11 +1736,12 @@ def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
         at = AppTest.from_file(str(APP), default_timeout=30)
         at.context["theme"] = theme
         at.run()
-        assert not at.exception
+        open_page(at, "map")
         map_figure, caption = map_and_credit(at)
         colours = theme_of(theme == "dark").colors
         assert map_figure.layout.map.style == styles[theme]
         assert map_figure.data
+        colours["Several domains"] = theme_of(theme == "dark").ink
         for trace in map_figure.data:
             assert trace.marker.color == colours[trace.name]
             assert trace.marker.opacity == 0.85
@@ -1319,7 +1756,8 @@ def test_the_dark_credit_marks_the_openstreetmap_text_and_keeps_the_link_targets
     at.context["theme"] = "dark"
     at.query_params["lang"] = "fr"
     at.run()
-    assert not at.exception
+    i18n.set_language_provider(lambda: "fr")
+    open_page(at, "map")
     _, caption = map_and_credit(at)
     assert caption.value == (
         "[OpenFreeMap](https://openfreemap.org) "
@@ -1329,7 +1767,7 @@ def test_the_dark_credit_marks_the_openstreetmap_text_and_keeps_the_link_targets
 
 
 def test_the_bars_follow_the_countries_filter(sample_data_dir):
-    at = run_app()
+    at = run_map()
     default_height = bars_chart(at).layout.height
     at.multiselect(key="countries").set_value(["DE"]).run()
     assert not at.exception
@@ -1360,7 +1798,7 @@ def test_the_bars_follow_the_countries_filter(sample_data_dir):
 def test_with_no_incident_in_a_country_only_the_page_has_no_bars_and_no_column(
     sample_data_dir,
 ):
-    at = run_app()
+    at = run_map()
     at.multiselect(key="domains").set_value(["espionage"]).run()
     assert not at.exception
     assert (
@@ -1372,7 +1810,7 @@ def test_with_no_incident_in_a_country_only_the_page_has_no_bars_and_no_column(
     assert not bars_title(at)
     assert bars_chart(at) is None
     assert BARS_LIMIT not in captions(at)
-    assert len(at.get("plotly_chart")) == 3
+    assert len(at.get("plotly_chart")) == 2
     assert not at.columns
 
 
@@ -1402,14 +1840,14 @@ def add_incidents_with_no_country():
 
 def test_the_block_lists_the_incidents_with_no_point_and_no_country(sample_data_dir):
     add_incidents_with_no_country()
-    at = run_app()
+    at = run_map()
     headings = [
         m.value for m in at.markdown if "no point on the map, no bar" in m.value
     ]
     assert headings == [
         "#### 3 incidents with no country (no point on the map, no bar)"
     ]
-    table = at.dataframe[0].value
+    table = where_table(at).value
     assert list(table["date"].dt.strftime("%Y-%m-%d")) == [
         "2025-03-05",
         "2024-06-01",
@@ -1421,10 +1859,10 @@ def test_the_block_lists_the_incidents_with_no_point_and_no_country(sample_data_
         "",
         "North Sea; Baltic Sea",
     ]
-    assert len(at.dataframe) == 3
-    assert at.dataframe[0].proto.placeholder == ""
-    assert at.dataframe[0].proto.HasField("placeholder")
-    columns = json.loads(str(at.dataframe[0].proto.columns))
+    assert len(at.dataframe) == 1
+    assert where_table(at).proto.placeholder == ""
+    assert where_table(at).proto.HasField("placeholder")
+    columns = json.loads(str(where_table(at).proto.columns))
     assert columns["date"]["type_config"]["format"] == "YYYY-MM-DD"
     assert columns["date_precision"]["label"] == "Date precision"
 
@@ -1432,30 +1870,30 @@ def test_the_block_lists_the_incidents_with_no_point_and_no_country(sample_data_
 def test_the_block_has_no_heading_and_no_table_without_such_an_incident(
     sample_data_dir,
 ):
-    at = run_app()
+    at = run_map()
     at.multiselect(key="domains").set_value(["sabotage"]).run()
     assert not at.exception
     assert not [m for m in at.markdown if "no point on the map, no bar" in m.value]
-    assert len(at.dataframe) == 2
+    assert not at.dataframe
 
 
-def test_the_headings_under_the_sections_are_level_four(default_page):
-    markdown = [m.value for m in default_page.markdown if m.value.startswith("#")]
+def test_the_headings_under_the_sections_are_level_four(map_page):
+    markdown = [m.value for m in map_page.markdown if m.value.startswith("#")]
     assert markdown
     assert all(value.startswith("#### ") for value in markdown)
     assert "#### Incidents per country, states of the European list" in markdown
 
 
-def test_each_country_chart_has_its_note_right_under_it_in_no_column(default_page):
+def test_each_country_chart_has_its_note_right_under_it_in_no_column(map_page):
     """The note is a bordered container, then its text (the order of `at.main`)."""
-    elements = list(default_page.main)
+    elements = list(map_page.main)
     start = next(
         n
         for n, element in enumerate(elements)
         if element.type == "markdown"
         and element.value == "#### Incidents per country, states of the European list"
     )
-    section = elements[start : start + 9]
+    section = elements[start:]
     assert [element.type for element in section] == [
         "markdown",
         "plotly_chart",
@@ -1465,7 +1903,6 @@ def test_each_country_chart_has_its_note_right_under_it_in_no_column(default_pag
         "plotly_chart",
         "flex_container",
         "markdown",
-        "divider",
     ]
     assert section[3].value.startswith("Incidents per country, states of the Euro")
     assert section[4].value == "#### Most affected countries (top 15, ties kept)"
@@ -1509,7 +1946,7 @@ def sources_sent(at: AppTest) -> tuple[pa.Schema, str | None]:
     The schema is as the app sends it to the browser. The text is what the
     browser draws for a missing value (None: the Streamlit default, "None").
     """
-    proto = at.dataframe[-1].proto
+    proto = sources_table(at).proto
     schema = pa.ipc.open_stream(proto.arrow_data.data).schema
     return schema, proto.placeholder if proto.HasField("placeholder") else None
 
@@ -1520,7 +1957,7 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     add_context_source(monkeypatch, tmp_path)
     at = run_app()
 
-    table = at.dataframe[-1].value.set_index("Source")
+    table = sources_table(at).value.set_index("Source")
     schema, placeholder = sources_sent(at)
     assert list(table.index) == [
         SOURCES["eodi"].title,
@@ -1535,14 +1972,14 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert str(table.loc[CONTEXT_TITLE, "To"]) == "2026-11-03"
     assert at.multiselect(key="sources").options == [EODI_SHOWN, LEIDEN_SHOWN]
     assert at.multiselect(key="sources").value == ["eodi", "leiden"]
-    assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
-    columns = json.loads(at.dataframe[-1].proto.columns)
+    columns = json.loads(sources_table(at).proto.columns)
     assert "no incidents" in columns["Events"]["help"]
     assert "To column" in columns["Updated by source"]["help"]
     name = SOURCES[stanford.SOURCE].short_name
     assert f"{name} holds GNSS interference by day" in captions(at)
     assert "no incidents" in captions(at)
     assert CONTEXT_CITATION in credits_page_text(at)
+    assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
 
 
 def test_the_context_note_names_what_the_table_holds_in_the_language_of_the_session(
@@ -1566,7 +2003,7 @@ def test_a_context_source_whose_month_files_cannot_be_read_shows_blank_days(
     monkeypatch.setattr(hub, "fetch_month_ends", refuse)
     at = run_app()
 
-    table = at.dataframe[-1].value.set_index("Source")
+    table = sources_table(at).value.set_index("Source")
     assert list(table.index)[-2:] == [CONTEXT_TITLE, SOURCES["euvsdisinfo"].title]
     assert table.loc[CONTEXT_TITLE, ["Events", "From", "To"]].isna().all()
     assert sources_sent(at)[1] == ""
@@ -1580,7 +2017,7 @@ def test_a_context_source_with_no_month_file_on_the_hub_is_not_listed(
     monkeypatch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
     at = run_app()
 
-    assert CONTEXT_TITLE not in set(at.dataframe[-1].value["Source"])
+    assert CONTEXT_TITLE not in set(sources_table(at).value["Source"])
     assert CONTEXT_CITATION not in credits_page_text(at)
 
 
@@ -1601,7 +2038,7 @@ def built_figures(monkeypatch):
 
     monkeypatch.setattr(px, "bar", counted(px.bar, bar_label))
     monkeypatch.setattr(
-        px, "scatter_map", counted(px.scatter_map, lambda kwargs: "points_map")
+        charts, "places", counted(charts.places, lambda kwargs: "points_map")
     )
     monkeypatch.setattr(
         go, "Choropleth", counted(go.Choropleth, lambda kwargs: "countries_map")
@@ -1617,6 +2054,8 @@ def test_a_second_session_with_the_same_filters_builds_no_figure(
 ):
     first = run_app()
     first_specs = [item.proto.spec for item in first.get("plotly_chart")]
+    open_page(first, "map")
+    first_specs += [item.proto.spec for item in first.get("plotly_chart")]
     assert set(built_figures) == {
         "timeline",
         "points_map",
@@ -1626,18 +2065,23 @@ def test_a_second_session_with_the_same_filters_builds_no_figure(
     }
     built_figures.clear()
     second = run_app()
+    second_specs = [item.proto.spec for item in second.get("plotly_chart")]
+    open_page(second, "map")
+    second_specs += [item.proto.spec for item in second.get("plotly_chart")]
     assert not built_figures
-    assert [item.proto.spec for item in second.get("plotly_chart")] == first_specs
+    assert second_specs == first_specs
 
 
 def test_a_domain_change_builds_the_three_figures_again(sample_data_dir, built_figures):
-    at = run_app()
+    at = run_map()
     built_figures.clear()
     at.multiselect(key="domains").set_value(["espionage"]).run()
-    assert {"timeline", "countries_map", "countries_bar"} <= set(built_figures)
+    assert {"countries_map", "countries_bar"} <= set(built_figures)
+    open_page(at, "overview")
+    assert "timeline" in built_figures
 
 
-def test_the_download_builds_its_csv_only_when_the_reader_clicks(
+def test_the_downloads_build_their_csv_only_when_the_reader_clicks(
     sample_data_dir, monkeypatch
 ):
     given = []
@@ -1648,32 +2092,33 @@ def test_the_download_builds_its_csv_only_when_the_reader_clicks(
         built.append(1)
         return to_csv(self, *args, **kwargs)
 
-    def record(label, data, **kwargs):
-        given.append((data, kwargs))
+    def record(label, data, file_name, **kwargs):
+        given.append((file_name, data, kwargs))
         return False
 
     monkeypatch.setattr(
         st, "download_button", create_autospec(st.download_button, side_effect=record)
     )
     monkeypatch.setattr(pd.DataFrame, "to_csv", count_to_csv)
-    run_app()
+    open_page(run_app(), "events")
     assert not built
-    data, kwargs = given[-1]
-    assert callable(data)
-    assert kwargs["on_click"] == "ignore"
-    assert len(read_csv(io.StringIO(data()))) > 0
-    assert built == [1]
+    assert [name for name, _, _ in given] == [CC_BY_FILE, CC_BY_NC_FILE]
+    for _, data, kwargs in given:
+        assert callable(data)
+        assert kwargs["on_click"] == "ignore"
+        assert len(read_csv(io.StringIO(data()))) > 0
+    assert built == [1, 1]
 
 
 def test_the_download_callable_keeps_the_selection_of_the_run_that_drew_it(
     sample_data_dir, downloads
 ):
-    at = run_app()
-    first_callable = downloads[-1]
+    at = open_page(run_app(), "events")
+    first_callable = downloads.latest(CC_BY_NC_FILE).data
     first_csv = first_callable()
     at.multiselect(key="sources").set_value(["leiden"]).run()
     assert not at.exception
-    second_csv = downloads[-1]()
+    second_csv = downloads.latest(CC_BY_NC_FILE).data()
     assert second_csv != first_csv
     assert first_callable() == first_csv
 
@@ -1765,19 +2210,23 @@ def bordered_notes(at: AppTest) -> list[str]:
 
 
 @pytest.mark.parametrize(
-    ("sentence", "bordered"),
+    ("page", "sentence", "bordered"),
     [
-        ("Counts follow source coverage, not only reality", True),
-        ("A reported incident is not a confirmed one", False),
-        ("Incidents with a country and no point on the map", True),
-        ("An incident counts once in each country that one of its sources", True),
-        ("Counts every selected incident that names the country", True),
-        ("9 in a country only (bars)", False),
-        ("At sea only, no country: North Sea", False),
+        ("default_page", "Counts follow source coverage, not only reality", True),
+        ("default_page", "A reported incident is not a confirmed one", False),
+        ("map_page", "Incidents with a country and no point on the map", True),
+        (
+            "map_page",
+            "An incident counts once in each country that one of its sources",
+            True,
+        ),
+        ("map_page", "Counts every selected incident that names the country", True),
+        ("map_page", "9 in a country only (bars)", False),
+        ("map_page", "At sea only, no country: North Sea", False),
     ],
 )
-def test_a_chart_note_is_body_text_and_not_a_caption(default_page, sentence, bordered):
-    at = default_page
+def test_a_chart_note_is_body_text_and_not_a_caption(request, page, sentence, bordered):
+    at = request.getfixturevalue(page)
     assert any(sentence in note for note in body_notes(at))
     assert not any(sentence in caption.value for caption in at.caption)
     assert any(sentence in note for note in bordered_notes(at)) == bordered
@@ -1801,16 +2250,26 @@ def test_the_key_figures_are_bordered_tiles_in_one_wrapping_row(default_page):
     assert all(item.proto.show_border for item in row.children.values())
 
 
-def test_a_separator_sits_before_each_section_after_the_key_figures(default_page):
-    at = default_page
+@pytest.mark.parametrize(
+    ("page", "first", "expected"),
+    [
+        ("default_page", 1, ["Sources"]),
+        ("map_page", 0, ["Where", "Incidents per country"]),
+    ],
+    ids=["overview", "map"],
+)
+def test_a_separator_sits_before_each_section_after_the_key_figures(
+    request, page, first, expected
+):
+    at = request.getfixturevalue(page)
     kinds = [type(child).__name__ for child in at.main.children.values()]
     headings = [
         child.value
         for child in at.main.children.values()
         if type(child).__name__ == "Subheader"
     ]
-    assert headings[1:] == ["Where", "Incidents per country", "Events", "Sources"]
-    assert len(at.divider) == len(headings) == 5
+    assert headings[first:] == expected
+    assert len(at.divider) == len(headings)
     assert all(
         kinds[index - 1] == "Divider"
         for index, kind in enumerate(kinds)
@@ -1818,11 +2277,15 @@ def test_a_separator_sits_before_each_section_after_the_key_figures(default_page
     )
 
 
-def test_every_chart_turns_scroll_zoom_off(default_page):
+@pytest.mark.parametrize(
+    ("page", "charts"), [("default_page", 1), ("map_page", 4)], ids=["overview", "map"]
+)
+def test_every_chart_turns_scroll_zoom_off(request, page, charts):
     configs = [
-        json.loads(item.proto.config) for item in default_page.get("plotly_chart")
+        json.loads(item.proto.config)
+        for item in request.getfixturevalue(page).get("plotly_chart")
     ]
-    assert len(configs) == 5
+    assert len(configs) == charts
     assert all(config["scrollZoom"] is False for config in configs)
 
 
@@ -1945,25 +2408,36 @@ def bar_heights(fig) -> list[tuple[str, pd.Timestamp, int]]:
 
 def marker_count(at: AppTest) -> int:
     return sum(
-        len(decoded(trace.lat)) for trace in chart(at, 1).data if trace.lat is not None
+        len(decoded(trace.lat)) for trace in chart(at, 0).data if trace.lat is not None
     )
+
+
+def year_dated_reading(at: AppTest) -> dict:
+    """What the year-dated incident changes: the count, the bars, the note, the markers."""
+    reading = {
+        "incidents": int(metrics(at)["Incidents"]),
+        "bars": bar_heights(chart(at, 0)),
+        "notes": [text for text in body_notes(at) if "left out of the bars" in text],
+    }
+    open_page(at, "map")
+    return reading | {"markers": marker_count(at)}
 
 
 def test_a_year_dated_incident_counts_and_shows_on_the_map_but_in_no_bar(
     sample_data_dir,
 ):
-    before = run_app()
+    before = year_dated_reading(run_app())
     add_year_dated_incident()
     st.cache_data.clear()
     st.cache_resource.clear()
-    after = run_app()
+    after = year_dated_reading(run_app())
 
-    assert int(metrics(after)["Incidents"]) == int(metrics(before)["Incidents"]) + 1
-    assert marker_count(after) == marker_count(before) + 1
-    assert bar_heights(chart(after, 0)) == bar_heights(chart(before, 0))
-    (note,) = [text for text in body_notes(after) if "left out of the bars" in text]
+    assert after["incidents"] == before["incidents"] + 1
+    assert after["markers"] == before["markers"] + 1
+    assert after["bars"] == before["bars"]
+    (note,) = after["notes"]
     assert "1 incident" in note
-    assert not [text for text in body_notes(before) if "left out of the bars" in text]
+    assert not before["notes"]
 
 
 def test_the_block_under_the_tiles_repeats_the_help_icons(default_page):
@@ -1976,13 +2450,12 @@ def test_the_block_under_the_tiles_repeats_the_help_icons(default_page):
     ]
 
 
-BLOCKS_UNDER_CHARTS = [
+BLOCKS_UNDER_OVERVIEW_CHARTS = [
     "What these numbers mean",
     "How to read the counts",
     "Where each source stops",
-    "Markers and legend",
-    "Sources with and without coordinates",
 ]
+BLOCKS_UNDER_THE_MAP = ["Markers and legend", "Sources with and without coordinates"]
 
 
 def blocks(at: AppTest) -> dict[str, list[str]]:
@@ -1992,7 +2465,7 @@ def blocks(at: AppTest) -> dict[str, list[str]]:
 def test_the_chart_details_sit_in_blocks_closed_on_load(sample_data_dir, monkeypatch):
     set_today(monkeypatch, "2026-12-02")
     at = run_app()
-    assert [block.label for block in at.expander] == BLOCKS_UNDER_CHARTS
+    assert [block.label for block in at.expander] == BLOCKS_UNDER_OVERVIEW_CHARTS
     assert not any(block.proto.expanded for block in at.expander)
     kinds = [type(child).__name__ for child in at.main.children.values()]
     order = [
@@ -2000,24 +2473,24 @@ def test_the_chart_details_sit_in_blocks_closed_on_load(sample_data_dir, monkeyp
         for kind, child in zip(kinds, at.main.children.values(), strict=True)
     ]
     shown = [label for label in order if label]
-    assert shown[:3] == BLOCKS_UNDER_CHARTS[:3]
-    details = blocks(at)
-    assert any(
-        "share their place" in text for text in details["Markers and legend"]
-    ) is (False)
-    assert any(
-        "it is not the Domain filter" in text for text in details["Markers and legend"]
-    )
-    where = " ".join(details["Sources with and without coordinates"])
-    assert f"Sources with coordinates: {EODI_SHOWN}." in where
-    assert f"Sources with no coordinates: {LEIDEN_SHOWN}." in where
+    assert shown[:3] == BLOCKS_UNDER_OVERVIEW_CHARTS
     bordered = " ".join(bordered_notes(at))
     assert "Counts follow source coverage" in bordered
     assert not any(
         "Counts follow source coverage" in text
-        for texts in details.values()
+        for texts in blocks(at).values()
         for text in texts
     )
+    open_page(at, "map")
+    assert [block.label for block in at.expander] == BLOCKS_UNDER_THE_MAP
+    assert not any(block.proto.expanded for block in at.expander)
+    details = blocks(at)
+    assert any(
+        "It is not the Domain filter" in text for text in details["Markers and legend"]
+    )
+    where = " ".join(details["Sources with and without coordinates"])
+    assert f"Sources with coordinates: {EODI_SHOWN}." in where
+    assert f"Sources with no coordinates: {LEIDEN_SHOWN}." in where
 
 
 def test_a_selection_with_no_stopped_source_has_no_stop_block(
@@ -2036,30 +2509,10 @@ def test_a_selection_with_no_stopped_source_has_no_stop_block(
 def test_the_map_blocks_do_not_show_when_no_selected_event_has_coordinates(
     sample_data_dir,
 ):
-    at = run_app()
+    at = run_map()
     at.multiselect(key="sources").set_value(["leiden"]).run()
     assert not at.exception
-    labels = [block.label for block in at.expander]
-    assert "Markers and legend" not in labels
-    assert "Sources with and without coordinates" not in labels
-    assert "How to read the counts" in labels
-
-
-def test_the_blocks_show_the_shared_place_sentence_only_when_places_are_shared(
-    sample_data_dir,
-):
-    share_places(3)
-    at = run_app()
-    markers = blocks(at)["Markers and legend"]
-    assert markers[0].startswith(
-        "3 of the incidents on the map share their place with other events"
-    )
-    for gone in (
-        "selected events have coordinates",
-        "in the Countries view only",
-        "on no map",
-    ):
-        assert gone not in captions(at)
+    assert not at.expander
 
 
 def test_the_view_state_follows_the_filters_and_returns_to_its_start_after_an_undo(
@@ -2072,6 +2525,7 @@ def test_the_view_state_follows_the_filters_and_returns_to_its_start_after_an_un
         start,
         filters=dataclasses.replace(start.filters, countries=("AT", "BE")),
         countries=["BE", "AT"],
+        query="countries=BE&countries=AT",
     )
     at.multiselect(key="countries").set_value([]).run()
     assert at.session_state["view"] == start
@@ -2300,15 +2754,16 @@ def top_countries_bars(at: AppTest):
 def test_two_sessions_in_two_languages_each_read_the_labels_and_figures_in_their_own(
     sample_data_dir, labels_catalogue
 ):
-    french = run_app("fr")
-    english = run_app("en")
-    for at, domain, axis in [
-        (french, "Aerien", "Evenements"),
-        (english, "Air", "Events"),
+    french = run_map("fr")
+    english = run_map("en")
+    for at, lang, domain, axis in [
+        (french, "fr", "Aerien", "Evenements"),
+        (english, "en", "Air", "Events"),
     ]:
         assert domain in at.multiselect(key="domains").options
-        assert domain in set(event_table(at)["domain_label"])
         assert top_countries_bars(at).layout.xaxis.title.text == axis
+        i18n.set_language_provider(lambda lang=lang: lang)
+        assert domain in set(event_table(at)["domain_label"])
     assert "Aerien" not in english.multiselect(key="domains").options
 
 
@@ -2411,11 +2866,11 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
 ):
     set_today(monkeypatch, "2026-12-02")
     publish_with_cedb(monkeypatch, tmp_path)
-    french = run_app("fr")
     assert (
         "[[fr] © OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
-        in captions(french)
+        in captions(run_map("fr"))
     )
+    french = run_app("fr")
     # The provider answers French while the values of the multiselect are read:
     # see the test of the notes above.
     i18n.set_language_provider(lambda: "fr")
@@ -2428,13 +2883,20 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     assert [text for text in page_texts(french) if "[fr]" not in text] == []
     assert not any("[fr]" in text for text in page_texts(english))
     assert any("[fr] The dataset covers 2022 to 2025." in n for n in body_notes(french))
-    table = french.dataframe[-1].value.set_index("Short name")
+    table = sources_table(french).value.set_index("Short name")
     assert table.loc["CEDB", "Update"] == "[fr] Monthly refresh"
     assert (
         table.loc["CEDB", "Licence"]
         == "[fr] Non-commercial use, by written permission of 2 December 2026"
     )
     assert table.loc["Leiden", "Licence"] == "CC BY 4.0"
+    i18n.set_language_provider(lambda: "fr")
+    french_map = open_page(french, "map")
+    i18n.set_language_provider(lambda: "en")
+    english_map = open_page(english, "map")
+    assert [text for text in page_texts(french_map) if "[fr]" not in text] == []
+    assert not any("[fr]" in text for text in page_texts(english_map))
+    assert [slider.label for slider in french_map.select_slider] == ["[fr] Period"]
     i18n.set_language_provider(lambda: "fr")
     french_page = open_page(french, "credits")
     i18n.set_language_provider(lambda: "en")
@@ -2459,6 +2921,13 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     assert "[fr] Maintainer: Samy Antoine SAAD" in " ".join(
         md.value for md in french_about.markdown
     )
+    i18n.set_language_provider(lambda: "fr")
+    french_events = open_page(french, "events")
+    i18n.set_language_provider(lambda: "en")
+    english_events = open_page(english, "events")
+    assert [t for t in page_texts(french_events) if "[fr]" not in t] == []
+    assert not any("[fr]" in t for t in page_texts(english_events))
+    assert french_events.text_input(key="search").placeholder.startswith("[fr] ")
 
 
 THANKS = (
@@ -2566,3 +3035,175 @@ def test_the_about_page_links_the_datasets_from_datasets_and_the_credits_page(
     (link,) = at.get("page_link")
     assert link.proto.label == "Credits"
     assert link.proto.page == "credits"
+
+
+CHOICE_HINT = "Choose a line of the table to see what each source records."
+
+
+def choose(at: AppTest, *positions: int) -> AppTest:
+    """Set the selection of the Events table, as a click on its lines gives it.
+
+    `AppTest` cannot click a line of `st.dataframe`; it sets the selection state
+    of the table through its key. The click itself is checked in a browser.
+    """
+    at.session_state["events_table"] = {
+        "selection": {"rows": list(positions), "columns": [], "cells": []}
+    }
+    at.run()
+    assert not at.exception, [error.value for error in at.exception]
+    return at
+
+
+def panel_texts(at: AppTest) -> list[str]:
+    return [m.value for m in at.markdown if "Sources in this cluster" in m.value]
+
+
+def test_a_chosen_line_shows_the_panel_with_the_count_and_the_row_of_each_source(
+    sample_data_dir,
+):
+    link_incidents()
+    at = open_page(run_app(), "events")
+    assert [c.value for c in at.caption if c.value == CHOICE_HINT]
+    assert not panel_texts(at)
+    position = list(event_table(at)["title"]).index(BROGEL_TITLE)
+
+    choose(at, position)
+
+    assert panel_texts(at) == [
+        "Sources in this cluster: 2 (also counts the sources outside the filters)"
+    ]
+    assert not [c.value for c in at.caption if c.value == CHOICE_HINT]
+    blocks = [t.value for t in at.table]
+    assert len(blocks) == 2
+    assert [b.loc["Source", "value"] for b in blocks] == ["eodi", "leiden"]
+    assert blocks[0].loc["What", "value"] == BROGEL_TITLE
+    assert blocks[1].loc["What", "value"] == LEIDEN_ONLY["leiden:K"]
+    assert blocks[1].loc["Country codes", "value"] == "BE;SE"
+    assert blocks[0].loc["Country codes", "value"] == "BE"
+
+
+def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
+    sample_data_dir,
+):
+    link_incidents()
+    at = open_page(run_app(), "events")
+    at.multiselect(key="sources").set_value(["leiden"]).run()
+    open_page(at, "events")
+    position = list(event_table(at)["title"]).index(LEIDEN_ONLY["leiden:K"])
+
+    choose(at, position)
+
+    assert panel_texts(at) == [
+        "Sources in this cluster: 2 (also counts the sources outside the filters)"
+    ]
+    assert [t.value.loc["Source", "value"] for t in at.table] == ["leiden"]
+
+
+def map_at(**address: str) -> AppTest:
+    """The Map page opened from an address that holds these parameters."""
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    for key, value in address.items():
+        at.query_params[key] = value
+    at._page_hash = calc_hash("map")
+    at.run()
+    assert not at.exception, [error.value for error in at.exception]
+    return at
+
+
+def split_line_of(at: AppTest) -> str:
+    return next(md.value for md in at.markdown if " incident" in md.value[:20])
+
+
+def test_the_slider_and_the_sidebar_period_move_together_and_the_address_follows(
+    sample_data_dir, monkeypatch
+):
+    set_today(monkeypatch, "2026-12-02")
+    link_incidents(
+        **{BROGEL_EODI: {"date": "2026-11-27"}, "leiden:K": {"date": "2026-08-24"}}
+    )
+    at = run_map()
+    assert at.select_slider(key="period_slider").value == "all"
+    all_time = split_line_of(at)
+
+    at.select_slider(key="period_slider").set_value("30d").run()
+
+    assert not at.exception
+    assert at.selectbox(key="period").value == "30d"
+    assert at.select_slider(key="period_slider").value == "30d"
+    assert at.query_params["period"] == "30d"
+    assert split_line_of(at).startswith("1 incident:")
+    assert split_line_of(at) != all_time
+
+    at.selectbox(key="period").set_value("90d").run()
+
+    assert at.select_slider(key="period_slider").value == "90d"
+    assert at.query_params["period"] == "90d"
+    at.select_slider(key="period_slider").set_value("all").run()
+    assert at.selectbox(key="period").value == "all"
+    assert "period" not in at.query_params
+    assert split_line_of(at) == all_time
+
+
+def test_an_address_with_a_period_opens_the_map_with_slider_and_sidebar_on_it(
+    sample_data_dir,
+):
+    at = map_at(period="12m")
+
+    assert at.select_slider(key="period_slider").value == "12m"
+    assert at.selectbox(key="period").value == "12m"
+
+
+def test_the_month_note_shows_under_the_slider_and_in_the_sidebar_for_a_period(
+    sample_data_dir, monkeypatch
+):
+    set_today(monkeypatch, "2026-12-02")
+    at = map_at(period="30d")
+
+    assert len(month_notes(at)) == 2
+    main_notes = [
+        element.value
+        for element in at.main
+        if element.type == "caption" and MONTH_NOTE in element.value
+    ]
+    assert len(main_notes) == 1
+    types = [element.type for element in at.main]
+    slider = types.index("select_slider")
+    assert types[slider - 1 : slider + 2] == ["title", "select_slider", "caption"]
+    assert list(at.main)[slider + 1].value in main_notes
+    assert not month_notes(map_at())
+
+
+def test_the_split_line_links_to_the_events_page_with_the_filters_and_lang_only_from_the_address(
+    sample_data_dir,
+):
+    events_hash = calc_hash("events")
+    without_lang = map_at(sources="eodi")
+    link = without_lang.get("page_link")[0].proto
+    assert (link.page_script_hash, link.query_string) == (events_hash, "sources=eodi")
+    without_lang.multiselect(key="countries").set_value(["DE", "BE"]).run()
+    link = without_lang.get("page_link")[0].proto
+    assert link.query_string == "sources=eodi&countries=DE&countries=BE"
+    elements = list(without_lang.main)
+    after = [element.type for element in elements].index("page_link")
+    assert elements[after - 1].value == split_line_of(without_lang)
+
+    with_lang = map_at(sources="eodi", lang="en")
+    link = with_lang.get("page_link")[0].proto
+    assert (link.page_script_hash, link.query_string) == (
+        events_hash,
+        "sources=eodi&lang=en",
+    )
+
+
+def test_the_map_page_says_that_no_event_matches_the_filters_and_stops(
+    sample_data_dir,
+):
+    at = run_map()
+    at.multiselect(key="sources").set_value([]).run()
+
+    assert not at.exception
+    assert [title.value for title in at.title] == ["Map"]
+    assert at.select_slider(key="period_slider").value == "all"
+    assert at.info[0].value == STOPPED
+    assert not at.get("plotly_chart")
+    assert not at.get("page_link")

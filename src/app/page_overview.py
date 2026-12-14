@@ -4,14 +4,13 @@ from collections.abc import Callable
 
 import streamlit as st
 
-from app import cache, events, overview, page_credits, sources, where
-from app.blocks import chart_note
+from app import cache, overview, page_credits, sources
+from app.blocks import shown_or_stop, stop_texts
 from app.state import view_state
 from tracker.display import charts
 from tracker.display.hub import REPO_ID, UNREACHABLE
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.texts import footer_text, stop_text
-from tracker.sources import SOURCES
+from tracker.display.texts import footer_text
 
 URL_PATH = "overview"
 TITLE = lazy_gettext("Overview")
@@ -41,21 +40,10 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     )
 
     tables = cache.tables_of(loaded, view.filters)
-    stop_texts = [
-        stop_text(stop, cache.SHOWN_NAMES[stop.source], SOURCES[stop.source].gap_reason)
-        for stop in tables.stops
-    ]
-    if tables.shown is None:
-        st.info(gettext("No event matches these filters."))
-        if stop_texts:
-            chart_note("\n\n".join(stop_texts))
-        st.stop()
+    shown = shown_or_stop(tables)
 
-    overview.render(tables.shown, tables.stops, view.filters, theme, stop_texts)
-    where.render_where(tables.shown, theme, view.countries)
-    where.render_countries(tables.shown.by_country, theme)
+    overview.render(shown, tables.stops, view.filters, theme, stop_texts(tables.stops))
 
-    events.render(tables.shown)
     sources.render(
         loaded.events,
         loaded.quality,

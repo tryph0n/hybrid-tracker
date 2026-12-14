@@ -28,10 +28,12 @@ from tracker.display.views import (
     bars_grid,
     bars_min_width,
     build_tables,
+    cc_by_rows,
     coordinate_coverage,
     country_only,
     has_point,
     incident_lines,
+    incident_panel,
     latest_dates,
     memberships,
     name_px,
@@ -39,23 +41,30 @@ from tracker.display.views import (
     official_by_actor,
     passing_rows,
     per_source_values,
+    places,
     prepare_events,
     published_sources,
     recent_counts,
     scope_rows,
+    search_incidents,
     shown_name,
     source_date,
     source_stops,
     sources_table,
     split_by_scope,
     split_timeline,
-    stacked_incidents,
     stop_mark,
     where_split,
     with_clusters,
     with_code_lists,
 )
-from tracker.schema import ATTRIBUTIONS, CATEGORIES, DOMAINS, read_csv
+from tracker.schema import (
+    ATTRIBUTIONS,
+    CATEGORIES,
+    DOMAINS,
+    PUBLISHED_COLUMNS,
+    read_csv,
+)
 from tracker.sources import SOURCES
 
 ORDER = ["eodi", "leiden"]
@@ -1170,20 +1179,20 @@ def test_the_timeline_warning_and_blocks_follow_the_stops(
 
 
 def test_the_map_blocks_hold_the_details_and_no_warning():
-    plain = map_notes(0, ["A", "B"], [])
-    shared = map_notes(5, ["A"], ["C"])
+    plain = map_notes(["A", "B"], [])
+    shared = map_notes(["A"], ["C"])
 
     assert plain.visible == ""
     assert [label for label, _ in plain.blocks] == [
         "Markers and legend",
         "Sources with and without coordinates",
     ]
-    assert len(dict(plain.blocks)["Markers and legend"]) == 2
+    assert len(dict(plain.blocks)["Markers and legend"]) == 3
     assert dict(plain.blocks)["Sources with and without coordinates"] == (
         "Sources with coordinates: A, B.",
     )
     assert dict(shared.blocks)["Markers and legend"][0].startswith(
-        "5 of the incidents on the map share their place"
+        "One marker shows each place."
     )
     assert dict(shared.blocks)["Sources with and without coordinates"][1] == (
         "Sources with no coordinates: C."
@@ -1541,14 +1550,142 @@ def test_a_row_has_a_point_only_with_a_latitude_and_a_longitude(lat, lon, expect
     assert has_point(rows).tolist() == [expected]
 
 
+def test_places_group_the_incidents_by_point_and_count_each_domain_of_a_place():
+    located = pd.DataFrame(
+        {
+            "cluster_id": ["a", "b", "c", "d"],
+            "lat": [50.0, 50.0, 50.0, 51.0],
+            "lon": [8.0, 8.0, 8.0, 9.0],
+            "date": pd.to_datetime(
+                ["2025-01-01", "2025-03-01", "2025-02-01", "2025-01-05"]
+            ),
+            "title": ["old", "new", "mid", "alone"],
+        }
+    )
+    in_domain = pd.DataFrame(
+        {
+            "cluster_id": ["a", "b", "b", "c", "d"],
+            "value": ["Air", "Air", "Sabotage", "Sabotage", "Violence"],
+        }
+    )
+
+    found = places(located, in_domain, ["Air", "Sabotage", "Violence"])
+
+    assert [(p.lat, p.lon, p.count) for p in found] == [(50.0, 8.0, 3), (51.0, 9.0, 1)]
+    assert found[0].domain_counts == {"Air": 2, "Sabotage": 2}
+    assert list(found[0].incidents["title"]) == ["new", "mid", "old"]
+    assert found[1].domain_counts == {"Violence": 1}
+    assert sum(p.count for p in found) == len(located)
+
+
 @pytest.mark.parametrize(
-    ("places", "expected"),
+    ("text", "found"),
     [
-        pytest.param([(50.0, 8.0), (51.0, 9.0)], 0, id="no-shared-place"),
-        pytest.param([(50.0, 8.0), (50.0, 8.0), (51.0, 9.0)], 2, id="two-at-one-place"),
+        ("OF L1", {"e1"}),
+        ("harbour", {"e1"}),
+        ("title of", {"e1", "e2"}),
+        ("", {"e1", "e2", "l3", "l4"}),
+        ("   ", {"e1", "e2", "l3", "l4"}),
+        ("(", {"l3"}),
+        ("no such word", set()),
+    ],
+    ids=[
+        "title-of-the-second-source-any-case",
+        "place-of-the-second-source",
+        "title-of-two-incidents",
+        "empty-text",
+        "spaces-only",
+        "paren-is-plain-text",
+        "no-match",
     ],
 )
-def test_the_stacked_incidents_are_those_that_share_a_place(places, expected):
-    located = pd.DataFrame(places, columns=["lat", "lon"])
+def test_the_search_keeps_the_incidents_with_the_text_in_a_title_or_a_place(
+    events, text, found
+):
+    events.loc[events["event_id"] == "l1", "place"] = "Harbour of Riga"
+    events.loc[events["event_id"] == "l3", "title"] = "Drone (large)"
+    events.loc[events["event_id"] == "l4", "place"] = None
+    events.loc[events["event_id"] == "l4", "title"] = "Port *"
+    scope = scope_of(events)
 
-    assert stacked_incidents(located) == expected
+    assert search_incidents(scope, text) == found
+
+
+def test_the_cc_by_rows_are_the_open_rows_with_the_count_of_open_sources_of_the_loaded_data():
+    loaded = pd.DataFrame(
+        {
+            "event_id": ["a", "b", "c", "d", "e", "f"],
+            "source": ["eodi", "cedb", "cedb", "eodi", "leiden", "cedb"],
+            "cluster_id": ["a", "a", "c", "d", "d", "d"],
+            "n_sources": [2, 2, 1, 3, 3, 3],
+        }
+    )
+    in_scope = loaded[loaded["event_id"] != "e"]
+
+    rows = cc_by_rows(in_scope, loaded, ["eodi", "leiden"])
+
+    assert list(rows["event_id"]) == ["a", "d"]
+    assert list(rows["n_sources"]) == [1, 2]
+    assert list(rows["cluster_id"]) == ["a", "d"]
+
+
+def panel_frames():
+    """Lines in the order a table shows them, and the rows in scope that they list.
+
+    The incident `b` comes first in the table, and its rows come last in the rows.
+    `a` has three sources in the loaded data, of which two are in scope. The EODI
+    row of `b` has no end date, no coordinates and no actor name.
+    """
+    columns = PUBLISHED_COLUMNS
+    rows = pd.DataFrame(
+        [
+            {c: f"{c}-a1" for c in columns}
+            | {"source": "eodi", "cluster_id": "a", "n_sources": 3},
+            {c: f"{c}-a2" for c in columns}
+            | {"source": "leiden", "cluster_id": "a", "n_sources": 3},
+            {c: f"{c}-b1" for c in columns}
+            | {
+                "source": "eodi",
+                "cluster_id": "b",
+                "n_sources": 1,
+                "date": pd.Timestamp("2025-10-04"),
+                "end_date": pd.NaT,
+                "lat": float("nan"),
+                "actor_name": None,
+                "is_canonical": True,
+            },
+        ]
+    )
+    lines = pd.DataFrame({"cluster_id": ["b", "a"]})
+    return lines, rows
+
+
+def test_the_panel_gives_the_count_of_the_cluster_and_the_in_scope_rows_of_the_chosen_line():
+    lines, rows = panel_frames()
+
+    panel = incident_panel(lines, rows, [1])
+
+    assert panel.n_sources == 3
+    assert [row["source"] for row in panel.rows] == ["eodi", "leiden"]
+    assert [row["event_id"] for row in panel.rows] == ["event_id-a1", "event_id-a2"]
+    assert all(list(row) == PUBLISHED_COLUMNS for row in panel.rows)
+    assert panel.rows[1]["attributed_by"] == "attributed_by-a2"
+
+
+def test_the_panel_of_a_row_shows_a_missing_field_as_an_empty_text_and_a_date_as_a_day():
+    lines, rows = panel_frames()
+
+    (row,) = incident_panel(lines, rows, [0]).rows
+
+    assert row["date"] == "2025-10-04"
+    assert row["is_canonical"] == "True"
+    assert {row[c] for c in ("end_date", "lat", "actor_name")} == {""}
+
+
+@pytest.mark.parametrize(
+    "positions", [[], [2]], ids=["no selection", "position beyond the last line"]
+)
+def test_the_panel_is_none_without_a_line_to_show(positions):
+    lines, rows = panel_frames()
+
+    assert incident_panel(lines, rows, positions) is None
