@@ -18,6 +18,7 @@ from tracker.sources import SOURCES
 from tracker.sources.base import ContextSource
 
 URL_PATH = "data"
+DATA_ERROR_FORM_URL = f"{page_about.REPOSITORY_URL}/issues/new?template=data-error.yml"
 TITLE = lazy_gettext("Data and method")
 
 
@@ -193,9 +194,8 @@ def inclusion_section() -> None:
         gettext(
             "Every event of a category in scope that a source of the register "
             "records is in the data, whatever its attribution. Attribution `none` "
-            "means that no state is named, or only suspicion, and then the linked "
-            "states are empty. Terrorism and common crime with no state link stay "
-            "out."
+            "means that no state is named, or only suspicion, and then `actors` is "
+            "empty. Terrorism and common crime with no state link stay out."
         )
     )
     st.markdown(
@@ -251,7 +251,7 @@ def errors_section() -> None:
         gettext(
             "To report an error in the data, [open a Data error issue](%(url)s): "
             "the form asks for the fields that a fix needs.",
-            url=f"{page_about.REPOSITORY_URL}/issues/new?template=data-error.yml",
+            url=DATA_ERROR_FORM_URL,
         )
     )
     st.markdown(
@@ -267,14 +267,12 @@ def datasets_section() -> None:
     """Draw the link to each published dataset with its licence."""
     st.subheader(gettext("Published datasets"))
     st.markdown(
-        gettext(
-            "Open dataset: CC BY 4.0, on the Hub as %(dataset)s",
-            dataset=page_about.dataset_link("open"),
+        gettext("Open dataset: CC BY 4.0, on the Hub as {dataset}").format(
+            dataset=page_about.dataset_link("open")
         )
     )
     st.markdown(
-        gettext(
-            "NonCommercial dataset: CC BY-NC 4.0, on the Hub as %(dataset)s",
-            dataset=page_about.dataset_link("nc"),
+        gettext("NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}").format(
+            dataset=page_about.dataset_link("nc")
         )
     )

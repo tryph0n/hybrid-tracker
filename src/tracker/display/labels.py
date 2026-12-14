@@ -63,7 +63,7 @@ ATTRIBUTION_LABELS = {
 EVENT_STATUS_MEANINGS = {
     "confirmed": lazy_gettext("The event itself is established."),
     "unconfirmed": lazy_gettext(
-        "The event is reported, and the source does not establish it."
+        "The source records the event as reported, not as confirmed."
     ),
     "dismissed": lazy_gettext(
         "The source or an authority denies that the incident happened."
@@ -78,7 +78,7 @@ ATTRIBUTION_MEANINGS = {
     ),
     "claimed": lazy_gettext("A group claimed the act and declares its allegiance."),
     "none": lazy_gettext(
-        "No state is named, or only suspicion. The linked states are empty."
+        "No source attributes the event to a state: no state named, or suspicion only."
     ),
 }
 

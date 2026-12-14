@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 13:45+0100\n"
+"POT-Creation-Date: 2026-12-14 13:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -135,18 +135,18 @@ msgstr ""
 msgid "Code: [Apache License 2.0]({url})"
 msgstr ""
 
-#: src/app/page_about.py:40
+#: src/app/page_about.py:40 src/app/page_data.py:270
 #, python-brace-format
 msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
 msgstr ""
 
-#: src/app/page_about.py:45
+#: src/app/page_about.py:45 src/app/page_data.py:275
 #, python-brace-format
 msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""
 
 #: src/app/page_about.py:49 src/app/page_credits.py:11
-#: src/app/page_credits.py:34 src/app/page_data.py:113
+#: src/app/page_credits.py:34 src/app/page_data.py:114
 msgid "Credits"
 msgstr ""
 
@@ -170,7 +170,7 @@ msgstr ""
 msgid "To report a vulnerability, read the [security policy]({url})."
 msgstr ""
 
-#: src/app/page_credits.py:23 src/app/page_data.py:98
+#: src/app/page_credits.py:23 src/app/page_data.py:99
 msgid "Licence"
 msgstr ""
 
@@ -184,39 +184,39 @@ msgid ""
 " for their work and for the right to reuse it."
 msgstr ""
 
-#: src/app/page_data.py:21 src/app/page_data.py:34
+#: src/app/page_data.py:22 src/app/page_data.py:35
 msgid "Data and method"
 msgstr ""
 
-#: src/app/page_data.py:37
+#: src/app/page_data.py:38
 msgid ""
 "Every figure on this page is about the whole published data and ignores "
 "the filters."
 msgstr ""
 
-#: src/app/page_data.py:64 src/app/sidebar.py:206
+#: src/app/page_data.py:65 src/app/sidebar.py:206
 msgid "Sources"
 msgstr ""
 
-#: src/app/page_data.py:72 src/app/page_data.py:158
+#: src/app/page_data.py:73 src/app/page_data.py:159
 msgid "Short name"
 msgstr ""
 
-#: src/app/page_data.py:73 src/app/page_events.py:132
+#: src/app/page_data.py:74 src/app/page_events.py:132
 msgid "Source"
 msgstr ""
 
-#: src/app/page_data.py:74
+#: src/app/page_data.py:75
 msgid "Update"
 msgstr ""
 
-#: src/app/page_data.py:76 src/app/page_events.py:17 src/app/page_events.py:35
+#: src/app/page_data.py:77 src/app/page_events.py:17 src/app/page_events.py:35
 #: src/tracker/display/charts.py:214 src/tracker/display/charts.py:569
 #: src/tracker/display/charts.py:573 src/tracker/display/charts.py:610
 msgid "Events"
 msgstr ""
 
-#: src/app/page_data.py:78
+#: src/app/page_data.py:79
 msgid ""
 "The rows of the source in the published data, whatever the filters. One "
 "incident can have rows from several sources, so the Events page, which "
@@ -224,120 +224,120 @@ msgid ""
 "incidents (see the note below)."
 msgstr ""
 
-#: src/app/page_data.py:85
+#: src/app/page_data.py:86
 msgid "Downloaded"
 msgstr ""
 
-#: src/app/page_data.py:86
+#: src/app/page_data.py:87
 msgid "Time of the download whose data this table shows."
 msgstr ""
 
-#: src/app/page_data.py:89
+#: src/app/page_data.py:90
 msgid "Updated by source"
 msgstr ""
 
-#: src/app/page_data.py:91
+#: src/app/page_data.py:92
 msgid ""
 "Date of the last change that the source gives. Blank: the source gives no"
 " date. The To column gives the newest day of its data."
 msgstr ""
 
-#: src/app/page_data.py:96
+#: src/app/page_data.py:97
 msgid "From"
 msgstr ""
 
-#: src/app/page_data.py:97
+#: src/app/page_data.py:98
 msgid "To"
 msgstr ""
 
-#: src/app/page_data.py:99 src/app/page_events.py:151
+#: src/app/page_data.py:100 src/app/page_events.py:151
 msgid "Link"
 msgstr ""
 
-#: src/app/page_data.py:104
+#: src/app/page_data.py:105
 #, python-format
 msgid "%(name)s holds %(holds)s, no incidents: its Events cell is blank."
 msgstr ""
 
-#: src/app/page_data.py:122
+#: src/app/page_data.py:123
 msgid "Period covered by each source"
 msgstr ""
 
-#: src/app/page_data.py:128
+#: src/app/page_data.py:129
 msgid ""
 "Each bar runs from the first to the newest event day of a source. A rise "
 "in counts can follow a new source and not a real change."
 msgstr ""
 
-#: src/app/page_data.py:135
+#: src/app/page_data.py:136
 #, python-format
 msgid "No bar for %(names)s: the source gives no dates that the page can read."
 msgstr ""
 
-#: src/app/page_data.py:149
+#: src/app/page_data.py:150
 msgid "Freshness of each source"
 msgstr ""
 
-#: src/app/page_data.py:152
+#: src/app/page_data.py:153
 msgid "The freshness figures are missing: no quality table."
 msgstr ""
 
-#: src/app/page_data.py:159
+#: src/app/page_data.py:160
 msgid "Rows"
 msgstr ""
 
-#: src/app/page_data.py:160
+#: src/app/page_data.py:161
 msgid "Added"
 msgstr ""
 
-#: src/app/page_data.py:161
+#: src/app/page_data.py:162
 msgid "Removed"
 msgstr ""
 
-#: src/app/page_data.py:162
+#: src/app/page_data.py:163
 msgid "Newest event"
 msgstr ""
 
-#: src/app/page_data.py:163
+#: src/app/page_data.py:164
 msgid "Last fetch"
 msgstr ""
 
-#: src/app/page_data.py:168
+#: src/app/page_data.py:169
 msgid ""
 "Figures of the newest run of the quality table. Added and Removed count "
 "the rows that this run added to and removed from the source."
 msgstr ""
 
-#: src/app/page_data.py:176
+#: src/app/page_data.py:177
 msgid "Definitions"
 msgstr ""
 
-#: src/app/page_data.py:181
+#: src/app/page_data.py:182
 msgid "Kind"
 msgstr ""
 
-#: src/app/page_data.py:182
+#: src/app/page_data.py:183
 msgid "Code"
 msgstr ""
 
-#: src/app/page_data.py:183
+#: src/app/page_data.py:184
 msgid "Label"
 msgstr ""
 
-#: src/app/page_data.py:184
+#: src/app/page_data.py:185
 msgid "Meaning"
 msgstr ""
 
-#: src/app/page_data.py:191
+#: src/app/page_data.py:192
 msgid "What the data includes"
 msgstr ""
 
-#: src/app/page_data.py:194
+#: src/app/page_data.py:195
 msgid ""
 "Every event of a category in scope that a source of the register records "
 "is in the data, whatever its attribution. Attribution `none` means that "
-"no state is named, or only suspicion, and then the linked states are "
-"empty. Terrorism and common crime with no state link stay out."
+"no state is named, or only suspicion, and then `actors` is empty. "
+"Terrorism and common crime with no state link stay out."
 msgstr ""
 
 #: src/app/page_data.py:203
@@ -406,16 +406,6 @@ msgstr ""
 
 #: src/app/page_data.py:268
 msgid "Published datasets"
-msgstr ""
-
-#: src/app/page_data.py:271
-#, python-format
-msgid "Open dataset: CC BY 4.0, on the Hub as %(dataset)s"
-msgstr ""
-
-#: src/app/page_data.py:277
-#, python-format
-msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as %(dataset)s"
 msgstr ""
 
 #: src/app/page_events.py:39
@@ -827,7 +817,7 @@ msgid "The event itself is established."
 msgstr ""
 
 #: src/tracker/display/labels.py:66
-msgid "The event is reported, and the source does not establish it."
+msgid "The source records the event as reported, not as confirmed."
 msgstr ""
 
 #: src/tracker/display/labels.py:69
@@ -847,7 +837,9 @@ msgid "A group claimed the act and declares its allegiance."
 msgstr ""
 
 #: src/tracker/display/labels.py:81
-msgid "No state is named, or only suspicion. The linked states are empty."
+msgid ""
+"No source attributes the event to a state: no state named, or suspicion "
+"only."
 msgstr ""
 
 #: src/tracker/display/texts.py:24

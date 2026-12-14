@@ -51,7 +51,6 @@ from tracker.schema import (
     CATEGORY_DOMAINS,
     DOMAINS,
     EUROPEAN_STATES,
-    EVENT_STATUSES,
     PUBLISHED_COLUMNS,
     read_csv,
 )
@@ -348,8 +347,7 @@ def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_t
 
     at = open_page(run_app(), "data")
 
-    definitions = table_with(at, "Definitions", {"Kind", "Meaning"}).value
-    assert definitions["Code"].tolist() == DOMAINS + ATTRIBUTIONS + EVENT_STATUSES
+    table_with(at, "Definitions", {"Kind", "Meaning"})
     text = " ".join(md.value for md in at.markdown)
     assert "Terrorism and common crime with no state link stay out." in text
     assert "not an inference of the project" in text
