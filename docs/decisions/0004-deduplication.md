@@ -3,6 +3,13 @@
 Status: Accepted.
 Date: 2026-11-25.
 
+2026-12-14: issue #537 changed the map line of the decision on the shown line:
+the points map draws one marker for each place, not one for each domain of an
+incident. The marker has the colour of the domain of its incidents, or the
+colour "Several domains" when they have several, and the hover gives the count
+of each domain, where an incident in two domains counts in both. The decision
+does not change.
+
 ## Context
 
 The two sources overlap, and the README says that they are not de-duplicated
