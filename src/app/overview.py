@@ -180,17 +180,6 @@ def small_map(
         label=gettext("Open the Map page: points, countries and the other incidents"),
         query_params=map_params,
     )
-    chart_blocks(
-        ChartNotes(
-            "",
-            (
-                (
-                    gettext("Sources with and without coordinates"),
-                    coordinate_sources(names_with, names_without),
-                ),
-            ),
-        )
-    )
     st.markdown(f"#### {count_title(split.located, 'located')}")
     if located.empty:
         st.info(
@@ -212,6 +201,17 @@ def small_map(
         config=CHART_CONFIG,
     )
     map_credit(theme.dark)
+    chart_blocks(
+        ChartNotes(
+            "",
+            (
+                (
+                    gettext("Sources with and without coordinates"),
+                    coordinate_sources(names_with, names_without),
+                ),
+            ),
+        )
+    )
     chart_note(
         gettext(
             "This map shows only the incidents that have a point. The line above "

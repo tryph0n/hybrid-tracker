@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 15:15+0100\n"
+"POT-Creation-Date: 2026-12-14 15:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -398,15 +398,15 @@ msgstr ""
 msgid "Open the Map page: points, countries and the other incidents"
 msgstr ""
 
-#: src/app/overview.py:188 src/tracker/display/texts.py:368
-msgid "Sources with and without coordinates"
-msgstr ""
-
-#: src/app/overview.py:198 src/app/where.py:97
+#: src/app/overview.py:187 src/app/where.py:97
 #, python-format
 msgid ""
 "None of the selected events has coordinates. Sources with no coordinates:"
 " %(names)s."
+msgstr ""
+
+#: src/app/overview.py:209 src/tracker/display/texts.py:368
+msgid "Sources with and without coordinates"
 msgstr ""
 
 #: src/app/overview.py:217

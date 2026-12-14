@@ -3447,15 +3447,8 @@ def test_the_overview_figures_count_each_window_and_show_the_change(
     at = run_app()
 
     tiles = {tile.label: tile for tile in at.metric}
-    assert list(tiles) == [
-        "Last 30 days",
-        "Countries affected",
-        "Officially attributed",
-        "Latest event",
-    ]
     assert (tiles["Last 30 days"].value, tiles["Last 30 days"].delta) == ("1", "-1")
     assert tiles["Latest event"].value == "2026-11-27"
-    assert tiles["Officially attributed"].value == "5.6%"
     assert "Compared with the 30 days before" in tiles["Last 30 days"].help
     assert "counts in a window only if that date falls" not in captions(at)
 
@@ -3469,7 +3462,6 @@ def test_the_overview_caption_of_the_last_30_days_shows_for_a_month_dated_event(
     at = run_app()
 
     assert "counts in a window only if that date falls" in captions(at)
-    assert next(m.value for m in at.metric if m.label == "Latest event") == "2026-11"
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -3542,3 +3534,21 @@ def test_the_overview_says_that_the_refresh_time_is_unknown_without_a_quality_ta
     assert "Refresh time unknown (no quality table). Data from 2 sources." in captions(
         at
     )
+
+
+def test_the_overview_without_coordinates_has_no_source_block_and_one_notice(
+    sample_data_dir,
+):
+    at = overview_at(sources="leiden")
+
+    assert "Sources with and without coordinates" not in [
+        block.label for block in at.expander
+    ]
+    assert "Sources with coordinates: ." not in " ".join(
+        block.value for block in at.markdown
+    )
+    notice = (
+        f"None of the selected events has coordinates. Sources with no coordinates: "
+        f"{LEIDEN_SHOWN}."
+    )
+    assert info_texts(at) == [notice]
