@@ -33,6 +33,7 @@ from tracker.display.views import (
     country_only,
     has_point,
     incident_lines,
+    incident_panel,
     latest_dates,
     memberships,
     name_px,
@@ -57,7 +58,13 @@ from tracker.display.views import (
     with_clusters,
     with_code_lists,
 )
-from tracker.schema import ATTRIBUTIONS, CATEGORIES, DOMAINS, read_csv
+from tracker.schema import (
+    ATTRIBUTIONS,
+    CATEGORIES,
+    DOMAINS,
+    PUBLISHED_COLUMNS,
+    read_csv,
+)
 from tracker.sources import SOURCES
 
 ORDER = ["eodi", "leiden"]
@@ -1605,3 +1612,65 @@ def test_the_cc_by_rows_are_the_open_rows_with_the_count_of_open_sources_of_the_
     assert list(rows["event_id"]) == ["a", "d"]
     assert list(rows["n_sources"]) == [1, 2]
     assert list(rows["cluster_id"]) == ["a", "d"]
+
+
+def panel_frames():
+    """Lines in the order a table shows them, and the rows in scope that they list.
+
+    The incident `b` comes first in the table, and its rows come last in the rows.
+    `a` has three sources in the loaded data, of which two are in scope. The EODI
+    row of `b` has no end date, no coordinates and no actor name.
+    """
+    columns = PUBLISHED_COLUMNS
+    rows = pd.DataFrame(
+        [
+            {c: f"{c}-a1" for c in columns}
+            | {"source": "eodi", "cluster_id": "a", "n_sources": 3},
+            {c: f"{c}-a2" for c in columns}
+            | {"source": "leiden", "cluster_id": "a", "n_sources": 3},
+            {c: f"{c}-b1" for c in columns}
+            | {
+                "source": "eodi",
+                "cluster_id": "b",
+                "n_sources": 1,
+                "date": pd.Timestamp("2025-10-04"),
+                "end_date": pd.NaT,
+                "lat": float("nan"),
+                "actor_name": None,
+                "is_canonical": True,
+            },
+        ]
+    )
+    lines = pd.DataFrame({"cluster_id": ["b", "a"]})
+    return lines, rows
+
+
+def test_the_panel_gives_the_count_of_the_cluster_and_the_in_scope_rows_of_the_chosen_line():
+    lines, rows = panel_frames()
+
+    panel = incident_panel(lines, rows, [1])
+
+    assert panel.n_sources == 3
+    assert [row["source"] for row in panel.rows] == ["eodi", "leiden"]
+    assert [row["event_id"] for row in panel.rows] == ["event_id-a1", "event_id-a2"]
+    assert all(list(row) == PUBLISHED_COLUMNS for row in panel.rows)
+    assert panel.rows[1]["attributed_by"] == "attributed_by-a2"
+
+
+def test_the_panel_of_a_row_shows_a_missing_field_as_an_empty_text_and_a_date_as_a_day():
+    lines, rows = panel_frames()
+
+    (row,) = incident_panel(lines, rows, [0]).rows
+
+    assert row["date"] == "2025-10-04"
+    assert row["is_canonical"] == "True"
+    assert {row[c] for c in ("end_date", "lat", "actor_name")} == {""}
+
+
+@pytest.mark.parametrize(
+    "positions", [[], [2]], ids=["no selection", "position beyond the last line"]
+)
+def test_the_panel_is_none_without_a_line_to_show(positions):
+    lines, rows = panel_frames()
+
+    assert incident_panel(lines, rows, positions) is None

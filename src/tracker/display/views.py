@@ -28,7 +28,7 @@ from tracker.display.labels import (
     country_name,
     translated,
 )
-from tracker.schema import EUROPEAN_STATES, code_list
+from tracker.schema import EUROPEAN_STATES, PUBLISHED_COLUMNS, code_list
 
 EMPTY = "—"
 BARS_NAME_PAD_PX = 24
@@ -269,6 +269,56 @@ def cc_by_rows(
     )
     rows = listed[listed["source"].isin(open_sources)]
     return rows.assign(n_sources=rows["cluster_id"].map(counts).astype("int64"))
+
+
+@dataclass(frozen=True)
+class Panel:
+    """What the detail panel of one incident shows.
+
+    `n_sources` is the number of sources that have a row in the cluster in the
+    loaded data, so it also counts the sources outside the filters. Each item of
+    `rows` is one in-scope row of the cluster, in the source order, with a text
+    for each column of `PUBLISHED_COLUMNS`.
+    """
+
+    n_sources: int
+    rows: list[dict[str, str]]
+
+
+def field_text(value: Any) -> str:
+    """The text of one field: a date as `YYYY-MM-DD`, a missing value as an empty text."""
+    if pd.isna(value):
+        return ""
+    if isinstance(value, pd.Timestamp):
+        return value.strftime("%Y-%m-%d")
+    return str(value)
+
+
+def incident_panel(
+    lines: pd.DataFrame, listed: pd.DataFrame, positions: Sequence[int]
+) -> Panel | None:
+    """Give the panel of the incident at the chosen line of the table.
+
+    Args:
+        lines: The incident lines in the order of the table, with `cluster_id`.
+        listed: The rows in scope of those incidents, in the source order.
+        positions: The chosen row positions of the table (the selection).
+
+    Returns:
+        The panel of the first chosen line, or None when no line is chosen or the
+        position is not in `lines`: the rows of the table change with the
+        filters and the search, so an old position can point past the end.
+    """
+    if not positions or not 0 <= positions[0] < len(lines):
+        return None
+    rows = listed[listed["cluster_id"] == lines["cluster_id"].iloc[positions[0]]]
+    return Panel(
+        n_sources=int(rows["n_sources"].iloc[0]),
+        rows=[
+            {column: field_text(row[column]) for column in PUBLISHED_COLUMNS}
+            for _, row in rows.iterrows()
+        ],
+    )
 
 
 def per_source_values(
