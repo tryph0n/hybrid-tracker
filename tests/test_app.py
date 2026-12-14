@@ -227,6 +227,7 @@ def test_map_hover_of_an_unattributed_event_shows_the_data(sample_data_dir):
         table.columns
     )
     assert "Polish government" in set(table["attributed_by_label"])
+    open_page(at, "overview")
     hanover = (
         "2025-12-26",
         "Hanover, Germany",
@@ -281,10 +282,6 @@ def countries_help(at: AppTest) -> str:
 def test_counts_by_country_keep_the_european_list_only(sample_data_dir):
     at = run_app()
     assert "United States" in at.multiselect(key="countries").options
-    table = event_table(at)
-    row = table[table["country_names"].str.contains("United States")]
-    assert len(row) == 1
-    assert "Ukraine" in row.iloc[0]["country_names"]
     help_text = countries_help(at)
     assert help_text.endswith("not counted here: Ukraine (1), United States (1).")
     assert "decision record" not in help_text
@@ -292,6 +289,10 @@ def test_counts_by_country_keep_the_european_list_only(sample_data_dir):
     assert len(chart(at, -1).data[0].y) == 20
     assert set(chart(at, -2).data[0].locations).isdisjoint({"USA", "UKR"})
     assert "states of the European list only" in captions(at)
+    table = event_table(at)
+    row = table[table["country_names"].str.contains("United States")]
+    assert len(row) == 1
+    assert "Ukraine" in row.iloc[0]["country_names"]
 
 
 def test_country_filter_on_a_state_outside_the_list_counts_nothing(sample_data_dir):
@@ -339,6 +340,7 @@ def test_the_table_and_the_hover_show_the_drone_presence(sample_data_dir):
         table["drone_presence_label"]
     )
     assert (table["drone_presence_label"] == "").any()
+    open_page(at, "overview")
     assert "Drone presence=" in chart(at, 1).data[0].hovertemplate
     hovered = set(hover_values(at, "Drone presence"))
     assert {"Ruled out", "Confirmed"} <= hovered
@@ -356,8 +358,9 @@ def test_the_app_shows_an_empty_drone_presence_when_the_table_has_no_column(
     monkeypatch.setattr(hub, "fetch", fetch_old_table)
     at = run_app()
     assert set(event_table(at)["drone_presence_label"]) == {""}
-    assert set(hover_values(at, "Drone presence")) == {""}
     rows = csv_of(downloads)
+    open_page(at, "overview")
+    assert set(hover_values(at, "Drone presence")) == {""}
     assert "drone_presence" in rows.columns
     assert rows["drone_presence"].isna().all()
 
@@ -611,6 +614,9 @@ def where_table(at: AppTest):
 
 
 def events_table(at: AppTest):
+    """The Events table: opens the Events page first, as the table is only there."""
+    if at._page_hash != calc_hash("events"):
+        open_page(at, "events")
     return table_with(at, "Events", {"status_label"})
 
 
@@ -631,7 +637,7 @@ def test_a_table_lookup_fails_with_the_table_name_and_the_match_count(count):
     at = AppTest.from_function(draw_tables, args=(count,)).run()
 
     with pytest.raises(AssertionError, match=rf"the Events table: {count} tables"):
-        events_table(at)
+        table_with(at, "Events", {"status_label"})
 
 
 def event_table(at: AppTest) -> pd.DataFrame:
@@ -646,10 +652,18 @@ def line_of(at: AppTest, title: str) -> dict:
 
 
 def app_state(at: AppTest, downloads: list | None = None) -> dict:
-    """Figures, charts, table values, captions and CSV that a filter can change."""
-    return {
+    """Figures, charts, table values, captions and CSV that a filter can change.
+
+    It reads the Overview page, then the Events page, where the session stays.
+    """
+    open_page(at, "overview")
+    state = {
         "figures": metrics(at),
         "charts": [item.proto.spec for item in at.get("plotly_chart")],
+        "texts": captions(at) + " ".join(info_texts(at)),
+    }
+    open_page(at, "events")
+    return state | {
         "table": event_table(at).to_dict("list") if at.dataframe else None,
         "columns": str(events_table(at).proto.columns) if at.dataframe else None,
         "links": (
@@ -657,7 +671,7 @@ def app_state(at: AppTest, downloads: list | None = None) -> dict:
             if at.dataframe
             else None
         ),
-        "texts": captions(at) + " ".join(info_texts(at)),
+        "events_texts": captions(at) + " ".join(info_texts(at)),
         "csv": downloads[-1]() if downloads else None,
     }
 
@@ -695,6 +709,7 @@ def test_the_countries_filter_shows_the_countries_of_each_source(sample_data_dir
     assert line_of(at, BROGEL_TITLE)["country_names"] == (
         "Belgium (EODI); Belgium, Sweden (Leiden)"
     )
+    open_page(at, "overview")
     assert metrics(at)["Countries"] == "1"
     assert metrics(at)["Incidents"] == "1"
 
@@ -703,7 +718,7 @@ def test_the_download_holds_the_rows_in_scope_of_the_listed_incidents(
     sample_data_dir, downloads
 ):
     link_incidents()
-    at = run_app()
+    at = open_page(run_app(), "events")
     rows = csv_of(downloads)
     assert list(rows.columns) == PUBLISHED_COLUMNS
     brogel = rows[rows["cluster_id"] == BROGEL_EODI].set_index("source")
@@ -717,6 +732,121 @@ def test_the_download_holds_the_rows_in_scope_of_the_listed_incidents(
     at.multiselect(key="domains").set_value(DOMAINS).run()
     at.multiselect(key="sources").set_value(["leiden"]).run()
     assert set(csv_of(downloads)["source"]) == {"leiden"}
+
+
+def test_the_overview_page_has_no_events_table_and_no_download(
+    sample_data_dir, downloads
+):
+    at = run_app()
+
+    assert [t for t in at.dataframe if "status_label" in t.value.columns] == []
+    assert downloads == []
+
+
+def test_the_events_page_lists_as_many_lines_as_the_overview_counts_incidents(
+    sample_data_dir,
+):
+    link_incidents()
+    at = run_app()
+    for key, value in [("domains", None), ("domains", ["espionage"])]:
+        if value:
+            at.multiselect(key=key).set_value(value).run()
+        incidents = int(app_state(at)["figures"]["Incidents"])
+        assert len(event_table(at)) == incidents
+    assert incidents < 18
+
+
+SEARCH_PLACE = "Zzyzx"
+
+
+def search_page(text: str) -> AppTest:
+    """The Events page of the linked incidents, with `text` in the search box.
+
+    Brogel has two sources: only the place of the Leiden row holds `Zzyzx`.
+    """
+    link_incidents(**{"leiden:K": {"place": SEARCH_PLACE}})
+    at = open_page(run_app(), "events")
+    at.text_input(key="search").set_value(text).run()
+    assert not at.exception
+    return at
+
+
+@pytest.mark.parametrize("text", ["zzyzx", "ZZYZX"], ids=["lower", "upper"])
+def test_a_word_in_the_place_of_the_second_source_keeps_the_incident(
+    sample_data_dir, downloads, text
+):
+    at = search_page(text)
+
+    assert list(event_table(at)["title"]) == [BROGEL_TITLE]
+    assert set(csv_of(downloads)["cluster_id"]) == {BROGEL_EODI}
+    assert set(csv_of(downloads)["source"]) == {"eodi", "leiden"}
+
+
+@pytest.mark.parametrize("text", ["(old", ") *"])
+def test_a_text_with_a_pattern_character_is_plain_text_and_gives_no_error(
+    sample_data_dir, downloads, text
+):
+    link_incidents(**{"leiden:K": {"place": f"{SEARCH_PLACE} (old) *"}})
+    at = open_page(run_app(), "events")
+    at.text_input(key="search").set_value(text).run()
+
+    assert not at.exception
+    assert list(event_table(at)["title"]) == [BROGEL_TITLE]
+
+
+def test_a_search_that_matches_nothing_shows_no_table_and_no_download(
+    sample_data_dir, downloads
+):
+    link_incidents()
+    at = open_page(run_app(), "events")
+    built = len(downloads)
+    at.text_input(key="search").set_value("no title or place has this").run()
+
+    assert not at.exception
+    assert at.info[0].value == "No event matches this search."
+    assert not at.dataframe
+    assert len(downloads) == built
+    at.text_input(key="search").set_value("").run()
+    assert len(event_table(at)) == 18
+    assert len(downloads) > built
+
+
+def test_a_link_with_a_search_fills_the_box_and_the_address_keeps_the_text(
+    sample_data_dir, downloads
+):
+    link_incidents(**{"leiden:K": {"place": SEARCH_PLACE}})
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at._page_hash = calc_hash("events")
+    at.query_params["search"] = SEARCH_PLACE
+    at.run()
+    assert not at.exception
+
+    assert at.text_input(key="search").value == SEARCH_PLACE
+    assert list(event_table(at)["title"]) == [BROGEL_TITLE]
+    assert at.query_params["search"] == SEARCH_PLACE
+    at.text_input(key="search").set_value("").run()
+    assert "search" not in at.query_params
+
+
+def test_the_events_table_shows_an_empty_cell_not_none(sample_data_dir):
+    at = open_page(run_app(), "events")
+
+    proto = events_table(at).proto
+    assert proto.HasField("placeholder")
+    assert proto.placeholder == ""
+
+
+def test_the_events_page_says_that_no_event_matches_the_filters_and_stops(
+    sample_data_dir, downloads
+):
+    at = run_app()
+    at.multiselect(key="sources").set_value([]).run()
+    open_page(at, "events")
+
+    assert at.info[0].value == STOPPED
+    assert not at.dataframe
+    assert not at.text_input
+    assert downloads == []
 
 
 def test_the_map_has_one_marker_for_each_domain_of_an_incident(sample_data_dir):
@@ -1463,7 +1593,7 @@ def test_the_block_lists_the_incidents_with_no_point_and_no_country(sample_data_
         "",
         "North Sea; Baltic Sea",
     ]
-    assert len(at.dataframe) == 3
+    assert len(at.dataframe) == 2
     assert where_table(at).proto.placeholder == ""
     assert where_table(at).proto.HasField("placeholder")
     columns = json.loads(str(where_table(at).proto.columns))
@@ -1478,7 +1608,7 @@ def test_the_block_has_no_heading_and_no_table_without_such_an_incident(
     at.multiselect(key="domains").set_value(["sabotage"]).run()
     assert not at.exception
     assert not [m for m in at.markdown if "no point on the map, no bar" in m.value]
-    assert len(at.dataframe) == 2
+    assert len(at.dataframe) == 1
 
 
 def test_the_headings_under_the_sections_are_level_four(default_page):
@@ -1577,7 +1707,6 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert str(table.loc[CONTEXT_TITLE, "To"]) == "2026-11-03"
     assert at.multiselect(key="sources").options == [EODI_SHOWN, LEIDEN_SHOWN]
     assert at.multiselect(key="sources").value == ["eodi", "leiden"]
-    assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
     columns = json.loads(sources_table(at).proto.columns)
     assert "no incidents" in columns["Events"]["help"]
     assert "To column" in columns["Updated by source"]["help"]
@@ -1585,6 +1714,7 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert f"{name} holds GNSS interference by day" in captions(at)
     assert "no incidents" in captions(at)
     assert CONTEXT_CITATION in credits_page_text(at)
+    assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
 
 
 def test_the_context_note_names_what_the_table_holds_in_the_language_of_the_session(
@@ -1698,7 +1828,7 @@ def test_the_download_builds_its_csv_only_when_the_reader_clicks(
         st, "download_button", create_autospec(st.download_button, side_effect=record)
     )
     monkeypatch.setattr(pd.DataFrame, "to_csv", count_to_csv)
-    run_app()
+    open_page(run_app(), "events")
     assert not built
     data, kwargs = given[-1]
     assert callable(data)
@@ -1710,7 +1840,7 @@ def test_the_download_builds_its_csv_only_when_the_reader_clicks(
 def test_the_download_callable_keeps_the_selection_of_the_run_that_drew_it(
     sample_data_dir, downloads
 ):
-    at = run_app()
+    at = open_page(run_app(), "events")
     first_callable = downloads[-1]
     first_csv = first_callable()
     at.multiselect(key="sources").set_value(["leiden"]).run()
@@ -1851,8 +1981,8 @@ def test_a_separator_sits_before_each_section_after_the_key_figures(default_page
         for child in at.main.children.values()
         if type(child).__name__ == "Subheader"
     ]
-    assert headings[1:] == ["Where", "Incidents per country", "Events", "Sources"]
-    assert len(at.divider) == len(headings) == 5
+    assert headings[1:] == ["Where", "Incidents per country", "Sources"]
+    assert len(at.divider) == len(headings) == 4
     assert all(
         kinds[index - 1] == "Divider"
         for index, kind in enumerate(kinds)
@@ -2344,13 +2474,14 @@ def test_two_sessions_in_two_languages_each_read_the_labels_and_figures_in_their
 ):
     french = run_app("fr")
     english = run_app("en")
-    for at, domain, axis in [
-        (french, "Aerien", "Evenements"),
-        (english, "Air", "Events"),
+    for at, lang, domain, axis in [
+        (french, "fr", "Aerien", "Evenements"),
+        (english, "en", "Air", "Events"),
     ]:
         assert domain in at.multiselect(key="domains").options
-        assert domain in set(event_table(at)["domain_label"])
         assert top_countries_bars(at).layout.xaxis.title.text == axis
+        i18n.set_language_provider(lambda lang=lang: lang)
+        assert domain in set(event_table(at)["domain_label"])
     assert "Aerien" not in english.multiselect(key="domains").options
 
 
@@ -2501,6 +2632,13 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     assert "[fr] Maintainer: Samy Antoine SAAD" in " ".join(
         md.value for md in french_about.markdown
     )
+    i18n.set_language_provider(lambda: "fr")
+    french_events = open_page(french, "events")
+    i18n.set_language_provider(lambda: "en")
+    english_events = open_page(english, "events")
+    assert [t for t in page_texts(french_events) if "[fr]" not in t] == []
+    assert not any("[fr]" in t for t in page_texts(english_events))
+    assert french_events.text_input(key="search").placeholder.startswith("[fr] ")
 
 
 THANKS = (

@@ -2,8 +2,11 @@
 
 import streamlit as st
 
+from app import cache
 from tracker.display.i18n import gettext
-from tracker.display.texts import ChartNotes
+from tracker.display.texts import ChartNotes, stop_text
+from tracker.display.views import Shown, SourceStop, Tables
+from tracker.sources import SOURCES
 
 CHART_CONFIG = {"scrollZoom": False}
 """The Plotly config of each chart of the page."""
@@ -50,3 +53,28 @@ def chart_blocks(notes: ChartNotes) -> None:
         with st.expander(label):
             for paragraph in paragraphs:
                 st.markdown(paragraph)
+
+
+def stop_texts(stops: list[SourceStop]) -> list[str]:
+    """Return the text of each source that stops its data before the period."""
+    return [
+        stop_text(stop, cache.SHOWN_NAMES[stop.source], SOURCES[stop.source].gap_reason)
+        for stop in stops
+    ]
+
+
+def shown_or_stop(tables: Tables) -> Shown:
+    """Return the tables to draw, or tell that no event matches the filters and stop.
+
+    The message and the notes of the stops come from here for every page that
+    needs events, so the pages do not drift.
+
+    Args:
+        tables: The tables of the filter state, from `cache.tables_of`.
+    """
+    if tables.shown is not None:
+        return tables.shown
+    st.info(gettext("No event matches these filters."))
+    if tables.stops:
+        chart_note("\n\n".join(stop_texts(tables.stops)))
+    st.stop()
