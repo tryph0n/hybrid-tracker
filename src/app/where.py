@@ -55,7 +55,7 @@ def render_where(
     theme: Theme,
     countries: list[str],
     events_page: st.Page,
-    events_params: dict,
+    events_params: dict[str, list[str]],
 ) -> None:
     """Draw the Where section: the map, the country bars and the places-less list.
 

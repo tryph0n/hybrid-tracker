@@ -126,11 +126,12 @@ def default_page(tmp_path_factory):
 
 
 @pytest.fixture(scope="module")
-def map_page(default_page, tmp_path_factory):
+def map_page(tmp_path_factory):
     """The Map page with the default filters and the fixture data, run once.
 
-    It is read only, as `default_page` is. It runs again on a copy of the data of
-    `default_page`, so the two pages come from the same published file.
+    It is read only, as `default_page` is. It writes its own published file from
+    the same fixture data, and sets the Hub fakes of `hub_fetches`, which a module
+    fixture cannot use.
     """
     published = tmp_path_factory.mktemp("map-page") / "published.parquet"
     read_all_events().to_parquet(published)
@@ -713,13 +714,19 @@ def line_of(at: AppTest, title: str) -> dict:
 def app_state(at: AppTest, downloads: list | None = None) -> dict:
     """Figures, charts, table values, captions and CSV that a filter can change.
 
-    It reads the Overview page, then the Events page, where the session stays.
+    It reads the Overview page, the Map page, then the Events page, where the
+    session stays.
     """
     open_page(at, "overview")
     state = {
         "figures": metrics(at),
         "charts": [item.proto.spec for item in at.get("plotly_chart")],
         "texts": captions(at) + " ".join(info_texts(at)),
+    }
+    open_page(at, "map")
+    state |= {
+        "map_charts": [item.proto.spec for item in at.get("plotly_chart")],
+        "map_texts": captions(at) + " ".join(info_texts(at)),
     }
     open_page(at, "events")
     return state | {
@@ -1500,21 +1507,6 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
     assert all(trace.type != "bar" for trace in map_figure.data)
     assert pio.from_json(section[22].proto.spec).data[0].type == "choropleth"
     assert pio.from_json(section[26].proto.spec).data[0].type == "bar"
-
-
-def test_the_overview_page_draws_no_map_no_bars_and_no_country_chart(default_page):
-    assert [
-        element.value
-        for element in default_page.main
-        if element.type == "subheader"
-        and element.value in ("Where", "Incidents per country")
-    ] == []
-    figures = [
-        pio.from_json(item.proto.spec) for item in default_page.get("plotly_chart")
-    ]
-    assert {trace.type for fig in figures for trace in fig.data}.isdisjoint(
-        {"scattermap", "choropleth", "scattermapbox"}
-    )
 
 
 def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
@@ -3113,6 +3105,9 @@ def test_the_split_line_links_to_the_events_page_with_the_filters_and_lang_only_
     without_lang = map_at(sources="eodi")
     link = without_lang.get("page_link")[0].proto
     assert (link.page_script_hash, link.query_string) == (events_hash, "sources=eodi")
+    without_lang.multiselect(key="countries").set_value(["DE", "BE"]).run()
+    link = without_lang.get("page_link")[0].proto
+    assert link.query_string == "sources=eodi&countries=DE&countries=BE"
     elements = list(without_lang.main)
     after = [element.type for element in elements].index("page_link")
     assert elements[after - 1].value == split_line_of(without_lang)

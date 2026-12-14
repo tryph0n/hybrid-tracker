@@ -15,7 +15,9 @@ URL_PATH = "map"
 TITLE = lazy_gettext("Map")
 
 
-def events_link_params(query: str, language_code: str, in_address: bool) -> dict:
+def events_link_params(
+    query: str, language_code: str, in_address: bool
+) -> dict[str, list[str]]:
     """Return the query parameters of the link to the Events page.
 
     A link opened in a new tab starts a session that takes the filters from the
