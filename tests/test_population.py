@@ -48,7 +48,7 @@ def row_of(answer, code):
 def test_table_holds_the_year_the_date_and_each_state_but_no_aggregate():
     get_json = reader(recorded("latest"), {"2025": recorded("year")})
 
-    table = fetch.build_table(get_json, STATES)
+    table = fetch.build_table(get_json, STATES | {"VA"})
 
     assert table == {
         "year": 2025,

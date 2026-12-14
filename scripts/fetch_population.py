@@ -38,8 +38,6 @@ URL = "https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL"
 UNCOVERED = frozenset({"VA"})
 """States of the list that the World Bank does not cover."""
 
-COVERED = EUROPEAN_STATES - UNCOVERED
-
 
 def answer_url(query: str) -> str:
     """The URL of one call, with the JSON format and one page of 400 rows."""
@@ -63,13 +61,14 @@ def read_rows(answer: Any, what: str) -> tuple[str, list[dict[str, Any]]]:
 
 def build_table(
     get_json: Callable[[str], Any] = http.get_json,
-    states: frozenset[str] = COVERED,
+    states: frozenset[str] = EUROPEAN_STATES,
 ) -> dict[str, Any]:
     """Read the answers and build the table.
 
     Args:
         get_json: Reads the JSON answer of a URL.
-        states: The two-letter codes that must have a value.
+        states: The two-letter codes to read. The states of `UNCOVERED` get no
+            value and are not required.
 
     Returns:
         The reference year, the `lastupdated` date and the value of each state.
@@ -78,6 +77,7 @@ def build_table(
         UserError: An answer has more than one page, or a state is missing from
             an answer, or has no value in the reference year.
     """
+    states = states - UNCOVERED
     updated, rows = read_rows(get_json(answer_url("mrnev=1")), "the latest values")
     years = {
         row["country"]["id"]: int(row["date"])

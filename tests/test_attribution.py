@@ -39,12 +39,15 @@ def test_readme_credits_every_source():
 
 
 def test_readme_credits_every_reference_and_app_dataset_with_its_licence_page():
-    text = one_line(ROOT / "README.md")
+    paragraphs = [
+        " ".join(block.split())
+        for block in (ROOT / "README.md").read_text(encoding="utf-8").split("\n\n")
+    ]
     for reference in [*REFERENCES.values(), *APP_DATASETS.values()]:
-        assert reference.citation in text
-        assert reference.homepage in text
-        assert reference.licence in text
-        assert reference.licence_url in text
+        (credit,) = [p for p in paragraphs if reference.citation in p]
+        assert reference.homepage in credit
+        assert reference.licence in credit
+        assert reference.licence_url in credit
 
 
 @pytest.fixture
