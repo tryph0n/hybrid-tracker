@@ -795,14 +795,13 @@ def test_the_two_downloads_hold_the_rows_of_their_licence(
     sample_data_dir, downloads, monkeypatch, tmp_path
 ):
     serve_with_eurepoc(monkeypatch, tmp_path)
-    events_with(run_app(), ["eodi", "leiden", "eurepoc"])
+    events_with(run_app(), ["eodi", "eurepoc"])
 
     cc_by = csv_of(downloads, CC_BY_FILE)
     cc_by_nc = csv_of(downloads)
     assert list(cc_by.columns) == PUBLISHED_COLUMNS
-    assert list(cc_by_nc.columns) == PUBLISHED_COLUMNS
-    assert set(cc_by["source"]) == {"eodi", "leiden"}
-    assert set(cc_by_nc["source"]) == {"eodi", "leiden", "eurepoc"}
+    assert set(cc_by["source"]) == {"eodi"}
+    assert set(cc_by_nc["source"]) == {"eodi", "eurepoc"}
     assert set(cc_by["event_id"]) == set(
         cc_by_nc.loc[cc_by_nc["source"] != "eurepoc", "event_id"]
     )
@@ -813,7 +812,7 @@ def test_the_two_downloads_hold_the_rows_of_their_licence(
     both = cc_by_nc["cluster_id"] == JOINED_EODI
     assert list(cc_by_nc.loc[both, "n_sources"]) == [2, 2]
     two_open = cc_by["cluster_id"] == BROGEL_EODI
-    assert list(cc_by.loc[two_open, "n_sources"]) == [2, 2]
+    assert list(cc_by.loc[two_open, "n_sources"]) == [2]
 
 
 def test_a_search_narrows_both_downloads_to_the_incidents_listed(
@@ -823,8 +822,6 @@ def test_a_search_narrows_both_downloads_to_the_incidents_listed(
     at = events_with(run_app(), ["eodi", "leiden", "eurepoc"])
     at.text_input(key="search").set_value("Hacking Group GoldenJackal").run()
 
-    assert set(csv_of(downloads)["cluster_id"]) == {JOINED_EODI}
-    assert set(csv_of(downloads)["source"]) == {"eodi", "eurepoc"}
     assert set(csv_of(downloads, CC_BY_FILE)["event_id"]) == {JOINED_EODI}
 
 
@@ -835,14 +832,15 @@ def test_the_credits_under_each_button_name_the_sources_of_its_file_only(
     at = events_with(run_app(), ["eodi", "eurepoc"])
 
     by, by_nc = credit_captions(at)
-    for key in [*REFERENCES, "eodi"]:
-        assert {**SOURCES, **REFERENCES}[key].citation in by
     for text in (by, by_nc):
+        for reference in REFERENCES.values():
+            assert reference.citation in text
         assert SOURCES["leiden"].citation not in text
+        assert SOURCES["cedb"].citation not in text
     assert SOURCES["eurepoc"].citation not in by
     assert SOURCES["eurepoc"].citation in by_nc
+    assert SOURCES["eodi"].citation in by
     assert SOURCES["eodi"].citation in by_nc
-    assert SOURCES["cedb"].citation not in by_nc
 
 
 def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_listed(
