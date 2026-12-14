@@ -4,7 +4,7 @@ from functools import partial
 
 import streamlit as st
 
-from app import cache, page_about, page_credits, page_events, page_overview
+from app import cache, page_about, page_credits, page_events, page_map, page_overview
 
 
 def pages(loaded: cache.Loaded) -> list[st.Page]:
@@ -23,6 +23,11 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
             title=str(page_overview.TITLE),
             url_path=page_overview.URL_PATH,
             default=True,
+        ),
+        st.Page(
+            partial(page_map.render, loaded, partial(page_of, loaded)),
+            title=str(page_map.TITLE),
+            url_path=page_map.URL_PATH,
         ),
         st.Page(
             partial(page_events.render, loaded),

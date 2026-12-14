@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import streamlit as st
 
-from app import cache, overview, page_credits, sources, where
+from app import cache, overview, page_credits, sources
 from app.blocks import shown_or_stop, stop_texts
 from app.state import view_state
 from tracker.display import charts
@@ -43,8 +43,6 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     shown = shown_or_stop(tables)
 
     overview.render(shown, tables.stops, view.filters, theme, stop_texts(tables.stops))
-    where.render_where(shown, theme, view.countries)
-    where.render_countries(shown.by_country, theme)
 
     sources.render(
         loaded.events,

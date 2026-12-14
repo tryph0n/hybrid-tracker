@@ -35,6 +35,8 @@ PERIOD_LABELS = {
     "30d": lazy_gettext("Last 30 days"),
 }
 
+PERIOD_SLIDER_KEY = "period_slider"
+
 DEFAULT_STATUSES = ["confirmed", "unconfirmed"]
 
 
@@ -44,6 +46,7 @@ class Selection(NamedTuple):
     filters: Filters
     countries: list[str]
     period_note: DeltaGenerator
+    query: str
 
 
 def share_query(
@@ -129,6 +132,28 @@ def show_in_address(query: str, keys: list[str]) -> None:
             del st.query_params[key]
 
 
+def copy_slider_to_period() -> None:
+    """Write the period of the slider to the sidebar Period: runs when it moves."""
+    st.session_state["period"] = st.session_state[PERIOD_SLIDER_KEY]
+
+
+def period_slider() -> None:
+    """Draw the period slider, which shares its value with the sidebar Period.
+
+    A widget key names one widget, so the slider has its own key. It takes the
+    value of `period` before it is drawn, and its callback writes `period`
+    before the script runs, so both controls always show one period.
+    """
+    st.session_state[PERIOD_SLIDER_KEY] = st.session_state["period"]
+    st.select_slider(
+        gettext("Period"),
+        list(PERIODS),
+        format_func=lambda key: str(PERIOD_LABELS[key]),
+        key=PERIOD_SLIDER_KEY,
+        on_change=copy_slider_to_period,
+    )
+
+
 def select_domain_categories() -> None:
     """Select every category of the chosen domains: runs when the Domain changes."""
     st.session_state["categories"] = [
@@ -145,8 +170,9 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
         published: The sources that the data holds, in the source order.
 
     Returns:
-        The state of the filters, the countries as picked, and the container of
-        the Period note, which the page fills when it has the tables.
+        The state of the filters, the countries as picked, the container of
+        the Period note, which the page fills when it has the tables, and the
+        query string of the view.
     """
     start_from_link("period", list(PERIODS), "all")
     start_from_link("sources", published, published)
@@ -264,4 +290,4 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
     }
     query = share_query(values, defaults)
     show_in_address(query, list(values))
-    return Selection(filters, countries, period_note)
+    return Selection(filters, countries, period_note, query)

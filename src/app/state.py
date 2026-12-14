@@ -19,12 +19,17 @@ class ViewState:
             which Streamlit serves at the root.
         filters: The values of the sidebar filters, None before the sidebar is drawn.
         countries: The countries picked in the Countries filter, as picked.
+        query: The query string that restores the filters, as `share_query` gives it.
+        month_note: The note on the dates known to the month or year only, empty
+            when the period needs none.
         language: The language code of the page.
     """
 
     page: str = ""
     filters: Filters | None = None
     countries: list[str] = field(default_factory=list)
+    query: str = ""
+    month_note: str = ""
     language: str = DEFAULT_LANGUAGE
 
 

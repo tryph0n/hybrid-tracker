@@ -307,7 +307,7 @@ def map_notes(
             gettext(
                 "%(count)s of the incidents on the map share their place with "
                 "other events: hover over a marker to see how many are there. "
-                "The Events table lists them all.",
+                "The Events page lists them all.",
                 count=f"{stacked:,}",
             )
         )

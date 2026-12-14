@@ -50,13 +50,21 @@ def bars_scroll_css(scroll_key: str, chart_key: str, min_width: int) -> str:
     )
 
 
-def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
+def render_where(
+    shown: Shown,
+    theme: Theme,
+    countries: list[str],
+    events_page: st.Page,
+    events_params: dict,
+) -> None:
     """Draw the Where section: the map, the country bars and the places-less list.
 
     Args:
         shown: The tables of the filter state.
         theme: The theme of the charts.
         countries: The countries chosen in the sidebar.
+        events_page: The Events page, which the link under the split line opens.
+        events_params: The query parameters of that link.
     """
     lines = shown.lines
     bars = shown.bars
@@ -69,6 +77,11 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
         cache.SHOWN_NAMES[name] for name in coverage.sources_without
     )
     st.markdown(split_line(split, with_bars=not bars.counts.empty))
+    st.page_link(
+        events_page,
+        label=gettext("List the incidents on the Events page"),
+        query_params=events_params,
+    )
 
     st.markdown(f"#### {count_title(split.located, 'located')}")
     if located.empty:

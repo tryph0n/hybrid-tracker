@@ -36,6 +36,7 @@ DASHBOARD_MODULES = (
     "app.page_about",
     "app.page_credits",
     "app.page_events",
+    "app.page_map",
     "app.page_overview",
     "app.sidebar",
     "app.sources",
