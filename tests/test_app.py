@@ -2356,6 +2356,10 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     set_today(monkeypatch, "2026-12-02")
     publish_with_cedb(monkeypatch, tmp_path)
     french = run_app("fr")
+    assert (
+        "[[fr] © OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
+        in captions(french)
+    )
     # The provider answers French while the values of the multiselect are read:
     # see the test of the notes above.
     i18n.set_language_provider(lambda: "fr")
