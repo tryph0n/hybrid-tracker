@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from tracker.display.i18n import gettext
 from tracker.display.views import shown_name
-from tracker.sources import Reference, Source
+from tracker.sources import AppDataset, Reference, Source
 
 
 @dataclass(frozen=True)
@@ -32,14 +32,16 @@ def credits_of(
     listed_sources: list[str],
     sources: Mapping[str, Source],
     references: Mapping[str, Reference],
+    app_datasets: Mapping[str, AppDataset],
 ) -> list[Credit]:
-    """Return one entry for each listed source, then one for each reference dataset.
+    """Return one entry for each listed source, then reference dataset, then app dataset.
 
     Args:
         listed_sources: The keys of the sources that the app lists. A source of
             `sources` that is not in this list has no entry.
         sources: The source registry.
         references: The reference datasets of the registry.
+        app_datasets: The datasets that only the app reads.
 
     Returns:
         The entries, the sources in the order of `listed_sources`.
@@ -64,5 +66,15 @@ def credits_of(
             citation=reference.citation,
         )
         for reference in references.values()
+    ]
+    entries += [
+        Credit(
+            title=dataset.title,
+            homepage=dataset.homepage,
+            licence=gettext(dataset.licence),
+            licence_url=dataset.licence_url,
+            citation=dataset.citation,
+        )
+        for dataset in app_datasets.values()
     ]
     return entries

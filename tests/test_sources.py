@@ -3,11 +3,13 @@
 import pytest
 from conftest import ROOT
 
-from tracker.sources import FAMILIES, REFERENCES, SOURCES, credit_lines
+from tracker.sources import APP_DATASETS, FAMILIES, REFERENCES, SOURCES, credit_lines
 
-ENTRIES = {f"source {k}": v for k, v in SOURCES.items()} | {
-    f"reference {k}": v for k, v in REFERENCES.items()
-}
+ENTRIES = (
+    {f"source {k}": v for k, v in SOURCES.items()}
+    | {f"reference {k}": v for k, v in REFERENCES.items()}
+    | {f"app dataset {k}": v for k, v in APP_DATASETS.items()}
+)
 FIELDS = ("licence", "family", "licence_page", "citation")
 
 
