@@ -1,4 +1,4 @@
-"""The Events page: the table of incidents, its search box and the two CSV downloads."""
+"""The Events page: the incident table, its search, the detail panel and downloads."""
 
 from collections.abc import Callable
 
@@ -9,13 +9,14 @@ from app import cache
 from app.blocks import shown_or_stop
 from app.state import view_state
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.views import cc_by_rows, search_incidents
+from tracker.display.views import Panel, cc_by_rows, incident_panel, search_incidents
 from tracker.schema import PUBLISHED_COLUMNS
 from tracker.sources import credit_lines, family_sources
 
 URL_PATH = "events"
 TITLE = lazy_gettext("Events")
 SEARCH_KEY = "search"
+TABLE_KEY = "events_table"
 
 
 def render(loaded: cache.Loaded) -> None:
@@ -58,7 +59,7 @@ def render(loaded: cache.Loaded) -> None:
         st.info(gettext("No event matches this search."))
         st.stop()
     link_sources = shown.link_sources
-    st.dataframe(
+    chosen = st.dataframe(
         lines[
             [
                 "date",
@@ -76,6 +77,9 @@ def render(loaded: cache.Loaded) -> None:
             ]
         ],
         hide_index=True,
+        key=TABLE_KEY,
+        on_select="rerun",
+        selection_mode="single-row",
         placeholder="",
         column_config={
             "date": st.column_config.DateColumn(gettext("Date"), format="YYYY-MM-DD"),
@@ -99,6 +103,14 @@ def render(loaded: cache.Loaded) -> None:
             },
         },
     )
+
+    panel = incident_panel(lines, listed, chosen.selection.rows)
+    if panel is None:
+        st.caption(
+            gettext("Choose a line of the table to see what each source records.")
+        )
+    else:
+        draw_panel(panel)
 
     def csv_of(rows: pd.DataFrame) -> Callable[[], str]:
         """The builder of the CSV of `rows`, called when the reader clicks."""
@@ -148,3 +160,63 @@ def credits_of_file(family: str, rows: pd.DataFrame) -> None:
         + "\n"
         + "\n".join(credit_lines(family, set(rows["source"])))
     )
+
+
+def field_labels() -> dict[str, str]:
+    """The label of each published column, in the language of the session."""
+    return {
+        "event_id": gettext("Event id"),
+        "source": gettext("Source"),
+        "date": gettext("Date"),
+        "end_date": gettext("End date"),
+        "date_precision": gettext("Date precision"),
+        "countries": gettext("Country codes"),
+        "place": gettext("Place"),
+        "lat": gettext("Latitude"),
+        "lon": gettext("Longitude"),
+        "geo_precision": gettext("Place precision"),
+        "domain": gettext("Domain"),
+        "category": gettext("Category"),
+        "subcategory": gettext("Subcategory"),
+        "title": gettext("What"),
+        "event_status": gettext("Status"),
+        "drone_presence": gettext("Drone presence"),
+        "actors": gettext("Actor codes"),
+        "actor_name": gettext("Threat actor"),
+        "attribution": gettext("Attribution"),
+        "attributed_by": gettext("Attributed by"),
+        "url": gettext("Link"),
+        "cluster_id": gettext("Incident id"),
+        "n_sources": gettext("Sources in this cluster"),
+        "is_canonical": gettext("First source of the cluster"),
+    }
+
+
+def draw_panel(panel: Panel) -> None:
+    """Draw the panel of the chosen incident: the count, then one block for each row.
+
+    Args:
+        panel: The panel, from `incident_panel`.
+    """
+    st.subheader(gettext("Detail of the incident"))
+    st.markdown(
+        gettext(
+            "Sources in this cluster: %(count)d (also counts the sources outside "
+            "the filters)",
+            count=panel.n_sources,
+        )
+    )
+    labels = field_labels()
+    for row in panel.rows:
+        with st.container(border=True):
+            st.markdown(f"**{cache.SOURCE_NAMES[row['source']]}**")
+            st.table(
+                pd.DataFrame(
+                    {
+                        "field": [labels[column] for column in row],
+                        "value": list(row.values()),
+                    }
+                ).set_index("field")
+            )
+            if row["url"]:
+                st.link_button(gettext("Open the source page"), row["url"])

@@ -50,7 +50,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   modules in order: `overview.py` (the tiles and the timeline), `where.py` (the
   Where section and the countries section) and `sources.py` (the Sources
   section). Events (`page_events.py`) draws the search box, the table of
-  incidents and the two CSV downloads (CC BY and CC BY-NC, each with its
+  incidents (one line chosen shows the panel `incident_panel` gives: the rows of
+  its cluster) and the two CSV downloads (CC BY and CC BY-NC, each with its
   credits); the search text is in the address as `search`,
   and the match is `search_incidents` in `tracker/display/views.py`. Overview
   and Events stop with one message when the filters leave no event
