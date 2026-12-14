@@ -39,7 +39,7 @@ from streamlit.elements.lib import policies
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 
-from app import language, sidebar
+from app import language, sidebar, where
 from tracker import clock
 from tracker.clock import utc_today
 from tracker.display import charts, hub, i18n, views
@@ -420,15 +420,37 @@ def test_the_selector_lists_the_place_of_three_incidents_once_and_shows_its_inci
     assert len(table) == 3
 
 
+def test_the_selector_names_a_place_by_its_newest_place_text_and_adds_the_point_to_a_repeat():
+    def place(lat, titles_places):
+        frame = pd.DataFrame(
+            {"place": [p for p in titles_places]},
+        )
+        return where.Place(lat=lat, lon=1.0, incidents=frame, domain_counts={})
+
+    found = [
+        place(50.0, ["Brogel", "Hasselt"]),
+        place(51.0, ["Brogel", None]),
+        place(52.0, [None, None]),
+        place(53.0, ["Brogel", "Brogel"]),
+    ]
+
+    assert where.place_labels(found) == [
+        "Brogel (2), 50.0, 1.0",
+        "Brogel (2), 51.0, 1.0",
+        "52.0, 1.0 (2)",
+        "Brogel (2), 53.0, 1.0",
+    ]
+
+
 def test_the_marker_counts_add_up_to_the_located_incidents_after_a_domain_filter(
     sample_data_dir,
 ):
-    share_places(3)
+    link_incidents()
     at = run_map()
-    assert sum(marker_counts(chart(at, 0))) == 7
-    at.multiselect(key="domains").set_value(["air"]).run()
+    at.multiselect(key="domains").set_value(["espionage"]).run()
     located = int(re.search(r"(\d+) at a place", captions(at))[1])
-    assert located == sum(marker_counts(chart(at, 0)))
+    assert located == 2
+    assert sum(marker_counts(chart(at, 0))) == located
 
 
 def hover_values(at: AppTest, label: str) -> list:

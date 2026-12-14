@@ -166,11 +166,22 @@ def render_where(
         )
 
 
-def place_label(place: Place) -> str:
-    """The name of a place in the selector: its place text and its count."""
-    names = place.incidents["place"].dropna()
-    name = str(names.iloc[0]) if len(names) else f"{place.lat}, {place.lon}"
-    return f"{name} ({place.count:,})"
+def place_labels(found: list[Place]) -> list[str]:
+    """The name of each place in the selector: its place text and its count.
+
+    The place text is the one of the newest incident, or the coordinates when it
+    has none. A label that two places share gets the coordinates, so that each
+    entry names one place.
+    """
+    labels = []
+    for place in found:
+        names = place.incidents["place"].dropna()
+        name = str(names.iloc[0]) if len(names) else f"{place.lat}, {place.lon}"
+        labels.append(f"{name} ({place.count:,})")
+    return [
+        f"{label}, {place.lat}, {place.lon}" if labels.count(label) > 1 else label
+        for label, place in zip(labels, found, strict=True)
+    ]
 
 
 def render_places(located: pd.DataFrame, shown: Shown, theme: Theme) -> None:
@@ -191,10 +202,11 @@ def render_places(located: pd.DataFrame, shown: Shown, theme: Theme) -> None:
     ]
     if not several:
         return
+    labels = place_labels(several)
     chosen = st.selectbox(
         gettext("List the incidents of a place with several incidents"),
         range(len(several)),
-        format_func=lambda n: place_label(several[n]),
+        format_func=lambda n: labels[n],
         index=None,
         placeholder=gettext("Choose a place"),
     )
