@@ -11,7 +11,6 @@ import logging
 import re
 import zipfile
 from datetime import date
-from functools import partial
 from unittest.mock import create_autospec
 
 import numpy as np
@@ -1269,24 +1268,64 @@ def test_each_segment_has_the_colour_of_its_domain_in_each_theme(sample_data_dir
         assert colours["light"][domain] != colours["dark"][domain]
 
 
-def test_the_points_map_uses_the_openstreetmap_tiles_and_light_colours_in_each_theme(
-    sample_data_dir,
-):
-    light_colours = theme_of(False).colors
+def map_and_credit(at: AppTest):
+    """The points map figure and the element right after it."""
+    elements = list(at.main)
+    (n,) = [
+        n
+        for n, element in enumerate(elements)
+        if element.type == "plotly_chart"
+        and any(
+            trace.type == "scattermap"
+            for trace in pio.from_json(element.proto.spec).data
+        )
+    ]
+    return pio.from_json(elements[n].proto.spec), elements[n + 1]
+
+
+def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
+    credits = {
+        "light": "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)",
+        "dark": (
+            "[OpenFreeMap](https://openfreemap.org) "
+            "[© OpenMapTiles](https://openmaptiles.org/) "
+            "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
+        ),
+    }
+    styles = {
+        "light": "open-street-map",
+        "dark": "https://tiles.openfreemap.org/styles/dark",
+    }
     for theme in ["light", "dark"]:
         at = AppTest.from_file(str(APP), default_timeout=30)
         at.context["theme"] = theme
         at.run()
         assert not at.exception
-        (map_figure,) = [
-            figure
-            for figure in map(partial(chart, at), range(len(at.get("plotly_chart"))))
-            if any(trace.type == "scattermap" for trace in figure.data)
-        ]
-        assert map_figure.layout.map.style == "open-street-map"
+        map_figure, caption = map_and_credit(at)
+        colours = theme_of(theme == "dark").colors
+        assert map_figure.layout.map.style == styles[theme]
         assert map_figure.data
         for trace in map_figure.data:
-            assert trace.marker.color == light_colours[trace.name]
+            assert trace.marker.color == colours[trace.name]
+            assert trace.marker.opacity == 0.85
+        assert caption.type == "caption"
+        assert caption.value == credits[theme]
+
+
+def test_the_dark_credit_marks_the_openstreetmap_text_and_keeps_the_link_targets(
+    sample_data_dir, marked_french_catalogue, language
+):
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.context["theme"] = "dark"
+    at.query_params["lang"] = "fr"
+    at.run()
+    assert not at.exception
+    _, caption = map_and_credit(at)
+    assert caption.value == (
+        "[OpenFreeMap](https://openfreemap.org) "
+        "[© OpenMapTiles](https://openmaptiles.org/) "
+        "[[fr] © OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
+    )
 
 
 def test_the_bars_follow_the_countries_filter(sample_data_dir):

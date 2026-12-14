@@ -11,13 +11,31 @@ CHART_CONFIG = {"scrollZoom": False}
 OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 """The copyright page of OpenStreetMap, the same link in every language."""
 
+OPENFREEMAP_URL = "https://openfreemap.org"
+"""The site of the provider of the dark basemap."""
 
-def map_credit() -> None:
-    """Show the credit of the OpenStreetMap tiles right under a map.
+OPENMAPTILES_URL = "https://openmaptiles.org/"
+"""The site of the schema and design of the dark basemap, as its licence asks."""
+
+
+def map_credit(dark: bool) -> None:
+    """Show the credit of the tiles of the map right under it.
 
     The credit control of the map folds after a pan, so this caption stays in view.
+    The dark basemap is an OpenMapTiles style served by OpenFreeMap, so its caption
+    names both with the OpenStreetMap credit.
+
+    Args:
+        dark: True when the map draws the dark basemap.
     """
-    st.caption(f"[{gettext('© OpenStreetMap contributors')}]({OSM_COPYRIGHT_URL})")
+    osm = f"[{gettext('© OpenStreetMap contributors')}]({OSM_COPYRIGHT_URL})"
+    if dark:
+        st.caption(
+            f"[OpenFreeMap]({OPENFREEMAP_URL}) "
+            f"[© OpenMapTiles]({OPENMAPTILES_URL}) {osm}"
+        )
+    else:
+        st.caption(osm)
 
 
 def chart_note(text: str) -> None:
