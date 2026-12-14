@@ -81,10 +81,10 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
         )
     else:
         st.plotly_chart(
-            cache.points_map(located, shown.in_domain, session_language()),
+            cache.points_map(located, shown.in_domain, theme, session_language()),
             config=CHART_CONFIG,
         )
-        map_credit()
+        map_credit(theme.dark)
         chart_blocks(
             map_notes(
                 stacked_incidents(located),

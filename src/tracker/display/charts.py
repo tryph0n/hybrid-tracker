@@ -38,6 +38,17 @@ BLUE_RAMP = [
 
 EUROPE_CENTER = {"lat": 53, "lon": 14}
 
+DARK_MAP_STYLE = "https://tiles.openfreemap.org/styles/dark"
+"""The dark basemap of the points map: a style URL that needs no key.
+
+Give the URL, not the built-in names `dark` or `carto-darkmatter`, which load a
+style that the CARTO terms do not allow with no key. The glyph server of this style
+serves `Noto Sans Regular` and `Noto Sans Bold`, not the fonts of the plotly.js
+list: a text trace on this map sets `textfont.family` to one of them, else the
+browser draws the text in a local font. The light map keeps a font of the plotly.js
+list, because its glyph server does not serve these two.
+"""
+
 Box = tuple[float, float, float, float]
 
 COUNTRY_MAP = json.loads(
@@ -213,13 +224,15 @@ def timeline_chart(
     return fig
 
 
-def points_map(located: pd.DataFrame, in_domain: pd.DataFrame) -> go.Figure:
+def points_map(
+    located: pd.DataFrame, in_domain: pd.DataFrame, theme: Theme
+) -> go.Figure:
     """One marker for each incident and domain of its passing rows, at its place.
 
-    The tiles are light in both themes, so the markers take the colours of the
-    light theme.
+    The tiles and the marker colours follow the theme: the dark theme draws the
+    dark basemap, and a domain has the colour of the other charts.
     """
-    colors = theme_of(False).colors
+    colors = theme.colors
     located = located.assign(
         day=located["date"].dt.strftime("%Y-%m-%d"),
         here=located.groupby(["lat", "lon"])["lat"].transform("size"),
@@ -262,10 +275,10 @@ def points_map(located: pd.DataFrame, in_domain: pd.DataFrame) -> go.Figure:
             "here": gettext("Events here"),
             "point": gettext("Point"),
         },
-        opacity=0.75,
+        opacity=0.85,
         zoom=2.7,
         center=EUROPE_CENTER,
-        map_style="open-street-map",
+        map_style=DARK_MAP_STYLE if theme.dark else "open-street-map",
         height=560,
     )
     fig.update_traces(marker_size=9)
