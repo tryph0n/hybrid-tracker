@@ -309,6 +309,7 @@ flowchart TB
   module_app_page_events --> module_tracker_display_i18n
   module_app_page_events --> module_tracker_display_views
   module_app_page_events --> module_tracker_schema
+  module_app_page_events --> module_tracker_sources
   module_app_page_overview --> module_app_blocks
   module_app_page_overview --> module_app_cache
   module_app_page_overview --> module_app_overview
@@ -499,7 +500,7 @@ flowchart TB
 | `app.overview` | `src/app/overview.py` | The tiles and the timeline of the page. | streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
-| `app.page_events` | `src/app/page_events.py` | The Events page: the table of incidents, its search box and the CSV download. | streamlit |
+| `app.page_events` | `src/app/page_events.py` | The Events page: the table of incidents, its search box and the two CSV downloads. | pandas, streamlit |
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the dashboard as it was before the navigation. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
 | `app.sources` | `src/app/sources.py` | The Sources section of the page. | pandas, streamlit |

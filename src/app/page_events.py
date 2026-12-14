@@ -1,13 +1,17 @@
-"""The Events page: the table of incidents, its search box and the CSV download."""
+"""The Events page: the table of incidents, its search box and the two CSV downloads."""
 
+from collections.abc import Callable
+
+import pandas as pd
 import streamlit as st
 
 from app import cache
 from app.blocks import shown_or_stop
 from app.state import view_state
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.views import search_incidents
+from tracker.display.views import cc_by_rows, search_incidents
 from tracker.schema import PUBLISHED_COLUMNS
+from tracker.sources import credit_lines, family_sources
 
 URL_PATH = "events"
 TITLE = lazy_gettext("Events")
@@ -15,7 +19,7 @@ SEARCH_KEY = "search"
 
 
 def render(loaded: cache.Loaded) -> None:
-    """Draw the title, the search box, the table of incidents and the CSV download.
+    """Draw the title, the search box, the table of incidents and the downloads.
 
     The search text is in the address as `search`, and an empty box adds no
     parameter. The page writes it on each run, because a change of page clears
@@ -96,17 +100,51 @@ def render(loaded: cache.Loaded) -> None:
         },
     )
 
-    def selection_csv() -> str:
-        """The CSV of the selection of this run, built when the reader clicks."""
-        return listed.assign(
-            date=listed["date"].dt.strftime("%Y-%m-%d"),
-            end_date=listed["end_date"].dt.strftime("%Y-%m-%d"),
-        )[PUBLISHED_COLUMNS].to_csv(index=False)
+    def csv_of(rows: pd.DataFrame) -> Callable[[], str]:
+        """The builder of the CSV of `rows`, called when the reader clicks."""
 
+        def build() -> str:
+            return rows.assign(
+                date=rows["date"].dt.strftime("%Y-%m-%d"),
+                end_date=rows["end_date"].dt.strftime("%Y-%m-%d"),
+            )[PUBLISHED_COLUMNS].to_csv(index=False)
+
+        return build
+
+    cc_by = cc_by_rows(listed, loaded.events, family_sources("open"))
     st.download_button(
-        gettext("Download selection (CSV)"),
-        data=selection_csv,
-        file_name="hybrid_incidents.csv",
+        gettext("Download selection, CC BY (CSV)"),
+        data=csv_of(cc_by),
+        file_name="hybrid_incidents_cc_by.csv",
         mime="text/csv",
         on_click="ignore",
+        key="download_cc_by",
+        disabled=cc_by.empty,
+    )
+    if cc_by.empty:
+        st.caption(gettext("No row of the selection comes from a CC BY source."))
+    else:
+        credits_of_file("open", cc_by)
+    st.download_button(
+        gettext("Download selection, CC BY-NC (CSV)"),
+        data=csv_of(listed),
+        file_name="hybrid_incidents_cc_by_nc.csv",
+        mime="text/csv",
+        on_click="ignore",
+        key="download_cc_by_nc",
+    )
+    credits_of_file("nc", listed)
+
+
+def credits_of_file(family: str, rows: pd.DataFrame) -> None:
+    """Draw the credits of a file: each source that has a row in it, each reference.
+
+    Args:
+        family: The licence family of the file.
+        rows: The rows of the file.
+    """
+    st.caption(
+        gettext("Credits of this file:")
+        + "\n"
+        + "\n".join(credit_lines(family, set(rows["source"])))
     )

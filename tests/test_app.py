@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import zipfile
+from collections.abc import Callable
 from datetime import date
 from unittest.mock import create_autospec
 
@@ -53,7 +54,7 @@ from tracker.schema import (
     PUBLISHED_COLUMNS,
     read_csv,
 )
-from tracker.sources import DATASETS, SOURCES, stanford
+from tracker.sources import DATASETS, REFERENCES, SOURCES, stanford
 from tracker.store import LocalBackend, Payload, Store
 
 
@@ -573,16 +574,37 @@ def link_incidents(**changes):
         both[both["source"] == name].to_csv(events_path(name), index=False)
 
 
+CC_BY_FILE = "hybrid_incidents_cc_by.csv"
+CC_BY_NC_FILE = "hybrid_incidents_cc_by_nc.csv"
+
+
+@dataclasses.dataclass(frozen=True)
+class Download:
+    """A button that the app gave to `st.download_button`."""
+
+    file_name: str
+    data: Callable[[], str]
+    disabled: bool
+
+
+class Downloads(list):
+    """The buttons that the app gave, latest last."""
+
+    def latest(self, file_name: str) -> Download:
+        """The latest button with this file name."""
+        return [item for item in self if item.file_name == file_name][-1]
+
+
 @pytest.fixture
 def downloads(monkeypatch):
-    """The CSV builders that the app gave to `st.download_button`, latest last.
+    """The download buttons that the app drew, latest last.
 
-    The list holds the `data` callables, which the app must not call itself.
+    Each holds the `data` callable, which the app must not call itself.
     """
-    given = []
+    given = Downloads()
 
-    def record(label, data, **kwargs):
-        given.append(data)
+    def record(label, data, file_name=None, disabled=False, **kwargs):
+        given.append(Download(file_name, data, disabled))
         return False
 
     monkeypatch.setattr(
@@ -591,8 +613,9 @@ def downloads(monkeypatch):
     return given
 
 
-def csv_of(downloads) -> pd.DataFrame:
-    return read_csv(io.StringIO(downloads[-1]()))
+def csv_of(downloads, file_name: str = CC_BY_NC_FILE) -> pd.DataFrame:
+    """The rows of the latest file with this name (default: the CC BY-NC file)."""
+    return read_csv(io.StringIO(downloads.latest(file_name).data()))
 
 
 def table_with(at: AppTest, name: str, columns: set[str]):
@@ -672,7 +695,7 @@ def app_state(at: AppTest, downloads: list | None = None) -> dict:
             else None
         ),
         "events_texts": captions(at) + " ".join(info_texts(at)),
-        "csv": downloads[-1]() if downloads else None,
+        "csv": ([item.data() for item in downloads[-2:]] if downloads else None),
     }
 
 
@@ -732,6 +755,114 @@ def test_the_download_holds_the_rows_in_scope_of_the_listed_incidents(
     at.multiselect(key="domains").set_value(DOMAINS).run()
     at.multiselect(key="sources").set_value(["leiden"]).run()
     assert set(csv_of(downloads)["source"]) == {"leiden"}
+
+
+JOINED_EODI = "eodi:EODI-2025-00001"
+
+
+def serve_with_eurepoc(monkeypatch, tmp_path):
+    """Serve the linked samples and the Eurepoc rows, one of them in an EODI cluster.
+
+    The published table holds the rows of both licence families, as the NonCommercial
+    dataset does, and `n_sources` counts every row of a cluster.
+    """
+    link_incidents()
+    eurepoc = read_events("eurepoc")
+    eurepoc = eurepoc.assign(
+        cluster_id=eurepoc["event_id"], n_sources=1, is_canonical=True
+    )
+    events = pd.concat([read_all_events(), eurepoc], ignore_index=True)
+    joined = events["event_id"] == "eurepoc:3908"
+    events.loc[joined, ["cluster_id", "is_canonical"]] = [JOINED_EODI, False]
+    events["n_sources"] = events.groupby("cluster_id")["source"].transform("nunique")
+    path = tmp_path / "with-eurepoc.parquet"
+    events.to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
+
+
+def events_with(at: AppTest, sources: list[str]) -> AppTest:
+    """The Events page with these sources selected."""
+    at.multiselect(key="sources").set_value(sources).run()
+    assert not at.exception
+    return open_page(at, "events")
+
+
+def credit_captions(at: AppTest) -> list[str]:
+    return [c.value for c in at.caption if c.value.startswith("Credits of this file:")]
+
+
+def test_the_two_downloads_hold_the_rows_of_their_licence(
+    sample_data_dir, downloads, monkeypatch, tmp_path
+):
+    serve_with_eurepoc(monkeypatch, tmp_path)
+    events_with(run_app(), ["eodi", "leiden", "eurepoc"])
+
+    cc_by = csv_of(downloads, CC_BY_FILE)
+    cc_by_nc = csv_of(downloads)
+    assert list(cc_by.columns) == PUBLISHED_COLUMNS
+    assert list(cc_by_nc.columns) == PUBLISHED_COLUMNS
+    assert set(cc_by["source"]) == {"eodi", "leiden"}
+    assert set(cc_by_nc["source"]) == {"eodi", "leiden", "eurepoc"}
+    assert set(cc_by["event_id"]) == set(
+        cc_by_nc.loc[cc_by_nc["source"] != "eurepoc", "event_id"]
+    )
+    assert set(cc_by["cluster_id"]) <= set(cc_by["event_id"])
+    assert "eurepoc:3908" in set(cc_by_nc["event_id"])
+    mixed = cc_by["cluster_id"] == JOINED_EODI
+    assert list(cc_by.loc[mixed, "n_sources"]) == [1]
+    both = cc_by_nc["cluster_id"] == JOINED_EODI
+    assert list(cc_by_nc.loc[both, "n_sources"]) == [2, 2]
+    two_open = cc_by["cluster_id"] == BROGEL_EODI
+    assert list(cc_by.loc[two_open, "n_sources"]) == [2, 2]
+
+
+def test_a_search_narrows_both_downloads_to_the_incidents_listed(
+    sample_data_dir, downloads, monkeypatch, tmp_path
+):
+    serve_with_eurepoc(monkeypatch, tmp_path)
+    at = events_with(run_app(), ["eodi", "leiden", "eurepoc"])
+    at.text_input(key="search").set_value("Hacking Group GoldenJackal").run()
+
+    assert set(csv_of(downloads)["cluster_id"]) == {JOINED_EODI}
+    assert set(csv_of(downloads)["source"]) == {"eodi", "eurepoc"}
+    assert set(csv_of(downloads, CC_BY_FILE)["event_id"]) == {JOINED_EODI}
+
+
+def test_the_credits_under_each_button_name_the_sources_of_its_file_only(
+    sample_data_dir, downloads, monkeypatch, tmp_path
+):
+    serve_with_eurepoc(monkeypatch, tmp_path)
+    at = events_with(run_app(), ["eodi", "eurepoc"])
+
+    by, by_nc = credit_captions(at)
+    for key in [*REFERENCES, "eodi"]:
+        assert {**SOURCES, **REFERENCES}[key].citation in by
+    for text in (by, by_nc):
+        assert SOURCES["leiden"].citation not in text
+    assert SOURCES["eurepoc"].citation not in by
+    assert SOURCES["eurepoc"].citation in by_nc
+    assert SOURCES["eodi"].citation in by_nc
+    assert SOURCES["cedb"].citation not in by_nc
+
+
+def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_listed(
+    sample_data_dir, downloads, monkeypatch, tmp_path
+):
+    serve_with_eurepoc(monkeypatch, tmp_path)
+    at = events_with(run_app(), ["eurepoc"])
+
+    assert downloads.latest(CC_BY_FILE).disabled
+    assert not downloads.latest(CC_BY_NC_FILE).disabled
+    assert "No row of the selection comes from a CC BY source." in [
+        c.value for c in at.caption
+    ]
+    assert len(credit_captions(at)) == 1
+    at = events_with(at, ["eodi", "eurepoc"])
+    assert not downloads.latest(CC_BY_FILE).disabled
+    assert "No row of the selection comes from a CC BY source." not in [
+        c.value for c in at.caption
+    ]
+    assert len(credit_captions(at)) == 2
 
 
 def test_the_overview_page_has_no_events_table_and_no_download(
@@ -1800,7 +1931,7 @@ def test_a_domain_change_builds_the_three_figures_again(sample_data_dir, built_f
     assert {"timeline", "countries_map", "countries_bar"} <= set(built_figures)
 
 
-def test_the_download_builds_its_csv_only_when_the_reader_clicks(
+def test_the_downloads_build_their_csv_only_when_the_reader_clicks(
     sample_data_dir, monkeypatch
 ):
     given = []
@@ -1811,8 +1942,8 @@ def test_the_download_builds_its_csv_only_when_the_reader_clicks(
         built.append(1)
         return to_csv(self, *args, **kwargs)
 
-    def record(label, data, **kwargs):
-        given.append((data, kwargs))
+    def record(label, data, file_name, **kwargs):
+        given.append((file_name, data, kwargs))
         return False
 
     monkeypatch.setattr(
@@ -1821,22 +1952,23 @@ def test_the_download_builds_its_csv_only_when_the_reader_clicks(
     monkeypatch.setattr(pd.DataFrame, "to_csv", count_to_csv)
     open_page(run_app(), "events")
     assert not built
-    data, kwargs = given[-1]
-    assert callable(data)
-    assert kwargs["on_click"] == "ignore"
-    assert len(read_csv(io.StringIO(data()))) > 0
-    assert built == [1]
+    assert [name for name, _, _ in given] == [CC_BY_FILE, CC_BY_NC_FILE]
+    for _, data, kwargs in given:
+        assert callable(data)
+        assert kwargs["on_click"] == "ignore"
+        assert len(read_csv(io.StringIO(data()))) > 0
+    assert built == [1, 1]
 
 
 def test_the_download_callable_keeps_the_selection_of_the_run_that_drew_it(
     sample_data_dir, downloads
 ):
     at = open_page(run_app(), "events")
-    first_callable = downloads[-1]
+    first_callable = downloads.latest(CC_BY_NC_FILE).data
     first_csv = first_callable()
     at.multiselect(key="sources").set_value(["leiden"]).run()
     assert not at.exception
-    second_csv = downloads[-1]()
+    second_csv = downloads.latest(CC_BY_NC_FILE).data()
     assert second_csv != first_csv
     assert first_callable() == first_csv
 
