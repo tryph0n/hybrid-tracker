@@ -112,10 +112,14 @@ def coverage_chart(bars: pd.DataFrame) -> go.Figure:
 
 @figure_cache
 def points_map(
-    located: pd.DataFrame, in_domain: pd.DataFrame, theme: charts.Theme, language: str
+    located: pd.DataFrame,
+    in_domain: pd.DataFrame,
+    theme: charts.Theme,
+    language: str,
+    height: int = charts.POINTS_MAP_HEIGHT,
 ) -> go.Figure:
-    """Cache `charts.points_map` for each theme and language."""
-    return charts.points_map(located, in_domain, theme)
+    """Cache `charts.points_map` for each theme, language and height."""
+    return charts.points_map(located, in_domain, theme, height)
 
 
 @figure_cache

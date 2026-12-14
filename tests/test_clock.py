@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 import streamlit as st
 from conftest import read_all_events
-from test_app import metrics, run_app
+from test_app import incident_count, metrics, run_app
 
 from tracker import clock
 
@@ -36,7 +36,7 @@ def test_period_filter_and_last_30_days_share_the_utc_day(far_from_utc):
     assert metrics(at)["Last 30 days"] == "1"
     at.selectbox(key="period").set_value("30d").run()
     assert not at.exception
-    assert metrics(at)["Incidents"] == "1"
+    assert incident_count(at) == 1
 
 
 @pytest.mark.parametrize(

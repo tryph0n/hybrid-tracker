@@ -1158,12 +1158,12 @@ def test_tile_helps_follow_the_selection(
     assert not any(text in helps[key] for text in absent)
 
 
-def test_the_tile_helps_come_in_the_order_of_the_tiles():
+def test_the_tile_helps_come_in_the_order_of_the_headline_figures():
     assert list(tile_helps("", [], {})) == [
-        "Incidents",
-        "Countries",
         "Last 30 days",
+        "Countries",
         "Officially attributed",
+        "Latest event",
     ]
 
 

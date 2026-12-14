@@ -158,10 +158,14 @@ def tile_helps(
             "An attribution is a statement of its author, not a fact."
         )
     return {
-        "Incidents": gettext("Events that more than one source reports count once."),
-        "Countries": countries_help,
         "Last 30 days": last_30,
+        "Countries": countries_help,
         "Officially attributed": attributed,
+        "Latest event": gettext(
+            "The date of the newest event of the selection, as its source gives "
+            "it: a date known to the month or year only shows as the month or "
+            "the year."
+        ),
     }
 
 

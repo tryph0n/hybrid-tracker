@@ -1,8 +1,10 @@
-"""The Overview page: the dashboard as it was before the navigation."""
+"""The Overview page: the headline figures, the timeline, the small map and the latest events."""
+
+from collections.abc import Callable
 
 import streamlit as st
 
-from app import cache, overview
+from app import cache, language, overview, page_map
 from app.blocks import shown_or_stop, stop_texts
 from app.state import view_state
 from tracker.display import charts
@@ -14,11 +16,12 @@ URL_PATH = "overview"
 TITLE = lazy_gettext("Overview")
 
 
-def render(loaded: cache.Loaded) -> None:
+def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     """Draw the title, the sections and the footer for the filters of the view.
 
     Args:
         loaded: The published data, from `cache.load`.
+        page_of: Gives the page of an address path, for the link to the Map page.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
@@ -39,7 +42,21 @@ def render(loaded: cache.Loaded) -> None:
     tables = cache.tables_of(loaded, view.filters)
     shown = shown_or_stop(tables)
 
-    overview.render(shown, tables.stops, view.filters, theme, stop_texts(tables.stops))
+    overview.headline_figures(
+        shown, view.filters, loaded.quality, len(loaded.published)
+    )
+    overview.timeline(
+        shown, tables.stops, view.filters, theme, stop_texts(tables.stops)
+    )
+    overview.small_map(
+        shown,
+        theme,
+        page_of(page_map.URL_PATH),
+        page_map.events_link_params(
+            view.query, view.language, language.PARAM in st.query_params
+        ),
+    )
+    overview.latest_events(shown)
 
     footer, failed = footer_text(
         repo_id=REPO_ID,
