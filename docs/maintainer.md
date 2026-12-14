@@ -52,9 +52,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   shares `st.session_state["period"]` with the sidebar Period (the slider has
   its own key and copies the value, `sidebar.period_slider`), then the sections
   of `where.py` (the Where section and the countries section); the link under
-  its split line opens the Events page with the filters of the address. Events (`page_events.py`) draws the search box, the table of
-  incidents (one line chosen shows the panel `incident_panel` gives: the rows of
-  its cluster) and the two CSV downloads (CC BY and CC BY-NC, each with its
+  its split line opens the Events page with the filters of the view, and `lang`
+  when the address holds it. Events (`page_events.py`) draws the search box,
+  the table of incidents (one line chosen shows the panel `incident_panel`
+  gives: the rows of its cluster) and the two CSV downloads (CC BY and CC BY-NC, each with its
   credits); the search text is in the address as `search`,
   and the match is `search_incidents` in `tracker/display/views.py`. Overview,
   Map and Events stop with one message when the filters leave no event
