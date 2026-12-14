@@ -34,6 +34,7 @@ DASHBOARD_MODULES = (
     "app.language",
     "app.navigation",
     "app.overview",
+    "app.page_about",
     "app.page_credits",
     "app.page_overview",
     "app.sidebar",

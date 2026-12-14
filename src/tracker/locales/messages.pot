@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 09:43+0100\n"
+"POT-Creation-Date: 2026-12-14 10:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -125,8 +125,57 @@ msgstr ""
 msgid "Events per month"
 msgstr ""
 
-#: src/app/page_credits.py:11 src/app/page_credits.py:34 src/app/sources.py:77
+#: src/app/page_about.py:12 src/app/page_about.py:30
+msgid "About"
+msgstr ""
+
+#: src/app/page_about.py:31
+#, python-brace-format
+msgid "Maintainer: {name}"
+msgstr ""
+
+#: src/app/page_about.py:33
+msgid "Licences"
+msgstr ""
+
+#: src/app/page_about.py:35
+#, python-brace-format
+msgid "Code: [Apache License 2.0]({url})"
+msgstr ""
+
+#: src/app/page_about.py:40
+#, python-brace-format
+msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
+msgstr ""
+
+#: src/app/page_about.py:45
+#, python-brace-format
+msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
+msgstr ""
+
+#: src/app/page_about.py:49 src/app/page_credits.py:11
+#: src/app/page_credits.py:34 src/app/sources.py:77
 msgid "Credits"
+msgstr ""
+
+#: src/app/page_about.py:51
+msgid "Contribute"
+msgstr ""
+
+#: src/app/page_about.py:54
+msgid ""
+"Issues are welcome. Pull requests are not accepted: each change starts "
+"from an issue that the maintainer decides."
+msgstr ""
+
+#: src/app/page_about.py:59
+#, python-brace-format
+msgid "[Open an issue]({url}) with the form that fits."
+msgstr ""
+
+#: src/app/page_about.py:64
+#, python-brace-format
+msgid "To report a vulnerability, read the [security policy]({url})."
 msgstr ""
 
 #: src/app/page_credits.py:23 src/app/sources.py:62

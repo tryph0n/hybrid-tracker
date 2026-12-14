@@ -218,6 +218,7 @@ flowchart TB
   module_app_language["app.language"]
   module_app_navigation["app.navigation"]
   module_app_overview["app.overview"]
+  module_app_page_about["app.page_about"]
   module_app_page_credits["app.page_credits"]
   module_app_page_overview["app.page_overview"]
   module_app_sidebar["app.sidebar"]
@@ -283,6 +284,7 @@ flowchart TB
   module_app_language --> module_app_state
   module_app_language --> module_tracker_display_i18n
   module_app_navigation --> module_app_cache
+  module_app_navigation --> module_app_page_about
   module_app_navigation --> module_app_page_credits
   module_app_navigation --> module_app_page_overview
   module_app_overview --> module_app_blocks
@@ -294,6 +296,9 @@ flowchart TB
   module_app_overview --> module_tracker_display_texts
   module_app_overview --> module_tracker_display_views
   module_app_overview --> module_tracker_sources
+  module_app_page_about --> module_app_page_credits
+  module_app_page_about --> module_tracker_display_i18n
+  module_app_page_about --> module_tracker_sources
   module_app_page_credits --> module_app_cache
   module_app_page_credits --> module_tracker_display_credits
   module_app_page_credits --> module_tracker_display_i18n
@@ -489,6 +494,7 @@ flowchart TB
 | `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
 | `app.overview` | `src/app/overview.py` | The tiles and the timeline of the page. | streamlit |
+| `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the dashboard as it was before the navigation. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |

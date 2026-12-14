@@ -54,7 +54,7 @@ from tracker.schema import (
     PUBLISHED_COLUMNS,
     read_csv,
 )
-from tracker.sources import SOURCES, stanford
+from tracker.sources import DATASETS, SOURCES, stanford
 from tracker.store import LocalBackend, Payload, Store
 
 
@@ -2411,6 +2411,15 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
         .replace("Non-commercial use", "[fr] Non-commercial use")
         for entry in english_entries
     ]
+    i18n.set_language_provider(lambda: "fr")
+    french_about = open_page(french, "about")
+    i18n.set_language_provider(lambda: "en")
+    english_about = open_page(english, "about")
+    assert [t for t in page_texts(french_about) if "[fr]" not in t] == []
+    assert not any("[fr]" in t for t in page_texts(english_about))
+    assert "[fr] Maintainer: Samy Antoine SAAD" in " ".join(
+        md.value for md in french_about.markdown
+    )
 
 
 THANKS = (
@@ -2490,3 +2499,31 @@ def test_a_link_under_the_sources_table_opens_the_credits_page(sample_data_dir):
     assert not any(s.citation in captions(at) for s in SOURCES.values())
     assert at.markdown[0].value != THANKS
     assert open_page(at, link.proto.page).markdown[0].value == THANKS
+
+
+def test_the_about_page_links_the_datasets_from_datasets_and_the_credits_page(
+    sample_data_dir, monkeypatch
+):
+    monkeypatch.setitem(DATASETS, "open", "someone/renamed-open")
+    monkeypatch.setitem(DATASETS, "nc", "someone/renamed-nc")
+
+    at = open_page(run_app(), "about")
+
+    text = " ".join(md.value for md in at.markdown)
+    assert [title.value for title in at.title] == ["About"]
+    assert "Maintainer: Samy Antoine SAAD" in text
+    assert "(https://github.com/tryph0n/hybrid-tracker/blob/main/LICENSE)" in text
+    assert (
+        "CC BY 4.0, on the Hub as [someone/renamed-open]"
+        "(https://huggingface.co/datasets/someone/renamed-open)"
+    ) in text
+    assert (
+        "CC BY-NC 4.0, on the Hub as [someone/renamed-nc]"
+        "(https://huggingface.co/datasets/someone/renamed-nc)"
+    ) in text
+    assert "Pull requests are not accepted" in text
+    assert "(https://github.com/tryph0n/hybrid-tracker/issues/new/choose)" in text
+    assert "(https://github.com/tryph0n/hybrid-tracker/blob/main/SECURITY.md)" in text
+    (link,) = at.get("page_link")
+    assert link.proto.label == "Credits"
+    assert link.proto.page == "credits"
