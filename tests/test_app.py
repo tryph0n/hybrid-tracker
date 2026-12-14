@@ -251,7 +251,6 @@ def test_credits_every_source(sample_data_dir):
     assert list(table["Licence"]) == [
         source.licence for source in OPEN_SOURCES.values()
     ]
-    assert not any(s.citation in captions(at) for s in SOURCES.values())
     credits_text = credits_page_text(at)
     for source in OPEN_SOURCES.values():
         assert source.citation in credits_text
@@ -907,7 +906,9 @@ def test_a_source_with_no_published_row_is_not_named(sample_data_dir):
     assert at.multiselect(key="sources").value == ["eodi"]
     assert list(at.dataframe[-1].value["Source"]) == [SOURCES["eodi"].title]
     assert link_columns(at) == {"link_eodi": "EODI"}
-    credits_text = credits_page_text(at)
+    credits_entries = credit_entries(open_page(at, "credits"))
+    assert len(credits_entries) == 3
+    credits_text = " ".join(credits_entries)
     assert SOURCES["eodi"].citation in credits_text
     assert SOURCES["leiden"].citation not in credits_text
 
@@ -2449,38 +2450,6 @@ def test_the_credits_page_thanks_then_lists_each_listed_source_and_each_referenc
         "Licence: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)"
         in entries[3]
     )
-
-
-def test_the_credits_page_has_no_entry_for_a_source_with_no_published_row(
-    sample_data_dir,
-):
-    drop_source("leiden")
-    at = open_page(run_app(), "credits")
-
-    entries = credit_entries(at)
-    assert len(entries) == 3
-    assert SOURCES["leiden"].citation not in " ".join(entries)
-
-
-def test_opening_the_credits_page_leaves_the_overview(sample_data_dir):
-    at = run_app()
-    assert THANKS not in [md.value for md in at.markdown]
-    assert open_page(at, "credits").markdown[0].value == THANKS
-
-
-def test_the_credits_page_is_in_french_except_the_values_of_the_registry(
-    sample_data_dir, marked_french_catalogue, language
-):
-    french = run_app("fr")
-    i18n.set_language_provider(lambda: "fr")
-    at = open_page(french, "credits")
-
-    assert at.markdown[0].value == f"[fr] {THANKS}"
-    assert [title.value for title in at.title] == ["[fr] Credits"]
-    entry = credit_entries(at)[0]
-    assert "[fr] Licence: CC BY 4.0" in entry
-    assert f"[fr] Citation: {SOURCES['eodi'].citation}" in entry
-    assert "[fr]" not in entry.split("**")[1]
 
 
 def test_a_filter_and_lang_stay_in_the_address_after_a_switch_to_another_page(

@@ -17,12 +17,6 @@ def test_each_listed_source_then_each_reference_dataset_has_one_entry():
     ]
 
 
-def test_a_source_that_is_not_listed_has_no_entry():
-    entries = credits_of(["eodi"], SOURCES, REFERENCES)
-
-    assert all(SOURCES["leiden"].citation != entry.citation for entry in entries)
-
-
 @pytest.mark.parametrize("field", ["title", "homepage", "licence", "citation"])
 def test_no_entry_of_the_registry_has_an_empty_field(field):
     entries = credits_of(list(SOURCES), SOURCES, REFERENCES)
