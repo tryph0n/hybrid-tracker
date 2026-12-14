@@ -44,7 +44,6 @@ class Selection(NamedTuple):
     filters: Filters
     countries: list[str]
     period_note: DeltaGenerator
-    query: str
 
 
 def share_query(
@@ -265,4 +264,4 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
     }
     query = share_query(values, defaults)
     show_in_address(query, list(values))
-    return Selection(filters, countries, period_note, query)
+    return Selection(filters, countries, period_note)

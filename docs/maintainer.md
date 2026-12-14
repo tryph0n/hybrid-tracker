@@ -69,9 +69,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   other parameters stay in the address. The address carries codes (`period=90d`,
   `countries=BE`), not shown names, so a link means the same in any language. We
   do not use `bind="query-params"` for this: it writes the shown name of an
-  option (the `format_func` text), which changes with the language. The block
-  "Link to this view" (`blocks.share_link`) shows the full address in an `st.code`
-  box, which has Streamlit's own copy button. A new filter adds its entry to the
+  option (the `format_func` text), which changes with the language. The address of
+  the browser is the shareable link: the page shows no other copy of it. A new
+  filter adds its entry to the
   `values` and `defaults` of `sidebar.render` and one `start_from_link` call.
 - Only `src/streamlit_app.py`, `src/start.py` (the entry of the image) and
   `src/app/` import Streamlit. Keep it so: the front end must stay easy to replace

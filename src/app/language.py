@@ -1,7 +1,6 @@
 """The language of the session: its choice, its switch and the language of the page."""
 
 import gettext
-from urllib.parse import urlencode
 
 import streamlit as st
 
@@ -75,14 +74,6 @@ def language_script(language: str) -> str | None:
     if valid(language) is None:
         return None
     return f"<script>document.documentElement.lang='{language}'</script>"
-
-
-def with_language(query: str, language: str, in_address: bool) -> str:
-    """Add the language to the shared query when the address carries it."""
-    if not in_address:
-        return query
-    pair = urlencode({PARAM: language})
-    return f"{query}&{pair}" if query else pair
 
 
 def write_address() -> None:
