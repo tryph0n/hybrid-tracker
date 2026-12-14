@@ -245,6 +245,42 @@ def timeline_chart(
     return fig
 
 
+def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
+    """Incidents per domain, one bar for each domain that has an incident.
+
+    An incident in two domains counts in both, so the bars can add up to more
+    than the number of incidents. The bars are in the order of the legends, in
+    the colour of their domain.
+
+    Args:
+        in_domain: The incidents to draw, once in each of their domains, from
+            `memberships` of `domain_label`.
+        theme: The colours of the page.
+    """
+    counts = in_domain.groupby("value")["cluster_id"].nunique()
+    labels = [label for label in theme.colors if label in counts.index]
+    values = [int(counts[label]) for label in labels]
+    fig = go.Figure(
+        go.Bar(
+            x=values,
+            y=labels,
+            orientation="h",
+            marker_color=[theme.colors[label] for label in labels],
+            text=values,
+            textposition="outside",
+            hovertemplate="%{y}: %{x}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        height=80 + 40 * len(labels),
+        yaxis={"autorange": "reversed"},
+        xaxis={"title": gettext("Events")},
+    )
+    set_layout(fig, right=30)
+    lock_zoom(fig)
+    return fig
+
+
 def coverage_chart(bars: pd.DataFrame) -> go.Figure:
     """One bar per source, from its first to its newest event day, in one colour.
 
