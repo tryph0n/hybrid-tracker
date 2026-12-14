@@ -14,24 +14,18 @@ from tracker.sources import Reference, Source
 
 @dataclass(frozen=True)
 class Credit:
-    """What the Credits page says about one dataset.
-
-    Attributes:
-        title: The name that the page shows. A source has its shown name, a
-            reference dataset its title.
-        homepage: The home page of the dataset.
-        licence: The licence, in the language of the session.
-        licence_url: The page of the licence text, None when the registry
-            gives none.
-        citation: The credit text that the dataset asks for, as the registry
-            writes it.
-    """
+    """What the Credits page says about one dataset."""
 
     title: str
+    """The name that the page shows. A source has its shown name, a reference dataset its title."""
     homepage: str
+    """The home page of the dataset."""
     licence: str
+    """The licence, in the language of the session."""
     licence_url: str | None
+    """The page of the licence text, None when the registry gives none."""
     citation: str
+    """The credit text that the dataset asks for, as the registry writes it."""
 
 
 def credits_of(
