@@ -53,23 +53,23 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   its own key and copies the value, `sidebar.period_slider`), then the sections
   of `where.py` (the Where section and the countries section); the link under
   its split line opens the Events page with the filters of the view, and `lang`
-  when the address holds it. Events (`page_events.py`) draws the search box,
-  the table of incidents (one line chosen shows the panel `incident_panel`
-  gives: the rows of its cluster) and the two CSV downloads (CC BY and CC BY-NC, each with its
-  credits); the search text is in the address as `search`,
-  and the match is `search_incidents` in `tracker/display/views.py`. Overview,
-  Map and Events stop with one message when the filters leave no event
-  (`blocks.shown_or_stop`). Credits
-  (`page_credits.py`) draws one entry for each listed source and each reference
-  dataset, from the plain function `credits_of` in `tracker/display/credits.py`.
-  About (`page_about.py`) names the maintainer, the licences and how to contribute.
-  A new page adds its module and one `st.Page` in `navigation.py`; its `url_path`
-  is unique, has no `/` and is the same in every language. To link to a page,
-  take its `Page` with `navigation.page_of(loaded, url_path)` and give it to
-  `st.page_link` or `st.switch_page`: Streamlit accepts only a `Page` for a page
-  built from a function. `navigation.pages` passes `partial(page_of, loaded)` to a
-  page that links to another one (see `page_overview.render`). To test a page,
-  open it with `open_page(at, url_path)` in `tests/test_app.py`: `AppTest.switch_page`
+  when the address holds it. Events (`page_events.py`) draws the search box, the
+  table of incidents (one line chosen shows the panel `incident_panel` gives:
+  the rows of its cluster) and the two CSV downloads (CC BY and CC BY-NC, each
+  with its credits); the search text is in the address as `search`, and the
+  match is `search_incidents` in `tracker/display/views.py`. Overview, Map and
+  Events stop with one message when the filters leave no event
+  (`blocks.shown_or_stop`). Credits (`page_credits.py`) draws one entry for each
+  listed source and each reference dataset, from the plain function `credits_of`
+  in `tracker/display/credits.py`. About (`page_about.py`) names the maintainer,
+  the licences and how to contribute. A new page adds its module and one
+  `st.Page` in `navigation.py`; its `url_path` is unique, has no `/` and is the
+  same in every language. To link to a page, take its `Page` with
+  `navigation.page_of(loaded, url_path)` and give it to `st.page_link` or
+  `st.switch_page`: Streamlit accepts only a `Page` for a page built from a
+  function. `navigation.pages` passes `partial(page_of, loaded)` to a page that
+  links to another one (see `page_overview.render`). To test a page, open it
+  with `open_page(at, url_path)` in `tests/test_app.py`: `AppTest.switch_page`
   takes only a page file, so the helper sets the private `_page_hash` and clears
   the query parameters first, as a browser does.
 - `src/app/state.py` holds the view state, one `ViewState` object in the
