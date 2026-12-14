@@ -20,7 +20,7 @@ TABLE_KEY = "events_table"
 
 
 def render(loaded: cache.Loaded) -> None:
-    """Draw the title, the search box, the table of incidents and the downloads.
+    """Draw the title, the search box, the table of incidents, the detail panel and the downloads.
 
     The search text is in the address as `search`, and an empty box adds no
     parameter. The page writes it on each run, because a change of page clears
@@ -216,7 +216,8 @@ def draw_panel(panel: Panel) -> None:
                         "field": [labels[column] for column in row],
                         "value": list(row.values()),
                     }
-                ).set_index("field")
+                ).set_index("field"),
+                hide_header=True,
             )
             if row["url"]:
                 st.link_button(gettext("Open the source page"), row["url"])

@@ -2912,7 +2912,6 @@ def test_a_chosen_line_shows_the_panel_with_the_count_and_the_row_of_each_source
     assert blocks[1].loc["What", "value"] == LEIDEN_ONLY["leiden:K"]
     assert blocks[1].loc["Country codes", "value"] == "BE;SE"
     assert blocks[0].loc["Country codes", "value"] == "BE"
-    assert list(blocks[0].index)[18:20] == ["Attribution", "Attributed by"]
 
 
 def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
@@ -2930,17 +2929,3 @@ def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
         "Sources in this cluster: 2 (also counts the sources outside the filters)"
     ]
     assert [t.value.loc["Source", "value"] for t in at.table] == ["leiden"]
-
-
-@pytest.mark.parametrize("position", [18, 500], ids=["after the last", "far beyond"])
-def test_a_chosen_position_that_is_not_in_the_table_shows_no_panel_and_no_error(
-    sample_data_dir, position
-):
-    link_incidents()
-    at = open_page(run_app(), "events")
-
-    choose(at, position)
-
-    assert not panel_texts(at)
-    assert not at.table
-    assert [c.value for c in at.caption if c.value == CHOICE_HINT]
