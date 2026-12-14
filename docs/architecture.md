@@ -220,6 +220,7 @@ flowchart TB
   module_app_page_about["app.page_about"]
   module_app_page_credits["app.page_credits"]
   module_app_page_events["app.page_events"]
+  module_app_page_map["app.page_map"]
   module_app_page_overview["app.page_overview"]
   module_app_sidebar["app.sidebar"]
   module_app_sources["app.sources"]
@@ -286,6 +287,7 @@ flowchart TB
   module_app_navigation --> module_app_page_about
   module_app_navigation --> module_app_page_credits
   module_app_navigation --> module_app_page_events
+  module_app_navigation --> module_app_page_map
   module_app_navigation --> module_app_page_overview
   module_app_overview --> module_app_blocks
   module_app_overview --> module_app_cache
@@ -310,13 +312,21 @@ flowchart TB
   module_app_page_events --> module_tracker_display_views
   module_app_page_events --> module_tracker_schema
   module_app_page_events --> module_tracker_sources
+  module_app_page_map --> module_app_blocks
+  module_app_page_map --> module_app_cache
+  module_app_page_map --> module_app_language
+  module_app_page_map --> module_app_page_events
+  module_app_page_map --> module_app_sidebar
+  module_app_page_map --> module_app_state
+  module_app_page_map --> module_app_where
+  module_app_page_map --> module_tracker_display_charts
+  module_app_page_map --> module_tracker_display_i18n
   module_app_page_overview --> module_app_blocks
   module_app_page_overview --> module_app_cache
   module_app_page_overview --> module_app_overview
   module_app_page_overview --> module_app_page_credits
   module_app_page_overview --> module_app_sources
   module_app_page_overview --> module_app_state
-  module_app_page_overview --> module_app_where
   module_app_page_overview --> module_tracker_display_charts
   module_app_page_overview --> module_tracker_display_hub
   module_app_page_overview --> module_tracker_display_i18n
@@ -501,6 +511,7 @@ flowchart TB
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
 | `app.page_events` | `src/app/page_events.py` | The Events page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |
+| `app.page_map` | `src/app/page_map.py` | The Map page: the points map, the countries and the places-less list, with a period slider. | streamlit |
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the dashboard as it was before the navigation. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
 | `app.sources` | `src/app/sources.py` | The Sources section of the page. | pandas, streamlit |
