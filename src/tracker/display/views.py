@@ -21,14 +21,25 @@ import pandas as pd
 from tracker.display.i18n import gettext, ngettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
+    ATTRIBUTION_MEANINGS,
     CATEGORY_LABELS,
     DOMAIN_LABELS,
     DRONE_PRESENCE_LABELS,
     EVENT_STATUS_LABELS,
+    EVENT_STATUS_MEANINGS,
     country_name,
     translated,
 )
-from tracker.schema import EUROPEAN_STATES, PUBLISHED_COLUMNS, code_list
+from tracker.schema import (
+    ATTRIBUTIONS,
+    CATEGORIES,
+    CATEGORY_DOMAINS,
+    DOMAINS,
+    EUROPEAN_STATES,
+    EVENT_STATUSES,
+    PUBLISHED_COLUMNS,
+    code_list,
+)
 
 EMPTY = "—"
 BARS_NAME_PAD_PX = 24
@@ -1072,6 +1083,49 @@ def freshness_table(
     columns = ["Short name", "Rows", "Added", "Removed", "Newest event", "Last fetch"]
     table = pd.DataFrame(rows, columns=columns)
     return table.astype({"Rows": "Int64", "Added": "Int64", "Removed": "Int64"})
+
+
+def definitions_table() -> pd.DataFrame:
+    """The code, label and meaning of each domain, attribution and event status.
+
+    The meaning of a domain lists its categories, from `CATEGORY_DOMAINS`. The
+    kinds are in the language of the session.
+
+    Returns:
+        One row for each value of `DOMAINS`, `ATTRIBUTIONS` and `EVENT_STATUSES`,
+        in that order, with the columns Kind, Code, Label and Meaning.
+    """
+    categories = translated(CATEGORY_LABELS)
+    domain_meanings = {
+        domain: gettext(
+            "Categories: %(names)s.",
+            names=", ".join(
+                categories[c] for c in CATEGORIES if CATEGORY_DOMAINS[c] == domain
+            ),
+        )
+        for domain in DOMAINS
+    }
+    kinds = [
+        (gettext("Domain"), DOMAINS, DOMAIN_LABELS, domain_meanings),
+        (
+            gettext("Attribution"),
+            ATTRIBUTIONS,
+            ATTRIBUTION_LABELS,
+            translated(ATTRIBUTION_MEANINGS),
+        ),
+        (
+            gettext("Event status"),
+            EVENT_STATUSES,
+            EVENT_STATUS_LABELS,
+            translated(EVENT_STATUS_MEANINGS),
+        ),
+    ]
+    rows = [
+        (kind, code, str(labels[code]), meanings[code])
+        for kind, codes, labels, meanings in kinds
+        for code in codes
+    ]
+    return pd.DataFrame(rows, columns=["Kind", "Code", "Label", "Meaning"])
 
 
 def recent_counts(

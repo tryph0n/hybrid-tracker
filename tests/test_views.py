@@ -33,6 +33,7 @@ from tracker.display.views import (
     coordinate_coverage,
     country_only,
     coverage_bars,
+    definitions_table,
     freshness_table,
     has_point,
     incident_lines,
@@ -65,6 +66,7 @@ from tracker.schema import (
     ATTRIBUTIONS,
     CATEGORIES,
     DOMAINS,
+    EVENT_STATUSES,
     PUBLISHED_COLUMNS,
     read_csv,
 )
@@ -1799,4 +1801,24 @@ def test_the_freshness_table_is_none_without_the_quality_table_or_a_column():
     assert freshness_table(None, ["eodi"], SOURCES) is None
     assert (
         freshness_table(quality_runs().drop(columns="rows"), ["eodi"], SOURCES) is None
+    )
+
+
+def test_definitions_give_a_meaning_to_each_domain_attribution_and_status():
+    table = definitions_table()
+
+    assert table["Code"].tolist() == DOMAINS + ATTRIBUTIONS + EVENT_STATUSES
+    assert table["Meaning"].str.strip().ne("").all()
+
+
+def test_a_domain_is_defined_by_its_categories_and_a_status_by_its_meaning():
+    rows = definitions_table().set_index("Code")
+
+    assert rows.loc["air", "Meaning"] == (
+        "Categories: Drone overflight, Airport disruption, Airspace incursion, "
+        "Airspace disruption."
+    )
+    assert rows.loc["dismissed", "Label"] == "Dismissed by the source"
+    assert rows.loc["dismissed", "Meaning"] == (
+        "The source or an authority denies that the incident happened."
     )
