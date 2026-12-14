@@ -11,6 +11,7 @@ import logging
 import re
 import zipfile
 from datetime import date
+from functools import partial
 from unittest.mock import create_autospec
 
 import numpy as np
@@ -41,6 +42,7 @@ from app import language, sidebar
 from tracker import clock
 from tracker.clock import utc_today
 from tracker.display import hub, i18n, views
+from tracker.display.charts import theme_of
 from tracker.pipeline import build, ingest, quality
 from tracker.reference import actors, geonames
 from tracker.schema import (
@@ -453,6 +455,7 @@ def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
         "1 at sea only (listed below)" in captions(at)
     )
     assert len(at.get("plotly_chart")) == 4
+    assert not any("OpenStreetMap" in text for text in captions(at))
     at.multiselect(key="sources").set_value(["eodi", "leiden"]).run()
     at.multiselect(key="domains").set_value(["sabotage"]).run()
     assert not at.exception
@@ -1110,6 +1113,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(default_pag
         "markdown",
         "markdown",
         "plotly_chart",
+        "caption",
         "Markers and legend",
         "markdown",
         "markdown",
@@ -1127,12 +1131,15 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(default_pag
         "divider",
     ]
     assert section[1].value == "#### 8 incidents at a place"
-    assert section[9].value == f"#### 9 {BARS_TITLE}"
-    assert section[13].value.startswith(BARS_LIMIT)
+    assert section[10].value == f"#### 9 {BARS_TITLE}"
+    assert section[14].value.startswith(BARS_LIMIT)
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 5
+    assert section[3].value == (
+        "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
+    )
     map_figure = pio.from_json(section[2].proto.spec)
-    assert pio.from_json(section[11].proto.spec) == bars_chart(at)
+    assert pio.from_json(section[12].proto.spec) == bars_chart(at)
     assert any(len(trace.customdata or []) for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
 
@@ -1238,6 +1245,26 @@ def test_each_segment_has_the_colour_of_its_domain_in_each_theme(sample_data_dir
                 assert trace.marker.pattern.fgcolor == trace.marker.line.color
     for domain in BAR_DOMAINS:
         assert colours["light"][domain] != colours["dark"][domain]
+
+
+def test_the_points_map_uses_the_openstreetmap_tiles_and_light_colours_in_each_theme(
+    sample_data_dir,
+):
+    light_colours = theme_of(False).colors
+    for theme in ["light", "dark"]:
+        at = AppTest.from_file(str(APP), default_timeout=30)
+        at.context["theme"] = theme
+        at.run()
+        assert not at.exception
+        (map_figure,) = [
+            figure
+            for figure in map(partial(chart, at), range(len(at.get("plotly_chart"))))
+            if any(trace.type == "scattermap" for trace in figure.data)
+        ]
+        assert map_figure.layout.map.style == "open-street-map"
+        assert map_figure.data
+        for trace in map_figure.data:
+            assert trace.marker.color == light_colours[trace.name]
 
 
 def test_the_bars_follow_the_countries_filter(sample_data_dir):
@@ -2329,6 +2356,10 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     set_today(monkeypatch, "2026-12-02")
     publish_with_cedb(monkeypatch, tmp_path)
     french = run_app("fr")
+    assert (
+        "[[fr] © OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
+        in captions(french)
+    )
     # The provider answers French while the values of the multiselect are read:
     # see the test of the notes above.
     i18n.set_language_provider(lambda: "fr")
