@@ -245,6 +245,43 @@ def timeline_chart(
     return fig
 
 
+def coverage_chart(bars: pd.DataFrame) -> go.Figure:
+    """One bar per source, from its first to its newest event day, in one colour.
+
+    Sources are not domains, so the bars use the neutral colour and none of the
+    domain colours.
+
+    Args:
+        bars: `Short name`, `From` and `To` of each source to draw.
+    """
+    frame = pd.DataFrame(
+        {
+            "source": bars["Short name"],
+            "start": pd.to_datetime(bars["From"]),
+            "end": pd.to_datetime(bars["To"]) + pd.Timedelta(days=1),
+            "from": [str(day) for day in bars["From"]],
+            "to": [str(day) for day in bars["To"]],
+        }
+    )
+    fig = px.timeline(
+        frame,
+        x_start="start",
+        x_end="end",
+        y="source",
+        custom_data=["from", "to"],
+        labels={"source": ""},
+    )
+    fig.update_traces(
+        marker_color=NEUTRAL,
+        hovertemplate="%{y}<br>%{customdata[0]} - %{customdata[1]}<extra></extra>",
+    )
+    fig.update_layout(barcornerradius=3, height=40 * len(frame) + 70)
+    fig.update_yaxes(autorange="reversed")
+    set_layout(fig)
+    lock_zoom(fig)
+    return fig
+
+
 def luminance(color: str) -> float:
     """The relative luminance of a `#rrggbb` colour (WCAG 2.2)."""
     channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]

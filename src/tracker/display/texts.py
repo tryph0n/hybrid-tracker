@@ -265,7 +265,7 @@ def timeline_notes(stop_texts: Sequence[str], left_out: str) -> ChartNotes:
     """
     visible = gettext(
         "Counts follow source coverage, not only reality: each source covers its "
-        "own period (see the Sources table)."
+        "own period (see the Sources table on the Data and method page)."
     )
     if stop_texts:
         visible += " " + gettext(

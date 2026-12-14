@@ -1,0 +1,297 @@
+"""The Data and method page: the sources, the definitions and the known limits."""
+
+from collections.abc import Callable
+
+import pandas as pd
+import streamlit as st
+
+from app import cache, data_limits, page_about, page_credits
+from app.blocks import CHART_CONFIG
+from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.views import (
+    coverage_bars,
+    definitions_table,
+    freshness_table,
+    sources_table,
+)
+from tracker.sources import SOURCES
+from tracker.sources.base import ContextSource
+
+URL_PATH = "data"
+DATA_ERROR_FORM_URL = f"{page_about.REPOSITORY_URL}/issues/new?template=data-error.yml"
+TITLE = lazy_gettext("Data and method")
+
+
+def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
+    """Draw the title, the scope sentence, then each section of the page.
+
+    Every figure of the page is about the whole published data and ignores the
+    filters of the sidebar.
+
+    Args:
+        loaded: The published data, from `cache.load`.
+        page_of: Gives the page of an address path, for the link to Credits.
+    """
+    st.title(gettext("Data and method"))
+    st.caption(
+        gettext(
+            "Every figure on this page is about the whole published data and "
+            "ignores the filters."
+        )
+    )
+    table = sources_table(
+        loaded.events, loaded.quality, loaded.listed_sources, loaded.context, SOURCES
+    )
+    sources_section(table, loaded.listed_sources, page_of(page_credits.URL_PATH))
+    coverage_section(table)
+    freshness_section(loaded.quality, loaded.listed_sources)
+    definitions_section()
+    inclusion_section(loaded.listed_sources)
+    limits_section(loaded.listed_sources)
+    errors_section()
+    datasets_section()
+
+
+def sources_section(
+    table: pd.DataFrame, listed_sources: list[str], credits_page: st.Page
+) -> None:
+    """Draw the Sources section: the table, the context notes and the Credits link.
+
+    Args:
+        table: The Sources table from `sources_table`.
+        listed_sources: The sources of the table, context sources included.
+        credits_page: The Credits page, which holds the citation of each source.
+    """
+    st.subheader(gettext("Sources"))
+    st.dataframe(
+        table,
+        # A missing value shows as a blank cell, not "None", and Events stays a
+        # number column, so it sorts as numbers.
+        placeholder="",
+        hide_index=True,
+        column_config={
+            "Short name": gettext("Short name"),
+            "Source": gettext("Source"),
+            "Update": gettext("Update"),
+            "Events": st.column_config.NumberColumn(
+                gettext("Events"),
+                help=gettext(
+                    "The rows of the source in the published data, whatever the "
+                    "filters. One incident can have rows from several sources, so "
+                    "the Events page, which counts incidents, shows other numbers. "
+                    "Blank: the source holds no incidents (see the note below)."
+                ),
+            ),
+            "Downloaded": st.column_config.TextColumn(
+                gettext("Downloaded"),
+                help=gettext("Time of the download whose data this table shows."),
+            ),
+            "Updated by source": st.column_config.TextColumn(
+                gettext("Updated by source"),
+                help=gettext(
+                    "Date of the last change that the source gives. "
+                    "Blank: the source gives no date. The To column gives the "
+                    "newest day of its data."
+                ),
+            ),
+            "From": gettext("From"),
+            "To": gettext("To"),
+            "Licence": gettext("Licence"),
+            "Link": st.column_config.LinkColumn(gettext("Link")),
+        },
+    )
+    context_notes = [
+        gettext(
+            "%(name)s holds %(holds)s, no incidents: its Events cell is blank.",
+            name=SOURCES[name].short_name,
+            holds=gettext(adapter.holds),
+        )
+        for name in listed_sources
+        if isinstance(adapter := SOURCES[name].adapter, ContextSource)
+    ]
+    if context_notes:
+        st.caption(" ".join(context_notes))
+    st.page_link(credits_page, label=gettext("Credits"))
+
+
+def coverage_section(table: pd.DataFrame) -> None:
+    """Draw the coverage chart, its caption and the note on the sources with no dates.
+
+    Args:
+        table: The Sources table from `sources_table`.
+    """
+    st.subheader(gettext("Period covered by each source"))
+    bars, undated = coverage_bars(table)
+    if not bars.empty:
+        st.plotly_chart(cache.coverage_chart(bars), config=CHART_CONFIG)
+    st.caption(
+        gettext(
+            "Each bar runs from the first to the newest event day of a source. "
+            "A rise in counts can follow a new source and not a real change."
+        )
+    )
+    if undated:
+        st.caption(
+            gettext(
+                "No bar for %(names)s: the source gives no dates that the page "
+                "can read.",
+                names=", ".join(undated),
+            )
+        )
+
+
+def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -> None:
+    """Draw the freshness table, or say that its figures are missing.
+
+    Args:
+        quality: The quality table of the download, or None.
+        listed_sources: The sources of the Sources table.
+    """
+    st.subheader(gettext("Freshness of each source"))
+    table = freshness_table(quality, listed_sources, SOURCES)
+    if table is None:
+        st.info(gettext("The freshness figures are missing: no quality table."))
+        return
+    st.dataframe(
+        table,
+        hide_index=True,
+        column_config={
+            "Short name": gettext("Short name"),
+            "Rows": st.column_config.NumberColumn(gettext("Rows")),
+            "Added": st.column_config.NumberColumn(gettext("Added")),
+            "Removed": st.column_config.NumberColumn(gettext("Removed")),
+            "Newest event": gettext("Newest event"),
+            "Last fetch": gettext("Last fetch"),
+        },
+    )
+    st.caption(
+        gettext(
+            "Figures of the newest run of the quality table. Added and Removed "
+            "count the rows that this run added to and removed from the source."
+        )
+    )
+
+
+def definitions_section() -> None:
+    """Draw the table of the meaning of each domain, attribution and event status."""
+    st.subheader(gettext("Definitions"))
+    st.dataframe(
+        definitions_table(),
+        hide_index=True,
+        column_config={
+            "Kind": gettext("Kind"),
+            "Code": gettext("Code"),
+            "Label": gettext("Label"),
+            "Meaning": gettext("Meaning"),
+        },
+    )
+
+
+def inclusion_section(listed_sources: list[str]) -> None:
+    """Draw the inclusion rule and the sentence on a state taken from a group.
+
+    The paragraph on the sources that record the country of origin of a group
+    names CEDB and EuRepoC, so it shows only when both have published rows.
+
+    Args:
+        listed_sources: The sources of the Sources table, context sources included.
+    """
+    st.subheader(gettext("What the data includes"))
+    st.markdown(
+        gettext(
+            "Every event of a category in scope that a source of the register "
+            "records is in the data, whatever its attribution. Attribution `none` "
+            "means that no state is named, or only suspicion, and then `actors` is "
+            "empty. Terrorism and common crime with no state link stay out."
+        )
+    )
+    st.markdown(
+        gettext(
+            "A state link is a statement by a source. The project never infers a "
+            "state from the nationality or origin of a perpetrator. When a source "
+            "records a state for an event, the event takes that state as the "
+            "source gives it, and `attributed_by` says who gives it."
+        )
+    )
+    if all(name in listed_sources for name in ("cedb", "eurepoc")):
+        st.markdown(
+            gettext(
+                "Some sources record as the state the country of origin of the group "
+                "that they name: CEDB for the actor types `Hacktivist` and "
+                "`Undetermined`, EuRepoC for the initiator categories "
+                "`Non-state-group`, `Unknown` and `Other` and the subcategories "
+                "`Hacktivist(s)`, `Ethnic actors` and `Religious actors`. The event "
+                "takes that state too, and its `attributed_by` holds the words "
+                '"the state being the country of origin of the group". Such a '
+                "state is a statement of the source, not an inference of the "
+                "project: the project reads it from a field of the source and does "
+                "not derive it from the group."
+            )
+        )
+
+
+def limits_section(listed_sources: list[str]) -> None:
+    """Draw the four known limits of the counts, then their measured counts.
+
+    The limit on a CEDB row and the EuRepoC row of one incident shows once, here;
+    its size is in the measured counts.
+
+    Args:
+        listed_sources: The sources of the Sources table, context sources included.
+    """
+    st.subheader(gettext("Known limits"))
+    st.markdown(
+        gettext("Counts are de-duplicated across sources only, not inside one source.")
+    )
+    if all(name in listed_sources for name in ("cedb", "eurepoc")):
+        st.markdown(
+            gettext("A CEDB row and the EuRepoC row of one incident count twice.")
+        )
+    st.markdown(
+        gettext(
+            "Counts over time follow the coverage of each source, shown in the "
+            "chart above."
+        )
+    )
+    st.markdown(
+        gettext(
+            "Some dates are to the month or the year only: the event is dated the "
+            "1st of the month that the source gives, or 1 January when the source "
+            "gives the year only."
+        )
+    )
+    data_limits.measured_section(listed_sources)
+
+
+def errors_section() -> None:
+    """Draw the link to the "Data error" form and where an error in a source goes."""
+    st.subheader(gettext("Report an error"))
+    st.markdown(
+        gettext(
+            "To report an error in the data, [open a Data error issue](%(url)s): "
+            "the form asks for the fields that a fix needs.",
+            url=DATA_ERROR_FORM_URL,
+        )
+    )
+    st.markdown(
+        gettext(
+            "Report an error in the source data to that source. For a daily "
+            "source, the next refresh brings the fix. A frozen snapshot changes "
+            "only with a new version of the source."
+        )
+    )
+
+
+def datasets_section() -> None:
+    """Draw the link to each published dataset with its licence."""
+    st.subheader(gettext("Published datasets"))
+    st.markdown(
+        gettext("Open dataset: CC BY 4.0, on the Hub as {dataset}").format(
+            dataset=page_about.dataset_link("open")
+        )
+    )
+    st.markdown(
+        gettext("NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}").format(
+            dataset=page_about.dataset_link("nc")
+        )
+    )

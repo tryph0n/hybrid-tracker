@@ -323,6 +323,142 @@ def test_credits_every_source(sample_data_dir):
         assert source.citation in credits_text
 
 
+def test_the_data_page_says_it_ignores_the_filters_and_explains_the_events_count(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    assert [title.value for title in at.title] == ["Data and method"]
+    assert at.caption[0].value == (
+        "Every figure on this page is about the whole published data and "
+        "ignores the filters."
+    )
+    help_text = json.loads(sources_table(at).proto.columns)["Events"]["help"]
+    assert "whatever the filters" in help_text
+    assert "One incident can have rows from several sources" in help_text
+    assert "Blank: the source holds no incidents" in help_text
+
+
+def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_the_links(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    monkeypatch.setitem(DATASETS, "open", "someone/renamed-open")
+    monkeypatch.setitem(DATASETS, "nc", "someone/renamed-nc")
+
+    at = open_page(run_app(), "data")
+
+    table_with(at, "Definitions", {"Kind", "Meaning"})
+    text = " ".join(md.value for md in at.markdown)
+    assert "Terrorism and common crime with no state link stay out." in text
+    assert "not an inference of the project" in text
+    assert "the state being the country of origin of the group" in text
+    assert "de-duplicated across sources only, not inside one source" in text
+    assert "Counts over time follow the coverage of each source" in text
+    assert "Some dates are to the month or the year only" in text
+    assert (
+        "(https://github.com/tryph0n/hybrid-tracker/issues/new?template=data-error.yml)"
+    ) in text
+    assert "Report an error in the source data to that source." in text
+    assert (
+        "CC BY 4.0, on the Hub as [someone/renamed-open]"
+        "(https://huggingface.co/datasets/someone/renamed-open)"
+    ) in text
+    assert (
+        "CC BY-NC 4.0, on the Hub as [someone/renamed-nc]"
+        "(https://huggingface.co/datasets/someone/renamed-nc)"
+    ) in text
+    assert not at.exception
+
+
+def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    steps = table_with(at, "Filters", {"Step", "Rows left"}).value
+    assert sorted(steps["Source"].unique()) == ["EODI", "Leiden"]
+    text = " ".join(md.value for md in at.markdown)
+    assert "measured on 14 December 2026" in text
+    assert "A CEDB row and the EuRepoC row" not in text
+    assert "about 62 to 69" not in text
+    assert "1,832" not in text
+    assert "Some sources record as the state" not in text
+
+
+def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_once(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+
+    at = open_page(run_app(), "data")
+
+    steps = table_with(at, "Filters", {"Step", "Rows left"}).value
+    assert "CEDB" in set(steps["Source"])
+    text = " ".join(md.value for md in at.markdown)
+    limit = "A CEDB row and the EuRepoC row of one incident count twice."
+    assert text.count(limit) == 1
+    assert "about 62 to 69 of the 1,821 incidents (3.4% to 3.8%)" in text
+    assert "add up to the 1,832 rows" in text
+
+
+def test_the_data_page_draws_the_coverage_chart_and_says_the_freshness_figures_are_missing(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    (chart,) = at.get("plotly_chart")
+    drawn = pio.from_json(chart.proto.spec).data[0]
+    assert list(drawn.y) == [SOURCES[name].short_name for name in OPEN_SOURCES]
+    assert "A rise in counts can follow a new source" in captions(at)
+    assert info_texts(at) == ["The freshness figures are missing: no quality table."]
+    assert not at.exception
+
+
+def test_the_data_page_shows_the_newest_quality_row_of_each_published_source(
+    sample_data_dir, monkeypatch
+):
+    drop_source("leiden")
+    runs = [
+        ("2026-11-25T03:00:00+00:00", "eodi", 10, 1, 0, "2026-11-20"),
+        ("2026-11-26T03:00:00+00:00", "eodi", 12, 3, 1, "2026-11-24"),
+        ("2026-11-26T03:00:00+00:00", "leiden", 5, 0, 0, "2023-08-31"),
+    ]
+    quality = pd.DataFrame(
+        runs,
+        columns=[
+            "run_at",
+            "source",
+            "rows",
+            "rows_added",
+            "rows_removed",
+            "latest_event_date",
+        ],
+    ).assign(last_fetch_at="2026-11-26T02:00:00+00:00")
+    monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
+
+    at = open_page(run_app(), "data")
+
+    table = table_with(at, "Freshness", {"Newest event"}).value
+    assert table.to_dict("records") == [
+        {
+            "Short name": SOURCES["eodi"].short_name,
+            "Rows": 12,
+            "Added": 3,
+            "Removed": 1,
+            "Newest event": "2026-11-24",
+            "Last fetch": "2026-11-26 02:00 UTC",
+        }
+    ]
+    assert info_texts(at) == []
+
+
+def test_the_overview_timeline_note_names_the_data_and_method_page(default_page):
+    assert "(see the Sources table on the Data and method page)" in captions(
+        default_page
+    )
+
+
 def test_empty_selection_stops_with_a_message(sample_data_dir):
     at = run_app()
     at.multiselect(key="sources").set_value([]).run()
@@ -777,7 +913,10 @@ def events_table(at: AppTest):
 
 
 def sources_table(at: AppTest):
-    return table_with(at, "Sources", {"Short name"})
+    """The Sources table: opens the Data and method page first, as it is only there."""
+    if at._page_hash != calc_hash("data"):
+        open_page(at, "data")
+    return table_with(at, "Sources", {"Short name", "Licence"})
 
 
 def draw_tables(count: int) -> None:
@@ -1275,6 +1414,14 @@ def test_sources_show_the_two_dates_and_blank_cells(sample_data_dir, monkeypatch
     assert "None" not in table.astype(str).to_string()
 
 
+def publish_with_sources(monkeypatch, tmp_path, *names):
+    """Serve the open samples and the samples of these sources."""
+    frames = [read_all_events(), *(read_events(name) for name in names)]
+    path = tmp_path / "with-sources.parquet"
+    pd.concat(frames, ignore_index=True).to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
+
+
 def publish_with_cedb(monkeypatch, tmp_path, day=None):
     """Serve the open samples and the CEDB samples, optionally all dated `day`."""
     cedb = read_events("cedb")
@@ -1397,6 +1544,7 @@ def test_a_source_that_keeps_its_last_data_shows_the_dates_of_its_accepted_downl
     )
     at = run_app()
     table = sources_table(at).value.set_index("Source")
+    open_page(at, "overview")
     leiden = table.loc[SOURCES["leiden"].title]
     assert leiden["Events"] == (published["source"] == "leiden").sum() > 0
     assert leiden["Downloaded"] == "2026-03-05 10:00 UTC"
@@ -1940,6 +2088,31 @@ def add_context_source(monkeypatch, tmp_path) -> None:
     )
 
 
+def test_the_coverage_chart_has_no_bar_and_a_note_for_a_context_source_with_unreadable_files(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    broken = tmp_path / "2026-11.parquet"
+    broken.write_text("not a parquet file", encoding="utf-8")
+    monkeypatch.setattr(
+        hub,
+        "fetch_month_ends",
+        lambda commit, folder: (
+            {f"{stanford.TABLE}/2026-11.parquet": broken}
+            if folder == stanford.TABLE
+            else {}
+        ),
+    )
+
+    at = open_page(run_app(), "data")
+
+    (chart,) = at.get("plotly_chart")
+    drawn = pio.from_json(chart.proto.spec).data[0]
+    name = SOURCES[stanford.SOURCE].short_name
+    assert name not in list(drawn.y)
+    assert list(drawn.y) == [SOURCES[source].short_name for source in OPEN_SOURCES]
+    assert f"No bar for {name}" in captions(at)
+
+
 def sources_sent(at: AppTest) -> tuple[pa.Schema, str | None]:
     """The Arrow schema of the Sources section, and its missing-value text.
 
@@ -1987,6 +2160,8 @@ def test_the_context_note_names_what_the_table_holds_in_the_language_of_the_sess
 ):
     add_context_source(monkeypatch, tmp_path)
     at = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    open_page(at, "data")
 
     name = SOURCES[stanford.SOURCE].short_name
     assert f"{name} holds [fr] GNSS interference by day, no incidents" in captions(at)
@@ -2253,7 +2428,7 @@ def test_the_key_figures_are_bordered_tiles_in_one_wrapping_row(default_page):
 @pytest.mark.parametrize(
     ("page", "first", "expected"),
     [
-        ("default_page", 1, ["Sources"]),
+        ("default_page", 1, []),
         ("map_page", 0, ["Where", "Incidents per country"]),
     ],
     ids=["overview", "map"],
@@ -2883,7 +3058,22 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     assert [text for text in page_texts(french) if "[fr]" not in text] == []
     assert not any("[fr]" in text for text in page_texts(english))
     assert any("[fr] The dataset covers 2022 to 2025." in n for n in body_notes(french))
-    table = sources_table(french).value.set_index("Short name")
+    i18n.set_language_provider(lambda: "fr")
+    french_data = open_page(french, "data")
+    i18n.set_language_provider(lambda: "en")
+    english_data = open_page(english, "data")
+    assert [t for t in page_texts(french_data) if "[fr]" not in t] == []
+    assert not any("[fr]" in t for t in page_texts(english_data))
+    french_definitions = table_with(
+        french_data, "Definitions", {"Kind", "Meaning"}
+    ).value.set_index("Code")
+    assert french_definitions.loc["official", "Meaning"].startswith("[fr] ")
+    assert french_definitions.loc["air", "Kind"] == "[fr] Domain"
+    french_steps = table_with(french_data, "Filters", {"Step", "Rows left"}).value
+    assert all(step.startswith("[fr] ") for step in french_steps["Step"])
+    table = table_with(french_data, "Sources", {"Short name"}).value.set_index(
+        "Short name"
+    )
     assert table.loc["CEDB", "Update"] == "[fr] Monthly refresh"
     assert (
         table.loc["CEDB", "Licence"]
@@ -2999,13 +3189,13 @@ def test_an_address_with_no_lang_gets_none_after_a_switch(
 
 
 def test_a_link_under_the_sources_table_opens_the_credits_page(sample_data_dir):
-    at = run_app()
+    at = open_page(run_app(), "data")
 
     (link,) = at.get("page_link")
     assert link.proto.label == "Credits"
     assert link.proto.page == "credits"
     assert not any(s.citation in captions(at) for s in SOURCES.values())
-    assert at.markdown[0].value != THANKS
+    assert [title.value for title in at.title] == ["Data and method"]
     assert open_page(at, link.proto.page).markdown[0].value == THANKS
 
 

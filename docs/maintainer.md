@@ -46,9 +46,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - `src/app/` holds the modules of the front end. The pages are listed in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
-  there are five pages. Overview (`page_overview.py`) runs the section
-  modules in order: `overview.py` (the tiles and the timeline) and `sources.py`
-  (the Sources section). Map (`page_map.py`) draws the period slider, which
+  there are six pages. Overview (`page_overview.py`) runs the section
+  module `overview.py` (the tiles and the timeline). Data and method
+  (`page_data.py`, address path `data`) draws the Sources section: the table of
+  the sources, the notes on the context sources and the link to Credits; every
+  figure of the page is about the whole published data and ignores the filters.
+  Map (`page_map.py`) draws the period slider, which
   shares `st.session_state["period"]` with the sidebar Period (the slider has
   its own key and copies the value, `sidebar.period_slider`), then the sections
   of `where.py` (the Where section and the countries section); the link under
@@ -68,7 +71,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `navigation.page_of(loaded, url_path)` and give it to `st.page_link` or
   `st.switch_page`: Streamlit accepts only a `Page` for a page built from a
   function. `navigation.pages` passes `partial(page_of, loaded)` to a page that
-  links to another one (see `page_overview.render`). To test a page, open it
+  links to another one (see `page_map.render`). To test a page, open it
   with `open_page(at, url_path)` in `tests/test_app.py`: `AppTest.switch_page`
   takes only a page file, so the helper sets the private `_page_hash` and clears
   the query parameters first, as a browser does.

@@ -1,6 +1,7 @@
 """Figure builders of the dashboard, on frames built by hand."""
 
 import re
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -12,6 +13,7 @@ from tracker.display.charts import (
     countries_bar,
     countries_map,
     country_only_chart,
+    coverage_chart,
     map_view,
     points_map,
     static_url,
@@ -394,3 +396,25 @@ def test_the_hover_of_the_place_with_two_domains_counts_an_incident_in_both():
         "Air: 2",
         "Sabotage: 1",
     ]
+
+
+def test_the_coverage_chart_draws_one_neutral_bar_per_source_up_to_the_end_of_its_last_day():
+    bars = pd.DataFrame(
+        {
+            "Short name": ["A", "B"],
+            "From": [date(2022, 1, 1), date(2023, 5, 2)],
+            "To": [date(2025, 3, 4), date(2023, 5, 2)],
+        }
+    )
+
+    fig = coverage_chart(bars)
+
+    trace = fig.data[0]
+    assert list(trace.y) == ["A", "B"]
+    assert [pd.Timestamp(day).date() for day in trace.base] == [
+        date(2022, 1, 1),
+        date(2023, 5, 2),
+    ]
+    assert [int(width) // 86_400_000 for width in trace.x] == [1159, 1]
+    assert trace.marker.color == charts.NEUTRAL
+    assert fig.layout.dragmode is False

@@ -58,6 +58,29 @@ ATTRIBUTION_LABELS = {
     "claimed": lazy_gettext("Claimed by a group"),
     "none": lazy_gettext("No attribution in the source"),
 }
+# What each value of the schema lists means, as the data dictionary and decision
+# record 0002 give it. A domain has no entry: its meaning is its categories.
+EVENT_STATUS_MEANINGS = {
+    "confirmed": lazy_gettext("The event itself is established."),
+    "unconfirmed": lazy_gettext(
+        "The source records the event as reported, not as confirmed."
+    ),
+    "dismissed": lazy_gettext(
+        "The source or an authority denies that the incident happened."
+    ),
+}
+ATTRIBUTION_MEANINGS = {
+    "official": lazy_gettext(
+        "A government, prosecutor, court or intelligence service named the state."
+    ),
+    "assessed": lazy_gettext(
+        "The source's analysts or a security vendor judge the state responsible."
+    ),
+    "claimed": lazy_gettext("A group claimed the act and declares its allegiance."),
+    "none": lazy_gettext(
+        "No source attributes the event to a state: no state named, or suspicion only."
+    ),
+}
 
 NEUTRAL = "#898781"
 """The grey of `other`, of the lines that mark a frozen source and of the hatch key."""
