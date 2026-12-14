@@ -4,7 +4,13 @@ import pandas as pd
 import streamlit as st
 
 from app import cache
-from app.blocks import CHART_CONFIG, chart_blocks, chart_note, map_credit
+from app.blocks import (
+    CHART_CONFIG,
+    chart_blocks,
+    chart_note,
+    incident_table,
+    map_credit,
+)
 from app.language import session_language
 from tracker.display import charts
 from tracker.display.charts import Theme
@@ -18,11 +24,13 @@ from tracker.display.texts import (
     split_line,
 )
 from tracker.display.views import (
+    Place,
     Shown,
     bars_min_width,
     coordinate_coverage,
     has_point,
     no_country_places,
+    places,
     where_split,
     without_place,
 )
@@ -103,6 +111,7 @@ def render_where(
                 [cache.SHOWN_NAMES[name] for name in coverage.sources_without],
             )
         )
+        render_places(located, shown, theme)
     if split.countries_only:
         st.markdown(f"#### {count_title(split.countries_only, 'country_only')}")
         if not bars.counts.empty:
@@ -155,6 +164,42 @@ def render_where(
                 "title": st.column_config.TextColumn(gettext("What"), width="large"),
             },
         )
+
+
+def place_label(place: Place) -> str:
+    """The name of a place in the selector: its place text and its count."""
+    names = place.incidents["place"].dropna()
+    name = str(names.iloc[0]) if len(names) else f"{place.lat}, {place.lon}"
+    return f"{name} ({place.count:,})"
+
+
+def render_places(located: pd.DataFrame, shown: Shown, theme: Theme) -> None:
+    """Draw the selector of the places with several incidents and their table.
+
+    The map cannot select a point that `AppTest` can drive, and a selector serves
+    keyboard users, so the incidents of a place are listed through it.
+
+    Args:
+        located: The incident lines with a point.
+        shown: The tables of the filter state.
+        theme: The theme of the charts.
+    """
+    several = [
+        place
+        for place in places(located, shown.in_domain, list(theme.colors))
+        if place.count > 1
+    ]
+    if not several:
+        return
+    chosen = st.selectbox(
+        gettext("List the incidents of a place with several incidents"),
+        range(len(several)),
+        format_func=lambda n: place_label(several[n]),
+        index=None,
+        placeholder=gettext("Choose a place"),
+    )
+    if chosen is not None:
+        incident_table(several[chosen].incidents, shown.link_sources)
 
 
 def render_countries(by_country: pd.DataFrame, theme: Theme) -> None:

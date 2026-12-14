@@ -1,5 +1,8 @@
 """The blocks that the chart sections share."""
 
+from typing import Any
+
+import pandas as pd
 import streamlit as st
 
 from app import cache
@@ -78,3 +81,58 @@ def shown_or_stop(tables: Tables) -> Shown:
     if tables.stops:
         chart_note("\n\n".join(stop_texts(tables.stops)))
     st.stop()
+
+
+def incident_table(lines: pd.DataFrame, link_sources: list[str], **options: Any) -> Any:
+    """Draw a table of incident lines, with the columns of the Events table.
+
+    Args:
+        lines: Incident lines, from `incident_lines`.
+        link_sources: The sources that have a link column, from `Shown`.
+        **options: More arguments of `st.dataframe`, such as `key` or `on_select`.
+
+    Returns:
+        What `st.dataframe` returns.
+    """
+    return st.dataframe(
+        lines[
+            [
+                "date",
+                "end_date",
+                "country_names",
+                "domain_label",
+                "category_label",
+                "title",
+                "status_label",
+                "drone_presence_label",
+                "attribution_label",
+                "actor_names",
+                "attributed_by_label",
+                *[f"link_{name}" for name in link_sources],
+            ]
+        ],
+        hide_index=True,
+        placeholder="",
+        column_config={
+            "date": st.column_config.DateColumn(gettext("Date"), format="YYYY-MM-DD"),
+            "end_date": st.column_config.DateColumn(
+                gettext("End date"), format="YYYY-MM-DD"
+            ),
+            "country_names": gettext("Country"),
+            "domain_label": gettext("Domain"),
+            "category_label": gettext("Category"),
+            "title": st.column_config.TextColumn(gettext("What"), width="large"),
+            "status_label": gettext("Status"),
+            "drone_presence_label": gettext("Drone presence"),
+            "attribution_label": gettext("Attribution"),
+            "actor_names": gettext("Actors"),
+            "attributed_by_label": gettext("Attributed by"),
+            **{
+                f"link_{name}": st.column_config.LinkColumn(
+                    cache.SOURCE_NAMES[name], display_text=gettext("Open")
+                )
+                for name in link_sources
+            },
+        },
+        **options,
+    )

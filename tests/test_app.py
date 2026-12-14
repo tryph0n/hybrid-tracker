@@ -8,6 +8,7 @@ import importlib
 import io
 import json
 import logging
+import re
 import zipfile
 from collections.abc import Callable
 from datetime import date
@@ -390,6 +391,44 @@ def test_a_place_of_three_incidents_has_one_marker_with_its_count_and_a_single_h
         "",
         "3",
     ]
+
+
+def place_selector(at: AppTest):
+    return next(
+        box for box in at.selectbox if box.label.startswith("List the incidents of")
+    )
+
+
+def test_the_selector_lists_the_place_of_three_incidents_once_and_shows_its_incidents(
+    sample_data_dir,
+):
+    share_places(3)
+    eodi = read_events("eodi")
+    first_three = expected_events(eodi[eodi["lat"].notna()]).head(3)
+    at = run_map()
+    selector = place_selector(at)
+    assert len(selector.options) == 1
+    assert selector.format_func(0).endswith("(3)")
+    assert selector.value is None
+    assert not [t for t in at.dataframe if "status_label" in t.value.columns]
+
+    selector.select_index(0).run()
+
+    assert not at.exception
+    table = table_with(at, "chosen place", {"status_label"}).value
+    assert sorted(table["title"]) == sorted(first_three["title"])
+    assert len(table) == 3
+
+
+def test_the_marker_counts_add_up_to_the_located_incidents_after_a_domain_filter(
+    sample_data_dir,
+):
+    share_places(3)
+    at = run_map()
+    assert sum(marker_counts(chart(at, 0))) == 7
+    at.multiselect(key="domains").set_value(["air"]).run()
+    located = int(re.search(r"(\d+) at a place", captions(at))[1])
+    assert located == sum(marker_counts(chart(at, 0)))
 
 
 def hover_values(at: AppTest, label: str) -> list:

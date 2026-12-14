@@ -503,7 +503,7 @@ flowchart TB
 
 | Module | File | Purpose | Third-party imports |
 | --- | --- | --- | --- |
-| `app.blocks` | `src/app/blocks.py` | The blocks that the chart sections share. | streamlit |
+| `app.blocks` | `src/app/blocks.py` | The blocks that the chart sections share. | pandas, streamlit |
 | `app.cache` | `src/app/cache.py` | Cached functions of the page: one definition, so each page reads the same cache. | pandas, plotly, streamlit |
 | `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |

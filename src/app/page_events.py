@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache
-from app.blocks import shown_or_stop
+from app.blocks import incident_table, shown_or_stop
 from app.state import view_state
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.views import Panel, cc_by_rows, incident_panel, search_incidents
@@ -59,49 +59,12 @@ def render(loaded: cache.Loaded) -> None:
         st.info(gettext("No event matches this search."))
         st.stop()
     link_sources = shown.link_sources
-    chosen = st.dataframe(
-        lines[
-            [
-                "date",
-                "end_date",
-                "country_names",
-                "domain_label",
-                "category_label",
-                "title",
-                "status_label",
-                "drone_presence_label",
-                "attribution_label",
-                "actor_names",
-                "attributed_by_label",
-                *[f"link_{name}" for name in link_sources],
-            ]
-        ],
-        hide_index=True,
+    chosen = incident_table(
+        lines,
+        link_sources,
         key=TABLE_KEY,
         on_select="rerun",
         selection_mode="single-row",
-        placeholder="",
-        column_config={
-            "date": st.column_config.DateColumn(gettext("Date"), format="YYYY-MM-DD"),
-            "end_date": st.column_config.DateColumn(
-                gettext("End date"), format="YYYY-MM-DD"
-            ),
-            "country_names": gettext("Country"),
-            "domain_label": gettext("Domain"),
-            "category_label": gettext("Category"),
-            "title": st.column_config.TextColumn(gettext("What"), width="large"),
-            "status_label": gettext("Status"),
-            "drone_presence_label": gettext("Drone presence"),
-            "attribution_label": gettext("Attribution"),
-            "actor_names": gettext("Actors"),
-            "attributed_by_label": gettext("Attributed by"),
-            **{
-                f"link_{name}": st.column_config.LinkColumn(
-                    cache.SOURCE_NAMES[name], display_text=gettext("Open")
-                )
-                for name in link_sources
-            },
-        },
     )
 
     panel = incident_panel(lines, listed, chosen.selection.rows)
