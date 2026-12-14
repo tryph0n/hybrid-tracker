@@ -222,7 +222,7 @@ def hover_words(at: AppTest) -> set[str]:
 
 def test_map_hover_of_an_unattributed_event_shows_the_data(sample_data_dir):
     at = run_app()
-    table = at.dataframe[-2].value
+    table = events_table(at).value
     assert {"attribution_label", "attributed_by_label", "end_date"} <= set(
         table.columns
     )
@@ -241,7 +241,7 @@ def test_map_hover_of_an_unattributed_event_shows_the_data(sample_data_dir):
 
 def test_credits_every_source(sample_data_dir):
     at = run_app()
-    table = at.dataframe[-1].value
+    table = sources_table(at).value
     assert list(table["Short name"]) == ["EODI", "Leiden"]
     assert list(table["Source"]) == [
         "European Observatory of Drone Incidents",
@@ -333,7 +333,7 @@ def test_the_table_and_the_hover_show_the_drone_presence(sample_data_dir):
     line = line_of(at, VILNIUS_TITLE)
     assert line["status_label"] == "Confirmed"
     assert line["drone_presence_label"] == "Ruled out"
-    assert "Drone presence" in str(at.dataframe[-2].proto.columns)
+    assert "Drone presence" in str(events_table(at).proto.columns)
     table = event_table(at)
     assert {"Ruled out", "Confirmed", "Not confirmed"} <= set(
         table["drone_presence_label"]
@@ -592,8 +592,50 @@ def csv_of(downloads) -> pd.DataFrame:
     return read_csv(io.StringIO(downloads[-1]()))
 
 
+def table_with(at: AppTest, name: str, columns: set[str]):
+    """The one table element of the page that has all these column ids.
+
+    The ids are read from the value, not from the labels of the proto: the
+    labels follow the language, the ids do not.
+    """
+    found = [t for t in at.dataframe if columns <= set(t.value.columns)]
+    assert len(found) == 1, (
+        f"the {name} table: {len(found)} tables of the page have the columns "
+        f"{sorted(columns)}, expected 1"
+    )
+    return found[0]
+
+
+def where_table(at: AppTest):
+    return table_with(at, "where", {"date_precision"})
+
+
+def events_table(at: AppTest):
+    return table_with(at, "Events", {"status_label"})
+
+
+def sources_table(at: AppTest):
+    return table_with(at, "Sources", {"Short name"})
+
+
+def draw_tables(count: int) -> None:
+    import pandas as pd
+    import streamlit as st
+
+    for _ in range(count):
+        st.dataframe(pd.DataFrame({"status_label": ["x"], "other": [1]}))
+
+
+@pytest.mark.parametrize("count", [0, 2], ids=["no table", "two tables"])
+def test_a_table_lookup_fails_with_the_table_name_and_the_match_count(count):
+    at = AppTest.from_function(draw_tables, args=(count,)).run()
+
+    with pytest.raises(AssertionError, match=rf"the Events table: {count} tables"):
+        events_table(at)
+
+
 def event_table(at: AppTest) -> pd.DataFrame:
-    return at.dataframe[-2].value.astype(str)
+    return events_table(at).value.astype(str)
 
 
 def line_of(at: AppTest, title: str) -> dict:
@@ -609,9 +651,9 @@ def app_state(at: AppTest, downloads: list | None = None) -> dict:
         "figures": metrics(at),
         "charts": [item.proto.spec for item in at.get("plotly_chart")],
         "table": event_table(at).to_dict("list") if at.dataframe else None,
-        "columns": str(at.dataframe[-2].proto.columns) if at.dataframe else None,
+        "columns": str(events_table(at).proto.columns) if at.dataframe else None,
         "links": (
-            at.dataframe[-2].value.filter(like="link_").to_dict("list")
+            events_table(at).value.filter(like="link_").to_dict("list")
             if at.dataframe
             else None
         ),
@@ -752,7 +794,7 @@ def test_a_change_of_a_filter_and_its_undo_restore_the_whole_state(
 
 def link_columns(at: AppTest) -> dict[str, str]:
     """The link columns of the table, by column id, with their headers."""
-    columns = json.loads(str(at.dataframe[-2].proto.columns))
+    columns = json.loads(str(events_table(at).proto.columns))
     return {
         name: config["label"]
         for name, config in columns.items()
@@ -761,7 +803,7 @@ def link_columns(at: AppTest) -> dict[str, str]:
 
 
 def links_of(at: AppTest, title: str) -> dict[str, object]:
-    table = at.dataframe[-2].value
+    table = events_table(at).value
     row = table[table["title"] == title].iloc[0]
     return {name: row[name] for name in link_columns(at)}
 
@@ -770,9 +812,9 @@ def test_the_table_has_a_link_column_for_each_selected_source(sample_data_dir):
     link_incidents()
     at = run_app()
     rows = read_all_events().set_index("event_id")
-    assert "url" not in at.dataframe[-2].value.columns
+    assert "url" not in events_table(at).value.columns
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
-    assert list(at.dataframe[-2].value.columns)[-2:] == ["link_eodi", "link_leiden"]
+    assert list(events_table(at).value.columns)[-2:] == ["link_eodi", "link_leiden"]
     assert links_of(at, BROGEL_TITLE) == {
         "link_eodi": rows.loc[BROGEL_EODI, "url"],
         "link_leiden": rows.loc["leiden:K", "url"],
@@ -825,7 +867,7 @@ def test_sources_show_the_two_dates_and_blank_cells(sample_data_dir, monkeypatch
     )
     monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
     at = run_app()
-    frame = at.dataframe[-1].value
+    frame = sources_table(at).value
     table = frame.set_index("Source")
     assert list(frame.columns[:7]) == [
         "Short name",
@@ -860,7 +902,7 @@ def test_the_update_column_tells_a_daily_a_monthly_and_a_frozen_source(
     sample_data_dir, monkeypatch, tmp_path
 ):
     publish_with_cedb(monkeypatch, tmp_path)
-    table = run_app().dataframe[-1].value
+    table = sources_table(run_app()).value
     assert (table["Downloaded"] == "").all()
     assert (table["Updated by source"] == "").all()
     table = table.set_index("Source")
@@ -903,7 +945,7 @@ def test_a_source_with_no_published_row_is_not_named(sample_data_dir):
     at = run_app()
     assert at.multiselect(key="sources").options == [EODI_SHOWN]
     assert at.multiselect(key="sources").value == ["eodi"]
-    assert list(at.dataframe[-1].value["Source"]) == [SOURCES["eodi"].title]
+    assert list(sources_table(at).value["Source"]) == [SOURCES["eodi"].title]
     assert link_columns(at) == {"link_eodi": "EODI"}
     credits_entries = credit_entries(open_page(at, "credits"))
     assert len(credits_entries) == 3
@@ -966,7 +1008,7 @@ def test_a_source_that_keeps_its_last_data_shows_the_dates_of_its_accepted_downl
         hub, "fetch_quality", lambda commit: pd.read_parquet(family / "quality.parquet")
     )
     at = run_app()
-    table = at.dataframe[-1].value.set_index("Source")
+    table = sources_table(at).value.set_index("Source")
     leiden = table.loc[SOURCES["leiden"].title]
     assert leiden["Events"] == (published["source"] == "leiden").sum() > 0
     assert leiden["Downloaded"] == "2026-03-05 10:00 UTC"
@@ -1409,7 +1451,7 @@ def test_the_block_lists_the_incidents_with_no_point_and_no_country(sample_data_
     assert headings == [
         "#### 3 incidents with no country (no point on the map, no bar)"
     ]
-    table = at.dataframe[0].value
+    table = where_table(at).value
     assert list(table["date"].dt.strftime("%Y-%m-%d")) == [
         "2025-03-05",
         "2024-06-01",
@@ -1422,9 +1464,9 @@ def test_the_block_lists_the_incidents_with_no_point_and_no_country(sample_data_
         "North Sea; Baltic Sea",
     ]
     assert len(at.dataframe) == 3
-    assert at.dataframe[0].proto.placeholder == ""
-    assert at.dataframe[0].proto.HasField("placeholder")
-    columns = json.loads(str(at.dataframe[0].proto.columns))
+    assert where_table(at).proto.placeholder == ""
+    assert where_table(at).proto.HasField("placeholder")
+    columns = json.loads(str(where_table(at).proto.columns))
     assert columns["date"]["type_config"]["format"] == "YYYY-MM-DD"
     assert columns["date_precision"]["label"] == "Date precision"
 
@@ -1509,7 +1551,7 @@ def sources_sent(at: AppTest) -> tuple[pa.Schema, str | None]:
     The schema is as the app sends it to the browser. The text is what the
     browser draws for a missing value (None: the Streamlit default, "None").
     """
-    proto = at.dataframe[-1].proto
+    proto = sources_table(at).proto
     schema = pa.ipc.open_stream(proto.arrow_data.data).schema
     return schema, proto.placeholder if proto.HasField("placeholder") else None
 
@@ -1520,7 +1562,7 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     add_context_source(monkeypatch, tmp_path)
     at = run_app()
 
-    table = at.dataframe[-1].value.set_index("Source")
+    table = sources_table(at).value.set_index("Source")
     schema, placeholder = sources_sent(at)
     assert list(table.index) == [
         SOURCES["eodi"].title,
@@ -1536,7 +1578,7 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert at.multiselect(key="sources").options == [EODI_SHOWN, LEIDEN_SHOWN]
     assert at.multiselect(key="sources").value == ["eodi", "leiden"]
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
-    columns = json.loads(at.dataframe[-1].proto.columns)
+    columns = json.loads(sources_table(at).proto.columns)
     assert "no incidents" in columns["Events"]["help"]
     assert "To column" in columns["Updated by source"]["help"]
     name = SOURCES[stanford.SOURCE].short_name
@@ -1566,7 +1608,7 @@ def test_a_context_source_whose_month_files_cannot_be_read_shows_blank_days(
     monkeypatch.setattr(hub, "fetch_month_ends", refuse)
     at = run_app()
 
-    table = at.dataframe[-1].value.set_index("Source")
+    table = sources_table(at).value.set_index("Source")
     assert list(table.index)[-2:] == [CONTEXT_TITLE, SOURCES["euvsdisinfo"].title]
     assert table.loc[CONTEXT_TITLE, ["Events", "From", "To"]].isna().all()
     assert sources_sent(at)[1] == ""
@@ -1580,7 +1622,7 @@ def test_a_context_source_with_no_month_file_on_the_hub_is_not_listed(
     monkeypatch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
     at = run_app()
 
-    assert CONTEXT_TITLE not in set(at.dataframe[-1].value["Source"])
+    assert CONTEXT_TITLE not in set(sources_table(at).value["Source"])
     assert CONTEXT_CITATION not in credits_page_text(at)
 
 
@@ -2428,7 +2470,7 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     assert [text for text in page_texts(french) if "[fr]" not in text] == []
     assert not any("[fr]" in text for text in page_texts(english))
     assert any("[fr] The dataset covers 2022 to 2025." in n for n in body_notes(french))
-    table = french.dataframe[-1].value.set_index("Short name")
+    table = sources_table(french).value.set_index("Short name")
     assert table.loc["CEDB", "Update"] == "[fr] Monthly refresh"
     assert (
         table.loc["CEDB", "Licence"]
