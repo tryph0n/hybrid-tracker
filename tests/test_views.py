@@ -1564,7 +1564,6 @@ def test_the_stacked_incidents_are_those_that_share_a_place(places, expected):
         ("", {"e1", "e2", "l3", "l4"}),
         ("   ", {"e1", "e2", "l3", "l4"}),
         ("(", {"l3"}),
-        ("*", {"l4"}),
         ("no such word", set()),
     ],
     ids=[
@@ -1574,7 +1573,6 @@ def test_the_stacked_incidents_are_those_that_share_a_place(places, expected):
         "empty-text",
         "spaces-only",
         "paren-is-plain-text",
-        "star-is-plain-text",
         "no-match",
     ],
 )

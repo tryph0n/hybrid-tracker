@@ -19,16 +19,16 @@ def render(loaded: cache.Loaded) -> None:
 
     The search text is in the address as `search`, and an empty box adds no
     parameter. The page writes it on each run, because a change of page clears
-    the address of a parameter that no widget of the page is bound to. The page stops with a message when the filters or the search leave
-    no incident.
+    the address of a parameter that no widget of the page is bound to. The page
+    stops with a message when the filters or the search leave no incident.
 
     Args:
         loaded: The published data, from `cache.load`.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
-    shown = shown_or_stop(cache.tables_of(loaded, view.filters))
     st.title(gettext("Events"))
+    shown = shown_or_stop(cache.tables_of(loaded, view.filters))
     st.caption(
         gettext(
             "One line for each incident. A value that the sources do not share is "
@@ -43,7 +43,7 @@ def render(loaded: cache.Loaded) -> None:
         key=SEARCH_KEY,
         placeholder=gettext("Search the title and the place"),
     )
-    if text:
+    if text.strip():
         st.query_params[SEARCH_KEY] = text
     elif SEARCH_KEY in st.query_params:
         del st.query_params[SEARCH_KEY]

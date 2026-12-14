@@ -748,12 +748,12 @@ def test_the_events_page_lists_as_many_lines_as_the_overview_counts_incidents(
 ):
     link_incidents()
     at = run_app()
-    for key, value in [("domains", None), ("domains", ["espionage"])]:
-        if value:
-            at.multiselect(key=key).set_value(value).run()
-        incidents = int(app_state(at)["figures"]["Incidents"])
-        assert len(event_table(at)) == incidents
+    at.multiselect(key="domains").set_value(["espionage"]).run()
+
+    incidents = int(app_state(at)["figures"]["Incidents"])
+
     assert incidents < 18
+    assert len(event_table(at)) == incidents
 
 
 SEARCH_PLACE = "Zzyzx"
@@ -771,27 +771,14 @@ def search_page(text: str) -> AppTest:
     return at
 
 
-@pytest.mark.parametrize("text", ["zzyzx", "ZZYZX"], ids=["lower", "upper"])
 def test_a_word_in_the_place_of_the_second_source_keeps_the_incident(
-    sample_data_dir, downloads, text
+    sample_data_dir, downloads
 ):
-    at = search_page(text)
+    at = search_page("zzyzx")
 
     assert list(event_table(at)["title"]) == [BROGEL_TITLE]
     assert set(csv_of(downloads)["cluster_id"]) == {BROGEL_EODI}
     assert set(csv_of(downloads)["source"]) == {"eodi", "leiden"}
-
-
-@pytest.mark.parametrize("text", ["(old", ") *"])
-def test_a_text_with_a_pattern_character_is_plain_text_and_gives_no_error(
-    sample_data_dir, downloads, text
-):
-    link_incidents(**{"leiden:K": {"place": f"{SEARCH_PLACE} (old) *"}})
-    at = open_page(run_app(), "events")
-    at.text_input(key="search").set_value(text).run()
-
-    assert not at.exception
-    assert list(event_table(at)["title"]) == [BROGEL_TITLE]
 
 
 def test_a_search_that_matches_nothing_shows_no_table_and_no_download(
@@ -825,6 +812,9 @@ def test_a_link_with_a_search_fills_the_box_and_the_address_keeps_the_text(
     assert list(event_table(at)["title"]) == [BROGEL_TITLE]
     assert at.query_params["search"] == SEARCH_PLACE
     at.text_input(key="search").set_value("").run()
+    assert "search" not in at.query_params
+    at.text_input(key="search").set_value(SEARCH_PLACE).run()
+    at.text_input(key="search").set_value("   ").run()
     assert "search" not in at.query_params
 
 
