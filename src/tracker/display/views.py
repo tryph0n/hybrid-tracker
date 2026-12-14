@@ -219,6 +219,31 @@ def passing_rows(
     return scope[keep]
 
 
+def search_incidents(rows: pd.DataFrame, text: str) -> set[str]:
+    """Give the incidents that have a title or a place with the typed text.
+
+    The text is matched as plain text (a `(` or a `*` is a character, not a
+    pattern), with no regard to case. An incident matches when the title or the
+    place of any of its rows matches, because each source gives its own title and
+    place. A text of spaces only matches every incident, as an empty text does.
+
+    Args:
+        rows: The rows in scope of the incidents to search, with `cluster_id`,
+            `title` and `place`.
+        text: The text that the reader typed.
+
+    Returns:
+        The `cluster_id` of each matching incident.
+    """
+    needle = text.strip()
+    if not needle:
+        return set(rows["cluster_id"])
+    found = rows["title"].str.contains(
+        needle, case=False, regex=False, na=False
+    ) | rows["place"].str.contains(needle, case=False, regex=False, na=False)
+    return set(rows.loc[found, "cluster_id"])
+
+
 def per_source_values(
     scope: pd.DataFrame, column: str, names: Mapping[str, str]
 ) -> pd.Series:

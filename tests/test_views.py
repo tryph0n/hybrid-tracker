@@ -43,6 +43,7 @@ from tracker.display.views import (
     published_sources,
     recent_counts,
     scope_rows,
+    search_incidents,
     shown_name,
     source_date,
     source_stops,
@@ -1552,3 +1553,38 @@ def test_the_stacked_incidents_are_those_that_share_a_place(places, expected):
     located = pd.DataFrame(places, columns=["lat", "lon"])
 
     assert stacked_incidents(located) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [
+        ("OF L1", {"e1"}),
+        ("harbour", {"e1"}),
+        ("title of", {"e1", "e2"}),
+        ("", {"e1", "e2", "l3", "l4"}),
+        ("   ", {"e1", "e2", "l3", "l4"}),
+        ("(", {"l3"}),
+        ("*", {"l4"}),
+        ("no such word", set()),
+    ],
+    ids=[
+        "title-of-the-second-source-any-case",
+        "place-of-the-second-source",
+        "title-of-two-incidents",
+        "empty-text",
+        "spaces-only",
+        "paren-is-plain-text",
+        "star-is-plain-text",
+        "no-match",
+    ],
+)
+def test_the_search_keeps_the_incidents_with_the_text_in_a_title_or_a_place(
+    events, text, found
+):
+    events.loc[events["event_id"] == "l1", "place"] = "Harbour of Riga"
+    events.loc[events["event_id"] == "l3", "title"] = "Drone (large)"
+    events.loc[events["event_id"] == "l4", "place"] = None
+    events.loc[events["event_id"] == "l4", "title"] = "Port *"
+    scope = scope_of(events)
+
+    assert search_incidents(scope, text) == found
