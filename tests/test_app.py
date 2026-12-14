@@ -3100,6 +3100,9 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     )
     assert table.loc["Leiden", "Licence"] == "CC BY 4.0"
     i18n.set_language_provider(lambda: "fr")
+    french_countries = open_page(french, "countries")
+    assert [text for text in page_texts(french_countries) if "[fr]" not in text] == []
+    i18n.set_language_provider(lambda: "fr")
     french_map = open_page(french, "map")
     i18n.set_language_provider(lambda: "en")
     english_map = open_page(english, "map")
@@ -3586,12 +3589,13 @@ def test_the_explore_line_links_every_other_page_in_the_order_of_the_navigation_
     links = explore_links(at)
     assert [(link.label, link.page_script_hash) for link in links] == [
         ("Map", calc_hash("map")),
+        ("Countries", calc_hash("countries")),
         ("Events", calc_hash("events")),
         ("Data and method", calc_hash("data")),
         ("Credits", calc_hash("credits")),
         ("About", calc_hash("about")),
     ]
-    assert links[3].help == (
+    assert links[4].help == (
         "Who makes each dataset, where it comes from and how to credit it."
     )
     assert all(link.help for link in links)

@@ -1,0 +1,253 @@
+"""The Countries page: the figures of one country and a ranking of the 43 states."""
+
+from dataclasses import replace
+
+import pandas as pd
+import streamlit as st
+
+from app import cache, overview, sidebar
+from app.blocks import CHART_CONFIG, chart_note, stop_texts
+from app.language import session_language
+from app.state import view_state
+from tracker.display import charts
+from tracker.display.countries import MIN_POPULATION, country_ranking
+from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.labels import country_name
+from tracker.display.texts import last_30_note, tile_helps
+from tracker.display.views import Filters, Shown, SourceStop
+from tracker.reference.population import Population, load_population
+from tracker.schema import EUROPEAN_STATES
+from tracker.sources import APP_DATASETS
+
+URL_PATH = "countries"
+TITLE = lazy_gettext("Countries")
+DESCRIPTION = lazy_gettext(
+    "The incidents of one country, and a ranking of the 43 states of the "
+    "European list with the incidents per million people."
+)
+PARAM = "country"
+"""The key of the selector, also its name in the address."""
+
+LATEST = 10
+"""The number of incidents in the table of the latest incidents of the country."""
+
+NO_FIGURE = "VA"
+"""The state that the population table does not cover: the Holy See."""
+
+
+def render(loaded: cache.Loaded) -> None:
+    """Draw the title, the country selector, its panels and the ranking of the states.
+
+    Args:
+        loaded: The published data, from `cache.load`.
+    """
+    view = view_state()
+    assert view.filters is not None, "the entry point draws the sidebar first"
+    theme = charts.theme_of(st.context.theme.type == "dark")
+    population = load_population()
+
+    st.title(gettext("Countries"))
+    ranked = cache.tables_of(loaded, replace(view.filters, countries=()))
+    counts = (
+        ranked.shown.by_country
+        if ranked.shown is not None
+        else pd.DataFrame({"code": [], "events": []})
+    )
+    ranking = country_ranking(counts, population.values)
+    code = choose_country(str(ranking.iloc[0]["code"]))
+    st.caption(
+        gettext(
+            "The figures, the timeline, the domains and the latest incidents "
+            "below are for %(country)s only: this page replaces the Countries "
+            "filter of the sidebar with this country. The other filters apply.",
+            country=country_name(code),
+        )
+    )
+    tables = cache.tables_of(loaded, replace(view.filters, countries=(code,)))
+    if tables.shown is None:
+        st.info(gettext("No incident of this country matches these filters."))
+        if tables.stops:
+            chart_note("\n\n".join(stop_texts(tables.stops)))
+    else:
+        country_panels(
+            tables.shown,
+            replace(view.filters, countries=(code,)),
+            tables.stops,
+            theme,
+        )
+    ranking_table(ranking, population)
+
+
+def choose_country(default: str) -> str:
+    """Draw the selector, keep the chosen code in the address and return it.
+
+    The address parameter `country` sets the selector once for each session. A
+    value that is not one of the 43 states (also a lower-case code or an empty
+    value) gives the default. The code is written back on each run, because a
+    change of page clears a parameter that no widget is bound to.
+
+    Args:
+        default: The code of the country with the most incidents, the start value
+            when the address names no valid country.
+
+    Returns:
+        The code of the chosen country.
+    """
+    options = sorted(EUROPEAN_STATES, key=country_name)
+    sidebar.start_from_link(PARAM, options, default)
+    code = st.selectbox(
+        gettext("Country"),
+        options,
+        format_func=country_name,
+        key=PARAM,
+        required=True,
+    )
+    if st.query_params.get(PARAM) != code:
+        st.query_params[PARAM] = code
+    return code
+
+
+def country_panels(
+    shown: Shown,
+    filters: Filters,
+    stops: list[SourceStop],
+    theme: charts.Theme,
+) -> None:
+    """Draw the tiles, the timeline, the domain mix and the latest incidents of one country.
+
+    Args:
+        shown: The tables of the filters with the Countries filter on this country.
+        filters: Those filters.
+        stops: The sources that stop before the end of the period.
+        theme: The theme of the charts.
+    """
+    tiles(shown)
+    overview.timeline(shown, stops, filters, theme, stop_texts(stops))
+    st.divider()
+    st.subheader(gettext("Domains"))
+    st.plotly_chart(
+        cache.domain_mix_chart(shown.in_domain, theme, session_language()),
+        config=CHART_CONFIG,
+    )
+    st.caption(
+        gettext(
+            "An incident in two domains counts in both, so the bars can add up "
+            "to more than the incidents."
+        )
+    )
+    st.divider()
+    st.subheader(gettext("Latest incidents"))
+    st.dataframe(
+        shown.lines.head(LATEST)[["date", "title", "domain_label"]],
+        hide_index=True,
+        placeholder="",
+        column_config={
+            "date": st.column_config.DateColumn(gettext("Date"), format="YYYY-MM-DD"),
+            "title": st.column_config.TextColumn(gettext("What"), width="large"),
+            "domain_label": gettext("Domain"),
+        },
+    )
+    st.caption(
+        gettext(
+            "Up to %(count)d incidents of this country, the newest "
+            "first. The Events page lists all of them: filter it by "
+            "this country.",
+            count=LATEST,
+        )
+    )
+
+
+def tiles(shown: Shown) -> None:
+    """Draw the tiles of the Overview that apply to one country.
+
+    Args:
+        shown: The tables of the filters with the Countries filter on this country.
+    """
+    incidents = len(shown.lines)
+    helps = tile_helps(
+        "",
+        shown.delayed_names,
+        {country_name(code): n for code, n in shown.official.items()},
+        shown.official_count,
+        incidents,
+    )
+    row = st.container(horizontal=True)
+    row.metric(
+        gettext("Incidents"),
+        incidents,
+        help=gettext("The incidents of this country that pass the filters."),
+        border=True,
+    )
+    row.metric(
+        str(overview.TILE_LABELS["Last 30 days"]),
+        int(shown.last_30),
+        delta=int(shown.last_30 - shown.previous_30),
+        delta_color="inverse",
+        help=helps["Last 30 days"],
+        border=True,
+    )
+    row.metric(
+        str(overview.TILE_LABELS["Officially attributed"]),
+        f"{shown.official_count / incidents:.1%}",
+        help=helps["Officially attributed"],
+        border=True,
+    )
+    if shown.last_30_month_dated:
+        st.caption(last_30_note())
+
+
+def ranking_table(ranking: pd.DataFrame, population: Population) -> None:
+    """Draw the ranking of the states, its notes and the credit of the population.
+
+    Args:
+        ranking: The ranking, from `country_ranking`.
+        population: The population table, for the credit line.
+    """
+    st.divider()
+    st.subheader(gettext("Ranking of the states"))
+    st.caption(
+        gettext(
+            "All 43 states of the European list, with the filters of the "
+            "sidebar except the Countries filter. States with the same number "
+            "of incidents share a rank."
+        )
+    )
+    st.dataframe(
+        ranking[["rank", "country", "events", "population", "rate"]],
+        hide_index=True,
+        placeholder="",
+        column_config={
+            "rank": st.column_config.NumberColumn(gettext("Rank"), format="%d"),
+            "country": gettext("Country"),
+            "events": st.column_config.NumberColumn(gettext("Incidents"), format="%d"),
+            "population": st.column_config.NumberColumn(
+                gettext("Population"), format="%d"
+            ),
+            "rate": st.column_config.NumberColumn(
+                gettext("Incidents per million"), format="%.1f"
+            ),
+        },
+    )
+    st.caption(
+        gettext(
+            "A state of fewer than %(minimum)s people shows no rate: one "
+            "incident there would give a rate that reads as high.",
+            minimum=f"{MIN_POPULATION:,}",
+        )
+    )
+    st.caption(
+        gettext(
+            "%(country)s shows no rate: the World Bank gives no population "
+            "figure for it.",
+            country=country_name(NO_FIGURE),
+        )
+    )
+    source = APP_DATASETS["population"]
+    st.caption(
+        gettext(
+            "Population: %(source)s, reference year %(year)d. The rate is the "
+            "incidents of the selection for each million people of that year.",
+            source=f"[{source.title}]({source.homepage})",
+            year=population.year,
+        )
+    )

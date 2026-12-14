@@ -53,7 +53,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - `src/app/` holds the modules of the front end. The pages are listed in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
-  there are six pages. Overview (`page_overview.py`) runs the section
+  there are seven pages. Overview (`page_overview.py`) runs the section
   module `overview.py` (the tiles, the timeline, the small map and the latest
   events). Between the tiles and the timeline it draws the Explore line
   (`overview.explore`): one `st.page_link` for each page of the navigation
@@ -63,6 +63,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   (the top menu shows the same text). Each link carries the filters of the view
   in its query, and `lang` only when the address holds it
   (`blocks.link_params`). The links wrap to the next line on a narrow screen.
+  Countries (`page_countries.py`, address path `countries`) draws the figures
+  of one country and the ranking of the 43 states. The selector is the address
+  parameter `country` (read once into the session, written back on each run);
+  the panels use the shared filters with the Countries filter replaced by the
+  chosen state, and the ranking (`tracker/display/countries.py`) uses them
+  without it. The population is `tracker.reference.population`.
   Data and method
   (`page_data.py`, address path `data`) draws the Sources section: the table of
   the sources, the notes on the context sources and the link to Credits; every

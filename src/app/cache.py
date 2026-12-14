@@ -105,6 +105,14 @@ def timeline_chart(
 
 
 @figure_cache
+def domain_mix_chart(
+    in_domain: pd.DataFrame, theme: charts.Theme, language: str
+) -> go.Figure:
+    """Cache `charts.domain_mix_chart` for each theme and language."""
+    return charts.domain_mix_chart(in_domain, theme)
+
+
+@figure_cache
 def coverage_chart(bars: pd.DataFrame) -> go.Figure:
     """Cache `charts.coverage_chart`: its text is the names of the sources."""
     return charts.coverage_chart(bars)
