@@ -339,6 +339,57 @@ def test_the_data_page_says_it_ignores_the_filters_and_explains_the_events_count
     assert "Blank: the source holds no incidents" in help_text
 
 
+def test_the_data_page_draws_the_coverage_chart_and_says_the_freshness_figures_are_missing(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    (chart,) = at.get("plotly_chart")
+    drawn = pio.from_json(chart.proto.spec).data[0]
+    assert list(drawn.y) == [SOURCES[name].short_name for name in OPEN_SOURCES]
+    assert "A rise in counts can follow a new source" in captions(at)
+    assert info_texts(at) == ["The freshness figures are missing: no quality table."]
+    assert not at.exception
+
+
+def test_the_data_page_shows_the_newest_quality_row_of_each_published_source(
+    sample_data_dir, monkeypatch
+):
+    drop_source("leiden")
+    runs = [
+        ("2026-11-25T03:00:00+00:00", "eodi", 10, 1, 0, "2026-11-20"),
+        ("2026-11-26T03:00:00+00:00", "eodi", 12, 3, 1, "2026-11-24"),
+        ("2026-11-26T03:00:00+00:00", "leiden", 5, 0, 0, "2023-08-31"),
+    ]
+    quality = pd.DataFrame(
+        runs,
+        columns=[
+            "run_at",
+            "source",
+            "rows",
+            "rows_added",
+            "rows_removed",
+            "latest_event_date",
+        ],
+    ).assign(last_fetch_at="2026-11-26T02:00:00+00:00")
+    monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
+
+    at = open_page(run_app(), "data")
+
+    table = table_with(at, "Freshness", {"Newest event"}).value
+    assert table.to_dict("records") == [
+        {
+            "Short name": SOURCES["eodi"].short_name,
+            "Rows": 12,
+            "Added": 3,
+            "Removed": 1,
+            "Newest event": "2026-11-24",
+            "Last fetch": "2026-11-26 02:00 UTC",
+        }
+    ]
+    assert info_texts(at) == []
+
+
 def test_the_overview_timeline_note_names_the_data_and_method_page(default_page):
     assert "(see the Sources table on the Data and method page)" in captions(
         default_page
@@ -802,7 +853,7 @@ def sources_table(at: AppTest):
     """The Sources table: opens the Data and method page first, as it is only there."""
     if at._page_hash != calc_hash("data"):
         open_page(at, "data")
-    return table_with(at, "Sources", {"Short name"})
+    return table_with(at, "Sources", {"Short name", "Licence"})
 
 
 def draw_tables(count: int) -> None:
@@ -1964,6 +2015,31 @@ def add_context_source(monkeypatch, tmp_path) -> None:
         "fetch_month_ends",
         lambda commit, folder: files if folder == stanford.TABLE else {},
     )
+
+
+def test_the_coverage_chart_has_no_bar_and_a_note_for_a_context_source_with_unreadable_files(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    broken = tmp_path / "2026-11.parquet"
+    broken.write_text("not a parquet file", encoding="utf-8")
+    monkeypatch.setattr(
+        hub,
+        "fetch_month_ends",
+        lambda commit, folder: (
+            {f"{stanford.TABLE}/2026-11.parquet": broken}
+            if folder == stanford.TABLE
+            else {}
+        ),
+    )
+
+    at = open_page(run_app(), "data")
+
+    (chart,) = at.get("plotly_chart")
+    drawn = pio.from_json(chart.proto.spec).data[0]
+    name = SOURCES[stanford.SOURCE].short_name
+    assert name not in list(drawn.y)
+    assert list(drawn.y) == [SOURCES[source].short_name for source in OPEN_SOURCES]
+    assert f"No bar for {name}" in captions(at)
 
 
 def sources_sent(at: AppTest) -> tuple[pa.Schema, str | None]:

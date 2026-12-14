@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 13:31+0100\n"
+"POT-Creation-Date: 2026-12-14 13:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -31,7 +31,7 @@ msgid "No event matches these filters."
 msgstr ""
 
 #: src/app/blocks.py:117 src/app/page_events.py:133 src/app/where.py:158
-#: src/tracker/display/charts.py:309
+#: src/tracker/display/charts.py:346
 msgid "Date"
 msgstr ""
 
@@ -44,12 +44,12 @@ msgid "Country"
 msgstr ""
 
 #: src/app/blocks.py:122 src/app/page_events.py:141 src/app/sidebar.py:212
-#: src/app/where.py:162 src/tracker/display/charts.py:319
+#: src/app/where.py:162 src/tracker/display/charts.py:356
 msgid "Domain"
 msgstr ""
 
 #: src/app/blocks.py:123 src/app/page_events.py:142 src/app/sidebar.py:219
-#: src/app/where.py:163 src/tracker/display/charts.py:311
+#: src/app/where.py:163 src/tracker/display/charts.py:348
 msgid "Category"
 msgstr ""
 
@@ -62,21 +62,21 @@ msgid "Status"
 msgstr ""
 
 #: src/app/blocks.py:126 src/app/page_events.py:146
-#: src/tracker/display/charts.py:312
+#: src/tracker/display/charts.py:349
 msgid "Drone presence"
 msgstr ""
 
 #: src/app/blocks.py:127 src/app/page_events.py:149 src/app/sidebar.py:236
-#: src/tracker/display/charts.py:313
+#: src/tracker/display/charts.py:350
 msgid "Attribution"
 msgstr ""
 
-#: src/app/blocks.py:128 src/tracker/display/charts.py:315
+#: src/app/blocks.py:128 src/tracker/display/charts.py:352
 msgid "Actors"
 msgstr ""
 
 #: src/app/blocks.py:129 src/app/page_events.py:150
-#: src/tracker/display/charts.py:314
+#: src/tracker/display/charts.py:351
 msgid "Attributed by"
 msgstr ""
 
@@ -88,7 +88,7 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: src/app/overview.py:28 src/tracker/display/charts.py:710
+#: src/app/overview.py:28 src/tracker/display/charts.py:747
 msgid "Incidents"
 msgstr ""
 
@@ -145,7 +145,7 @@ msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""
 
 #: src/app/page_about.py:49 src/app/page_credits.py:11
-#: src/app/page_credits.py:34 src/app/page_data.py:110
+#: src/app/page_credits.py:34 src/app/page_data.py:103
 msgid "Credits"
 msgstr ""
 
@@ -169,7 +169,7 @@ msgstr ""
 msgid "To report a vulnerability, read the [security policy]({url})."
 msgstr ""
 
-#: src/app/page_credits.py:23 src/app/page_data.py:95
+#: src/app/page_credits.py:23 src/app/page_data.py:88
 msgid "Licence"
 msgstr ""
 
@@ -193,29 +193,29 @@ msgid ""
 "the filters."
 msgstr ""
 
-#: src/app/page_data.py:61 src/app/sidebar.py:206
+#: src/app/page_data.py:54 src/app/sidebar.py:206
 msgid "Sources"
 msgstr ""
 
-#: src/app/page_data.py:69
+#: src/app/page_data.py:62 src/app/page_data.py:148
 msgid "Short name"
 msgstr ""
 
-#: src/app/page_data.py:70 src/app/page_events.py:132
+#: src/app/page_data.py:63 src/app/page_events.py:132
 msgid "Source"
 msgstr ""
 
-#: src/app/page_data.py:71
+#: src/app/page_data.py:64
 msgid "Update"
 msgstr ""
 
-#: src/app/page_data.py:73 src/app/page_events.py:17 src/app/page_events.py:35
-#: src/tracker/display/charts.py:214 src/tracker/display/charts.py:532
-#: src/tracker/display/charts.py:536 src/tracker/display/charts.py:573
+#: src/app/page_data.py:66 src/app/page_events.py:17 src/app/page_events.py:35
+#: src/tracker/display/charts.py:214 src/tracker/display/charts.py:569
+#: src/tracker/display/charts.py:573 src/tracker/display/charts.py:610
 msgid "Events"
 msgstr ""
 
-#: src/app/page_data.py:75
+#: src/app/page_data.py:68
 msgid ""
 "The rows of the source in the published data, whatever the filters. One "
 "incident can have rows from several sources, so the Events page, which "
@@ -223,39 +223,88 @@ msgid ""
 "incidents (see the note below)."
 msgstr ""
 
-#: src/app/page_data.py:82
+#: src/app/page_data.py:75
 msgid "Downloaded"
 msgstr ""
 
-#: src/app/page_data.py:83
+#: src/app/page_data.py:76
 msgid "Time of the download whose data this table shows."
 msgstr ""
 
-#: src/app/page_data.py:86
+#: src/app/page_data.py:79
 msgid "Updated by source"
 msgstr ""
 
-#: src/app/page_data.py:88
+#: src/app/page_data.py:81
 msgid ""
 "Date of the last change that the source gives. Blank: the source gives no"
 " date. The To column gives the newest day of its data."
 msgstr ""
 
-#: src/app/page_data.py:93
+#: src/app/page_data.py:86
 msgid "From"
 msgstr ""
 
-#: src/app/page_data.py:94
+#: src/app/page_data.py:87
 msgid "To"
 msgstr ""
 
-#: src/app/page_data.py:96 src/app/page_events.py:151
+#: src/app/page_data.py:89 src/app/page_events.py:151
 msgid "Link"
 msgstr ""
 
-#: src/app/page_data.py:101
+#: src/app/page_data.py:94
 #, python-format
 msgid "%(name)s holds %(holds)s, no incidents: its Events cell is blank."
+msgstr ""
+
+#: src/app/page_data.py:112
+msgid "Period covered by each source"
+msgstr ""
+
+#: src/app/page_data.py:118
+msgid ""
+"Each bar runs from the first to the newest event day of a source. A rise "
+"in counts can follow a new source and not a real change."
+msgstr ""
+
+#: src/app/page_data.py:125
+#, python-format
+msgid "No bar for %(names)s: the source gives no dates that the page can read."
+msgstr ""
+
+#: src/app/page_data.py:139
+msgid "Freshness of each source"
+msgstr ""
+
+#: src/app/page_data.py:142
+msgid "The freshness figures are missing: no quality table."
+msgstr ""
+
+#: src/app/page_data.py:149
+msgid "Rows"
+msgstr ""
+
+#: src/app/page_data.py:150
+msgid "Added"
+msgstr ""
+
+#: src/app/page_data.py:151
+msgid "Removed"
+msgstr ""
+
+#: src/app/page_data.py:152
+msgid "Newest event"
+msgstr ""
+
+#: src/app/page_data.py:153
+msgid "Last fetch"
+msgstr ""
+
+#: src/app/page_data.py:158
+msgid ""
+"Figures of the newest run of the quality table. Added and Removed count "
+"the rows that this run added to and removed from the source."
 msgstr ""
 
 #: src/app/page_events.py:39
@@ -310,7 +359,7 @@ msgid "Country codes"
 msgstr ""
 
 #: src/app/page_events.py:137 src/app/where.py:161
-#: src/tracker/display/charts.py:310
+#: src/tracker/display/charts.py:347
 msgid "Place"
 msgstr ""
 
@@ -495,29 +544,29 @@ msgstr ""
 msgid "%(name)s ends"
 msgstr ""
 
-#: src/tracker/display/charts.py:316 src/tracker/display/charts.py:340
+#: src/tracker/display/charts.py:353 src/tracker/display/charts.py:377
 msgid "Point"
 msgstr ""
 
-#: src/tracker/display/charts.py:331
+#: src/tracker/display/charts.py:368
 #, python-format
 msgid "%(count)s incidents here"
 msgstr ""
 
-#: src/tracker/display/charts.py:342
+#: src/tracker/display/charts.py:379
 #, python-format
 msgid "+%(count)s more"
 msgstr ""
 
-#: src/tracker/display/charts.py:357
+#: src/tracker/display/charts.py:394
 msgid "Several domains"
 msgstr ""
 
-#: src/tracker/display/charts.py:664
+#: src/tracker/display/charts.py:701
 msgid "Hatched: also names other countries"
 msgstr ""
 
-#: src/tracker/display/charts.py:685
+#: src/tracker/display/charts.py:722
 #, python-format
 msgid "%(name)s, counts"
 msgstr ""

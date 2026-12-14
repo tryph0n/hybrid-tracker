@@ -1,14 +1,14 @@
 """The Data and method page: the Sources table and the notes that read it."""
 
 from collections.abc import Callable
-from datetime import date
 
 import pandas as pd
 import streamlit as st
 
 from app import cache, page_credits
+from app.blocks import CHART_CONFIG
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.views import sources_table
+from tracker.display.views import coverage_bars, freshness_table, sources_table
 from tracker.sources import SOURCES
 from tracker.sources.base import ContextSource
 
@@ -17,7 +17,7 @@ TITLE = lazy_gettext("Data and method")
 
 
 def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
-    """Draw the title, the scope sentence and the Sources section.
+    """Draw the title, the scope sentence, the Sources section and the coverage.
 
     Every figure of the page is about the whole published data and ignores the
     filters of the sidebar.
@@ -33,34 +33,27 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
             "ignores the filters."
         )
     )
-    sources_section(
-        loaded.events,
-        loaded.quality,
-        loaded.listed_sources,
-        loaded.context,
-        page_of(page_credits.URL_PATH),
+    table = sources_table(
+        loaded.events, loaded.quality, loaded.listed_sources, loaded.context, SOURCES
     )
+    sources_section(table, loaded.listed_sources, page_of(page_credits.URL_PATH))
+    coverage_section(table)
+    freshness_section(loaded.quality, loaded.listed_sources)
 
 
 def sources_section(
-    all_events: pd.DataFrame,
-    quality: pd.DataFrame | None,
-    listed_sources: list[str],
-    context: dict[str, tuple[date, date] | None],
-    credits_page: st.Page,
+    table: pd.DataFrame, listed_sources: list[str], credits_page: st.Page
 ) -> None:
     """Draw the Sources section: the table, the context notes and the Credits link.
 
     Args:
-        all_events: The published events, before the filters.
-        quality: The quality table of the download, or None.
+        table: The Sources table from `sources_table`.
         listed_sources: The sources of the table, context sources included.
-        context: The first and the newest day of each context source.
         credits_page: The Credits page, which holds the citation of each source.
     """
     st.subheader(gettext("Sources"))
     st.dataframe(
-        sources_table(all_events, quality, listed_sources, context, SOURCES),
+        table,
         # A missing value shows as a blank cell, not "None", and Events stays a
         # number column, so it sorts as numbers.
         placeholder="",
@@ -108,3 +101,61 @@ def sources_section(
     if context_notes:
         st.caption(" ".join(context_notes))
     st.page_link(credits_page, label=gettext("Credits"))
+
+
+def coverage_section(table: pd.DataFrame) -> None:
+    """Draw the coverage chart, its caption and the note on the sources with no dates.
+
+    Args:
+        table: The Sources table from `sources_table`.
+    """
+    st.subheader(gettext("Period covered by each source"))
+    bars, undated = coverage_bars(table)
+    if not bars.empty:
+        st.plotly_chart(cache.coverage_chart(bars), config=CHART_CONFIG)
+    st.caption(
+        gettext(
+            "Each bar runs from the first to the newest event day of a source. "
+            "A rise in counts can follow a new source and not a real change."
+        )
+    )
+    if undated:
+        st.caption(
+            gettext(
+                "No bar for %(names)s: the source gives no dates that the page "
+                "can read.",
+                names=", ".join(undated),
+            )
+        )
+
+
+def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -> None:
+    """Draw the freshness table, or say that its figures are missing.
+
+    Args:
+        quality: The quality table of the download, or None.
+        listed_sources: The sources of the Sources table.
+    """
+    st.subheader(gettext("Freshness of each source"))
+    table = freshness_table(quality, listed_sources, SOURCES)
+    if table is None:
+        st.info(gettext("The freshness figures are missing: no quality table."))
+        return
+    st.dataframe(
+        table,
+        hide_index=True,
+        column_config={
+            "Short name": gettext("Short name"),
+            "Rows": st.column_config.NumberColumn(gettext("Rows")),
+            "Added": st.column_config.NumberColumn(gettext("Added")),
+            "Removed": st.column_config.NumberColumn(gettext("Removed")),
+            "Newest event": gettext("Newest event"),
+            "Last fetch": gettext("Last fetch"),
+        },
+    )
+    st.caption(
+        gettext(
+            "Figures of the newest run of the quality table. Added and Removed "
+            "count the rows that this run added to and removed from the source."
+        )
+    )
