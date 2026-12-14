@@ -51,6 +51,7 @@ from tracker.schema import (
     CATEGORY_DOMAINS,
     DOMAINS,
     EUROPEAN_STATES,
+    EVENT_STATUSES,
     PUBLISHED_COLUMNS,
     read_csv,
 )
@@ -337,6 +338,39 @@ def test_the_data_page_says_it_ignores_the_filters_and_explains_the_events_count
     assert "whatever the filters" in help_text
     assert "One incident can have rows from several sources" in help_text
     assert "Blank: the source holds no incidents" in help_text
+
+
+def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_the_links(
+    sample_data_dir, monkeypatch
+):
+    monkeypatch.setitem(DATASETS, "open", "someone/renamed-open")
+    monkeypatch.setitem(DATASETS, "nc", "someone/renamed-nc")
+
+    at = open_page(run_app(), "data")
+
+    definitions = table_with(at, "Definitions", {"Kind", "Meaning"}).value
+    assert definitions["Code"].tolist() == DOMAINS + ATTRIBUTIONS + EVENT_STATUSES
+    text = " ".join(md.value for md in at.markdown)
+    assert "Terrorism and common crime with no state link stay out." in text
+    assert "not an inference of the project" in text
+    assert "the state being the country of origin of the group" in text
+    assert "de-duplicated across sources only, not inside one source" in text
+    assert "A CEDB row and the EuRepoC row of one incident count twice." in text
+    assert "Counts over time follow the coverage of each source" in text
+    assert "Some dates are to the month or the year only" in text
+    assert (
+        "(https://github.com/tryph0n/hybrid-tracker/issues/new?template=data-error.yml)"
+    ) in text
+    assert "Report an error in the source data to that source." in text
+    assert (
+        "CC BY 4.0, on the Hub as [someone/renamed-open]"
+        "(https://huggingface.co/datasets/someone/renamed-open)"
+    ) in text
+    assert (
+        "CC BY-NC 4.0, on the Hub as [someone/renamed-nc]"
+        "(https://huggingface.co/datasets/someone/renamed-nc)"
+    ) in text
+    assert not at.exception
 
 
 def test_the_data_page_draws_the_coverage_chart_and_says_the_freshness_figures_are_missing(
@@ -2993,6 +3027,11 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     english_data = open_page(english, "data")
     assert [t for t in page_texts(french_data) if "[fr]" not in t] == []
     assert not any("[fr]" in t for t in page_texts(english_data))
+    french_definitions = table_with(
+        french_data, "Definitions", {"Kind", "Meaning"}
+    ).value.set_index("Code")
+    assert french_definitions.loc["official", "Meaning"].startswith("[fr] ")
+    assert french_definitions.loc["air", "Kind"] == "[fr] Domain"
     table = table_with(french_data, "Sources", {"Short name"}).value.set_index(
         "Short name"
     )

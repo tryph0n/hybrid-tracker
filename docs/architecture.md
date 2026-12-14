@@ -308,6 +308,7 @@ flowchart TB
   module_app_page_credits --> module_tracker_sources
   module_app_page_data --> module_app_blocks
   module_app_page_data --> module_app_cache
+  module_app_page_data --> module_app_page_about
   module_app_page_data --> module_app_page_credits
   module_app_page_data --> module_tracker_display_i18n
   module_app_page_data --> module_tracker_display_views
@@ -512,7 +513,7 @@ flowchart TB
 | `app.overview` | `src/app/overview.py` | The tiles and the timeline of the page. | streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
-| `app.page_data` | `src/app/page_data.py` | The Data and method page: the Sources table and the notes that read it. | pandas, streamlit |
+| `app.page_data` | `src/app/page_data.py` | The Data and method page: the sources, the definitions and the known limits. | pandas, streamlit |
 | `app.page_events` | `src/app/page_events.py` | The Events page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |
 | `app.page_map` | `src/app/page_map.py` | The Map page: the points map, the countries and the places-less list, with a period slider. | streamlit |
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the dashboard as it was before the navigation. | streamlit |
