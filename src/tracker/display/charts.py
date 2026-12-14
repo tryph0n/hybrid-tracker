@@ -213,11 +213,13 @@ def timeline_chart(
     return fig
 
 
-def points_map(
-    located: pd.DataFrame, in_domain: pd.DataFrame, theme: Theme
-) -> go.Figure:
-    """One marker for each incident and domain of its passing rows, at its place."""
-    colors = theme.colors
+def points_map(located: pd.DataFrame, in_domain: pd.DataFrame) -> go.Figure:
+    """One marker for each incident and domain of its passing rows, at its place.
+
+    The tiles are light in both themes, so the markers take the colours of the
+    light theme.
+    """
+    colors = theme_of(False).colors
     located = located.assign(
         day=located["date"].dt.strftime("%Y-%m-%d"),
         here=located.groupby(["lat", "lon"])["lat"].transform("size"),
@@ -263,7 +265,7 @@ def points_map(
         opacity=0.75,
         zoom=2.7,
         center=EUROPE_CENTER,
-        map_style="carto-darkmatter" if theme.dark else "carto-positron",
+        map_style="open-street-map",
         height=560,
     )
     fig.update_traces(marker_size=9)

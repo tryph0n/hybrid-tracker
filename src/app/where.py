@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache
-from app.blocks import CHART_CONFIG, chart_blocks, chart_note
+from app.blocks import CHART_CONFIG, chart_blocks, chart_note, map_credit
 from app.language import session_language
 from tracker.display import charts
 from tracker.display.charts import Theme
@@ -81,9 +81,10 @@ def render_where(shown: Shown, theme: Theme, countries: list[str]) -> None:
         )
     else:
         st.plotly_chart(
-            cache.points_map(located, shown.in_domain, theme, session_language()),
+            cache.points_map(located, shown.in_domain, session_language()),
             config=CHART_CONFIG,
         )
+        map_credit()
         chart_blocks(
             map_notes(
                 stacked_incidents(located),

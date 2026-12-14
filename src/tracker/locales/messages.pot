@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 08:09+0100\n"
+"POT-Creation-Date: 2026-12-14 09:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,9 +22,13 @@ msgstr ""
 msgid "Europe Hybrid Incidents Tracker"
 msgstr ""
 
+#: src/app/blocks.py:20
+msgid "© OpenStreetMap contributors"
+msgstr ""
+
 #: src/app/events.py:21 src/app/sources.py:41 src/tracker/display/charts.py:182
-#: src/tracker/display/charts.py:394 src/tracker/display/charts.py:398
-#: src/tracker/display/charts.py:435
+#: src/tracker/display/charts.py:396 src/tracker/display/charts.py:400
+#: src/tracker/display/charts.py:437
 msgid "Events"
 msgstr ""
 
@@ -35,7 +39,7 @@ msgid ""
 "are those of the first source in the list of sources."
 msgstr ""
 
-#: src/app/events.py:48 src/app/where.py:137 src/tracker/display/charts.py:253
+#: src/app/events.py:48 src/app/where.py:138 src/tracker/display/charts.py:255
 msgid "Date"
 msgstr ""
 
@@ -47,16 +51,16 @@ msgstr ""
 msgid "Country"
 msgstr ""
 
-#: src/app/events.py:53 src/app/sidebar.py:186 src/app/where.py:141
+#: src/app/events.py:53 src/app/sidebar.py:186 src/app/where.py:142
 msgid "Domain"
 msgstr ""
 
-#: src/app/events.py:54 src/app/sidebar.py:193 src/app/where.py:142
-#: src/tracker/display/charts.py:255
+#: src/app/events.py:54 src/app/sidebar.py:193 src/app/where.py:143
+#: src/tracker/display/charts.py:257
 msgid "Category"
 msgstr ""
 
-#: src/app/events.py:55 src/app/where.py:143
+#: src/app/events.py:55 src/app/where.py:144
 msgid "What"
 msgstr ""
 
@@ -64,20 +68,20 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: src/app/events.py:57 src/tracker/display/charts.py:256
+#: src/app/events.py:57 src/tracker/display/charts.py:258
 msgid "Drone presence"
 msgstr ""
 
 #: src/app/events.py:58 src/app/sidebar.py:210
-#: src/tracker/display/charts.py:257
+#: src/tracker/display/charts.py:259
 msgid "Attribution"
 msgstr ""
 
-#: src/app/events.py:59 src/tracker/display/charts.py:259
+#: src/app/events.py:59 src/tracker/display/charts.py:261
 msgid "Actors"
 msgstr ""
 
-#: src/app/events.py:60 src/tracker/display/charts.py:258
+#: src/app/events.py:60 src/tracker/display/charts.py:260
 msgid "Attributed by"
 msgstr ""
 
@@ -93,7 +97,7 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: src/app/overview.py:28 src/tracker/display/charts.py:572
+#: src/app/overview.py:28 src/tracker/display/charts.py:574
 msgid "Incidents"
 msgstr ""
 
@@ -260,34 +264,34 @@ msgid ""
 " %(names)s."
 msgstr ""
 
-#: src/app/where.py:139
+#: src/app/where.py:140
 msgid "Date precision"
 msgstr ""
 
-#: src/app/where.py:140 src/tracker/display/charts.py:254
+#: src/app/where.py:141 src/tracker/display/charts.py:256
 msgid "Place"
 msgstr ""
 
-#: src/app/where.py:156
+#: src/app/where.py:157
 msgid "Incidents per country"
 msgstr ""
 
-#: src/app/where.py:157
+#: src/app/where.py:158
 msgid "Incidents per country, states of the European list"
 msgstr ""
 
-#: src/app/where.py:167
+#: src/app/where.py:168
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
 msgstr ""
 
-#: src/app/where.py:172
+#: src/app/where.py:173
 #, python-format
 msgid "Most affected countries (top %(top)d, ties kept)"
 msgstr ""
 
-#: src/app/where.py:180
+#: src/app/where.py:181
 msgid ""
 "Counts every selected incident that names the country, with or without a "
 "point on the map."
@@ -306,19 +310,19 @@ msgstr ""
 msgid "%(name)s ends"
 msgstr ""
 
-#: src/tracker/display/charts.py:260
+#: src/tracker/display/charts.py:262
 msgid "Events here"
 msgstr ""
 
-#: src/tracker/display/charts.py:261
+#: src/tracker/display/charts.py:263
 msgid "Point"
 msgstr ""
 
-#: src/tracker/display/charts.py:526
+#: src/tracker/display/charts.py:528
 msgid "Hatched: also names other countries"
 msgstr ""
 
-#: src/tracker/display/charts.py:547
+#: src/tracker/display/charts.py:549
 #, python-format
 msgid "%(name)s, counts"
 msgstr ""

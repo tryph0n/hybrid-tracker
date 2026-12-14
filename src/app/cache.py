@@ -106,10 +106,10 @@ def timeline_chart(
 
 @figure_cache
 def points_map(
-    located: pd.DataFrame, in_domain: pd.DataFrame, theme: charts.Theme, language: str
+    located: pd.DataFrame, in_domain: pd.DataFrame, language: str
 ) -> go.Figure:
     """Cache `charts.points_map` for each language."""
-    return charts.points_map(located, in_domain, theme)
+    return charts.points_map(located, in_domain)
 
 
 @figure_cache
