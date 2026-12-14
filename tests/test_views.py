@@ -1,6 +1,7 @@
 """Scope, passing rows, lines and counts of the dashboard, on frames built by hand."""
 
 import re
+from datetime import date
 
 import pandas as pd
 import pytest
@@ -31,6 +32,8 @@ from tracker.display.views import (
     cc_by_rows,
     coordinate_coverage,
     country_only,
+    coverage_bars,
+    freshness_table,
     has_point,
     incident_lines,
     incident_panel,
@@ -1689,3 +1692,111 @@ def test_the_panel_is_none_without_a_line_to_show(positions):
     lines, rows = panel_frames()
 
     assert incident_panel(lines, rows, positions) is None
+
+
+def sources_frame() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "Short name": ["A", "B", "C"],
+            "From": [date(2022, 1, 1), None, date(2023, 5, 2)],
+            "To": [date(2025, 3, 4), None, date(2023, 5, 2)],
+        }
+    )
+
+
+def test_coverage_bars_keep_each_dated_source_and_name_each_source_with_no_dates():
+    bars, undated = coverage_bars(sources_frame())
+
+    assert bars.to_dict("list") == {
+        "Short name": ["A", "C"],
+        "From": [date(2022, 1, 1), date(2023, 5, 2)],
+        "To": [date(2025, 3, 4), date(2023, 5, 2)],
+    }
+    assert undated == ["B"]
+
+
+def quality_runs() -> pd.DataFrame:
+    """Two runs of eodi and leiden, an older run of cedb that is not listed."""
+    columns = ["run_at", "source", "rows", "rows_added", "rows_removed"]
+    rows = [
+        (
+            "2026-11-25T03:00:00+00:00",
+            "eodi",
+            10,
+            1,
+            0,
+            "2026-11-20",
+            "2026-11-25T02:00:00+00:00",
+        ),
+        (
+            "2026-11-26T03:00:00+00:00",
+            "eodi",
+            12,
+            3,
+            1,
+            "2026-11-24",
+            "2026-11-26T02:00:00+00:00",
+        ),
+        (
+            "2026-11-26T03:00:00+00:00",
+            "leiden",
+            5,
+            0,
+            0,
+            "2023-08-31",
+            "2026-11-26T02:30:00+00:00",
+        ),
+        (
+            "2026-11-25T03:00:00+00:00",
+            "leiden",
+            4,
+            4,
+            0,
+            "2023-08-30",
+            "2026-11-25T02:30:00+00:00",
+        ),
+        (
+            "2026-11-26T03:00:00+00:00",
+            "cedb",
+            99,
+            9,
+            9,
+            "2026-11-01",
+            "2026-11-26T01:00:00+00:00",
+        ),
+    ]
+    return pd.DataFrame(
+        rows,
+        columns=[*columns, "latest_event_date", "last_fetch_at"],
+    )
+
+
+def test_the_freshness_table_shows_the_newest_row_of_each_listed_source_only():
+    table = freshness_table(quality_runs(), ["leiden", "eodi"], SOURCES)
+
+    assert table is not None
+    assert table.to_dict("records") == [
+        {
+            "Short name": SOURCES["leiden"].short_name,
+            "Rows": 5,
+            "Added": 0,
+            "Removed": 0,
+            "Newest event": "2023-08-31",
+            "Last fetch": "2026-11-26 02:30 UTC",
+        },
+        {
+            "Short name": SOURCES["eodi"].short_name,
+            "Rows": 12,
+            "Added": 3,
+            "Removed": 1,
+            "Newest event": "2026-11-24",
+            "Last fetch": "2026-11-26 02:00 UTC",
+        },
+    ]
+
+
+def test_the_freshness_table_is_none_without_the_quality_table_or_a_column():
+    assert freshness_table(None, ["eodi"], SOURCES) is None
+    assert (
+        freshness_table(quality_runs().drop(columns="rows"), ["eodi"], SOURCES) is None
+    )

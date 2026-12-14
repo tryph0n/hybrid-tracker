@@ -1009,6 +1009,71 @@ def sources_table(
     return table.astype({"Events": "Int64"}) if rows else table
 
 
+def coverage_bars(table: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """The sources that have a period to draw, and the names of those that have none.
+
+    Args:
+        table: The Sources table from `sources_table`.
+
+    Returns:
+        The rows with `Short name`, `From` and `To` of the sources that have both
+        dates, in the order of the table, and the short names of the sources that
+        lack a date (a context source whose files cannot be read).
+    """
+    dated = table["From"].notna() & table["To"].notna()
+    bars = table.loc[dated, ["Short name", "From", "To"]].reset_index(drop=True)
+    return bars, table.loc[~dated, "Short name"].tolist()
+
+
+FRESHNESS_COLUMNS = [
+    "source",
+    "run_at",
+    "rows",
+    "rows_added",
+    "rows_removed",
+    "latest_event_date",
+    "last_fetch_at",
+]
+"""The columns of the quality table that the freshness table reads."""
+
+
+def freshness_table(
+    quality: pd.DataFrame | None, listed: Sequence[str], sources: Mapping[str, Any]
+) -> pd.DataFrame | None:
+    """The figures of the newest quality row of each listed source.
+
+    Args:
+        quality: The quality table of the data, or None.
+        listed: The names of the sources to list, in order. A source of the
+            quality table that is not listed has no row.
+        sources: The registry: each value has `short_name`.
+
+    Returns:
+        One row per listed source that has a quality row, with `Short name`,
+        `Rows`, `Added`, `Removed`, `Newest event` and `Last fetch`. None when
+        the table is missing or lacks a column.
+    """
+    if quality is None or not set(FRESHNESS_COLUMNS) <= set(quality.columns):
+        return None
+    newest = quality.sort_values("run_at").groupby("source").tail(1)
+    newest = newest.set_index("source")
+    rows = [
+        {
+            "Short name": sources[name].short_name,
+            "Rows": newest.at[name, "rows"],
+            "Added": newest.at[name, "rows_added"],
+            "Removed": newest.at[name, "rows_removed"],
+            "Newest event": source_date(newest.at[name, "latest_event_date"]),
+            "Last fetch": source_date(newest.at[name, "last_fetch_at"]),
+        }
+        for name in listed
+        if name in newest.index
+    ]
+    columns = ["Short name", "Rows", "Added", "Removed", "Newest event", "Last fetch"]
+    table = pd.DataFrame(rows, columns=columns)
+    return table.astype({"Rows": "Int64", "Added": "Int64", "Removed": "Int64"})
+
+
 def recent_counts(
     passing: pd.DataFrame, delayed: Collection[str], today: pd.Timestamp
 ) -> tuple[int, int]:

@@ -105,6 +105,12 @@ def timeline_chart(
 
 
 @figure_cache
+def coverage_chart(bars: pd.DataFrame) -> go.Figure:
+    """Cache `charts.coverage_chart`: its text is the names of the sources."""
+    return charts.coverage_chart(bars)
+
+
+@figure_cache
 def points_map(
     located: pd.DataFrame, in_domain: pd.DataFrame, theme: charts.Theme, language: str
 ) -> go.Figure:
