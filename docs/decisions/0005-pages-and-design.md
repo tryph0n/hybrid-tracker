@@ -109,8 +109,9 @@ its ticket states them.
   country only (the countries on the horizontal axis, scrolled sideways on a
   narrow screen, with a grid of their counts under the bars in the same figure:
   its number rows show the domain series again, so they are not more series
-  under the rule "At most eight series per chart"), the countries map and the
-  top 15; a block with a table for the incidents with no point and no country;
+  under the rule "At most eight series per chart"), the countries map, with a
+  link under its note to the ranking of the Countries page; a block with a
+  table for the incidents with no point and no country;
   and a period slider. Both maps take the filters of the entry point.
 - Actors ([#101](https://github.com/tryph0n/hybrid-tracker/issues/101)): what
   is linked to each state, and who made the link. One panel per state, each
