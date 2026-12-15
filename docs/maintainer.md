@@ -63,7 +63,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   of one country and the ranking of the 43 states. The selector is the address
   parameter `country` (read once into the session, written back on each run; a country that the
   user picked or that the address named is kept under `country_chosen` and
-  outlasts a visit to another page, the default is not kept);
+  outlasts a visit to another page, the default is not kept; "Reset filters"
+  deletes the choice);
   the panels use the shared filters with the Countries filter replaced by the
   chosen state, and the ranking (`tracker/display/countries.py`) uses them
   without it. The population is `tracker.reference.population`.
@@ -102,7 +103,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   switch to another page and back: Streamlit deletes the value of a widget that
   a run does not draw, so the page keeps both under keys of the session that no
   widget owns. A box and a filter with no value take the address when it holds
-  `where` or `search`, else the values of the last visit. A link from another
+  `where` or `search`, else the values of the last visit. "Reset filters" sets
+  the search and the place back to an empty search and "all". A link from another
   page to the Events page carries `where`, so that it opens the list that its
   tile counts.
   Overview, Geography and Events stop with one message when the filters leave
@@ -133,15 +135,25 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   visitor emptied gives an empty parameter (`?sources=`), a value that is not an
   option is dropped, a list with no valid value keeps its default, and a
   repeated value counts once. Only the keys of the filters are set or deleted, so
-  other parameters stay in the address. A switch to another page clears the
+  other parameters stay in the address. The button "Reset filters" (under the
+  header "Filters") sets the eight filters back to `sidebar.filter_defaults`,
+  and the controls of two pages with them: the search and the place of the
+  Events page, and the chosen country of the Countries page
+  (`page_controls.py`). Its callback writes the defaults into the session and
+  deletes the parameters `search`, `where` and `country`; each page then
+  starts as on a first visit and writes `where` or `country` again. The filter
+  parameters leave the address, and `lang` and any other parameter stay. The
+  button is disabled when the filters and these three controls are at their
+  defaults. A switch to another page clears the
   parameters, so `language.keep_in_address` writes `lang` back when the address
   held it before (an address with no `lang` gets none). The address carries codes (`period=90d`,
   `countries=BE`), not shown names, so a link means the same in any language. We
   do not use `bind="query-params"` for this: it writes the shown name of an
   option (the `format_func` text), which changes with the language. The address of
   the browser is the shareable link: the page shows no other copy of it. A new
-  filter adds its entry to the
-  `values` and `defaults` of `sidebar.render` and one `start_from_link` call.
+  filter adds its entry to the `values` of `sidebar.render`, to
+  `sidebar.filter_defaults` (the one place of the defaults: the start values,
+  the address and the reset read it) and one `start_from_link` call.
 - Only `src/streamlit_app.py`, `src/start.py` (the entry of the image) and
   `src/app/` import Streamlit. Keep it so: the front end must stay easy to replace
   later. `tests/test_layers.py` fails for any other file of `src/`.
