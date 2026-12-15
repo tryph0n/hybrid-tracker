@@ -1,4 +1,4 @@
-"""The Map page: the points map, the countries and the places-less list, with a period slider."""
+"""The Map page: the points map and the countries, with a period slider."""
 
 from collections.abc import Callable
 
@@ -13,7 +13,7 @@ from tracker.display.i18n import gettext, lazy_gettext
 URL_PATH = "map"
 TITLE = lazy_gettext("Map")
 DESCRIPTION = lazy_gettext(
-    "Where the events happened: the points map, the incidents in each country and the incidents with no place."
+    "Where the events happened: the points map and the incidents in each country."
 )
 
 

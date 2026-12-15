@@ -3,6 +3,14 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-15: issue #564 takes the block of the incidents with no point and no
+country (a heading, a line of the places and a table) off the Map page, because
+a list of incidents is the role of the Events page. The split line no longer
+says "(listed below)". Under the link to the Events page, one link opens the
+incidents in a country only and one the incidents with no country (`where=country`
+and `where=none`), each only when its part has incidents, and the Overview shows
+the same two links. The decision does not change.
+
 2026-12-15: issue #563 gives the Events page a filter by place, with the
 choices all, at a place, in a country only and with no country, which keep the
 incidents of the parts of the split line of the Map page. The filter is in the
@@ -129,8 +137,9 @@ its ticket states them.
   narrow screen, with a grid of their counts under the bars in the same figure:
   its number rows show the domain series again, so they are not more series
   under the rule "At most eight series per chart"), the countries map, with a
-  link under its note to the ranking of the Countries page; a block with a
-  table for the incidents with no point and no country;
+  link under its note to the ranking of the Countries page; under the split
+  line, links that open the Events page on the incidents in a country only and
+  on the incidents with no country, each only when it has incidents;
   and a period slider. Both maps take the filters of the entry point.
 - Actors ([#101](https://github.com/tryph0n/hybrid-tracker/issues/101)): what
   is linked to each state, and who made the link. One panel per state, each

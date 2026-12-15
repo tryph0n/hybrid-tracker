@@ -9,11 +9,14 @@ import streamlit as st
 from app import cache, language
 from tracker.display.i18n import gettext
 from tracker.display.texts import ChartNotes, stop_text
-from tracker.display.views import Shown, SourceStop, Tables
+from tracker.display.views import Shown, SourceStop, Tables, WhereSplit
 from tracker.sources import SOURCES
 
 CHART_CONFIG = {"scrollZoom": False}
 """The Plotly config of each chart of the page."""
+
+WHERE_KEY = "where"
+"""The address parameter and the widget key of the filter by place of the Events page."""
 
 OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 """The copyright page of OpenStreetMap, the same link in every language."""
@@ -44,6 +47,40 @@ def link_params(
     if in_address:
         params[language.PARAM] = [language_code]
     return params
+
+
+def part_links(
+    split: WhereSplit, events_page: st.Page, params: dict[str, list[str]]
+) -> None:
+    """Draw the links that open the Events page on the incidents with no point.
+
+    One link opens the incidents in a country only and one the incidents with no
+    country, each with the filter of the place, and each only when its part has
+    incidents, because a link to an empty list shows only a message. A label uses
+    the words of the split line, so "at sea only" when every incident with no
+    country is at sea.
+
+    Args:
+        split: The counts from `where_split`.
+        events_page: The Events page.
+        params: The query parameters of the link, as `link_params` gives them.
+    """
+    if split.countries_only:
+        st.page_link(
+            events_page,
+            label=gettext("List the incidents in a country only on the Events page"),
+            query_params={**params, WHERE_KEY: ["country"]},
+        )
+    if split.no_country:
+        st.page_link(
+            events_page,
+            label=(
+                gettext("List the incidents at sea only on the Events page")
+                if split.at_sea
+                else gettext("List the incidents with no country on the Events page")
+            ),
+            query_params={**params, WHERE_KEY: ["none"]},
+        )
 
 
 def map_credit(dark: bool) -> None:

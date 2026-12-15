@@ -77,7 +77,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   its own key and copies the value, `sidebar.period_slider`), then the sections
   of `where.py` (the Where section and the countries section); the link under
   its split line opens the Events page with the filters of the view, `where=all`,
-  and `lang` when the address holds it. Events (`page_events.py`) draws the
+  and `lang` when the address holds it; under it, `blocks.part_links` draws one
+  link with `where=country` and one with `where=none` (labelled "at sea only"
+  when every incident with no country is at sea), each only when its part has
+  incidents, and the Overview draws the same two links. Events (`page_events.py`) draws the
   search box, the filter by place, the table of incidents (one line chosen shows the panel `incident_panel` gives:
   the rows of its cluster) and the two CSV downloads (CC BY and CC BY-NC, each
   with its credits); the search text is in the address as `search`, and the

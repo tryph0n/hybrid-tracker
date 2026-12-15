@@ -755,7 +755,7 @@ def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
     assert EODI_SHOWN not in info
     assert (
         "8 incidents: 0 at a place, 7 in a country only (bars), "
-        "1 at sea only (listed below)" in captions(at)
+        "1 at sea only" in captions(at)
     )
     assert len(at.get("plotly_chart")) == 2
     assert not any("OpenStreetMap" in text for text in captions(at))
@@ -911,13 +911,6 @@ def table_with(at: AppTest, name: str, columns: set[str]):
         f"{sorted(columns)}, expected 1"
     )
     return found[0]
-
-
-def where_table(at: AppTest):
-    """The table of the incidents with no point and no country: it opens the Map page."""
-    if at._page_hash != calc_hash("map"):
-        open_page(at, "map")
-    return table_with(at, "where", {"date_precision"})
 
 
 def events_table(at: AppTest):
@@ -1349,7 +1342,7 @@ def test_the_map_link_opens_the_full_list_after_a_visit_with_a_search_and_a_plac
     (link,) = [
         item.proto
         for item in at.get("page_link")
-        if item.proto.page_script_hash == calc_hash("events")
+        if item.proto.label == "List the incidents on the Events page"
     ]
     assert "where=all" in link.query_string
     at.query_params.clear()
@@ -1715,11 +1708,9 @@ def test_a_source_that_keeps_its_last_data_shows_the_dates_of_its_accepted_downl
 
 def test_the_split_line_and_the_line_under_the_map(map_page):
     at = map_page
-    assert (
-        "18 incidents: 8 at a place (map), 9 in a country only (bars), "
-        "1 at sea only (listed below)" in captions(at)
+    assert split_line_of(at) == (
+        "18 incidents: 8 at a place (map), 9 in a country only (bars), 1 at sea only"
     )
-    assert "At sea only, no country: North Sea; Baltic Sea (1)." in captions(at)
     assert sum(marker_counts(chart(at, 0))) == 8
 
 
@@ -1864,6 +1855,8 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
     assert kinds == [
         "markdown",
         "page_link",
+        "page_link",
+        "page_link",
         "markdown",
         "plotly_chart",
         "caption",
@@ -1879,9 +1872,6 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
         "plotly_chart",
         "flex_container",
         "markdown",
-        "markdown",
-        "markdown",
-        "dataframe",
         "divider",
         "subheader",
         "plotly_chart",
@@ -1889,20 +1879,20 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
         "markdown",
         "page_link",
     ]
-    assert section[2].value == "#### 8 incidents at a place"
-    assert section[12].value == f"#### 9 {BARS_TITLE}"
-    assert section[16].value.startswith(BARS_LIMIT)
-    assert section[21].value == "Incidents per country"
+    assert section[4].value == "#### 8 incidents at a place"
+    assert section[14].value == f"#### 9 {BARS_TITLE}"
+    assert section[18].value.startswith(BARS_LIMIT)
+    assert section[20].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 3
-    assert section[4].value == (
+    assert section[6].value == (
         "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
     )
-    map_figure = pio.from_json(section[3].proto.spec)
-    assert pio.from_json(section[14].proto.spec) == bars_chart(at)
+    map_figure = pio.from_json(section[5].proto.spec)
+    assert pio.from_json(section[16].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
-    assert pio.from_json(section[22].proto.spec).data[0].type == "choropleth"
+    assert pio.from_json(section[21].proto.spec).data[0].type == "choropleth"
 
 
 def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
@@ -2103,11 +2093,9 @@ def test_with_no_incident_in_a_country_only_the_page_has_no_bars_and_no_column(
     at = run_map()
     at.multiselect(key="domains").set_value(["espionage"]).run()
     assert not at.exception
-    assert (
-        "1 incident: 0 at a place, 0 in a country only, 1 at sea only (listed below)"
-        in captions(at)
+    assert "1 incident: 0 at a place, 0 in a country only, 1 at sea only" in captions(
+        at
     )
-    assert "At sea only, no country: North Sea; Baltic Sea (1)." in captions(at)
     assert "on no map" not in at.info[0].value
     assert not bars_title(at)
     assert bars_chart(at) is None
@@ -2140,43 +2128,27 @@ def add_incidents_with_no_country():
     )
 
 
-def test_the_block_lists_the_incidents_with_no_point_and_no_country(sample_data_dir):
+def test_the_events_page_lists_the_incidents_with_no_country_that_the_map_page_no_longer_shows(
+    sample_data_dir,
+):
     add_incidents_with_no_country()
-    at = run_map()
-    headings = [
-        m.value for m in at.markdown if "no point on the map, no bar" in m.value
-    ]
-    assert headings == [
-        "#### 3 incidents with no country (no point on the map, no bar)"
-    ]
-    table = where_table(at).value
-    assert list(table["date"].dt.strftime("%Y-%m-%d")) == [
+
+    on_map = run_map()
+    on_events = events_at(where="none")
+
+    assert not on_map.dataframe
+    assert not [m for m in on_map.markdown if "no point on the map, no bar" in m.value]
+    listed = events_table(on_events).value
+    assert list(listed["date"].astype(str).str[:10]) == [
         "2025-03-05",
         "2024-06-01",
         "2022-01-01",
     ]
-    assert list(table["date_precision"]) == ["day", "year", "month"]
-    assert table["place"].fillna("").tolist() == [
+    assert listed["place"].fillna("").tolist() == [
         "Gulf of Finland",
         "",
         "North Sea; Baltic Sea",
     ]
-    assert len(at.dataframe) == 1
-    assert where_table(at).proto.placeholder == ""
-    assert where_table(at).proto.HasField("placeholder")
-    columns = json.loads(str(where_table(at).proto.columns))
-    assert columns["date"]["type_config"]["format"] == "YYYY-MM-DD"
-    assert columns["date_precision"]["label"] == "Date precision"
-
-
-def test_the_block_has_no_heading_and_no_table_without_such_an_incident(
-    sample_data_dir,
-):
-    at = run_map()
-    at.multiselect(key="domains").set_value(["sabotage"]).run()
-    assert not at.exception
-    assert not [m for m in at.markdown if "no point on the map, no bar" in m.value]
-    assert not at.dataframe
 
 
 def test_the_headings_under_the_sections_are_level_four(map_page):
@@ -2521,7 +2493,7 @@ def bordered_notes(at: AppTest) -> list[str]:
             True,
         ),
         ("map_page", "9 in a country only (bars)", False),
-        ("map_page", "At sea only, no country: North Sea", False),
+        ("default_page", "At sea only, no country: North Sea", False),
     ],
 )
 def test_a_chart_note_is_body_text_and_not_a_caption(request, page, sentence, bordered):
@@ -3639,7 +3611,7 @@ def test_the_overview_split_line_gives_the_counts_of_the_map_page_and_links_to_i
     sample_data_dir,
 ):
     def counts(text: str) -> str:
-        return re.sub(r" \((map|bars|listed below)\)", "", text)
+        return re.sub(r" \((map|bars)\)", "", text)
 
     def line_of_overview(at: AppTest) -> str:
         return next(
@@ -3709,7 +3681,7 @@ def events_link_of(at: AppTest):
     (link,) = [
         item.proto
         for item in at.get("page_link")
-        if item.proto.page_script_hash == calc_hash("events")
+        if item.proto.label == "List all the incidents on the Events page"
     ]
     return link
 
@@ -3747,6 +3719,60 @@ def test_the_link_under_the_latest_events_opens_the_events_page_with_the_filters
     )
     assert elements[link - 1].type == "caption"
     assert elements[link - 1].value.startswith("The 10 events with the newest dates")
+
+
+PART_LABELS = {
+    "country": "List the incidents in a country only on the Events page",
+    "sea": "List the incidents at sea only on the Events page",
+    "none": "List the incidents with no country on the Events page",
+}
+
+
+def part_links_of(at: AppTest) -> list[tuple[str, str]]:
+    """The label and the query string of each link to the Events page for a part."""
+    return [
+        (item.proto.label, item.proto.query_string)
+        for item in at.get("page_link")
+        if item.proto.label in PART_LABELS.values()
+    ]
+
+
+@pytest.mark.parametrize("page", [map_at], ids=["map"])
+def test_the_links_of_the_parts_open_the_events_page_with_the_filters_and_lang_only_from_the_address(
+    sample_data_dir, page
+):
+    assert part_links_of(page(sources="eodi")) == [
+        (PART_LABELS["country"], "sources=eodi&where=country")
+    ]
+    assert part_links_of(page(sources="eodi", lang="en")) == [
+        (PART_LABELS["country"], "sources=eodi&lang=en&where=country")
+    ]
+    assert part_links_of(page()) == [
+        (PART_LABELS["country"], "where=country"),
+        (PART_LABELS["sea"], "where=none"),
+    ]
+
+
+@pytest.mark.parametrize("page", [map_at], ids=["map"])
+def test_a_part_with_no_incident_has_no_link_and_the_other_keeps_its_own(
+    sample_data_dir, page
+):
+    at = page()
+    at.multiselect(key="domains").set_value(["espionage"]).run()
+
+    assert part_links_of(at) == [(PART_LABELS["sea"], "domains=espionage&where=none")]
+
+
+@pytest.mark.parametrize("page", [map_at], ids=["map"])
+def test_the_link_of_the_incidents_with_no_country_says_no_country_when_not_all_are_at_sea(
+    sample_data_dir, page
+):
+    add_incidents_with_no_country()
+
+    assert part_links_of(page(sources="leiden")) == [
+        (PART_LABELS["country"], "sources=leiden&where=country"),
+        (PART_LABELS["none"], "sources=leiden&where=none"),
+    ]
 
 
 def test_the_navigation_menu_is_in_the_top_header(sample_data_dir, monkeypatch):

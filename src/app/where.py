@@ -10,6 +10,7 @@ from app.blocks import (
     chart_note,
     incident_table,
     map_credit,
+    part_links,
 )
 from app.language import session_language
 from tracker.display import charts
@@ -19,8 +20,6 @@ from tracker.display.texts import (
     count_title,
     country_only_caption,
     map_notes,
-    no_country_line,
-    no_country_title,
     split_line,
 )
 from tracker.display.views import (
@@ -29,10 +28,8 @@ from tracker.display.views import (
     bars_min_width,
     coordinate_coverage,
     has_point,
-    no_country_places,
     places,
     where_split,
-    without_place,
 )
 
 BARS_SCROLL_KEY = "country_only_scroll"
@@ -64,14 +61,14 @@ def render_where(
     events_page: st.Page,
     events_params: dict[str, list[str]],
 ) -> None:
-    """Draw the Where section: the points map, the bars of one country and the places-less list.
+    """Draw the Where section: the points map, the bars of the incidents in a country only and the links of the parts.
 
     Args:
         shown: The tables of the filter state.
         theme: The theme of the charts.
         countries: The countries chosen in the sidebar.
-        events_page: The Events page, which the link under the split line opens.
-        events_params: The query parameters of that link.
+        events_page: The Events page, which the links under the split line open.
+        events_params: The query parameters of those links.
     """
     lines = shown.lines
     bars = shown.bars
@@ -89,6 +86,7 @@ def render_where(
         label=gettext("List the incidents on the Events page"),
         query_params=events_params,
     )
+    part_links(split, events_page, events_params)
 
     st.markdown(f"#### {count_title(split.located, 'located')}")
     if located.empty:
@@ -135,35 +133,6 @@ def render_where(
                     key=BARS_CHART_KEY,
                 )
         chart_note(country_only_caption(split.countries_only, bars, countries))
-
-    no_country_heading = no_country_title(split)
-    if no_country_heading:
-        st.markdown(f"#### {no_country_heading}")
-        st.markdown(no_country_line(split, no_country_places(lines)))
-        st.dataframe(
-            without_place(lines)[
-                [
-                    "date",
-                    "date_precision",
-                    "place",
-                    "domain_label",
-                    "category_label",
-                    "title",
-                ]
-            ],
-            hide_index=True,
-            placeholder="",
-            column_config={
-                "date": st.column_config.DateColumn(
-                    gettext("Date"), format="YYYY-MM-DD"
-                ),
-                "date_precision": gettext("Date precision"),
-                "place": gettext("Place"),
-                "domain_label": gettext("Domain"),
-                "category_label": gettext("Category"),
-                "title": st.column_config.TextColumn(gettext("What"), width="large"),
-            },
-        )
 
 
 def place_labels(found: list[Place]) -> list[str]:

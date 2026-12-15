@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache
-from app.blocks import incident_table, shown_or_stop
+from app.blocks import WHERE_KEY, incident_table, shown_or_stop
 from app.state import view_state
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.views import (
@@ -26,7 +26,6 @@ DESCRIPTION = lazy_gettext(
     "The table of incidents with a search, a detail panel for each incident and the CSV downloads."
 )
 SEARCH_KEY = "search"
-WHERE_KEY = "where"
 KEPT_SEARCH_KEY = "events_kept_search"
 KEPT_WHERE_KEY = "events_kept_where"
 """The search and the place of the last visit, under keys that no widget owns.

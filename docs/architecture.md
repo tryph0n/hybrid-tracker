@@ -552,7 +552,7 @@ flowchart TB
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
 | `app.page_data` | `src/app/page_data.py` | The Data and method page: the sources, the definitions and the known limits. | pandas, streamlit |
 | `app.page_events` | `src/app/page_events.py` | The Events page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |
-| `app.page_map` | `src/app/page_map.py` | The Map page: the points map, the countries and the places-less list, with a period slider. | streamlit |
+| `app.page_map` | `src/app/page_map.py` | The Map page: the points map and the countries, with a period slider. | streamlit |
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the headline figures, the timeline, the small map and the latest events. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
 | `app.state` | `src/app/state.py` | The view state: the one object that holds the page, the filters and the language. | streamlit |
