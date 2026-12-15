@@ -3,6 +3,43 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-15: issue #566 renames the Map page to the Geography page, because
+the page shows where the incidents happened at each level of place precision:
+at a point (the points map), in a country (the countries map and the bars of
+the incidents in a country only) and with no country (a link to the Events
+page), and the name "Map" promised maps only. The address path stays `map`, so
+the addresses already shared keep opening the page. The bars of the incidents
+in a country only stay on the page, because they keep these incidents apart
+from the points map. The role "Map: the maps" of issue #560 becomes the role
+above. The decision does not change.
+
+2026-12-15: issue #564 takes the block of the incidents with no point and no
+country (a heading, a line of the places and a table) off the Map page, because
+a list of incidents is the role of the Events page. The split line no longer
+says "(listed below)". Under the link to the Events page, one link opens the
+incidents in a country only and one the incidents with no country (`where=country`
+and `where=none`), each only when its part has incidents, and the Overview shows
+the same two links. The decision does not change.
+
+2026-12-15: issue #563 gives the Events page a filter by place, with the
+choices all, at a place, in a country only and with no country, which keep the
+incidents of the parts of the split line of the Map page. The filter is in the
+address as `where`, with codes that do not change with the language. The search
+and the place stay after a switch to another page and back, and a link to the
+Events page carries `where=all`. The Events table has a Place column. The
+decision does not change.
+
+2026-12-15: issue #560 sets the rule that each page has one role, and that only
+the Overview repeats blocks of other pages, as a summary; on another page a
+link opens the page that holds the block. Issue #562 applies it to two pages.
+The Overview no longer draws the Explore line, because the menu of pages lists
+every page on every page, and on a narrow screen it is at the top of the
+sidebar, which the button of the header opens. A link under the latest events
+opens the Events page with the filters of the view. The Data and method page no
+longer shows the two lines of the published datasets, because the About page
+gives them with their licences; a link under "Published datasets" opens the
+About page. The decision does not change.
+
 2026-12-02: issue #315 changed the layout of the Map page. It replaced the one
 wide map with a switch between incidents and countries by four charts: two
 maps and two bar charts. 2026-12-08: issues #480 and #481 put every chart one
@@ -103,15 +140,17 @@ its ticket states them.
   figures, a timeline by domain, a small map and the ten latest events. The
   ticket states no filter of its own: filter values come from the shared view
   state, and the 30-day figure ignores the period filter.
-- Map ([#66](https://github.com/tryph0n/hybrid-tracker/issues/66)): where did
-  the events happen. Every chart one below the other, each with its detail
+- Geography ([#66](https://github.com/tryph0n/hybrid-tracker/issues/66), named
+  Map until #566): where did the incidents happen, at each level of place
+  precision: at a point, in a country, or with no country. Every chart one below the other, each with its detail
   blocks or its note under it: the points map, the bars of the incidents in a
   country only (the countries on the horizontal axis, scrolled sideways on a
   narrow screen, with a grid of their counts under the bars in the same figure:
   its number rows show the domain series again, so they are not more series
   under the rule "At most eight series per chart"), the countries map, with a
-  link under its note to the ranking of the Countries page; a block with a
-  table for the incidents with no point and no country;
+  link under its note to the ranking of the Countries page; under the split
+  line, links that open the Events page on the incidents in a country only and
+  on the incidents with no country, each only when it has incidents;
   and a period slider. Both maps take the filters of the entry point.
 - Actors ([#101](https://github.com/tryph0n/hybrid-tracker/issues/101)): what
   is linked to each state, and who made the link. One panel per state, each
@@ -125,8 +164,9 @@ its ticket states them.
 - Events ([#68](https://github.com/tryph0n/hybrid-tracker/issues/68)): how to
   reach the events behind a figure, check the source and take the selection
   away. The ticket states no chart: a sortable table, a detail panel and a CSV
-  download. Filters: a search box over title and place, and all the filters of
-  the entry point.
+  download. Filters: a search box over title and place, a filter by place (all,
+  at a place, in a country only, with no country), and all the filters of the
+  entry point. The search and the place stay after a switch of page.
 - Data and method, and About
   ([#102](https://github.com/tryph0n/hybrid-tracker/issues/102)): where the
   data comes from, how fresh it is, and what is counted and what is not. A

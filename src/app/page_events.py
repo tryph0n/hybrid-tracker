@@ -6,10 +6,17 @@ import pandas as pd
 import streamlit as st
 
 from app import cache
-from app.blocks import incident_table, shown_or_stop
+from app.blocks import WHERE_KEY, incident_table, shown_or_stop
 from app.state import view_state
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.views import Panel, cc_by_rows, incident_panel, search_incidents
+from tracker.display.views import (
+    WHERE_PARTS,
+    Panel,
+    cc_by_rows,
+    incident_panel,
+    search_incidents,
+    where_part,
+)
 from tracker.schema import PUBLISHED_COLUMNS
 from tracker.sources import credit_lines, family_sources
 
@@ -19,6 +26,14 @@ DESCRIPTION = lazy_gettext(
     "The table of incidents with a search, a detail panel for each incident and the CSV downloads."
 )
 SEARCH_KEY = "search"
+KEPT_SEARCH_KEY = "events_kept_search"
+KEPT_WHERE_KEY = "events_kept_where"
+"""The search and the place of the last visit, under keys that no widget owns.
+
+Streamlit deletes the value of a widget that a run does not draw, so the box
+and the filter have no value after a visit to another page."""
+WHERE_ALL = "all"
+"""The code of the place filter that keeps every incident."""
 TABLE_KEY = "events_table"
 
 
@@ -26,9 +41,15 @@ def render(loaded: cache.Loaded) -> None:
     """Draw the title, the search box, the table of incidents, the detail panel and the downloads.
 
     The search text is in the address as `search`, and an empty box adds no
-    parameter. The page writes it on each run, because a change of page clears
-    the address of a parameter that no widget of the page is bound to. The page
-    stops with a message when the filters or the search leave no incident.
+    parameter. The place is there as `where`, with a code that is the same in
+    every language (`all`, `located`, `country` or `none`), and "all" is written
+    too. The page writes both on each run, because a change of page clears the
+    address of a parameter that no widget of the page is bound to. A box and a
+    filter with no value in the session (a new session, or a return from another
+    page) take the address when it holds `where` or `search` (a missing one
+    gives an empty search or "all"), else the values of the last visit. The page
+    stops with a message when the filters, the search or the place leave no
+    incident.
 
     Args:
         loaded: The published data, from `cache.load`.
@@ -45,26 +66,42 @@ def render(loaded: cache.Loaded) -> None:
         )
     )
     if SEARCH_KEY not in st.session_state:
-        st.session_state[SEARCH_KEY] = st.query_params.get(SEARCH_KEY, "")
+        start_values()
     text = st.text_input(
         gettext("Search"),
         key=SEARCH_KEY,
         placeholder=gettext("Search the title and the place"),
     )
+    labels = where_labels()
+    where = st.segmented_control(
+        gettext("Place"),
+        [WHERE_ALL, *WHERE_PARTS],
+        format_func=labels.__getitem__,
+        required=True,
+        key=WHERE_KEY,
+    )
+    st.session_state[KEPT_SEARCH_KEY] = text
+    st.session_state[KEPT_WHERE_KEY] = where
+    assert where is not None, "the filter requires a choice"
+    st.query_params[WHERE_KEY] = where
     if text.strip():
         st.query_params[SEARCH_KEY] = text
     elif SEARCH_KEY in st.query_params:
         del st.query_params[SEARCH_KEY]
     found = search_incidents(shown.listed, text)
-    lines = shown.lines[shown.lines["cluster_id"].isin(found)]
-    listed = shown.listed[shown.listed["cluster_id"].isin(found)]
+    kept = shown.lines["cluster_id"].isin(found)
+    if where != WHERE_ALL:
+        kept &= where_part(shown.lines) == where
+    lines = shown.lines[kept]
+    listed = shown.listed[shown.listed["cluster_id"].isin(lines["cluster_id"])]
     if lines.empty:
-        st.info(gettext("No event matches this search."))
+        st.info(gettext("No event matches this search and this place."))
         st.stop()
     link_sources = shown.link_sources
     chosen = incident_table(
         lines,
         link_sources,
+        with_place=True,
         key=TABLE_KEY,
         on_select="rerun",
         selection_mode="single-row",
@@ -112,6 +149,36 @@ def render(loaded: cache.Loaded) -> None:
         key="download_cc_by_nc",
     )
     credits_of_file("nc", listed)
+
+
+def start_values() -> None:
+    """Set the search and the place of a session that has no value for them.
+
+    The address wins when it holds `where` or `search`: a link must open the list
+    that its line counts, and a missing parameter gives an empty search or "all".
+    Else the values of the last visit come back, or an empty search and "all".
+    """
+    query = st.query_params
+    if WHERE_KEY in query or SEARCH_KEY in query:
+        search = query.get(SEARCH_KEY, "")
+        where = query.get(WHERE_KEY, WHERE_ALL)
+    else:
+        search = st.session_state.get(KEPT_SEARCH_KEY, "")
+        where = st.session_state.get(KEPT_WHERE_KEY, WHERE_ALL)
+    st.session_state[SEARCH_KEY] = search
+    st.session_state[WHERE_KEY] = (
+        where if where in (WHERE_ALL, *WHERE_PARTS) else WHERE_ALL
+    )
+
+
+def where_labels() -> dict[str, str]:
+    """The label of each choice of the filter by place, in the language of the session."""
+    return {
+        WHERE_ALL: gettext("All"),
+        "located": gettext("At a place"),
+        "country": gettext("In a country only"),
+        "none": gettext("With no country"),
+    }
 
 
 def credits_of_file(family: str, rows: pd.DataFrame) -> None:

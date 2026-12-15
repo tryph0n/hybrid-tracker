@@ -180,8 +180,7 @@ def split_line(
         split: The counts from `where_split`.
         with_bars: True when the bars show the incidents of a country only, False
             when nothing shows them.
-        pointers: False to leave out the pointers to the views ("(map)", "(bars)",
-            "(listed below)"), for a page that links to the page of those views.
+        pointers: False to leave out the pointers to the views ("(map)", "(bars)"), for a page that links to the page of those views.
     """
     located = (
         gettext("%(count)s at a place (map)", count=f"{split.located:,}")
@@ -206,17 +205,9 @@ def split_line(
             else gettext("%(count)s with no country", count="0")
         )
     elif split.at_sea:
-        last = (
-            gettext("%(count)s at sea only (listed below)", count=no_country)
-            if pointers
-            else gettext("%(count)s at sea only", count=no_country)
-        )
+        last = gettext("%(count)s at sea only", count=no_country)
     else:
-        last = (
-            gettext("%(count)s with no country (listed below)", count=no_country)
-            if pointers
-            else gettext("%(count)s with no country", count=no_country)
-        )
+        last = gettext("%(count)s with no country", count=no_country)
     return ngettext(
         "%(total)s incident: %(located)s, %(countries)s, %(last)s",
         "%(total)s incidents: %(located)s, %(countries)s, %(last)s",
@@ -225,31 +216,6 @@ def split_line(
         located=located,
         countries=countries,
         last=last,
-    )
-
-
-def no_country_title(split: WhereSplit) -> str | None:
-    """The heading of the block of the incidents with no point and no country.
-
-    Returns:
-        The heading, or None when no incident is in that block.
-    """
-    if not split.no_country:
-        return None
-    count = f"{split.no_country:,}"
-    if split.at_sea:
-        return ngettext(
-            "%(number)s incident at sea only, no country (no point on the map, no bar)",
-            "%(number)s incidents at sea only, no country (no point on the map, "
-            "no bar)",
-            split.no_country,
-            number=count,
-        )
-    return ngettext(
-        "%(number)s incident with no country (no point on the map, no bar)",
-        "%(number)s incidents with no country (no point on the map, no bar)",
-        split.no_country,
-        number=count,
     )
 
 

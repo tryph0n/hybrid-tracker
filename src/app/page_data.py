@@ -33,7 +33,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
     Args:
         loaded: The published data, from `cache.load`.
-        page_of: Gives the page of an address path, for the link to Credits.
+        page_of: Gives the page of an address path, for the links to Credits and About.
     """
     st.title(gettext("Data and method"))
     st.caption(
@@ -52,7 +52,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     inclusion_section(loaded.listed_sources)
     limits_section(loaded.listed_sources)
     errors_section()
-    datasets_section()
+    datasets_section(page_of(page_about.URL_PATH))
 
 
 def sources_section(
@@ -285,16 +285,14 @@ def errors_section() -> None:
     )
 
 
-def datasets_section() -> None:
-    """Draw the link to each published dataset with its licence."""
+def datasets_section(about_page: st.Page) -> None:
+    """Draw the line that sends to the About page for the published datasets.
+
+    Args:
+        about_page: The About page, which gives the datasets and their licences.
+    """
     st.subheader(gettext("Published datasets"))
     st.markdown(
-        gettext("Open dataset: CC BY 4.0, on the Hub as {dataset}").format(
-            dataset=page_about.dataset_link("open")
-        )
+        gettext("The About page gives the published datasets and their licences.")
     )
-    st.markdown(
-        gettext("NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}").format(
-            dataset=page_about.dataset_link("nc")
-        )
-    )
+    st.page_link(about_page, label=gettext("About"))

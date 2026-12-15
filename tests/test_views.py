@@ -14,7 +14,6 @@ from tracker.display.texts import (
     map_notes,
     month_note,
     no_country_line,
-    no_country_title,
     outside_note,
     refresh_line,
     split_line,
@@ -62,6 +61,7 @@ from tracker.display.views import (
     split_by_scope,
     split_timeline,
     stop_mark,
+    where_part,
     where_split,
     with_clusters,
     with_code_lists,
@@ -465,13 +465,27 @@ def test_the_split_adds_up_to_the_incidents(events):
     )
     assert not split.at_sea
     assert split_line(split) == (
-        "4 incidents: 2 at a place (map), 1 in a country only (bars), "
-        "1 with no country (listed below)"
+        "4 incidents: 2 at a place (map), 1 in a country only (bars), 1 with no country"
     )
     assert no_country_line(split, no_country_places(lines)).startswith(
         "With no country: "
     )
     assert no_country_places(lines) == [("EUROPE", 1)]
+
+
+def test_each_line_has_the_part_of_the_split_that_counts_it(events):
+    events.loc[events["event_id"] == "l3", ["geo_precision", "place"]] = [
+        "region",
+        "EUROPE",
+    ]
+    lines, _ = lines_of(events)
+
+    part = where_part(lines)
+
+    assert part.value_counts().to_dict() == {"located": 2, "country": 1, "none": 1}
+    assert part[has_point(lines)].eq("located").all()
+    assert part[~has_point(lines) & lines["has_country"]].eq("country").all()
+    assert part[~has_point(lines) & ~lines["has_country"]].eq("none").all()
 
 
 def test_the_split_line_of_the_fixture_lines_is_the_text_of_the_first_box():
@@ -493,8 +507,7 @@ def test_the_split_line_of_the_fixture_lines_is_the_text_of_the_first_box():
     lines = incident_lines(scope, passing, fields=[], names=names)
 
     assert split_line(where_split(lines)) == (
-        "18 incidents: 8 at a place (map), 9 in a country only (bars), "
-        "1 at sea only (listed below)"
+        "18 incidents: 8 at a place (map), 9 in a country only (bars), 1 at sea only"
     )
 
 
@@ -744,8 +757,7 @@ def test_the_split_line_without_pointers_keeps_the_three_counts_and_drops_the_po
     plain = split_line(split, pointers=False)
 
     assert with_pointers == (
-        "7 incidents: 3 at a place (map), 2 in a country only (bars), "
-        "2 at sea only (listed below)"
+        "7 incidents: 3 at a place (map), 2 in a country only (bars), 2 at sea only"
     )
     assert plain == ("7 incidents: 3 at a place, 2 in a country only, 2 at sea only")
 
@@ -786,24 +798,6 @@ def test_one_filter_state_gives_one_key(changes, same):
     second = Filters.of(**FILTER_VALUES | changes)
     assert (first == second) == same
     assert (hash(first) == hash(second)) == same
-
-
-@pytest.mark.parametrize(
-    ("count", "at_sea", "title"),
-    [
-        (0, True, None),
-        (3, False, "3 incidents with no country (no point on the map, no bar)"),
-        (1, True, "1 incident at sea only, no country (no point on the map, no bar)"),
-    ],
-)
-def test_the_block_of_the_incidents_with_no_country_has_a_heading_only_when_filled(
-    count, at_sea, title
-):
-    split = WhereSplit(
-        total=count + 5, located=3, countries_only=2, no_country=count, at_sea=at_sea
-    )
-
-    assert no_country_title(split) == title
 
 
 TODAY = pd.Timestamp("2026-12-02")

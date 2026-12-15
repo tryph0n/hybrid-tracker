@@ -10,6 +10,7 @@ from app.blocks import (
     chart_note,
     incident_table,
     map_credit,
+    part_links,
 )
 from app.language import session_language
 from tracker.display import charts
@@ -117,25 +118,6 @@ def headline_figures(
             st.markdown(f"**{TILE_LABELS[code]}:** {text}")
 
 
-def explore(pages: list[st.Page], current: str, params: dict[str, list[str]]) -> None:
-    """Draw the Explore line: one link for each page of the navigation but this one.
-
-    The tooltip of each link is the help of its page. The links wrap to the next
-    line on a narrow screen.
-
-    Args:
-        pages: The pages of the navigation, in order.
-        current: The title of the page that draws the line. The default page has
-            an empty `url_path`, so the title tells it from the others.
-        params: The query parameters of each link, as `link_params` gives them.
-    """
-    st.markdown(f"**{gettext('Explore')}**")
-    links = st.container(horizontal=True)
-    for page in pages:
-        if page.title != current:
-            links.page_link(page, query_params=params)
-
-
 def timeline(
     shown: Shown,
     stops: list[SourceStop],
@@ -170,18 +152,23 @@ def timeline(
 
 
 def small_map(
-    shown: Shown, theme: Theme, map_page: st.Page, map_params: dict[str, list[str]]
+    shown: Shown,
+    theme: Theme,
+    map_page: st.Page,
+    events_page: st.Page,
+    map_params: dict[str, list[str]],
 ) -> None:
     """Draw the split line, the small map, its credit and its limit.
 
-    The line carries no pointers: the link opens the Map page, which shows the
-    incidents that are not on this map.
+    The line carries no pointers: the link opens the Geography page, and two links open
+    the Events page on the incidents that are not on this map.
 
     Args:
         shown: The tables of the filter state.
         theme: The theme of the charts.
-        map_page: The Map page, which the link opens.
-        map_params: The query parameters of that link.
+        map_page: The Geography page, which the link opens.
+        events_page: The Events page, which the two links of the parts open.
+        map_params: The query parameters of the links.
     """
     lines = shown.lines
     split = where_split(lines)
@@ -196,9 +183,10 @@ def small_map(
         st.markdown(no_country_line(split, no_country_places(lines)))
     st.page_link(
         map_page,
-        label=gettext("Open the Map page: points, countries and the other incidents"),
+        label=gettext("Open the Geography page: points and countries"),
         query_params=map_params,
     )
+    part_links(split, events_page, map_params)
     st.markdown(f"#### {count_title(split.located, 'located')}")
     if located.empty:
         st.info(
@@ -234,13 +222,23 @@ def small_map(
     chart_note(
         gettext(
             "This map shows only the incidents that have a point. The line above "
-            "counts the others, and the Map page shows them."
+            "counts the others, and the Events page lists them."
         )
     )
 
 
-def latest_events(shown: Shown) -> None:
-    """Draw the table of the latest events, newest first, and its limit."""
+def latest_events(
+    shown: Shown, events_page: st.Page, events_params: dict[str, list[str]]
+) -> None:
+    """Draw the table of the latest events, newest first, its limit and a link.
+
+    The link opens the Events page, which lists every incident.
+
+    Args:
+        shown: The tables of the filter state.
+        events_page: The Events page.
+        events_params: The query parameters of the link, as `link_params` gives them.
+    """
     st.divider()
     st.subheader(gettext("Latest events"))
     incident_table(shown.lines.head(LATEST_EVENTS), shown.link_sources)
@@ -251,4 +249,9 @@ def latest_events(shown: Shown) -> None:
             "only is dated the 1st of the month or 1 January.",
             count=LATEST_EVENTS,
         )
+    )
+    st.page_link(
+        events_page,
+        label=gettext("List all the incidents on the Events page"),
+        query_params=events_params,
     )
