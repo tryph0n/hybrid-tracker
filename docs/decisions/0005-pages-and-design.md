@@ -28,6 +28,12 @@ colour "Several domains" for a place with several domains, so the points map may
 show nine colours: the eight domains and "Several domains". The decision does
 not change.
 
+2026-12-15: issue #561 removed the top 15 from the Map page, because the
+ranking of the Countries page compares all 43 states with the same counts. The
+countries section keeps the subheader, the countries map and its note, and a
+link under the note opens the Countries page with the filters of the view. The
+decision does not change.
+
 ## Context
 
 The dashboard grows from one page to seven pages in two languages, with a

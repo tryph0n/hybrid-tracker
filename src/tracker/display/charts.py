@@ -99,7 +99,6 @@ POINT_SOURCES = {
 STOP_COLOR = NEUTRAL
 STOP_LABEL_STEP = 0.08
 BAR_FILL = 0.8
-TOP_COUNTRIES = 15
 BAR_RIGHT_PX = 30
 COUNTRY_ONLY_HEIGHT = 700
 BARS_TOP_PX = 60
@@ -634,37 +633,6 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
     )
     fig.update_layout(dragmode=False, height=560)
     set_layout(fig)
-    return fig
-
-
-def countries_bar(counts: pd.DataFrame) -> go.Figure:
-    """The bar chart of the countries with the most events, ties kept.
-
-    Args:
-        counts: The events of each country.
-
-    Returns:
-        The bars of the `TOP_COUNTRIES` countries with the most events.
-    """
-    top = counts.nlargest(TOP_COUNTRIES, "events", keep="all")
-    fig = px.bar(
-        top,
-        x="events",
-        y="country",
-        orientation="h",
-        text="events",
-        labels={"events": gettext("Events"), "country": ""},
-    )
-    fig.update_traces(
-        marker_color=BLUE_RAMP[3], textposition="outside", cliponaxis=False
-    )
-    fig.update_layout(
-        barcornerradius=3,
-        yaxis={"autorange": "reversed"},
-        height=30 * len(top) + 60,
-    )
-    set_layout(fig, right=BAR_RIGHT_PX)
-    lock_zoom(fig)
     return fig
 
 

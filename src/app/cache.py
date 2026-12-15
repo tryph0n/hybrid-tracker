@@ -139,12 +139,6 @@ def countries_map(
 
 
 @figure_cache
-def countries_bar(counts: pd.DataFrame, language: str) -> go.Figure:
-    """Cache `charts.countries_bar` for each language."""
-    return charts.countries_bar(counts)
-
-
-@figure_cache
 def country_only_chart(
     counts: pd.DataFrame, theme: charts.Theme, language: str
 ) -> go.Figure:
