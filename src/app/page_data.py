@@ -114,7 +114,7 @@ def sources_section(
     ]
     if context_notes:
         st.caption(" ".join(context_notes))
-    st.page_link(credits_page, label=gettext("Credits"))
+    st.page_link(credits_page, label=gettext("Credits"), icon=":material/copyright:")
 
 
 def coverage_section(table: pd.DataFrame) -> None:
@@ -295,4 +295,4 @@ def datasets_section(about_page: st.Page) -> None:
     st.markdown(
         gettext("The About page gives the published datasets and their licences.")
     )
-    st.page_link(about_page, label=gettext("About"))
+    st.page_link(about_page, label=gettext("About"), icon=":material/info:")

@@ -253,4 +253,5 @@ def open_events_button() -> None:
     st.button(
         gettext("List the incidents with no attribution on the Events page"),
         on_click=show_none_only,
+        icon=":material/list:",
     )

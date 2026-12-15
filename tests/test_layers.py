@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 from conftest import ROOT
+from streamlit.errors import StreamlitAPIException
+from streamlit.string_util import validate_material_icon
 
 PACKAGE = ROOT / "src" / "tracker"
 KERNEL = {
@@ -287,3 +289,81 @@ def test_a_file_outside_the_front_end_that_imports_streamlit_is_found(
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(source)
     assert streamlit_importers(tmp_path) == ({path} if found else set())
+
+
+LINK_AND_BUTTON_CALLS = {
+    "page_link",
+    "button",
+    "download_button",
+    "link_button",
+    "form_submit_button",
+}
+
+
+def icon_problems(source: str) -> list[str]:
+    """Describe each link or button call of a source with no icon or an unknown one.
+
+    A call is matched by the name of the attribute, so `st.button` and
+    `column.button` count the same.
+    """
+    problems = []
+    for node in ast.walk(ast.parse(source)):
+        if not (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in LINK_AND_BUTTON_CALLS
+        ):
+            continue
+        icons = [kw.value for kw in node.keywords if kw.arg == "icon"]
+        where = f"line {node.lineno}: {node.func.attr}"
+        if not icons or (isinstance(icons[0], ast.Constant) and icons[0].value is None):
+            problems.append(f"{where} has no icon")
+        elif isinstance(icons[0], ast.Constant):
+            try:
+                validate_material_icon(icons[0].value)
+            except StreamlitAPIException:
+                problems.append(f"{where} has an unknown icon {icons[0].value}")
+    return problems
+
+
+def test_each_link_and_button_of_the_app_has_a_known_material_icon():
+    files = [*(SRC / "app").rglob("*.py"), SRC / "streamlit_app.py"]
+    problems = [
+        f"{path.relative_to(SRC)} {problem}"
+        for path in sorted(files)
+        for problem in icon_problems(path.read_text(encoding="utf-8"))
+    ]
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param('st.page_link(p, icon=":material/map:")', [], id="with-icon"),
+        pytest.param("st.button('a')", ["line 1: button has no icon"], id="on-st"),
+        pytest.param(
+            "row.container().download_button('a')",
+            ["line 1: download_button has no icon"],
+            id="on-a-container",
+        ),
+        pytest.param(
+            "col.link_button('a', 'u', icon=None)",
+            ["line 1: link_button has no icon"],
+            id="icon-none",
+        ),
+        pytest.param(
+            "f.form_submit_button('a')",
+            ["line 1: form_submit_button has no icon"],
+            id="form-submit",
+        ),
+        pytest.param(
+            'st.button("a", icon=":material/no_such_icon_name:")',
+            ["line 1: button has an unknown icon :material/no_such_icon_name:"],
+            id="unknown-name",
+        ),
+        pytest.param("st.button('a', icon=choice)", [], id="icon-from-a-name"),
+        pytest.param("st.markdown('a')", [], id="other-call"),
+    ],
+)
+def test_the_icon_check_finds_a_missing_none_or_unknown_icon(source, expected):
+    assert icon_problems(source) == expected

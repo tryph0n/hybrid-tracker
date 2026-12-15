@@ -335,6 +335,7 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
             gettext("Reset filters"),
             key=RESET_KEY,
             on_click=reset_filters,
+            icon=":material/filter_alt_off:",
             args=(published,),
             disabled=not query and page_controls.at_default(view_state().page),
         )
