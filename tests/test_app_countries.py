@@ -214,3 +214,37 @@ def test_a_country_picked_in_the_selector_is_kept_after_a_visit_to_another_page(
     at = open_page(open_page(at, "events"), "countries")
 
     assert selector(at).value == "FR"
+
+
+def option_labels(at: AppTest) -> list[str]:
+    return list(selector(at).options)
+
+
+def test_the_selector_lists_the_states_in_the_order_of_the_ranking_with_their_incidents(
+    sample_data_dir,
+):
+    at = countries_at()
+
+    rows = ranking(at)
+    assert option_labels(at) == [
+        f"{country} ({events})" for country, events in rows["events"].items()
+    ]
+    assert option_labels(at)[:3] == ["Germany (4)", "Moldova (3)", "Poland (3)"]
+    assert selector(at).help
+
+
+def test_a_picked_country_stays_chosen_when_a_filter_changes_the_order_of_the_list(
+    sample_data_dir,
+):
+    at = countries_at()
+    selector(at).select("FR").run()
+    before = option_labels(at)
+
+    assert at.multiselect(key="sources").set_value(["leiden"]).run()
+
+    assert option_labels(at) != before
+    assert option_labels(at) == [
+        f"{country} ({events})" for country, events in ranking(at)["events"].items()
+    ]
+    assert selector(at).value == "FR"
+    assert at.query_params["country"] == "FR"
