@@ -7,7 +7,9 @@ import pandas as pd
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
+from app import page_controls
 from app.cache import SHOWN_NAMES
+from app.state import view_state
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
@@ -38,6 +40,8 @@ PERIOD_LABELS = {
 PERIOD_SLIDER_KEY = "period_slider"
 
 DEFAULT_STATUSES = ["confirmed", "unconfirmed"]
+
+RESET_KEY = "reset_filters"
 
 
 class Selection(NamedTuple):
@@ -74,6 +78,39 @@ def share_query(
         elif value != defaults[key]:
             pairs.append((key, value))
     return urlencode(pairs)
+
+
+def categories_of(domains: list[str]) -> list[str]:
+    """Return every category of the chosen domains, in the order of the schema."""
+    return [c for c in CATEGORIES if CATEGORY_DOMAINS[c] in domains]
+
+
+def filter_defaults(
+    published: list[str], domains: list[str] | None = None
+) -> dict[str, str | list[str]]:
+    """Return the default of each filter, by its key.
+
+    The address binding, the start values and the reset all read these values.
+
+    Args:
+        published: The sources that the data holds, in the source order.
+        domains: The chosen domains, which give the category options. Every
+            domain when None.
+
+    Returns:
+        The default of each filter. The default of the Category is every
+        category of the chosen domains.
+    """
+    return {
+        "period": "all",
+        "sources": published,
+        "domains": DOMAINS,
+        "categories": categories_of(DOMAINS if domains is None else domains),
+        "actors": [],
+        "attributions": ATTRIBUTIONS,
+        "statuses": DEFAULT_STATUSES,
+        "countries": [],
+    }
 
 
 def link_value(
@@ -156,9 +193,21 @@ def period_slider() -> None:
 
 def select_domain_categories() -> None:
     """Select every category of the chosen domains: runs when the Domain changes."""
-    st.session_state["categories"] = [
-        c for c in CATEGORIES if CATEGORY_DOMAINS[c] in st.session_state["domains"]
-    ]
+    st.session_state["categories"] = categories_of(st.session_state["domains"])
+
+
+def reset_filters(published: list[str]) -> None:
+    """Set every filter and the controls of the pages back: runs when the button is clicked.
+
+    The values are written, not deleted: a key that the session does not hold
+    would start again from the address, which still holds the old values.
+
+    Args:
+        published: The sources that the data holds, in the source order.
+    """
+    for key, value in filter_defaults(published).items():
+        st.session_state[key] = list(value) if isinstance(value, list) else value
+    page_controls.reset()
 
 
 def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
@@ -174,27 +223,28 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
         the Period note, which the page fills when it has the tables, and the
         query string of the view.
     """
-    start_from_link("period", list(PERIODS), "all")
-    start_from_link("sources", published, published)
-    start_from_link("domains", DOMAINS, DOMAINS)
-    category_options = [
-        c for c in CATEGORIES if CATEGORY_DOMAINS[c] in st.session_state["domains"]
-    ]
-    start_from_link("categories", category_options, category_options)
+    defaults = filter_defaults(published)
+    start_from_link("period", list(PERIODS), defaults["period"])
+    start_from_link("sources", published, defaults["sources"])
+    start_from_link("domains", DOMAINS, defaults["domains"])
+    category_options = categories_of(st.session_state["domains"])
+    defaults = filter_defaults(published, st.session_state["domains"])
+    start_from_link("categories", category_options, defaults["categories"])
     actor_options = sorted(
         {code for codes in all_events["actor_codes"] for code in codes},
         key=country_name,
     )
-    start_from_link("actors", actor_options, [])
-    start_from_link("attributions", ATTRIBUTIONS, ATTRIBUTIONS)
-    start_from_link("statuses", EVENT_STATUSES, DEFAULT_STATUSES)
+    start_from_link("actors", actor_options, defaults["actors"])
+    start_from_link("attributions", ATTRIBUTIONS, defaults["attributions"])
+    start_from_link("statuses", EVENT_STATUSES, defaults["statuses"])
     country_options = sorted(
         {code for codes in all_events["country_codes"] for code in codes if code},
         key=country_name,
     )
-    start_from_link("countries", country_options, [])
+    start_from_link("countries", country_options, defaults["countries"])
     with st.sidebar:
         st.header(gettext("Filters"))
+        reset_slot = st.container()
         period = st.selectbox(
             gettext("Period"),
             list(PERIODS),
@@ -278,16 +328,14 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
         "statuses": statuses,
         "countries": countries,
     }
-    defaults: dict[str, str | list[str]] = {
-        "period": "all",
-        "sources": published,
-        "domains": DOMAINS,
-        "categories": category_options,
-        "actors": [],
-        "attributions": ATTRIBUTIONS,
-        "statuses": DEFAULT_STATUSES,
-        "countries": [],
-    }
     query = share_query(values, defaults)
     show_in_address(query, list(values))
+    with reset_slot:
+        st.button(
+            gettext("Reset filters"),
+            key=RESET_KEY,
+            on_click=reset_filters,
+            args=(published,),
+            disabled=not query and page_controls.at_default(view_state().page),
+        )
     return Selection(filters, countries, period_note, query)

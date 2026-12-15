@@ -37,6 +37,7 @@ DASHBOARD_MODULES = (
     "app.page_about",
     "app.page_actors",
     "app.page_countries",
+    "app.page_controls",
     "app.page_credits",
     "app.page_data",
     "app.page_events",

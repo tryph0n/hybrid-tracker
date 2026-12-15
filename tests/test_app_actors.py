@@ -173,7 +173,7 @@ def test_the_no_state_button_opens_the_events_page_even_when_the_click_closes_th
     toggle(at, "actor_none", True)
     assert charts_in(box_of(at, "actor_none")) == CHART_COUNT_OF_A_LEVEL
 
-    (button,) = at.button
+    (button,) = at.main.button
     button.click()
     # The click changes the label of the expander, so the browser closes it.
     at.session_state["actor_none"] = False

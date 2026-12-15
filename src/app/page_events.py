@@ -7,6 +7,13 @@ import streamlit as st
 
 from app import cache
 from app.blocks import WHERE_ALL, WHERE_KEY, incident_table, shown_or_stop
+from app.page_controls import (
+    EVENTS_PATH,
+    KEPT_SEARCH_KEY,
+    KEPT_WHERE_KEY,
+    SEARCH_KEY,
+    events_start,
+)
 from app.state import view_state
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.views import (
@@ -20,18 +27,11 @@ from tracker.display.views import (
 from tracker.schema import PUBLISHED_COLUMNS
 from tracker.sources import credit_lines, family_sources
 
-URL_PATH = "events"
+URL_PATH = EVENTS_PATH
 TITLE = lazy_gettext("Events")
 DESCRIPTION = lazy_gettext(
     "The table of incidents with a search, a detail panel for each incident and the CSV downloads."
 )
-SEARCH_KEY = "search"
-KEPT_SEARCH_KEY = "events_kept_search"
-KEPT_WHERE_KEY = "events_kept_where"
-"""The search and the place of the last visit, under keys that no widget owns.
-
-Streamlit deletes the value of a widget that a run does not draw, so the box
-and the filter have no value after a visit to another page."""
 TABLE_KEY = "events_table"
 
 
@@ -150,23 +150,8 @@ def render(loaded: cache.Loaded) -> None:
 
 
 def start_values() -> None:
-    """Set the search and the place of a session that has no value for them.
-
-    The address wins when it holds `where` or `search`: a link must open the list
-    that its line counts, and a missing parameter gives an empty search or "all".
-    Else the values of the last visit come back, or an empty search and "all".
-    """
-    query = st.query_params
-    if WHERE_KEY in query or SEARCH_KEY in query:
-        search = query.get(SEARCH_KEY, "")
-        where = query.get(WHERE_KEY, WHERE_ALL)
-    else:
-        search = st.session_state.get(KEPT_SEARCH_KEY, "")
-        where = st.session_state.get(KEPT_WHERE_KEY, WHERE_ALL)
-    st.session_state[SEARCH_KEY] = search
-    st.session_state[WHERE_KEY] = (
-        where if where in (WHERE_ALL, *WHERE_PARTS) else WHERE_ALL
-    )
+    """Set the search and the place of a session that has no value for them."""
+    st.session_state[SEARCH_KEY], st.session_state[WHERE_KEY] = events_start()
 
 
 def where_labels() -> dict[str, str]:

@@ -8,6 +8,7 @@ import streamlit as st
 from app import cache, overview, sidebar
 from app.blocks import CHART_CONFIG, chart_note, stop_texts
 from app.language import session_language
+from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
 from app.state import view_state
 from tracker.display import charts
 from tracker.display.countries import MIN_POPULATION, country_ranking
@@ -19,19 +20,19 @@ from tracker.reference.population import Population, load_population
 from tracker.schema import EUROPEAN_STATES
 from tracker.sources import APP_DATASETS
 
-URL_PATH = "countries"
+URL_PATH = COUNTRIES_PATH
 TITLE = lazy_gettext("Countries")
 DESCRIPTION = lazy_gettext(
     "The incidents of one country, and a ranking of the 43 states of the "
     "European list with the incidents per million people."
 )
-PARAM = "country"
+PARAM = COUNTRY_KEY
 """The key of the selector, also its name in the address."""
 
 LATEST = 10
 """The number of incidents in the table of the latest incidents of the country."""
 
-CHOSEN = "country_chosen"
+CHOSEN = COUNTRY_CHOSEN_KEY
 """The session key of the chosen country: no widget owns it, so it outlasts a page switch."""
 
 
