@@ -76,16 +76,24 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   shares `st.session_state["period"]` with the sidebar Period (the slider has
   its own key and copies the value, `sidebar.period_slider`), then the sections
   of `where.py` (the Where section and the countries section); the link under
-  its split line opens the Events page with the filters of the view, and `lang`
-  when the address holds it. Events (`page_events.py`) draws the search box, the
-  table of incidents (one line chosen shows the panel `incident_panel` gives:
+  its split line opens the Events page with the filters of the view, `where=all`,
+  and `lang` when the address holds it. Events (`page_events.py`) draws the
+  search box, the filter by place, the table of incidents (one line chosen shows the panel `incident_panel` gives:
   the rows of its cluster) and the two CSV downloads (CC BY and CC BY-NC, each
   with its credits); the search text is in the address as `search`, and the
-  match is `search_incidents` in `tracker/display/views.py`. The search stays
-  after a switch to another page and back: Streamlit deletes the value of a
-  widget that a run does not draw, so the page keeps the text under a key of the
-  session that no widget owns, and a box with no value takes the address first,
-  then that key. Overview, Map and
+  match is `search_incidents` in `tracker/display/views.py`. The filter by place
+  (`st.segmented_control`, four choices: all, at a place, in a country only, with
+  no country) is in the address as `where`, with the codes `all`, `located`,
+  `country` and `none`, which are the same in every language; the page writes it
+  on each run, "all" included, and an unknown value opens "all". The code of each
+  line is `where_part` in `tracker/display/views.py`, which `where_split` counts,
+  so that the filter and the split line cannot differ. The Events table has a
+  Place column after the Country column. The search and the place stay after a
+  switch to another page and back: Streamlit deletes the value of a widget that
+  a run does not draw, so the page keeps both under keys of the session that no
+  widget owns. A box and a filter with no value take the address when it holds
+  `where` or `search`, else the values of the last visit. A link from another
+  page to the Events page carries `where=all`, so that it opens the whole list. Overview, Map and
   Events stop with one message when the filters leave no event
   (`blocks.shown_or_stop`). Credits (`page_credits.py`) draws one entry for each
   listed source and each reference dataset, from the plain function `credits_of`

@@ -105,12 +105,18 @@ def shown_or_stop(tables: Tables) -> Shown:
     st.stop()
 
 
-def incident_table(lines: pd.DataFrame, link_sources: list[str], **options: Any) -> Any:
+def incident_table(
+    lines: pd.DataFrame,
+    link_sources: list[str],
+    with_place: bool = False,
+    **options: Any,
+) -> Any:
     """Draw a table of incident lines, with the columns of the Events table.
 
     Args:
         lines: Incident lines, from `incident_lines`.
         link_sources: The sources that have a link column, from `Shown`.
+        with_place: True to add the Place column after the Country column.
         **options: More arguments of `st.dataframe`, such as `key` or `on_select`.
 
     Returns:
@@ -122,6 +128,7 @@ def incident_table(lines: pd.DataFrame, link_sources: list[str], **options: Any)
                 "date",
                 "end_date",
                 "country_names",
+                *(["place"] if with_place else []),
                 "domain_label",
                 "category_label",
                 "title",
@@ -141,6 +148,7 @@ def incident_table(lines: pd.DataFrame, link_sources: list[str], **options: Any)
                 gettext("End date"), format="YYYY-MM-DD"
             ),
             "country_names": gettext("Country"),
+            "place": gettext("Place"),
             "domain_label": gettext("Domain"),
             "category_label": gettext("Category"),
             "title": st.column_config.TextColumn(gettext("What"), width="large"),

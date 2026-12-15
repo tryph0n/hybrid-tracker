@@ -39,7 +39,11 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
     params = link_params(view.query, view.language, language.PARAM in st.query_params)
     where.render_where(
-        shown, theme, view.countries, page_of(page_events.URL_PATH), params
+        shown,
+        theme,
+        view.countries,
+        page_of(page_events.URL_PATH),
+        {**params, page_events.WHERE_KEY: [page_events.WHERE_ALL]},
     )
     where.render_countries(
         shown.by_country, theme, page_of(page_countries.URL_PATH), params

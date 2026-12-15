@@ -13,6 +13,7 @@ import zipfile
 from collections.abc import Callable
 from datetime import date
 from unittest.mock import create_autospec
+from urllib.parse import parse_qs
 
 import numpy as np
 import pandas as pd
@@ -1216,7 +1217,7 @@ def test_a_search_that_matches_nothing_shows_no_table_and_no_download(
     at.text_input(key="search").set_value("no title or place has this").run()
 
     assert not at.exception
-    assert at.info[0].value == "No event matches this search."
+    assert at.info[0].value == "No event matches this search and this place."
     assert not at.dataframe
     assert len(downloads) == built
     at.text_input(key="search").set_value("").run()
@@ -1235,6 +1236,7 @@ def test_a_link_with_a_search_fills_the_box_and_the_address_keeps_the_text(
     assert not at.exception
 
     assert at.text_input(key="search").value == SEARCH_PLACE
+    assert at.segmented_control(key="where").value == "all"
     assert list(event_table(at)["title"]) == [BROGEL_TITLE]
     assert at.query_params["search"] == SEARCH_PLACE
     at.text_input(key="search").set_value("").run()
@@ -1256,6 +1258,131 @@ def test_the_search_stays_after_a_switch_to_another_page_and_back(
     assert at.text_input(key="search").value == SEARCH_PLACE
     assert list(event_table(at)["title"]) == [BROGEL_TITLE]
     assert at.query_params["search"] == SEARCH_PLACE
+
+
+def events_at(**address: str) -> AppTest:
+    """The Events page opened from an address that holds these parameters."""
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    for key, value in address.items():
+        at.query_params[key] = value
+    at._page_hash = calc_hash("events")
+    at.run()
+    assert not at.exception, [error.value for error in at.exception]
+    return at
+
+
+@pytest.mark.parametrize(
+    ("code", "count"), [("all", 18), ("located", 8), ("country", 9), ("none", 1)]
+)
+def test_a_place_in_the_address_lists_the_incidents_of_that_part_of_the_split_line(
+    sample_data_dir, downloads, code, count
+):
+    at = events_at(where=code)
+
+    assert at.segmented_control(key="where").value == code
+    assert len(event_table(at)) == count
+    assert len(csv_of(downloads)) == count
+    assert at.query_params["where"] == code
+
+
+def test_the_choice_with_no_country_holds_the_one_incident_at_sea(
+    sample_data_dir, downloads
+):
+    at = events_at(where="none")
+
+    assert at.segmented_control(key="where").format_func("none") == "With no country"
+    table = event_table(at)
+    assert len(table) == 1
+    assert "Sea" in table.iloc[0]["place"]
+    rows = csv_of(downloads)
+    assert rows[["lat", "lon"]].isna().all().all()
+    assert (rows["countries"].fillna("") == "").all()
+
+
+@pytest.mark.parametrize("address", ["bogus", ""])
+def test_an_unknown_or_empty_place_opens_all_and_the_address_says_so(
+    sample_data_dir, address
+):
+    at = events_at(where=address)
+
+    assert at.segmented_control(key="where").value == "all"
+    assert at.query_params["where"] == "all"
+    assert len(event_table(at)) == 18
+
+
+def test_the_place_and_the_search_stay_after_a_switch_to_another_page_and_back(
+    sample_data_dir, downloads
+):
+    at = events_at(where="country")
+    at.text_input(key="search").set_value("Moldova").run()
+    shown = event_table(at)
+    assert len(shown) == 1
+
+    at = open_page(open_page(at, "overview"), "events")
+
+    assert at.segmented_control(key="where").value == "country"
+    assert at.text_input(key="search").value == "Moldova"
+    assert event_table(at).equals(shown)
+    assert at.query_params["where"] == "country"
+    assert at.query_params["search"] == "Moldova"
+
+
+def test_the_address_wins_over_the_place_of_the_last_visit(sample_data_dir):
+    at = events_at(where="country")
+    at.text_input(key="search").set_value("Moldova").run()
+    open_page(at, "overview")
+    at.query_params["where"] = "located"
+    at._page_hash = calc_hash("events")
+    at.run()
+
+    assert at.segmented_control(key="where").value == "located"
+    assert at.text_input(key="search").value == ""
+    assert len(event_table(at)) == 8
+
+
+def test_the_map_link_opens_the_full_list_after_a_visit_with_a_search_and_a_place(
+    sample_data_dir,
+):
+    at = events_at(where="country")
+    at.text_input(key="search").set_value("Moldova").run()
+    open_page(at, "map")
+    (link,) = [
+        item.proto
+        for item in at.get("page_link")
+        if item.proto.page_script_hash == calc_hash("events")
+    ]
+    assert "where=all" in link.query_string
+    at.query_params.clear()
+    for key, values in parse_qs(link.query_string).items():
+        at.query_params[key] = values
+    at._page_hash = calc_hash("events")
+    at.run()
+
+    assert at.segmented_control(key="where").value == "all"
+    assert at.text_input(key="search").value == ""
+    assert len(event_table(at)) == incident_count_of_split_line() == 18
+
+
+def incident_count_of_split_line() -> int:
+    return incident_count(map_at())
+
+
+def test_a_search_and_a_place_that_leave_no_incident_show_a_message_with_no_table(
+    sample_data_dir, downloads
+):
+    at = events_at(where="none", search="Vilnius")
+
+    assert at.info[0].value == "No event matches this search and this place."
+    assert not at.dataframe
+
+
+def test_the_events_table_has_a_place_column_after_the_country_column_and_the_overview_has_none(
+    sample_data_dir,
+):
+    at = events_at()
+    columns = list(events_table(at).value.columns)
+    assert columns[columns.index("country_names") + 1] == "place"
+    assert "place" not in table_with(overview_at(), "latest", {"status_label"}).value
 
 
 def test_the_events_table_shows_an_empty_cell_not_none(sample_data_dir):
@@ -2769,6 +2896,7 @@ def test_a_link_with_three_filters_shows_the_figures_of_the_same_filters_set_by_
         "sources": "leiden",
         "statuses": "confirmed",
         "countries": "BE",
+        "where": "all",
     }
 
 
@@ -3373,10 +3501,13 @@ def test_the_split_line_links_to_the_events_page_with_the_filters_and_lang_only_
     events_hash = calc_hash("events")
     without_lang = map_at(sources="eodi")
     link = without_lang.get("page_link")[0].proto
-    assert (link.page_script_hash, link.query_string) == (events_hash, "sources=eodi")
+    assert (link.page_script_hash, link.query_string) == (
+        events_hash,
+        "sources=eodi&where=all",
+    )
     without_lang.multiselect(key="countries").set_value(["DE", "BE"]).run()
     link = without_lang.get("page_link")[0].proto
-    assert link.query_string == "sources=eodi&countries=DE&countries=BE"
+    assert link.query_string == "sources=eodi&countries=DE&countries=BE&where=all"
     elements = list(without_lang.main)
     after = [element.type for element in elements].index("page_link")
     assert elements[after - 1].value == split_line_of(without_lang)
@@ -3385,7 +3516,7 @@ def test_the_split_line_links_to_the_events_page_with_the_filters_and_lang_only_
     link = with_lang.get("page_link")[0].proto
     assert (link.page_script_hash, link.query_string) == (
         events_hash,
-        "sources=eodi&lang=en",
+        "sources=eodi&lang=en&where=all",
     )
 
 
@@ -3598,15 +3729,15 @@ def test_the_link_under_the_latest_events_opens_the_events_page_with_the_filters
     sample_data_dir,
 ):
     without_lang = overview_at(sources="eodi")
-    assert events_link_of(without_lang).query_string == "sources=eodi"
+    assert events_link_of(without_lang).query_string == "sources=eodi&where=all"
     without_lang.multiselect(key="countries").set_value(["DE", "BE"]).run()
     assert (
         events_link_of(without_lang).query_string
-        == "sources=eodi&countries=DE&countries=BE"
+        == "sources=eodi&countries=DE&countries=BE&where=all"
     )
 
     with_lang = overview_at(sources="eodi", lang="en")
-    assert events_link_of(with_lang).query_string == "sources=eodi&lang=en"
+    assert events_link_of(with_lang).query_string == "sources=eodi&lang=en&where=all"
 
     elements = list(with_lang.main)
     link = next(

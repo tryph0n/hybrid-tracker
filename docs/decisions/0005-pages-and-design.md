@@ -3,6 +3,14 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-15: issue #563 gives the Events page a filter by place, with the
+choices all, at a place, in a country only and with no country, which keep the
+incidents of the parts of the split line of the Map page. The filter is in the
+address as `where`, with codes that do not change with the language. The search
+and the place stay after a switch to another page and back, and a link to the
+Events page carries `where=all`. The Events table has a Place column. The
+decision does not change.
+
 2026-12-15: issue #560 sets the rule that each page has one role, and that only
 the Overview repeats blocks of other pages, as a summary; on another page a
 link opens the page that holds the block. Issue #562 applies it to two pages.
@@ -136,8 +144,9 @@ its ticket states them.
 - Events ([#68](https://github.com/tryph0n/hybrid-tracker/issues/68)): how to
   reach the events behind a figure, check the source and take the selection
   away. The ticket states no chart: a sortable table, a detail panel and a CSV
-  download. Filters: a search box over title and place, and all the filters of
-  the entry point.
+  download. Filters: a search box over title and place, a filter by place (all,
+  at a place, in a country only, with no country), and all the filters of the
+  entry point. The search and the place stay after a switch of page.
 - Data and method, and About
   ([#102](https://github.com/tryph0n/hybrid-tracker/issues/102)): where the
   data comes from, how fresh it is, and what is counted and what is not. A

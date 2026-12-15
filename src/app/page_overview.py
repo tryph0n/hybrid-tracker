@@ -61,7 +61,11 @@ def render(
         page_of(page_map.URL_PATH),
         params,
     )
-    overview.latest_events(shown, page_of(page_events.URL_PATH), params)
+    overview.latest_events(
+        shown,
+        page_of(page_events.URL_PATH),
+        {**params, page_events.WHERE_KEY: [page_events.WHERE_ALL]},
+    )
 
     footer, failed = footer_text(
         repo_id=REPO_ID,
