@@ -59,6 +59,7 @@ def render(
         shown,
         theme,
         page_of(page_map.URL_PATH),
+        page_of(page_events.URL_PATH),
         params,
     )
     overview.latest_events(

@@ -10,6 +10,7 @@ from app.blocks import (
     chart_note,
     incident_table,
     map_credit,
+    part_links,
 )
 from app.language import session_language
 from tracker.display import charts
@@ -151,18 +152,23 @@ def timeline(
 
 
 def small_map(
-    shown: Shown, theme: Theme, map_page: st.Page, map_params: dict[str, list[str]]
+    shown: Shown,
+    theme: Theme,
+    map_page: st.Page,
+    events_page: st.Page,
+    map_params: dict[str, list[str]],
 ) -> None:
     """Draw the split line, the small map, its credit and its limit.
 
-    The line carries no pointers: the link opens the Map page, which shows the
-    incidents that are not on this map.
+    The line carries no pointers: the link opens the Map page, and two links open
+    the Events page on the incidents that are not on this map.
 
     Args:
         shown: The tables of the filter state.
         theme: The theme of the charts.
         map_page: The Map page, which the link opens.
-        map_params: The query parameters of that link.
+        events_page: The Events page, which the two links of the parts open.
+        map_params: The query parameters of the links.
     """
     lines = shown.lines
     split = where_split(lines)
@@ -177,9 +183,10 @@ def small_map(
         st.markdown(no_country_line(split, no_country_places(lines)))
     st.page_link(
         map_page,
-        label=gettext("Open the Map page: points, countries and the other incidents"),
+        label=gettext("Open the Map page: points and countries"),
         query_params=map_params,
     )
+    part_links(split, events_page, map_params)
     st.markdown(f"#### {count_title(split.located, 'located')}")
     if located.empty:
         st.info(
@@ -215,7 +222,7 @@ def small_map(
     chart_note(
         gettext(
             "This map shows only the incidents that have a point. The line above "
-            "counts the others, and the Map page shows them."
+            "counts the others, and the Events page lists them."
         )
     )
 

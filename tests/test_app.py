@@ -3694,7 +3694,15 @@ def test_the_overview_draws_no_explore_line_and_its_only_links_open_the_map_and_
     assert not [md for md in at.markdown if md.value == "**Explore**"]
     assert sorted(
         item.proto.page_script_hash for item in at.get("page_link")
-    ) == sorted([calc_hash("map"), calc_hash("events")])
+    ) == sorted([calc_hash("map")] + [calc_hash("events")] * 3)
+    assert not [md for md in at.markdown if "listed below" in md.value]
+    assert "Open the Map page: points and countries" in [
+        item.proto.label for item in at.get("page_link")
+    ]
+    assert (
+        "This map shows only the incidents that have a point. The line above "
+        "counts the others, and the Events page lists them." in captions(at)
+    )
 
 
 def test_the_link_under_the_latest_events_opens_the_events_page_with_the_filters_and_lang_only_from_the_address(
@@ -3715,7 +3723,8 @@ def test_the_link_under_the_latest_events_opens_the_events_page_with_the_filters
     link = next(
         n
         for n, e in enumerate(elements)
-        if e.type == "page_link" and e.proto.page_script_hash == calc_hash("events")
+        if e.type == "page_link"
+        and e.proto.label == "List all the incidents on the Events page"
     )
     assert elements[link - 1].type == "caption"
     assert elements[link - 1].value.startswith("The 10 events with the newest dates")
@@ -3737,7 +3746,7 @@ def part_links_of(at: AppTest) -> list[tuple[str, str]]:
     ]
 
 
-@pytest.mark.parametrize("page", [map_at], ids=["map"])
+@pytest.mark.parametrize("page", [map_at, overview_at], ids=["map", "overview"])
 def test_the_links_of_the_parts_open_the_events_page_with_the_filters_and_lang_only_from_the_address(
     sample_data_dir, page
 ):
@@ -3753,7 +3762,7 @@ def test_the_links_of_the_parts_open_the_events_page_with_the_filters_and_lang_o
     ]
 
 
-@pytest.mark.parametrize("page", [map_at], ids=["map"])
+@pytest.mark.parametrize("page", [map_at, overview_at], ids=["map", "overview"])
 def test_a_part_with_no_incident_has_no_link_and_the_other_keeps_its_own(
     sample_data_dir, page
 ):
@@ -3763,7 +3772,7 @@ def test_a_part_with_no_incident_has_no_link_and_the_other_keeps_its_own(
     assert part_links_of(at) == [(PART_LABELS["sea"], "domains=espionage&where=none")]
 
 
-@pytest.mark.parametrize("page", [map_at], ids=["map"])
+@pytest.mark.parametrize("page", [map_at, overview_at], ids=["map", "overview"])
 def test_the_link_of_the_incidents_with_no_country_says_no_country_when_not_all_are_at_sea(
     sample_data_dir, page
 ):

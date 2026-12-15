@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-15 09:16+0100\n"
+"POT-Creation-Date: 2026-12-15 09:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -381,64 +381,64 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: src/app/overview.py:49 src/app/sidebar.py:35
+#: src/app/overview.py:50 src/app/sidebar.py:35
 msgid "Last 30 days"
 msgstr ""
 
-#: src/app/overview.py:50
+#: src/app/overview.py:51
 msgid "Countries affected"
 msgstr ""
 
-#: src/app/overview.py:51
+#: src/app/overview.py:52
 msgid "Officially attributed"
 msgstr ""
 
-#: src/app/overview.py:52
+#: src/app/overview.py:53
 msgid "Latest event"
 msgstr ""
 
-#: src/app/overview.py:115
+#: src/app/overview.py:116
 msgid "What these numbers mean"
 msgstr ""
 
-#: src/app/overview.py:138
+#: src/app/overview.py:139
 msgid "Events per week"
 msgstr ""
 
-#: src/app/overview.py:138
+#: src/app/overview.py:139
 msgid "Events per month"
 msgstr ""
 
-#: src/app/overview.py:174 src/app/where.py:76
+#: src/app/overview.py:180 src/app/where.py:76
 msgid "Where"
 msgstr ""
 
-#: src/app/overview.py:180
-msgid "Open the Map page: points, countries and the other incidents"
+#: src/app/overview.py:186
+msgid "Open the Map page: points and countries"
 msgstr ""
 
-#: src/app/overview.py:187 src/app/where.py:95
+#: src/app/overview.py:194 src/app/where.py:95
 #, python-format
 msgid ""
 "None of the selected events has coordinates. Sources with no coordinates:"
 " %(names)s."
 msgstr ""
 
-#: src/app/overview.py:209 src/tracker/display/texts.py:334
+#: src/app/overview.py:216 src/tracker/display/texts.py:334
 msgid "Sources with and without coordinates"
 msgstr ""
 
-#: src/app/overview.py:217
+#: src/app/overview.py:224
 msgid ""
 "This map shows only the incidents that have a point. The line above "
-"counts the others, and the Map page shows them."
+"counts the others, and the Events page lists them."
 msgstr ""
 
-#: src/app/overview.py:236
+#: src/app/overview.py:243
 msgid "Latest events"
 msgstr ""
 
-#: src/app/overview.py:240
+#: src/app/overview.py:247
 #, python-format
 msgid ""
 "The %(count)d events with the newest dates, newest first, one line for "
@@ -446,7 +446,7 @@ msgid ""
 "dated the 1st of the month or 1 January."
 msgstr ""
 
-#: src/app/overview.py:248
+#: src/app/overview.py:255
 msgid "List all the incidents on the Events page"
 msgstr ""
 
