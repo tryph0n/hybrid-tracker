@@ -1,0 +1,247 @@
+"""The Actors page: the incidents linked to each state, by attribution level."""
+
+from collections.abc import Callable
+
+import pandas as pd
+import streamlit as st
+
+from app import cache, language
+from app.blocks import CHART_CONFIG, link_params, shown_or_stop
+from app.language import session_language
+from app.state import view_state
+from tracker.display import charts
+from tracker.display.actors import (
+    LEVELS,
+    Counts,
+    no_state_named,
+    state_level,
+    state_panels,
+)
+from tracker.display.i18n import gettext, lazy_gettext, ngettext
+from tracker.display.labels import ATTRIBUTION_LABELS
+from tracker.display.views import is_weekly
+
+URL_PATH = "actors"
+TITLE = lazy_gettext("Actors")
+DESCRIPTION = lazy_gettext(
+    "The incidents that the sources link to each state, split by who makes "
+    "the link, with the timeline, the domains and the countries targeted."
+)
+
+OPEN_FIRST = "RU"
+"""The state whose expander is open by default: it has far more incidents than any other."""
+
+NONE_KEY = "actor_none"
+"""The key of the expander of the incidents with no state named."""
+
+TOP_COUNTRIES = 10
+"""The number of countries in the chart of the countries targeted."""
+
+EVENTS_PAGE = "events"
+ATTRIBUTION_KEY = "attributions"
+"""The key of the Attribution filter of the sidebar, also its name in the address."""
+
+
+def expander_key(code: str) -> str:
+    """Return the session key of the expander of a state."""
+    return f"actor_{code}"
+
+
+def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
+    """Draw the title, the number of incidents, one expander for each state and the one for no state.
+
+    An expander draws its charts only when it is open, because the page would
+    otherwise draw every chart of every state on each run.
+
+    Args:
+        loaded: The published data, from `cache.load`.
+        page_of: Gives the page of an address path, for the button to the Events page.
+    """
+    view = view_state()
+    assert view.filters is not None, "the entry point draws the sidebar first"
+    theme = charts.theme_of(st.context.theme.type == "dark")
+    shown = shown_or_stop(cache.tables_of(loaded, view.filters))
+    weekly = is_weekly(view.filters.days)
+    panels = state_panels(shown.rows)
+
+    st.title(gettext("Actors"))
+    st.markdown(
+        ngettext(
+            "%(count)d incident in the selection.",
+            "%(count)d incidents in the selection.",
+            len(shown.lines),
+        )
+    )
+    if len(panels) == 1:
+        st.caption(
+            gettext(
+                "Only one state is named in the selection: %(state)s.",
+                state=panels.iloc[0]["state"],
+            )
+        )
+    st.caption(
+        gettext(
+            "Each count is the incidents that a source links to the state, "
+            "under the level that this source gives. The counts follow the "
+            "coverage of the sources. An incident can count in several states "
+            "and under several levels, so the counts of the panels can add up "
+            "to more than the incidents of the selection."
+        )
+    )
+
+    first_open = OPEN_FIRST if OPEN_FIRST in set(panels["code"]) else None
+    if first_open is None and len(panels):
+        first_open = str(panels.iloc[0]["code"])
+    for code, state, incidents in panels.itertuples(index=False):
+        box = st.expander(
+            ngettext(
+                "%(state)s: %(count)d incident",
+                "%(state)s: %(count)d incidents",
+                incidents,
+                state=state,
+            ),
+            expanded=code == first_open,
+            key=expander_key(code),
+            on_change="rerun",
+        )
+        if box.open:
+            with box:
+                for level in LEVELS:
+                    level_row(shown.rows, code, level, theme, weekly)
+
+    none = no_state_named(shown.rows)
+    box = st.expander(
+        ngettext(
+            "No state named: %(count)d incident",
+            "No state named: %(count)d incidents",
+            none.incidents,
+        ),
+        expanded=False,
+        key=NONE_KEY,
+        on_change="rerun",
+    )
+    if box.open:
+        with box:
+            charts_of(none, theme, weekly, NONE_KEY)
+            open_events_button(page_of)
+    st.caption(
+        gettext(
+            "The Events page filtered on no attribution also lists the "
+            "incidents that another row links to a state, so its count can be "
+            "higher than the count of No state named."
+        )
+    )
+
+
+def level_row(
+    rows: pd.DataFrame, code: str, level: str, theme: charts.Theme, weekly: bool
+) -> None:
+    """Draw the charts of one state at one level, and who attributed it.
+
+    Args:
+        rows: The passing rows, from `Shown.rows`.
+        code: The state, a two-letter code.
+        level: One of `LEVELS`.
+        theme: The theme of the charts.
+        weekly: True for weekly bins in the timeline.
+    """
+    found = state_level(rows, code, level)
+    st.markdown(f"**{ATTRIBUTION_LABELS[level]}**")
+    if not found.counts.incidents:
+        st.caption(gettext("No incident at this level"))
+        return
+    st.caption(
+        ngettext(
+            "%(count)d incident",
+            "%(count)d incidents",
+            found.counts.incidents,
+        )
+    )
+    charts_of(found.counts, theme, weekly, f"{expander_key(code)}_{level}")
+    if found.attributed_by:
+        st.dataframe(
+            pd.DataFrame(
+                {
+                    "by": list(found.attributed_by),
+                    "incidents": list(found.attributed_by.values()),
+                }
+            ),
+            hide_index=True,
+            placeholder="",
+            column_config={
+                "by": gettext("Attributed by"),
+                "incidents": st.column_config.NumberColumn(
+                    gettext("Incidents"), format="%d"
+                ),
+            },
+        )
+
+
+def charts_of(counts: Counts, theme: charts.Theme, weekly: bool, key: str) -> None:
+    """Draw the timeline, the domain mix and the countries targeted of one group.
+
+    Args:
+        counts: The incidents of the group.
+        key: The prefix of the keys of the charts: two groups can have equal charts.
+        theme: The theme of the charts.
+        weekly: True for weekly bins in the timeline.
+    """
+    lang = session_language()
+    st.caption(gettext("Events per week") if weekly else gettext("Events per month"))
+    st.plotly_chart(
+        cache.timeline_chart(counts.in_domain, theme, weekly, (), lang),
+        config=CHART_CONFIG,
+        key=f"{key}_timeline",
+    )
+    st.caption(gettext("Incidents per domain"))
+    st.plotly_chart(
+        cache.domain_mix_chart(counts.in_domain, theme, lang),
+        config=CHART_CONFIG,
+        key=f"{key}_domains",
+    )
+    st.caption(gettext("Incidents per country targeted"))
+    if counts.in_country.empty:
+        st.caption(gettext("No country named."))
+        return
+    st.plotly_chart(
+        cache.country_domain_chart(
+            counts.in_country, counts.in_domain, theme, TOP_COUNTRIES, lang
+        ),
+        config=CHART_CONFIG,
+        key=f"{key}_countries",
+    )
+    st.caption(
+        gettext(
+            "The %(count)d countries with the most incidents. An incident in "
+            "two countries or two domains counts in both.",
+            count=TOP_COUNTRIES,
+        )
+    )
+
+
+def show_none_only() -> None:
+    """Set the Attribution filter of the sidebar to no attribution only: runs on the click."""
+    st.session_state[ATTRIBUTION_KEY] = ["none"]
+
+
+def open_events_button(page_of: Callable[[str], st.Page]) -> None:
+    """Draw the button that opens the Events page on the incidents with no attribution.
+
+    The address of an open session does not set a filter, so the click writes
+    the filter into the session first, then opens the page with the address
+    that holds it.
+
+    Args:
+        page_of: Gives the page of an address path.
+    """
+    view = view_state()
+    clicked = st.button(
+        gettext("List the incidents with no attribution on the Events page"),
+        on_click=show_none_only,
+    )
+    if clicked:
+        params = link_params(
+            view.query, view.language, language.PARAM in st.query_params
+        )
+        params[ATTRIBUTION_KEY] = ["none"]
+        st.switch_page(page_of(EVENTS_PAGE), query_params=params)

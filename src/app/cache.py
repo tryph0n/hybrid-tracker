@@ -113,6 +113,18 @@ def domain_mix_chart(
 
 
 @figure_cache
+def country_domain_chart(
+    in_country: pd.DataFrame,
+    in_domain: pd.DataFrame,
+    theme: charts.Theme,
+    top: int,
+    language: str,
+) -> go.Figure:
+    """Cache `charts.country_domain_chart` for each theme and language."""
+    return charts.country_domain_chart(in_country, in_domain, theme, top)
+
+
+@figure_cache
 def coverage_chart(bars: pd.DataFrame) -> go.Figure:
     """Cache `charts.coverage_chart`: its text is the names of the sources."""
     return charts.coverage_chart(bars)

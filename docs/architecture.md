@@ -219,6 +219,7 @@ flowchart TB
   module_app_navigation["app.navigation"]
   module_app_overview["app.overview"]
   module_app_page_about["app.page_about"]
+  module_app_page_actors["app.page_actors"]
   module_app_page_countries["app.page_countries"]
   module_app_page_credits["app.page_credits"]
   module_app_page_data["app.page_data"]
@@ -232,6 +233,7 @@ flowchart TB
   module_streamlit_app_py["streamlit_app.py"]
   module_tracker_cli["tracker.cli"]
   module_tracker_clock["tracker.clock"]
+  module_tracker_display_actors["tracker.display.actors"]
   module_tracker_display_charts["tracker.display.charts"]
   module_tracker_display_countries["tracker.display.countries"]
   module_tracker_display_credits["tracker.display.credits"]
@@ -293,6 +295,7 @@ flowchart TB
   module_app_language --> module_tracker_display_i18n
   module_app_navigation --> module_app_cache
   module_app_navigation --> module_app_page_about
+  module_app_navigation --> module_app_page_actors
   module_app_navigation --> module_app_page_countries
   module_app_navigation --> module_app_page_credits
   module_app_navigation --> module_app_page_data
@@ -311,6 +314,15 @@ flowchart TB
   module_app_page_about --> module_app_page_credits
   module_app_page_about --> module_tracker_display_i18n
   module_app_page_about --> module_tracker_sources
+  module_app_page_actors --> module_app_blocks
+  module_app_page_actors --> module_app_cache
+  module_app_page_actors --> module_app_language
+  module_app_page_actors --> module_app_state
+  module_app_page_actors --> module_tracker_display_actors
+  module_app_page_actors --> module_tracker_display_charts
+  module_app_page_actors --> module_tracker_display_i18n
+  module_app_page_actors --> module_tracker_display_labels
+  module_app_page_actors --> module_tracker_display_views
   module_app_page_countries --> module_app_blocks
   module_app_page_countries --> module_app_cache
   module_app_page_countries --> module_app_language
@@ -399,6 +411,8 @@ flowchart TB
   module_tracker_cli --> module_tracker_sources_stanford
   module_tracker_cli --> module_tracker_store
   module_tracker_cli --> module_tracker_summary
+  module_tracker_display_actors --> module_tracker_display_labels
+  module_tracker_display_actors --> module_tracker_display_views
   module_tracker_display_charts --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_labels
   module_tracker_display_charts --> module_tracker_display_views
@@ -548,6 +562,7 @@ flowchart TB
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
 | `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the timeline, the small map and the latest events. | pandas, streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
+| `app.page_actors` | `src/app/page_actors.py` | The Actors page: the incidents linked to each state, by attribution level. | pandas, streamlit |
 | `app.page_countries` | `src/app/page_countries.py` | The Countries page: the figures of one country and a ranking of the 43 states. | pandas, streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
 | `app.page_data` | `src/app/page_data.py` | The Data and method page: the sources, the definitions and the known limits. | pandas, streamlit |
@@ -561,6 +576,7 @@ flowchart TB
 | `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | streamlit |
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
+| `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page: incidents by state and attribution level. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with a rate per million. | pandas |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |

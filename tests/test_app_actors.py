@@ -1,0 +1,196 @@
+"""The Actors page run headless with AppTest, on the sample data with two more states."""
+
+import pytest
+from conftest import APP, events_path, read_events
+from streamlit.testing.v1 import AppTest
+from streamlit.util import calc_hash
+from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
+    clear_streamlit_cache,
+    fake_hub,
+    open_page,
+    page_texts,
+    run_app,
+)
+
+from tracker.display import i18n
+
+CHART_COUNT_OF_A_LEVEL = 3
+"""The timeline, the domain mix and the countries of one level."""
+
+
+@pytest.fixture
+def two_more_states(sample_data_dir):
+    """Link one EODI incident to China (claimed) and one to Ukraine (assessed).
+
+    The samples of the open sources name only Russia, so these rows give the
+    page three states: Russia with 9 incidents, then China and Ukraine with 1.
+    """
+    eodi = read_events("eodi")
+    for event_id, state, level, by in [
+        ("eodi:EODI-2025-00001", "CN", "claimed", "A group"),
+        ("eodi:EODI-2025-00042", "UA", "assessed", "Media"),
+    ]:
+        row = eodi["event_id"] == event_id
+        eodi.loc[row, ["actors", "attribution", "attributed_by"]] = [state, level, by]
+    eodi.to_csv(events_path("eodi"), index=False)
+
+
+def actors_at(**params: str | list[str]) -> AppTest:
+    """A new session that opens the Actors page at an address, as a shared link does."""
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at._page_hash = calc_hash("actors")
+    for key, value in params.items():
+        at.query_params[key] = value
+    at.run()
+    assert not at.exception, [error.value for error in at.exception]
+    return at
+
+
+def labels(at: AppTest) -> list[str]:
+    return [box.label for box in at.expander]
+
+
+def box_of(at: AppTest, key: str):
+    (box,) = [b for b in at.expander if b.proto.label and b.key == key]
+    return box
+
+
+def charts_in(box) -> int:
+    return len([c for c in box.children.values() if c.type == "plotly_chart"])
+
+
+def toggle(at: AppTest, key: str, opened: bool) -> AppTest:
+    """Open or close an expander through its key, as the Streamlit text says."""
+    at.session_state[key] = opened
+    at.run()
+    assert not at.exception, [error.value for error in at.exception]
+    return at
+
+
+def test_each_state_has_one_expander_in_count_order_then_no_state_and_a_closed_one_holds_no_chart(
+    two_more_states,
+):
+    at = actors_at()
+
+    assert labels(at) == [
+        "Russian Federation: 9 incidents",
+        "China: 1 incident",
+        "Ukraine: 1 incident",
+        "No state named: 7 incidents",
+    ]
+    assert [at.session_state[k] for k in ("actor_RU", "actor_CN", "actor_UA")] == [
+        True,
+        False,
+        False,
+    ]
+    assert charts_in(box_of(at, "actor_CN")) == 0
+    assert charts_in(box_of(at, "actor_UA")) == 0
+    assert charts_in(box_of(at, "actor_none")) == 0
+    assert any(m.value == "18 incidents in the selection." for m in at.markdown)
+
+
+def test_the_open_russia_expander_has_one_row_for_each_level_and_a_line_for_an_empty_level(
+    two_more_states,
+):
+    at = actors_at()
+    box = box_of(at, "actor_RU")
+
+    assert charts_in(box) == 2 * CHART_COUNT_OF_A_LEVEL
+    levels = [m.value for m in box.markdown]
+    assert levels == [
+        "**Attributed by an authority**",
+        "**Assessed by the source's analysts**",
+        "**Claimed by a group**",
+    ]
+    assert [c.value for c in box.caption if c.value == "No incident at this level"] == [
+        "No incident at this level"
+    ]
+    tables = [d.value for d in box.dataframe]
+    assert [list(t["by"]) for t in tables] == [
+        ["Polish government"],
+        ["Leiden University dataset (B. Schuurman)"],
+    ]
+    assert [list(t["incidents"]) for t in tables] == [[1], [8]]
+
+
+def test_opening_an_expander_draws_its_rows_and_closing_it_restores_the_page(
+    two_more_states,
+):
+    at = actors_at()
+    first = (len(at.get("plotly_chart")), labels(at), [c.value for c in at.caption])
+
+    toggle(at, "actor_CN", True)
+
+    assert charts_in(box_of(at, "actor_CN")) == CHART_COUNT_OF_A_LEVEL
+    assert charts_in(box_of(at, "actor_RU")) == 2 * CHART_COUNT_OF_A_LEVEL
+    assert len(at.get("plotly_chart")) == first[0] + CHART_COUNT_OF_A_LEVEL
+    assert [d.value["by"].tolist() for d in box_of(at, "actor_CN").dataframe] == [
+        ["A group"]
+    ]
+
+    toggle(at, "actor_CN", False)
+
+    assert (
+        len(at.get("plotly_chart")),
+        labels(at),
+        [c.value for c in at.caption],
+    ) == first
+
+
+def test_with_no_russia_incident_the_first_expander_is_open(two_more_states):
+    at = actors_at(actors=["CN", "UA"])
+
+    assert labels(at)[:2] == ["China: 1 incident", "Ukraine: 1 incident"]
+    assert at.session_state["actor_CN"] is True
+    assert at.session_state["actor_UA"] is False
+    assert charts_in(box_of(at, "actor_CN")) == CHART_COUNT_OF_A_LEVEL
+    assert charts_in(box_of(at, "actor_UA")) == 0
+
+
+def test_with_one_state_in_the_selection_the_page_names_it(two_more_states):
+    at = actors_at(actors=["CN"])
+
+    assert labels(at) == ["China: 1 incident", "No state named: 0 incidents"]
+    assert "Only one state is named in the selection: China." in [
+        c.value for c in at.caption
+    ]
+
+
+def test_with_no_state_in_the_selection_the_page_draws_only_the_no_state_expander(
+    sample_data_dir,
+):
+    at = actors_at(attributions=["none"])
+
+    assert labels(at) == ["No state named: 9 incidents"]
+    assert not [c for c in at.caption if c.value.startswith("Only one state")]
+
+
+def test_the_no_state_button_opens_the_events_page_on_the_attribution_none_only(
+    two_more_states,
+):
+    at = actors_at()
+    i18n.set_language_provider(lambda: "fr")
+    toggle(at, "actor_none", True)
+    assert charts_in(box_of(at, "actor_none")) == CHART_COUNT_OF_A_LEVEL
+
+    (button,) = at.button
+    button.click().run()
+
+    assert not at.exception, [error.value for error in at.exception]
+    assert [t.value for t in at.title] == ["Events"]
+    assert at.multiselect(key="attributions").value == ["none"]
+    assert at.query_params["attributions"] == "none"
+
+
+def test_every_text_of_the_page_is_french_with_the_french_catalogue(
+    two_more_states, marked_french_catalogue, language
+):
+    at = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    open_page(at, "actors")
+    i18n.set_language_provider(lambda: "fr")
+    toggle(at, "actor_none", True)
+
+    assert [text for text in page_texts(at) if "[fr]" not in text] == []
+    assert charts_in(box_of(at, "actor_RU")) > 0
+    assert charts_in(box_of(at, "actor_none")) > 0
