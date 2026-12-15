@@ -56,7 +56,7 @@ def render(loaded: cache.Loaded) -> None:
     ranking = country_ranking(counts, population.values)
     in_filter = ranking[ranking["code"].isin(view.filters.countries)]
     start = in_filter if len(in_filter) else ranking
-    code = choose_country(str(start.iloc[0]["code"]))
+    code = choose_country(ranking, str(start.iloc[0]["code"]))
     st.caption(
         gettext(
             "The figures, the timeline, the domains and the latest incidents "
@@ -85,7 +85,7 @@ def remember_choice() -> None:
     st.session_state[CHOSEN] = st.session_state[PARAM]
 
 
-def choose_country(default: str) -> str:
+def choose_country(ranking: pd.DataFrame, default: str) -> str:
     """Draw the selector, keep the chosen code in the address and return it.
 
     The address parameter `country` sets the selector once for each session. A
@@ -93,7 +93,11 @@ def choose_country(default: str) -> str:
     value) gives the default. The code is written back on each run, because a
     change of page clears a parameter that no widget is bound to.
 
+    The options are the codes of the ranking in its order, so the list matches
+    the ranking table of the page. Each label ends with the incidents of the state.
+
     Args:
+        ranking: The ranking, from `country_ranking`.
         default: The start value when the address names no valid country and the
             session has no earlier choice: the country with the most incidents
             among the Countries filter of the sidebar (all states when it is empty).
@@ -104,13 +108,20 @@ def choose_country(default: str) -> str:
     Returns:
         The code of the chosen country.
     """
-    options = sorted(EUROPEAN_STATES, key=country_name)
+    options = [str(code) for code in ranking["code"]]
+    events = dict(zip(ranking["code"], ranking["events"], strict=True))
     first_draw = PARAM not in st.session_state
     sidebar.start_from_link(PARAM, options, st.session_state.get(CHOSEN, default))
     code = st.selectbox(
         gettext("Country"),
         options,
-        format_func=country_name,
+        format_func=lambda code: f"{country_name(code)} ({events[code]})",
+        help=gettext(
+            "The states are in the order of the ranking below: most incidents "
+            "first, then by name. The number in brackets is the incidents of "
+            "the state with the filters of the sidebar, except the Countries "
+            "filter."
+        ),
         key=PARAM,
         required=True,
         on_change=remember_choice,
