@@ -220,6 +220,7 @@ flowchart TB
   module_app_overview["app.overview"]
   module_app_page_about["app.page_about"]
   module_app_page_actors["app.page_actors"]
+  module_app_page_controls["app.page_controls"]
   module_app_page_countries["app.page_countries"]
   module_app_page_credits["app.page_credits"]
   module_app_page_data["app.page_data"]
@@ -323,10 +324,14 @@ flowchart TB
   module_app_page_actors --> module_tracker_display_i18n
   module_app_page_actors --> module_tracker_display_labels
   module_app_page_actors --> module_tracker_display_views
+  module_app_page_controls --> module_app_blocks
+  module_app_page_controls --> module_tracker_display_views
+  module_app_page_controls --> module_tracker_schema
   module_app_page_countries --> module_app_blocks
   module_app_page_countries --> module_app_cache
   module_app_page_countries --> module_app_language
   module_app_page_countries --> module_app_overview
+  module_app_page_countries --> module_app_page_controls
   module_app_page_countries --> module_app_sidebar
   module_app_page_countries --> module_app_state
   module_app_page_countries --> module_tracker_display_charts
@@ -353,6 +358,7 @@ flowchart TB
   module_app_page_data --> module_tracker_sources_base
   module_app_page_events --> module_app_blocks
   module_app_page_events --> module_app_cache
+  module_app_page_events --> module_app_page_controls
   module_app_page_events --> module_app_state
   module_app_page_events --> module_tracker_display_i18n
   module_app_page_events --> module_tracker_display_views
@@ -380,6 +386,8 @@ flowchart TB
   module_app_page_overview --> module_tracker_display_i18n
   module_app_page_overview --> module_tracker_display_texts
   module_app_sidebar --> module_app_cache
+  module_app_sidebar --> module_app_page_controls
+  module_app_sidebar --> module_app_state
   module_app_sidebar --> module_tracker_display_i18n
   module_app_sidebar --> module_tracker_display_labels
   module_app_sidebar --> module_tracker_display_views
@@ -563,6 +571,7 @@ flowchart TB
 | `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the timeline, the small map and the latest events. | pandas, streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_actors` | `src/app/page_actors.py` | The Actors page: the incidents linked to each state, by attribution level. | pandas, streamlit |
+| `app.page_controls` | `src/app/page_controls.py` | The controls of the Events and Countries pages that the Reset filters button sets back. | streamlit |
 | `app.page_countries` | `src/app/page_countries.py` | The Countries page: the figures of one country and a ranking of the 43 states. | pandas, streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
 | `app.page_data` | `src/app/page_data.py` | The Data and method page: the sources, the definitions and the known limits. | pandas, streamlit |
