@@ -88,7 +88,7 @@ def state_level(rows: pd.DataFrame, code: str, level: str) -> StateLevel:
         level: One of `LEVELS`.
     """
     at_level = rows[rows["attribution"] == level]
-    names_state = at_level["actor_codes"].map(lambda codes: code in codes)
+    names_state = at_level["actor_codes"].map(lambda codes: code in codes).astype(bool)
     own = at_level[names_state]
     by = own[["cluster_id", "attributed_by"]].drop_duplicates()
     by = by[by["attributed_by"].fillna("") != ""]

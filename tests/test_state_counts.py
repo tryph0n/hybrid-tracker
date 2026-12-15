@@ -5,6 +5,7 @@ so these tests are the only proof of both cases.
 """
 
 import pandas as pd
+import pytest
 
 from tracker.display.actors import (
     no_state_named,
@@ -82,13 +83,12 @@ def test_the_panel_list_is_ranked_by_incidents_then_by_state_name_and_holds_ua()
     ]
 
 
-def test_an_incident_with_a_row_of_two_states_is_in_both_panels_and_once_in_the_total():
+def test_an_incident_with_a_row_of_two_states_is_in_both_panels():
     rows = rows_of(row("a", "official", "RU;BY"), row("b", "official", "RU"))
 
     table = state_panels(rows).set_index("code")
 
     assert table["incidents"].to_dict() == {"RU": 2, "BY": 1}
-    assert rows["cluster_id"].nunique() == 2
     assert state_level(rows, "BY", "official").counts.incidents == 1
 
 
@@ -168,3 +168,19 @@ def test_a_row_that_does_not_pass_the_filters_counts_nowhere():
     assert state_panels(rows)["code"].tolist() == ["BY"]
     assert state_level(rows, "RU", "official").counts.incidents == 0
     assert no_state_named(rows).incidents == 0
+
+
+@pytest.mark.parametrize(
+    ("code", "level"),
+    [("RU", "assessed"), ("UA", "official")],
+    ids=["level-with-no-row", "state-with-no-row"],
+)
+def test_a_level_with_no_row_for_the_state_gives_no_incident(code, level):
+    rows = rows_of(row("a", "official", "RU;BY"), row("b", "official", "RU"))
+
+    result = state_level(rows, code, level)
+
+    assert result.counts.incidents == 0
+    assert result.counts.in_domain.empty
+    assert result.counts.in_country.empty
+    assert result.attributed_by == {}
