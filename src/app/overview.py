@@ -8,9 +8,10 @@ from app.blocks import (
     CHART_CONFIG,
     chart_blocks,
     chart_note,
+    count_tiles,
     incident_table,
     map_credit,
-    part_links,
+    where_parts,
 )
 from app.language import session_language
 from tracker.display import charts
@@ -160,15 +161,15 @@ def small_map(
 ) -> None:
     """Draw the split line, the small map, its credit and its limit.
 
-    The line carries no pointers: the link opens the Geography page, and two links open
-    the Events page on the incidents that are not on this map.
+    The line carries no pointers: the link opens the Geography page, and the count
+    tiles open the Events page on each part of the split.
 
     Args:
         shown: The tables of the filter state.
         theme: The theme of the charts.
         map_page: The Geography page, which the link opens.
-        events_page: The Events page, which the two links of the parts open.
-        map_params: The query parameters of the links.
+        events_page: The Events page, which the tiles open.
+        map_params: The query parameters of the links, as `link_params` gives them.
     """
     lines = shown.lines
     split = where_split(lines)
@@ -186,7 +187,7 @@ def small_map(
         label=gettext("Open the Geography page: points and countries"),
         query_params=map_params,
     )
-    part_links(split, events_page, map_params)
+    count_tiles(events_page, map_params, where_parts(split))
     st.markdown(f"#### {count_title(split.located, 'located')}")
     if located.empty:
         st.info(
@@ -230,14 +231,14 @@ def small_map(
 def latest_events(
     shown: Shown, events_page: st.Page, events_params: dict[str, list[str]]
 ) -> None:
-    """Draw the table of the latest events, newest first, its limit and a link.
+    """Draw the table of the latest events, newest first, its limit and a tile.
 
-    The link opens the Events page, which lists every incident.
+    The tile of all the incidents opens the Events page, which lists every incident.
 
     Args:
         shown: The tables of the filter state.
         events_page: The Events page.
-        events_params: The query parameters of the link, as `link_params` gives them.
+        events_params: The query parameters of the tile link, as `link_params` gives them.
     """
     st.divider()
     st.subheader(gettext("Latest events"))
@@ -250,8 +251,4 @@ def latest_events(
             count=LATEST_EVENTS,
         )
     )
-    st.page_link(
-        events_page,
-        label=gettext("List all the incidents on the Events page"),
-        query_params=events_params,
-    )
+    count_tiles(events_page, events_params, where_parts(where_split(shown.lines))[:1])

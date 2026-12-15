@@ -65,7 +65,7 @@ def render(
     overview.latest_events(
         shown,
         page_of(page_events.URL_PATH),
-        {**params, page_events.WHERE_KEY: [page_events.WHERE_ALL]},
+        params,
     )
 
     footer, failed = footer_text(

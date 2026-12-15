@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache
-from app.blocks import WHERE_KEY, incident_table, shown_or_stop
+from app.blocks import WHERE_ALL, WHERE_KEY, incident_table, shown_or_stop
 from app.state import view_state
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.views import (
@@ -32,8 +32,6 @@ KEPT_WHERE_KEY = "events_kept_where"
 
 Streamlit deletes the value of a widget that a run does not draw, so the box
 and the filter have no value after a visit to another page."""
-WHERE_ALL = "all"
-"""The code of the place filter that keeps every incident."""
 TABLE_KEY = "events_table"
 
 
