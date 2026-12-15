@@ -1848,6 +1848,12 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
         for element in section
     ]
     assert not at.columns
+    events_links = [
+        item
+        for item in at.get("page_link")
+        if item.proto.page_script_hash == calc_hash("events")
+    ]
+    assert len(events_links) == 4
     assert kinds == [
         "markdown",
         *WHERE_TILE_KINDS,
@@ -3677,9 +3683,18 @@ def test_the_overview_draws_no_explore_line_and_its_only_links_open_the_map_and_
         item.proto.page_script_hash for item in at.get("page_link")
     ) == sorted([calc_hash("map")] + [calc_hash("events")] * 5)
     assert not [md for md in at.markdown if "listed below" in md.value]
-    assert "Open the Geography page: points and countries" in [
-        item.proto.label for item in at.get("page_link")
+    elements = list(at.main)
+    (link,) = [
+        n
+        for n, element in enumerate(elements)
+        if element.type == "page_link"
+        and element.proto.label == "Open the Geography page: points and countries"
     ]
+    after = elements[link + 1 :]
+    assert [element.type for element in after[: len(WHERE_TILE_KINDS)]] == (
+        WHERE_TILE_KINDS
+    )
+    assert after[len(WHERE_TILE_KINDS)].value == "#### 8 incidents at a place"
     assert (
         "This map shows only the incidents that have a point. The line above "
         "counts the others, and the Events page lists them." in captions(at)
