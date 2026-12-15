@@ -165,7 +165,7 @@ def test_with_no_state_in_the_selection_the_page_draws_only_the_no_state_expande
     assert not [c for c in at.caption if c.value.startswith("Only one state")]
 
 
-def test_the_no_state_button_opens_the_events_page_on_the_attribution_none_only(
+def test_the_no_state_button_opens_the_events_page_even_when_the_click_closes_the_expander(
     two_more_states,
 ):
     at = actors_at()
@@ -174,7 +174,10 @@ def test_the_no_state_button_opens_the_events_page_on_the_attribution_none_only(
     assert charts_in(box_of(at, "actor_none")) == CHART_COUNT_OF_A_LEVEL
 
     (button,) = at.button
-    button.click().run()
+    button.click()
+    # The click changes the label of the expander, so the browser closes it.
+    at.session_state["actor_none"] = False
+    at.run()
 
     assert not at.exception, [error.value for error in at.exception]
     assert [t.value for t in at.title] == ["Events"]
