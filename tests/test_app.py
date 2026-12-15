@@ -3474,7 +3474,7 @@ def test_the_countries_link_under_the_countries_note_opens_the_countries_page_wi
     countries_hash = calc_hash("countries")
     without_lang = map_at(sources="eodi")
     link = without_lang.get("page_link")[-1].proto
-    assert link.label == "Rank the countries on the Countries page"
+    assert link.label == "Rank the countries on the Countries affected page"
     assert (link.page_script_hash, link.query_string) == (
         countries_hash,
         "sources=eodi",

@@ -571,8 +571,8 @@ flowchart TB
 | `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the timeline, the small map and the latest events. | pandas, streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_actors` | `src/app/page_actors.py` | The Actors page: the incidents linked to each state, by attribution level. | pandas, streamlit |
-| `app.page_controls` | `src/app/page_controls.py` | The controls of the Events and Countries pages that the Reset filters button sets back. | streamlit |
-| `app.page_countries` | `src/app/page_countries.py` | The Countries page: the figures of one country and a ranking of the 43 states. | pandas, streamlit |
+| `app.page_controls` | `src/app/page_controls.py` | The controls of the Events and Countries affected pages that the Reset filters button sets back. | streamlit |
+| `app.page_countries` | `src/app/page_countries.py` | The Countries affected page: the figures of one country and a ranking of the 43 states. | pandas, streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
 | `app.page_data` | `src/app/page_data.py` | The Data and method page: the sources, the definitions and the known limits. | pandas, streamlit |
 | `app.page_events` | `src/app/page_events.py` | The Events page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |

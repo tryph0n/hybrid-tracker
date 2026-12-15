@@ -190,7 +190,7 @@ def render_countries(
     Args:
         by_country: The incidents of each country.
         theme: The theme of the charts.
-        countries_page: The Countries page, which the link under the note opens.
+        countries_page: The Countries affected page, which the link under the note opens.
         countries_params: The query parameters of that link.
     """
     st.divider()
@@ -210,6 +210,6 @@ def render_countries(
     )
     st.page_link(
         countries_page,
-        label=gettext("Rank the countries on the Countries page"),
+        label=gettext("Rank the countries on the Countries affected page"),
         query_params=countries_params,
     )

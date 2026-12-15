@@ -1,4 +1,4 @@
-"""The controls of the Events and Countries pages that the Reset filters button sets back.
+"""The controls of the Events and Countries affected pages that the Reset filters button sets back.
 
 They are part of the start view, and each one keeps its value in the session
 after a visit to another page. The sidebar is drawn before the page runs, so
@@ -15,7 +15,7 @@ EVENTS_PATH = "events"
 """The address path of the Events page."""
 
 COUNTRIES_PATH = "countries"
-"""The address path of the Countries page."""
+"""The address path of the Countries affected page."""
 
 SEARCH_KEY = "search"
 KEPT_SEARCH_KEY = "events_kept_search"
@@ -26,7 +26,7 @@ Streamlit deletes the value of a widget that a run does not draw, so the box
 and the filter have no value after a visit to another page."""
 
 COUNTRY_KEY = "country"
-"""The key of the selector of the Countries page, also its name in the address."""
+"""The key of the selector of the Countries affected page, also its name in the address."""
 
 COUNTRY_CHOSEN_KEY = "country_chosen"
 """The session key of the chosen country: no widget owns it, so it outlasts a page switch."""
@@ -74,7 +74,7 @@ def events_at_default(page: str) -> bool:
 
 
 def countries_at_default(page: str) -> bool:
-    """Tell whether the Countries page starts on the country of its default.
+    """Tell whether the Countries affected page starts on the country of its default.
 
     Args:
         page: The address path of the page that runs.
@@ -82,7 +82,7 @@ def countries_at_default(page: str) -> bool:
     Returns:
         False when a choice is kept, also the country with the most incidents:
         a kept choice comes back after a visit to another page, where the
-        default would start again. On the Countries page, a valid `country` of
+        default would start again. On the Countries affected page, a valid `country` of
         the address, on its first draw, is a choice too.
     """
     if COUNTRY_CHOSEN_KEY in st.session_state:

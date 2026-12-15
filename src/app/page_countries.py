@@ -1,4 +1,4 @@
-"""The Countries page: the figures of one country and a ranking of the 43 states."""
+"""The Countries affected page: the figures of one country and a ranking of the 43 states."""
 
 from dataclasses import replace
 
@@ -21,7 +21,7 @@ from tracker.schema import EUROPEAN_STATES
 from tracker.sources import APP_DATASETS
 
 URL_PATH = COUNTRIES_PATH
-TITLE = lazy_gettext("Countries")
+TITLE = lazy_gettext("Countries affected")
 DESCRIPTION = lazy_gettext(
     "The incidents of one country, and a ranking of the 43 states of the "
     "European list with the incidents per million people."
@@ -47,7 +47,13 @@ def render(loaded: cache.Loaded) -> None:
     theme = charts.theme_of(st.context.theme.type == "dark")
     population = load_population()
 
-    st.title(gettext("Countries"))
+    st.title(gettext("Countries affected"))
+    st.caption(
+        gettext(
+            "An incident counts in each country that a source gives it: the country "
+            "where the source places the incident, or the country of its target."
+        )
+    )
     ranked = cache.tables_of(loaded, replace(view.filters, countries=()))
     counts = (
         ranked.shown.by_country

@@ -25,7 +25,7 @@ URL_PATH = "actors"
 TITLE = lazy_gettext("Actors")
 DESCRIPTION = lazy_gettext(
     "The incidents that the sources link to each state, split by who makes "
-    "the link, with the timeline, the domains and the countries targeted."
+    "the link, with the timeline, the domains and the countries affected."
 )
 
 OPEN_FIRST = "RU"
@@ -35,7 +35,7 @@ NONE_KEY = "actor_none"
 """The key of the expander of the incidents with no state named."""
 
 TOP_COUNTRIES = 10
-"""The number of countries in the chart of the countries targeted."""
+"""The number of countries in the chart of the countries affected."""
 
 EVENTS_PAGE = "events"
 ATTRIBUTION_KEY = "attributions"
@@ -183,7 +183,7 @@ def level_row(
 
 
 def charts_of(counts: Counts, theme: charts.Theme, weekly: bool, key: str) -> None:
-    """Draw the timeline, the domain mix and the countries targeted of one group.
+    """Draw the timeline, the domain mix and the countries affected of one group.
 
     Args:
         counts: The incidents of the group.
@@ -204,7 +204,7 @@ def charts_of(counts: Counts, theme: charts.Theme, weekly: bool, key: str) -> No
         config=CHART_CONFIG,
         key=f"{key}_domains",
     )
-    st.caption(gettext("Incidents per country targeted"))
+    st.caption(gettext("Incidents per country affected"))
     if counts.in_country.empty:
         st.caption(gettext("No country named."))
         return
