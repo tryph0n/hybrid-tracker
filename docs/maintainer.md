@@ -55,9 +55,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   there are seven pages. Overview (`page_overview.py`) runs the section
   module `overview.py` (the tiles, the timeline, the small map and the latest
   events). Under the table of the latest
-  events a link opens the Events page, with the filters of the view in its query
-  and `lang` only when the address holds it (`blocks.link_params`), because the
-  table is a preview and the Events page lists every incident.
+  events one count tile, All incidents, opens the Events page, with the filters
+  of the view in its query and `lang` only when the address holds it
+  (`blocks.link_params`), because the table is a preview and the Events page
+  lists every incident.
   Countries (`page_countries.py`, address path `countries`) draws the figures
   of one country and the ranking of the 43 states. The selector is the address
   parameter `country` (read once into the session, written back on each run; a country that the
@@ -75,13 +76,16 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   Geography (`page_map.py`, address path `map`) draws the period slider, which
   shares `st.session_state["period"]` with the sidebar Period (the slider has
   its own key and copies the value, `sidebar.period_slider`), then the sections
-  of `where.py` (the Where section and the countries section); the link under
-  its split line opens the Events page with the filters of the view,
-  `where=all`, and `lang` when the address holds it; under it,
-  `blocks.part_links` draws one link with `where=country` and one with
-  `where=none` (labelled "at sea only" when every incident with no country is
-  at sea), each only when its part has incidents, and the Overview draws the
-  same two links. Events (`page_events.py`) draws the search box, the filter by
+  of `where.py` (the Where section and the countries section); under its split
+  line, `blocks.count_tiles` draws one bordered tile for each part of the split,
+  in the order of the split line and of the filter by place: all, at a place,
+  in a country only, with no country (labelled "at sea only" when every
+  incident with no country is at sea). A tile shows the count, the label and
+  one link "List them" that opens the Events page with the filters of the view,
+  `lang` when the address holds it, and `where` set to `all`, `located`,
+  `country` or `none`. A part with no incident has no tile, and the Overview
+  draws the same tiles under its link to the Geography page. The tiles set no
+  colour and no CSS, and wrap onto more rows on a narrow screen. Events (`page_events.py`) draws the search box, the filter by
   place, the table of incidents (one line chosen shows the panel
   `incident_panel` gives: the rows of its cluster) and the two CSV downloads
   (CC BY and CC BY-NC, each with its credits); the search text is in the
@@ -98,7 +102,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   a run does not draw, so the page keeps both under keys of the session that no
   widget owns. A box and a filter with no value take the address when it holds
   `where` or `search`, else the values of the last visit. A link from another
-  page to the Events page carries `where=all`, so that it opens the whole list.
+  page to the Events page carries `where`, so that it opens the list that its
+  tile counts.
   Overview, Geography and Events stop with one message when the filters leave
   no event (`blocks.shown_or_stop`).
   Credits (`page_credits.py`) draws one entry for each
