@@ -1,4 +1,4 @@
-"""The Map page: the points map and the countries, with a period slider."""
+"""The Geography page: the points map and the countries, with a period slider."""
 
 from collections.abc import Callable
 
@@ -11,7 +11,7 @@ from tracker.display import charts
 from tracker.display.i18n import gettext, lazy_gettext
 
 URL_PATH = "map"
-TITLE = lazy_gettext("Map")
+TITLE = lazy_gettext("Geography")
 DESCRIPTION = lazy_gettext(
     "Where the events happened: the points map and the incidents in each country."
 )
@@ -31,7 +31,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     assert view.filters is not None, "the entry point draws the sidebar first"
     theme = charts.theme_of(st.context.theme.type == "dark")
 
-    st.title(gettext("Map"))
+    st.title(gettext("Geography"))
     sidebar.period_slider()
     if view.month_note:
         st.caption(view.month_note)

@@ -72,33 +72,36 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   under "Published datasets" a link to the About page, which gives the datasets
   and their licences; every
   figure of the page is about the whole published data and ignores the filters.
-  Map (`page_map.py`) draws the period slider, which
+  Geography (`page_map.py`, address path `map`) draws the period slider, which
   shares `st.session_state["period"]` with the sidebar Period (the slider has
   its own key and copies the value, `sidebar.period_slider`), then the sections
   of `where.py` (the Where section and the countries section); the link under
-  its split line opens the Events page with the filters of the view, `where=all`,
-  and `lang` when the address holds it; under it, `blocks.part_links` draws one
-  link with `where=country` and one with `where=none` (labelled "at sea only"
-  when every incident with no country is at sea), each only when its part has
-  incidents, and the Overview draws the same two links. Events (`page_events.py`) draws the
-  search box, the filter by place, the table of incidents (one line chosen shows the panel `incident_panel` gives:
-  the rows of its cluster) and the two CSV downloads (CC BY and CC BY-NC, each
-  with its credits); the search text is in the address as `search`, and the
-  match is `search_incidents` in `tracker/display/views.py`. The filter by place
-  (`st.segmented_control`, four choices: all, at a place, in a country only, with
-  no country) is in the address as `where`, with the codes `all`, `located`,
-  `country` and `none`, which are the same in every language; the page writes it
-  on each run, "all" included, and an unknown value opens "all". The code of each
-  line is `where_part` in `tracker/display/views.py`, which `where_split` counts,
-  so that the filter and the split line cannot differ. The Events table has a
+  its split line opens the Events page with the filters of the view,
+  `where=all`, and `lang` when the address holds it; under it,
+  `blocks.part_links` draws one link with `where=country` and one with
+  `where=none` (labelled "at sea only" when every incident with no country is
+  at sea), each only when its part has incidents, and the Overview draws the
+  same two links. Events (`page_events.py`) draws the search box, the filter by
+  place, the table of incidents (one line chosen shows the panel
+  `incident_panel` gives: the rows of its cluster) and the two CSV downloads
+  (CC BY and CC BY-NC, each with its credits); the search text is in the
+  address as `search`, and the match is `search_incidents` in
+  `tracker/display/views.py`. The filter by place (`st.segmented_control`, four
+  choices: all, at a place, in a country only, with no country) is in the
+  address as `where`, with the codes `all`, `located`, `country` and `none`,
+  which are the same in every language; the page writes it on each run, "all"
+  included, and an unknown value opens "all". The code of each line is
+  `where_part` in `tracker/display/views.py`, which `where_split` counts, so
+  that the filter and the split line cannot differ. The Events table has a
   Place column after the Country column. The search and the place stay after a
   switch to another page and back: Streamlit deletes the value of a widget that
   a run does not draw, so the page keeps both under keys of the session that no
   widget owns. A box and a filter with no value take the address when it holds
   `where` or `search`, else the values of the last visit. A link from another
-  page to the Events page carries `where=all`, so that it opens the whole list. Overview, Map and
-  Events stop with one message when the filters leave no event
-  (`blocks.shown_or_stop`). Credits (`page_credits.py`) draws one entry for each
+  page to the Events page carries `where=all`, so that it opens the whole list.
+  Overview, Geography and Events stop with one message when the filters leave
+  no event (`blocks.shown_or_stop`).
+  Credits (`page_credits.py`) draws one entry for each
   listed source and each reference dataset, from the plain function `credits_of`
   in `tracker/display/credits.py`. About (`page_about.py`) names the maintainer,
   the licences and how to contribute. A new page adds its module and one

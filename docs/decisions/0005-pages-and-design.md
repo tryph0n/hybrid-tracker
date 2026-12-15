@@ -3,6 +3,16 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-15: issue #566 renames the Map page to the Geography page, because
+the page shows where the incidents happened at each level of place precision:
+at a point (the points map), in a country (the countries map and the bars of
+the incidents in a country only) and with no country (a link to the Events
+page), and the name "Map" promised maps only. The address path stays `map`, so
+the addresses already shared keep opening the page. The bars of the incidents
+in a country only stay on the page, because they keep these incidents apart
+from the points map. The role "Map: the maps" of issue #560 becomes the role
+above. The decision does not change.
+
 2026-12-15: issue #564 takes the block of the incidents with no point and no
 country (a heading, a line of the places and a table) off the Map page, because
 a list of incidents is the role of the Events page. The split line no longer
@@ -130,8 +140,9 @@ its ticket states them.
   figures, a timeline by domain, a small map and the ten latest events. The
   ticket states no filter of its own: filter values come from the shared view
   state, and the 30-day figure ignores the period filter.
-- Map ([#66](https://github.com/tryph0n/hybrid-tracker/issues/66)): where did
-  the events happen. Every chart one below the other, each with its detail
+- Geography ([#66](https://github.com/tryph0n/hybrid-tracker/issues/66), named
+  Map until #566): where did the incidents happen, at each level of place
+  precision: at a point, in a country, or with no country. Every chart one below the other, each with its detail
   blocks or its note under it: the points map, the bars of the incidents in a
   country only (the countries on the horizontal axis, scrolled sideways on a
   narrow screen, with a grid of their counts under the bars in the same figure:

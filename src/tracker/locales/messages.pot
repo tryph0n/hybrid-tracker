@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-15 09:17+0100\n"
+"POT-Creation-Date: 2026-12-15 09:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -414,7 +414,7 @@ msgid "Where"
 msgstr ""
 
 #: src/app/overview.py:186
-msgid "Open the Map page: points and countries"
+msgid "Open the Geography page: points and countries"
 msgstr ""
 
 #: src/app/overview.py:194 src/app/where.py:95
@@ -977,7 +977,7 @@ msgid "Open the source page"
 msgstr ""
 
 #: src/app/page_map.py:14 src/app/page_map.py:34
-msgid "Map"
+msgid "Geography"
 msgstr ""
 
 #: src/app/page_map.py:16

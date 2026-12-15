@@ -27,7 +27,7 @@ def render(
 
     Args:
         loaded: The published data, from `cache.load`.
-        page_of: Gives the page of an address path, for the links to the Map and Events pages.
+        page_of: Gives the page of an address path, for the links to the Geography and Events pages.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"

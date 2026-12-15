@@ -160,13 +160,13 @@ def small_map(
 ) -> None:
     """Draw the split line, the small map, its credit and its limit.
 
-    The line carries no pointers: the link opens the Map page, and two links open
+    The line carries no pointers: the link opens the Geography page, and two links open
     the Events page on the incidents that are not on this map.
 
     Args:
         shown: The tables of the filter state.
         theme: The theme of the charts.
-        map_page: The Map page, which the link opens.
+        map_page: The Geography page, which the link opens.
         events_page: The Events page, which the two links of the parts open.
         map_params: The query parameters of the links.
     """
@@ -183,7 +183,7 @@ def small_map(
         st.markdown(no_country_line(split, no_country_places(lines)))
     st.page_link(
         map_page,
-        label=gettext("Open the Map page: points and countries"),
+        label=gettext("Open the Geography page: points and countries"),
         query_params=map_params,
     )
     part_links(split, events_page, map_params)

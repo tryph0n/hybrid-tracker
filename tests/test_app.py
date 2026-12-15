@@ -81,7 +81,7 @@ def run_app(lang: str | None = None) -> AppTest:
 
 
 def run_map(lang: str | None = None) -> AppTest:
-    """The Map page of a new session, opened from the Overview page as a browser does."""
+    """The Geography page of a new session, opened from the Overview page as a browser does."""
     at = run_app(lang)
     if lang:
         i18n.set_language_provider(lambda: lang)
@@ -128,7 +128,7 @@ def default_page(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def map_page(tmp_path_factory):
-    """The Map page with the default filters and the fixture data, run once.
+    """The Geography page with the default filters and the fixture data, run once.
 
     It is read only, as `default_page` is. It writes its own published file from
     the same fixture data, and sets the Hub fakes of `hub_fetches`, which a module
@@ -957,7 +957,7 @@ def line_of(at: AppTest, title: str) -> dict:
 def app_state(at: AppTest, downloads: list | None = None) -> dict:
     """Figures, charts, table values, captions and CSV that a filter can change.
 
-    It reads the Overview page, the Map page, then the Events page, where the
+    It reads the Overview page, the Geography page, then the Events page, where the
     session stays.
     """
     open_page(at, "overview")
@@ -3394,7 +3394,7 @@ def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
 
 
 def map_at(**address: str) -> AppTest:
-    """The Map page opened from an address that holds these parameters."""
+    """The Geography page opened from an address that holds these parameters."""
     at = AppTest.from_file(str(APP), default_timeout=30)
     for key, value in address.items():
         at.query_params[key] = value
@@ -3522,7 +3522,7 @@ def test_the_map_page_says_that_no_event_matches_the_filters_and_stops(
     at.multiselect(key="sources").set_value([]).run()
 
     assert not at.exception
-    assert [title.value for title in at.title] == ["Map"]
+    assert [title.value for title in at.title] == ["Geography"]
     assert at.select_slider(key="period_slider").value == "all"
     assert at.info[0].value == STOPPED
     assert not at.get("plotly_chart")
@@ -3597,12 +3597,12 @@ def test_the_overview_small_map_has_the_credit_of_the_theme_right_after_it(
 
 
 def map_link_of(at: AppTest):
-    """The link under the split line of the Overview page, which opens the Map page."""
+    """The link under the split line of the Overview page, which opens the Geography page."""
     (link,) = [
         item.proto
         for item in at.get("page_link")
         if item.proto.page_script_hash == calc_hash("map")
-        and item.proto.label.startswith("Open the Map page")
+        and item.proto.label.startswith("Open the Geography page")
     ]
     return link
 
@@ -3696,7 +3696,7 @@ def test_the_overview_draws_no_explore_line_and_its_only_links_open_the_map_and_
         item.proto.page_script_hash for item in at.get("page_link")
     ) == sorted([calc_hash("map")] + [calc_hash("events")] * 3)
     assert not [md for md in at.markdown if "listed below" in md.value]
-    assert "Open the Map page: points and countries" in [
+    assert "Open the Geography page: points and countries" in [
         item.proto.label for item in at.get("page_link")
     ]
     assert (

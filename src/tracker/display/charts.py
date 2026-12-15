@@ -416,7 +416,7 @@ def place_hover(place: Place) -> str:
 
 
 POINTS_MAP_HEIGHT = 560
-"""The height of the points map on the Map page, in pixels."""
+"""The height of the points map on the Geography page, in pixels."""
 
 SMALL_MAP_HEIGHT = 380
 """The height of the small points map on the Overview page, in pixels."""
