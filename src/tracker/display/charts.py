@@ -296,7 +296,13 @@ def country_domain_chart(
             `memberships` of `domain_label`.
         theme: The colours of the page.
         top: The number of countries to draw.
+
+    Raises:
+        KeyError: A domain of `in_domain` has no colour in the theme.
     """
+    missing = sorted(set(in_domain["value"]) - set(theme.colors))
+    if missing:
+        raise KeyError(f"No colour for the domains {missing}")
     both = in_country[["cluster_id", "value"]].merge(
         in_domain[["cluster_id", "value"]],
         on="cluster_id",
