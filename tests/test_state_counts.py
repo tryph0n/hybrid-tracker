@@ -1,0 +1,170 @@
+"""The counts by state and attribution level, on passing rows built by hand.
+
+No row of the published data names two states and the fixtures have no `UA` row,
+so these tests are the only proof of both cases.
+"""
+
+import pandas as pd
+
+from tracker.display.actors import (
+    no_state_named,
+    state_level,
+    state_panels,
+)
+from tracker.display.views import passing_rows, scope_rows
+
+ALL = {
+    "domains": ["air", "cyber"],
+    "categories": ["x"],
+    "statuses": ["confirmed", "dismissed"],
+    "attributions": ["official", "assessed", "claimed", "none"],
+}
+
+
+def rows_of(*rows, **filters):
+    """Passing rows from (cluster, attribution, actors, countries, domain, by, status)."""
+    table = pd.DataFrame(
+        [
+            {
+                "event_id": f"r{i}",
+                "cluster_id": cluster,
+                "source": "s",
+                "date": pd.Timestamp("2025-10-01"),
+                "date_precision": "day",
+                "category": "x",
+                "attribution": attribution,
+                "actor_codes": actors.split(";") if actors else [],
+                "country_codes": countries.split(";") if countries else [],
+                "domain": domain,
+                "domain_label": domain.title(),
+                "attributed_by": by,
+                "event_status": status,
+            }
+            for i, (cluster, attribution, actors, countries, domain, by, status) in (
+                enumerate(rows)
+            )
+        ]
+    )
+    scope = scope_rows(table, sources=["s"], order=["s"])
+    return passing_rows(scope, **(ALL | filters))
+
+
+def row(
+    cluster,
+    attribution,
+    actors="",
+    countries="DE",
+    domain="air",
+    by="",
+    status="confirmed",
+):
+    return (cluster, attribution, actors, countries, domain, by, status)
+
+
+def test_the_panel_list_is_ranked_by_incidents_then_by_state_name_and_holds_ua():
+    rows = rows_of(
+        row("a", "official", "RU"),
+        row("b", "assessed", "RU"),
+        row("c", "claimed", "UA"),
+        row("d", "official", "CN"),
+        row("e", "official", "BY"),
+        row("f", "official", "BY"),
+        row("g", "none"),
+    )
+
+    table = state_panels(rows)
+
+    assert list(zip(table["code"], table["incidents"], strict=True)) == [
+        ("BY", 2),
+        ("RU", 2),
+        ("CN", 1),
+        ("UA", 1),
+    ]
+
+
+def test_an_incident_with_a_row_of_two_states_is_in_both_panels_and_once_in_the_total():
+    rows = rows_of(row("a", "official", "RU;BY"), row("b", "official", "RU"))
+
+    table = state_panels(rows).set_index("code")
+
+    assert table["incidents"].to_dict() == {"RU": 2, "BY": 1}
+    assert rows["cluster_id"].nunique() == 2
+    assert state_level(rows, "BY", "official").counts.incidents == 1
+
+
+def test_a_claimed_or_assessed_row_never_counts_as_official():
+    rows = rows_of(
+        row("a", "claimed", "RU"),
+        row("b", "assessed", "RU"),
+        row("c", "official", "RU"),
+    )
+
+    assert state_level(rows, "RU", "official").counts.incidents == 1
+    assert state_level(rows, "RU", "assessed").counts.incidents == 1
+    assert state_level(rows, "RU", "claimed").counts.incidents == 1
+
+
+def test_an_incident_with_an_official_and_an_assessed_row_counts_once_under_each_level():
+    rows = rows_of(row("a", "official", "RU"), row("a", "assessed", "RU"))
+
+    assert state_level(rows, "RU", "official").counts.incidents == 1
+    assert state_level(rows, "RU", "assessed").counts.incidents == 1
+    assert state_panels(rows)["incidents"].tolist() == [1]
+
+
+def test_a_level_takes_its_domains_and_countries_from_its_own_rows():
+    rows = rows_of(
+        row("a", "official", "RU", countries="DE", domain="air"),
+        row("a", "assessed", "RU", countries="PL", domain="cyber"),
+    )
+
+    counts = state_level(rows, "RU", "official").counts
+
+    assert counts.in_domain["value"].tolist() == ["Air"]
+    assert counts.in_country["value"].tolist() == ["DE"]
+    assert counts.in_country["line_date"].tolist() == [pd.Timestamp("2025-10-01")]
+
+
+def test_attributed_by_counts_the_incidents_of_a_state_and_level():
+    rows = rows_of(
+        row("a", "official", "RU", by="Court"),
+        row("a", "official", "RU", by="Court"),
+        row("b", "official", "RU", by="Court"),
+        row("c", "official", "RU", by="Ministry"),
+        row("d", "official", "RU", by=""),
+        row("e", "official", "BY", by="Ministry"),
+        row("f", "assessed", "RU", by="Think tank"),
+    )
+
+    assert state_level(rows, "RU", "official").attributed_by == {
+        "Court": 2,
+        "Ministry": 1,
+    }
+    assert state_level(rows, "RU", "official").counts.incidents == 4
+
+
+def test_no_state_named_holds_only_the_incidents_with_no_state_in_a_passing_row():
+    rows = rows_of(
+        row("a", "none", countries="DE", domain="air"),
+        row("b", "none", countries="PL", domain="cyber"),
+        row("b", "assessed", "RU"),
+        row("c", "official", "UA"),
+    )
+
+    result = no_state_named(rows)
+
+    assert result.incidents == 1
+    assert result.in_domain["value"].tolist() == ["Air"]
+    assert result.in_country["value"].tolist() == ["DE"]
+
+
+def test_a_row_that_does_not_pass_the_filters_counts_nowhere():
+    rows = rows_of(
+        row("a", "official", "RU", status="dismissed"),
+        row("b", "official", "BY"),
+        statuses=["confirmed"],
+    )
+
+    assert state_panels(rows)["code"].tolist() == ["BY"]
+    assert state_level(rows, "RU", "official").counts.incidents == 0
+    assert no_state_named(rows).incidents == 0
