@@ -81,7 +81,11 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   table of incidents (one line chosen shows the panel `incident_panel` gives:
   the rows of its cluster) and the two CSV downloads (CC BY and CC BY-NC, each
   with its credits); the search text is in the address as `search`, and the
-  match is `search_incidents` in `tracker/display/views.py`. Overview, Map and
+  match is `search_incidents` in `tracker/display/views.py`. The search stays
+  after a switch to another page and back: Streamlit deletes the value of a
+  widget that a run does not draw, so the page keeps the text under a key of the
+  session that no widget owns, and a box with no value takes the address first,
+  then that key. Overview, Map and
   Events stop with one message when the filters leave no event
   (`blocks.shown_or_stop`). Credits (`page_credits.py`) draws one entry for each
   listed source and each reference dataset, from the plain function `credits_of`

@@ -1244,6 +1244,20 @@ def test_a_link_with_a_search_fills_the_box_and_the_address_keeps_the_text(
     assert "search" not in at.query_params
 
 
+def test_the_search_stays_after_a_switch_to_another_page_and_back(
+    sample_data_dir, downloads
+):
+    link_incidents(**{"leiden:K": {"place": SEARCH_PLACE}})
+    at = open_page(run_app(), "events")
+    at.text_input(key="search").set_value(SEARCH_PLACE).run()
+
+    at = open_page(open_page(at, "overview"), "events")
+
+    assert at.text_input(key="search").value == SEARCH_PLACE
+    assert list(event_table(at)["title"]) == [BROGEL_TITLE]
+    assert at.query_params["search"] == SEARCH_PLACE
+
+
 def test_the_events_table_shows_an_empty_cell_not_none(sample_data_dir):
     at = open_page(run_app(), "events")
 

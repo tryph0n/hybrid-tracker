@@ -19,6 +19,11 @@ DESCRIPTION = lazy_gettext(
     "The table of incidents with a search, a detail panel for each incident and the CSV downloads."
 )
 SEARCH_KEY = "search"
+KEPT_SEARCH_KEY = "events_kept_search"
+"""The search of the last visit, under a key that no widget owns.
+
+Streamlit deletes the value of a widget that a run does not draw, so the box
+has no value after a visit to another page."""
 TABLE_KEY = "events_table"
 
 
@@ -27,7 +32,9 @@ def render(loaded: cache.Loaded) -> None:
 
     The search text is in the address as `search`, and an empty box adds no
     parameter. The page writes it on each run, because a change of page clears
-    the address of a parameter that no widget of the page is bound to. The page
+    the address of a parameter that no widget of the page is bound to. A box
+    with no value in the session (a new session, or a return from another page)
+    takes the text of the address, else the text of the last visit. The page
     stops with a message when the filters or the search leave no incident.
 
     Args:
@@ -45,12 +52,15 @@ def render(loaded: cache.Loaded) -> None:
         )
     )
     if SEARCH_KEY not in st.session_state:
-        st.session_state[SEARCH_KEY] = st.query_params.get(SEARCH_KEY, "")
+        st.session_state[SEARCH_KEY] = st.query_params.get(
+            SEARCH_KEY, st.session_state.get(KEPT_SEARCH_KEY, "")
+        )
     text = st.text_input(
         gettext("Search"),
         key=SEARCH_KEY,
         placeholder=gettext("Search the title and the place"),
     )
+    st.session_state[KEPT_SEARCH_KEY] = text
     if text.strip():
         st.query_params[SEARCH_KEY] = text
     elif SEARCH_KEY in st.query_params:
