@@ -422,3 +422,31 @@ def test_the_domain_mix_counts_each_incident_once_in_each_domain_in_the_domain_c
     assert list(bar.y) == [air, sabotage]
     assert list(bar.x) == [1, 3]
     assert list(bar.marker.color) == [theme.colors[air], theme.colors[sabotage]]
+
+
+def test_the_countries_of_a_group_are_stacked_by_domain_largest_first_and_cut_at_top():
+    theme = theme_of(False)
+    air, sabotage = list(theme.colors)[:2]
+    in_country = pd.DataFrame(
+        {
+            "cluster_id": ["a", "b", "b", "c", "c"],
+            "value": ["DE", "DE", "PL", "PL", "FR"],
+        }
+    )
+    in_domain = pd.DataFrame(
+        {"cluster_id": ["a", "b", "b", "c"], "value": [air, air, sabotage, sabotage]}
+    )
+
+    fig = charts.country_domain_chart(in_country, in_domain, theme, top=2)
+
+    bars = {bar.name: dict(zip(bar.y, bar.x, strict=True)) for bar in fig.data}
+    assert bars == {
+        air: {"Germany": 2, "Poland": 1},
+        sabotage: {"Germany": 1, "Poland": 2},
+    }
+    assert [bar.marker.color for bar in fig.data] == [
+        theme.colors[air],
+        theme.colors[sabotage],
+    ]
+    assert fig.layout.barmode == "stack"
+    assert fig.layout.dragmode is False
