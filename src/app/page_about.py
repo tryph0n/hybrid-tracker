@@ -49,7 +49,11 @@ def render(page_of: Callable[[str], st.Page]) -> None:
             dataset=dataset_link("nc")
         )
     )
-    st.page_link(page_of(page_credits.URL_PATH), label=gettext("Credits"))
+    st.page_link(
+        page_of(page_credits.URL_PATH),
+        label=gettext("Credits"),
+        icon=":material/copyright:",
+    )
 
     st.header(gettext("Contribute"))
     st.markdown(

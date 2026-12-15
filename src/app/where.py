@@ -211,5 +211,6 @@ def render_countries(
     st.page_link(
         countries_page,
         label=gettext("Rank the countries on the Countries affected page"),
+        icon=":material/leaderboard:",
         query_params=countries_params,
     )

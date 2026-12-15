@@ -132,6 +132,7 @@ def render(loaded: cache.Loaded) -> None:
         mime="text/csv",
         on_click="ignore",
         key="download_cc_by",
+        icon=":material/download:",
         disabled=cc_by.empty,
     )
     if cc_by.empty:
@@ -145,6 +146,7 @@ def render(loaded: cache.Loaded) -> None:
         mime="text/csv",
         on_click="ignore",
         key="download_cc_by_nc",
+        icon=":material/download:",
     )
     credits_of_file("nc", listed)
 
@@ -236,4 +238,8 @@ def draw_panel(panel: Panel) -> None:
                 hide_header=True,
             )
             if row["url"]:
-                st.link_button(gettext("Open the source page"), row["url"])
+                st.link_button(
+                    gettext("Open the source page"),
+                    row["url"],
+                    icon=":material/open_in_new:",
+                )

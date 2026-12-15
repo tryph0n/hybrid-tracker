@@ -185,6 +185,7 @@ def small_map(
     st.page_link(
         map_page,
         label=gettext("Open the Geography page: points and countries"),
+        icon=":material/map:",
         query_params=map_params,
     )
     count_tiles(events_page, map_params, where_parts(split))
