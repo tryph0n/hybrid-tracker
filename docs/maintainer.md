@@ -159,6 +159,17 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - Only `src/streamlit_app.py`, `src/start.py` (the entry of the image) and
   `src/app/` import Streamlit. Keep it so: the front end must stay easy to replace
   later. `tests/test_layers.py` fails for any other file of `src/`.
+- Each link and button of the app has a Material icon (`icon=":material/<name>:"`):
+  the calls of `st.page_link`, `st.button`, `st.download_button`,
+  `st.link_button` and `st.form_submit_button`, on `st` or on a container. The
+  icons make the links and buttons look alike and stand apart from the text
+  around them. They are Material icons because Streamlit serves the Material
+  Symbols font from the app itself, and the visual identity rule is that fonts
+  come from files served by the app, not from a font service. The entries of the
+  top menu (`st.Page`) and the links inside a text or a table are out of the rule.
+  `test_each_link_and_button_of_the_app_has_a_known_material_icon` in
+  `tests/test_layers.py` fails for a call with no `icon` (or `icon=None`) and for
+  a literal icon name that Streamlit does not know.
 - The image copies `src/`.
 - The image starts `src/start.py`. Its `st.App` runs `src/streamlit_app.py`, and
   a lifespan hook starts a warm-up thread that imports the dashboard modules and
