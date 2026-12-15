@@ -1,6 +1,6 @@
 """The ranking of the states of the European list by incidents, with a rate per million.
 
-Plain functions on frames, with no Streamlit code. The Countries page draws the result.
+Plain functions on frames, with no Streamlit code. The Countries affected page draws the result.
 """
 
 from collections.abc import Mapping

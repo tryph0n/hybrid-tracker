@@ -25,7 +25,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
     Args:
         loaded: The published data, from `cache.load`.
-        page_of: Gives the page of an address path, for the links to the Events and Countries pages.
+        page_of: Gives the page of an address path, for the links to the Events and Countries affected pages.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"

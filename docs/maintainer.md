@@ -52,15 +52,17 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - `src/app/` holds the modules of the front end. The pages are listed in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
-  there are seven pages. Overview (`page_overview.py`) runs the section
+  there are eight pages. Overview (`page_overview.py`) runs the section
   module `overview.py` (the tiles, the timeline, the small map and the latest
   events). Under the table of the latest
   events one count tile, All incidents, opens the Events page, with the filters
   of the view in its query and `lang` only when the address holds it
   (`blocks.link_params`), because the table is a preview and the Events page
   lists every incident.
-  Countries (`page_countries.py`, address path `countries`) draws the figures
-  of one country and the ranking of the 43 states. The selector is the address
+  Countries affected (`page_countries.py`, address path `countries`) draws the figures
+  of one country and the ranking of the 43 states. A caption under the title
+  says what a country on the page means: the country where a source places the
+  incident, or the country of its target. The selector is the address
   parameter `country` (read once into the session, written back on each run; a country that the
   user picked or that the address named is kept under `country_chosen` and
   outlasts a visit to another page, the default is not kept; "Reset filters"
@@ -138,7 +140,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   other parameters stay in the address. The button "Reset filters" (under the
   header "Filters") sets the eight filters back to `sidebar.filter_defaults`,
   and the controls of two pages with them: the search and the place of the
-  Events page, and the chosen country of the Countries page
+  Events page, and the chosen country of the Countries affected page
   (`page_controls.py`). Its callback writes the defaults into the session and
   deletes the parameters `search`, `where` and `country`; each page then
   starts as on a first visit and writes `where` or `country` again. The filter

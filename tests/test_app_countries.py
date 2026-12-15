@@ -1,4 +1,4 @@
-"""The Countries page run headless with AppTest, on the sample data."""
+"""The Countries affected page run headless with AppTest, on the sample data."""
 
 import json
 
@@ -22,7 +22,7 @@ MOST_INCIDENTS = "DE"
 
 
 def countries_at(**params: str | list[str]) -> AppTest:
-    """A new session that opens the Countries page at an address, as a shared link does."""
+    """A new session that opens the Countries affected page at an address, as a shared link does."""
     at = AppTest.from_file(str(APP), default_timeout=30)
     at._page_hash = calc_hash("countries")
     for key, value in params.items():
@@ -248,3 +248,17 @@ def test_a_picked_country_stays_chosen_when_a_filter_changes_the_order_of_the_li
     ]
     assert selector(at).value == "FR"
     assert at.query_params["country"] == "FR"
+
+
+def test_the_page_title_is_countries_affected_and_its_caption_comes_before_the_selector(
+    sample_data_dir,
+):
+    at = countries_at()
+
+    order = [child.type for child in at.main.children.values()][1:4]
+    assert order == ["title", "caption", "selectbox"]
+    assert at.title[0].value == "Countries affected"
+    assert at.caption[0].value == (
+        "An incident counts in each country that a source gives it: the country "
+        "where the source places the incident, or the country of its target."
+    )

@@ -3,6 +3,18 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-15: issue #577 renames the Countries page to the Countries affected
+page, because the Actors page also lists countries, and the name must tell the
+two pages apart and match the Overview tile that counts the same field. The name
+claims no target, because the sources do not always give one: a caption under
+the title says that an incident counts in each country that a source gives it,
+where the source places the incident (EODI, Leiden) or the country of its target
+(CEDB, EuRepoC). The address path stays `countries`, the module stays
+`page_countries.py`, the address parameter `country` and the session key
+`country_chosen` keep their names, so the addresses already shared keep opening
+the page. The Actors page says "countries affected" for the same field. The
+decision does not change.
+
 2026-12-15: issue #570 replaces the stacked links to the Events page of the
 Overview and the Geography page with count tiles, because a clickable count is
 a better door to its list than a line of text. Under the split line (on the
@@ -158,17 +170,19 @@ its ticket states them.
   narrow screen, with a grid of their counts under the bars in the same figure:
   its number rows show the domain series again, so they are not more series
   under the rule "At most eight series per chart"), the countries map, with a
-  link under its note to the ranking of the Countries page; under the split
+  link under its note to the ranking of the Countries affected page; under the split
   line, count tiles that open the Events page on all the incidents, on the
   incidents at a place, in a country only and with no country, each only when
   it has incidents; and a period slider. Both maps take the filters of the
   entry point.
 - Actors ([#101](https://github.com/tryph0n/hybrid-tracker/issues/101)): what
   is linked to each state, and who made the link. One panel per state, each
-  with a timeline, the domain mix and the countries targeted, split by
+  with a timeline, the domain mix and the countries affected, split by
   attribution level. The panels follow the filters of the entry point.
-- Countries ([#67](https://github.com/tryph0n/hybrid-tracker/issues/67)): how
-  does one country compare with the others. For the chosen country: figures,
+- Countries affected ([#67](https://github.com/tryph0n/hybrid-tracker/issues/67), named
+  Countries until issue #577): how
+  does one country compare with the others. A country counts the incidents that
+  a source gives it, where the source places the incident or as its target. For the chosen country: figures,
   timeline, domain mix and latest events. A ranking table shows events per
   million inhabitants beside the raw count. The filter is a country selector,
   driven by the URL.

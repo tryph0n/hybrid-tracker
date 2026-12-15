@@ -219,7 +219,7 @@ country is the origin of the group, not proof of state sponsorship. Credit:
   countries of threat groups, https://github.com/MISP/misp-galaxy. CC0 1.0
   ([licence](https://creativecommons.org/publicdomain/zero/1.0/)).
 
-Population: the Countries page of the app divides the incidents of a state by its
+Population: the Countries affected page of the app divides the incidents of a state by its
 population. The population comes from the World Bank, World Development Indicators,
 and only the app reads it: it is in no dataset. Changes: the project keeps one year
 of the states of the European list and computes the per-million rates. Credit:
