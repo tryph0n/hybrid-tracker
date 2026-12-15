@@ -5,7 +5,7 @@ primaryColor = "#2a78d6"
 primaryColor = "#3987e5"
 
 [client]
-toolbarMode = "minimal"
+toolbarMode = "viewer"
 
 [server]
 enableStaticServing = true
