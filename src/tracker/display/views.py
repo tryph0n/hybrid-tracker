@@ -626,10 +626,32 @@ def coordinate_coverage(scope: pd.DataFrame) -> CoordinateCoverage:
     )
 
 
+WHERE_PARTS = ("located", "country", "none")
+"""The codes of the parts of the split, from `where_part`."""
+
+
+def where_part(lines: pd.DataFrame) -> pd.Series:
+    """Give the part of the split of each line: a point, a country only, or neither.
+
+    A line with a point is `located`. A line with no point and a country is
+    `country`. A line with neither is `none`.
+
+    Args:
+        lines: The lines from `incident_lines`.
+
+    Returns:
+        A series of codes from `WHERE_PARTS`, on the index of `lines`.
+    """
+    has_coordinates = has_point(lines)
+    part = pd.Series("none", index=lines.index, dtype="object")
+    part[lines["has_country"]] = "country"
+    part[has_coordinates] = "located"
+    return part
+
+
 def without_place(lines: pd.DataFrame) -> pd.DataFrame:
     """The lines with no coordinates and no country, in the order of `lines`."""
-    has_coordinates = has_point(lines)
-    return lines[~has_coordinates & ~lines["has_country"]]
+    return lines[where_part(lines) == "none"]
 
 
 def where_split(lines: pd.DataFrame) -> WhereSplit:
@@ -638,12 +660,12 @@ def where_split(lines: pd.DataFrame) -> WhereSplit:
     Args:
         lines: The lines from `incident_lines`.
     """
-    has_coordinates = has_point(lines)
+    counts = where_part(lines).value_counts()
     nowhere = without_place(lines)
     return WhereSplit(
         total=len(lines),
-        located=int(has_coordinates.sum()),
-        countries_only=int((~has_coordinates & lines["has_country"]).sum()),
+        located=int(counts.get("located", 0)),
+        countries_only=int(counts.get("country", 0)),
         no_country=len(nowhere),
         at_sea=bool((nowhere["geo_precision"] == "sea").all()),
     )

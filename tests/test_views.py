@@ -62,6 +62,7 @@ from tracker.display.views import (
     split_by_scope,
     split_timeline,
     stop_mark,
+    where_part,
     where_split,
     with_clusters,
     with_code_lists,
@@ -472,6 +473,21 @@ def test_the_split_adds_up_to_the_incidents(events):
         "With no country: "
     )
     assert no_country_places(lines) == [("EUROPE", 1)]
+
+
+def test_each_line_has_the_part_of_the_split_that_counts_it(events):
+    events.loc[events["event_id"] == "l3", ["geo_precision", "place"]] = [
+        "region",
+        "EUROPE",
+    ]
+    lines, _ = lines_of(events)
+
+    part = where_part(lines)
+
+    assert part.value_counts().to_dict() == {"located": 2, "country": 1, "none": 1}
+    assert part[has_point(lines)].eq("located").all()
+    assert part[~has_point(lines) & lines["has_country"]].eq("country").all()
+    assert part[~has_point(lines) & ~lines["has_country"]].eq("none").all()
 
 
 def test_the_split_line_of_the_fixture_lines_is_the_text_of_the_first_box():
