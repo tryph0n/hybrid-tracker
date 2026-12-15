@@ -47,22 +47,17 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   1400 px), and the sidebar holds the filters only. On a narrow screen
   (checked at 390 px, Streamlit 1.68) Streamlit does not draw the menu in the
   header. The header shows only the button that opens the sidebar, and the
-  menu of pages is at the top of the sidebar. The app keeps this behaviour. On
-  a phone, the Explore line of the Overview page is the link to the other
-  pages that shows with the sidebar closed.
+  menu of pages is at the top of the sidebar, which the button of the header
+  opens. The app keeps this behaviour and draws no menu of its own.
 - `src/app/` holds the modules of the front end. The pages are listed in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
   there are seven pages. Overview (`page_overview.py`) runs the section
   module `overview.py` (the tiles, the timeline, the small map and the latest
-  events). Between the tiles and the timeline it draws the Explore line
-  (`overview.explore`): one `st.page_link` for each page of the navigation
-  other than Overview, in the order of the navigation, so a new page joins it
-  with no edit of the Overview page. The tooltip of a link is the `help` of its
-  page, which `navigation.py` takes from the `DESCRIPTION` of the page module
-  (the top menu shows the same text). Each link carries the filters of the view
-  in its query, and `lang` only when the address holds it
-  (`blocks.link_params`). The links wrap to the next line on a narrow screen.
+  events). Under the table of the latest
+  events a link opens the Events page, with the filters of the view in its query
+  and `lang` only when the address holds it (`blocks.link_params`), because the
+  table is a preview and the Events page lists every incident.
   Countries (`page_countries.py`, address path `countries`) draws the figures
   of one country and the ranking of the 43 states. The selector is the address
   parameter `country` (read once into the session, written back on each run; a country that the
@@ -73,7 +68,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   without it. The population is `tracker.reference.population`.
   Data and method
   (`page_data.py`, address path `data`) draws the Sources section: the table of
-  the sources, the notes on the context sources and the link to Credits; every
+  the sources, the notes on the context sources and the link to Credits, and
+  under "Published datasets" a link to the About page, which gives the datasets
+  and their licences; every
   figure of the page is about the whole published data and ignores the filters.
   Map (`page_map.py`) draws the period slider, which
   shares `st.session_state["period"]` with the sidebar Period (the slider has
@@ -95,8 +92,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `navigation.page_of(loaded, url_path)` and give it to `st.page_link` or
   `st.switch_page`: Streamlit accepts only a `Page` for a page built from a
   function. `navigation.pages` passes `partial(page_of, loaded)` to a page that
-  links to another one (see `page_map.render`). The Overview page also gets `partial(pages, loaded)`
-  for the Explore line. To test a page, open it
+  links to another one (see `page_map.render`). To test a page, open it
   with `open_page(at, url_path)` in `tests/test_app.py`: `AppTest.switch_page`
   takes only a page file, so the helper sets the private `_page_hash` and clears
   the query parameters first, as a browser does.

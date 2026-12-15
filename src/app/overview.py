@@ -117,25 +117,6 @@ def headline_figures(
             st.markdown(f"**{TILE_LABELS[code]}:** {text}")
 
 
-def explore(pages: list[st.Page], current: str, params: dict[str, list[str]]) -> None:
-    """Draw the Explore line: one link for each page of the navigation but this one.
-
-    The tooltip of each link is the help of its page. The links wrap to the next
-    line on a narrow screen.
-
-    Args:
-        pages: The pages of the navigation, in order.
-        current: The title of the page that draws the line. The default page has
-            an empty `url_path`, so the title tells it from the others.
-        params: The query parameters of each link, as `link_params` gives them.
-    """
-    st.markdown(f"**{gettext('Explore')}**")
-    links = st.container(horizontal=True)
-    for page in pages:
-        if page.title != current:
-            links.page_link(page, query_params=params)
-
-
 def timeline(
     shown: Shown,
     stops: list[SourceStop],
@@ -239,8 +220,18 @@ def small_map(
     )
 
 
-def latest_events(shown: Shown) -> None:
-    """Draw the table of the latest events, newest first, and its limit."""
+def latest_events(
+    shown: Shown, events_page: st.Page, events_params: dict[str, list[str]]
+) -> None:
+    """Draw the table of the latest events, newest first, its limit and a link.
+
+    The link opens the Events page, which lists every incident.
+
+    Args:
+        shown: The tables of the filter state.
+        events_page: The Events page.
+        events_params: The query parameters of the link, as `link_params` gives them.
+    """
     st.divider()
     st.subheader(gettext("Latest events"))
     incident_table(shown.lines.head(LATEST_EVENTS), shown.link_sources)
@@ -251,4 +242,9 @@ def latest_events(shown: Shown) -> None:
             "only is dated the 1st of the month or 1 January.",
             count=LATEST_EVENTS,
         )
+    )
+    st.page_link(
+        events_page,
+        label=gettext("List all the incidents on the Events page"),
+        query_params=events_params,
     )

@@ -31,7 +31,6 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
             partial(
                 page_overview.render,
                 loaded,
-                partial(pages, loaded),
                 partial(page_of, loaded),
             ),
             title=str(page_overview.TITLE),

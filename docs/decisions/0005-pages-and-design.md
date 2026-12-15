@@ -3,6 +3,17 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-15: issue #560 sets the rule that each page has one role, and that only
+the Overview repeats blocks of other pages, as a summary; on another page a
+link opens the page that holds the block. Issue #562 applies it to two pages.
+The Overview no longer draws the Explore line, because the menu of pages lists
+every page on every page, and on a narrow screen it is at the top of the
+sidebar, which the button of the header opens. A link under the latest events
+opens the Events page with the filters of the view. The Data and method page no
+longer shows the two lines of the published datasets, because the About page
+gives them with their licences; a link under "Published datasets" opens the
+About page. The decision does not change.
+
 2026-12-02: issue #315 changed the layout of the Map page. It replaced the one
 wide map with a switch between incidents and countries by four charts: two
 maps and two bar charts. 2026-12-08: issues #480 and #481 put every chart one

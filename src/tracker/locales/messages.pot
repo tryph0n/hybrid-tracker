@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-15 08:24+0100\n"
+"POT-Creation-Date: 2026-12-15 08:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: src/app/page_overview.py:38 src/streamlit_app.py:19
+#: src/app/page_overview.py:36 src/streamlit_app.py:19
 msgid "Europe Hybrid Incidents Tracker"
 msgstr ""
 
@@ -385,53 +385,53 @@ msgstr ""
 msgid "What these numbers mean"
 msgstr ""
 
-#: src/app/overview.py:132
-msgid "Explore"
-msgstr ""
-
-#: src/app/overview.py:157
+#: src/app/overview.py:138
 msgid "Events per week"
 msgstr ""
 
-#: src/app/overview.py:157
+#: src/app/overview.py:138
 msgid "Events per month"
 msgstr ""
 
-#: src/app/overview.py:193 src/app/where.py:79
+#: src/app/overview.py:174 src/app/where.py:79
 msgid "Where"
 msgstr ""
 
-#: src/app/overview.py:199
+#: src/app/overview.py:180
 msgid "Open the Map page: points, countries and the other incidents"
 msgstr ""
 
-#: src/app/overview.py:206 src/app/where.py:97
+#: src/app/overview.py:187 src/app/where.py:97
 #, python-format
 msgid ""
 "None of the selected events has coordinates. Sources with no coordinates:"
 " %(names)s."
 msgstr ""
 
-#: src/app/overview.py:228 src/tracker/display/texts.py:368
+#: src/app/overview.py:209 src/tracker/display/texts.py:368
 msgid "Sources with and without coordinates"
 msgstr ""
 
-#: src/app/overview.py:236
+#: src/app/overview.py:217
 msgid ""
 "This map shows only the incidents that have a point. The line above "
 "counts the others, and the Map page shows them."
 msgstr ""
 
-#: src/app/overview.py:245
+#: src/app/overview.py:236
 msgid "Latest events"
 msgstr ""
 
-#: src/app/overview.py:249
+#: src/app/overview.py:240
 #, python-format
 msgid ""
 "The %(count)d events with the newest dates, newest first, one line for "
 "each incident. An event with a date known to the month or year only is "
 "dated the 1st of the month or 1 January."
+msgstr ""
+
+#: src/app/overview.py:248
+msgid "List all the incidents on the Events page"
 msgstr ""
 
 #: src/app/page_about.py:12 src/app/page_about.py:33
@@ -965,7 +965,7 @@ msgid ""
 "events."
 msgstr ""
 
-#: src/app/page_overview.py:41
+#: src/app/page_overview.py:39
 msgid ""
 "Maps and charts of drone incidents, sabotage, cyber incidents and other "
 "events in Europe since 2022, as open and NonCommercial datasets record "

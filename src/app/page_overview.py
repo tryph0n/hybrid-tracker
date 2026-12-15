@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import streamlit as st
 
-from app import cache, language, overview, page_map
+from app import cache, language, overview, page_events, page_map
 from app.blocks import link_params, shown_or_stop, stop_texts
 from app.state import view_state
 from tracker.display import charts
@@ -21,15 +21,13 @@ DESCRIPTION = lazy_gettext(
 
 def render(
     loaded: cache.Loaded,
-    pages: Callable[[], list[st.Page]],
     page_of: Callable[[str], st.Page],
 ) -> None:
     """Draw the title, the sections and the footer for the filters of the view.
 
     Args:
         loaded: The published data, from `cache.load`.
-        pages: Gives the pages of the navigation, for the Explore line.
-        page_of: Gives the page of an address path, for the link to the Map page.
+        page_of: Gives the page of an address path, for the links to the Map and Events pages.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
@@ -54,7 +52,6 @@ def render(
     overview.headline_figures(
         shown, view.filters, loaded.quality, len(loaded.published)
     )
-    overview.explore(pages(), str(TITLE), params)
     overview.timeline(
         shown, tables.stops, view.filters, theme, stop_texts(tables.stops)
     )
@@ -64,7 +61,7 @@ def render(
         page_of(page_map.URL_PATH),
         params,
     )
-    overview.latest_events(shown)
+    overview.latest_events(shown, page_of(page_events.URL_PATH), params)
 
     footer, failed = footer_text(
         repo_id=REPO_ID,

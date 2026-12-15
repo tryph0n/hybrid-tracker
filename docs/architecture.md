@@ -360,6 +360,7 @@ flowchart TB
   module_app_page_overview --> module_app_cache
   module_app_page_overview --> module_app_language
   module_app_page_overview --> module_app_overview
+  module_app_page_overview --> module_app_page_events
   module_app_page_overview --> module_app_page_map
   module_app_page_overview --> module_app_state
   module_app_page_overview --> module_tracker_display_charts

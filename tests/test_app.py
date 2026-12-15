@@ -3555,68 +3555,49 @@ def test_the_overview_without_coordinates_has_no_source_block_and_one_notice(
     assert info_texts(at) == [notice]
 
 
-def explore_links(at: AppTest) -> list:
-    """The links of the Explore line, in order."""
-    return [
+def events_link_of(at: AppTest):
+    """The link under the latest events of the Overview page, which opens the Events page."""
+    (link,) = [
         item.proto
         for item in at.get("page_link")
-        if not item.proto.label.startswith("Open the Map page")
+        if item.proto.page_script_hash == calc_hash("events")
     ]
+    return link
 
 
-def test_the_explore_line_links_every_other_page_in_the_order_of_the_navigation_with_a_tooltip(
+def test_the_overview_draws_no_explore_line_and_its_only_links_open_the_map_and_events_pages(
     sample_data_dir,
 ):
     at = overview_at()
 
-    links = explore_links(at)
-    assert [(link.label, link.page_script_hash) for link in links] == [
-        ("Map", calc_hash("map")),
-        ("Countries", calc_hash("countries")),
-        ("Events", calc_hash("events")),
-        ("Data and method", calc_hash("data")),
-        ("Credits", calc_hash("credits")),
-        ("About", calc_hash("about")),
-    ]
-    assert links[4].help == (
-        "Who makes each dataset, where it comes from and how to credit it."
-    )
-    assert all(link.help for link in links)
-    assert len({link.help for link in links}) == len(links)
+    assert not [md for md in at.markdown if md.value == "**Explore**"]
+    assert sorted(
+        item.proto.page_script_hash for item in at.get("page_link")
+    ) == sorted([calc_hash("map"), calc_hash("events")])
 
 
-def test_the_explore_line_sits_between_the_headline_figures_and_the_timeline(
-    sample_data_dir,
-):
-    at = overview_at()
-
-    elements = list(at.main)
-    kinds = [element.type for element in elements]
-    first_link = kinds.index("page_link")
-    assert elements[first_link - 1].type == "flex_container"
-    assert elements[first_link - 2].value == "**Explore**"
-    figures = next(n for n, e in enumerate(elements) if e.type == "expander")
-    timeline = next(n for n, e in enumerate(elements) if e.type == "subheader")
-    assert figures < first_link < timeline
-    assert elements[timeline].value.startswith("Events per ")
-
-
-def test_the_explore_links_carry_the_filters_and_lang_only_from_the_address(
+def test_the_link_under_the_latest_events_opens_the_events_page_with_the_filters_and_lang_only_from_the_address(
     sample_data_dir,
 ):
     without_lang = overview_at(sources="eodi")
-    assert {link.query_string for link in explore_links(without_lang)} == {
-        "sources=eodi"
-    }
+    assert events_link_of(without_lang).query_string == "sources=eodi"
     without_lang.multiselect(key="countries").set_value(["DE", "BE"]).run()
-    assert {link.query_string for link in explore_links(without_lang)} == {
-        "sources=eodi&countries=DE&countries=BE"
-    }
+    assert (
+        events_link_of(without_lang).query_string
+        == "sources=eodi&countries=DE&countries=BE"
+    )
 
     with_lang = overview_at(sources="eodi", lang="en")
-    assert {link.query_string for link in explore_links(with_lang)} == {
-        "sources=eodi&lang=en"
-    }
+    assert events_link_of(with_lang).query_string == "sources=eodi&lang=en"
+
+    elements = list(with_lang.main)
+    link = next(
+        n
+        for n, e in enumerate(elements)
+        if e.type == "page_link" and e.proto.page_script_hash == calc_hash("events")
+    )
+    assert elements[link - 1].type == "caption"
+    assert elements[link - 1].value.startswith("The 10 events with the newest dates")
 
 
 def test_the_navigation_menu_is_in_the_top_header(sample_data_dir, monkeypatch):
