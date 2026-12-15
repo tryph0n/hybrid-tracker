@@ -85,7 +85,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `lang` when the address holds it, and `where` set to `all`, `located`,
   `country` or `none`. A part with no incident has no tile, and the Overview
   draws the same tiles under its link to the Geography page. The tiles set no
-  colour and no CSS, and wrap onto more rows on a narrow screen. Events (`page_events.py`) draws the search box, the filter by
+  colour and no CSS, and wrap onto more rows on a narrow screen. Events
+  (`page_events.py`) draws the search box, the filter by
   place, the table of incidents (one line chosen shows the panel
   `incident_panel` gives: the rows of its cluster) and the two CSV downloads
   (CC BY and CC BY-NC, each with its credits); the search text is in the

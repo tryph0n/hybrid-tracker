@@ -161,7 +161,8 @@ its ticket states them.
   link under its note to the ranking of the Countries page; under the split
   line, count tiles that open the Events page on all the incidents, on the
   incidents at a place, in a country only and with no country, each only when
-  it has incidents; and a period slider. Both maps take the filters of the entry point.
+  it has incidents; and a period slider. Both maps take the filters of the
+  entry point.
 - Actors ([#101](https://github.com/tryph0n/hybrid-tracker/issues/101)): what
   is linked to each state, and who made the link. One panel per state, each
   with a timeline, the domain mix and the countries targeted, split by
