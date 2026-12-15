@@ -219,6 +219,7 @@ flowchart TB
   module_app_navigation["app.navigation"]
   module_app_overview["app.overview"]
   module_app_page_about["app.page_about"]
+  module_app_page_countries["app.page_countries"]
   module_app_page_credits["app.page_credits"]
   module_app_page_data["app.page_data"]
   module_app_page_events["app.page_events"]
@@ -232,6 +233,7 @@ flowchart TB
   module_tracker_cli["tracker.cli"]
   module_tracker_clock["tracker.clock"]
   module_tracker_display_charts["tracker.display.charts"]
+  module_tracker_display_countries["tracker.display.countries"]
   module_tracker_display_credits["tracker.display.credits"]
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_i18n["tracker.display.i18n"]
@@ -253,6 +255,7 @@ flowchart TB
   module_tracker_records["tracker.records"]
   module_tracker_reference_actors["tracker.reference.actors"]
   module_tracker_reference_geonames["tracker.reference.geonames"]
+  module_tracker_reference_population["tracker.reference.population"]
   module_tracker_schema["tracker.schema"]
   module_tracker_sources["tracker.sources"]
   module_tracker_sources_base["tracker.sources.base"]
@@ -270,6 +273,7 @@ flowchart TB
   module_check_mermaid_py["check_mermaid.py"]
   module_check_translations_py["check_translations.py"]
   module_cut_country_map_py["cut_country_map.py"]
+  module_fetch_population_py["fetch_population.py"]
   module_measure_load_py["measure_load.py"]
   module_app_blocks --> module_app_cache
   module_app_blocks --> module_app_language
@@ -289,6 +293,7 @@ flowchart TB
   module_app_language --> module_tracker_display_i18n
   module_app_navigation --> module_app_cache
   module_app_navigation --> module_app_page_about
+  module_app_navigation --> module_app_page_countries
   module_app_navigation --> module_app_page_credits
   module_app_navigation --> module_app_page_data
   module_app_navigation --> module_app_page_events
@@ -306,6 +311,21 @@ flowchart TB
   module_app_page_about --> module_app_page_credits
   module_app_page_about --> module_tracker_display_i18n
   module_app_page_about --> module_tracker_sources
+  module_app_page_countries --> module_app_blocks
+  module_app_page_countries --> module_app_cache
+  module_app_page_countries --> module_app_language
+  module_app_page_countries --> module_app_overview
+  module_app_page_countries --> module_app_sidebar
+  module_app_page_countries --> module_app_state
+  module_app_page_countries --> module_tracker_display_charts
+  module_app_page_countries --> module_tracker_display_countries
+  module_app_page_countries --> module_tracker_display_i18n
+  module_app_page_countries --> module_tracker_display_labels
+  module_app_page_countries --> module_tracker_display_texts
+  module_app_page_countries --> module_tracker_display_views
+  module_app_page_countries --> module_tracker_reference_population
+  module_app_page_countries --> module_tracker_schema
+  module_app_page_countries --> module_tracker_sources
   module_app_page_credits --> module_app_cache
   module_app_page_credits --> module_tracker_display_credits
   module_app_page_credits --> module_tracker_display_i18n
@@ -329,6 +349,7 @@ flowchart TB
   module_app_page_map --> module_app_blocks
   module_app_page_map --> module_app_cache
   module_app_page_map --> module_app_language
+  module_app_page_map --> module_app_page_countries
   module_app_page_map --> module_app_page_events
   module_app_page_map --> module_app_sidebar
   module_app_page_map --> module_app_state
@@ -380,6 +401,8 @@ flowchart TB
   module_tracker_display_charts --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_labels
   module_tracker_display_charts --> module_tracker_display_views
+  module_tracker_display_countries --> module_tracker_display_labels
+  module_tracker_display_countries --> module_tracker_schema
   module_tracker_display_credits --> module_tracker_display_i18n
   module_tracker_display_credits --> module_tracker_display_views
   module_tracker_display_credits --> module_tracker_sources
@@ -509,6 +532,10 @@ flowchart TB
   module_architecture_py --> module_tracker_layout
   module_architecture_py --> module_tracker_sources
   module_cut_country_map_py --> module_tracker_schema
+  module_fetch_population_py --> module_tracker_errors
+  module_fetch_population_py --> module_tracker_http
+  module_fetch_population_py --> module_tracker_reference_population
+  module_fetch_population_py --> module_tracker_schema
 ```
 
 | Module | File | Purpose | Third-party imports |
@@ -520,6 +547,7 @@ flowchart TB
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
 | `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the timeline, the small map and the latest events. | pandas, streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
+| `app.page_countries` | `src/app/page_countries.py` | The Countries page: the figures of one country and a ranking of the 43 states. | pandas, streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
 | `app.page_data` | `src/app/page_data.py` | The Data and method page: the sources, the definitions and the known limits. | pandas, streamlit |
 | `app.page_events` | `src/app/page_events.py` | The Events page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |
@@ -533,6 +561,7 @@ flowchart TB
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
+| `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with a rate per million. | pandas |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
@@ -554,6 +583,7 @@ flowchart TB
 | `tracker.records` | `src/tracker/records.py` | Lineage and failure records of the sources, kept in the raw store. | pandas |
 | `tracker.reference.actors` | `src/tracker/reference/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas, pycountry |
 | `tracker.reference.geonames` | `src/tracker/reference/geonames.py` | GeoNames populated places - reference data, not an event source. | pandas |
+| `tracker.reference.population` | `src/tracker/reference/population.py` | The population of the states of the European list, for one reference year. |  |
 | `tracker.schema` | `src/tracker/schema.py` | Unified event schema shared by every source adapter. | pandas |
 | `tracker.sources` | `src/tracker/sources/__init__.py` | Registry of data sources. |  |
 | `tracker.sources.base` | `src/tracker/sources/base.py` | Base class of each kind of source. | pandas |
@@ -571,4 +601,5 @@ flowchart TB
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |
 | `check_translations.py` | `scripts/check_translations.py` | Fail when a French version of a docs page does not follow its English page. | babel |
 | `cut_country_map.py` | `scripts/cut_country_map.py` | Cut the Natural Earth admin-0 countries file for the countries map. |  |
+| `fetch_population.py` | `scripts/fetch_population.py` | Write the population of the states of the European list for one year. |  |
 | `measure_load.py` | `scripts/measure_load.py` | Measure the load and interaction times of the dashboard in a limited process. | playwright |

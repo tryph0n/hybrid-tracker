@@ -64,7 +64,7 @@ def render_where(
     events_page: st.Page,
     events_params: dict[str, list[str]],
 ) -> None:
-    """Draw the Where section: the map, the country bars and the places-less list.
+    """Draw the Where section: the points map, the bars of one country and the places-less list.
 
     Args:
         shown: The tables of the filter state.
@@ -214,16 +214,22 @@ def render_places(located: pd.DataFrame, shown: Shown, theme: Theme) -> None:
         incident_table(several[chosen].incidents, shown.link_sources)
 
 
-def render_countries(by_country: pd.DataFrame, theme: Theme) -> None:
-    """Draw the countries section: the map and the bars of the incidents.
+def render_countries(
+    by_country: pd.DataFrame,
+    theme: Theme,
+    countries_page: st.Page,
+    countries_params: dict[str, list[str]],
+) -> None:
+    """Draw the countries section: the map, its note and the link to the ranking.
 
     Args:
         by_country: The incidents of each country.
         theme: The theme of the charts.
+        countries_page: The Countries page, which the link under the note opens.
+        countries_params: The query parameters of that link.
     """
     st.divider()
     st.subheader(gettext("Incidents per country"))
-    st.markdown(f"#### {gettext('Incidents per country, states of the European list')}")
     url = charts.static_url(
         charts.COUNTRY_MAP["file"], str(st.get_option("server.baseUrlPath") or "")
     )
@@ -237,16 +243,8 @@ def render_countries(by_country: pd.DataFrame, theme: Theme) -> None:
             "counts once in each country that one of its sources gives it."
         )
     )
-    most_affected = gettext(
-        "Most affected countries (top %(top)d, ties kept)", top=charts.TOP_COUNTRIES
-    )
-    st.markdown(f"#### {most_affected}")
-    st.plotly_chart(
-        cache.countries_bar(by_country, session_language()), config=CHART_CONFIG
-    )
-    chart_note(
-        gettext(
-            "Counts every selected incident that names the country, with or "
-            "without a point on the map."
-        )
+    st.page_link(
+        countries_page,
+        label=gettext("Rank the countries on the Countries page"),
+        query_params=countries_params,
     )

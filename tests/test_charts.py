@@ -10,7 +10,6 @@ import pytest
 from tracker.display import charts
 from tracker.display.charts import (
     COUNTRY_BOXES,
-    countries_bar,
     countries_map,
     country_only_chart,
     coverage_chart,
@@ -26,26 +25,20 @@ from tracker.schema import EUROPEAN_STATES
 def test_a_figure_text_and_the_domain_legend_follow_the_language_of_the_session(
     labels_catalogue, language
 ):
-    counts = pd.DataFrame({"country": ["Belgium"], "events": [2]})
+    counts = counts_of(["BE"])
+    url = "/app/static/f.geojson"
     language("fr")
-    assert countries_bar(counts).layout.xaxis.title.text == "Evenements"
+    assert (
+        countries_map(counts, theme_of(False), url).data[1].colorbar.title.text
+        == "Evenements"
+    )
     assert list(theme_of(False).colors)[:2] == ["Aerien", "Sabotage"]
     language("en")
-    assert countries_bar(counts).layout.xaxis.title.text == "Events"
-    assert list(theme_of(False).colors)[:2] == ["Air", "Sabotage"]
-
-
-def test_the_country_bars_keep_the_countries_tied_at_the_cut():
-    # 14 countries with 2 events and 3 with 1: the 3 tie for place 15.
-    events = [2] * 14 + [1] * 3
-    counts = pd.DataFrame(
-        {"country": [f"Country {n}" for n in range(17)], "events": events}
+    assert (
+        countries_map(counts, theme_of(False), url).data[1].colorbar.title.text
+        == "Events"
     )
-
-    bars = countries_bar(counts).data[0]
-
-    assert len(bars.y) == 17
-    assert sorted(bars.x) == [1] * 3 + [2] * 14
+    assert list(theme_of(False).colors)[:2] == ["Air", "Sabotage"]
 
 
 def bars_counts(*lines):
@@ -163,13 +156,6 @@ def bars_frame():
             lambda: country_only_chart(bars_frame(), theme_of(False)),
             4,
             id="bars",
-        ),
-        pytest.param(
-            lambda: countries_bar(
-                pd.DataFrame({"country": ["Germany"], "events": [1]})
-            ),
-            2,
-            id="top15",
         ),
     ],
 )
@@ -418,3 +404,21 @@ def test_the_coverage_chart_draws_one_neutral_bar_per_source_up_to_the_end_of_it
     assert [int(width) // 86_400_000 for width in trace.x] == [1159, 1]
     assert trace.marker.color == charts.NEUTRAL
     assert fig.layout.dragmode is False
+
+
+def test_the_domain_mix_counts_each_incident_once_in_each_domain_in_the_domain_colours():
+    theme = theme_of(False)
+    air, sabotage = list(theme.colors)[:2]
+    in_domain = pd.DataFrame(
+        {
+            "cluster_id": ["a", "b", "b", "c"],
+            "value": [sabotage, sabotage, air, sabotage],
+        }
+    )
+
+    fig = charts.domain_mix_chart(in_domain, theme)
+
+    bar = fig.data[0]
+    assert list(bar.y) == [air, sabotage]
+    assert list(bar.x) == [1, 3]
+    assert list(bar.marker.color) == [theme.colors[air], theme.colors[sabotage]]

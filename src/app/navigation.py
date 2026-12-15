@@ -7,6 +7,7 @@ import streamlit as st
 from app import (
     cache,
     page_about,
+    page_countries,
     page_credits,
     page_data,
     page_events,
@@ -43,6 +44,12 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
             title=str(page_map.TITLE),
             help=str(page_map.DESCRIPTION),
             url_path=page_map.URL_PATH,
+        ),
+        st.Page(
+            partial(page_countries.render, loaded),
+            title=str(page_countries.TITLE),
+            help=str(page_countries.DESCRIPTION),
+            url_path=page_countries.URL_PATH,
         ),
         st.Page(
             partial(page_events.render, loaded),

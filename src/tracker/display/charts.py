@@ -99,7 +99,6 @@ POINT_SOURCES = {
 STOP_COLOR = NEUTRAL
 STOP_LABEL_STEP = 0.08
 BAR_FILL = 0.8
-TOP_COUNTRIES = 15
 BAR_RIGHT_PX = 30
 COUNTRY_ONLY_HEIGHT = 700
 BARS_TOP_PX = 60
@@ -241,6 +240,42 @@ def timeline_chart(
             yanchor="top",
             xshift=4,
         )
+    lock_zoom(fig)
+    return fig
+
+
+def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
+    """Incidents per domain, one bar for each domain that has an incident.
+
+    An incident in two domains counts in both, so the bars can add up to more
+    than the number of incidents. The bars are in the order of the legends, in
+    the colour of their domain.
+
+    Args:
+        in_domain: The incidents to draw, once in each of their domains, from
+            `memberships` of `domain_label`.
+        theme: The colours of the page.
+    """
+    counts = in_domain.groupby("value")["cluster_id"].nunique()
+    labels = [label for label in theme.colors if label in counts.index]
+    values = [int(counts[label]) for label in labels]
+    fig = go.Figure(
+        go.Bar(
+            x=values,
+            y=labels,
+            orientation="h",
+            marker_color=[theme.colors[label] for label in labels],
+            text=values,
+            textposition="outside",
+            hovertemplate="%{y}: %{x}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        height=80 + 40 * len(labels),
+        yaxis={"autorange": "reversed"},
+        xaxis={"title": gettext("Events")},
+    )
+    set_layout(fig, right=30)
     lock_zoom(fig)
     return fig
 
@@ -598,37 +633,6 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
     )
     fig.update_layout(dragmode=False, height=560)
     set_layout(fig)
-    return fig
-
-
-def countries_bar(counts: pd.DataFrame) -> go.Figure:
-    """The bar chart of the countries with the most events, ties kept.
-
-    Args:
-        counts: The events of each country.
-
-    Returns:
-        The bars of the `TOP_COUNTRIES` countries with the most events.
-    """
-    top = counts.nlargest(TOP_COUNTRIES, "events", keep="all")
-    fig = px.bar(
-        top,
-        x="events",
-        y="country",
-        orientation="h",
-        text="events",
-        labels={"events": gettext("Events"), "country": ""},
-    )
-    fig.update_traces(
-        marker_color=BLUE_RAMP[3], textposition="outside", cliponaxis=False
-    )
-    fig.update_layout(
-        barcornerradius=3,
-        yaxis={"autorange": "reversed"},
-        height=30 * len(top) + 60,
-    )
-    set_layout(fig, right=BAR_RIGHT_PX)
-    lock_zoom(fig)
     return fig
 
 

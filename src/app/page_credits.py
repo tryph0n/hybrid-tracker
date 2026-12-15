@@ -5,7 +5,7 @@ import streamlit as st
 from app import cache
 from tracker.display.credits import Credit, credits_of
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.sources import REFERENCES, SOURCES
+from tracker.sources import APP_DATASETS, REFERENCES, SOURCES
 
 URL_PATH = "credits"
 TITLE = lazy_gettext("Credits")
@@ -41,5 +41,5 @@ def render(loaded: cache.Loaded) -> None:
             "thanks them for their work and for the right to reuse it."
         )
     )
-    for credit in credits_of(loaded.listed_sources, SOURCES, REFERENCES):
+    for credit in credits_of(loaded.listed_sources, SOURCES, REFERENCES, APP_DATASETS):
         st.markdown(entry_text(credit))

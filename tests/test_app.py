@@ -488,8 +488,7 @@ def test_country_filter_restricts_kpi_and_bar(sample_data_dir):
     assert metrics(at)["Countries affected"] == "1"
     assert "not counted here" not in countries_help(at)
     open_page(at, "map")
-    assert chart(at, -1).data[0].y == ("Germany",)
-    assert chart(at, -2).data[1].locations == ("DE",)
+    assert chart(at, -1).data[1].locations == ("DE",)
 
 
 def countries_help(at: AppTest) -> str:
@@ -503,9 +502,7 @@ def test_counts_by_country_keep_the_european_list_only(sample_data_dir):
     assert help_text.endswith("not counted here: Ukraine (1), United States (1).")
     assert "decision record" not in help_text
     open_page(at, "map")
-    assert set(chart(at, -1).data[0].y).isdisjoint({"United States", "Ukraine"})
-    assert len(chart(at, -1).data[0].y) == 20
-    assert set(chart(at, -2).data[0].locations).isdisjoint({"USA", "UKR"})
+    assert set(chart(at, -1).data[0].locations).isdisjoint({"USA", "UKR"})
     assert "states of the European list only" in captions(at)
     table = event_table(at)
     row = table[table["country_names"].str.contains("United States")]
@@ -523,8 +520,7 @@ def test_country_filter_on_a_state_outside_the_list_counts_nothing(sample_data_d
         "not counted here: United States (1)."
     )
     open_page(at, "map")
-    assert all(len(trace.y) == 0 for trace in chart(at, -1).data)
-    assert len(chart(at, -2).data[1].locations) == 0
+    assert len(chart(at, -1).data[1].locations) == 0
 
 
 def test_a_place_of_three_incidents_has_one_marker_with_its_count_and_a_single_has_none(
@@ -755,7 +751,7 @@ def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
         "8 incidents: 0 at a place, 7 in a country only (bars), "
         "1 at sea only (listed below)" in captions(at)
     )
-    assert len(at.get("plotly_chart")) == 3
+    assert len(at.get("plotly_chart")) == 2
     assert not any("OpenStreetMap" in text for text in captions(at))
     at.multiselect(key="sources").set_value(["eodi", "leiden"]).run()
     at.multiselect(key="domains").set_value(["sabotage"]).run()
@@ -1501,7 +1497,7 @@ def test_a_source_with_no_published_row_is_not_named(sample_data_dir):
     assert list(sources_table(at).value["Source"]) == [SOURCES["eodi"].title]
     assert link_columns(at) == {"link_eodi": "EODI"}
     credits_entries = credit_entries(open_page(at, "credits"))
-    assert len(credits_entries) == 3
+    assert len(credits_entries) == 4
     credits_text = " ".join(credits_entries)
     assert SOURCES["eodi"].citation in credits_text
     assert SOURCES["leiden"].citation not in credits_text
@@ -1742,22 +1738,17 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
         "dataframe",
         "divider",
         "subheader",
-        "markdown",
         "plotly_chart",
         "flex_container",
         "markdown",
-        "markdown",
-        "plotly_chart",
-        "flex_container",
-        "markdown",
+        "page_link",
     ]
     assert section[2].value == "#### 8 incidents at a place"
     assert section[12].value == f"#### 9 {BARS_TITLE}"
     assert section[16].value.startswith(BARS_LIMIT)
     assert section[21].value == "Incidents per country"
-    assert section[26].value.startswith("#### Most affected countries")
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
-    assert len(at.get("plotly_chart")) == 4
+    assert len(at.get("plotly_chart")) == 3
     assert section[4].value == (
         "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
     )
@@ -1765,8 +1756,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
     assert pio.from_json(section[14].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
-    assert pio.from_json(section[23].proto.spec).data[0].type == "choropleth"
-    assert pio.from_json(section[27].proto.spec).data[0].type == "bar"
+    assert pio.from_json(section[22].proto.spec).data[0].type == "choropleth"
 
 
 def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
@@ -1976,7 +1966,7 @@ def test_with_no_incident_in_a_country_only_the_page_has_no_bars_and_no_column(
     assert not bars_title(at)
     assert bars_chart(at) is None
     assert BARS_LIMIT not in captions(at)
-    assert len(at.get("plotly_chart")) == 2
+    assert len(at.get("plotly_chart")) == 1
     assert not at.columns
 
 
@@ -2047,32 +2037,7 @@ def test_the_headings_under_the_sections_are_level_four(map_page):
     markdown = [m.value for m in map_page.markdown if m.value.startswith("#")]
     assert markdown
     assert all(value.startswith("#### ") for value in markdown)
-    assert "#### Incidents per country, states of the European list" in markdown
-
-
-def test_each_country_chart_has_its_note_right_under_it_in_no_column(map_page):
-    """The note is a bordered container, then its text (the order of `at.main`)."""
-    elements = list(map_page.main)
-    start = next(
-        n
-        for n, element in enumerate(elements)
-        if element.type == "markdown"
-        and element.value == "#### Incidents per country, states of the European list"
-    )
-    section = elements[start:]
-    assert [element.type for element in section] == [
-        "markdown",
-        "plotly_chart",
-        "flex_container",
-        "markdown",
-        "markdown",
-        "plotly_chart",
-        "flex_container",
-        "markdown",
-    ]
-    assert section[3].value.startswith("Incidents per country, states of the Euro")
-    assert section[4].value == "#### Most affected countries (top 15, ties kept)"
-    assert section[7].value.startswith("Counts every selected incident")
+    assert "#### Incidents per country, states of the European list" not in markdown
 
 
 CONTEXT_TITLE = SOURCES[stanford.SOURCE].title
@@ -2226,10 +2191,7 @@ def built_figures(monkeypatch):
 
         return count
 
-    def bar_label(kwargs):
-        return "timeline" if kwargs["x"] == "period" else "countries_bar"
-
-    monkeypatch.setattr(px, "bar", counted(px.bar, bar_label))
+    monkeypatch.setattr(px, "bar", counted(px.bar, lambda kwargs: "timeline"))
     monkeypatch.setattr(
         charts, "places", counted(charts.places, lambda kwargs: "points_map")
     )
@@ -2254,7 +2216,6 @@ def test_a_second_session_with_the_same_filters_builds_no_figure(
         "points_map",
         "country_only",
         "countries_map",
-        "countries_bar",
     }
     built_figures.clear()
     second = run_app()
@@ -2269,7 +2230,7 @@ def test_a_domain_change_builds_the_three_figures_again(sample_data_dir, built_f
     at = run_map()
     built_figures.clear()
     at.multiselect(key="domains").set_value(["espionage"]).run()
-    assert {"countries_map", "countries_bar"} <= set(built_figures)
+    assert "countries_map" in built_figures
     open_page(at, "overview")
     assert "timeline" in built_figures
 
@@ -2413,7 +2374,6 @@ def bordered_notes(at: AppTest) -> list[str]:
             "An incident counts once in each country that one of its sources",
             True,
         ),
-        ("map_page", "Counts every selected incident that names the country", True),
         ("map_page", "9 in a country only (bars)", False),
         ("map_page", "At sea only, no country: North Sea", False),
     ],
@@ -2471,7 +2431,7 @@ def test_a_separator_sits_before_each_section_after_the_key_figures(
 
 
 @pytest.mark.parametrize(
-    ("page", "charts"), [("default_page", 2), ("map_page", 4)], ids=["overview", "map"]
+    ("page", "charts"), [("default_page", 2), ("map_page", 3)], ids=["overview", "map"]
 )
 def test_every_chart_turns_scroll_zoom_off(request, page, charts):
     configs = [
@@ -2937,12 +2897,12 @@ def test_the_switch_offers_english_and_french_with_a_french_catalogue(
     assert at.segmented_control(key="language").options == ["English", "Français"]
 
 
-def top_countries_bars(at: AppTest):
+def countries_map_bar_title(at: AppTest) -> str:
     for index in range(len(at.get("plotly_chart"))):
         fig = chart(at, index)
-        if fig.data and fig.data[0].type == "bar" and fig.data[0].orientation == "h":
-            return fig
-    return None
+        if fig.data and fig.data[0].type == "choropleth":
+            return fig.data[-1].colorbar.title.text
+    raise AssertionError("the page has no countries map")
 
 
 def test_two_sessions_in_two_languages_each_read_the_labels_and_figures_in_their_own(
@@ -2955,7 +2915,7 @@ def test_two_sessions_in_two_languages_each_read_the_labels_and_figures_in_their
         (english, "en", "Air", "Events"),
     ]:
         assert domain in at.multiselect(key="domains").options
-        assert top_countries_bars(at).layout.xaxis.title.text == axis
+        assert countries_map_bar_title(at) == axis
         i18n.set_language_provider(lambda lang=lang: lang)
         assert domain in set(event_table(at)["domain_label"])
     assert "Aerien" not in english.multiselect(key="domains").options
@@ -3100,6 +3060,9 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     )
     assert table.loc["Leiden", "Licence"] == "CC BY 4.0"
     i18n.set_language_provider(lambda: "fr")
+    french_countries = open_page(french, "countries")
+    assert [text for text in page_texts(french_countries) if "[fr]" not in text] == []
+    i18n.set_language_provider(lambda: "fr")
     french_map = open_page(french, "map")
     i18n.set_language_provider(lambda: "en")
     english_map = open_page(english, "map")
@@ -3155,7 +3118,7 @@ def credit_entries(at: AppTest) -> list[str]:
     return [md.value for md in at.markdown if md.value.startswith("**[")]
 
 
-def test_the_credits_page_thanks_then_lists_each_listed_source_and_each_reference(
+def test_the_credits_page_thanks_then_lists_the_sources_references_and_app_datasets(
     sample_data_dir,
 ):
     at = open_page(run_app(), "credits")
@@ -3168,6 +3131,10 @@ def test_the_credits_page_thanks_then_lists_each_listed_source_and_each_referenc
         f"[{LEIDEN_SHOWN}]({SOURCES['leiden'].homepage})",
         "[GeoNames populated places (cities500)](https://www.geonames.org)",
         "[MISP galaxy, threat-actor cluster](https://github.com/MISP/misp-galaxy)",
+        (
+            "[World Bank, World Development Indicators, Population, total (SP.POP.TOTL)]"
+            "(https://data.worldbank.org/indicator/SP.POP.TOTL)"
+        ),
     ]
     assert entries[0].endswith(
         f"Licence: CC BY 4.0  \nCitation: {SOURCES['eodi'].citation}"
@@ -3404,6 +3371,29 @@ def test_the_split_line_links_to_the_events_page_with_the_filters_and_lang_only_
     )
 
 
+def test_the_countries_link_under_the_countries_note_opens_the_countries_page_with_the_filters(
+    sample_data_dir,
+):
+    countries_hash = calc_hash("countries")
+    without_lang = map_at(sources="eodi")
+    link = without_lang.get("page_link")[-1].proto
+    assert link.label == "Rank the countries on the Countries page"
+    assert (link.page_script_hash, link.query_string) == (
+        countries_hash,
+        "sources=eodi",
+    )
+    elements = list(without_lang.main)
+    assert elements[-1].type == "page_link"
+    assert elements[-2].value.startswith("Incidents per country, states of the Euro")
+
+    with_lang = map_at(sources="eodi", lang="en")
+    link = with_lang.get("page_link")[-1].proto
+    assert (link.page_script_hash, link.query_string) == (
+        countries_hash,
+        "sources=eodi&lang=en",
+    )
+
+
 def test_the_map_page_says_that_no_event_matches_the_filters_and_stops(
     sample_data_dir,
 ):
@@ -3582,12 +3572,13 @@ def test_the_explore_line_links_every_other_page_in_the_order_of_the_navigation_
     links = explore_links(at)
     assert [(link.label, link.page_script_hash) for link in links] == [
         ("Map", calc_hash("map")),
+        ("Countries", calc_hash("countries")),
         ("Events", calc_hash("events")),
         ("Data and method", calc_hash("data")),
         ("Credits", calc_hash("credits")),
         ("About", calc_hash("about")),
     ]
-    assert links[3].help == (
+    assert links[4].help == (
         "Who makes each dataset, where it comes from and how to credit it."
     )
     assert all(link.help for link in links)

@@ -14,7 +14,7 @@ from tracker.errors import UserError
 from tracker.pipeline.card import render_card, versions_path
 from tracker.reference import actors
 from tracker.schema import SCHEMA_VERSION
-from tracker.sources import FAMILIES, REFERENCES, SOURCES, family_sources
+from tracker.sources import APP_DATASETS, FAMILIES, REFERENCES, SOURCES, family_sources
 
 FILES = {
     "events.parquet",
@@ -38,13 +38,16 @@ def test_readme_credits_every_source():
         assert source.licence in text
 
 
-def test_readme_credits_every_reference_dataset_with_its_licence_page():
-    text = one_line(ROOT / "README.md")
-    for reference in REFERENCES.values():
-        assert reference.citation in text
-        assert reference.homepage in text
-        assert reference.licence in text
-        assert reference.licence_url in text
+def test_readme_credits_every_reference_and_app_dataset_with_its_licence_page():
+    paragraphs = [
+        " ".join(block.split())
+        for block in (ROOT / "README.md").read_text(encoding="utf-8").split("\n\n")
+    ]
+    for reference in [*REFERENCES.values(), *APP_DATASETS.values()]:
+        (credit,) = [p for p in paragraphs if reference.citation in p]
+        assert reference.homepage in credit
+        assert reference.licence in credit
+        assert reference.licence_url in credit
 
 
 @pytest.fixture
