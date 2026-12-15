@@ -43,7 +43,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         theme,
         view.countries,
         page_of(page_events.URL_PATH),
-        {**params, page_events.WHERE_KEY: [page_events.WHERE_ALL]},
+        params,
     )
     where.render_countries(
         shown.by_country, theme, page_of(page_countries.URL_PATH), params

@@ -3,6 +3,16 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-15: issue #570 replaces the stacked links to the Events page of the
+Overview and the Geography page with count tiles, because a clickable count is
+a better door to its list than a line of text. Under the split line (on the
+Overview, under the link to the Geography page), one bordered tile for each
+part of the split shows the count, the label and one link "List them", in the
+order of the split line and of the filter by place: all, at a place, in a
+country only, with no country. A part with no incident has no tile. One tile of
+all the incidents also replaces the link under the latest events. The tiles set
+no colour and no CSS, so the theme colours apply. The decision does not change.
+
 2026-12-15: issue #566 renames the Map page to the Geography page, because
 the page shows where the incidents happened at each level of place precision:
 at a point (the points map), in a country (the countries map and the bars of
@@ -149,9 +159,10 @@ its ticket states them.
   its number rows show the domain series again, so they are not more series
   under the rule "At most eight series per chart"), the countries map, with a
   link under its note to the ranking of the Countries page; under the split
-  line, links that open the Events page on the incidents in a country only and
-  on the incidents with no country, each only when it has incidents;
-  and a period slider. Both maps take the filters of the entry point.
+  line, count tiles that open the Events page on all the incidents, on the
+  incidents at a place, in a country only and with no country, each only when
+  it has incidents; and a period slider. Both maps take the filters of the
+  entry point.
 - Actors ([#101](https://github.com/tryph0n/hybrid-tracker/issues/101)): what
   is linked to each state, and who made the link. One panel per state, each
   with a timeline, the domain mix and the countries targeted, split by

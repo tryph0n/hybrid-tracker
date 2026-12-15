@@ -8,9 +8,10 @@ from app.blocks import (
     CHART_CONFIG,
     chart_blocks,
     chart_note,
+    count_tiles,
     incident_table,
     map_credit,
-    part_links,
+    where_parts,
 )
 from app.language import session_language
 from tracker.display import charts
@@ -61,14 +62,14 @@ def render_where(
     events_page: st.Page,
     events_params: dict[str, list[str]],
 ) -> None:
-    """Draw the Where section: the points map, the bars of the incidents in a country only and the links of the parts.
+    """Draw the Where section: the points map, the bars of the incidents in a country only and the count tiles of the parts.
 
     Args:
         shown: The tables of the filter state.
         theme: The theme of the charts.
         countries: The countries chosen in the sidebar.
-        events_page: The Events page, which the links under the split line open.
-        events_params: The query parameters of those links.
+        events_page: The Events page, which the tiles under the split line open.
+        events_params: The query parameters of the tile links, as `link_params` gives them.
     """
     lines = shown.lines
     bars = shown.bars
@@ -81,12 +82,7 @@ def render_where(
         cache.SHOWN_NAMES[name] for name in coverage.sources_without
     )
     st.markdown(split_line(split, with_bars=not bars.counts.empty))
-    st.page_link(
-        events_page,
-        label=gettext("List the incidents on the Events page"),
-        query_params=events_params,
-    )
-    part_links(split, events_page, events_params)
+    count_tiles(events_page, events_params, where_parts(split))
 
     st.markdown(f"#### {count_title(split.located, 'located')}")
     if located.empty:

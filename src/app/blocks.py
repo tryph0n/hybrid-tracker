@@ -18,6 +18,9 @@ CHART_CONFIG = {"scrollZoom": False}
 WHERE_KEY = "where"
 """The address parameter and the widget key of the filter by place of the Events page."""
 
+WHERE_ALL = "all"
+"""The code of the place filter that keeps every incident."""
+
 OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 """The copyright page of OpenStreetMap, the same link in every language."""
 
@@ -49,38 +52,59 @@ def link_params(
     return params
 
 
-def part_links(
-    split: WhereSplit, events_page: st.Page, params: dict[str, list[str]]
-) -> None:
-    """Draw the links that open the Events page on the incidents with no point.
+def where_parts(split: WhereSplit) -> list[tuple[str, str, int]]:
+    """Return the code, the label and the count of each part of the split.
 
-    One link opens the incidents in a country only and one the incidents with no
-    country, each with the filter of the place, and each only when its part has
-    incidents, because a link to an empty list shows only a message. A label uses
-    the words of the split line, so "at sea only" when every incident with no
-    country is at sea.
+    The order is the one of the split line and of the place filter of the Events
+    page: all, at a place, in a country only, with no country. A part with no
+    incident is left out, because a link to an empty list shows only a message.
+    The "all" part stays: a page stops before its sections when no incident is
+    left. A label uses the words of the split line, so "at sea only" when every
+    incident with no country is at sea.
 
     Args:
         split: The counts from `where_split`.
-        events_page: The Events page.
-        params: The query parameters of the link, as `link_params` gives them.
     """
-    if split.countries_only:
-        st.page_link(
-            events_page,
-            label=gettext("List the incidents in a country only on the Events page"),
-            query_params={**params, WHERE_KEY: ["country"]},
-        )
-    if split.no_country:
-        st.page_link(
-            events_page,
-            label=(
-                gettext("List the incidents at sea only on the Events page")
-                if split.at_sea
-                else gettext("List the incidents with no country on the Events page")
-            ),
-            query_params={**params, WHERE_KEY: ["none"]},
-        )
+    parts = [
+        (WHERE_ALL, gettext("All incidents"), split.total),
+        ("located", gettext("At a place"), split.located),
+        ("country", gettext("In a country only"), split.countries_only),
+        (
+            "none",
+            gettext("At sea only") if split.at_sea else gettext("With no country"),
+            split.no_country,
+        ),
+    ]
+    return [part for part in parts if part[0] == WHERE_ALL or part[2]]
+
+
+def count_tiles(
+    events_page: st.Page,
+    params: dict[str, list[str]],
+    tiles: list[tuple[str, str, int]],
+) -> None:
+    """Draw a row of count tiles, each with the link that opens its list.
+
+    A tile is a bordered block with the count, a label and the link "List them".
+    The row wraps onto more rows on a narrow screen. The count is written as the
+    split line writes it. The tiles set no colour, so the theme colours apply.
+
+    Args:
+        events_page: The Events page.
+        params: The query parameters of the links, as `link_params` gives them.
+        tiles: The code of the place filter, the label and the count of each tile.
+    """
+    row = st.container(horizontal=True)
+    for code, label, count in tiles:
+        with row.container(border=True):
+            st.metric(label, f"{count:,}")
+            st.page_link(
+                events_page,
+                label=gettext("List them"),
+                icon=":material/list:",
+                width="stretch",
+                query_params={**params, WHERE_KEY: [code]},
+            )
 
 
 def map_credit(dark: bool) -> None:
