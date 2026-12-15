@@ -351,12 +351,24 @@ def test_the_data_page_says_it_ignores_the_filters_and_explains_the_events_count
     assert "Blank: the source holds no incidents" in help_text
 
 
+def test_the_data_page_sends_to_the_about_page_for_the_datasets_with_no_query(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    texts = [md.value for md in at.markdown]
+    assert "The About page gives the published datasets and their licences." in texts
+    assert "on the Hub as" not in " ".join(texts)
+    (link,) = [i for i in at.get("page_link") if i.proto.label == "About"]
+    assert link.proto.page == "about"
+    assert link.query_string == ""
+    assert open_page(at, "about").title[0].value == "About"
+
+
 def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_the_links(
     sample_data_dir, monkeypatch, tmp_path
 ):
     publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
-    monkeypatch.setitem(DATASETS, "open", "someone/renamed-open")
-    monkeypatch.setitem(DATASETS, "nc", "someone/renamed-nc")
 
     at = open_page(run_app(), "data")
 
@@ -372,14 +384,7 @@ def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_t
         "(https://github.com/tryph0n/hybrid-tracker/issues/new?template=data-error.yml)"
     ) in text
     assert "Report an error in the source data to that source." in text
-    assert (
-        "CC BY 4.0, on the Hub as [someone/renamed-open]"
-        "(https://huggingface.co/datasets/someone/renamed-open)"
-    ) in text
-    assert (
-        "CC BY-NC 4.0, on the Hub as [someone/renamed-nc]"
-        "(https://huggingface.co/datasets/someone/renamed-nc)"
-    ) in text
+    assert "on the Hub as" not in text
     assert not at.exception
 
 
@@ -3177,8 +3182,7 @@ def test_an_address_with_no_lang_gets_none_after_a_switch(
 def test_a_link_under_the_sources_table_opens_the_credits_page(sample_data_dir):
     at = open_page(run_app(), "data")
 
-    (link,) = at.get("page_link")
-    assert link.proto.label == "Credits"
+    (link,) = [i for i in at.get("page_link") if i.proto.label == "Credits"]
     assert link.proto.page == "credits"
     assert not any(s.citation in captions(at) for s in SOURCES.values())
     assert [title.value for title in at.title] == ["Data and method"]

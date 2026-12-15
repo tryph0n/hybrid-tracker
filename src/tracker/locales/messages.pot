@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-15 08:54+0100\n"
+"POT-Creation-Date: 2026-12-15 08:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -434,7 +434,7 @@ msgstr ""
 msgid "List all the incidents on the Events page"
 msgstr ""
 
-#: src/app/page_about.py:12 src/app/page_about.py:33
+#: src/app/page_about.py:12 src/app/page_about.py:33 src/app/page_data.py:298
 msgid "About"
 msgstr ""
 
@@ -456,12 +456,12 @@ msgstr ""
 msgid "Code: [Apache License 2.0]({url})"
 msgstr ""
 
-#: src/app/page_about.py:43 src/app/page_data.py:292
+#: src/app/page_about.py:43
 #, python-brace-format
 msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
 msgstr ""
 
-#: src/app/page_about.py:48 src/app/page_data.py:297
+#: src/app/page_about.py:48
 #, python-brace-format
 msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""
@@ -828,8 +828,12 @@ msgid ""
 "new version of the source."
 msgstr ""
 
-#: src/app/page_data.py:290
+#: src/app/page_data.py:294
 msgid "Published datasets"
+msgstr ""
+
+#: src/app/page_data.py:296
+msgid "The About page gives the published datasets and their licences."
 msgstr ""
 
 #: src/app/page_events.py:19
