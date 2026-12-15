@@ -60,8 +60,10 @@ def test_the_button_is_after_the_header_before_the_period_and_disabled_on_a_new_
 @pytest.mark.parametrize(
     "start",
     [
-        pytest.param(lambda: run_app(), id="overview"),
         pytest.param(lambda: events_at(), id="events"),
+        pytest.param(
+            lambda: events_at(country="FR"), id="events with a country in the address"
+        ),
         pytest.param(lambda: countries_at(), id="countries"),
         pytest.param(
             lambda: events_at(where="bogus"), id="events with an unknown place"
@@ -199,3 +201,13 @@ def test_a_country_picked_enables_the_button_and_one_click_gives_back_the_defaul
 
 def test_a_country_in_the_address_enables_the_button_on_its_first_view(sample_data_dir):
     assert not button(countries_at(country="FR")).disabled
+
+
+def test_a_search_typed_on_the_events_page_sets_the_button_on_the_same_run(
+    sample_data_dir,
+):
+    at = events_at()
+    at.text_input(key="search").set_value("x").run()
+    assert not button(at).disabled
+    at.text_input(key="search").set_value("  ").run()
+    assert button(at).disabled
