@@ -174,6 +174,26 @@ def test_the_status_comes_from_estado_and_the_drone_presence_from_presencia_dron
     assert (row["event_status"], row["drone_presence"]) == (status, presence)
 
 
+def test_a_denied_incident_gets_the_status_dismissed_in_both_files():
+    located = LOCATED.read_text(encoding="utf-8").replace(
+        ",confirmado,", ",desmentido,", 1
+    )
+    unlocated = json.loads(UNLOCATED.read_text(encoding="utf-8"))
+    for incident in unlocated["incidentes"]:
+        if incident["id"] == "EODI-2025-00140":
+            incident["estado"]["actual"] = "desmentido"
+    frame = eodi.ADAPTER.normalize(
+        {
+            eodi.LOCATED_NAME: located.encode(),
+            eodi.UNLOCATED_NAME: json.dumps(unlocated).encode(),
+        }
+    )
+    validate(frame)
+    status = frame.set_index("event_id")["event_status"]
+    assert status["eodi:EODI-2024-00003"] == "dismissed"
+    assert status["eodi:EODI-2025-00140"] == "dismissed"
+
+
 @pytest.mark.parametrize(
     ("column", "value", "message"),
     [
