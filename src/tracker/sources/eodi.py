@@ -30,13 +30,15 @@ CATEGORY = {
     "incursion": "airspace_incursion",
 }
 
-# EODI "estado": does an authority say that the incident happened? The code
-# of "Denied" is in neither file yet and is not guessed: an unknown code gives
-# an empty event_status, which `validate` rejects.
+# EODI "estado": does an authority say that the incident happened? Four codes
+# are known. "desmentido" is EODI's "Denied": "Una autoridad niega el
+# incidente." An unknown code is not guessed: it gives an empty event_status,
+# which `validate` rejects.
 EVENT_STATUS = {
     "confirmado": "confirmed",
     "atribuido": "confirmed",
     "notificado": "unconfirmed",
+    "desmentido": "dismissed",
 }
 
 # EODI "presencia_dron": does an authority attribute the incident to a drone?
