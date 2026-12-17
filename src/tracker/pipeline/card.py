@@ -168,6 +168,17 @@ def tables_section(
     return lines
 
 
+def full_interval_days() -> str:
+    """The days between two full reads of EUvsDisinfo, as "N or N + 1 days".
+
+    A run does a full read when the newest one started `FULL_INTERVAL` ago or
+    more, and a daily run that starts a few minutes earlier than the previous
+    one reaches the interval one day later.
+    """
+    days = euvsdisinfo.FULL_INTERVAL.days
+    return f"{days} or {days + 1} days"
+
+
 def gnss_section() -> list[str]:
     """The card section on the GNSS interference table."""
     lat, lon = stanford.LAT_RANGE, stanford.LON_RANGE
@@ -180,7 +191,8 @@ def gnss_section() -> list[str]:
             f"whose centre is in latitude {lat[0]:.0f} to {lat[1]:.0f} and "
             f"longitude {lon[0]:.0f} to {lon[1]:.0f}. A cell with no aircraft has "
             "no row, so no row means no data, not no interference. The counts are "
-            "aircraft-hours, not distinct aircraft. The last 7 days of the table "
+            "aircraft-hours, not distinct aircraft. "
+            f"The last {stanford.RECHECK_DAYS} days of the table "
             "may still change: each run fetches these days again, stores a day "
             "again only when the file of the source changed, and the table "
             "takes the newest stored file of each day. The columns and the "
@@ -221,7 +233,7 @@ def disinformation_section() -> list[str]:
         (
             f"- The table holds the cases dated from {start.day} {start:%B} "
             f"{start.year}. Each run reads the last {euvsdisinfo.HEAD_DAYS} days "
-            "again, and a full read reads every case again every 7 or 8 days, "
+            f"again, and a full read reads every case again every {full_interval_days()}, "
             "so the rows may still change."
         ),
         "",
@@ -229,9 +241,10 @@ def disinformation_section() -> list[str]:
         "",
         (
             "1. A case that EUvsDisinfo removes stays in the table, and a case "
-            "dated before the last 30 days that it edits keeps its stored "
-            "version, until the next complete full read: every 7 or 8 days, "
-            "longer when a full read fails, which the alert shows."
+            f"dated before the last {euvsdisinfo.HEAD_DAYS} days that it edits keeps "
+            "its stored version, until the next complete full read: every "
+            f"{full_interval_days()}, longer when a full read fails, which the "
+            "alert shows."
         ),
         (
             "2. When EUvsDisinfo removes a case during a full read, the pages "

@@ -5,6 +5,7 @@ That is the README and the two generated dataset cards.
 
 import re
 from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,15 @@ from tracker.errors import UserError
 from tracker.pipeline.card import render_card, versions_path
 from tracker.reference import actors
 from tracker.schema import SCHEMA_VERSION
-from tracker.sources import APP_DATASETS, FAMILIES, REFERENCES, SOURCES, family_sources
+from tracker.sources import (
+    APP_DATASETS,
+    FAMILIES,
+    REFERENCES,
+    SOURCES,
+    euvsdisinfo,
+    family_sources,
+    stanford,
+)
 
 FILES = {
     "events.parquet",
@@ -262,6 +271,23 @@ def test_the_nc_card_credits_stanford_states_the_area_and_the_seven_days():
     assert "The last 7 days of the table may still change" in nc[1]
     assert "aircraft-hours" in nc[1]
     assert "GNSS interference" not in open_card
+
+
+def test_the_card_numbers_follow_the_constants_of_the_sources(monkeypatch):
+    monkeypatch.setattr(euvsdisinfo, "HEAD_DAYS", 21)
+    monkeypatch.setattr(euvsdisinfo, "FULL_INTERVAL", timedelta(days=10))
+    monkeypatch.setattr(stanford, "RECHECK_DAYS", 5)
+
+    nc = " ".join(split(render_card("nc", FILES))[1].split())
+    open_card = " ".join(split(render_card("open", FILES))[1].split())
+
+    assert "The last 5 days of the table may still change" in nc
+    for text in (nc, open_card):
+        assert "Each run reads the last 21 days again" in text
+        assert "dated before the last 21 days that it edits" in text
+        assert text.count("every 10 or 11 days") == 2
+        assert "7 or 8 days" not in text
+        assert "30 days" not in text
 
 
 def test_the_gnss_section_states_the_refetch_rule_and_links_the_dictionary():
