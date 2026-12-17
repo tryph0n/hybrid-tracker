@@ -7,7 +7,7 @@ import streamlit as st
 from app import page_credits
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.texts import REPOSITORY_URL
-from tracker.sources import DATASETS
+from tracker.sources import DATASETS, MAINTAINER
 
 URL_PATH = "about"
 TITLE = lazy_gettext("About")
@@ -15,7 +15,6 @@ DESCRIPTION = lazy_gettext(
     "Who maintains the project, the licences and how to contribute."
 )
 
-MAINTAINER = "Samy Antoine SAAD"
 HUB_URL = "https://huggingface.co/datasets/"
 
 

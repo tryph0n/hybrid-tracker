@@ -12,6 +12,7 @@ import pytest
 import yaml
 from conftest import ROOT
 
+from app import page_about
 from tracker.errors import UserError
 from tracker.pipeline.card import render_card, versions_path
 from tracker.reference import actors
@@ -19,8 +20,10 @@ from tracker.schema import SCHEMA_VERSION
 from tracker.sources import (
     APP_DATASETS,
     FAMILIES,
+    MAINTAINER,
     REFERENCES,
     SOURCES,
+    credit_lines,
     euvsdisinfo,
     family_sources,
     stanford,
@@ -502,3 +505,29 @@ def test_the_readme_says_that_a_place_with_no_matching_town_keeps_no_coordinates
     readme = one_line(ROOT / "README.md")
 
     assert "When no town matches, `lat` and `lon` stay empty" in readme
+
+
+def test_a_credit_line_ends_with_the_homepage_only_when_its_citation_lacks_it():
+    lines = "\n".join(credit_lines("nc"))
+
+    for name in ["eodi", "leiden", "stanford"]:
+        assert f"{SOURCES[name].licence}. <{SOURCES[name].homepage}>" in lines
+    for name in ["eurepoc", "cedb", "euvsdisinfo"]:
+        assert f"<{SOURCES[name].homepage}>" not in lines
+    for reference in REFERENCES.values():
+        assert f"<{reference.homepage}>" not in lines
+    (cedb,) = [line for line in lines.split("\n") if SOURCES["cedb"].citation in line]
+    assert cedb.endswith(f"{SOURCES['cedb'].licence}.")
+
+
+@pytest.mark.parametrize("name", ["cedb", "euvsdisinfo"])
+def test_the_readme_credit_of_a_citation_with_its_homepage_ends_with_the_licence(name):
+    text = one_line(ROOT / "README.md")
+
+    assert f"{SOURCES[name].licence}." in text
+    assert f"<{SOURCES[name].homepage}>" not in text
+
+
+def test_the_about_page_the_readme_and_the_cards_name_one_maintainer():
+    assert page_about.MAINTAINER is MAINTAINER
+    assert f"Copyright 2026 {MAINTAINER}" in one_line(ROOT / "README.md")

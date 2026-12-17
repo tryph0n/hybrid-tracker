@@ -152,6 +152,9 @@ DATASETS = {
 }
 """Hugging Face dataset of each licence family."""
 
+MAINTAINER = "Samy Antoine SAAD"
+"""Name of the maintainer, as the About page, the README and the dataset cards write it."""
+
 SOURCES = {
     "eodi": Source(
         title="European Observatory of Drone Incidents",
@@ -341,21 +344,29 @@ APP_DATASETS = {
 """Datasets that only the app reads, by key. They are in no dataset card."""
 
 
+def homepage_tail(citation: str, homepage: str) -> str:
+    """The `<homepage>` that ends a credit line, or "" when the citation holds it as text."""
+    return "" if homepage in citation else f" <{homepage}>"
+
+
 def credit_lines(family: str, published: Iterable[str] | None = None) -> list[str]:
     """Credit lines of the sources and reference datasets of one family.
 
     An `open` source or reference is credited in both families, because the `nc`
     dataset holds its rows too. An `nc` one is credited in the `nc` family only.
     A source is credited only when it is in `published` (default: every source).
+    A line ends with `<homepage>` only when its citation does not hold the
+    homepage as text.
     """
     lines = [
-        f"- {SOURCES[name].citation} {SOURCES[name].licence}. <{SOURCES[name].homepage}>"
-        for name in family_sources(family, published)
+        f"- {source.citation} {source.licence}.{homepage_tail(source.citation, source.homepage)}"
+        for source in (SOURCES[name] for name in family_sources(family, published))
     ]
     for reference in REFERENCES.values():
         if family == "nc" or reference.family == family:
+            tail = homepage_tail(reference.citation, reference.homepage)
             lines.append(
-                f"- {reference.citation} {reference.licence}. <{reference.homepage}> "
+                f"- {reference.citation} {reference.licence}.{tail} "
                 f"([licence]({reference.licence_url}))"
             )
     return lines
