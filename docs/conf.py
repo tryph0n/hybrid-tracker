@@ -89,9 +89,14 @@ def source_constants(name: str, *keys: str) -> dict[str, object]:
     values = {}
     for key in keys:
         node = nodes[key]
-        if isinstance(node, ast.Call) and node.keywords:
+        func = (
+            node.func.id
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+            else None
+        )
+        if func == "timedelta" and [k.arg for k in node.keywords] == ["days"]:
             values[key] = ast.literal_eval(node.keywords[0].value)
-        elif isinstance(node, ast.Call):
+        elif func == "date" and not node.keywords:
             values[key] = datetime.date(*map(ast.literal_eval, node.args))
         else:
             values[key] = ast.literal_eval(node)

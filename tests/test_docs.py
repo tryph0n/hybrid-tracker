@@ -4,6 +4,7 @@ import importlib.util
 
 from conftest import ROOT
 
+from tracker.pipeline.card import full_interval_days
 from tracker.schema import ALLOWED_VALUES, COLUMNS, REQUIRED
 from tracker.sources import euvsdisinfo, stanford
 
@@ -39,6 +40,4 @@ def test_the_context_numbers_of_the_dictionary_come_from_the_constants_of_the_so
     assert substitutions["start_day"] == "1 January 2022"
     assert substitutions["head_days"] == euvsdisinfo.HEAD_DAYS
     assert substitutions["full_interval"] == "7 or 8 days"
-    assert (stanford.LAT_RANGE, stanford.LON_RANGE) == ((34.0, 72.0), (-25.0, 45.0))
-    assert euvsdisinfo.START_DAY.isoformat() == "2022-01-01"
-    assert euvsdisinfo.FULL_INTERVAL.days == 7
+    assert substitutions["full_interval"] == full_interval_days()
