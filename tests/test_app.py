@@ -152,14 +152,9 @@ def metrics(at: AppTest) -> dict[str, str]:
 
 
 def incident_count(at: AppTest) -> int:
-    """The incidents of the selection, from the total of the split line."""
-    totals = [
-        int(match.group(1).replace(",", ""))
-        for md in at.markdown
-        if (match := re.match(r"([\d,]+) incidents?: ", md.value))
-    ]
-    assert len(totals) == 1, totals
-    return totals[0]
+    """The incidents of the selection, from the tile "All incidents"."""
+    (total,) = [metric.value for metric in at.metric if metric.label == "All incidents"]
+    return int(total.replace(",", ""))
 
 
 def expected_events(events):
@@ -774,12 +769,20 @@ def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
     assert bar_segments(bars_chart(at)) == {("Bulgaria", "Sabotage"): (1, 0)}
 
 
+FOOTER_LINKS = (
+    "[Source code](https://github.com/tryph0n/hybrid-tracker) "
+    "[Documentation](https://hybrid-tracker.readthedocs.io)"
+)
+"""The end of the footer, in its caption and in its notices."""
+
+
 def test_footer_gives_the_revision_and_its_date(sample_data_dir):
     at = run_app()
     footer = at.caption[-1].value
     assert hub.REPO_ID in footer
     assert f"revision {REVISION[:7]} of {REVISION_DATE}" in footer
     assert "snapshot" not in footer
+    assert footer.endswith(FOOTER_LINKS)
 
 
 def test_the_revision_variable_gives_the_revision_read(
@@ -1150,15 +1153,21 @@ def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_liste
     assert len(credit_captions(at)) == 2
 
 
-def test_the_overview_lists_the_ten_latest_events_newest_first_with_no_download(
+def test_the_overview_lists_the_five_latest_events_newest_first_with_no_download(
     sample_data_dir, downloads
 ):
     at = run_app()
 
     (table,) = at.dataframe
     dates = list(table.value["date"])
-    assert len(dates) == 10
+    assert len(dates) == 5
     assert dates == sorted(dates, reverse=True)
+    assert list(table.value.columns) == [
+        "date",
+        "country_names",
+        "domain_label",
+        "title",
+    ]
     assert max(dates) == pd.Timestamp(read_all_events()["date"].max())
     assert downloads == []
 
@@ -1353,7 +1362,13 @@ def test_the_all_tile_of_the_map_opens_the_full_list_after_a_visit_with_a_search
 
 
 def incident_count_of_split_line() -> int:
-    return incident_count(map_at())
+    totals = [
+        int(match.group(1).replace(",", ""))
+        for md in map_at().markdown
+        if (match := re.match(r"([\d,]+) incidents?: ", md.value))
+    ]
+    assert len(totals) == 1, totals
+    return totals[0]
 
 
 def test_a_search_and_a_place_that_leave_no_incident_show_a_message_with_no_table(
@@ -1371,7 +1386,7 @@ def test_the_events_table_has_a_place_column_after_the_country_column_and_the_ov
     at = events_at()
     columns = list(events_table(at).value.columns)
     assert columns[columns.index("country_names") + 1] == "place"
-    assert "place" not in table_with(overview_at(), "latest", {"status_label"}).value
+    assert "place" not in table_with(overview_at(), "latest", {"title"}).value
 
 
 def test_the_events_table_shows_an_empty_cell_not_none(sample_data_dir):
@@ -1699,7 +1714,7 @@ def test_a_source_that_keeps_its_last_data_shows_the_dates_of_its_accepted_downl
     assert leiden["Downloaded"] == "2026-03-05 10:00 UTC"
     assert leiden["Updated by source"] == "2026-01-13 14:22 UTC"
     assert table.loc[SOURCES["eodi"].title, "Downloaded"] == "2026-03-06 10:00 UTC"
-    assert at.caption[-1].value.endswith(f"revision {REVISION[:7]}.")
+    assert f"revision {REVISION[:7]}. " in at.caption[-1].value
 
 
 def test_the_split_line_and_the_line_under_the_map(map_page):
@@ -2493,7 +2508,6 @@ def bordered_notes(at: AppTest) -> list[str]:
             True,
         ),
         ("map_page", "9 in a country only (bars)", False),
-        ("default_page", "At sea only, no country: North Sea", False),
     ],
 )
 def test_a_chart_note_is_body_text_and_not_a_caption(request, page, sentence, bordered):
@@ -2503,28 +2517,35 @@ def test_a_chart_note_is_body_text_and_not_a_caption(request, page, sentence, bo
     assert any(sentence in note for note in bordered_notes(at)) == bordered
 
 
-def test_the_key_figures_are_bordered_tiles_in_one_wrapping_row(default_page):
+def test_the_key_figures_are_bordered_tiles_in_four_columns_of_one_row(default_page):
     at = default_page
     row = next(
         child
         for child in at.main.children.values()
         if hasattr(child, "children")
-        and any(item.type == "metric" for item in child.children.values())
+        and any(
+            hasattr(column, "children")
+            and any(item.type == "metric" for item in column.children.values())
+            for column in child.children.values()
+        )
     )
     assert row.proto.flex_container.wrap
-    assert [item.label for item in row.children.values()] == [
+    columns = list(row.children.values())
+    assert [len(column.children) for column in columns] == [1, 1, 1, 1]
+    figures = [next(iter(column.children.values())) for column in columns]
+    assert [item.label for item in figures] == [
         "Last 30 days",
         "Countries affected",
         "Officially attributed",
         "Latest event",
     ]
-    assert all(item.proto.show_border for item in row.children.values())
+    assert all(item.proto.show_border for item in figures)
 
 
 @pytest.mark.parametrize(
     ("page", "first", "expected"),
     [
-        ("default_page", 0, ["Events per month", "Where", "Latest events"]),
+        ("default_page", 0, ["Events per month", "Latest events"]),
         ("map_page", 0, ["Where", "Incidents per country"]),
     ],
     ids=["overview", "map"],
@@ -2549,7 +2570,7 @@ def test_a_separator_sits_before_each_section_after_the_key_figures(
 
 
 @pytest.mark.parametrize(
-    ("page", "charts"), [("default_page", 2), ("map_page", 3)], ids=["overview", "map"]
+    ("page", "charts"), [("default_page", 1), ("map_page", 3)], ids=["overview", "map"]
 )
 def test_every_chart_turns_scroll_zoom_off(request, page, charts):
     configs = [
@@ -2726,7 +2747,6 @@ BLOCKS_UNDER_OVERVIEW_CHARTS = [
     "What these numbers mean",
     "How to read the counts",
     "Where each source stops",
-    "Sources with and without coordinates",
 ]
 BLOCKS_UNDER_THE_MAP = ["Markers and legend", "Sources with and without coordinates"]
 
@@ -3552,63 +3572,6 @@ def test_the_overview_caption_of_the_last_30_days_shows_for_a_month_dated_event(
     assert "counts in a window only if that date falls" in captions(at)
 
 
-@pytest.mark.parametrize("theme", ["light", "dark"])
-def test_the_overview_small_map_has_the_credit_of_the_theme_right_after_it(
-    sample_data_dir, theme
-):
-    overview = overview_at(theme)
-    on_map_page = AppTest.from_file(str(APP), default_timeout=30)
-    on_map_page.context["theme"] = theme
-    on_map_page.run()
-    open_page(on_map_page, "map")
-
-    small, credit = map_and_credit(overview)
-    full, full_credit = map_and_credit(on_map_page)
-
-    assert credit.type == "caption"
-    assert credit.value == full_credit.value
-    assert small.layout.map.style == full.layout.map.style
-    assert small.layout.height < full.layout.height
-    assert len(small.data) == len(full.data)
-
-
-def map_link_of(at: AppTest):
-    """The link under the split line of the Overview page, which opens the Geography page."""
-    (link,) = [
-        item.proto
-        for item in at.get("page_link")
-        if item.proto.page_script_hash == calc_hash("map")
-        and item.proto.label.startswith("Open the Geography page")
-    ]
-    return link
-
-
-def test_the_overview_split_line_gives_the_counts_of_the_map_page_and_links_to_it(
-    sample_data_dir,
-):
-    def counts(text: str) -> str:
-        return re.sub(r" \((map|bars)\)", "", text)
-
-    def line_of_overview(at: AppTest) -> str:
-        return next(
-            md.value for md in at.markdown if re.match(r"[\d,]+ incidents?: ", md.value)
-        )
-
-    without_lang = overview_at(sources="eodi")
-    link = map_link_of(without_lang)
-    assert (link.page_script_hash, link.query_string) == (
-        calc_hash("map"),
-        "sources=eodi",
-    )
-    assert counts(split_line_of(map_at(sources="eodi"))) == line_of_overview(
-        without_lang
-    )
-    assert "(map)" not in line_of_overview(without_lang)
-
-    with_lang = overview_at(sources="eodi", lang="en")
-    assert map_link_of(with_lang).query_string == "sources=eodi&lang=en"
-
-
 def test_the_overview_refresh_line_gives_the_time_and_the_number_of_sources(
     sample_data_dir, monkeypatch
 ):
@@ -3634,24 +3597,6 @@ def test_the_overview_says_that_the_refresh_time_is_unknown_without_a_quality_ta
     )
 
 
-def test_the_overview_without_coordinates_has_no_source_block_and_one_notice(
-    sample_data_dir,
-):
-    at = overview_at(sources="leiden")
-
-    assert "Sources with and without coordinates" not in [
-        block.label for block in at.expander
-    ]
-    assert "Sources with coordinates: ." not in " ".join(
-        block.value for block in at.markdown
-    )
-    notice = (
-        f"None of the selected events has coordinates. Sources with no coordinates: "
-        f"{LEIDEN_SHOWN}."
-    )
-    assert info_texts(at) == [notice]
-
-
 WHERE_TILE_KINDS = ["flex_container", *["flex_container", "metric", "page_link"] * 4]
 """The elements of the row of the four tiles of the Where section of the Geography page."""
 
@@ -3666,63 +3611,145 @@ def tiles_of(at: AppTest) -> list[tuple[str, str, str]]:
     ]
 
 
-def where_tiles_of(at: AppTest) -> list[tuple[str, str, str]]:
-    """The tiles of the Where section; the Overview adds one under the latest events."""
-    tiles = tiles_of(at)
-    on_overview = any(subheader.value == "Latest events" for subheader in at.subheader)
-    return tiles[:-1] if on_overview else tiles
+def overview_links(at: AppTest) -> list:
+    """The page links of a page in page order, as their messages."""
+    return [item.proto for item in at.get("page_link")]
 
 
-def test_the_overview_draws_no_explore_line_and_its_only_links_open_the_map_and_events_pages(
+def test_the_overview_puts_its_links_and_tiles_in_order_and_opens_only_three_pages(
     sample_data_dir,
 ):
-    at = overview_at()
+    at = overview_at(sources="eodi")
 
     assert not [md for md in at.markdown if md.value == "**Explore**"]
-    assert sorted(
-        item.proto.page_script_hash for item in at.get("page_link")
-    ) == sorted([calc_hash("map")] + [calc_hash("events")] * 5)
-    assert not [md for md in at.markdown if "listed below" in md.value]
-    elements = list(at.main)
-    (link,) = [
+    assert sorted(item.page_script_hash for item in overview_links(at)) == sorted(
+        [calc_hash("data"), calc_hash("map")]
+        + [calc_hash("events")] * (len(tiles_of(at)) + 1)
+    )
+    top = list(at.main.children.values())
+    refresh = next(
         n
-        for n, element in enumerate(elements)
-        if element.type == "page_link"
-        and element.proto.label == "Open the Geography page: points and countries"
+        for n, element in enumerate(top)
+        if element.type == "caption"
+        and element.value.startswith(("Last refreshed", "Refresh time"))
+    )
+    assert [element.type for element in top[refresh + 1 : refresh + 7]] == [
+        "page_link",
+        "expander",
+        "page_link",
+        "flex_container",
+        "divider",
+        "subheader",
     ]
-    after = elements[link + 1 :]
-    assert [element.type for element in after[: len(WHERE_TILE_KINDS)]] == (
-        WHERE_TILE_KINDS
+    assert top[refresh + 1].proto.label == "Data and method"
+    assert top[refresh + 2].label == "What these numbers mean"
+    assert top[refresh + 3].proto.label == (
+        "Open the Geography page: points and countries"
     )
-    assert after[len(WHERE_TILE_KINDS)].value == "#### 8 incidents at a place"
-    assert (
-        "This map shows only the incidents that have a point. The line above "
-        "counts the others, and the Events page lists them." in captions(at)
-    )
+    assert top[refresh + 6].value == "Events per month"
+    assert tiles_of(at)[0][0] == "All incidents"
+    assert len(at.get("plotly_chart")) == 1
+    assert "Where" not in [subheader.value for subheader in at.subheader]
+    assert not [md for md in at.markdown if re.match(r"[\d,]+ incidents?: ", md.value)]
+    assert not [md for md in at.markdown if md.value.startswith("#### ")]
 
 
-def test_the_latest_events_end_with_one_all_tile_that_opens_the_events_page_with_the_filters_and_lang_only_from_the_address(
+def test_the_overview_links_to_the_data_and_geography_pages_with_the_filters_and_lang_only_from_the_address(
+    sample_data_dir,
+):
+    def link_to(at: AppTest, page: str):
+        (link,) = [
+            item
+            for item in overview_links(at)
+            if item.page_script_hash == calc_hash(page)
+        ]
+        return link
+
+    without_lang = overview_at(sources="eodi")
+    data = link_to(without_lang, "data")
+    assert (data.label, data.icon, data.query_string) == (
+        "Data and method",
+        ":material/dataset:",
+        "sources=eodi",
+    )
+    assert link_to(without_lang, "map").query_string == "sources=eodi"
+
+    with_lang = overview_at(sources="eodi", lang="en")
+    assert link_to(with_lang, "data").query_string == "sources=eodi&lang=en"
+    assert link_to(with_lang, "map").query_string == "sources=eodi&lang=en"
+
+
+def test_the_overview_without_coordinates_draws_no_notice_and_still_the_tiles(
+    sample_data_dir,
+):
+    at = overview_at(sources="leiden")
+
+    assert not info_texts(at)
+    assert "Sources with and without coordinates" not in [
+        block.label for block in at.expander
+    ]
+    assert tiles_of(at)[0][0] == "All incidents"
+
+
+def events_link_of(at: AppTest):
+    """The link of the Events page under the latest events: the last link of the page."""
+    link = overview_links(at)[-1]
+    assert link.page_script_hash == calc_hash("events")
+    return link
+
+
+def test_the_latest_events_end_with_one_events_link_that_opens_the_full_list_with_the_filters_and_lang_only_from_the_address(
     sample_data_dir,
 ):
     without_lang = overview_at(sources="eodi")
-    assert tiles_of(without_lang)[-1] == (
-        "All incidents",
-        "10",
+    link = events_link_of(without_lang)
+    assert (link.label, link.icon, link.query_string) == (
+        "Events",
+        ":material/list:",
         "sources=eodi&where=all",
     )
     without_lang.multiselect(key="countries").set_value(["DE", "BE"]).run()
-    assert tiles_of(without_lang)[-1][2] == (
+    assert events_link_of(without_lang).query_string == (
         "sources=eodi&countries=DE&countries=BE&where=all"
     )
 
     with_lang = overview_at(sources="eodi", lang="en")
-    assert tiles_of(with_lang)[-1][2] == "sources=eodi&lang=en&where=all"
+    assert events_link_of(with_lang).query_string == "sources=eodi&lang=en&where=all"
 
-    elements = list(with_lang.main)
-    kinds = [e.type for e in elements]
-    tile = len(kinds) - 1 - kinds[::-1].index("metric")
-    assert elements[tile - 3].type == "caption"
-    assert elements[tile - 3].value.startswith("The 10 events with the newest dates")
+
+DATE_RULE = (
+    "An event with a date known to the month or year only is dated the 1st of the "
+    "month or 1 January."
+)
+
+
+@pytest.mark.parametrize(
+    ("domains", "incidents", "caption"),
+    [
+        (["espionage"], 1, f"The event with the newest date. {DATE_RULE}"),
+        (
+            ["espionage", "sabotage"],
+            2,
+            f"The 2 events with the newest dates, newest first, one line for each incident. {DATE_RULE}",
+        ),
+        (
+            [],
+            5,
+            f"The 5 events with the newest dates, newest first, one line for each incident. {DATE_RULE}",
+        ),
+    ],
+    ids=["one", "fewer than five", "five"],
+)
+def test_the_caption_of_the_latest_events_gives_the_number_of_rows_of_the_table(
+    sample_data_dir, domains, incidents, caption
+):
+    at = overview_at()
+    if domains:
+        at.multiselect(key="domains").set_value(domains).run()
+
+    (table,) = at.dataframe
+    assert len(table.value) == incidents
+    assert caption in [c.value for c in at.caption]
 
 
 @pytest.mark.parametrize("page", [map_at, overview_at], ids=["map", "overview"])
@@ -3731,7 +3758,7 @@ def test_the_where_tiles_come_in_the_order_of_the_split_line_each_with_its_count
 ):
     at = page()
 
-    assert where_tiles_of(at) == [
+    assert tiles_of(at) == [
         ("All incidents", "18", "where=all"),
         ("At a place", "8", "where=located"),
         ("In a country only", "9", "where=country"),
@@ -3750,17 +3777,17 @@ def test_the_where_tiles_carry_the_filters_and_lang_only_from_the_address(
     sample_data_dir, page
 ):
     without_lang = page(sources="eodi")
-    assert [query for _, _, query in where_tiles_of(without_lang)] == [
+    assert [query for _, _, query in tiles_of(without_lang)] == [
         f"sources=eodi&where={code}" for code in ("all", "located", "country")
     ]
     without_lang.multiselect(key="countries").set_value(["DE", "BE"]).run()
-    assert [query for _, _, query in where_tiles_of(without_lang)] == [
+    assert [query for _, _, query in tiles_of(without_lang)] == [
         f"sources=eodi&countries=DE&countries=BE&where={code}"
         for code in ("all", "located")
     ]
 
     with_lang = page(sources="eodi", lang="en")
-    assert [query for _, _, query in where_tiles_of(with_lang)] == [
+    assert [query for _, _, query in tiles_of(with_lang)] == [
         f"sources=eodi&lang=en&where={code}" for code in ("all", "located", "country")
     ]
 
@@ -3772,7 +3799,7 @@ def test_a_part_with_no_incident_has_no_tile_and_the_others_keep_their_own(
     at = page()
     at.multiselect(key="domains").set_value(["espionage"]).run()
 
-    assert where_tiles_of(at) == [
+    assert tiles_of(at) == [
         ("All incidents", "1", "domains=espionage&where=all"),
         ("At sea only", "1", "domains=espionage&where=none"),
     ]
@@ -3784,7 +3811,7 @@ def test_the_tile_of_the_incidents_with_no_country_says_no_country_when_not_all_
 ):
     add_incidents_with_no_country()
 
-    assert where_tiles_of(page(sources="leiden"))[-1] == (
+    assert tiles_of(page(sources="leiden"))[-1] == (
         "With no country",
         "3",
         "sources=leiden&where=none",

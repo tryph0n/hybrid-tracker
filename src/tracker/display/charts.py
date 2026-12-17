@@ -484,15 +484,11 @@ def place_hover(place: Place) -> str:
 POINTS_MAP_HEIGHT = 560
 """The height of the points map on the Geography page, in pixels."""
 
-SMALL_MAP_HEIGHT = 380
-"""The height of the small points map on the Overview page, in pixels."""
-
 
 def points_map(
     located: pd.DataFrame,
     in_domain: pd.DataFrame,
     theme: Theme,
-    height: int = POINTS_MAP_HEIGHT,
 ) -> go.Figure:
     """One marker for each place, with the count of its incidents when it has several.
 
@@ -500,7 +496,7 @@ def points_map(
     place with several domains has the text colour of the theme and the legend entry
     "Several domains". One trace holds the places of each colour, so the legend has
     one entry for each colour on the map. The tiles follow the theme: the dark theme
-    draws the dark basemap. `height` is the height of the figure in pixels.
+    draws the dark basemap.
     """
     several = gettext("Several domains")
     colors = theme.colors | {several: theme.ink}
@@ -546,7 +542,7 @@ def points_map(
             "zoom": 2.7,
             "center": EUROPE_CENTER,
         },
-        height=height,
+        height=POINTS_MAP_HEIGHT,
     )
     set_layout(fig, legend_y=1.01)
     return fig

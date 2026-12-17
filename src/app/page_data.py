@@ -8,6 +8,7 @@ import streamlit as st
 from app import cache, data_limits, page_about, page_credits
 from app.blocks import CHART_CONFIG
 from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.texts import REPOSITORY_URL
 from tracker.display.views import (
     coverage_bars,
     definitions_table,
@@ -18,7 +19,7 @@ from tracker.sources import SOURCES
 from tracker.sources.base import ContextSource
 
 URL_PATH = "data"
-DATA_ERROR_FORM_URL = f"{page_about.REPOSITORY_URL}/issues/new?template=data-error.yml"
+DATA_ERROR_FORM_URL = f"{REPOSITORY_URL}/issues/new?template=data-error.yml"
 TITLE = lazy_gettext("Data and method")
 DESCRIPTION = lazy_gettext(
     "Where the data comes from, how fresh it is, and what is counted and what is not."

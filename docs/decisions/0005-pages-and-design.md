@@ -3,6 +3,21 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-17: issue #579 makes the Overview a synthesis of the other pages, not a
+copy of them. Each block of the Overview sums up one page and links to it; it
+may show the head of a page's list or its counts, but not a copy of its blocks;
+a map stays only if it adds a synthesis. The Where section of the Overview
+copied the Geography page block for block, so it goes: the split line, the line
+of the places with no country, the heading, the small points map and its notes.
+The link to the Geography page and the count tiles move up, under the headline
+figures, where the Geography page also opens with them. The four headline
+figures sit in four columns of one row, with one width and one height. The
+table of the latest events shows five rows and the columns Date, Country,
+Domain and What, and a link to the Events page replaces its count tile. A link
+to the Data and method page follows the refresh line. The footer ends with the
+links to the source code and to the documentation. The decision does not
+change.
+
 2026-12-15: issue #577 renames the Countries page to the Countries affected
 page, because the Actors page also lists countries, and the name must tell the
 two pages apart and match the Overview tile that counts the same field. The name
@@ -159,7 +174,8 @@ its ticket states them.
 
 - Overview ([#65](https://github.com/tryph0n/hybrid-tracker/issues/65)): a
   visitor must understand the state of the data in ten seconds. Four headline
-  figures, a timeline by domain, a small map and the ten latest events. The
+  figures, the count tiles of the split, a timeline by domain and the five
+  latest events. The
   ticket states no filter of its own: filter values come from the shared view
   state, and the 30-day figure ignores the period filter.
 - Geography ([#66](https://github.com/tryph0n/hybrid-tracker/issues/66), named

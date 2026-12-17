@@ -815,24 +815,6 @@ def bars_grid(
     return rows
 
 
-def no_country_places(lines: pd.DataFrame) -> list[tuple[str, int]]:
-    """The places, as the source writes them, of the lines with no country or point.
-
-    Returns:
-        Each place with its number of incidents, the largest count first, then
-        by place from A to Z. An empty place reads "no place in the source".
-    """
-    places = (
-        without_place(lines)["place"]
-        .fillna("")
-        .replace("", gettext("no place in the source"))
-    )
-    counts = places.value_counts()
-    return sorted(
-        ((str(p), int(n)) for p, n in counts.items()), key=lambda x: (-x[1], x[0])
-    )
-
-
 def source_date(value: Any) -> str:
     """A date of the quality table as shown: a day, a minute in UTC, or "".
 
