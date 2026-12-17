@@ -408,7 +408,7 @@ refresh it, run `uv run tracker ingest geonames` by hand. GeoNames is in
 `REFERENCES` of `src/tracker/sources/__init__.py`, not in `SOURCES`: it has no events, no
 clean table and no row in the Sources table.
 
-The open dataset also gets `threat_actors.parquet`: one row per threat group,
+Each dataset also gets `threat_actors.parquet` (the NonCommercial one from 2.11.0), the same table in both: one row per threat group,
 with the columns `actor`, `uuid`, `aliases`, `country`, `state_sponsor`,
 `country_source`, `country_url`, `country_publisher`, `country_quote`,
 `stance_url`, `stance_publisher` and `stance_quote`. `tracker.reference.actors` reduces the MISP galaxy
