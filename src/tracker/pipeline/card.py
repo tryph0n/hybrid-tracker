@@ -21,6 +21,7 @@ from tracker.schema import SCHEMA_VERSION
 from tracker.sources import (
     CONTEXT_TABLES,
     DATASETS,
+    MAINTAINER,
     SOURCES,
     credit_lines,
     euvsdisinfo,
@@ -53,6 +54,33 @@ TITLES = {
     "open": "Europe Hybrid Incidents",
     "nc": "Europe Hybrid Incidents (NonCommercial)",
 }
+
+TAGS = {
+    "open": [
+        "drones",
+        "europe",
+        "hybrid-threats",
+        "sabotage",
+        "disinformation",
+        "osint",
+        "open-data",
+    ],
+    "nc": [
+        "drones",
+        "europe",
+        "hybrid-threats",
+        "sabotage",
+        "disinformation",
+        "osint",
+        "cybersecurity",
+    ],
+}
+"""Tags of the card of each family. `open-data` is in the open card only, because
+a NonCommercial licence does not allow use for any purpose; `cybersecurity` is in
+the NonCommercial card only, because the open dataset has no cyber event."""
+
+CARD_YEAR = 2026
+"""Year of the first upload of both datasets, for the citation."""
 
 INTRO = {
     "open": (
@@ -403,6 +431,100 @@ def limits_section() -> list[str]:
     ]
 
 
+def modified_lines(family: str, published: Iterable[str] | None) -> list[str]:
+    """The list of the changes that the project makes, one line per kind of data held.
+
+    CC BY asks to indicate that the licensed material was modified.
+    """
+    held = family_sources(family, published)
+    lat, lon = stanford.LAT_RANGE, stanford.LON_RANGE
+    lines = [
+        (
+            "- Events: the events of each source are mapped to one common set of "
+            "columns, and the build adds the cluster columns that group the rows "
+            "of one incident."
+        )
+    ]
+    if euvsdisinfo.SOURCE in held:
+        lines.append(
+            "- EUvsDisinfo cases: the cases keep only the id, the day, the "
+            "countries that the claim is about (as country codes), the title and "
+            "the link."
+        )
+    if stanford.SOURCE in held:
+        lines.append(
+            "- Stanford GNSS interference: only the cells whose centre is in "
+            f"latitude {lat[0]:.0f} to {lat[1]:.0f} and longitude {lon[0]:.0f} to "
+            f"{lon[1]:.0f} are kept, a row with no aircraft is left out, the "
+            "columns get new names and `low_quality_percent` is added. The daily "
+            "counts are those of the source, not a sum made by the project."
+        )
+    return lines
+
+
+def personal_information_section(
+    family: str, published: Iterable[str] | None
+) -> list[str]:
+    """The "Personal information" section: what the data records about persons.
+
+    The sentence on the Leiden rows is there only when the dataset holds Leiden.
+    """
+    leiden = "leiden" in family_sources(family, published)
+    title = (
+        "- `title`, in `events` and in `disinformation_cases`, is the text of "
+        "the source. Some titles name persons: mostly heads of state and "
+        "government and other public figures."
+    )
+    if leiden:
+        title += (
+            " In some Leiden rows of both datasets, the title names persons in a "
+            "case, as the authors of an act or as arrested, detained or suspected, "
+            "by first name and the initial of the surname, sometimes with their age."
+        )
+    return [
+        "## Personal information",
+        "",
+        (
+            "No column records data about a person: the rows are events, "
+            "disinformation cases, sources, runs and threat groups."
+        ),
+        "",
+        title,
+        (
+            "- `attributed_by` names who made the link: an authority, an office, "
+            "or a source dataset with its authors."
+        ),
+        "",
+    ]
+
+
+def citation_section(family: str) -> list[str]:
+    """The "Citation" section: a BibTeX block, the credit of the sources and the commit."""
+    dataset = DATASETS[family]
+    key = dataset.split("/")[1].replace("-", "_")
+    return [
+        "## Citation",
+        "",
+        "```bibtex",
+        f"@misc{{{key},",
+        f"  author = {{{MAINTAINER}}},",
+        f"  title = {{{TITLES[family]}}},",
+        f"  year = {{{CARD_YEAR}}},",
+        f"  url = {{https://huggingface.co/datasets/{dataset}}},",
+        f"  note = {{Schema version {SCHEMA_VERSION}}}",
+        "}",
+        "```",
+        "",
+        'A reuse must credit the sources too, as "Sources and licence" lists them.',
+        "",
+        (
+            "The rows change at each run. To get the same rows again, give the "
+            "commit of the dataset that you read."
+        ),
+        "",
+    ]
+
+
 def configs(files: set[str]) -> str:
     """The `configs` block of the card, for the Parquet files that are present.
 
@@ -507,6 +629,8 @@ def render_card(
             f"pretty_name: {TITLES[family]}",
             "language:",
             "  - en",
+            "tags:",
+            *[f"  - {tag}" for tag in TAGS[family]],
             configs(files),
         ]
     )
@@ -522,16 +646,20 @@ def render_card(
         "## Sources and licence",
         "",
         (
-            "Modified: unified schema. The events of each source are mapped to one "
-            f"common set of columns. The data is distributed under [{licence}]"
-            f"({licence_url}). Reuse must credit the original sources and the "
-            "reference data:"
+            f"The data is distributed under [{licence}]({licence_url}). The project "
+            "changes the data of the sources:"
         ),
+        "",
+        *modified_lines(family, published),
+        "",
+        "Reuse must credit the original sources and the reference data:",
         "",
         *credit_lines(family, published),
         "",
         *curated,
         *context_section(family, published),
+        *personal_information_section(family, published),
+        *citation_section(family),
         versions.strip(),
         "",
     ]

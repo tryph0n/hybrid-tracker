@@ -14,11 +14,12 @@ from conftest import ROOT
 
 from app import page_about
 from tracker.errors import UserError
-from tracker.pipeline.card import render_card, versions_path
+from tracker.pipeline.card import TITLES, render_card, versions_path
 from tracker.reference import actors
 from tracker.schema import SCHEMA_VERSION
 from tracker.sources import (
     APP_DATASETS,
+    DATASETS,
     FAMILIES,
     MAINTAINER,
     REFERENCES,
@@ -507,6 +508,42 @@ def test_the_readme_says_that_a_place_with_no_matching_town_keeps_no_coordinates
     assert "When no town matches, `lat` and `lon` stay empty" in readme
 
 
+OPEN_TAGS = [
+    "drones",
+    "europe",
+    "hybrid-threats",
+    "sabotage",
+    "disinformation",
+    "osint",
+    "open-data",
+]
+NC_TAGS = [*OPEN_TAGS[:-1], "cybersecurity"]
+
+
+@pytest.mark.parametrize(("family", "tags"), [("open", OPEN_TAGS), ("nc", NC_TAGS)])
+def test_each_card_has_the_tags_of_its_family(family, tags):
+    assert split(render_card(family, FILES))[0]["tags"] == tags
+
+
+def test_the_modified_list_has_one_line_per_kind_of_data_that_the_dataset_holds():
+    everything = split(
+        render_card("nc", FILES, published=["eodi", "stanford", "euvsdisinfo"])
+    )[1]
+    events_only = split(render_card("nc", FILES, published=["eodi", "leiden"]))[1]
+
+    for text, lines in [(everything, 3), (events_only, 1)]:
+        section = text.split("changes the data of the sources:")[1].split(
+            "Reuse must credit"
+        )[0]
+        assert section.count("- ") == lines
+    assert "- Events: the events of each source are mapped" in events_only
+    assert "- EUvsDisinfo cases: the cases keep only the id" in everything
+    assert "- Stanford GNSS interference: only the cells" in everything
+    assert "are those of the source, not a sum made by the project" in everything
+    assert "EUvsDisinfo cases" not in events_only
+    assert "Stanford GNSS interference" not in events_only
+
+
 def test_a_credit_line_ends_with_the_homepage_only_when_its_citation_lacks_it():
     lines = "\n".join(credit_lines("nc"))
 
@@ -528,6 +565,44 @@ def test_the_readme_credit_of_a_citation_with_its_homepage_ends_with_the_licence
     assert f"<{SOURCES[name].homepage}>" not in text
 
 
+@pytest.mark.parametrize("family", FAMILIES)
+def test_each_card_has_the_citation_block_of_its_own_dataset(family, monkeypatch):
+    monkeypatch.setattr("tracker.pipeline.card.SCHEMA_VERSION", "9.9.9")
+    card = render_card(family, FILES)
+    dataset = DATASETS[family]
+    key = dataset.split("/")[1].replace("-", "_")
+    block = card.split("```bibtex\n")[1].split("```")[0]
+
+    assert block == (
+        f"@misc{{{key},\n"
+        f"  author = {{{MAINTAINER}}},\n"
+        f"  title = {{{TITLES[family]}}},\n"
+        "  year = {2026},\n"
+        f"  url = {{https://huggingface.co/datasets/{dataset}}},\n"
+        "  note = {Schema version 9.9.9}\n"
+        "}\n"
+    )
+    assert card.index("## Personal information") < card.index("## Citation")
+    assert card.index("## Citation") < card.index("## Versions")
+
+
 def test_the_about_page_the_readme_and_the_cards_name_one_maintainer():
     assert page_about.MAINTAINER is MAINTAINER
     assert f"Copyright 2026 {MAINTAINER}" in one_line(ROOT / "README.md")
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_each_card_names_both_kinds_of_persons_in_the_titles(family):
+    text = split(render_card(family, FILES))[1]
+
+    assert "## Personal information" in text
+    assert "heads of state and government and other public figures" in text
+    assert "by first name and the initial of the surname" in text
+    assert "No column records data about a person" in text
+
+
+def test_a_card_with_no_leiden_row_leaves_the_leiden_sentence_out():
+    text = split(render_card("nc", FILES, published=["eodi"]))[1]
+
+    assert "heads of state and government" in text
+    assert "Leiden" not in text
