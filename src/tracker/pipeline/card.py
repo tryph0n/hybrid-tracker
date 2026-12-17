@@ -372,7 +372,7 @@ def quick_start_section(family: str, files: set[str]) -> list[str]:
             "",
             "print(duckdb.sql(",
             f"    \"SELECT count(*) FROM 'hf://datasets/{dataset}/{tables[0]}/*.parquet'\"",
-            ").fetchone())",
+            ").fetchall())",
             "```",
             "",
         ]
