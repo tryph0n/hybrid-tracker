@@ -8,9 +8,16 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from tracker.errors import UserError
-from tracker.layout import ACTORS_FILE, EVENTS_FILE, QUALITY_FILE, SOURCES_FILE
+from tracker.layout import (
+    ACTORS_FILE,
+    EVENTS_CSV_FILE,
+    EVENTS_FILE,
+    QUALITY_FILE,
+    SOURCES_FILE,
+)
 from tracker.paths import CARDS_DIR, CURATION_DIR
 from tracker.reference import actors
+from tracker.schema import SCHEMA_VERSION
 from tracker.sources import (
     CONTEXT_TABLES,
     DATASETS,
@@ -71,7 +78,7 @@ CONTEXT_ROWS = {
     stanford.SOURCE: "one row per cell and day",
     euvsdisinfo.SOURCE: "one row per case",
 }
-"""What a row of each context table is, for the sentence of the card that lists the tables."""
+"""What a row of each context table is, for the `Tables` section of the card."""
 
 
 def join_names(names: list[str]) -> str:
@@ -79,37 +86,86 @@ def join_names(names: list[str]) -> str:
     return ", ".join(names[:-1]) + (" and " if len(names) > 1 else "") + names[-1]
 
 
-def tables_sentence(family: str, published: Iterable[str] | None) -> str:
-    """The sentence of the card that lists the tables.
+def tables_section(
+    family: str, files: set[str], published: Iterable[str] | None
+) -> list[str]:
+    """The "Tables" section: one row per table, the update rule and the schema version.
 
-    It names the sources that feed `events` and, when the dataset holds a
-    context source, the one that feeds its table: a context source has a row in
-    `sources` and none in `events`.
+    Each row follows what the commit holds: the context tables of the published
+    sources, `quality` and `threat_actors` only when their file is in `files`.
+    A context source has a row in `sources` and none in `events`.
     """
     held = family_sources(family, published)
     context = [name for name in held if SOURCES[name].table == "context"]
-    events = "the sources listed in `sources`"
-    listed = "one row per published source"
-    extra = ""
-    if context:
-        names = [SOURCES[name].short_name for name in held if name not in context]
-        events = join_names(names)
-        extra = join_names(
-            [
-                f"`{CONTEXT_TABLES[name]}` (month files, {CONTEXT_ROWS[name]}, "
-                f"from {SOURCES[name].short_name}; it has no event)"
-                for name in context
-            ]
-        )
-        listed += ", " + join_names([SOURCES[name].short_name for name in held])
-        extra += ", "
-    return (
-        f"Tables: `events` (one row per event, from {events}), {extra}`sources` "
-        f"({listed}), `quality` (one row per source and per run, when present) "
-        "and `threat_actors` (one row per threat group, "
-        "with its aliases and country). The data is updated by the pipeline of "
-        "the project."
+    event_names = join_names(
+        [SOURCES[name].short_name for name in held if name not in context]
     )
+    every_name = join_names([SOURCES[name].short_name for name in held])
+    events_files = f"`{EVENTS_FILE}`"
+    if EVENTS_CSV_FILE in files:
+        events_files += f", `{EVENTS_CSV_FILE}`"
+    rows = [
+        ("`events`", "one row per event", event_names, events_files),
+        *[
+            (
+                f"`{CONTEXT_TABLES[name]}`",
+                f"{CONTEXT_ROWS[name]}; it has no event",
+                SOURCES[name].short_name,
+                f"`{CONTEXT_TABLES[name]}/<YYYY>-<MM>.parquet`",
+            )
+            for name in context
+        ],
+        ("`sources`", "one row per published source", every_name, f"`{SOURCES_FILE}`"),
+    ]
+    if QUALITY_FILE in files:
+        rows.append(
+            (
+                "`quality`",
+                "one row per source and per run",
+                "the pipeline",
+                f"`{QUALITY_FILE}`",
+            )
+        )
+    if ACTORS_FILE in files:
+        rows.append(
+            (
+                "`threat_actors`",
+                "one row per threat group, with its aliases and country",
+                "the MISP galaxy and the curation of the project",
+                f"`{ACTORS_FILE}`",
+            )
+        )
+    lines = [
+        "## Tables",
+        "",
+        "| Table | One row is | Source | Files |",
+        "| --- | --- | --- | --- |",
+    ]
+    lines += [
+        f"| {table} | {row} | {origin} | {names} |"
+        for table, row, origin, names in rows
+    ]
+    lines.append("")
+    if EVENTS_CSV_FILE in files:
+        lines += [
+            (
+                f"`{EVENTS_CSV_FILE}` holds the same rows and columns as "
+                f"`{EVENTS_FILE}`. The dataset viewer shows the Parquet file only."
+            ),
+            "",
+        ]
+    lines += [
+        (
+            "The pipeline runs once a day and publishes the new data. The column "
+            "`kind` of `sources` says for each source whether it is `live`, "
+            "refreshed by the scheduled pipeline, or `static`, a frozen snapshot "
+            "changed by hand."
+        ),
+        "",
+        f"Schema version: {SCHEMA_VERSION} (see [Versions](#versions)).",
+        "",
+    ]
+    return lines
 
 
 def gnss_section() -> list[str]:
@@ -446,9 +502,8 @@ def render_card(
         "",
         INTRO[family],
         "",
-        tables_sentence(family, published),
-        "",
         *links_section(family),
+        *tables_section(family, files, published),
         *quick_start_section(family, files),
         *limits_section(),
         "## Sources and licence",

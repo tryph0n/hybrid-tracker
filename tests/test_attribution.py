@@ -248,7 +248,10 @@ def test_each_card_lists_the_threat_actors_config_and_names_it_in_its_tables(fam
 
     assert "threat_actors" in [c["config_name"] for c in front_matter["configs"]]
     assert ", in the open dataset, `threat_actors`" not in text
-    assert "and `threat_actors` (one row per threat group" in text
+    assert (
+        "| `threat_actors` | one row per threat group, with its aliases and country "
+        "| the MISP galaxy and the curation of the project | `threat_actors.parquet` |"
+    ) in text
 
 
 def test_the_nc_card_credits_stanford_states_the_area_and_the_seven_days():
@@ -278,20 +281,46 @@ def test_the_nc_card_says_which_sources_feed_events_and_which_the_context_table(
     published = ["eodi", "eurepoc", "cedb", "stanford"]
     nc = split(render_card("nc", FILES, published=published))[1]
 
-    assert "`events` (one row per event, from EODI, EuRepoC and CEDB)" in nc
+    assert "| `events` | one row per event | EODI, EuRepoC and CEDB |" in nc
     assert "Leiden" not in nc
     assert (
-        "`gnss_interference` (month files, one row per cell and day, from Stanford"
-        in nc
-    )
-    assert "the sources listed in `sources`" not in nc
+        "| `gnss_interference` | one row per cell and day; it has no event "
+        "| Stanford | `gnss_interference/<YYYY>-<MM>.parquet` |"
+    ) in nc
+    assert "Tables:" not in nc
 
 
-def test_a_card_whose_published_sources_have_no_context_source_keeps_the_events_sentence():
+def test_a_card_whose_published_sources_have_no_context_source_has_no_context_row():
     nc = split(render_card("nc", FILES, published=["eodi", "leiden"]))[1]
 
-    assert "from the sources listed in `sources`" in nc
-    assert "`gnss_interference` (month files" not in nc
+    assert "| `events` | one row per event | EODI and Leiden |" in nc
+    assert "| `sources` | one row per published source | EODI and Leiden |" in nc
+    assert "| `gnss_interference` |" not in nc
+
+
+def test_the_quality_row_and_the_csv_line_follow_the_files_of_the_commit():
+    without = split(render_card("open", FILES - {"quality.parquet"}))[1]
+    with_csv = split(render_card("open", FILES | {"events.csv"}))[1]
+    plain = split(render_card("open", FILES))[1]
+
+    assert "| `quality` |" not in without
+    assert "| `quality` | one row per source and per run |" in plain
+    assert "when present" not in plain + without
+    assert "`events.parquet`, `events.csv` |" in with_csv
+    assert "holds the same rows and columns as `events.parquet`" in with_csv
+    assert "holds the same rows and columns" not in plain
+    assert "`events.parquet`, `events.csv` |" not in plain
+
+
+def test_the_card_gives_the_schema_version_and_the_update_rule(monkeypatch):
+    monkeypatch.setattr("tracker.pipeline.card.SCHEMA_VERSION", "9.9.9")
+    text = split(render_card("open", FILES))[1]
+
+    assert "Schema version: 9.9.9 (see [Versions](#versions))." in text
+    assert "The column `kind` of `sources`" in text
+    assert not re.search(
+        r"\d{1,2}:\d{2}|UTC", text.split("## Tables")[1].split("## ")[0]
+    )
 
 
 @pytest.mark.parametrize(
@@ -307,10 +336,10 @@ def test_each_card_names_the_euvsdisinfo_table_with_one_row_per_case_and_no_even
 ):
     text = split(render_card(family, FILES, published=published))[1]
 
-    assert f"`events` (one row per event, from {events})" in text
+    assert f"| `events` | one row per event | {events} |" in text
     assert (
-        "`disinformation_cases` (month files, one row per case, from EUvsDisinfo; "
-        "it has no event)"
+        "| `disinformation_cases` | one row per case; it has no event | EUvsDisinfo "
+        "| `disinformation_cases/<YYYY>-<MM>.parquet` |"
     ) in text
 
 
