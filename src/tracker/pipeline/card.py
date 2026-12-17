@@ -12,7 +12,6 @@ from tracker.layout import ACTORS_FILE, EVENTS_FILE, QUALITY_FILE, SOURCES_FILE
 from tracker.paths import CARDS_DIR, CURATION_DIR
 from tracker.reference import actors
 from tracker.sources import (
-    ACTORS_FAMILY,
     CONTEXT_TABLES,
     DATASETS,
     SOURCES,
@@ -97,7 +96,7 @@ def tables_sentence(family: str, published: Iterable[str] | None) -> str:
     return (
         f"Tables: `events` (one row per event, from {events}), {extra}`sources` "
         f"({listed}), `quality` (one row per source and per run, when present) "
-        "and, in the open dataset, `threat_actors` (one row per threat group, "
+        "and `threat_actors` (one row per threat group, "
         "with its aliases and country). The data is updated by the pipeline of "
         "the project."
     )
@@ -270,7 +269,7 @@ def render_card(
         versions: The "Versions" section. Default: the file of the family in
             `cards/`.
         curation: The lines of the curated countries. Default: `curation/actors.csv`.
-            Used only for the open card with `threat_actors.parquet` in `files`.
+            Used only with `threat_actors.parquet` in `files`.
         published: The sources that the dataset holds, as in its `sources` table.
             Default: every source of the registry.
 
@@ -285,8 +284,6 @@ def render_card(
         versions = versions_path(family).read_text(encoding="utf-8")
     if not versions.lstrip().startswith(VERSIONS_HEADING):
         raise UserError(f"The Versions section of {family} must start with a heading")
-    if family != ACTORS_FAMILY:
-        files = files - {ACTORS_FILE}
     if curation is None and ACTORS_FILE in files:
         curation = actors.read_curation(CURATION_DIR / "actors.csv")
     curated = curated_countries(curation or []) if ACTORS_FILE in files else []

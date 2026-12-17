@@ -180,14 +180,15 @@ def curation_line(actor, country=None):
     )
 
 
-def test_the_open_card_lists_the_curated_countries_in_case_folded_order():
+@pytest.mark.parametrize("family", FAMILIES)
+def test_each_card_lists_the_curated_countries_in_case_folded_order(family):
     curation = [
         curation_line("Beta Crew", "RU"),
         curation_line("No Country"),
         curation_line("alpha front", "BY"),
     ]
 
-    text = split(render_card("open", FILES, curation=curation))[1]
+    text = split(render_card(family, FILES, curation=curation))[1]
 
     assert "## Curated countries" in text
     assert "not from the MISP galaxy" in text
@@ -240,11 +241,13 @@ def test_the_versions_files_keep_their_order_and_the_nc_range():
     assert set(nc_headings) <= set(open_headings)
 
 
-def test_the_nc_card_gets_no_threat_actors_config_or_section_from_a_stray_file():
-    front_matter, text = split(render_card("nc", FILES))
+@pytest.mark.parametrize("family", FAMILIES)
+def test_each_card_lists_the_threat_actors_config_and_names_it_in_its_tables(family):
+    front_matter, text = split(render_card(family, FILES))
 
-    assert "threat_actors" not in [c["config_name"] for c in front_matter["configs"]]
-    assert "Curated countries" not in text
+    assert "threat_actors" in [c["config_name"] for c in front_matter["configs"]]
+    assert ", in the open dataset, `threat_actors`" not in text
+    assert "and `threat_actors` (one row per threat group" in text
 
 
 def test_the_nc_card_credits_stanford_states_the_area_and_the_seven_days():

@@ -137,7 +137,7 @@ complete full read.
 
 ## Threat actors
 
-The open dataset has a second table, `threat_actors` (added in 2.3.0): one row
+Both datasets have a second table, `threat_actors` (added in 2.3.0 to the open dataset and in 2.11.0 to the NonCommercial one; the rows are the same in both): one row
 per threat group, from the MISP galaxy threat-actor cluster and the curation of
 the project. It has no `event_id` and no join key with `events`: look a name up
 with `tracker.reference.actors.Lookup`. The country is where the group is based; it is
@@ -159,5 +159,5 @@ not proof of state sponsorship, and the lookup never sets `attribution`.
 | `stance_quote` | Curated countries only: the exact words of that page. |
 
 The six columns from `country_url` to `stance_quote` are empty for a country that
-comes from the MISP galaxy, and for a group with no country. The dataset card of the open dataset
+comes from the MISP galaxy, and for a group with no country. The dataset card of each dataset
 lists the curated countries with these words and links.

@@ -12,6 +12,12 @@ The branch `main` holds `events.parquet`, `events.csv`, `sources.parquet` and
 the quality table, and no longer holds `eodi.csv` or `leiden.csv`. To read a
 tag, use the file names of that tag.
 
+### 2.11.0
+
+The same tables and columns as 2.10.0. The version follows the NonCommercial
+dataset, which gets the table `threat_actors` that this dataset already has. The
+tag `v2.11.0` is on the commit of the first upload.
+
 ### 2.10.0
 
 A new context table, `disinformation_cases`, from EUvsDisinfo (a project of the

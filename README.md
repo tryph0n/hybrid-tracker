@@ -206,7 +206,7 @@ matched to events by name and country. Reuse must credit it:
   populated places. Provided as is, without warranty. CC BY 4.0
   ([licence](https://creativecommons.org/licenses/by/4.0/)).
 
-Threat groups: the open dataset has a `threat_actors` table that turns the
+Threat groups: both datasets have a `threat_actors` table (the NonCommercial one from 2.11.0) that turns the
 names of a threat group into one canonical name and a country of origin. It
 comes from the MISP galaxy threat-actor cluster at a pinned commit (dual
 licence: CC0 1.0 or BSD 2-clause, used here under CC0 1.0). Changes: the cluster

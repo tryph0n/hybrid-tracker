@@ -14,8 +14,8 @@ coordinates must be unchanged, and a row that gained coordinates must have
 `geo_precision` `place`. Each file of `sql/` runs in name order
 and must create `events_<family>` and `sources_<family>` for each of
 `FAMILIES`. The tables are then checked and written to `<out>/<family>/` as
-`events.parquet`, `events.csv` and `sources.parquet`. The `open` family also
-gets `threat_actors.parquet`, the threat-group table that `tracker.reference.actors`
+`events.parquet`, `events.csv` and `sources.parquet`. Each family also
+gets `threat_actors.parquet`, the same threat-group table that `tracker.reference.actors`
 reduces from the latest stored MISP galaxy file and `curation/actors.csv`; a
 store without that file fails the build: run `tracker ingest misp_galaxy`.
 Nothing is written to `<out>` if a check fails.
@@ -69,7 +69,6 @@ from tracker.schema import (
     validate_published,
 )
 from tracker.sources import (
-    ACTORS_FAMILY,
     CONTEXT_TABLES,
     FAMILIES,
     SOURCES,
@@ -551,7 +550,7 @@ def stage_families(
     Args:
         con: The connection that holds the tables of `prepare`.
         work: The work folder, which holds the context tables.
-        threat_actors: The actors table, written with the actors family.
+        threat_actors: The actors table, written to each family.
         counts: Row count of the clean table of each built source.
         context: The context sources that are built.
 
@@ -566,9 +565,8 @@ def stage_families(
     for family in FAMILIES:
         export(con, family, staged / family)
         check(family, staged / family, counts, context)
-        if family == ACTORS_FAMILY:
-            export_actors(threat_actors, staged / family)
-            check_actors(staged / family, threat_actors)
+        export_actors(threat_actors, staged / family)
+        check_actors(staged / family, threat_actors)
         for name in family_sources(family, context):
             table = CONTEXT_TABLES[name]
             shutil.copytree(work / table, staged / family / table)

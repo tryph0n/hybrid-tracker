@@ -7,6 +7,12 @@ never moved.
 
 This dataset starts with schema 2.1.0. It has no earlier version.
 
+### 2.11.0
+
+A new table, `threat_actors`, the same as in the open dataset: one row per
+threat group, with its aliases and its country of origin. No column of the other
+tables changes. The tag `v2.11.0` is on the commit of the first upload.
+
 ### 2.10.0
 
 A new context table, `disinformation_cases`, from EUvsDisinfo (a project of the
