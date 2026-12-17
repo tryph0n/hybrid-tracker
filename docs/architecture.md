@@ -457,6 +457,7 @@ flowchart TB
   module_tracker_pipeline_card --> module_tracker_layout
   module_tracker_pipeline_card --> module_tracker_paths
   module_tracker_pipeline_card --> module_tracker_reference_actors
+  module_tracker_pipeline_card --> module_tracker_schema
   module_tracker_pipeline_card --> module_tracker_sources
   module_tracker_pipeline_card --> module_tracker_sources_euvsdisinfo
   module_tracker_pipeline_card --> module_tracker_sources_stanford
