@@ -57,7 +57,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   under the title and the intro come the four headline figures (four columns of
   one row, each with a border and `height="stretch"`, so they get one width and
   one height and stack on a screen of 640 px or less), the refresh line, a link
-  to the Data and method page that sums up the refresh line, and the block
+  to the Data and method page, which the refresh line sums up, and the block
   "What these numbers mean". Then come the link to the Geography page and the
   count tiles, then the timeline and the table of the five latest events (Date,
   Country, Domain and What). Under the table a link, labelled with the title of
