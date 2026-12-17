@@ -59,7 +59,7 @@ jobs:
   data:
     name: Data
     runs-on: ubuntu-latest
-    timeout-minutes: 15 # a stalled download must not hold the group for hours
+    timeout-minutes: 30 # a stalled download must not hold the group for hours
     permissions:
       contents: read
       id-token: write # the raw store signs in with the run OIDC token
