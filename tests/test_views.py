@@ -13,7 +13,6 @@ from tracker.display.texts import (
     left_out_note,
     map_notes,
     month_note,
-    no_country_line,
     outside_note,
     refresh_line,
     split_line,
@@ -44,7 +43,6 @@ from tracker.display.views import (
     memberships,
     month_dated_in_windows,
     name_px,
-    no_country_places,
     official_by_actor,
     passing_rows,
     per_source_values,
@@ -467,10 +465,6 @@ def test_the_split_adds_up_to_the_incidents(events):
     assert split_line(split) == (
         "4 incidents: 2 at a place (map), 1 in a country only (bars), 1 with no country"
     )
-    assert no_country_line(split, no_country_places(lines)).startswith(
-        "With no country: "
-    )
-    assert no_country_places(lines) == [("EUROPE", 1)]
 
 
 def test_each_line_has_the_part_of_the_split_that_counts_it(events):
@@ -513,37 +507,6 @@ def test_the_split_line_of_the_fixture_lines_is_the_text_of_the_first_box():
 
 def where_split_of(**counts):
     return WhereSplit(at_sea=True, **counts)
-
-
-def test_an_empty_place_counts_under_no_place_in_the_source(events):
-    events.loc[events["event_id"] == "l3", "place"] = ""
-    lines, _ = lines_of(events)
-
-    assert no_country_places(lines) == [("no place in the source", 1)]
-
-
-def test_the_places_of_the_incidents_at_sea_are_counted_in_a_fixed_order():
-    places = ["Baltic Sea", "North Sea", "Adriatic Sea", "North Sea"]
-    rows = [
-        (f"s{n}", "leiden", "2025-01-01", "espionage", "reconnaissance", "confirmed")
-        + ("none", "", "", f"s{n}")
-        for n in range(len(places))
-    ]
-    table = frame(rows).assign(lat=None, lon=None, geo_precision="sea", place=places)
-    lines, _ = lines_of(table)
-    split = where_split(lines)
-
-    found = no_country_places(lines)
-
-    assert found == [
-        ("North Sea", 2),
-        ("Adriatic Sea", 1),
-        ("Baltic Sea", 1),
-    ]
-    assert split.at_sea
-    assert no_country_line(split, found) == (
-        "At sea only, no country: North Sea (2), Adriatic Sea (1), Baltic Sea (1)."
-    )
 
 
 def test_a_table_without_cluster_columns_counts_each_row_once():
@@ -748,26 +711,6 @@ def test_the_split_line_puts_the_pointer_only_where_the_country_part_shows(
     split = where_split_of(total=1, located=0, countries_only=1, no_country=0)
 
     assert split_line(split, **options) == expected
-
-
-def test_the_split_line_without_pointers_keeps_the_three_counts_and_drops_the_pointers():
-    split = where_split_of(total=7, located=3, countries_only=2, no_country=2)
-
-    with_pointers = split_line(split)
-    plain = split_line(split, pointers=False)
-
-    assert with_pointers == (
-        "7 incidents: 3 at a place (map), 2 in a country only (bars), 2 at sea only"
-    )
-    assert plain == ("7 incidents: 3 at a place, 2 in a country only, 2 at sea only")
-
-
-def test_the_split_line_without_pointers_names_a_no_country_part_that_is_not_at_sea():
-    split = WhereSplit(total=7, located=3, countries_only=2, no_country=2, at_sea=False)
-
-    assert split_line(split, pointers=False) == (
-        "7 incidents: 3 at a place, 2 in a country only, 2 with no country"
-    )
 
 
 FILTER_VALUES = {
