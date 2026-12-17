@@ -4,13 +4,15 @@ See https://www.sphinx-doc.org/en/master/usage/configuration.html
 """
 
 import ast
+import datetime
 import io
 import os
 import re
 import tokenize
 from pathlib import Path
 
-SCHEMA = Path(__file__).resolve().parents[1] / "src" / "tracker" / "schema.py"
+SOURCE_DIR = Path(__file__).resolve().parents[1] / "src" / "tracker"
+SCHEMA = SOURCE_DIR / "schema.py"
 
 project = "Europe Hybrid Incidents Tracker"
 author = "Samy Antoine SAAD"
@@ -77,6 +79,30 @@ def schema_nodes(source: str) -> dict[str, ast.expr]:
     }
 
 
+def source_constants(name: str, *keys: str) -> dict[str, object]:
+    """The named constants of a module of `tracker.sources`, read without importing it.
+
+    Reads a literal, a tuple of literals, `timedelta(days=N)` as the number N
+    and `date(Y, M, D)` as a date.
+    """
+    nodes = schema_nodes((SOURCE_DIR / "sources" / f"{name}.py").read_text("utf-8"))
+    values = {}
+    for key in keys:
+        node = nodes[key]
+        if isinstance(node, ast.Call) and node.keywords:
+            values[key] = ast.literal_eval(node.keywords[0].value)
+        elif isinstance(node, ast.Call):
+            values[key] = datetime.date(*map(ast.literal_eval, node.args))
+        else:
+            values[key] = ast.literal_eval(node)
+    return values
+
+
+def number_range(bounds: tuple[float, float]) -> str:
+    """A range as "34 to 72"."""
+    return f"{bounds[0]:.0f} to {bounds[1]:.0f}"
+
+
 def columns_table(list_name: str = "COLUMNS") -> str:
     """Markdown table of the columns of a list of schema.py, read without importing it."""
     source = SCHEMA.read_text(encoding="utf-8")
@@ -109,8 +135,21 @@ def columns_table(list_name: str = "COLUMNS") -> str:
     return "\n".join(rows)
 
 
-# Used by data-dictionary.md.
+# Used by data-dictionary.md. The numbers of the sections on the context
+# tables come from the constants of the sources.
+_stanford = source_constants("stanford", "LAT_RANGE", "LON_RANGE", "RECHECK_DAYS")
+_euvsdisinfo = source_constants(
+    "euvsdisinfo", "START_DAY", "HEAD_DAYS", "FULL_INTERVAL"
+)
+_full_days = _euvsdisinfo["FULL_INTERVAL"]
+_start = _euvsdisinfo["START_DAY"]
 myst_substitutions = {
+    "lat_range": number_range(_stanford["LAT_RANGE"]),
+    "lon_range": number_range(_stanford["LON_RANGE"]),
+    "recheck_days": _stanford["RECHECK_DAYS"],
+    "start_day": f"{_start.day} {_start:%B %Y}",
+    "head_days": _euvsdisinfo["HEAD_DAYS"],
+    "full_interval": f"{_full_days} or {_full_days + 1} days",
     "columns_table": columns_table(),
     "cluster_columns_table": columns_table("CLUSTER_COLUMNS"),
     "schema_version": schema_nodes(SCHEMA.read_text(encoding="utf-8"))[

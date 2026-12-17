@@ -90,8 +90,8 @@ The NonCommercial dataset has a context table, `gnss_interference` (added in
 2.7.0), from Stanford GPS Lab (CC BY-NC 4.0). It has no event and no `event_id`:
 it is not joined to `events`. It is stored as one file per month,
 `gnss_interference/<YYYY>-<MM>.parquet`. One row is one H3 cell (resolution 4,
-1,770 km2 on average) on one day, for the cells whose centre is in latitude 34
-to 72 and longitude -25 to 45.
+1,770 km2 on average) on one day, for the cells whose centre is in latitude {{ lat_range }}
+and longitude {{ lon_range }}.
 
 | Column | Meaning |
 | --- | --- |
@@ -106,7 +106,7 @@ aircraft-hours, not distinct aircraft: an aircraft seen in a cell during 3 hours
 counts 3 times. A cell with no aircraft has no row, so no row means no data, not
 no interference. The table also leaves out each row of the source with 0
 aircraft (both counts at 0): a source file can list such rows, for example on
-31 October 2024, and they have no measure. The last 7 days of the table may
+31 October 2024, and they have no measure. The last {{ recheck_days }} days of the table may
 still change: each run fetches these days again, stores a day again only when
 the file of the source changed, and the table takes the newest stored file of
 each day.
@@ -119,7 +119,7 @@ notice allows reuse with acknowledgement of the source. It has no event and no
 `event_id`: it is not joined to `events`. It is stored as one file per month,
 `disinformation_cases/<YYYY>-<MM>.parquet`. One row is one case that EUvsDisinfo
 records as disinformation: a published claim, not an incident. The table has no
-point on the map. It holds the cases dated from 1 January 2022.
+point on the map. It holds the cases dated from {{ start_day }}.
 
 | Column | Meaning |
 | --- | --- |
@@ -129,10 +129,10 @@ point on the map. It holds the cases dated from 1 January 2022.
 | `title` | The headline of the case as EUvsDisinfo writes it. It sums up a claim that EUvsDisinfo records as disinformation, and it is not a statement of fact. |
 | `url` | The page of the case on `euvsdisinfo.eu`. |
 
-Each run reads the last 30 days again, and a full read reads every case again every
-7 or 8 days, so the rows may still change. A case that EUvsDisinfo removes stays in
-the table, and a case dated before the last 30 days that it edits keeps its
-stored version, until the next complete full read: every 7 or 8 days, longer
+Each run reads the last {{ head_days }} days again, and a full read reads every case again every
+{{ full_interval }}, so the rows may still change. A case that EUvsDisinfo removes stays in
+the table, and a case dated before the last {{ head_days }} days that it edits keeps its
+stored version, until the next complete full read: every {{ full_interval }}, longer
 when a full read fails, which the alert shows. When EUvsDisinfo removes a case during a full read, the pages shift
 and the full read can miss one other case; that case comes back at the next
 complete full read.
