@@ -136,10 +136,9 @@ def points_map(
     in_domain: pd.DataFrame,
     theme: charts.Theme,
     language: str,
-    height: int = charts.POINTS_MAP_HEIGHT,
 ) -> go.Figure:
-    """Cache `charts.points_map` for each theme, language and height."""
-    return charts.points_map(located, in_domain, theme, height)
+    """Cache `charts.points_map` for each theme and language."""
+    return charts.points_map(located, in_domain, theme)
 
 
 @figure_cache

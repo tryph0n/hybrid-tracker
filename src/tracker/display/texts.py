@@ -169,9 +169,7 @@ def tile_helps(
     }
 
 
-def split_line(
-    split: WhereSplit, *, with_bars: bool = True, pointers: bool = True
-) -> str:
+def split_line(split: WhereSplit, *, with_bars: bool = True) -> str:
     """The line that says where each listed incident is shown.
 
     A part with no incident has no pointer.
@@ -180,16 +178,15 @@ def split_line(
         split: The counts from `where_split`.
         with_bars: True when the bars show the incidents of a country only, False
             when nothing shows them.
-        pointers: False to leave out the pointers to the views ("(map)", "(bars)"), for a page that links to the page of those views.
     """
     located = (
         gettext("%(count)s at a place (map)", count=f"{split.located:,}")
-        if split.located and pointers
+        if split.located
         else gettext("%(count)s at a place", count=f"{split.located:,}")
     )
     if not split.countries_only:
         countries = gettext("%(count)s in a country only", count="0")
-    elif with_bars and pointers:
+    elif with_bars:
         countries = gettext(
             "%(count)s in a country only (bars)", count=f"{split.countries_only:,}"
         )
@@ -217,14 +214,6 @@ def split_line(
         countries=countries,
         last=last,
     )
-
-
-def no_country_line(split: WhereSplit, places: Sequence[tuple[str, int]]) -> str:
-    """The line that lists the places of the incidents with no country."""
-    listed = ", ".join(f"{place} ({n:,})" for place, n in places)
-    if split.at_sea:
-        return gettext("At sea only, no country: %(places)s.", places=listed)
-    return gettext("With no country: %(places)s.", places=listed)
 
 
 @dataclass(frozen=True)
@@ -359,6 +348,13 @@ def count_title(count: int, where: Literal["located", "country_only"]) -> str:
     )
 
 
+REPOSITORY_URL = "https://github.com/tryph0n/hybrid-tracker"
+"""The home page of the source code."""
+
+DOCUMENTATION_URL = "https://hybrid-tracker.readthedocs.io"
+"""The home page of the documentation site."""
+
+
 def footer_text(
     *,
     repo_id: str,
@@ -379,9 +375,35 @@ def footer_text(
         unreachable: The value of `hub_failure` when the Hub gave no answer.
 
     Returns:
-        The text, and whether it is a failure notice (shown as a paragraph)
+        The text, which ends with the links to the source code and to the
+        documentation, and whether it is a failure notice (shown as a paragraph)
         rather than a plain caption.
     """
+    text, failed = _footer_body(
+        repo_id=repo_id,
+        revision=revision,
+        revision_date=revision_date,
+        configured=configured,
+        hub_failure=hub_failure,
+        unreachable=unreachable,
+    )
+    links = (
+        f"[{gettext('Source code')}]({REPOSITORY_URL}) "
+        f"[{gettext('Documentation')}]({DOCUMENTATION_URL})"
+    )
+    return f"{text} {links}", failed
+
+
+def _footer_body(
+    *,
+    repo_id: str,
+    revision: str,
+    revision_date: str | None,
+    configured: str,
+    hub_failure: str | None,
+    unreachable: str,
+) -> tuple[str, bool]:
+    """Build the footer text with no links: see `footer_text` for the arguments."""
     if revision_date:
         revision_note = gettext(
             "revision %(revision)s of %(date)s",

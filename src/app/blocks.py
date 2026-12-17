@@ -1,5 +1,6 @@
 """The blocks that the chart sections share."""
 
+from collections.abc import Sequence
 from typing import Any
 from urllib.parse import parse_qs
 
@@ -170,6 +171,7 @@ def incident_table(
     lines: pd.DataFrame,
     link_sources: list[str],
     with_place: bool = False,
+    columns: Sequence[str] | None = None,
     **options: Any,
 ) -> Any:
     """Draw a table of incident lines, with the columns of the Events table.
@@ -178,52 +180,56 @@ def incident_table(
         lines: Incident lines, from `incident_lines`.
         link_sources: The sources that have a link column, from `Shown`.
         with_place: True to add the Place column after the Country column.
+        columns: The columns to draw, in the order of the Events table, or None
+            for all of them.
         **options: More arguments of `st.dataframe`, such as `key` or `on_select`.
 
     Returns:
         What `st.dataframe` returns.
     """
+    shown = [
+        "date",
+        "end_date",
+        "country_names",
+        *(["place"] if with_place else []),
+        "domain_label",
+        "category_label",
+        "title",
+        "status_label",
+        "drone_presence_label",
+        "attribution_label",
+        "actor_names",
+        "attributed_by_label",
+        *[f"link_{name}" for name in link_sources],
+    ]
+    if columns is not None:
+        shown = [name for name in shown if name in columns]
+    config: dict[str, Any] = {
+        "date": st.column_config.DateColumn(gettext("Date"), format="YYYY-MM-DD"),
+        "end_date": st.column_config.DateColumn(
+            gettext("End date"), format="YYYY-MM-DD"
+        ),
+        "country_names": gettext("Country"),
+        "place": gettext("Place"),
+        "domain_label": gettext("Domain"),
+        "category_label": gettext("Category"),
+        "title": st.column_config.TextColumn(gettext("What"), width="large"),
+        "status_label": gettext("Status"),
+        "drone_presence_label": gettext("Drone presence"),
+        "attribution_label": gettext("Attribution"),
+        "actor_names": gettext("Actors"),
+        "attributed_by_label": gettext("Attributed by"),
+        **{
+            f"link_{name}": st.column_config.LinkColumn(
+                cache.SOURCE_NAMES[name], display_text=gettext("Open")
+            )
+            for name in link_sources
+        },
+    }
     return st.dataframe(
-        lines[
-            [
-                "date",
-                "end_date",
-                "country_names",
-                *(["place"] if with_place else []),
-                "domain_label",
-                "category_label",
-                "title",
-                "status_label",
-                "drone_presence_label",
-                "attribution_label",
-                "actor_names",
-                "attributed_by_label",
-                *[f"link_{name}" for name in link_sources],
-            ]
-        ],
+        lines[shown],
         hide_index=True,
         placeholder="",
-        column_config={
-            "date": st.column_config.DateColumn(gettext("Date"), format="YYYY-MM-DD"),
-            "end_date": st.column_config.DateColumn(
-                gettext("End date"), format="YYYY-MM-DD"
-            ),
-            "country_names": gettext("Country"),
-            "place": gettext("Place"),
-            "domain_label": gettext("Domain"),
-            "category_label": gettext("Category"),
-            "title": st.column_config.TextColumn(gettext("What"), width="large"),
-            "status_label": gettext("Status"),
-            "drone_presence_label": gettext("Drone presence"),
-            "attribution_label": gettext("Attribution"),
-            "actor_names": gettext("Actors"),
-            "attributed_by_label": gettext("Attributed by"),
-            **{
-                f"link_{name}": st.column_config.LinkColumn(
-                    cache.SOURCE_NAMES[name], display_text=gettext("Open")
-                )
-                for name in link_sources
-            },
-        },
+        column_config={name: config[name] for name in shown},
         **options,
     )
