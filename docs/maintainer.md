@@ -272,7 +272,7 @@ an action:
   it at once. When the page cap or the time budget repeats, the list has more
   than 100 pages from 1 January 2022, or the pages take more than about 4.8
   seconds on average (8 minutes for 100 pages). Action: change the cap
-  or the budget in the code, and keep the data job under its 15-minute limit
+  or the budget in the code, and keep the data job under its 30-minute limit
   ([data.yml L62](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/data.yml#L62)),
   because the other sources run in the same job.
 - The mapping refuses a case (for example a case with no id, date or url, an
