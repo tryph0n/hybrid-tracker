@@ -6,6 +6,7 @@ import streamlit as st
 
 from app import page_credits
 from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.texts import REPOSITORY_URL
 from tracker.sources import DATASETS
 
 URL_PATH = "about"
@@ -15,7 +16,6 @@ DESCRIPTION = lazy_gettext(
 )
 
 MAINTAINER = "Samy Antoine SAAD"
-REPOSITORY_URL = "https://github.com/tryph0n/hybrid-tracker"
 HUB_URL = "https://huggingface.co/datasets/"
 
 

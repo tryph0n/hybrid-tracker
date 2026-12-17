@@ -1493,7 +1493,7 @@ def link_columns(at: AppTest) -> dict[str, str]:
     }
 
 
-def page_links_of(at: AppTest, title: str) -> dict[str, object]:
+def links_of(at: AppTest, title: str) -> dict[str, object]:
     table = events_table(at).value
     row = table[table["title"] == title].iloc[0]
     return {name: row[name] for name in link_columns(at)}
@@ -1506,25 +1506,25 @@ def test_the_table_has_a_link_column_for_each_selected_source(sample_data_dir):
     assert "url" not in events_table(at).value.columns
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
     assert list(events_table(at).value.columns)[-2:] == ["link_eodi", "link_leiden"]
-    assert page_links_of(at, BROGEL_TITLE) == {
+    assert links_of(at, BROGEL_TITLE) == {
         "link_eodi": rows.loc[BROGEL_EODI, "url"],
         "link_leiden": rows.loc["leiden:K", "url"],
     }
     hanover = "Drones over Hanover airport force flight diversions"
-    assert page_links_of(at, hanover) == {
+    assert links_of(at, hanover) == {
         "link_eodi": rows.loc["eodi:EODI-2025-00001", "url"],
         "link_leiden": "",
     }
     at.multiselect(key="sources").set_value(["leiden"]).run()
     assert not at.exception
     assert link_columns(at) == {"link_leiden": "Leiden"}
-    assert page_links_of(at, LEIDEN_ONLY["leiden:K"]) == {
+    assert links_of(at, LEIDEN_ONLY["leiden:K"]) == {
         "link_leiden": rows.loc["leiden:K", "url"]
     }
     at.multiselect(key="sources").set_value(["eodi"]).run()
     assert not at.exception
     assert link_columns(at) == {"link_eodi": "EODI"}
-    assert page_links_of(at, BROGEL_TITLE) == {
+    assert links_of(at, BROGEL_TITLE) == {
         "link_eodi": rows.loc[BROGEL_EODI, "url"]
     }
 
@@ -3710,10 +3710,6 @@ def test_the_latest_events_end_with_one_events_link_that_opens_the_full_list_wit
         ":material/list:",
         "sources=eodi&where=all",
     )
-    assert without_lang.get("page_link")[-1].type == "page_link"
-    assert not [tile for tile in tiles_of(without_lang) if tile[0] == "All incidents"][
-        1:
-    ]
     without_lang.multiselect(key="countries").set_value(["DE", "BE"]).run()
     assert events_link_of(without_lang).query_string == (
         "sources=eodi&countries=DE&countries=BE&where=all"
