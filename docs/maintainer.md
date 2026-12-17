@@ -571,7 +571,9 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
    licence. The dataset cards are generated from the registry
    (`src/tracker/pipeline/card.py`): an `open` source is credited in both cards, an
    `nc` source in the `nc` card only. If the scope grows, update the card
-   intros in `src/tracker/pipeline/card.py`. If its events start before 2022, also update "since
+   intros in `src/tracker/pipeline/card.py`. If the project changes the data of the
+   source beyond the event mapping, add its line to `modified_lines` in the same
+   file. If its events start before 2022, also update "since
    2022" in the README description, `pyproject.toml`, the card intros and the
    app caption (`src/streamlit_app.py`). `tests/test_attribution.py` checks the
    credits.
@@ -594,7 +596,11 @@ if the change drops rows on purpose), and update `tests/fixtures/events/` and th
 `tests/test_ingest.py`. `docs/conf.py` reads
 `schema.py` without importing it: keep `COLUMNS`, `CLUSTER_COLUMNS`, `REQUIRED`
 and the lists of `ALLOWED_VALUES` as literal lists, and one comment on each
-column line. `CLUSTER_COLUMNS` are for the published tables only: the build adds
+column line. It also reads `LAT_RANGE`, `LON_RANGE` and `RECHECK_DAYS` of
+`sources/stanford.py` and `START_DAY`, `HEAD_DAYS` and `FULL_INTERVAL` of
+`sources/euvsdisinfo.py` for the data dictionary: keep them as a literal, a
+tuple of literals, `timedelta(days=N)` and `date(Y, M, D)`.
+`CLUSTER_COLUMNS` are for the published tables only: the build adds
 them (`tracker.pipeline.dedup`), and `validate` on a clean table does not ask for them.
 
 The curation files `curation/merges.csv` and `curation/splits.csv` join or

@@ -174,7 +174,10 @@ under their licences (CC BY 4.0, or CC BY-NC 4.0 for the NonCommercial dataset;
 the Cyber Events Database is in the NonCommercial dataset by written
 permission). Changes: the events of each source are mapped to one schema; the
 disinformation cases of EUvsDisinfo keep only the id, the day, the countries that
-the claim is about, the title and the link. Reuse
+the claim is about, the title and the link; the GNSS interference table of
+Stanford keeps only the cells whose centre is in the area of the project, leaves
+out a row with no aircraft, renames the columns and adds `low_quality_percent`.
+Reuse
 must credit the original sources:
 
 - Lucas Alaniz Pintos, European Observatory of Drone Incidents (EODI): drone
@@ -190,17 +193,19 @@ must credit the original sources:
   Cyber Events Database, https://cybereventsdatabase.org. Cite: Harry, C., &
   Gallagher, N. (2018). Classifying cyber events. Journal of Information
   Warfare, 17(3), 17-31. Non-commercial use, by written permission of 2
-  December 2026. <https://cybereventsdatabase.org>
+  December 2026.
+- Source: Stanford GPS Lab, rfi.stanford.edu. CC BY-NC 4.0.
 - EUvsDisinfo, Disinfo Database, a project of the East StratCom Task Force of the
   European External Action Service (EEAS),
   https://euvsdisinfo.eu/disinformation-cases/. Reuse authorised with
-  acknowledgement of the source (EEAS legal notice). <https://euvsdisinfo.eu/>
+  acknowledgement of the source (EEAS legal notice).
 
-Approximate coordinates: an event that has a place and no coordinates gets those of
-the town of that name in its country, with `geo_precision` `place`. The town
-centre comes from GeoNames, which is not an event source. Changes: the file is
-filtered to populated places with at least 500 inhabitants (`cities500`), and
-matched to events by name and country. Reuse must credit it:
+Approximate coordinates: an event with `geo_precision` `place`, no coordinates, a
+place that reads "Name, Country" and one country code gets the coordinates of the
+town of that name in that country, with `geo_precision` `place`. When no town
+matches, `lat` and `lon` stay empty. The town centre comes from GeoNames, which
+is not an event source. Changes: the file is filtered to populated places with
+at least 500 inhabitants (`cities500`), and matched to events by name and country. Reuse must credit it:
 
 - GeoNames, https://www.geonames.org: place names and coordinates, filtered to
   populated places. Provided as is, without warranty. CC BY 4.0

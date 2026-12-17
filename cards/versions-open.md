@@ -3,14 +3,24 @@
 The dataset follows [semantic versioning](https://semver.org/spec/v2.0.0.html).
 A removed or renamed column is a major version. Each version has a tag on the
 Hugging Face dataset, `v<version>`, on the commit of its first upload. A tag is
-never moved.
+never moved, and two tags are not on the first upload of their version:
+
+- `v1.0.0` is on the last upload of 1.0.0, the commit
+  [964dc30](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents/commit/964dc307ce734b75f9d8dd6661c27563e8404d70)
+  of 25 November 2026, the last one before `v2.0.0`. The files of 1.0.0 were on
+  the dataset since 23 November.
+- `v2.4.0` is on the second upload of 2.4.0,
+  [b5700de](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents/commit/b5700de5f86aee790ca7447401317c1ccc0e0f17)
+  (27 November, 21:13 UTC). The first upload is
+  [e81ad1c](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents/commit/e81ad1cad25e75d6e7826c3e9228a89f1cd9c7d5)
+  (13:59 UTC).
 
 The files changed with the first upload of the published tables. Until then, the
 dataset held one CSV file per source (`eodi.csv`, `leiden.csv`). The tags
 `v1.0.0`, `v2.0.0` and `v2.1.0` hold these files and have no `events.parquet`.
-The branch `main` holds `events.parquet`, `events.csv`, `sources.parquet` and
-the quality table, and no longer holds `eodi.csv` or `leiden.csv`. To read a
-tag, use the file names of that tag.
+The branch `main` holds `events.parquet` and `events.csv`, and no longer holds
+`eodi.csv` or `leiden.csv`. The other tables are the ones that the top of this
+card lists. To read a tag, use the file names of that tag.
 
 ### 2.11.0
 
@@ -30,19 +40,19 @@ commit of the first upload.
 
 ### 2.9.0
 
-The same data as 2.8.0. The version follows the NonCommercial dataset, which has
+The same tables and columns as 2.8.0. The version follows the NonCommercial dataset, which has
 a new source, `cedb`. No row of this dataset comes from it. The tag `v2.9.0` is
 on the commit of the first upload.
 
 ### 2.8.0
 
-The same data as 2.7.0. The version follows the NonCommercial dataset, which has
+The same tables and columns as 2.7.0. The version follows the NonCommercial dataset, which has
 a new value `region` of `geo_precision`. No row of this dataset has the value
 `region`. The tag `v2.8.0` is on the commit of the first upload.
 
 ### 2.7.0
 
-The same data as 2.6.0. The version follows the NonCommercial dataset, which has
+The same tables and columns as 2.6.0. The version follows the NonCommercial dataset, which has
 a new table (`gnss_interference`) that this dataset does not hold. The tag
 `v2.7.0` is on the commit of the first upload.
 
@@ -51,8 +61,9 @@ a new table (`gnss_interference`) that this dataset does not hold. The tag
 One new column in `events`: `drone_presence`. It gives whether an authority
 attributes the incident to a drone: `confirmed`, `not_confirmed`,
 `not_substantiated` or `ruled_out`, the four words of the EODI field
-`presencia_dron`. It is empty for a source that has no such field (Leiden), and
-in the rows of the versions before this one. The values of `event_status` of the
+`presencia_dron`. It is empty for a source that has no such field (Leiden). The
+files of the versions before this one have no column `drone_presence`. The
+values of `event_status` of the
 EODI rows change: they now come from the EODI field `estado` (confirmed and
 attributed give `confirmed`, reported gives `unconfirmed`), no longer from the
 drone presence. An incident with a ruled-out drone is no longer `dismissed`. It
@@ -81,7 +92,7 @@ that reached the source, also when its file was then rejected.
 `updated_by_source` is the date of the last change that the source gives, and it
 is blank when the source gives none. Both are blank in the rows of the runs
 before this version. It changes no column of `events`, `sources` or
-`threat_actors`. The tag `v2.4.0` is on the commit of the first upload.
+`threat_actors`. The tag `v2.4.0` is on the commit of the second upload.
 
 ### 2.3.0
 

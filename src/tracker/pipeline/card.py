@@ -8,12 +8,20 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from tracker.errors import UserError
-from tracker.layout import ACTORS_FILE, EVENTS_FILE, QUALITY_FILE, SOURCES_FILE
+from tracker.layout import (
+    ACTORS_FILE,
+    EVENTS_CSV_FILE,
+    EVENTS_FILE,
+    QUALITY_FILE,
+    SOURCES_FILE,
+)
 from tracker.paths import CARDS_DIR, CURATION_DIR
 from tracker.reference import actors
+from tracker.schema import SCHEMA_VERSION
 from tracker.sources import (
     CONTEXT_TABLES,
     DATASETS,
+    MAINTAINER,
     SOURCES,
     credit_lines,
     euvsdisinfo,
@@ -30,12 +38,49 @@ LICENCE_LINKS = {
 }
 
 
+DOCS_URL = "https://hybrid-tracker.readthedocs.io/en/latest/"
+DICTIONARY_URL = DOCS_URL + "data-dictionary.html"
+REPO_URL = "https://github.com/tryph0n/hybrid-tracker"
+DASHBOARD_URL = "https://hybrid-tracker.onrender.com"
+ERROR_FORM_URL = REPO_URL + "/issues/new?template=data-error.yml"
+OTHER_FAMILY = {"open": "nc", "nc": "open"}
+OTHER_LICENCE_NOTE = {
+    "open": "CC BY-NC 4.0, which also holds the rows of the NonCommercial sources",
+    "nc": "CC BY 4.0, with the rows under CC BY 4.0 only",
+}
 VERSIONS_HEADING = "## Versions"
 
 TITLES = {
     "open": "Europe Hybrid Incidents",
     "nc": "Europe Hybrid Incidents (NonCommercial)",
 }
+
+TAGS = {
+    "open": [
+        "drones",
+        "europe",
+        "hybrid-threats",
+        "sabotage",
+        "disinformation",
+        "osint",
+        "open-data",
+    ],
+    "nc": [
+        "drones",
+        "europe",
+        "hybrid-threats",
+        "sabotage",
+        "disinformation",
+        "osint",
+        "cybersecurity",
+    ],
+}
+"""Tags of the card of each family. `open-data` is in the open card only, because
+a NonCommercial licence does not allow use for any purpose; `cybersecurity` is in
+the NonCommercial card only, because the open dataset has no cyber event."""
+
+CARD_YEAR = 2026
+"""Year of the first upload of both datasets, for the citation."""
 
 INTRO = {
     "open": (
@@ -61,7 +106,13 @@ CONTEXT_ROWS = {
     stanford.SOURCE: "one row per cell and day",
     euvsdisinfo.SOURCE: "one row per case",
 }
-"""What a row of each context table is, for the sentence of the card that lists the tables."""
+"""What a row of each context table is, for the `Tables` section of the card."""
+
+CONTEXT_ROW_NAMES = {
+    stanford.SOURCE: "GNSS interference cells",
+    euvsdisinfo.SOURCE: "disinformation cases",
+}
+"""The rows of each context table as a plural, for the "Personal information" section."""
 
 
 def join_names(names: list[str]) -> str:
@@ -69,37 +120,106 @@ def join_names(names: list[str]) -> str:
     return ", ".join(names[:-1]) + (" and " if len(names) > 1 else "") + names[-1]
 
 
-def tables_sentence(family: str, published: Iterable[str] | None) -> str:
-    """The sentence of the card that lists the tables.
+def context_sources(family: str, published: Iterable[str] | None) -> list[str]:
+    """Keys of the context sources that the card holds, each with its own table."""
+    return [
+        name
+        for name in family_sources(family, published)
+        if SOURCES[name].table == "context"
+    ]
 
-    It names the sources that feed `events` and, when the dataset holds a
-    context source, the one that feeds its table: a context source has a row in
-    `sources` and none in `events`.
+
+def tables_section(
+    family: str, files: set[str], published: Iterable[str] | None
+) -> list[str]:
+    """The "Tables" section: one row per table, the update rule and the schema version.
+
+    Each row follows what the commit holds: the context tables of the published
+    sources, `quality` and `threat_actors` only when their file is in `files`.
+    A context source has a row in `sources` and none in `events`.
     """
     held = family_sources(family, published)
-    context = [name for name in held if SOURCES[name].table == "context"]
-    events = "the sources listed in `sources`"
-    listed = "one row per published source"
-    extra = ""
-    if context:
-        names = [SOURCES[name].short_name for name in held if name not in context]
-        events = join_names(names)
-        extra = join_names(
-            [
-                f"`{CONTEXT_TABLES[name]}` (month files, {CONTEXT_ROWS[name]}, "
-                f"from {SOURCES[name].short_name}; it has no event)"
-                for name in context
-            ]
-        )
-        listed += ", " + join_names([SOURCES[name].short_name for name in held])
-        extra += ", "
-    return (
-        f"Tables: `events` (one row per event, from {events}), {extra}`sources` "
-        f"({listed}), `quality` (one row per source and per run, when present) "
-        "and `threat_actors` (one row per threat group, "
-        "with its aliases and country). The data is updated by the pipeline of "
-        "the project."
+    context = context_sources(family, published)
+    event_names = join_names(
+        [SOURCES[name].short_name for name in held if name not in context]
     )
+    every_name = join_names([SOURCES[name].short_name for name in held])
+    events_files = f"`{EVENTS_FILE}`"
+    if EVENTS_CSV_FILE in files:
+        events_files += f", `{EVENTS_CSV_FILE}`"
+    rows = [
+        ("`events`", "one row per event", event_names, events_files),
+        *[
+            (
+                f"`{CONTEXT_TABLES[name]}`",
+                f"{CONTEXT_ROWS[name]}; it has no event",
+                SOURCES[name].short_name,
+                f"`{CONTEXT_TABLES[name]}/<YYYY>-<MM>.parquet`",
+            )
+            for name in context
+        ],
+        ("`sources`", "one row per published source", every_name, f"`{SOURCES_FILE}`"),
+    ]
+    if QUALITY_FILE in files:
+        rows.append(
+            (
+                "`quality`",
+                "one row per source and per run",
+                "the pipeline",
+                f"`{QUALITY_FILE}`",
+            )
+        )
+    if ACTORS_FILE in files:
+        rows.append(
+            (
+                "`threat_actors`",
+                "one row per threat group, with its aliases and country",
+                "the MISP galaxy and the curation of the project",
+                f"`{ACTORS_FILE}`",
+            )
+        )
+    lines = [
+        "## Tables",
+        "",
+        "| Table | One row is | Source | Files |",
+        "| --- | --- | --- | --- |",
+    ]
+    lines += [
+        f"| {table} | {row} | {origin} | {names} |"
+        for table, row, origin, names in rows
+    ]
+    lines.append("")
+    if EVENTS_CSV_FILE in files:
+        lines += [
+            (
+                f"`{EVENTS_CSV_FILE}` holds the same rows and columns as "
+                f"`{EVENTS_FILE}`. The dataset viewer shows the Parquet file only."
+            ),
+            "",
+        ]
+    lines += [
+        (
+            "The pipeline runs once a day and publishes the new data. The column "
+            "`kind` of `sources` says for each source whether it is `live`, "
+            "refreshed by the scheduled pipeline, or `static`, a frozen snapshot "
+            "changed by hand."
+        ),
+        "",
+        f"Schema version: {SCHEMA_VERSION} (see [Versions](#versions)).",
+        "",
+    ]
+    return lines
+
+
+def full_interval_days() -> str:
+    """The days between two full reads of EUvsDisinfo, as "N or N + 1 days".
+
+    A run does a full read when the newest one started `FULL_INTERVAL` ago or
+    more, and a daily run that starts a few minutes earlier than the previous
+    one reaches the interval one day later.
+    """
+    days = euvsdisinfo.FULL_INTERVAL.days
+    return f"{days} or {days + 1} days"
 
 
 def gnss_section() -> list[str]:
@@ -114,10 +234,13 @@ def gnss_section() -> list[str]:
             f"whose centre is in latitude {lat[0]:.0f} to {lat[1]:.0f} and "
             f"longitude {lon[0]:.0f} to {lon[1]:.0f}. A cell with no aircraft has "
             "no row, so no row means no data, not no interference. The counts are "
-            "aircraft-hours, not distinct aircraft. The last 7 days of the table "
-            "may still change: the source says that recent results may be "
-            "incomplete or temporarily unavailable, and each run fetches these "
-            "days again. The columns are in the data dictionary."
+            "aircraft-hours, not distinct aircraft. "
+            f"The last {stanford.RECHECK_DAYS} days of the table "
+            "may still change: each run fetches these days again, stores a day "
+            "again only when the file of the source changed, and the table "
+            "takes the newest stored file of each day. The columns and the "
+            f"rest of the rules are in the [data dictionary]({DICTIONARY_URL}"
+            "#gnss-interference)."
         ),
         "",
     ]
@@ -135,8 +258,8 @@ def disinformation_section() -> list[str]:
             "events. A row is a case that EUvsDisinfo records as disinformation: "
             "a published claim, not an incident. It has no event row and no "
             "point on the map. The columns are `case_id`, `day`, "
-            "`countries_discussed`, `title` and `url`; they are in the data "
-            "dictionary."
+            "`countries_discussed`, `title` and `url`; they are in the "
+            f"[data dictionary]({DICTIONARY_URL}#disinformation-cases)."
         ),
         "",
         (
@@ -153,7 +276,7 @@ def disinformation_section() -> list[str]:
         (
             f"- The table holds the cases dated from {start.day} {start:%B} "
             f"{start.year}. Each run reads the last {euvsdisinfo.HEAD_DAYS} days "
-            "again, and a full read reads every case again every 7 or 8 days, "
+            f"again, and a full read reads every case again every {full_interval_days()}, "
             "so the rows may still change."
         ),
         "",
@@ -161,9 +284,10 @@ def disinformation_section() -> list[str]:
         "",
         (
             "1. A case that EUvsDisinfo removes stays in the table, and a case "
-            "dated before the last 30 days that it edits keeps its stored "
-            "version, until the next complete full read: every 7 or 8 days, "
-            "longer when a full read fails, which the alert shows."
+            f"dated before the last {euvsdisinfo.HEAD_DAYS} days that it edits keeps "
+            "its stored version, until the next complete full read: every "
+            f"{full_interval_days()}, longer when a full read fails, which the "
+            "alert shows."
         ),
         (
             "2. When EUvsDisinfo removes a case during a full read, the pages "
@@ -188,6 +312,239 @@ def context_section(family: str, published: Iterable[str] | None) -> list[str]:
     if euvsdisinfo.SOURCE in held:
         lines += disinformation_section()
     return lines
+
+
+def links_section(family: str) -> list[str]:
+    """The "Links" section: the other dataset, the dashboard, the docs, the code and the error form."""
+    other = OTHER_FAMILY[family]
+    return [
+        "## Links",
+        "",
+        (
+            f"- Other dataset: [{DATASETS[other]}](https://huggingface.co/datasets/"
+            f"{DATASETS[other]}), {OTHER_LICENCE_NOTE[family]}."
+        ),
+        (
+            f"- Dashboard: [hybrid-tracker.onrender.com]({DASHBOARD_URL}), maps and "
+            "charts of these data. The first load can take about a minute."
+        ),
+        (
+            f"- Documentation: [hybrid-tracker.readthedocs.io]({DOCS_URL}), with the "
+            f"[data dictionary]({DICTIONARY_URL}) (columns and values) and the "
+            f"[high-level design]({DOCS_URL}high-level-design.html) (how the data "
+            "is made)."
+        ),
+        (
+            f"- Code and pipeline: [github.com/tryph0n/hybrid-tracker]({REPO_URL}) "
+            f"(Apache 2.0, [licence]({REPO_URL}/blob/main/LICENSE))."
+        ),
+        (
+            f"- Report an error in the data: [error form]({ERROR_FORM_URL}), for a "
+            "value that is wrong or missing. It needs a GitHub account."
+        ),
+        "",
+    ]
+
+
+def quick_start_section(family: str, files: set[str]) -> list[str]:
+    """The "Quick start" section: pandas on `events`, DuckDB on a table of month files."""
+    dataset = DATASETS[family]
+    lines = [
+        "## Quick start",
+        "",
+        "To count incidents, read `events` and keep the rows where `is_canonical` is true:",
+        "",
+        "```python",
+        "import pandas as pd",
+        "",
+        f'events = pd.read_parquet("hf://datasets/{dataset}/{EVENTS_FILE}")',
+        'print(len(events[events["is_canonical"]]))',
+        "```",
+        "",
+    ]
+    tables = sorted({name.split("/")[0] for name in files if "/" in name})
+    if tables:
+        lines += [
+            f"To count the rows of the table `{tables[0]}` (month files), use a glob:",
+            "",
+            "```python",
+            "import duckdb",
+            "",
+            "print(duckdb.sql(",
+            f"    \"SELECT count(*) FROM 'hf://datasets/{dataset}/{tables[0]}/*.parquet'\"",
+            ").fetchone())",
+            "```",
+            "",
+        ]
+    lines += [
+        (
+            "`main` holds the newest data, which changes at each run. A tag "
+            f"(`@v<version>` after the dataset id, as in `{dataset}@v<version>`) "
+            "gives one upload of that version, as the Versions section says, not "
+            "the newest rows."
+        ),
+        "",
+    ]
+    return lines
+
+
+LIMITS = [
+    (
+        (
+            "A reported incident is not a confirmed one, and a confirmed one is not "
+            "an attribution: `event_status`, `drone_presence`, `actors` and "
+            "`attribution` are separate fields. `drone_presence` says whether an "
+            "authority attributes the incident to a drone, and is empty for a source "
+            "with no such field."
+        ),
+        "reading-the-data",
+    ),
+    (
+        (
+            "To count incidents, count the rows where `is_canonical` is true. Counts "
+            "are de-duplicated across sources only, not inside one source."
+        ),
+        "cluster-columns",
+    ),
+    (
+        (
+            "`cluster_id` can differ between the two datasets for one incident: do "
+            "not join the datasets on it."
+        ),
+        "cluster-columns",
+    ),
+    (
+        (
+            "Each source has its own coverage period, and some dates are to the month "
+            "or the year only (`date_precision`)."
+        ),
+        "reading-the-data",
+    ),
+    (
+        (
+            "Coordinates can be approximate. Only a row with `geo_precision` `place`, "
+            'no coordinates, a place that reads "Name, Country" and one country code '
+            "gets the coordinates of the GeoNames town of that name in that country. "
+            "When no town matches, `lat` and `lon` stay empty."
+        ),
+        "columns",
+    ),
+]
+"""Limits of the data: the line of the card and the anchor of the data dictionary."""
+
+
+def limits_section() -> list[str]:
+    """The "Before you use the data" section: one line per limit, with its dictionary link."""
+    return [
+        "## Before you use the data",
+        "",
+        *[
+            f"- {text} [Data dictionary]({DICTIONARY_URL}#{anchor})."
+            for text, anchor in LIMITS
+        ],
+        "",
+    ]
+
+
+def modified_lines(family: str, published: Iterable[str] | None) -> list[str]:
+    """The list of the changes that the project makes, one line per kind of data held.
+
+    CC BY asks to indicate that the licensed material was modified.
+    """
+    held = family_sources(family, published)
+    lat, lon = stanford.LAT_RANGE, stanford.LON_RANGE
+    lines = [
+        (
+            "- Events: the events of each source are mapped to one common set of "
+            "columns, and the build adds the cluster columns that group the rows "
+            "of one incident."
+        )
+    ]
+    if euvsdisinfo.SOURCE in held:
+        lines.append(
+            "- EUvsDisinfo cases: the cases keep only the id, the day, the "
+            "countries that the claim is about (as country codes), the title and "
+            "the link."
+        )
+    if stanford.SOURCE in held:
+        lines.append(
+            "- Stanford GNSS interference: only the cells whose centre is in "
+            f"latitude {lat[0]:.0f} to {lat[1]:.0f} and longitude {lon[0]:.0f} to "
+            f"{lon[1]:.0f} are kept, a row with no aircraft is left out, the "
+            "columns get new names and `low_quality_percent` is added. The daily "
+            "counts are those of the source, not a sum made by the project."
+        )
+    return lines
+
+
+def personal_information_section(
+    family: str, published: Iterable[str] | None, files: Iterable[str]
+) -> list[str]:
+    """The "Personal information" section: what the data records about persons.
+
+    The sentence on the Leiden rows is there only when the dataset holds Leiden.
+    The list of rows names the context tables that the card holds.
+    """
+    leiden = "leiden" in family_sources(family, published)
+    title = (
+        "- `title`, in `events` and in `disinformation_cases`, is the text of "
+        "the source. Some titles name persons: mostly heads of state and "
+        "government and other public figures."
+    )
+    if leiden:
+        title += (
+            " In some Leiden rows of both datasets, the title names persons in a "
+            "case, as the authors of an act or as arrested, detained or suspected, "
+            "by first name and the initial of the surname, sometimes with their age."
+        )
+    rows = join_names(
+        [
+            "events",
+            *[CONTEXT_ROW_NAMES[name] for name in context_sources(family, published)],
+            "sources",
+            *(["runs"] if QUALITY_FILE in files else []),
+            *(["threat groups"] if ACTORS_FILE in files else []),
+        ]
+    )
+    return [
+        "## Personal information",
+        "",
+        f"No column records data about a person: the rows are {rows}.",
+        "",
+        title,
+        (
+            "- `attributed_by` names who made the link: an authority, an office, "
+            "or a source dataset with its authors."
+        ),
+        "",
+    ]
+
+
+def citation_section(family: str) -> list[str]:
+    """The "Citation" section: a BibTeX block, the credit of the sources and the commit."""
+    dataset = DATASETS[family]
+    key = dataset.split("/")[1].replace("-", "_")
+    return [
+        "## Citation",
+        "",
+        "```bibtex",
+        f"@misc{{{key},",
+        f"  author = {{{MAINTAINER}}},",
+        f"  title = {{{TITLES[family]}}},",
+        f"  year = {{{CARD_YEAR}}},",
+        f"  url = {{https://huggingface.co/datasets/{dataset}}},",
+        f"  note = {{Schema version {SCHEMA_VERSION}}}",
+        "}",
+        "```",
+        "",
+        'A reuse must credit the sources too, as "Sources and licence" lists them.',
+        "",
+        (
+            "The rows change at each run. To get the same rows again, give the "
+            "commit of the dataset that you read."
+        ),
+        "",
+    ]
 
 
 def configs(files: set[str]) -> str:
@@ -294,6 +651,8 @@ def render_card(
             f"pretty_name: {TITLES[family]}",
             "language:",
             "  - en",
+            "tags:",
+            *[f"  - {tag}" for tag in TAGS[family]],
             configs(files),
         ]
     )
@@ -302,31 +661,27 @@ def render_card(
         "",
         INTRO[family],
         "",
-        tables_sentence(family, published),
-        "",
-        "- Code and pipeline: [github.com/tryph0n/hybrid-tracker](https://github.com/tryph0n/hybrid-tracker)",
-        "- Live dashboard: [hybrid-tracker.onrender.com](https://hybrid-tracker.onrender.com)",
-        "- Columns and values: [data dictionary](https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html)",
-        "",
+        *links_section(family),
+        *tables_section(family, files, published),
+        *quick_start_section(family, files),
+        *limits_section(),
         "## Sources and licence",
         "",
         (
-            "Modified: unified schema. The events of each source are mapped to one "
-            f"common set of columns. The data is distributed under [{licence}]"
-            f"({licence_url}). Reuse must credit the original sources and the "
-            "reference data:"
+            f"The data is distributed under [{licence}]({licence_url}). The project "
+            "changes the data of the sources:"
         ),
+        "",
+        *modified_lines(family, published),
+        "",
+        "Reuse must credit the original sources and the reference data:",
         "",
         *credit_lines(family, published),
         "",
-        (
-            "Approximate coordinates: in the published tables, an event with a "
-            "place and no coordinates gets those of the town of that name in its "
-            "country, with `geo_precision` `place`, matched by name and country."
-        ),
-        "",
         *curated,
         *context_section(family, published),
+        *personal_information_section(family, published, files),
+        *citation_section(family),
         versions.strip(),
         "",
     ]

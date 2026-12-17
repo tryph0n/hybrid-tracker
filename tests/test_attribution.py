@@ -3,18 +3,32 @@
 That is the README and the two generated dataset cards.
 """
 
+import re
 from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 import yaml
 from conftest import ROOT
 
+from app import page_about
 from tracker.errors import UserError
-from tracker.pipeline.card import render_card, versions_path
+from tracker.pipeline.card import TITLES, render_card, versions_path
 from tracker.reference import actors
 from tracker.schema import SCHEMA_VERSION
-from tracker.sources import APP_DATASETS, FAMILIES, REFERENCES, SOURCES, family_sources
+from tracker.sources import (
+    APP_DATASETS,
+    DATASETS,
+    FAMILIES,
+    MAINTAINER,
+    REFERENCES,
+    SOURCES,
+    credit_lines,
+    euvsdisinfo,
+    family_sources,
+    stanford,
+)
 
 FILES = {
     "events.parquet",
@@ -30,12 +44,26 @@ def one_line(path: Path) -> str:
     return " ".join(path.read_text(encoding="utf-8").split())
 
 
-def test_readme_credits_every_source():
+def readme_credit_items() -> list[str]:
+    """The items of the list under "Licence and credits", each on one line."""
+    section = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = section.split("## Licence and credits")[1]
+    items = re.split(r"\n(?=- )", section)[1:]
+    return [" ".join(item.split("\n\n")[0].split()) for item in items]
+
+
+@pytest.mark.parametrize("name", SOURCES)
+def test_readme_credits_every_source(name):
+    source = SOURCES[name]
     text = one_line(ROOT / "README.md")
-    for source in SOURCES.values():
-        assert source.citation in text
-        assert source.homepage in text
-        assert source.licence in text
+    (credit,) = [
+        item
+        for item in readme_credit_items()
+        if item.startswith(f"- {source.citation}")
+    ]
+
+    assert source.licence in credit
+    assert source.homepage in text
 
 
 def test_readme_credits_every_reference_and_app_dataset_with_its_licence_page():
@@ -247,7 +275,10 @@ def test_each_card_lists_the_threat_actors_config_and_names_it_in_its_tables(fam
 
     assert "threat_actors" in [c["config_name"] for c in front_matter["configs"]]
     assert ", in the open dataset, `threat_actors`" not in text
-    assert "and `threat_actors` (one row per threat group" in text
+    assert (
+        "| `threat_actors` | one row per threat group, with its aliases and country "
+        "| the MISP galaxy and the curation of the project | `threat_actors.parquet` |"
+    ) in text
 
 
 def test_the_nc_card_credits_stanford_states_the_area_and_the_seven_days():
@@ -260,24 +291,80 @@ def test_the_nc_card_credits_stanford_states_the_area_and_the_seven_days():
     assert "GNSS interference" not in open_card
 
 
+def test_the_card_numbers_follow_the_constants_of_the_sources(monkeypatch):
+    monkeypatch.setattr(euvsdisinfo, "HEAD_DAYS", 21)
+    monkeypatch.setattr(euvsdisinfo, "FULL_INTERVAL", timedelta(days=10))
+    monkeypatch.setattr(stanford, "RECHECK_DAYS", 5)
+
+    nc = " ".join(split(render_card("nc", FILES))[1].split())
+    open_card = " ".join(split(render_card("open", FILES))[1].split())
+
+    assert "The last 5 days of the table may still change" in nc
+    for text in (nc, open_card):
+        assert "Each run reads the last 21 days again" in text
+        assert "dated before the last 21 days that it edits" in text
+        assert text.count("every 10 or 11 days") == 2
+        assert "7 or 8 days" not in text
+        assert "30 days" not in text
+
+
+def test_the_gnss_section_states_the_refetch_rule_and_links_the_dictionary():
+    text = " ".join(split(render_card("nc", FILES))[1].split())
+
+    assert "each run fetches these days again" in text
+    assert "only when the file of the source changed" in text
+    assert "the newest stored file of each day" in text
+    assert "temporarily unavailable" not in text
+    assert (
+        "(https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html#gnss-interference)"
+        in text
+    )
+
+
 def test_the_nc_card_says_which_sources_feed_events_and_which_the_context_table():
     published = ["eodi", "eurepoc", "cedb", "stanford"]
     nc = split(render_card("nc", FILES, published=published))[1]
 
-    assert "`events` (one row per event, from EODI, EuRepoC and CEDB)" in nc
+    assert "| `events` | one row per event | EODI, EuRepoC and CEDB |" in nc
     assert "Leiden" not in nc
     assert (
-        "`gnss_interference` (month files, one row per cell and day, from Stanford"
-        in nc
-    )
-    assert "the sources listed in `sources`" not in nc
+        "| `gnss_interference` | one row per cell and day; it has no event "
+        "| Stanford | `gnss_interference/<YYYY>-<MM>.parquet` |"
+    ) in nc
+    assert "Tables:" not in nc
 
 
-def test_a_card_whose_published_sources_have_no_context_source_keeps_the_events_sentence():
+def test_a_card_whose_published_sources_have_no_context_source_has_no_context_row():
     nc = split(render_card("nc", FILES, published=["eodi", "leiden"]))[1]
 
-    assert "from the sources listed in `sources`" in nc
-    assert "`gnss_interference` (month files" not in nc
+    assert "| `events` | one row per event | EODI and Leiden |" in nc
+    assert "| `sources` | one row per published source | EODI and Leiden |" in nc
+    assert "| `gnss_interference` |" not in nc
+
+
+def test_the_quality_row_and_the_csv_line_follow_the_files_of_the_commit():
+    without = split(render_card("open", FILES - {"quality.parquet"}))[1]
+    with_csv = split(render_card("open", FILES | {"events.csv"}))[1]
+    plain = split(render_card("open", FILES))[1]
+
+    assert "| `quality` |" not in without
+    assert "| `quality` | one row per source and per run |" in plain
+    assert "when present" not in plain + without
+    assert "`events.parquet`, `events.csv` |" in with_csv
+    assert "holds the same rows and columns as `events.parquet`" in with_csv
+    assert "holds the same rows and columns" not in plain
+    assert "`events.parquet`, `events.csv` |" not in plain
+
+
+def test_the_card_gives_the_schema_version_and_the_update_rule(monkeypatch):
+    monkeypatch.setattr("tracker.pipeline.card.SCHEMA_VERSION", "9.9.9")
+    text = split(render_card("open", FILES))[1]
+
+    assert "Schema version: 9.9.9 (see [Versions](#versions))." in text
+    assert "The column `kind` of `sources`" in text
+    assert not re.search(
+        r"\d{1,2}:\d{2}|UTC", text.split("## Tables")[1].split("## ")[0]
+    )
 
 
 @pytest.mark.parametrize(
@@ -293,10 +380,10 @@ def test_each_card_names_the_euvsdisinfo_table_with_one_row_per_case_and_no_even
 ):
     text = split(render_card(family, FILES, published=published))[1]
 
-    assert f"`events` (one row per event, from {events})" in text
+    assert f"| `events` | one row per event | {events} |" in text
     assert (
-        "`disinformation_cases` (month files, one row per case, from EUvsDisinfo; "
-        "it has no event)"
+        "| `disinformation_cases` | one row per case; it has no event | EUvsDisinfo "
+        "| `disinformation_cases/<YYYY>-<MM>.parquet` |"
     ) in text
 
 
@@ -333,6 +420,10 @@ def test_each_card_has_the_disinformation_section_with_its_words_and_two_limits(
     assert "can miss one other case" in section
     assert "(https://www.eeas.europa.eu/eeas/legal-notice_en#1229)" in section
     assert section.count("Two limits:") == 1
+    assert (
+        "(https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html"
+        "#disinformation-cases)"
+    ) in section
     assert "3. " not in section
 
 
@@ -340,3 +431,259 @@ def test_a_card_without_euvsdisinfo_has_no_disinformation_section():
     text = split(render_card("open", FILES, published=["eodi", "leiden"]))[1]
 
     assert "Disinformation cases" not in text
+
+
+@pytest.mark.parametrize(
+    ("family", "other_id", "other_licence"),
+    [
+        ("open", "sam-bot/europe-hybrid-incidents-nc", "CC BY-NC 4.0"),
+        ("nc", "sam-bot/europe-hybrid-incidents", "CC BY 4.0"),
+    ],
+)
+def test_each_card_has_a_links_section_with_the_other_dataset_and_its_licence(
+    family, other_id, other_licence
+):
+    text = split(render_card(family, FILES))[1]
+    links = text[text.index("## Links") : text.index("## Quick start")]
+
+    assert f"(https://huggingface.co/datasets/{other_id}), {other_licence}" in links
+    assert "(https://hybrid-tracker.onrender.com)" in links
+    assert (
+        "https://hybrid-tracker.readthedocs.io/en/latest/high-level-design.html"
+        in links
+    )
+    assert (
+        "https://github.com/tryph0n/hybrid-tracker/issues/new?template=data-error.yml"
+        in links
+    )
+    assert text.index("## Links") < text.index("## Sources and licence")
+
+
+@pytest.mark.parametrize(
+    ("family", "dataset"),
+    [
+        ("open", "sam-bot/europe-hybrid-incidents"),
+        ("nc", "sam-bot/europe-hybrid-incidents-nc"),
+    ],
+)
+def test_the_quick_start_reads_events_of_its_dataset_and_globs_a_month_table_only_when_held(
+    family, dataset
+):
+    plain = split(render_card(family, FILES))[1]
+    with_month = split(
+        render_card(family, FILES | {"disinformation_cases/2026-12.parquet"})
+    )[1]
+
+    assert f'pd.read_parquet("hf://datasets/{dataset}/events.parquet")' in plain
+    assert 'events["is_canonical"]' in plain
+    assert "duckdb" not in plain
+    assert f"'hf://datasets/{dataset}/disinformation_cases/*.parquet'" in with_month
+
+
+def test_each_dictionary_link_of_a_card_names_a_heading_of_the_dictionary():
+    headings = {
+        line[3:].strip().lower().replace(" ", "-")
+        for line in (ROOT / "docs" / "data-dictionary.md")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if line.startswith("## ")
+    }
+    for family in FAMILIES:
+        text = split(
+            render_card(family, FILES | {"disinformation_cases/2026-12.parquet"})
+        )[1]
+        limits = text[
+            text.index("## Before you use the data") : text.index(
+                "## Sources and licence"
+            )
+        ]
+        anchors = re.findall(r"data-dictionary\.html#([a-z-]+)", text)
+
+        assert "`is_canonical` is true" in limits
+        assert len(anchors) >= 5
+        assert set(anchors) <= headings
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_approximate_coordinates_sit_in_the_limits_and_not_under_the_licence(family):
+    text = split(render_card(family, FILES))[1]
+    limits = text[
+        text.index("## Before you use the data") : text.index("## Sources and licence")
+    ]
+    licence = text[text.index("## Sources and licence") :]
+
+    assert "When no town matches, `lat` and `lon` stay empty" in limits
+    assert "Approximate coordinates" not in licence
+
+
+def test_the_readme_says_that_a_place_with_no_matching_town_keeps_no_coordinates():
+    readme = one_line(ROOT / "README.md")
+
+    assert "When no town matches, `lat` and `lon` stay empty" in readme
+
+
+OPEN_TAGS = [
+    "drones",
+    "europe",
+    "hybrid-threats",
+    "sabotage",
+    "disinformation",
+    "osint",
+    "open-data",
+]
+NC_TAGS = [*OPEN_TAGS[:-1], "cybersecurity"]
+
+
+@pytest.mark.parametrize(("family", "tags"), [("open", OPEN_TAGS), ("nc", NC_TAGS)])
+def test_each_card_has_the_tags_of_its_family(family, tags):
+    assert split(render_card(family, FILES))[0]["tags"] == tags
+
+
+def test_the_modified_list_has_one_line_per_kind_of_data_that_the_dataset_holds():
+    everything = split(
+        render_card("nc", FILES, published=["eodi", "stanford", "euvsdisinfo"])
+    )[1]
+    events_only = split(render_card("nc", FILES, published=["eodi", "leiden"]))[1]
+
+    for text, lines in [(everything, 3), (events_only, 1)]:
+        section = text.split("changes the data of the sources:")[1].split(
+            "Reuse must credit"
+        )[0]
+        assert section.count("- ") == lines
+    assert "- Events: the events of each source are mapped" in events_only
+    assert "- EUvsDisinfo cases: the cases keep only the id" in everything
+    assert "- Stanford GNSS interference: only the cells" in everything
+    assert "are those of the source, not a sum made by the project" in everything
+    assert "EUvsDisinfo cases" not in events_only
+    assert "Stanford GNSS interference" not in events_only
+
+
+@pytest.mark.parametrize(
+    ("name", "ending"),
+    [
+        ("eodi", "drone incidents in Europe. CC BY 4.0. <https://droneobservatory.eu>"),
+        ("leiden", "V4. CC BY 4.0. <https://doi.org/10.7910/DVN/TQ0FMQ>"),
+        ("stanford", "rfi.stanford.edu. CC BY-NC 4.0. <https://rfi.stanford.edu>"),
+        ("eurepoc", "zenodo.14965395. CC BY-NC 4.0."),
+        (
+            "cedb",
+            "17(3), 17-31. Non-commercial use, by written permission of 2 December 2026.",
+        ),
+        (
+            "euvsdisinfo",
+            (
+                "disinformation-cases/. Reuse authorised with acknowledgement of "
+                "the source (EEAS legal notice)."
+            ),
+        ),
+    ],
+)
+def test_a_credit_line_ends_with_the_homepage_only_when_its_citation_lacks_it(
+    name, ending
+):
+    citation = SOURCES[name].citation.rstrip(".")
+    (line,) = [line for line in credit_lines("nc") if citation in line]
+
+    assert line.endswith(ending)
+    assert ".." not in line
+
+
+@pytest.mark.parametrize("key", REFERENCES)
+def test_the_credit_line_of_a_reference_does_not_repeat_its_homepage(key):
+    citation = REFERENCES[key].citation
+    (line,) = [line for line in credit_lines("nc") if citation in line]
+
+    assert f"<{REFERENCES[key].homepage}>" not in line
+
+
+@pytest.mark.parametrize("name", ["cedb", "euvsdisinfo"])
+def test_the_readme_credit_of_a_citation_with_its_homepage_does_not_repeat_it(name):
+    text = one_line(ROOT / "README.md")
+
+    assert f"<{SOURCES[name].homepage}>" not in text
+
+
+@pytest.mark.parametrize(
+    ("family", "key"),
+    [("open", "europe_hybrid_incidents"), ("nc", "europe_hybrid_incidents_nc")],
+)
+def test_each_card_has_the_citation_block_of_its_own_dataset(family, key, monkeypatch):
+    monkeypatch.setattr("tracker.pipeline.card.SCHEMA_VERSION", "9.9.9")
+    card = render_card(family, FILES)
+    dataset = DATASETS[family]
+    block = card.split("```bibtex\n")[1].split("```")[0]
+
+    assert block == (
+        f"@misc{{{key},\n"
+        f"  author = {{{MAINTAINER}}},\n"
+        f"  title = {{{TITLES[family]}}},\n"
+        "  year = {2026},\n"
+        f"  url = {{https://huggingface.co/datasets/{dataset}}},\n"
+        "  note = {Schema version 9.9.9}\n"
+        "}\n"
+    )
+    assert card.index("## Personal information") < card.index("## Citation")
+    assert card.index("## Citation") < card.index("## Versions")
+
+
+def test_the_about_page_the_readme_and_the_cards_name_one_maintainer():
+    assert page_about.MAINTAINER is MAINTAINER
+    assert f"Copyright 2026 {MAINTAINER}" in one_line(ROOT / "README.md")
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_each_card_names_both_kinds_of_persons_in_the_titles(family):
+    text = split(render_card(family, FILES))[1]
+
+    assert "## Personal information" in text
+    assert "heads of state and government and other public figures" in text
+    assert "by first name and the initial of the surname" in text
+    assert "No column records data about a person" in text
+
+
+def test_a_card_with_no_leiden_row_leaves_the_leiden_sentence_out():
+    text = split(render_card("nc", FILES, published=["eodi"]))[1]
+
+    assert "heads of state and government" in text
+
+
+@pytest.mark.parametrize(
+    ("family", "published", "rows", "files"),
+    [
+        (
+            "open",
+            None,
+            "events, disinformation cases, sources, runs and threat groups",
+            FILES,
+        ),
+        (
+            "nc",
+            None,
+            (
+                "events, GNSS interference cells, disinformation cases, sources, "
+                "runs and threat groups"
+            ),
+            FILES,
+        ),
+        ("nc", ["eodi"], "events, sources, runs and threat groups", FILES),
+        (
+            "open",
+            None,
+            "events, disinformation cases and sources",
+            {"events.parquet", "sources.parquet"},
+        ),
+        (
+            "open",
+            None,
+            "events, disinformation cases, sources and runs",
+            {"events.parquet", "sources.parquet", "quality.parquet"},
+        ),
+    ],
+    ids=["open-card", "nc-card", "events-only", "no-runs-no-groups", "no-groups"],
+)
+def test_the_personal_information_rows_follow_the_tables_that_the_card_holds(
+    family, published, rows, files
+):
+    text = split(render_card(family, files, published=published))[1]
+
+    assert f"the rows are {rows}." in text

@@ -3,7 +3,12 @@
 The dataset follows [semantic versioning](https://semver.org/spec/v2.0.0.html).
 A removed or renamed column is a major version. Each version has a tag on the
 Hugging Face dataset, `v<version>`, on the commit of its first upload. A tag is
-never moved.
+never moved, and the tag `v2.4.0` is not on the first upload of its version: it
+is on the second upload of 2.4.0,
+[0ed5014](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc/commit/0ed5014b8075122d40ce9795a4d962c1f174a3a7)
+(27 November, 21:13 UTC). The first upload is
+[83a15a0](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc/commit/83a15a0b5fcd56263796524239abf92a84a7824c)
+(13:59 UTC).
 
 This dataset starts with schema 2.1.0. It has no earlier version.
 
@@ -47,28 +52,32 @@ One new table: `gnss_interference`, the GNSS interference of Stanford GPS Lab, i
 month files (`gnss_interference/<YYYY>-<MM>.parquet`). It is a context table: it
 has no event, so `events` does not change, and the `sources` table has a row for
 the source. See the section "GNSS interference" of this card. No column of
-`events`, `quality` or `threat_actors` changes. The tag `v2.7.0` is on the commit
+`events` or `quality` changes. The tag `v2.7.0` is on the commit
 of the first upload.
+
 
 ### 2.6.0
 
 One new column in `events`, the same as in the other dataset: `drone_presence`.
-The values of `event_status` of the EODI rows change as described in its
-"Versions" section. The column `drone_presence` is empty in the rows of the versions before this one.
-The tag `v2.6.0` is on the commit of the first upload.
+The values of `event_status` of the EODI rows change as described in the
+["Versions" section](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents#260) of the other dataset. The files of the versions
+before this one have no column `drone_presence`. The tag `v2.6.0` is on the
+commit of the first upload.
 
 ### 2.5.0
 
 One new column in the `quality` table, the same as in the other dataset:
-`cause`. See its "Versions" section. It is blank in the rows of the runs before
-this version. The tag `v2.5.0` is on the commit of the first upload.
+`cause`. See the ["Versions" section](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents#250) of the other dataset. It is blank
+in the rows of the runs before this version. The tag `v2.5.0` is on the commit
+of the first upload.
 
 ### 2.4.0
 
 Two new columns in the `quality` table, the same as in the other dataset:
-`downloaded_at` and `updated_by_source`. See its "Versions" section. They are
-blank in the rows of the runs before this version. The tag `v2.4.0` is on the
-commit of the first upload.
+`downloaded_at` and `updated_by_source`. See the
+["Versions" section](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents#240) of the other dataset. They are blank in the rows
+of the runs before this version. The tag `v2.4.0` is on the commit of the
+second upload.
 
 ### 2.3.0
 
@@ -79,12 +88,13 @@ the commit of the first upload.
 ### 2.2.0
 
 Three new columns, the same as in the other dataset: `cluster_id`,
-`n_sources` and `is_canonical`. See its "Versions" section. `cluster_id` can
+`n_sources` and `is_canonical`. See the
+["Versions" section](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents#220) of the other dataset. `cluster_id` can
 differ from the one of the other dataset for one incident. The tag `v2.2.0` is
 on the commit of the first upload.
 
 ### 2.1.0
 
 Schema 2.1.0, with the same columns as the other dataset, [Europe Hybrid
-Incidents](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents).
-See its "Versions" section for the history of the columns.
+Incidents](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents). See its
+["Versions" section](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents#versions) for the history of the columns.
