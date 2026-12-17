@@ -146,9 +146,6 @@ class AppDataset:
 
 FAMILIES = ("open", "nc")
 
-ACTORS_FAMILY = "open"
-"""The family whose dataset holds the `threat_actors` table."""
-
 DATASETS = {
     "open": "sam-bot/europe-hybrid-incidents",
     "nc": "sam-bot/europe-hybrid-incidents-nc",

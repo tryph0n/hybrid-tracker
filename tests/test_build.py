@@ -29,7 +29,7 @@ from tracker.store import LocalBackend, Payload, Store
 pytestmark = pytest.mark.disable_socket
 
 FILES = ["events.parquet", "events.csv", "sources.parquet"]
-OPEN_FILES = [*FILES, "threat_actors.parquet"]
+FAMILY_FILES = [*FILES, "threat_actors.parquet"]
 
 
 def put_clean(store: Store, name: str, events: pd.DataFrame) -> None:
@@ -128,8 +128,7 @@ def test_build_writes_the_three_files_of_each_family(store, tmp_path):
     build.build(store, out)
 
     for family in sources.FAMILIES:
-        expected = OPEN_FILES if family == "open" else FILES
-        assert sorted(p.name for p in (out / family).iterdir()) == sorted(expected)
+        assert sorted(p.name for p in (out / family).iterdir()) == sorted(FAMILY_FILES)
         events = pd.read_parquet(out / family / "events.parquet")
         assert list(events.columns) == PUBLISHED_COLUMNS
         assert len(read_csv(out / family / "events.csv")) == len(events)
@@ -540,9 +539,7 @@ def test_an_ambiguous_name_gets_the_coordinates_of_the_larger_place(store, tmp_p
     assert (arna["lat"], arna["lon"]) == (12, 12)
 
 
-def test_the_open_family_gets_the_threat_actors_table_and_the_nc_family_does_not(
-    store, tmp_path, curation_dir
-):
+def test_each_family_gets_the_same_threat_actors_table(store, tmp_path, curation_dir):
     shutil.copyfile(ROOT / "curation" / "actors.csv", curation_dir / "actors.csv")
     out = tmp_path / "out"
     build.build(store, out)
@@ -553,7 +550,9 @@ def test_the_open_family_gets_the_threat_actors_table_and_the_nc_family_does_not
     assert table["actor"].is_unique
     assert table.set_index("actor").loc["NoName057(16)", "country"] == "RU"
     assert table.set_index("actor").loc["Killnet", "country"] == "RU"
-    assert not (out / "nc" / "threat_actors.parquet").exists()
+    pd.testing.assert_frame_equal(
+        pd.read_parquet(out / "nc" / "threat_actors.parquet"), table
+    )
 
 
 @pytest.mark.parametrize(
@@ -762,7 +761,9 @@ def test_a_context_table_is_in_the_nc_build_folder_only_and_not_in_the_events(
         stored = store.backend.read(stanford.month_path(month))
         assert (folder / f"{month}.parquet").read_bytes() == stored
     assert not (out / "open" / stanford.TABLE).exists()
-    assert sorted(path.name for path in (out / "open").iterdir()) == sorted(OPEN_FILES)
+    assert sorted(path.name for path in (out / "open").iterdir()) == sorted(
+        FAMILY_FILES
+    )
     for family in sources.FAMILIES:
         events = pd.read_parquet(out / family / "events.parquet")
         assert stanford.SOURCE not in set(events["source"])
