@@ -12,12 +12,14 @@ import json
 import logging
 import os
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 from tracker import clock
+from tracker.layout import MONTH_FILE_PATTERN
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi
@@ -31,6 +33,8 @@ DEFAULT_HF_REPO = "sam-bot/hybrid-tracker-raw"
 MANIFEST_NAME = "manifest.jsonl"
 SEGMENT_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 MAX_FILES_PER_COMMIT = 99
+MONTH_FILE_PATH = re.compile(rf"clean/[^/]+/{MONTH_FILE_PATTERN}")
+"""Path of a month file of a context table, read with one listing of its folder."""
 
 
 class StoreError(Exception):
@@ -93,65 +97,202 @@ class LocalBackend:
             target.write_bytes(content)
 
 
-class HfBackend:
-    """Private Hugging Face dataset. `api` is an `HfApi`, or a fake in tests."""
+@contextmanager
+def _hub_answers(action: str) -> Iterator[None]:
+    """Turn "the Hub did not answer" into a `StoreError`.
 
-    def __init__(self, api: "HfApi", repo_id: str) -> None:
+    `LocalEntryNotFoundError` is a subclass of `EntryNotFoundError`: it means that
+    the Hub gave no answer and the cache has no copy, not that the file is missing.
+    Other errors of the Hub, such as a missing file, pass through.
+    """
+    import httpx2
+    from huggingface_hub.errors import (
+        HfHubHTTPError,
+        LocalEntryNotFoundError,
+        OfflineModeIsEnabled,
+    )
+
+    try:
+        yield
+    except (
+        LocalEntryNotFoundError,
+        OfflineModeIsEnabled,
+        httpx2.TransportError,
+    ) as exc:
+        raise StoreError(f"The Hub gave no answer ({action}): {exc}") from exc
+    except HfHubHTTPError as exc:
+        if exc.response.status_code >= 500:
+            raise StoreError(
+                f"The Hub failed with HTTP {exc.response.status_code} ({action})"
+            ) from exc
+        raise
+
+
+class HfBackend:
+    """Private Hugging Face dataset. `api` is an `HfApi`, or a fake in tests.
+
+    The backend fixes one commit of the dataset at its first read, listing or
+    commit, and reads and lists at that commit. The content of a commit never
+    changes, so a file already in the disk cache is read with no request. After
+    its own commit the backend moves to the commit that the write returns; after
+    a failed commit it asks the Hub for the latest commit again. Every write of a
+    step goes through `commit`, and the `data` concurrency group makes the job
+    the only writer, so no other change can come in between.
+
+    The folders `clean/<name>/` of month files are read from one listing with the
+    hash of each file: a file whose hash is in the cache folder `blobs/` is read
+    from the disk with no request. Memory holds only the commit id and the
+    listings with their hashes.
+    """
+
+    def __init__(
+        self, api: "HfApi", repo_id: str, cache_dir: Path | str | None = None
+    ) -> None:
+        from huggingface_hub import constants
+
         self.api = api
         self.repo_id = repo_id
+        self.cache_dir = Path(cache_dir or constants.HF_HUB_CACHE)
+        self._commit: str | None = None
+        self._listings: dict[str, dict[str, str | None]] = {}
+
+    def _pin(self) -> str:
+        """Return the commit of the step. The first call asks the Hub for the latest one.
+
+        `dataset_info` raises when the Hub does not answer. `resolve_revision` and
+        `snapshot_download` without a commit id fall back to the commit saved in
+        the cache with no error, so they are not used here.
+
+        Raises:
+            StoreError: The Hub gave no answer.
+        """
+        if self._commit is None:
+            with _hub_answers("latest commit"):
+                sha = self.api.dataset_info(self.repo_id, expand=["sha"]).sha
+            if not sha:
+                raise StoreError(f"The Hub gave no commit id for {self.repo_id}")
+            self._commit = sha
+        return self._commit
+
+    def _forget(self) -> None:
+        self._commit = None
+        self._listings.clear()
+
+    def _listing(self, folder: str, commit: str) -> dict[str, str | None]:
+        """Entries of a folder at `commit`: name to the hash of the file (None for a folder)."""
+        from huggingface_hub import RepoFile
+        from huggingface_hub.errors import RemoteEntryNotFoundError
+
+        if folder not in self._listings:
+            try:
+                with _hub_answers(f"listing of {folder}"):
+                    entries = list(
+                        self.api.list_repo_tree(
+                            self.repo_id,
+                            path_in_repo=folder,
+                            revision=commit,
+                            repo_type="dataset",
+                        )
+                    )
+            except RemoteEntryNotFoundError:
+                entries = []
+            self._listings[folder] = {
+                entry.path.rsplit("/", 1)[-1]: (
+                    (entry.lfs.sha256 if entry.lfs else entry.blob_id)
+                    if isinstance(entry, RepoFile)
+                    else None
+                )
+                for entry in entries
+            }
+        return self._listings[folder]
 
     def read(self, path: str) -> bytes | None:
-        """Return the file at `path`, or None if it does not exist."""
-        from huggingface_hub.errors import EntryNotFoundError
+        """Return the file at `path` at the commit of the step, or None if it does not exist.
 
+        Raises:
+            StoreError: The Hub gave no answer and the file is not in the cache.
+        """
+        from huggingface_hub.errors import RemoteEntryNotFoundError
+        from huggingface_hub.file_download import repo_folder_name
+
+        commit = self._pin()
+        if MONTH_FILE_PATH.fullmatch(path):
+            folder, _, name = path.rpartition("/")
+            entries = self._listing(folder, commit)
+            if name not in entries:
+                return None
+            repo_dir = repo_folder_name(repo_id=self.repo_id, repo_type="dataset")
+            blob = self.cache_dir / repo_dir / "blobs" / str(entries[name])
+            if blob.is_file():
+                return blob.read_bytes()
         try:
-            local = self.api.hf_hub_download(self.repo_id, path, repo_type="dataset")
-        except EntryNotFoundError:
+            with _hub_answers(f"read of {path}"):
+                local = self.api.hf_hub_download(
+                    self.repo_id,
+                    path,
+                    repo_type="dataset",
+                    revision=commit,
+                    cache_dir=self.cache_dir,
+                )
+        except RemoteEntryNotFoundError:
             return None
         return Path(local).read_bytes()
 
     def children(self, prefix: str) -> list[str]:
-        """Return the sorted names of the entries directly under the folder `prefix`."""
-        from huggingface_hub.errors import EntryNotFoundError
+        """Return the sorted names of the entries directly under the folder `prefix`.
 
-        try:
-            entries = list(
-                self.api.list_repo_tree(
-                    self.repo_id, path_in_repo=prefix, repo_type="dataset"
-                )
-            )
-        except EntryNotFoundError:
-            return []
-        return sorted(entry.path.rsplit("/", 1)[-1] for entry in entries)
+        Raises:
+            StoreError: The Hub gave no answer.
+        """
+        return sorted(self._listing(prefix, self._pin()))
 
     def commit(self, files: Mapping[str, bytes], message: str) -> None:
         """Write all `files` (path to bytes) in one commit with `message`.
 
+        The commit has the commit of the step as its parent, so the Hub refuses it
+        when another writer changed the dataset since. After it, the backend
+        reads and lists at the new commit.
+
         Raises:
             StoreQuotaError: The hub refused the commit with HTTP 403.
+            StoreError: The Hub refused the commit because the dataset changed.
         """
         from huggingface_hub import CommitOperationAdd
         from huggingface_hub.errors import HfHubHTTPError
 
+        parent = self._pin()
         operations = [
             CommitOperationAdd(path_in_repo=path, path_or_fileobj=content)
             for path, content in files.items()
         ]
         try:
-            self.api.create_commit(
+            info = self.api.create_commit(
                 repo_id=self.repo_id,
                 repo_type="dataset",
                 operations=operations,
                 commit_message=message,
+                parent_commit=parent,
             )
         except HfHubHTTPError as exc:
-            if exc.response.status_code == 403:
+            self._forget()
+            status = exc.response.status_code
+            if status == 403:
                 raise StoreQuotaError(
                     f"Commit to {self.repo_id} refused with HTTP 403. The private quota "
                     "(100 GB, history included) may be full: deleting files does not free it. "
                     "No retry was made."
                 ) from exc
+            if status in (409, 412):
+                raise StoreError(
+                    f"Commit to {self.repo_id} refused with HTTP {status}: the dataset "
+                    f"changed after commit {parent}. Nothing was written."
+                ) from exc
             raise
+        except Exception:
+            self._forget()
+            raise
+        self._commit = info.oid
+        self._listings.clear()
 
 
 class Store:
