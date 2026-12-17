@@ -53,12 +53,20 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
   there are eight pages. Overview (`page_overview.py`) runs the section
-  module `overview.py` (the tiles, the timeline, the small map and the latest
-  events). Under the table of the latest
-  events one count tile, All incidents, opens the Events page, with the filters
-  of the view in its query and `lang` only when the address holds it
+  module `overview.py`. The Overview sums up the other pages and links to each:
+  under the title and the intro come the four headline figures (four columns of
+  one row, each with a border and `height="stretch"`, so they get one width and
+  one height and stack on a screen of 640 px or less), the refresh line, a link
+  to the Data and method page that sums up the refresh line, and the block
+  "What these numbers mean". Then come the link to the Geography page and the
+  count tiles, then the timeline and the table of the five latest events (Date,
+  Country, Domain and What). Under the table a link, labelled with the title of
+  the Events page, opens the Events page with the filters of the view in its
+  query, `where=all` and `lang` only when the address holds it
   (`blocks.link_params`), because the table is a preview and the Events page
-  lists every incident.
+  lists every incident. The Overview draws no map: a map stays only if it adds
+  a synthesis. The footer ends with the links "Source code" and
+  "Documentation".
   Countries affected (`page_countries.py`, address path `countries`) draws the figures
   of one country and the ranking of the 43 states. A caption under the title
   says what a country on the page means: the country where a source places the
@@ -87,7 +95,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   one link "List them" that opens the Events page with the filters of the view,
   `lang` when the address holds it, and `where` set to `all`, `located`,
   `country` or `none`. A part with no incident has no tile, and the Overview
-  draws the same tiles under its link to the Geography page. The tiles set no
+  draws the same tiles, under its headline figures, after its link to the Geography page. The tiles set no
   colour and no CSS, and wrap onto more rows on a narrow screen. Events
   (`page_events.py`) draws the search box, the filter by
   place, the table of incidents (one line chosen shows the panel
