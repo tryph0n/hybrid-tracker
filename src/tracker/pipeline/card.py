@@ -108,10 +108,25 @@ CONTEXT_ROWS = {
 }
 """What a row of each context table is, for the `Tables` section of the card."""
 
+CONTEXT_ROW_NAMES = {
+    stanford.SOURCE: "GNSS interference cells",
+    euvsdisinfo.SOURCE: "disinformation cases",
+}
+"""The rows of each context table as a plural, for the "Personal information" section."""
+
 
 def join_names(names: list[str]) -> str:
     """The names as text: "A", "A and B", "A, B and C"."""
     return ", ".join(names[:-1]) + (" and " if len(names) > 1 else "") + names[-1]
+
+
+def context_sources(family: str, published: Iterable[str] | None) -> list[str]:
+    """Keys of the context sources that the card holds, each with its own table."""
+    return [
+        name
+        for name in family_sources(family, published)
+        if SOURCES[name].table == "context"
+    ]
 
 
 def tables_section(
@@ -124,7 +139,7 @@ def tables_section(
     A context source has a row in `sources` and none in `events`.
     """
     held = family_sources(family, published)
-    context = [name for name in held if SOURCES[name].table == "context"]
+    context = context_sources(family, published)
     event_names = join_names(
         [SOURCES[name].short_name for name in held if name not in context]
     )
@@ -468,6 +483,7 @@ def personal_information_section(
     """The "Personal information" section: what the data records about persons.
 
     The sentence on the Leiden rows is there only when the dataset holds Leiden.
+    The list of rows names the context tables that the card holds.
     """
     leiden = "leiden" in family_sources(family, published)
     title = (
@@ -481,13 +497,19 @@ def personal_information_section(
             "case, as the authors of an act or as arrested, detained or suspected, "
             "by first name and the initial of the surname, sometimes with their age."
         )
+    rows = join_names(
+        [
+            "events",
+            *[CONTEXT_ROW_NAMES[name] for name in context_sources(family, published)],
+            "sources",
+            "runs",
+            "threat groups",
+        ]
+    )
     return [
         "## Personal information",
         "",
-        (
-            "No column records data about a person: the rows are events, "
-            "disinformation cases, sources, runs and threat groups."
-        ),
+        f"No column records data about a person: the rows are {rows}.",
         "",
         title,
         (

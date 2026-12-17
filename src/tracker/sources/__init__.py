@@ -349,6 +349,11 @@ def homepage_tail(citation: str, homepage: str) -> str:
     return "" if homepage in citation else f" <{homepage}>"
 
 
+def ended(citation: str) -> str:
+    """The citation with a full stop at its end, so the licence follows a sentence."""
+    return citation if citation.endswith(".") else f"{citation}."
+
+
 def credit_lines(family: str, published: Iterable[str] | None = None) -> list[str]:
     """Credit lines of the sources and reference datasets of one family.
 
@@ -356,17 +361,17 @@ def credit_lines(family: str, published: Iterable[str] | None = None) -> list[st
     dataset holds its rows too. An `nc` one is credited in the `nc` family only.
     A source is credited only when it is in `published` (default: every source).
     A line ends with `<homepage>` only when its citation does not hold the
-    homepage as text.
+    homepage as text. The citation ends with a full stop before the licence.
     """
     lines = [
-        f"- {source.citation} {source.licence}.{homepage_tail(source.citation, source.homepage)}"
+        f"- {ended(source.citation)} {source.licence}.{homepage_tail(source.citation, source.homepage)}"
         for source in (SOURCES[name] for name in family_sources(family, published))
     ]
     for reference in REFERENCES.values():
         if family == "nc" or reference.family == family:
             tail = homepage_tail(reference.citation, reference.homepage)
             lines.append(
-                f"- {reference.citation} {reference.licence}.{tail} "
+                f"- {ended(reference.citation)} {reference.licence}.{tail} "
                 f"([licence]({reference.licence_url}))"
             )
     return lines

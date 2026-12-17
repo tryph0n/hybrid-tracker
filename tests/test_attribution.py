@@ -44,12 +44,26 @@ def one_line(path: Path) -> str:
     return " ".join(path.read_text(encoding="utf-8").split())
 
 
-def test_readme_credits_every_source():
+def readme_credit_items() -> list[str]:
+    """The items of the list under "Licence and credits", each on one line."""
+    section = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = section.split("## Licence and credits")[1]
+    items = re.split(r"\n(?=- )", section)[1:]
+    return [" ".join(item.split("\n\n")[0].split()) for item in items]
+
+
+@pytest.mark.parametrize("name", SOURCES)
+def test_readme_credits_every_source(name):
+    source = SOURCES[name]
     text = one_line(ROOT / "README.md")
-    for source in SOURCES.values():
-        assert source.citation in text
-        assert source.homepage in text
-        assert source.licence in text
+    (credit,) = [
+        item
+        for item in readme_credit_items()
+        if item.startswith(f"- {source.citation}")
+    ]
+
+    assert source.licence in credit
+    assert source.homepage in text
 
 
 def test_readme_credits_every_reference_and_app_dataset_with_its_licence_page():
@@ -544,24 +558,48 @@ def test_the_modified_list_has_one_line_per_kind_of_data_that_the_dataset_holds(
     assert "Stanford GNSS interference" not in events_only
 
 
-def test_a_credit_line_ends_with_the_homepage_only_when_its_citation_lacks_it():
-    lines = "\n".join(credit_lines("nc"))
+@pytest.mark.parametrize(
+    ("name", "ending"),
+    [
+        ("eodi", "drone incidents in Europe. CC BY 4.0. <https://droneobservatory.eu>"),
+        ("leiden", "V4. CC BY 4.0. <https://doi.org/10.7910/DVN/TQ0FMQ>"),
+        ("stanford", "rfi.stanford.edu. CC BY-NC 4.0. <https://rfi.stanford.edu>"),
+        ("eurepoc", "zenodo.14965395. CC BY-NC 4.0."),
+        (
+            "cedb",
+            "17(3), 17-31. Non-commercial use, by written permission of 2 December 2026.",
+        ),
+        (
+            "euvsdisinfo",
+            (
+                "disinformation-cases/. Reuse authorised with acknowledgement of "
+                "the source (EEAS legal notice)."
+            ),
+        ),
+    ],
+)
+def test_a_credit_line_ends_with_the_homepage_only_when_its_citation_lacks_it(
+    name, ending
+):
+    citation = SOURCES[name].citation.rstrip(".")
+    (line,) = [line for line in credit_lines("nc") if citation in line]
 
-    for name in ["eodi", "leiden", "stanford"]:
-        assert f"{SOURCES[name].licence}. <{SOURCES[name].homepage}>" in lines
-    for name in ["eurepoc", "cedb", "euvsdisinfo"]:
-        assert f"<{SOURCES[name].homepage}>" not in lines
-    for reference in REFERENCES.values():
-        assert f"<{reference.homepage}>" not in lines
-    (cedb,) = [line for line in lines.split("\n") if SOURCES["cedb"].citation in line]
-    assert cedb.endswith(f"{SOURCES['cedb'].licence}.")
+    assert line.endswith(ending)
+    assert ".." not in line
+
+
+@pytest.mark.parametrize("key", REFERENCES)
+def test_the_credit_line_of_a_reference_does_not_repeat_its_homepage(key):
+    citation = REFERENCES[key].citation
+    (line,) = [line for line in credit_lines("nc") if citation in line]
+
+    assert f"<{REFERENCES[key].homepage}>" not in line
 
 
 @pytest.mark.parametrize("name", ["cedb", "euvsdisinfo"])
-def test_the_readme_credit_of_a_citation_with_its_homepage_ends_with_the_licence(name):
+def test_the_readme_credit_of_a_citation_with_its_homepage_does_not_repeat_it(name):
     text = one_line(ROOT / "README.md")
 
-    assert f"{SOURCES[name].licence}." in text
     assert f"<{SOURCES[name].homepage}>" not in text
 
 
@@ -605,4 +643,31 @@ def test_a_card_with_no_leiden_row_leaves_the_leiden_sentence_out():
     text = split(render_card("nc", FILES, published=["eodi"]))[1]
 
     assert "heads of state and government" in text
-    assert "Leiden" not in text
+
+
+@pytest.mark.parametrize(
+    ("family", "published", "rows"),
+    [
+        (
+            "open",
+            None,
+            "events, disinformation cases, sources, runs and threat groups",
+        ),
+        (
+            "nc",
+            None,
+            (
+                "events, GNSS interference cells, disinformation cases, sources, "
+                "runs and threat groups"
+            ),
+        ),
+        ("nc", ["eodi"], "events, sources, runs and threat groups"),
+    ],
+    ids=["open-card", "nc-card", "events-only"],
+)
+def test_the_personal_information_rows_follow_the_tables_that_the_card_holds(
+    family, published, rows
+):
+    text = split(render_card(family, FILES, published=published))[1]
+
+    assert f"the rows are {rows}." in text

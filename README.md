@@ -194,6 +194,7 @@ must credit the original sources:
   Gallagher, N. (2018). Classifying cyber events. Journal of Information
   Warfare, 17(3), 17-31. Non-commercial use, by written permission of 2
   December 2026.
+- Source: Stanford GPS Lab, rfi.stanford.edu. CC BY-NC 4.0.
 - EUvsDisinfo, Disinfo Database, a project of the East StratCom Task Force of the
   European External Action Service (EEAS),
   https://euvsdisinfo.eu/disinformation-cases/. Reuse authorised with
