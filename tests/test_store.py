@@ -5,10 +5,16 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx2
 import pandas as pd
 import pytest
-from huggingface_hub import CommitOperationAdd
-from huggingface_hub.errors import EntryNotFoundError, HfHubHTTPError
+from huggingface_hub import CommitOperationAdd, RepoFile, RepoFolder
+from huggingface_hub.errors import (
+    HfHubHTTPError,
+    LocalEntryNotFoundError,
+    RemoteEntryNotFoundError,
+)
+from huggingface_hub.file_download import repo_folder_name
 
 from tracker import clock, store
 from tracker.store import (
@@ -179,42 +185,142 @@ def test_open_store_hf_uses_the_default_repo():
 
 
 class FakeHfApi:
-    """In-memory stand-in for HfApi: files by path, and a log of commits."""
+    """In-memory stand-in for HfApi: commits (id to files), a disk cache, and a log of requests.
+
+    The signatures of the methods are those of `HfApi`. `down` is raised by the
+    requests to the Hub, and by a download that is not in the cache (as the
+    library does), to stand for a Hub that does not answer.
+    """
 
     def __init__(self, tmp_path: Path, error: Exception | None = None) -> None:
-        self.tmp_path = tmp_path
-        self.files: dict[str, bytes] = {}
+        self.cache = tmp_path / "cache"
+        self.history: dict[str, dict[str, bytes]] = {"c0": {}}
+        self.head = "c0"
         self.commits: list[dict] = []
         self.error = error
+        self.down: Exception | None = None
+        self.requests: list[tuple] = []
+        self.pointers: set[tuple[str, str]] = set()
 
-    def hf_hub_download(self, repo_id, filename, *, repo_type):
-        assert repo_type == "dataset"
-        if filename not in self.files:
-            raise EntryNotFoundError(filename)
-        target = self.tmp_path / "dl" / filename
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(self.files[filename])
-        return str(target)
+    @property
+    def files(self) -> dict[str, bytes]:
+        return self.history[self.head]
 
-    def list_repo_tree(self, repo_id, path_in_repo=None, *, repo_type):
+    def write_elsewhere(self, files: dict[str, bytes]) -> None:
+        """Another writer makes a commit on top of the head."""
+        previous = self.head
+        self.head = f"c{len(self.history)}"
+        self.history[self.head] = {**self.history[previous], **files}
+
+    def requests_of(self, kind: str) -> list[tuple]:
+        return [r for r in self.requests if r[0] == kind]
+
+    def dataset_info(
+        self,
+        repo_id,
+        *,
+        revision=None,
+        timeout=None,
+        files_metadata=False,
+        expand=None,
+        token=None,
+    ):
+        self.requests.append(("info", None))
+        if self.down:
+            raise self.down
+        return SimpleNamespace(sha=self.head)
+
+    def hf_hub_download(
+        self, repo_id, filename, *, repo_type=None, revision=None, cache_dir=None
+    ):
         assert repo_type == "dataset"
+        commit = self.head if revision in (None, "main") else revision
+        folder = Path(cache_dir) / repo_folder_name(
+            repo_id=repo_id, repo_type=repo_type
+        )
+        pointer = folder / "snapshots" / commit / filename
+        if (commit, filename) in self.pointers:
+            return str(pointer)
+        self.requests.append(("download", filename, revision))
+        if self.down:
+            raise LocalEntryNotFoundError("no answer and not in the cache")
+        if filename not in self.history[commit]:
+            raise RemoteEntryNotFoundError(filename, response=http_error(404).response)
+        content = self.history[commit][filename]
+        entry = self.entry(filename, content)
+        blob = folder / "blobs" / (entry.lfs.sha256 if entry.lfs else entry.blob_id)
+        blob.parent.mkdir(parents=True, exist_ok=True)
+        blob.write_bytes(content)
+        pointer.parent.mkdir(parents=True, exist_ok=True)
+        pointer.write_bytes(content)
+        self.pointers.add((commit, filename))
+        return str(pointer)
+
+    @staticmethod
+    def entry(path: str, content: bytes) -> RepoFile:
+        lfs = None
+        if path.endswith(".parquet"):
+            lfs = {
+                "size": len(content),
+                "oid": hashlib.sha256(content).hexdigest(),
+                "pointerSize": 130,
+            }
+        return RepoFile(
+            path=path,
+            size=len(content),
+            oid=hashlib.sha1(content).hexdigest(),
+            lfs=lfs,
+        )
+
+    def list_repo_tree(
+        self,
+        repo_id,
+        path_in_repo=None,
+        *,
+        recursive=False,
+        expand=False,
+        revision=None,
+        repo_type=None,
+    ):
+        assert repo_type == "dataset"
+        self.requests.append(("tree", path_in_repo, revision))
+        if self.down:
+            raise self.down
+        files = self.history[self.head if revision is None else revision]
         prefix = f"{path_in_repo}/"
-        names = {
-            p[len(prefix) :].split("/")[0] for p in self.files if p.startswith(prefix)
-        }
-        if not names:
-            raise EntryNotFoundError(path_in_repo)
-        return [SimpleNamespace(path=f"{prefix}{name}") for name in sorted(names)]
+        entries: dict[str, object] = {}
+        for path, content in sorted(files.items()):
+            if not path.startswith(prefix):
+                continue
+            first, _, rest = path[len(prefix) :].partition("/")
+            if rest:
+                entries[first] = RepoFolder(path=f"{prefix}{first}", oid="tree")
+            else:
+                entries[first] = self.entry(path, content)
+        if not entries:
+            raise RemoteEntryNotFoundError(
+                path_in_repo, response=http_error(404).response
+            )
+        return list(entries.values())
 
-    def create_commit(self, *, repo_id, repo_type, operations, commit_message):
+    def create_commit(
+        self, *, repo_id, repo_type, operations, commit_message, parent_commit=None
+    ):
         self.commits.append(
             {"repo_id": repo_id, "repo_type": repo_type, "ops": operations}
         )
         if self.error:
             raise self.error
+        if parent_commit is not None and parent_commit != self.head:
+            raise http_error(412)
+        changed = {}
         for op in operations:
             assert isinstance(op, CommitOperationAdd)
-            self.files[op.path_in_repo] = op.path_or_fileobj
+            changed[op.path_in_repo] = op.path_or_fileobj
+        previous = self.head
+        self.head = f"c{len(self.history)}"
+        self.history[self.head] = {**self.history[previous], **changed}
+        return SimpleNamespace(oid=self.head)
 
 
 @pytest.fixture
@@ -223,7 +329,7 @@ def fake(tmp_path):
 
 
 def hf_store(api) -> Store:
-    return Store(HfBackend(api, "me/raw"))
+    return Store(HfBackend(api, "me/raw", cache_dir=api.cache))
 
 
 def test_hf_save_makes_one_commit_with_payload_and_manifest(fake):
@@ -326,3 +432,143 @@ def test_save_rejects_an_unsafe_segment(local, tmp_path, field, bad):
     with pytest.raises(StoreError, match="Invalid payload"):
         local.save(payload(**{field: bad}))
     assert list(tmp_path.iterdir()) == []
+
+
+MONTHS = "clean/euvsdisinfo/2026-0{}.parquet"
+
+
+def test_hf_one_latest_commit_serves_every_read_and_listing(fake):
+    fake.files.update({"a/x.json": b"x", "a/y.json": b"y", "b/z.json": b"z"})
+    backend = hf_store(fake).backend
+    assert backend.read("a/x.json") == b"x"
+    assert backend.read("a/y.json") == b"y"
+    assert backend.read("a/x.json") == b"x"
+    assert backend.children("a") == ["x.json", "y.json"]
+    assert backend.children("b") == ["z.json"]
+    assert len(fake.requests_of("info")) == 1
+    revisions = [r[-1] for r in fake.requests if r[0] in ("download", "tree")]
+    assert revisions == ["c0"] * len(revisions)
+    assert len(fake.requests_of("download")) == 2
+
+
+@pytest.mark.parametrize(
+    "outage",
+    [httpx2.ConnectError("no route"), httpx2.ReadTimeout("slow"), http_error(503)],
+    ids=["connection", "timeout", "http-5xx"],
+)
+def test_hf_no_answer_for_the_latest_commit_stops_the_store_even_with_a_cache(
+    fake, outage
+):
+    fake.files["a/x.json"] = b"x"
+    assert hf_store(fake).backend.read("a/x.json") == b"x"
+    fake.down = outage
+    backend = hf_store(fake).backend
+    with pytest.raises(StoreError, match="no answer|failed"):
+        backend.read("a/x.json")
+    with pytest.raises(StoreError):
+        backend.children("a")
+    with pytest.raises(StoreError):
+        backend.commit({"a/y.json": b"y"}, "m")
+    assert fake.commits == []
+
+
+def test_hf_other_hub_errors_on_the_latest_commit_pass_through(fake):
+    fake.down = http_error(401)
+    with pytest.raises(HfHubHTTPError):
+        hf_store(fake).backend.read("a/x.json")
+
+
+def test_hf_missing_file_and_folder_read_as_none_and_empty(fake):
+    fake.files["a/x.json"] = b"x"
+    backend = hf_store(fake).backend
+    assert backend.read("a/none.json") is None
+    assert backend.children("none") == []
+    assert backend.read("clean/euvsdisinfo/2026-01.parquet") is None
+
+
+def test_hf_no_answer_after_the_commit_is_fixed_is_an_error_not_a_missing_file(fake):
+    fake.files["a/x.json"] = b"x"
+    backend = hf_store(fake).backend
+    assert backend.read("a/x.json") == b"x"
+    fake.down = httpx2.ConnectError("lost")
+    with pytest.raises(StoreError):
+        backend.read("a/other.json")
+    with pytest.raises(StoreError):
+        backend.children("b")
+    assert backend.read("a/x.json") == b"x"
+
+
+def test_hf_after_its_own_commit_reads_and_lists_the_written_files(fake):
+    fake.files["raw/eodi/2026/03/manifest.jsonl"] = b""
+    backend = hf_store(fake).backend
+    assert backend.read("raw/eodi/2026/03/manifest.jsonl") == b""
+    assert backend.children("raw/eodi/2026/03") == ["manifest.jsonl"]
+    backend.commit(
+        {"raw/eodi/2026/03/manifest.jsonl": b"new", "raw/eodi/2026/03/f": b"f"}, "m"
+    )
+    assert backend.read("raw/eodi/2026/03/manifest.jsonl") == b"new"
+    assert backend.children("raw/eodi/2026/03") == ["f", "manifest.jsonl"]
+    assert fake.requests[-1][-1] == "c1"
+    assert len(fake.requests_of("info")) == 1
+
+
+@pytest.mark.parametrize(
+    "error",
+    [http_error(500), httpx2.ConnectError("lost")],
+    ids=["http-500", "connection-lost"],
+)
+def test_hf_after_a_failed_commit_the_next_read_asks_for_the_latest_commit(fake, error):
+    fake.files["a/x.json"] = b"x"
+    backend = hf_store(fake).backend
+    backend.read("a/x.json")
+    fake.error = error
+    with pytest.raises(type(error)):
+        backend.commit({"a/y.json": b"y"}, "m")
+    fake.error = None
+    fake.write_elsewhere({"a/x.json": b"x2"})
+    assert backend.read("a/x.json") == b"x2"
+    assert len(fake.requests_of("info")) == 2
+
+
+def test_hf_commit_after_another_writer_is_refused_and_writes_nothing(fake):
+    store_ = hf_store(fake)
+    store_.save(payload(b"v1"))
+    manifest = "raw/eodi/2026/03/manifest.jsonl"
+    fake.write_elsewhere({manifest: fake.files[manifest] + b"\n"})
+    before = dict(fake.files)
+    with pytest.raises(StoreError, match="changed"):
+        store_.save(payload(b"v2"))
+    assert fake.files == before
+    assert fake.head == "c2"
+
+
+def test_hf_new_store_reads_the_file_changed_after_the_first_store_fixed_its_commit(
+    fake,
+):
+    fake.files["a/x.json"] = b"v1"
+    first = hf_store(fake).backend
+    assert first.read("a/x.json") == b"v1"
+    fake.write_elsewhere({"a/x.json": b"v2"})
+    assert first.read("a/x.json") == b"v1"
+    assert hf_store(fake).backend.read("a/x.json") == b"v2"
+
+
+def test_hf_month_folder_is_listed_once_and_only_new_hashes_are_downloaded(fake):
+    for month in (1, 2, 3):
+        fake.files[MONTHS.format(month)] = f"m{month}".encode()
+    first = hf_store(fake).backend
+    assert [first.read(MONTHS.format(m)) for m in (1, 2, 3)] == [b"m1", b"m2", b"m3"]
+    assert len(fake.requests_of("tree")) == 1
+    assert len(fake.requests_of("download")) == 3
+    fake.write_elsewhere({MONTHS.format(3): b"m3-changed"})
+    fake.requests.clear()
+    second = hf_store(fake).backend
+    assert [second.read(MONTHS.format(m)) for m in (1, 2, 3)] == [
+        b"m1",
+        b"m2",
+        b"m3-changed",
+    ]
+    assert second.read(MONTHS.format(1)) == b"m1"
+    assert len(fake.requests_of("tree")) == 1
+    assert [r[1] for r in fake.requests_of("download")] == [MONTHS.format(3)]
+    assert second.read("clean/euvsdisinfo/2026-09.parquet") is None
