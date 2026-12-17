@@ -30,7 +30,16 @@ LICENCE_LINKS = {
 }
 
 
-DICTIONARY_URL = "https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html"
+DOCS_URL = "https://hybrid-tracker.readthedocs.io/en/latest/"
+DICTIONARY_URL = DOCS_URL + "data-dictionary.html"
+REPO_URL = "https://github.com/tryph0n/hybrid-tracker"
+DASHBOARD_URL = "https://hybrid-tracker.onrender.com"
+ERROR_FORM_URL = REPO_URL + "/issues/new?template=data-error.yml"
+OTHER_FAMILY = {"open": "nc", "nc": "open"}
+OTHER_LICENCE_NOTE = {
+    "open": "CC BY-NC 4.0, which also holds the rows of the NonCommercial sources",
+    "nc": "CC BY 4.0, with the rows under CC BY 4.0 only",
+}
 VERSIONS_HEADING = "## Versions"
 
 TITLES = {
@@ -193,6 +202,138 @@ def context_section(family: str, published: Iterable[str] | None) -> list[str]:
     return lines
 
 
+def links_section(family: str) -> list[str]:
+    """The "Links" section: the other dataset, the dashboard, the docs, the code and the error form."""
+    other = OTHER_FAMILY[family]
+    return [
+        "## Links",
+        "",
+        (
+            f"- Other dataset: [{DATASETS[other]}](https://huggingface.co/datasets/"
+            f"{DATASETS[other]}), {OTHER_LICENCE_NOTE[family]}."
+        ),
+        (
+            f"- Dashboard: [hybrid-tracker.onrender.com]({DASHBOARD_URL}), maps and "
+            "charts of these data. The first load can take about a minute."
+        ),
+        (
+            f"- Documentation: [hybrid-tracker.readthedocs.io]({DOCS_URL}), with the "
+            f"[data dictionary]({DICTIONARY_URL}) (columns and values) and the "
+            f"[high-level design]({DOCS_URL}high-level-design.html) (how the data "
+            "is made)."
+        ),
+        (
+            f"- Code and pipeline: [github.com/tryph0n/hybrid-tracker]({REPO_URL}) "
+            f"(Apache 2.0, [licence]({REPO_URL}/blob/main/LICENSE))."
+        ),
+        (
+            f"- Report an error in the data: [error form]({ERROR_FORM_URL}), for a "
+            "value that is wrong or missing. It needs a GitHub account."
+        ),
+        "",
+    ]
+
+
+def quick_start_section(family: str, files: set[str]) -> list[str]:
+    """The "Quick start" section: pandas on `events`, DuckDB on a table of month files."""
+    dataset = DATASETS[family]
+    lines = [
+        "## Quick start",
+        "",
+        "To count incidents, read `events` and keep the rows where `is_canonical` is true:",
+        "",
+        "```python",
+        "import pandas as pd",
+        "",
+        f'events = pd.read_parquet("hf://datasets/{dataset}/{EVENTS_FILE}")',
+        'print(len(events[events["is_canonical"]]))',
+        "```",
+        "",
+    ]
+    tables = sorted({name.split("/")[0] for name in files if "/" in name})
+    if tables:
+        lines += [
+            f"To count the rows of the table `{tables[0]}` (month files), use a glob:",
+            "",
+            "```python",
+            "import duckdb",
+            "",
+            "print(duckdb.sql(",
+            f"    \"SELECT count(*) FROM 'hf://datasets/{dataset}/{tables[0]}/*.parquet'\"",
+            ").fetchone())",
+            "```",
+            "",
+        ]
+    lines += [
+        (
+            "`main` holds the newest data, which changes at each run. A tag "
+            f"(`@v<version>` after the dataset id, as in `{dataset}@v<version>`) "
+            "gives one upload of that version, as the Versions section says, not "
+            "the newest rows."
+        ),
+        "",
+    ]
+    return lines
+
+
+LIMITS = [
+    (
+        (
+            "A reported incident is not a confirmed one, and a confirmed one is not "
+            "an attribution: `event_status`, `drone_presence`, `actors` and "
+            "`attribution` are separate fields. `drone_presence` says whether an "
+            "authority attributes the incident to a drone, and is empty for a source "
+            "with no such field."
+        ),
+        "reading-the-data",
+    ),
+    (
+        (
+            "To count incidents, count the rows where `is_canonical` is true. Counts "
+            "are de-duplicated across sources only, not inside one source."
+        ),
+        "cluster-columns",
+    ),
+    (
+        (
+            "`cluster_id` can differ between the two datasets for one incident: do "
+            "not join the datasets on it."
+        ),
+        "cluster-columns",
+    ),
+    (
+        (
+            "Each source has its own coverage period, and some dates are to the month "
+            "or the year only (`date_precision`)."
+        ),
+        "reading-the-data",
+    ),
+    (
+        (
+            "Coordinates can be approximate. Only a row with `geo_precision` `place`, "
+            'no coordinates, a place that reads "Name, Country" and one country code '
+            "gets the coordinates of the GeoNames town of that name in that country. "
+            "When no town matches, `lat` and `lon` stay empty."
+        ),
+        "columns",
+    ),
+]
+"""Limits of the data: the line of the card and the anchor of the data dictionary."""
+
+
+def limits_section() -> list[str]:
+    """The "Before you use the data" section: one line per limit, with its dictionary link."""
+    return [
+        "## Before you use the data",
+        "",
+        *[
+            f"- {text} [Data dictionary]({DICTIONARY_URL}#{anchor})."
+            for text, anchor in LIMITS
+        ],
+        "",
+    ]
+
+
 def configs(files: set[str]) -> str:
     """The `configs` block of the card, for the Parquet files that are present.
 
@@ -307,10 +448,9 @@ def render_card(
         "",
         tables_sentence(family, published),
         "",
-        "- Code and pipeline: [github.com/tryph0n/hybrid-tracker](https://github.com/tryph0n/hybrid-tracker)",
-        "- Live dashboard: [hybrid-tracker.onrender.com](https://hybrid-tracker.onrender.com)",
-        "- Columns and values: [data dictionary](https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html)",
-        "",
+        *links_section(family),
+        *quick_start_section(family, files),
+        *limits_section(),
         "## Sources and licence",
         "",
         (
@@ -321,12 +461,6 @@ def render_card(
         ),
         "",
         *credit_lines(family, published),
-        "",
-        (
-            "Approximate coordinates: in the published tables, an event with a "
-            "place and no coordinates gets those of the town of that name in its "
-            "country, with `geo_precision` `place`, matched by name and country."
-        ),
         "",
         *curated,
         *context_section(family, published),

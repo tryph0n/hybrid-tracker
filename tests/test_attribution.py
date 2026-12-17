@@ -3,6 +3,7 @@
 That is the README and the two generated dataset cards.
 """
 
+import re
 from dataclasses import replace
 from pathlib import Path
 
@@ -357,3 +358,85 @@ def test_a_card_without_euvsdisinfo_has_no_disinformation_section():
     text = split(render_card("open", FILES, published=["eodi", "leiden"]))[1]
 
     assert "Disinformation cases" not in text
+
+
+@pytest.mark.parametrize(
+    ("family", "other_id", "other_licence"),
+    [
+        ("open", "sam-bot/europe-hybrid-incidents-nc", "CC BY-NC 4.0"),
+        ("nc", "sam-bot/europe-hybrid-incidents", "CC BY 4.0"),
+    ],
+)
+def test_each_card_has_a_links_section_with_the_other_dataset_and_its_licence(
+    family, other_id, other_licence
+):
+    text = split(render_card(family, FILES))[1]
+    links = text[text.index("## Links") : text.index("## Quick start")]
+
+    assert f"(https://huggingface.co/datasets/{other_id}), {other_licence}" in links
+    assert "https://hybrid-tracker.onrender.com" in links
+    assert (
+        "https://hybrid-tracker.readthedocs.io/en/latest/high-level-design.html"
+        in links
+    )
+    assert (
+        "https://github.com/tryph0n/hybrid-tracker/issues/new?template=data-error.yml"
+        in links
+    )
+    assert text.index("## Links") < text.index("## Sources and licence")
+
+
+@pytest.mark.parametrize(
+    ("family", "dataset"),
+    [
+        ("open", "sam-bot/europe-hybrid-incidents"),
+        ("nc", "sam-bot/europe-hybrid-incidents-nc"),
+    ],
+)
+def test_the_quick_start_reads_events_of_its_dataset_and_globs_a_month_table_only_when_held(
+    family, dataset
+):
+    plain = split(render_card(family, FILES))[1]
+    with_month = split(
+        render_card(family, FILES | {"disinformation_cases/2026-12.parquet"})
+    )[1]
+
+    assert f'pd.read_parquet("hf://datasets/{dataset}/events.parquet")' in plain
+    assert 'events["is_canonical"]' in plain
+    assert "duckdb" not in plain
+    assert f"'hf://datasets/{dataset}/disinformation_cases/*.parquet'" in with_month
+
+
+def test_each_dictionary_link_of_a_card_names_a_heading_of_the_dictionary():
+    headings = {
+        line[3:].strip().lower().replace(" ", "-")
+        for line in (ROOT / "docs" / "data-dictionary.md")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if line.startswith("## ")
+    }
+    for family in FAMILIES:
+        text = split(
+            render_card(family, FILES | {"disinformation_cases/2026-12.parquet"})
+        )[1]
+        anchors = re.findall(r"data-dictionary\.html#([a-z-]+)", text)
+
+        assert len(anchors) >= 5
+        assert set(anchors) <= headings
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_approximate_coordinates_sit_in_the_limits_and_not_under_the_licence(family):
+    text = split(render_card(family, FILES))[1]
+    limits = text[text.index("## Before you use the data") :]
+    licence = text[text.index("## Sources and licence") :]
+
+    assert "When no town matches, `lat` and `lon` stay empty" in limits
+    assert "Approximate coordinates" not in licence
+    assert "`is_canonical` is true" in limits
+
+
+def test_the_readme_says_that_a_place_with_no_matching_town_keeps_no_coordinates():
+    readme = one_line(ROOT / "README.md")
+
+    assert "When no town matches, `lat` and `lon` stay empty" in readme
