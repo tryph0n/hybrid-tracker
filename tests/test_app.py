@@ -1524,9 +1524,7 @@ def test_the_table_has_a_link_column_for_each_selected_source(sample_data_dir):
     at.multiselect(key="sources").set_value(["eodi"]).run()
     assert not at.exception
     assert link_columns(at) == {"link_eodi": "EODI"}
-    assert links_of(at, BROGEL_TITLE) == {
-        "link_eodi": rows.loc[BROGEL_EODI, "url"]
-    }
+    assert links_of(at, BROGEL_TITLE) == {"link_eodi": rows.loc[BROGEL_EODI, "url"]}
 
 
 def quality_rows(**dates):
