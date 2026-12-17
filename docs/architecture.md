@@ -552,6 +552,7 @@ flowchart TB
   module_tracker_sources_stanford --> module_tracker_store
   module_tracker_sources_stanford --> module_tracker_summary
   module_tracker_store --> module_tracker_clock
+  module_tracker_store --> module_tracker_layout
   module_architecture_py --> module_tracker_layout
   module_architecture_py --> module_tracker_sources
   module_cut_country_map_py --> module_tracker_schema
@@ -620,7 +621,7 @@ flowchart TB
 | `tracker.sources.euvsdisinfo` | `src/tracker/sources/euvsdisinfo.py` | EUvsDisinfo: the \`cases\` tool of the provider's MCP server, and the reads. | pandas, pyarrow |
 | `tracker.sources.leiden` | `src/tracker/sources/leiden.py` | Russian Operations Against Europe Dataset (Leiden University) - static source. | openpyxl, pandas |
 | `tracker.sources.stanford` | `src/tracker/sources/stanford.py` | Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table. | brotli, h3, pandas, pyarrow |
-| `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | huggingface_hub |
+| `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | httpx2, huggingface_hub |
 | `tracker.summary` | `src/tracker/summary.py` | The run summary: the Markdown file that a CI run shows on its page. |  |
 | `architecture.py` | `scripts/architecture.py` | Generate docs/architecture.md, the architecture diagrams, from the code. | yaml |
 | `check_changelog.py` | `scripts/check_changelog.py` | Check that the changelog names each data version and links each entry to its commit. |  |
