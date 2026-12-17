@@ -603,12 +603,14 @@ def test_the_readme_credit_of_a_citation_with_its_homepage_does_not_repeat_it(na
     assert f"<{SOURCES[name].homepage}>" not in text
 
 
-@pytest.mark.parametrize("family", FAMILIES)
-def test_each_card_has_the_citation_block_of_its_own_dataset(family, monkeypatch):
+@pytest.mark.parametrize(
+    ("family", "key"),
+    [("open", "europe_hybrid_incidents"), ("nc", "europe_hybrid_incidents_nc")],
+)
+def test_each_card_has_the_citation_block_of_its_own_dataset(family, key, monkeypatch):
     monkeypatch.setattr("tracker.pipeline.card.SCHEMA_VERSION", "9.9.9")
     card = render_card(family, FILES)
     dataset = DATASETS[family]
-    key = dataset.split("/")[1].replace("-", "_")
     block = card.split("```bibtex\n")[1].split("```")[0]
 
     assert block == (
@@ -646,12 +648,13 @@ def test_a_card_with_no_leiden_row_leaves_the_leiden_sentence_out():
 
 
 @pytest.mark.parametrize(
-    ("family", "published", "rows"),
+    ("family", "published", "rows", "files"),
     [
         (
             "open",
             None,
             "events, disinformation cases, sources, runs and threat groups",
+            FILES,
         ),
         (
             "nc",
@@ -660,14 +663,27 @@ def test_a_card_with_no_leiden_row_leaves_the_leiden_sentence_out():
                 "events, GNSS interference cells, disinformation cases, sources, "
                 "runs and threat groups"
             ),
+            FILES,
         ),
-        ("nc", ["eodi"], "events, sources, runs and threat groups"),
+        ("nc", ["eodi"], "events, sources, runs and threat groups", FILES),
+        (
+            "open",
+            None,
+            "events, disinformation cases and sources",
+            {"events.parquet", "sources.parquet"},
+        ),
+        (
+            "open",
+            None,
+            "events, disinformation cases, sources and runs",
+            {"events.parquet", "sources.parquet", "quality.parquet"},
+        ),
     ],
-    ids=["open-card", "nc-card", "events-only"],
+    ids=["open-card", "nc-card", "events-only", "no-runs-no-groups", "no-groups"],
 )
 def test_the_personal_information_rows_follow_the_tables_that_the_card_holds(
-    family, published, rows
+    family, published, rows, files
 ):
-    text = split(render_card(family, FILES, published=published))[1]
+    text = split(render_card(family, files, published=published))[1]
 
     assert f"the rows are {rows}." in text

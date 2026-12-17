@@ -478,7 +478,7 @@ def modified_lines(family: str, published: Iterable[str] | None) -> list[str]:
 
 
 def personal_information_section(
-    family: str, published: Iterable[str] | None
+    family: str, published: Iterable[str] | None, files: Iterable[str]
 ) -> list[str]:
     """The "Personal information" section: what the data records about persons.
 
@@ -502,8 +502,8 @@ def personal_information_section(
             "events",
             *[CONTEXT_ROW_NAMES[name] for name in context_sources(family, published)],
             "sources",
-            "runs",
-            "threat groups",
+            *(["runs"] if QUALITY_FILE in files else []),
+            *(["threat groups"] if ACTORS_FILE in files else []),
         ]
     )
     return [
@@ -680,7 +680,7 @@ def render_card(
         "",
         *curated,
         *context_section(family, published),
-        *personal_information_section(family, published),
+        *personal_information_section(family, published, files),
         *citation_section(family),
         versions.strip(),
         "",
