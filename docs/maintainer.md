@@ -571,7 +571,9 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
    licence. The dataset cards are generated from the registry
    (`src/tracker/pipeline/card.py`): an `open` source is credited in both cards, an
    `nc` source in the `nc` card only. If the scope grows, update the card
-   intros in `src/tracker/pipeline/card.py`. If its events start before 2022, also update "since
+   intros in `src/tracker/pipeline/card.py`. If the project changes the data of the
+   source beyond the event mapping, add its line to `modified_lines` in the same
+   file. If its events start before 2022, also update "since
    2022" in the README description, `pyproject.toml`, the card intros and the
    app caption (`src/streamlit_app.py`). `tests/test_attribution.py` checks the
    credits.
