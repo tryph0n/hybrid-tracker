@@ -199,10 +199,9 @@ must credit the original sources:
 Approximate coordinates: an event with `geo_precision` `place`, no coordinates, a
 place that reads "Name, Country" and one country code gets the coordinates of the
 town of that name in that country, with `geo_precision` `place`. When no town
-matches, `lat` and `lon` stay empty. The town
-centre comes from GeoNames, which is not an event source. Changes: the file is
-filtered to populated places with at least 500 inhabitants (`cities500`), and
-matched to events by name and country. Reuse must credit it:
+matches, `lat` and `lon` stay empty. The town centre comes from GeoNames, which
+is not an event source. Changes: the file is filtered to populated places with
+at least 500 inhabitants (`cities500`), and matched to events by name and country. Reuse must credit it:
 
 - GeoNames, https://www.geonames.org: place names and coordinates, filtered to
   populated places. Provided as is, without warranty. CC BY 4.0

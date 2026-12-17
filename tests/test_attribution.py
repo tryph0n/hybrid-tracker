@@ -419,8 +419,14 @@ def test_each_dictionary_link_of_a_card_names_a_heading_of_the_dictionary():
         text = split(
             render_card(family, FILES | {"disinformation_cases/2026-12.parquet"})
         )[1]
+        limits = text[
+            text.index("## Before you use the data") : text.index(
+                "## Sources and licence"
+            )
+        ]
         anchors = re.findall(r"data-dictionary\.html#([a-z-]+)", text)
 
+        assert "`is_canonical` is true" in limits
         assert len(anchors) >= 5
         assert set(anchors) <= headings
 
@@ -428,12 +434,13 @@ def test_each_dictionary_link_of_a_card_names_a_heading_of_the_dictionary():
 @pytest.mark.parametrize("family", FAMILIES)
 def test_approximate_coordinates_sit_in_the_limits_and_not_under_the_licence(family):
     text = split(render_card(family, FILES))[1]
-    limits = text[text.index("## Before you use the data") :]
+    limits = text[
+        text.index("## Before you use the data") : text.index("## Sources and licence")
+    ]
     licence = text[text.index("## Sources and licence") :]
 
     assert "When no town matches, `lat` and `lon` stay empty" in limits
     assert "Approximate coordinates" not in licence
-    assert "`is_canonical` is true" in limits
 
 
 def test_the_readme_says_that_a_place_with_no_matching_town_keeps_no_coordinates():
