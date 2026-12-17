@@ -447,7 +447,7 @@ def test_each_card_has_a_links_section_with_the_other_dataset_and_its_licence(
     links = text[text.index("## Links") : text.index("## Quick start")]
 
     assert f"(https://huggingface.co/datasets/{other_id}), {other_licence}" in links
-    assert "https://hybrid-tracker.onrender.com" in links
+    assert "(https://hybrid-tracker.onrender.com)" in links
     assert (
         "https://hybrid-tracker.readthedocs.io/en/latest/high-level-design.html"
         in links
