@@ -30,6 +30,7 @@ LICENCE_LINKS = {
 }
 
 
+DICTIONARY_URL = "https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html"
 VERSIONS_HEADING = "## Versions"
 
 TITLES = {
@@ -115,9 +116,11 @@ def gnss_section() -> list[str]:
             f"longitude {lon[0]:.0f} to {lon[1]:.0f}. A cell with no aircraft has "
             "no row, so no row means no data, not no interference. The counts are "
             "aircraft-hours, not distinct aircraft. The last 7 days of the table "
-            "may still change: the source says that recent results may be "
-            "incomplete or temporarily unavailable, and each run fetches these "
-            "days again. The columns are in the data dictionary."
+            "may still change: each run fetches these days again, stores a day "
+            "again only when the file of the source changed, and the table "
+            "takes the newest stored file of each day. The columns and the "
+            f"rest of the rules are in the [data dictionary]({DICTIONARY_URL}"
+            "#gnss-interference)."
         ),
         "",
     ]
@@ -135,8 +138,8 @@ def disinformation_section() -> list[str]:
             "events. A row is a case that EUvsDisinfo records as disinformation: "
             "a published claim, not an incident. It has no event row and no "
             "point on the map. The columns are `case_id`, `day`, "
-            "`countries_discussed`, `title` and `url`; they are in the data "
-            "dictionary."
+            "`countries_discussed`, `title` and `url`; they are in the "
+            f"[data dictionary]({DICTIONARY_URL}#disinformation-cases)."
         ),
         "",
         (

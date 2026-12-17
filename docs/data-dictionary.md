@@ -25,8 +25,8 @@ The data has a version, {{ schema_version }} today. The first version (1.0.0) us
 column names. It stays readable at the tag `v1.0.0` of the dataset, for example
 `pd.read_csv("hf://datasets/sam-bot/europe-hybrid-incidents@v1.0.0/eodi.csv")`.
 See the
-[`Versions` section](https://github.com/tryph0n/hybrid-tracker/blob/main/cards/versions-open.md)
-of the dataset card (its source is `cards/versions-open.md`) for the mapping.
+[`Versions` section](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents#versions)
+of the dataset card for the mapping.
 
 The dashboard hides `dismissed` events by default: add "Dismissed by the
 source" to the Event status filter to show them. The Sources table counts all
@@ -44,9 +44,10 @@ inside the period. The dashboard shows a note when this can apply.
 
 ## Columns
 
-Every table of the two public datasets has these columns, in this order. This table is
-built from `src/tracker/schema.py` at each docs build, so it follows the code.
-{py:func}`tracker.schema.validate` checks the clean tables against it.
+The table `events` and the clean tables that {py:func}`tracker.schema.validate`
+checks have these columns, in this order. The other tables have their own
+columns. This table is built from `src/tracker/schema.py` at each docs build,
+so it follows the code.
 
 {{ columns_table }}
 ## Cluster columns
@@ -106,8 +107,9 @@ counts 3 times. A cell with no aircraft has no row, so no row means no data, not
 no interference. The table also leaves out each row of the source with 0
 aircraft (both counts at 0): a source file can list such rows, for example on
 31 October 2024, and they have no measure. The last 7 days of the table may
-still change, because the source says that recent results may be incomplete or
-temporarily unavailable, and each run fetches these days again.
+still change: each run fetches these days again, stores a day again only when
+the file of the source changed, and the table takes the newest stored file of
+each day.
 
 ## Disinformation cases
 

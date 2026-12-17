@@ -260,6 +260,19 @@ def test_the_nc_card_credits_stanford_states_the_area_and_the_seven_days():
     assert "GNSS interference" not in open_card
 
 
+def test_the_gnss_section_states_the_refetch_rule_and_links_the_dictionary():
+    text = " ".join(split(render_card("nc", FILES))[1].split())
+
+    assert "each run fetches these days again" in text
+    assert "only when the file of the source changed" in text
+    assert "the newest stored file of each day" in text
+    assert "temporarily unavailable" not in text
+    assert (
+        "(https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html#gnss-interference)"
+        in text
+    )
+
+
 def test_the_nc_card_says_which_sources_feed_events_and_which_the_context_table():
     published = ["eodi", "eurepoc", "cedb", "stanford"]
     nc = split(render_card("nc", FILES, published=published))[1]
@@ -333,6 +346,10 @@ def test_each_card_has_the_disinformation_section_with_its_words_and_two_limits(
     assert "can miss one other case" in section
     assert "(https://www.eeas.europa.eu/eeas/legal-notice_en#1229)" in section
     assert section.count("Two limits:") == 1
+    assert (
+        "(https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html"
+        "#disinformation-cases)"
+    ) in section
     assert "3. " not in section
 
 
