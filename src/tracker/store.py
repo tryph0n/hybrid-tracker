@@ -167,8 +167,14 @@ class HfBackend:
             StoreError: The Hub gave no answer.
         """
         if self._commit is None:
+            from huggingface_hub import constants
+
             with _hub_answers("latest commit"):
-                sha = self.api.dataset_info(self.repo_id, expand=["sha"]).sha
+                sha = self.api.dataset_info(
+                    self.repo_id,
+                    expand=["sha"],
+                    timeout=constants.HF_HUB_ETAG_TIMEOUT,
+                ).sha
             if not sha:
                 raise StoreError(f"The Hub gave no commit id for {self.repo_id}")
             self._commit = sha
@@ -252,6 +258,9 @@ class HfBackend:
         The commit has the commit of the step as its parent, so the Hub refuses it
         when another writer changed the dataset since. After it, the backend
         reads and lists at the new commit.
+
+        When every file already equals the head of main, the Hub library sends no
+        commit and checks no parent; the pin moves to that head.
 
         Raises:
             StoreQuotaError: The hub refused the commit with HTTP 403.

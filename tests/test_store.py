@@ -512,12 +512,17 @@ def test_hf_after_its_own_commit_reads_and_lists_the_written_files(fake):
     assert len(fake.requests_of("info")) == 1
 
 
-def test_hf_after_a_failed_commit_the_next_read_asks_for_the_latest_commit(fake):
+@pytest.mark.parametrize(
+    "error",
+    [http_error(500), httpx2.ConnectError("lost")],
+    ids=["http-500", "connection-lost"],
+)
+def test_hf_after_a_failed_commit_the_next_read_asks_for_the_latest_commit(fake, error):
     fake.files["a/x.json"] = b"x"
     backend = hf_store(fake).backend
     backend.read("a/x.json")
-    fake.error = http_error(500)
-    with pytest.raises(HfHubHTTPError):
+    fake.error = error
+    with pytest.raises(type(error)):
         backend.commit({"a/y.json": b"y"}, "m")
     fake.error = None
     fake.write_elsewhere({"a/x.json": b"x2"})

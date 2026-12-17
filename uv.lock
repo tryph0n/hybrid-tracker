@@ -701,6 +701,7 @@ version = "0.2.0"
 source = { editable = "." }
 default-groups = ["dev", "pipeline"]
 dependencies = [
+    { name = "httpx2" },
     { name = "huggingface-hub" },
     { name = "pandas", extra = ["parquet"] },
     { name = "plotly" },
@@ -739,6 +740,7 @@ pipeline = [
 
 [package.metadata]
 requires-dist = [
+    { name = "httpx2", specifier = "==2.16.2" },
     { name = "huggingface-hub", specifier = "==2.7.0" },
     { name = "pandas", extras = ["parquet"], specifier = "==3.1.2" },
     { name = "plotly", specifier = "==7.2.0" },
