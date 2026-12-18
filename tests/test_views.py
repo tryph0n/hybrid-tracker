@@ -1159,7 +1159,7 @@ def test_the_map_blocks_hold_the_details_and_no_warning():
         "Sources with coordinates: A, B.",
     )
     assert dict(shared.blocks)["Markers and legend"][0].startswith(
-        "One marker shows each place."
+        "Each incident is one point."
     )
     assert dict(shared.blocks)["Sources with and without coordinates"][1] == (
         "Sources with no coordinates: C."

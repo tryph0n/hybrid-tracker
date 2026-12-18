@@ -23,6 +23,7 @@ import plotly.io as pio
 import pyarrow as pa
 import pytest
 import streamlit as st
+from colour_helpers import contrast
 from conftest import (
     APP,
     FIXTURES,
@@ -281,8 +282,8 @@ def single_hovers(at: AppTest) -> list[dict[str, str]]:
 
 
 def marker_counts(fig) -> list[int]:
-    """The count that each marker of the points map shows: no text is one incident."""
-    return [int(text) if text else 1 for trace in fig.data for text in trace.text]
+    """The points of the points map, one for each incident."""
+    return [1 for trace in fig.data for _ in decoded(trace.lat)]
 
 
 def hover_rows(at: AppTest) -> list[tuple]:
@@ -524,19 +525,11 @@ def test_country_filter_on_a_state_outside_the_list_counts_nothing(sample_data_d
     assert len(chart(at, -1).data[1].locations) == 0
 
 
-def test_a_place_of_three_incidents_has_one_marker_with_its_count_and_a_single_has_none(
+def test_a_place_of_three_incidents_and_four_singles_draw_seven_points(
     sample_data_dir,
 ):
     share_places(3)
-    traces = chart(run_map(), 0).data
-    assert sum(len(decoded(trace.lat)) for trace in traces) == 5
-    assert sorted(text for trace in traces for text in trace.text) == [
-        "",
-        "",
-        "",
-        "",
-        "3",
-    ]
+    assert len(marker_counts(chart(run_map(), 0))) == 7
 
 
 def place_selector(at: AppTest):
@@ -1797,19 +1790,6 @@ def grid_text_colours(fig) -> set[str]:
     """The colours of the numbers and of the row names of the grid."""
     colours = {t.textfont.color for t in fig.data if t.type == "scatter"}
     return colours | {fig.layout.yaxis2.tickfont.color}
-
-
-def hex_luminance(colour: str) -> float:
-    channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    red, green, blue = [
-        c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels
-    ]
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-
-
-def contrast(first: str, second: str) -> float:
-    high, low = sorted([hex_luminance(first), hex_luminance(second)], reverse=True)
-    return (high + 0.05) / (low + 0.05)
 
 
 def bars_title(at: AppTest) -> list[str]:

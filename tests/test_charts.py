@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from colour_helpers import DARK_LAND, LIGHT_LAND, blend, contrast
 
 from tracker.display import charts
 from tracker.display.charts import (
@@ -299,17 +300,8 @@ def map_frames(extra_titles=(), single_title="c"):
     return located, in_domain
 
 
-@pytest.mark.parametrize(
-    ("dark", "air_number", "several_number"),
-    [
-        pytest.param(False, "#0c0c0c", "#ffffff", id="light"),
-        pytest.param(True, "#ffffff", "#0c0c0c", id="dark"),
-    ],
-)
-def test_the_markers_take_the_domain_colour_or_the_ink_and_a_readable_number(
-    dark, air_number, several_number
-):
-    theme = theme_of(dark)
+def test_the_markers_take_the_domain_colour_or_the_ink():
+    theme = theme_of(False)
 
     fig = points_map(*map_frames(), theme)
 
@@ -317,11 +309,84 @@ def test_the_markers_take_the_domain_colour_or_the_ink_and_a_readable_number(
     assert list(traces) == ["Air", "Several domains"]
     assert traces["Air"].marker.color == theme.colors["Air"]
     assert traces["Several domains"].marker.color == theme.ink
-    assert traces["Air"].text == ("",)
-    assert traces["Several domains"].text == ("2",)
-    assert traces["Air"].textfont.color == air_number
-    assert traces["Several domains"].textfont.color == several_number
     assert [t.showlegend for t in fig.data] == [True, True]
+
+
+def test_a_place_of_three_incidents_draws_three_points_and_a_place_of_one_draws_one():
+    located, _ = map_frames(["d"])
+    located["lat"] = [50.0, 50.0, 50.0, 50.0045]
+    located["lon"] = 8.0
+    in_domain = pd.DataFrame({"cluster_id": ["a", "b", "c", "d"], "value": ["Air"] * 4})
+
+    (trace,) = points_map(located, in_domain, theme_of(False)).data
+
+    assert list(trace.lat) == [50.0, 50.0, 50.0, 50.0045]
+    assert list(trace.marker.size) == [20, 20, 20, 9]
+    assert trace.hovertext[0] == trace.hovertext[1] == trace.hovertext[2]
+    assert trace.hovertext[0].startswith("<b>3 incidents here</b>")
+    assert trace.hovertext[3] != trace.hovertext[0]
+    assert trace.cluster.enabled is True
+    assert trace.cluster.maxzoom == 5
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_the_group_discs_have_the_colour_of_their_trace_and_a_radius_of_half_the_marker_size(
+    dark,
+):
+    theme = theme_of(dark)
+
+    fig = points_map(*every_colour_frames(theme), theme)
+
+    for trace in fig.data:
+        assert trace.cluster.color == trace.marker.color
+        size, step = trace.cluster.size, trace.cluster.step
+        radius = {
+            count: size[sum(count >= bound for bound in step)]
+            for count in (2, 9, 10, 99, 100)
+        }
+        assert radius == {2: 10, 9: 10, 10: 13, 99: 13, 100: 16}
+        assert len(step) == len(size) - 1
+
+
+@pytest.mark.parametrize(("dark", "land"), [(False, LIGHT_LAND), (True, DARK_LAND)])
+def test_the_black_number_of_a_group_keeps_4_5_to_1_on_each_colour(dark, land):
+    theme = theme_of(dark)
+
+    fig = points_map(*every_colour_frames(theme), theme)
+
+    assert len(fig.data) == 9
+    for trace in fig.data:
+        disc = blend(trace.cluster.color, land, trace.cluster.opacity)
+        assert contrast("#000000", disc) >= 4.5, trace.name
+
+
+def every_colour_frames(theme):
+    """One place for each domain colour, and one place with two domains."""
+    labels = list(theme.colors)
+    count = len(labels) + 1
+    located = pd.DataFrame(
+        {
+            "cluster_id": [str(n) for n in range(count)],
+            "lat": [40.0 + n for n in range(count)],
+            "lon": [8.0] * count,
+            "date": pd.date_range("2025-01-01", periods=count),
+            "title": "t",
+            "place": "Somewhere",
+            "geo_precision": "exact",
+            "category_label": "Cat",
+            "drone_presence_label": "",
+            "attribution_label": "",
+            "attributed_by_label": "",
+            "actor_names": "",
+        }
+    )
+    in_domain = pd.DataFrame(
+        {
+            "cluster_id": [str(n) for n in range(len(labels))] + [str(count - 1)] * 2,
+            "value": [*labels, labels[0], labels[1]],
+        }
+    )
+    return located, in_domain
 
 
 def test_a_map_of_one_colour_still_has_its_legend_entry():
@@ -345,7 +410,7 @@ def test_the_title_of_a_place_with_one_incident_wraps_at_forty_characters():
     assert all(len(line) <= 40 or " " not in line for line in lines)
 
 
-def test_the_numbers_of_the_dark_map_use_a_font_that_its_glyph_server_serves():
+def test_the_group_numbers_of_the_dark_map_use_a_font_that_its_glyph_server_serves():
     dark = points_map(*map_frames(), theme_of(True))
     light = points_map(*map_frames(), theme_of(False))
 
@@ -354,8 +419,9 @@ def test_the_numbers_of_the_dark_map_use_a_font_that_its_glyph_server_serves():
         Path(charts.__file__).read_text(),
         re.DOTALL,
     )[1].replace("\n", " ")
-    assert f"`{dark.data[0].textfont.family}`" in comment
-    assert light.data[0].textfont.family is None
+    for trace in dark.data:
+        assert f"`{trace.textfont.family}`" in comment
+    assert all(trace.textfont.family is None for trace in light.data)
 
 
 def test_the_hover_of_a_place_gives_the_count_of_each_domain_five_incidents_and_the_rest():
