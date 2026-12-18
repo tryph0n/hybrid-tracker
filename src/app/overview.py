@@ -33,10 +33,10 @@ from tracker.display.views import (
     Filters,
     Shown,
     SourceStop,
-    bin_start,
     is_weekly,
     last_fetch,
     latest_event,
+    open_bin_date,
     stop_mark,
     where_split,
 )
@@ -163,15 +163,10 @@ def timeline(
         for stop in stops
         if stop.shown
     )
-    open_bin = bin_start(data_date, weekly)
-    drawn = shown.timeline["line_date"].dt.to_period("W" if weekly else "M")
-    has_open_bar = open_bin is not None and bool(
-        (drawn.dt.start_time == open_bin).any()
-    )
     timeline_text = timeline_notes(
         stop_texts,
         left_out_note(shown.left_out, weekly),
-        data_date if has_open_bar else "",
+        open_bin_date(shown.timeline["line_date"], data_date, weekly),
     )
     with chart_card(
         gettext("Events per week") if weekly else gettext("Events per month"),

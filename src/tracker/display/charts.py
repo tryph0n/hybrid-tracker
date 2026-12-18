@@ -31,6 +31,7 @@ from tracker.display.views import (
     Place,
     bars_grid,
     bin_start,
+    bin_starts,
     domain_hover,
     name_px,
     places,
@@ -220,7 +221,7 @@ def timeline_chart(
     """
     colors = theme.colors
     bin_ms = (7 if weekly else 28) * 86_400_000
-    period = in_domain["line_date"].dt.to_period("W" if weekly else "M").dt.start_time
+    period = bin_starts(in_domain["line_date"], weekly)
     counts = (
         in_domain.groupby([period.rename("period"), "value"])
         .size()

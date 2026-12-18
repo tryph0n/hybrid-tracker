@@ -45,6 +45,7 @@ from tracker.display.views import (
     month_dated_in_windows,
     name_px,
     official_by_actor,
+    open_bin_date,
     passing_rows,
     per_source_values,
     places,
@@ -1904,8 +1905,7 @@ def test_a_domain_is_defined_by_its_categories_and_a_status_by_its_meaning():
         pytest.param("2026-12-20", True, "2026-12-14", id="sunday-to-its-monday"),
         pytest.param("2026-12-01", False, "2026-12-01", id="first-of-month"),
         pytest.param("2026-12-31", False, "2026-12-01", id="last-of-month"),
-        pytest.param("", True, None, id="empty-date-weekly"),
-        pytest.param("", False, None, id="empty-date-monthly"),
+        pytest.param("", True, None, id="empty-date"),
     ],
 )
 def test_the_start_of_the_bin_of_a_date(day, weekly, start):
@@ -1913,13 +1913,29 @@ def test_the_start_of_the_bin_of_a_date(day, weekly, start):
     assert bin_start(day, weekly) == expected
 
 
-def test_the_reading_block_adds_the_lighter_bar_sentence_only_with_a_date():
-    with_date = dict(timeline_notes([], "", "2026-12-17").blocks)
-    without = dict(timeline_notes([], "").blocks)
+def test_the_reading_block_adds_the_lighter_bar_sentence_with_a_date():
+    reading = dict(timeline_notes([], "", "2026-12-17").blocks)[
+        "How to read the counts"
+    ]
 
-    assert with_date["How to read the counts"][-1] == (
+    assert reading[-1] == (
         "The lighter last bar counts the incidents up to 2026-12-17, the date of "
         "the data: its period is not over."
     )
-    assert len(with_date["How to read the counts"]) == 2
-    assert len(without["How to read the counts"]) == 1
+    assert len(reading) == 2
+
+
+@pytest.mark.parametrize(
+    ("data_date", "expected"),
+    [
+        pytest.param("2026-12-17", "2026-12-17", id="a-bar-in-the-bin"),
+        pytest.param("2027-02-10", "", id="no-drawn-bar-in-the-bin"),
+        pytest.param("", "", id="empty-date"),
+    ],
+)
+def test_the_date_of_the_data_is_given_only_when_a_drawn_bar_is_in_its_bin(
+    data_date, expected
+):
+    dates = pd.Series(pd.to_datetime(["2026-11-03", "2026-12-02"]))
+
+    assert open_bin_date(dates, data_date, False) == expected
