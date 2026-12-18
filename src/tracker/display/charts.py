@@ -29,15 +29,24 @@ from tracker.display.labels import (
 )
 from tracker.display.views import Place, bars_grid, domain_hover, name_px, places
 
-# Single-hue ramp for magnitudes, from few to many on a light background.
-BLUE_RAMP = [
-    "#cde2fb",
-    "#9ec5f4",
-    "#6da7ec",
-    "#3987e5",
-    "#256abf",
-    "#184f95",
+# Single-hue ramps for magnitudes, from few to many incidents.
+LIGHT_RAMP = [
+    "#98B8CC",
+    "#779FB9",
+    "#5A86A5",
+    "#406D8F",
+    "#2D5576",
+    "#223E57",
+    "#192837",
+]
+DARK_RAMP = [
     "#0d366b",
+    "#184f95",
+    "#256abf",
+    "#3987e5",
+    "#6da7ec",
+    "#9ec5f4",
+    "#cde2fb",
 ]
 
 EUROPE_CENTER = {"lat": 53, "lon": 14}
@@ -61,7 +70,7 @@ MARKER_OPACITY = 0.85
 CLUSTER_MAX_ZOOM = 5
 """The last zoom at which close points of one colour join into a numbered disc."""
 
-LIGHT_CLUSTER_OPACITY = 0.6
+LIGHT_CLUSTER_OPACITY = 0.55
 DARK_CLUSTER_OPACITY = 1
 """The opacity of a group disc: its number is black, so the opacity sets the contrast."""
 
@@ -140,9 +149,9 @@ def theme_of(dark: bool) -> Theme:
     palette = DARK_PALETTE if dark else LIGHT_PALETTE
     return Theme(
         dark=dark,
-        surface="#0e1117" if dark else "#ffffff",
-        ink="#edebe8" if dark else "#2f2d2b",
-        border="#555555" if dark else "#c3c2b7",
+        surface="#14171C" if dark else "#ffffff",
+        ink="#E8ECF2" if dark else "#151513",
+        border="#687385" if dark else "#74736B",
         domains=tuple(
             (label, palette[domain])
             for domain, label in translated(DOMAIN_LABELS).items()
@@ -652,8 +661,7 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
                 hovertemplate=(
                     f"%{{hovertext}}<br>{gettext('Events')}=%{{z}}<extra></extra>"
                 ),
-                # On a dark background the low end must be the dark one.
-                colorscale=BLUE_RAMP[::-1] if theme.dark else BLUE_RAMP,
+                colorscale=DARK_RAMP if theme.dark else LIGHT_RAMP,
                 colorbar={"title": {"text": gettext("Events")}},
                 marker_line=border,
             ),

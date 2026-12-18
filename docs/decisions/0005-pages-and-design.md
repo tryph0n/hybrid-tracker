@@ -3,6 +3,16 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-18: issue #593 sets the light colours of the charts for the new theme.
+The domains take #0C5FB7 (air), #DE7109 (sabotage), #6E2A1A (violence),
+#0096D7 (maritime), #247046 (cyber), #D6B355 (information) and #EC9CB6
+(espionage); `other` stays grey. The light countries map takes a ramp from
+#98B8CC (few incidents) to #192837 (many). The colour-blind check of #36 on the
+new light colours (Machado 2009, severity 100, smallest distance in CAM02-UCS)
+gives 19.8 for normal vision, 13.6 for deuteranomaly, 16.2 for protanomaly and
+8.1 for tritanomaly. The dark colours do not change. The decision does not
+change.
+
 2026-12-18: issues #587, #637, #638 and #639 add the subsection "Custom CSS" to
 the design rules: the app may send CSS only under six points, and tests check
 the CSS of the app, list its `st.html` and `st.iframe` uses and refuse a custom

@@ -88,13 +88,13 @@ NEUTRAL = "#898781"
 # One fixed colour per domain code, checked for colour-blind separation on each theme.
 # "Other" stays neutral grey.
 LIGHT_PALETTE = {
-    "air": "#0072b2",
-    "sabotage": "#d55e00",
-    "violence": "#7a1f5c",
-    "maritime": "#56b4e9",
-    "cyber": "#00634a",
-    "information": "#c99700",
-    "espionage": "#e58fc0",
+    "air": "#0C5FB7",
+    "sabotage": "#DE7109",
+    "violence": "#6E2A1A",
+    "maritime": "#0096D7",
+    "cyber": "#247046",
+    "information": "#D6B355",
+    "espionage": "#EC9CB6",
     "other": NEUTRAL,
 }
 DARK_PALETTE = {
