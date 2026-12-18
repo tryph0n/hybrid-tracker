@@ -216,7 +216,7 @@ def draw_panel(panel: Panel) -> None:
     Args:
         panel: The panel, from `incident_panel`.
     """
-    st.subheader(gettext("Detail of the incident"))
+    st.header(gettext("Detail of the incident"))
     st.markdown(
         gettext(
             "Sources in this cluster: %(count)d (also counts the sources outside "

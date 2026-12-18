@@ -604,10 +604,10 @@ def test_the_card_of_the_points_map_holds_its_heading_and_the_message_when_no_ev
     card = next(
         block
         for block in bordered_blocks(at.main)
-        if block.children[0].value.startswith("#### 0 incidents at a place")
+        if block.children[0].value.startswith("0 incidents at a place")
     )
     kinds = [item.type for item in card.children.values()]
-    assert kinds == ["markdown", "info"]
+    assert kinds == ["subheader", "info"]
     assert "None of the selected events has coordinates" in card.children[1].value
 
 
@@ -1861,7 +1861,7 @@ def grid_text_colours(fig) -> set[str]:
 
 
 def bars_title(at: AppTest) -> list[str]:
-    return [m.value for m in at.markdown if "in a country only (no point" in m.value]
+    return [m.value for m in at.subheader if "in a country only (no point" in m.value]
 
 
 def test_the_bars_count_the_incidents_in_a_country_only(map_page):
@@ -1872,7 +1872,7 @@ def test_the_bars_count_the_incidents_in_a_country_only(map_page):
         ("Latvia", "Air"): (0, 1),
         ("Latvia", "Information"): (0, 1),
     }
-    assert bars_title(at) == [f"#### 9 {BARS_TITLE}"]
+    assert bars_title(at) == [f"9 {BARS_TITLE}"]
     text = captions(at)
     assert BARS_LIMIT in text
     assert "The bars add up to 24, more than the 9 incidents." in text
@@ -1897,13 +1897,13 @@ def test_the_bars_count_the_incidents_in_a_country_only(map_page):
     assert fig.layout.xaxis.autorange != "reversed"
 
 
-def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
+def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
     at = map_page
     elements = list(at.main)
     where = next(
         n
         for n, element in enumerate(elements)
-        if element.type == "subheader" and element.value == "Where"
+        if element.type == "header" and element.value == "Where"
     )
     section = elements[where + 1 :]
     kinds = [
@@ -1921,7 +1921,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
         "markdown",
         *WHERE_TILE_KINDS,
         "flex_container",
-        "markdown",
+        "subheader",
         "plotly_chart",
         "caption",
         "Markers and legend",
@@ -1932,18 +1932,18 @@ def test_the_points_map_comes_before_the_bars_and_the_next_subheader(map_page):
         "markdown",
         "markdown",
         "flex_container",
-        "markdown",
+        "subheader",
         "flex_container",
         "plotly_chart",
         "markdown",
         "flex_container",
-        "subheader",
+        "header",
         "plotly_chart",
         "markdown",
         "page_link",
     ]
-    assert section[15].value == "#### 8 incidents at a place"
-    assert section[26].value == f"#### 9 {BARS_TITLE}"
+    assert section[15].value == "8 incidents at a place"
+    assert section[26].value == f"9 {BARS_TITLE}"
     assert section[29].value.startswith(BARS_LIMIT)
     assert section[31].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
@@ -2142,7 +2142,7 @@ def test_the_bars_follow_the_countries_filter(sample_data_dir):
     assert not at.exception
     text = captions(at)
     assert "1 incident: 0 at a place, 1 in a country only, 0 at sea only" in text
-    assert bars_title(at) == [f"#### 1 {BARS_TITLE.replace('incidents', 'incident')}"]
+    assert bars_title(at) == [f"1 {BARS_TITLE.replace('incidents', 'incident')}"]
     assert bars_chart(at) is None
     assert BARS_LIMIT in text
     assert "United States (1)" in text
@@ -2212,13 +2212,6 @@ def test_the_events_page_lists_the_incidents_with_no_country_that_the_map_page_n
         "",
         "North Sea; Baltic Sea",
     ]
-
-
-def test_the_headings_under_the_sections_are_level_four(map_page):
-    markdown = [m.value for m in map_page.markdown if m.value.startswith("#")]
-    assert markdown
-    assert all(value.startswith("#### ") for value in markdown)
-    assert "#### Incidents per country, states of the European list" not in markdown
 
 
 CONTEXT_TITLE = SOURCES[stanford.SOURCE].title
@@ -3704,7 +3697,7 @@ def test_the_overview_puts_its_links_and_tiles_in_order_and_opens_only_three_pag
         "page_link",
         "flex_container",
         "flex_container",
-        "subheader",
+        "header",
     ]
     assert top[refresh + 6].value == "Latest events"
     card = top[refresh + 5]
@@ -3717,9 +3710,8 @@ def test_the_overview_puts_its_links_and_tiles_in_order_and_opens_only_three_pag
     )
     assert tiles_of(at)[0][0] == "All incidents"
     assert len(at.get("plotly_chart")) == 1
-    assert "Where" not in [subheader.value for subheader in at.subheader]
+    assert "Where" not in [header.value for header in at.header]
     assert not [md for md in at.markdown if re.match(r"[\d,]+ incidents?: ", md.value)]
-    assert not [md for md in at.markdown if md.value.startswith("#### ")]
 
 
 def test_the_overview_links_to_the_data_and_geography_pages_with_the_filters_and_lang_only_from_the_address(

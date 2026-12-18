@@ -155,8 +155,8 @@ def country_panels(
         theme: The theme of the charts.
     """
     tiles(shown)
-    overview.timeline(shown, stops, filters, theme, stop_texts(stops))
-    with chart_card(gettext("Domains")):
+    overview.timeline(shown, stops, filters, theme, stop_texts(stops), level=2)
+    with chart_card(gettext("Domains"), level=2):
         st.plotly_chart(
             cache.domain_mix_chart(shown.in_domain, theme, session_language()),
             config=CHART_CONFIG,
@@ -167,7 +167,7 @@ def country_panels(
                 "to more than the incidents."
             )
         )
-    st.subheader(gettext("Latest incidents"))
+    st.header(gettext("Latest incidents"))
     st.dataframe(
         shown.lines.head(LATEST)[["date", "title", "domain_label"]],
         hide_index=True,
@@ -234,7 +234,7 @@ def ranking_table(ranking: pd.DataFrame, population: Population) -> None:
         ranking: The ranking, from `country_ranking`.
         population: The population table, for the credit line.
     """
-    st.subheader(gettext("Ranking of the states"))
+    st.header(gettext("Ranking of the states"))
     st.caption(
         gettext(
             "All 43 states of the European list, with the filters of the "

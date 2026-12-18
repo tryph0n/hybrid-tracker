@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import parse_qs
 
 import pandas as pd
@@ -130,7 +130,7 @@ def map_credit(dark: bool) -> None:
 
 
 @contextmanager
-def chart_card(heading: str, sub: bool = False) -> Iterator[None]:
+def chart_card(heading: str, level: Literal[2, 3]) -> Iterator[None]:
     """Open the card of a chart: one bordered block that holds the heading first.
 
     Draw inside it, in this order: the toggle, the chart, its credit, its note,
@@ -140,11 +140,12 @@ def chart_card(heading: str, sub: bool = False) -> Iterator[None]:
 
     Args:
         heading: The heading of the chart.
-        sub: True for the sub-heading of a chart in a section with several charts.
+        level: 2 when the chart is a section of the page (`st.header`), 3 when it
+            is a sub-section of a section (`st.subheader`).
     """
     with st.container(border=True):
-        if sub:
-            st.markdown(f"#### {heading}")
+        if level == 2:
+            st.header(heading)
         else:
             st.subheader(heading)
         yield

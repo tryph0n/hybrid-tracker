@@ -73,7 +73,7 @@ def render_where(
     """
     lines = shown.lines
     bars = shown.bars
-    st.subheader(gettext("Where"))
+    st.header(gettext("Where"))
     located = lines[has_point(lines)]
     coverage = coordinate_coverage(shown.listed)
     split = where_split(lines)
@@ -83,7 +83,7 @@ def render_where(
     st.markdown(split_line(split, with_bars=not bars.counts.empty))
     count_tiles(events_page, events_params, where_parts(split))
 
-    with chart_card(count_title(split.located, "located"), sub=True):
+    with chart_card(count_title(split.located, "located"), level=3):
         if located.empty:
             st.info(
                 gettext(
@@ -107,7 +107,7 @@ def render_where(
     if not located.empty:
         render_places(located, shown, theme)
     if split.countries_only:
-        with chart_card(count_title(split.countries_only, "country_only"), sub=True):
+        with chart_card(count_title(split.countries_only, "country_only"), level=3):
             if not bars.counts.empty:
                 largest_bar = int(
                     (bars.counts["solid"] + bars.counts["hatched"])
@@ -198,7 +198,7 @@ def render_countries(
     url = charts.static_url(
         charts.COUNTRY_MAP["file"], str(st.get_option("server.baseUrlPath") or "")
     )
-    with chart_card(gettext("Incidents per country")):
+    with chart_card(gettext("Incidents per country"), level=2):
         st.plotly_chart(
             cache.countries_map(by_country, theme, url, session_language()),
             config=CHART_CONFIG,

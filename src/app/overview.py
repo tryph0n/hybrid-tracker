@@ -1,5 +1,7 @@
 """The blocks of the Overview page: the headline figures, the timeline and the latest events."""
 
+from typing import Literal
+
 import pandas as pd
 import streamlit as st
 
@@ -139,6 +141,7 @@ def timeline(
     filters: Filters,
     theme: Theme,
     stop_texts: list[str],
+    level: Literal[2, 3],
 ) -> None:
     """Draw the timeline by domain with its notes.
 
@@ -148,6 +151,7 @@ def timeline(
         filters: The filters of the sidebar.
         theme: The theme of the charts.
         stop_texts: The text of each stop.
+        level: The level of the heading: 2 for a section, 3 for a sub-section.
     """
     weekly = is_weekly(filters.days)
     marks = tuple(
@@ -157,7 +161,8 @@ def timeline(
     )
     timeline_text = timeline_notes(stop_texts, left_out_note(shown.left_out, weekly))
     with chart_card(
-        gettext("Events per week") if weekly else gettext("Events per month")
+        gettext("Events per week") if weekly else gettext("Events per month"),
+        level=level,
     ):
         st.plotly_chart(
             cache.timeline_chart(
@@ -208,7 +213,7 @@ def latest_events(
         events_params: The query parameters of the link, as `link_params` gives them.
     """
     latest = shown.lines.head(LATEST_EVENTS)
-    st.subheader(gettext("Latest events"))
+    st.header(gettext("Latest events"))
     incident_table(latest, shown.link_sources, columns=LATEST_COLUMNS)
     st.caption(
         ngettext(
