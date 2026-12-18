@@ -560,8 +560,8 @@ def test_the_selector_lists_the_place_of_three_incidents_once_and_shows_its_inci
     assert len(table) == 3
 
 
-def bordered_blocks(at: AppTest) -> list:
-    """The bordered blocks of the page, outermost first."""
+def bordered_blocks(root) -> list:
+    """The bordered blocks under a block, outermost first."""
     found = []
 
     def walk(block):
@@ -571,7 +571,7 @@ def bordered_blocks(at: AppTest) -> list:
                     found.append(child)
                 walk(child)
 
-    walk(at.main)
+    walk(root)
     return found
 
 
@@ -585,13 +585,14 @@ def test_the_place_selector_and_its_table_sit_under_the_card_of_the_points_map(
     assert table_with(at, "chosen place", {"status_label"})
     card = next(
         block
-        for block in bordered_blocks(at)
+        for block in bordered_blocks(at.main)
         if block.children[0].value.endswith("incidents at a place")
     )
     assert any(item.type == "plotly_chart" for item in card.children.values())
-    assert not any(
-        item.type in {"selectbox", "dataframe"} for item in card.children.values()
-    )
+    for kind in ("selectbox", "dataframe"):
+        found = ancestors_of(at, kind)
+        assert found
+        assert not any("border" in parents for parents in found)
 
 
 def test_the_card_of_the_points_map_holds_its_heading_and_the_message_when_no_event_has_a_point(
@@ -602,7 +603,7 @@ def test_the_card_of_the_points_map_holds_its_heading_and_the_message_when_no_ev
     assert not at.exception
     card = next(
         block
-        for block in bordered_blocks(at)
+        for block in bordered_blocks(at.main)
         if block.children[0].value.startswith("#### 0 incidents at a place")
     )
     kinds = [item.type for item in card.children.values()]
@@ -614,7 +615,7 @@ def test_the_bars_keep_their_scroll_container_inside_their_card(sample_data_dir)
     at = run_map()
     card = next(
         block
-        for block in bordered_blocks(at)
+        for block in bordered_blocks(at.main)
         if block.children[0].value.endswith(BARS_TITLE)
     )
     scroll = [
@@ -2526,21 +2527,12 @@ def test_a_session_does_not_change_the_tables_that_another_one_shares(
 
 def bordered_notes(at: AppTest) -> list[str]:
     """The body text of the bordered blocks of the page."""
-    found = []
-
-    def walk(block):
-        for child in block.children.values():
-            if hasattr(child, "children"):
-                if child.type == "flex_container" and child.proto.flex_container.border:
-                    found.extend(
-                        md.value
-                        for md in child.children.values()
-                        if md.type == "markdown"
-                    )
-                walk(child)
-
-    walk(at.main)
-    return found
+    return [
+        md.value
+        for block in bordered_blocks(at.main)
+        for md in block.children.values()
+        if md.type == "markdown"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -2616,24 +2608,25 @@ def ancestors_of(at: AppTest, kind: str) -> list[list[str]]:
 
 
 @pytest.mark.parametrize(
-    ("path", "charts", "tables_expected"),
+    ("path", "charts", "tables_expected", "frame"),
     [
-        ("overview", 1, 1),
-        ("map", 3, 0),
-        ("countries", 2, 2),
-        ("actors", 3, 0),
-        ("data", 1, 2),
+        ("overview", 1, 1, "border"),
+        ("map", 3, 0, "border"),
+        ("countries", 2, 2, "border"),
+        ("actors", 3, 0, "expander"),
+        ("data", 1, 2, "border"),
     ],
 )
 def test_each_chart_sits_in_a_card_no_table_does_and_no_page_draws_a_divider(
-    sample_data_dir, path, charts, tables_expected
+    sample_data_dir, path, charts, tables_expected, frame
 ):
     at = open_page(run_app(), path)
     assert not at.exception
     assert not at.divider
+    assert not any(bordered_blocks(card) for card in bordered_blocks(at.main))
     drawn = ancestors_of(at, "plotly_chart")
     assert len(drawn) >= charts
-    assert all({"border", "expander"} & set(parents) for parents in drawn)
+    assert all(frame in parents for parents in drawn)
     tables = ancestors_of(at, "dataframe")
     assert len(tables) >= tables_expected
     assert not any("border" in parents for parents in tables)
@@ -2744,6 +2737,7 @@ def test_the_note_names_the_stop_when_no_event_is_left_in_the_period(
     (note,) = [text for text in body_notes(at) if "covers events up to" in text]
     assert note.startswith(f"{LEIDEN_SHOWN} covers events up to ")
     assert SOURCES["leiden"].gap_reason in note
+    assert note in bordered_notes(at)
 
 
 def add_year_dated_incident():

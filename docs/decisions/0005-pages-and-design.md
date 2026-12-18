@@ -263,8 +263,8 @@ its ticket states them.
   a frame in the card. An expander that holds a table keeps the default type.
 - No page draws a divider between its sections. Reason: the cards and the
   headings mark the sections, and each divider adds about 110 px of empty space
-  at 1400 px. The one divider of the site is the top line of the common footer,
-  which marks the end of every page.
+  at 1400 px. Only a line that marks the end of every page, such as the top
+  line of a common footer, may be a divider.
 
 ### Custom CSS
 
