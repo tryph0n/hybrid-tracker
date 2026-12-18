@@ -1,8 +1,61 @@
+[theme]
+paddingTop = "1rem"
+paddingBottom = "2rem"
+headingFontSizes = ["2rem", "1.25rem", "1.125rem", "1rem", "0.875rem", "0.875rem"]
+metricValueFontSize = "1.75rem"
+font = "Atkinson Hyperlegible Next, sans-serif"
+headingFont = "Atkinson Hyperlegible Next, sans-serif"
+codeFont = "Atkinson Hyperlegible Mono, monospace"
+
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible Next"
+url = "app/static/fonts/AtkinsonHyperlegibleNext-wght.woff2"
+weight = "200 800"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible Mono"
+url = "app/static/fonts/AtkinsonHyperlegibleMono-wght.woff2"
+weight = "200 800"
+style = "normal"
+
 [theme.light]
-primaryColor = "#2a78d6"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#E7F0F6"
+textColor = "#151513"
+borderColor = "#74736B"
+primaryColor = "#9B1F78"
+linkColor = "#9B1F78"
+redTextColor = "#A63A0A"
+blueBackgroundColor = "#E7F0F6"
+blueTextColor = "#1E4C6B"
+blueColor = "#4B85AB"
+dataframeBorderColor = "#DCDAD0"
+codeTextColor = "#151513"
+
+[theme.light.sidebar]
+backgroundColor = "#F5EFD8"
+secondaryBackgroundColor = "#FFFDF4"
+borderColor = "#74736B"
 
 [theme.dark]
-primaryColor = "#3987e5"
+backgroundColor = "#14171C"
+secondaryBackgroundColor = "#1A1E24"
+textColor = "#E8ECF2"
+borderColor = "#687385"
+primaryColor = "#606AD6"
+linkColor = "#B4C4DF"
+redTextColor = "#E59899"
+blueBackgroundColor = "#262A33"
+blueTextColor = "#C3CAD8"
+blueColor = "#8A93A5"
+dataframeBorderColor = "#2E343E"
+codeTextColor = "#E8ECF2"
+
+[theme.dark.sidebar]
+backgroundColor = "#1A1E24"
+secondaryBackgroundColor = "#20252D"
+borderColor = "#687385"
 
 [client]
 toolbarMode = "viewer"

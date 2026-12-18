@@ -4,3 +4,13 @@ Source: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/ge
 Version: 5.1.2
 Licence: Public domain. Natural Earth terms of use: https://www.naturalearthdata.com/about/terms-of-use/
 Made again with: uv run python scripts/cut_country_map.py
+
+fonts/AtkinsonHyperlegibleNext-wght.woff2: Atkinson Hyperlegible Next, unchanged.
+Source: https://github.com/googlefonts/atkinson-hyperlegible-next/blob/7925f50f649b3813257faf2f4c0b381011f434f1/fonts/webfonts/AtkinsonHyperlegibleNext%5Bwght%5D.woff2
+Version: 2.001
+Licence: SIL Open Font License 1.1, no Reserved Font Name. Copy: fonts/OFL-AtkinsonHyperlegibleNext.txt
+
+fonts/AtkinsonHyperlegibleMono-wght.woff2: Atkinson Hyperlegible Mono, unchanged.
+Source: https://github.com/googlefonts/atkinson-hyperlegible-next-mono/blob/154d50362016cc3e873eb21d242cd0772384c8f9/fonts/webfonts/AtkinsonHyperlegibleMono%5Bwght%5D.woff2
+Version: 2.001
+Licence: SIL Open Font License 1.1, no Reserved Font Name. Copy: fonts/OFL-AtkinsonHyperlegibleMono.txt
