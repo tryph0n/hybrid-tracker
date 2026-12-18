@@ -3,6 +3,18 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-18: issue #632 draws the last bar of each timeline lighter while its
+period is not over, and gives the stop labels a background. The bin that holds
+the date of the data (`Loaded.revision_date`, not the date of today, because the
+counts stop at the date of the data) is drawn at half opacity in each domain,
+its hover says "Counts up to <date>; the period is not over.", and "How to read
+the counts" adds one sentence on the Overview and Countries affected pages. A
+lighter bar keeps its domain colour and reads as "not complete"; the hatch is
+not used, because it already means an incident that names several countries on
+the Geography page. Each label "<source> ends" takes the page colour of the
+theme as its background, because a dashed line or a bar that crosses a text
+makes it hard to read. The decision does not change.
+
 2026-12-18: issue #593 sets the light colours of the charts for the new theme.
 The domains take #0C5FB7 (air), #DE7109 (sabotage), #6E2A1A (violence),
 #0096D7 (maritime), #247046 (cyber), #D6B355 (information) and #EC9CB6

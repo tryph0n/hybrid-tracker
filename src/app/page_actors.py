@@ -112,7 +112,9 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         if box.open:
             with box:
                 for level in LEVELS:
-                    level_row(shown.rows, code, level, theme, weekly)
+                    level_row(
+                        shown.rows, code, level, theme, weekly, loaded.revision_date
+                    )
 
     none = no_state_named(shown.rows)
     box = st.expander(
@@ -127,7 +129,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     )
     if box.open:
         with box:
-            charts_of(none, theme, weekly, NONE_KEY)
+            charts_of(none, theme, weekly, loaded.revision_date, NONE_KEY)
             open_events_button()
     st.caption(
         gettext(
@@ -139,7 +141,12 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
 
 def level_row(
-    rows: pd.DataFrame, code: str, level: str, theme: charts.Theme, weekly: bool
+    rows: pd.DataFrame,
+    code: str,
+    level: str,
+    theme: charts.Theme,
+    weekly: bool,
+    data_date: str,
 ) -> None:
     """Draw the charts of one state at one level, and who attributed it.
 
@@ -149,6 +156,7 @@ def level_row(
         level: One of `LEVELS`.
         theme: The theme of the charts.
         weekly: True for weekly bins in the timeline.
+        data_date: The date of the data, `Loaded.revision_date`.
     """
     found = state_level(rows, code, level)
     st.markdown(f"**{ATTRIBUTION_LABELS[level]}**")
@@ -162,7 +170,7 @@ def level_row(
             found.counts.incidents,
         )
     )
-    charts_of(found.counts, theme, weekly, f"{expander_key(code)}_{level}")
+    charts_of(found.counts, theme, weekly, data_date, f"{expander_key(code)}_{level}")
     if found.attributed_by:
         st.dataframe(
             pd.DataFrame(
@@ -182,7 +190,9 @@ def level_row(
         )
 
 
-def charts_of(counts: Counts, theme: charts.Theme, weekly: bool, key: str) -> None:
+def charts_of(
+    counts: Counts, theme: charts.Theme, weekly: bool, data_date: str, key: str
+) -> None:
     """Draw the timeline, the domain mix and the countries affected of one group.
 
     Args:
@@ -190,11 +200,12 @@ def charts_of(counts: Counts, theme: charts.Theme, weekly: bool, key: str) -> No
         key: The prefix of the keys of the charts: two groups can have equal charts.
         theme: The theme of the charts.
         weekly: True for weekly bins in the timeline.
+        data_date: The date of the data, `Loaded.revision_date`.
     """
     lang = session_language()
     st.caption(gettext("Events per week") if weekly else gettext("Events per month"))
     st.plotly_chart(
-        cache.timeline_chart(counts.in_domain, theme, weekly, (), lang),
+        cache.timeline_chart(counts.in_domain, theme, weekly, (), data_date, lang),
         config=CHART_CONFIG,
         key=f"{key}_timeline",
     )
