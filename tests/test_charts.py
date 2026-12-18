@@ -514,7 +514,7 @@ def test_the_domain_mix_counts_each_incident_once_in_each_domain_in_the_domain_c
 def test_the_domain_mix_draws_the_number_of_its_longest_bar_whole_past_the_axis():
     theme = theme_of(False)
     in_domain = pd.DataFrame(
-        {"cluster_id": [str(i) for i in range(1248)], "value": list(theme.colors)[0]}
+        {"cluster_id": [str(i) for i in range(1248)], "value": next(iter(theme.colors))}
     )
 
     fig = charts.domain_mix_chart(in_domain, theme)
