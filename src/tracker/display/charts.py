@@ -306,7 +306,7 @@ def timeline_chart(
             yanchor="top",
             xshift=4,
         )
-    fig.update_annotations(bgcolor=theme.surface)
+    fig.update_annotations(bgcolor=theme.surface, font_color=theme.ink)
     lock_zoom(fig)
     return fig
 

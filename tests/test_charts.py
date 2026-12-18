@@ -675,7 +675,7 @@ def test_every_bar_stays_full_with_no_date_or_a_date_after_the_last_bar(data_dat
 
 
 @pytest.mark.parametrize("dark", [False, True])
-def test_each_stop_label_takes_the_page_colour_of_the_theme(dark):
+def test_each_stop_label_takes_box_and_text_colour_from_the_theme(dark):
     theme = theme_of(dark)
     marks = (
         ("Leiden", pd.Timestamp("2026-11-15")),
@@ -689,3 +689,4 @@ def test_each_stop_label_takes_the_page_colour_of_the_theme(dark):
         "Other ends",
     ]
     assert [note.bgcolor for note in fig.layout.annotations] == [theme.surface] * 2
+    assert [note.font.color for note in fig.layout.annotations] == [theme.ink] * 2
