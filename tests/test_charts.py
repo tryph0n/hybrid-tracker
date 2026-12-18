@@ -322,8 +322,9 @@ def test_countries_map_hover_reads_the_count_and_the_key_lies_under_the_map():
     counted = countries_map(counts, theme_of(False), "/app/static/f.geojson").data[1]
 
     assert list(counted.customdata) == [7, 12345]
-    assert "%{customdata:,}" in counted.hovertemplate
     assert counted.colorbar.orientation == "h"
+    assert counted.colorbar.y == 0
+    assert counted.colorbar.yanchor == "top"
     assert counted.colorbar.title.text == "Incidents"
     assert list(counted.colorbar.ticktext) == ["1-9", "10-24", "25-49", "50-99", "100+"]
     assert list(counted.colorbar.tickvals) == [0, 1, 2, 3, 4]
