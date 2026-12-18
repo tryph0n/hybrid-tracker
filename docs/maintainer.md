@@ -188,6 +188,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `.streamlit/`, and for a file there other than a `.py` file that holds `<style`.
   A new CSS function gets a test that runs `css_problems` on its output, and
   goes into `CSS_FUNCTIONS` in that file.
+  `test_each_html_call_of_the_app_is_on_the_list` and
+  `test_each_html_call_on_the_list_is_still_in_the_app` hold the list of the
+  `st.html` calls (also under another name): a new call goes into `HTML_CALLS`
+  only after a review of its markup against the six points, with no `style`
+  attribute. The test does not read the markup, which is built at run time, so
+  a `style` attribute added later inside a listed call is found only by review.
 - The image copies `src/`.
 - The image starts `src/start.py`. Its `st.App` runs `src/streamlit_app.py`, and
   a lifespan hook starts a warm-up thread that imports the dashboard modules and
