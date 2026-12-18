@@ -7,7 +7,7 @@ from app import cache
 from app.blocks import (
     CHART_CONFIG,
     chart_blocks,
-    chart_note,
+    chart_card,
     count_tiles,
     incident_table,
     map_credit,
@@ -73,7 +73,6 @@ def render_where(
     """
     lines = shown.lines
     bars = shown.bars
-    st.divider()
     st.subheader(gettext("Where"))
     located = lines[has_point(lines)]
     coverage = coordinate_coverage(shown.listed)
@@ -84,51 +83,54 @@ def render_where(
     st.markdown(split_line(split, with_bars=not bars.counts.empty))
     count_tiles(events_page, events_params, where_parts(split))
 
-    st.markdown(f"#### {count_title(split.located, 'located')}")
-    if located.empty:
-        st.info(
-            gettext(
-                "None of the selected events has coordinates. Sources with no "
-                "coordinates: %(names)s.",
-                names=without_names,
+    with chart_card(count_title(split.located, "located"), sub=True):
+        if located.empty:
+            st.info(
+                gettext(
+                    "None of the selected events has coordinates. Sources with no "
+                    "coordinates: %(names)s.",
+                    names=without_names,
+                )
             )
-        )
-    else:
-        st.plotly_chart(
-            cache.points_map(located, shown.in_domain, theme, session_language()),
-            config=CHART_CONFIG,
-        )
-        map_credit(theme.dark)
-        chart_blocks(
-            map_notes(
-                [cache.SHOWN_NAMES[name] for name in coverage.sources_with],
-                [cache.SHOWN_NAMES[name] for name in coverage.sources_without],
+        else:
+            st.plotly_chart(
+                cache.points_map(located, shown.in_domain, theme, session_language()),
+                config=CHART_CONFIG,
             )
-        )
+            map_credit(theme.dark)
+            chart_blocks(
+                map_notes(
+                    [cache.SHOWN_NAMES[name] for name in coverage.sources_with],
+                    [cache.SHOWN_NAMES[name] for name in coverage.sources_without],
+                )
+            )
+    if not located.empty:
         render_places(located, shown, theme)
     if split.countries_only:
-        st.markdown(f"#### {count_title(split.countries_only, 'country_only')}")
-        if not bars.counts.empty:
-            largest_bar = int(
-                (bars.counts["solid"] + bars.counts["hatched"])
-                .groupby(bars.counts["code"])
-                .sum()
-                .max()
-            )
-            with st.container(key=BARS_SCROLL_KEY):
-                st.html(
-                    bars_scroll_css(
-                        BARS_SCROLL_KEY,
-                        BARS_CHART_KEY,
-                        bars_min_width(bars.counts["code"].nunique(), largest_bar),
+        with chart_card(count_title(split.countries_only, "country_only"), sub=True):
+            if not bars.counts.empty:
+                largest_bar = int(
+                    (bars.counts["solid"] + bars.counts["hatched"])
+                    .groupby(bars.counts["code"])
+                    .sum()
+                    .max()
+                )
+                with st.container(key=BARS_SCROLL_KEY):
+                    st.html(
+                        bars_scroll_css(
+                            BARS_SCROLL_KEY,
+                            BARS_CHART_KEY,
+                            bars_min_width(bars.counts["code"].nunique(), largest_bar),
+                        )
                     )
-                )
-                st.plotly_chart(
-                    cache.country_only_chart(bars.counts, theme, session_language()),
-                    config=CHART_CONFIG,
-                    key=BARS_CHART_KEY,
-                )
-        chart_note(country_only_caption(split.countries_only, bars, countries))
+                    st.plotly_chart(
+                        cache.country_only_chart(
+                            bars.counts, theme, session_language()
+                        ),
+                        config=CHART_CONFIG,
+                        key=BARS_CHART_KEY,
+                    )
+            st.markdown(country_only_caption(split.countries_only, bars, countries))
 
 
 def place_labels(found: list[Place]) -> list[str]:
@@ -193,24 +195,24 @@ def render_countries(
         countries_page: The Countries affected page, which the link under the note opens.
         countries_params: The query parameters of that link.
     """
-    st.divider()
-    st.subheader(gettext("Incidents per country"))
     url = charts.static_url(
         charts.COUNTRY_MAP["file"], str(st.get_option("server.baseUrlPath") or "")
     )
-    st.plotly_chart(
-        cache.countries_map(by_country, theme, url, session_language()),
-        config=CHART_CONFIG,
-    )
-    chart_note(
-        gettext(
-            "Incidents per country, states of the European list only. An incident "
-            "counts once in each country that one of its sources gives it."
+    with chart_card(gettext("Incidents per country")):
+        st.plotly_chart(
+            cache.countries_map(by_country, theme, url, session_language()),
+            config=CHART_CONFIG,
         )
-    )
-    st.page_link(
-        countries_page,
-        label=gettext("Rank the countries on the Countries affected page"),
-        icon=":material/leaderboard:",
-        query_params=countries_params,
-    )
+        st.markdown(
+            gettext(
+                "Incidents per country, states of the European list only. An "
+                "incident counts once in each country that one of its sources "
+                "gives it."
+            )
+        )
+        st.page_link(
+            countries_page,
+            label=gettext("Rank the countries on the Countries affected page"),
+            icon=":material/leaderboard:",
+            query_params=countries_params,
+        )

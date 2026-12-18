@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, data_limits, page_about, page_credits
-from app.blocks import CHART_CONFIG
+from app.blocks import CHART_CONFIG, chart_card
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.texts import REPOSITORY_URL
 from tracker.display.views import (
@@ -124,24 +124,24 @@ def coverage_section(table: pd.DataFrame) -> None:
     Args:
         table: The Sources table from `sources_table`.
     """
-    st.subheader(gettext("Period covered by each source"))
     bars, undated = coverage_bars(table)
-    if not bars.empty:
-        st.plotly_chart(cache.coverage_chart(bars), config=CHART_CONFIG)
-    st.caption(
-        gettext(
-            "Each bar runs from the first to the newest event day of a source. "
-            "A rise in counts can follow a new source and not a real change."
-        )
-    )
-    if undated:
+    with chart_card(gettext("Period covered by each source")):
+        if not bars.empty:
+            st.plotly_chart(cache.coverage_chart(bars), config=CHART_CONFIG)
         st.caption(
             gettext(
-                "No bar for %(names)s: the source gives no dates that the page "
-                "can read.",
-                names=", ".join(undated),
+                "Each bar runs from the first to the newest event day of a source. "
+                "A rise in counts can follow a new source and not a real change."
             )
         )
+        if undated:
+            st.caption(
+                gettext(
+                    "No bar for %(names)s: the source gives no dates that the page "
+                    "can read.",
+                    names=", ".join(undated),
+                )
+            )
 
 
 def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -> None:
