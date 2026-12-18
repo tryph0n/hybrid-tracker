@@ -188,13 +188,15 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `.streamlit/`, and for a file there other than a `.py` file that holds `<style`.
   A new CSS function gets a test that runs `css_problems` on its output, and
   goes into `CSS_FUNCTIONS` in that file.
-  `test_each_html_use_of_the_app_is_on_the_list` and
-  `test_each_html_use_on_the_list_is_still_in_the_app` hold the list of the
-  uses of `st.html` (also under another name, or only read): a new use goes into
-  `HTML_CALLS` only after a review of its markup against the six points, with
+  `test_each_html_or_iframe_use_of_the_app_is_on_the_list` and
+  `test_each_html_or_iframe_use_on_the_list_is_still_in_the_app` hold the list of
+  the uses of `st.html` and `st.iframe` (also under another name, or only read):
+  a new use goes into `MARKUP_USES` only after a review of its markup against the six points, with
   no `style` attribute. The tests do not read the markup, which is built at run
   time, so a `style` attribute added later inside a listed use is found only by
-  review.
+  review. The scans find the usual forms of a mistake, not a call hidden on
+  purpose: the code of the app has only trusted authors, and a static scan cannot
+  find each form of a call.
   `test_no_file_of_the_app_uses_a_custom_component_of_streamlit` fails for a
   file under `src/` that uses `streamlit.components`: a custom component takes
   raw CSS, so a first one must change point 2 of the record before it ships.

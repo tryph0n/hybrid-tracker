@@ -53,7 +53,7 @@ LAYOUT_PROPERTIES = {
     "place-self",
 }
 CSS_FUNCTIONS = {"src/app/where.py::bars_scroll_css"}
-HTML_CALLS = Counter(
+MARKUP_USES = Counter(
     {"src/app/language.py::render": 1, "src/app/where.py::render_where": 1}
 )
 
@@ -130,51 +130,57 @@ def css_functions(root: Path) -> set[str]:
     return found
 
 
-def html_use_functions(
+MARKUP_NAMES = {"html", "iframe"}
+
+
+def markup_use_functions(
     node: ast.AST, aliases: set[str], function: str | None = None
 ) -> list[str | None]:
-    """List the function that holds each use of `html`, None outside any.
+    """List the function that holds each use of `html` or `iframe`, None outside any.
 
-    A use counts when it is an attribute named `html` (`st.html`,
-    `components.v1.html`, `column.html`), called or only read (`show = st.html`,
-    `partial(st.html)`), a name that a source imports as `html` from Streamlit
-    under any alias or by `*`, or that import itself, so a module that passes the function
-    on is listed too.
+    A use counts when it is an attribute named `html` or `iframe` (`st.html`,
+    `st.iframe`, `components.v1.html`, `column.html`), called or only read
+    (`show = st.html`, `partial(st.html)`), a name that a source imports as one
+    of them from Streamlit under any alias or by `*`, or that import itself, so
+    a module that passes the function on is listed too.
     """
     if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
         function = node.name
     found: list[str | None] = []
     if (
-        (isinstance(node, ast.Attribute) and node.attr == "html")
+        (isinstance(node, ast.Attribute) and node.attr in MARKUP_NAMES)
         or (isinstance(node, ast.Name) and node.id in aliases)
         or (
             isinstance(node, ast.ImportFrom)
             and (node.module or "").split(".")[0] == "streamlit"
-            and any(alias.name in {"html", "*"} for alias in node.names)
+            and any(alias.name in MARKUP_NAMES | {"*"} for alias in node.names)
         )
     ):
         found.append(function)
     for child in ast.iter_child_nodes(node):
-        found.extend(html_use_functions(child, aliases, function))
+        found.extend(markup_use_functions(child, aliases, function))
     return found
 
 
-def html_calls(root: Path) -> Counter[str]:
-    """Count each use of `html` under a folder, as `<path>::<function>`."""
+def markup_uses(root: Path) -> Counter[str]:
+    """Count each use of `html` or `iframe` under a folder, as `<path>::<function>`."""
     found: Counter[str] = Counter()
     for path in sorted(root.rglob("*.py")):
         name = path.relative_to(root.parent).as_posix()
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        aliases = {
-            "html" if alias.name == "*" else alias.asname or alias.name
-            for node in ast.walk(tree)
-            if isinstance(node, ast.ImportFrom)
-            and (node.module or "").split(".")[0] == "streamlit"
-            for alias in node.names
-            if alias.name in {"html", "*"}
-        }
+        aliases = set()
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.ImportFrom)
+                and (node.module or "").split(".")[0] == "streamlit"
+            ):
+                for alias in node.names:
+                    if alias.name == "*":
+                        aliases |= MARKUP_NAMES
+                    elif alias.name in MARKUP_NAMES:
+                        aliases.add(alias.asname or alias.name)
         found.update(
-            f"{name}::{f}" if f else name for f in html_use_functions(tree, aliases)
+            f"{name}::{f}" if f else name for f in markup_use_functions(tree, aliases)
         )
     return found
 
@@ -349,17 +355,19 @@ def test_a_stray_css_file_or_html_call_is_found(tmp_path, path, text, found):
     ) is found
 
 
-def test_each_html_use_of_the_app_is_on_the_list():
-    new = html_calls(SRC) - HTML_CALLS
+def test_each_html_or_iframe_use_of_the_app_is_on_the_list():
+    new = markup_uses(SRC) - MARKUP_USES
     assert not new, (
-        f"{sorted(new)} use html. Review its markup against the six points of "
-        "record 0005 (no style attribute), then add it to HTML_CALLS."
+        f"{sorted(new)} use html or iframe. Review its markup against the six points of "
+        "record 0005 (no style attribute), then add it to MARKUP_USES."
     )
 
 
-def test_each_html_use_on_the_list_is_still_in_the_app():
-    gone = HTML_CALLS - html_calls(SRC)
-    assert not gone, f"{sorted(gone)} no longer use html: remove them from HTML_CALLS."
+def test_each_html_or_iframe_use_on_the_list_is_still_in_the_app():
+    gone = MARKUP_USES - markup_uses(SRC)
+    assert not gone, (
+        f"{sorted(gone)} no longer use html or iframe: remove them from MARKUP_USES."
+    )
 
 
 @pytest.mark.parametrize(
@@ -390,6 +398,19 @@ def test_each_html_use_on_the_list_is_still_in_the_app():
             {"src/m.py": 1, "src/m.py::f": 1},
             id="star-import",
         ),
+        pytest.param(
+            "def f():\n    st.iframe('a')", {"src/m.py::f": 1}, id="iframe-attribute"
+        ),
+        pytest.param(
+            "from streamlit import iframe as frame\n\ndef f():\n    frame('a')",
+            {"src/m.py": 1, "src/m.py::f": 1},
+            id="iframe-alias",
+        ),
+        pytest.param(
+            "from streamlit import *\n\ndef f():\n    iframe('a')",
+            {"src/m.py": 1, "src/m.py::f": 1},
+            id="iframe-star-import",
+        ),
         pytest.param("st.html('a')", {"src/m.py": 1}, id="outside-function"),
         pytest.param(
             "def f():\n    st.html('a')\n    st.html('b')",
@@ -402,12 +423,12 @@ def test_each_html_use_on_the_list_is_still_in_the_app():
         pytest.param("def html(a):\n    return a\n\nhtml('a')", {}, id="own-name"),
     ],
 )
-def test_the_html_scan_finds_each_use_of_html_under_any_name(
+def test_the_markup_scan_finds_each_use_of_html_or_iframe_under_any_name(
     tmp_path, source, expected
 ):
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "m.py").write_text(source)
-    assert html_calls(tmp_path / "src") == expected
+    assert markup_uses(tmp_path / "src") == expected
 
 
 def test_no_file_of_the_app_uses_a_custom_component_of_streamlit():
