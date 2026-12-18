@@ -184,7 +184,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `test_each_css_function_of_the_app_is_on_the_list` scans `src/` for each
   function that holds a `<style` literal;
   `test_no_file_of_the_app_can_send_css_outside_a_checked_function` fails for
-  `unsafe_allow_html` and for a CSS or HTML file under `src/` or `.streamlit/`.
+  `unsafe_allow_html` in a file under `src/`, for a `.css` file under `src/` or
+  `.streamlit/`, and for a file there other than a `.py` file that holds `<style`.
   A new CSS function gets a test that runs `css_problems` on its output, and
   goes into `CSS_FUNCTIONS` in that file.
 - The image copies `src/`.
