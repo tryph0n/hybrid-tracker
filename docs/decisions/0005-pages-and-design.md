@@ -3,6 +3,11 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-18: issue #554 changed the points map: it draws one point for each
+incident, and groups the close points of one colour into a disc with their
+number up to zoom 5. A place and the list under the map do not change. The
+decision does not change.
+
 2026-12-17: issue #579 makes the Overview a synthesis of the other pages, not a
 copy of them. Each block of the Overview sums up one page and links to it; it
 may show the head of a page's list or its counts, but not a copy of its blocks;
