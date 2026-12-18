@@ -3,6 +3,11 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-18: issue #587 adds the subsection "Custom CSS" to the design rules:
+the app may send CSS only under six points, and a test checks the CSS of the
+app. The reason: a colour in CSS fits one theme only, and a selector on an
+internal part breaks at an upgrade. The decision does not change.
+
 2026-12-18: issue #554 changed the points map: it draws one point for each
 incident, and groups the close points of one colour into a disc with their
 number up to zoom 5. A place and the list under the map do not change. The
@@ -124,8 +129,8 @@ Facts that the decision depends on:
 - A free Render service stops after 15 minutes without traffic and needs about
   one minute to restart ([Render docs](https://render.com/docs/free)).
 - Streamlit serves one fixed HTML shell, titled "Streamlit" in its
-  [`index.html`](https://github.com/streamlit/streamlit/blob/1.67.0/frontend/app/index.html)
-  (tag 1.67.0, the version in `uv.lock`). `st.set_page_config` cannot set a
+  [`index.html`](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/app/index.html)
+  (tag 1.68.0, the version in `uv.lock`). `st.set_page_config` cannot set a
   description or Open Graph tags. The requests are open
   ([#16634](https://github.com/streamlit/streamlit/issues/16634),
   [#6567](https://github.com/streamlit/streamlit/issues/6567)).
@@ -232,6 +237,74 @@ its ticket states them.
 - Every chart has a caption that states its limit. A count follows source
   coverage, and a reader must not take a chart for more than it shows.
 
+### Custom CSS
+
+This rule covers the CSS that the app sends to the page. It does not cover a
+script that `st.html` runs and that sets no style (today only the script that
+sets the language of the page, in `src/app/language.py`). It does not cover the
+markup inside a chart figure either (the coloured square in a label of the
+counts grid): Plotly draws it inside the chart, with the colours that the chart
+functions take for the current theme.
+
+The facts below were checked on Streamlit 1.68.0, the version in `uv.lock`.
+Point 6 checks them again at each upgrade.
+
+1. Use CSS only when no theme option in `.streamlit/config.toml` and no
+   parameter of a Streamlit command does the job. Reason: theming follows the
+   light and the dark theme and survives upgrades. The Streamlit docs say:
+   "Theming applies consistently to every element, while CSS selectors depend
+   on Streamlit's internal HTML structure, which can change between versions."
+   ([Best practices, "Style your app with theming"](https://docs.streamlit.io/develop/concepts/design/best-practices#style-your-app-with-theming)).
+2. Send CSS only with `st.html`, with a body made only of `<style>` blocks,
+   never with `st.markdown(unsafe_allow_html=True)` or a `<link>`. Reason: the
+   `st.markdown` docstring says "If you need HTML or CSS without Markdown, use
+   `st.html`."
+   ([`markdown.py` L208-L212](https://github.com/streamlit/streamlit/blob/1.68.0/lib/streamlit/elements/markdown.py#L208-L212)).
+   For a body of style tags only, "Streamlit will send the content to the event
+   container instead of the main container to avoid taking up space in the
+   app." ([`html.py` L90-L93](https://github.com/streamlit/streamlit/blob/1.68.0/lib/streamlit/elements/html.py#L90-L93)).
+   And `st.html` cleans its body with the HTML profile of DOMPurify
+   ([`dompurifyHooks.ts` L69-L74](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/components/elements/Html/dompurifyHooks.ts#L69-L74)),
+   whose list of HTML tags has `style` and no `link`
+   ([`tags.ts` L3-L123 at DOMPurify 3.4.17](https://github.com/cure53/DOMPurify/blob/3.4.17/src/tags.ts#L3-L123)),
+   so a `<link>` is removed.
+3. Each selector is one bare `.st-key-<key>` class, for a key that the code
+   sets, with no descendant, child, tag, attribute, `data-testid`, `.st<Name>`
+   or `st-emotion-cache-*` part. An element with no `key` parameter goes in
+   `st.container(key=...)`. Reason: the key class is the only hook that the
+   Streamlit docs name, and they add: "This is more robust, but the exact HTML
+   structure still isn't guaranteed to stay the same between versions."
+   ([Best practices, "Style your app with theming"](https://docs.streamlit.io/develop/concepts/design/best-practices#style-your-app-with-theming)).
+   The class has already sat on another node than the element
+   ([streamlit#10674](https://github.com/streamlit/streamlit/issues/10674),
+   fixed in 2025).
+4. Set only layout properties: width, height, their minimum and maximum,
+   overflow, margin, padding, gap and alignment. Set no colour, font, border or
+   shadow, and use no `var()`, `prefers-color-scheme` or `light-dark()`. Reason:
+   the page has no theme variable, because "Streamlit automatically injects CSS
+   Custom Properties into a wrapper element around your component instance."
+   ([Components v2 theming, "Accessing theme values"](https://docs.streamlit.io/develop/concepts/custom-components/components-v2/theming#accessing-theme-values)),
+   and only there
+   ([`ThemeCssProvider.tsx` L24-L28](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/components/widgets/BidiComponent/ThemeCssProvider.tsx#L24-L28)).
+   The text of the CSS stays the same when the reader switches the theme, so a
+   colour fits one theme only. `prefers-color-scheme` and `light-dark()` follow
+   the operating system, not the theme menu of the app
+   ([streamlit#6456](https://github.com/streamlit/streamlit/issues/6456), open).
+5. CSS for every page goes in the entry point `src/streamlit_app.py`, before
+   `page.run()`, the call that runs the chosen page. CSS for one page goes in
+   that page, sent on every run that draws the element it styles. Reason: at
+   the end of each run, the frontend removes the elements that the run did not
+   send again
+   ([`AppRoot.ts` L349-L377, `clearStaleNodes`](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/render-tree/AppRoot.ts#L349-L377)),
+   and a switch of page keeps only the elements of the entry point
+   ([L319-L342, `filterMainScriptElements`](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/render-tree/AppRoot.ts#L319-L342)).
+6. Functions build every CSS string, a plain test checks each one against
+   points 2 to 4, and the
+   [release notes of Streamlit](https://docs.streamlit.io/develop/quick-reference/release-notes)
+   are read for CSS changes at each Streamlit upgrade. Reason: CI has no
+   browser, so it checks the text of the CSS, not its effect. The checks are in
+   `tests/test_css.py`; the maintainer guide lists them and the upgrade step.
+
 ### Wording rules for attribution
 
 The interface never states that a state did something. It states who
@@ -258,3 +331,14 @@ project.
   opens at once, and the wake request shortens that wait.
 - The dashboard itself has no link preview. The static front page covers it.
 - Review the decision if Streamlit must go: the fallback above applies.
+- CI checks the text of the CSS, not its effect. Only a look in a browser
+  shows that a box scrolls, that a style of Streamlit does not override a
+  property, or that the key class still sits on the node it styles after an
+  upgrade.
+- With no colour in CSS, a tinted card, a coloured border on one element or a
+  colour per table cell drawn by CSS cannot be built. Use theme options,
+  `pandas.Styler` and column configuration for tables, and the colours of the
+  chart itself, or wait for a native option.
+- Parts of the screen with no key (the page header, the menu of pages, the
+  toolbar) take no CSS under the rule. Only theme options and `[client]`
+  options reach them.
