@@ -3,10 +3,11 @@
 Status: Accepted.
 Date: 2026-11-26.
 
-2026-12-18: issue #587 adds the subsection "Custom CSS" to the design rules:
-the app may send CSS only under six points, and tests check the CSS of the
-app and list its `st.html` calls. The reason: a colour in CSS fits one theme only, and a selector on an
-internal part breaks at an upgrade. The decision does not change.
+2026-12-18: issues #587 and #637 add the subsection "Custom CSS" to the design
+rules: the app may send CSS only under six points, and tests check the CSS of
+the app and list its `st.html` calls. The reason: a colour in CSS fits one
+theme only, and a selector on an internal part breaks at an upgrade. The
+decision does not change.
 
 2026-12-18: issue #554 changed the points map: it draws one point for each
 incident, and groups the close points of one colour into a disc with their
@@ -305,11 +306,11 @@ Point 6 checks them again at each upgrade.
    browser, so it checks the text of the CSS, not its effect. The checks are in
    `tests/test_css.py`; the maintainer guide lists them and the upgrade step.
 
-A test also holds the list of the `st.html` calls of the app, also under
-another name. A new call goes on the list only after a review of its markup
-against the six points, with no `style` attribute. The test does not read the
-markup, which is built at run time, so a `style` attribute added later inside a
-listed call is found only by review.
+Tests also hold the list of the uses of `st.html` in the app, also under
+another name or only read, with one entry for each use. A new use goes on the
+list only after a review of its markup against the six points, with no `style`
+attribute. The tests do not read the markup, which is built at run time, so a
+`style` attribute added later inside a listed use is found only by review.
 
 ### Wording rules for attribution
 

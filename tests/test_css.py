@@ -2,6 +2,7 @@
 
 import ast
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -52,7 +53,9 @@ LAYOUT_PROPERTIES = {
     "place-self",
 }
 CSS_FUNCTIONS = {"src/app/where.py::bars_scroll_css"}
-HTML_CALLS = {"src/app/language.py::render", "src/app/where.py::render_where"}
+HTML_CALLS = Counter(
+    {"src/app/language.py::render": 1, "src/app/where.py::render_where": 1}
+)
 
 
 def css_problems(css: str) -> list[str]:
@@ -127,31 +130,38 @@ def css_functions(root: Path) -> set[str]:
     return found
 
 
-def html_call_functions(
+def html_use_functions(
     node: ast.AST, aliases: set[str], function: str | None = None
 ) -> list[str | None]:
-    """List the function that holds each call of `html`, None outside any.
+    """List the function that holds each use of `html`, None outside any.
 
-    A call counts when it is an attribute named `html` (`st.html`,
-    `components.v1.html`, `column.html`) or a name that a source imports as
-    `html` from Streamlit, under any alias.
+    A use counts when it is an attribute named `html` (`st.html`,
+    `components.v1.html`, `column.html`), called or only read (`show = st.html`,
+    `partial(st.html)`), a name that a source imports as `html` from Streamlit
+    under any alias, or that import itself, so a module that passes the function
+    on is listed too.
     """
     if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
         function = node.name
     found: list[str | None] = []
-    if isinstance(node, ast.Call) and (
-        (isinstance(node.func, ast.Attribute) and node.func.attr == "html")
-        or (isinstance(node.func, ast.Name) and node.func.id in aliases)
+    if (
+        (isinstance(node, ast.Attribute) and node.attr == "html")
+        or (isinstance(node, ast.Name) and node.id in aliases)
+        or (
+            isinstance(node, ast.ImportFrom)
+            and (node.module or "").split(".")[0] == "streamlit"
+            and any(alias.name == "html" for alias in node.names)
+        )
     ):
         found.append(function)
     for child in ast.iter_child_nodes(node):
-        found.extend(html_call_functions(child, aliases, function))
+        found.extend(html_use_functions(child, aliases, function))
     return found
 
 
-def html_calls(root: Path) -> set[str]:
-    """List each function under a folder that calls `html`, as `<path>::<function>`."""
-    found = set()
+def html_calls(root: Path) -> Counter[str]:
+    """Count each use of `html` under a folder, as `<path>::<function>`."""
+    found: Counter[str] = Counter()
     for path in sorted(root.rglob("*.py")):
         name = path.relative_to(root.parent).as_posix()
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -164,7 +174,7 @@ def html_calls(root: Path) -> set[str]:
             if alias.name == "html"
         }
         found.update(
-            f"{name}::{f}" if f else name for f in html_call_functions(tree, aliases)
+            f"{name}::{f}" if f else name for f in html_use_functions(tree, aliases)
         )
     return found
 
@@ -301,49 +311,55 @@ def test_a_stray_css_file_or_html_call_is_found(tmp_path, path, text, found):
     ) is found
 
 
-def test_each_html_call_of_the_app_is_on_the_list():
+def test_each_html_use_of_the_app_is_on_the_list():
     new = html_calls(SRC) - HTML_CALLS
-    assert new == set(), (
-        f"{sorted(new)} call html. Review its markup against the six points of "
+    assert not new, (
+        f"{sorted(new)} use html. Review its markup against the six points of "
         "record 0005 (no style attribute), then add it to HTML_CALLS."
     )
 
 
-def test_each_html_call_on_the_list_is_still_in_the_app():
+def test_each_html_use_on_the_list_is_still_in_the_app():
     gone = HTML_CALLS - html_calls(SRC)
-    assert gone == set(), (
-        f"{sorted(gone)} no longer call html: remove them from HTML_CALLS."
-    )
+    assert not gone, f"{sorted(gone)} no longer use html: remove them from HTML_CALLS."
 
 
 @pytest.mark.parametrize(
     ("source", "expected"),
     [
-        pytest.param("def f():\n    st.html('a')", {"src/m.py::f"}, id="st-html"),
         pytest.param(
-            "def f(c):\n    c.html('a')", {"src/m.py::f"}, id="on-a-container"
-        ),
-        pytest.param(
-            "def f():\n    components.v1.html('a')", {"src/m.py::f"}, id="components"
+            "def f():\n    components.v1.html('a')",
+            {"src/m.py::f": 1},
+            id="components",
         ),
         pytest.param(
             "from streamlit import html as show\n\ndef f():\n    show('a')",
-            {"src/m.py::f"},
+            {"src/m.py": 1, "src/m.py::f": 1},
             id="alias",
         ),
         pytest.param(
             "from streamlit.components.v1 import html\n\ndef f():\n    html('a')",
-            {"src/m.py::f"},
+            {"src/m.py": 1, "src/m.py::f": 1},
             id="imported-name",
         ),
-        pytest.param("st.html('a')", {"src/m.py"}, id="outside-function"),
         pytest.param(
-            "import html\n\ndef f():\n    return html.escape('a')", set(), id="stdlib"
+            "def f():\n    show = st.html\n    show('a')",
+            {"src/m.py::f": 1},
+            id="read-not-called",
         ),
-        pytest.param("def html(a):\n    return a\n\nhtml('a')", set(), id="own-name"),
+        pytest.param("st.html('a')", {"src/m.py": 1}, id="outside-function"),
+        pytest.param(
+            "def f():\n    st.html('a')\n    st.html('b')",
+            {"src/m.py::f": 2},
+            id="two-uses-in-one-function",
+        ),
+        pytest.param(
+            "import html\n\ndef f():\n    return html.escape('a')", {}, id="stdlib"
+        ),
+        pytest.param("def html(a):\n    return a\n\nhtml('a')", {}, id="own-name"),
     ],
 )
-def test_the_html_scan_finds_each_call_of_html_under_any_name(
+def test_the_html_scan_finds_each_use_of_html_under_any_name(
     tmp_path, source, expected
 ):
     (tmp_path / "src").mkdir()
