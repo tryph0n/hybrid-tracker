@@ -31,15 +31,36 @@ def test_a_figure_text_and_the_domain_legend_follow_the_language_of_the_session(
     language("fr")
     assert (
         countries_map(counts, theme_of(False), url).data[1].colorbar.title.text
-        == "Evenements"
+        == "Signalements"
     )
     assert list(theme_of(False).colors)[:2] == ["Aerien", "Sabotage"]
     language("en")
     assert (
         countries_map(counts, theme_of(False), url).data[1].colorbar.title.text
-        == "Events"
+        == "Incidents"
     )
     assert list(theme_of(False).colors)[:2] == ["Air", "Sabotage"]
+
+
+@pytest.mark.parametrize(
+    ("code", "word"), [("fr", "Signalements"), ("en", "Incidents")]
+)
+def test_the_scale_of_each_incident_chart_is_titled_incidents_in_the_session_language(
+    labels_catalogue, language, code, word
+):
+    language(code)
+    theme = theme_of(False)
+    air = next(iter(theme.colors))
+    in_domain = pd.DataFrame({"cluster_id": ["a"], "value": [air]})
+    in_country = pd.DataFrame({"cluster_id": ["a"], "value": ["DE"]})
+
+    mix = charts.domain_mix_chart(in_domain, theme)
+    stacked = charts.country_domain_chart(in_country, in_domain, theme, top=1)
+    shape = countries_map(counts_of(["BE"]), theme, "/app/static/f.geojson").data[1]
+
+    assert mix.layout.xaxis.title.text == word
+    assert stacked.layout.xaxis.title.text == word
+    assert shape.hovertemplate == f"%{{hovertext}}<br>{word}=%{{z}}<extra></extra>"
 
 
 def bars_counts(*lines):

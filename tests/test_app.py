@@ -3109,8 +3109,8 @@ def test_two_sessions_in_two_languages_each_read_the_labels_and_figures_in_their
     french = run_map("fr")
     english = run_map("en")
     for at, lang, domain, axis in [
-        (french, "fr", "Aerien", "Evenements"),
-        (english, "en", "Air", "Events"),
+        (french, "fr", "Aerien", "Signalements"),
+        (english, "en", "Air", "Incidents"),
     ]:
         assert domain in at.multiselect(key="domains").options
         assert countries_map_bar_title(at) == axis

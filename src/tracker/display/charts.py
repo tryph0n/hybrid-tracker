@@ -282,7 +282,7 @@ def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
     fig.update_layout(
         height=80 + 40 * len(labels),
         yaxis={"autorange": "reversed"},
-        xaxis={"title": gettext("Events")},
+        xaxis={"title": gettext("Incidents")},
     )
     set_layout(fig, right=30)
     lock_zoom(fig)
@@ -348,7 +348,7 @@ def country_domain_chart(
         barmode="stack",
         height=120 + 28 * len(order),
         yaxis={"autorange": "reversed"},
-        xaxis={"title": gettext("Events")},
+        xaxis={"title": gettext("Incidents")},
     )
     set_layout(fig, right=30, legend_y=1.02)
     lock_zoom(fig)
@@ -659,10 +659,10 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
                 z=shown["events"],
                 hovertext=shown["country"],
                 hovertemplate=(
-                    f"%{{hovertext}}<br>{gettext('Events')}=%{{z}}<extra></extra>"
+                    f"%{{hovertext}}<br>{gettext('Incidents')}=%{{z}}<extra></extra>"
                 ),
                 colorscale=DARK_RAMP if theme.dark else LIGHT_RAMP,
-                colorbar={"title": {"text": gettext("Events")}},
+                colorbar={"title": {"text": gettext("Incidents")}},
                 marker_line=border,
             ),
         ]
