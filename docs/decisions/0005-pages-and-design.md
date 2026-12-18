@@ -119,6 +119,15 @@ countries section keeps the subheader, the countries map and its note, and a
 link under the note opens the Countries page with the filters of the view. The
 decision does not change.
 
+2026-12-18: issue #622 puts each chart in a card, one bordered block that holds
+the heading of the chart, the chart, its credit, its note, its captions, its
+link and its help blocks. The sentence "The note of a chart is body text in a
+bordered block under the chart" of the note of 2026-12-08 stays as history: the
+note is now body text in the card of its chart, with no frame of its own. A
+note with no chart keeps its bordered block. The design rules gain the rules of
+the cards, of the tables, of the help blocks and of the dividers. The decision
+does not change.
+
 ## Context
 
 The dashboard grows from one page to seven pages in two languages, with a
@@ -237,6 +246,35 @@ its ticket states them.
   interpretation.
 - Every chart has a caption that states its limit. A count follows source
   coverage, and a reader must not take a chart for more than it shows.
+- Every chart sits in a card: one bordered block that holds its heading, its
+  chart, its credit, its note, its captions, its link and its help blocks, in
+  this order. Reason: a frame says "this is one unit", so the reader sees what
+  belongs to the chart. The note in a card is body text with no frame, because
+  a frame in a frame draws two borders. A note with no chart keeps its own
+  bordered block. A section with several charts keeps its heading, its split
+  line and its count tiles outside the cards, because they count all the
+  charts of the section. A chart in an expander has no card, because the
+  expander is already its frame.
+- The heading levels follow the structure of the page: one h1, the title of the
+  page; each section is h2 (`st.header`); each sub-section of a section is h3
+  (`st.subheader`). No heading is more than one level below the one before it,
+  and no text in markdown starts with `#`, so that each level comes from one
+  Streamlit call. A heading with an anchor keeps the same anchor when its level
+  changes. A block that two pages share takes the level of its heading from
+  its caller. Reason: a reader who moves by headings, with a screen reader for
+  example, finds the structure of the page from the levels, and a skipped level
+  hides it (WCAG 2.2, 1.3.1 and 2.4.6). The heading "Filters" of the sidebar
+  stays h2, because a level that goes down skips no level.
+- A table is never in a card. Reason: a table draws its own frame, and a card
+  around it draws two frames. A selector and its table sit under the card of
+  their chart.
+- The help blocks of a chart or of figures are compact expanders, closed when
+  the page loads. Reason: a compact expander has no frame, so it does not draw
+  a frame in the card. An expander that holds a table keeps the default type.
+- No page draws a divider between its sections. Reason: the cards and the
+  headings mark the sections, and each divider adds about 110 px of empty space
+  at 1400 px. Only a line that marks the end of every page, such as the top
+  line of a common footer, may be a divider.
 
 ### Custom CSS
 

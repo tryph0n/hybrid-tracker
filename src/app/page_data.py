@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, data_limits, page_about, page_credits
-from app.blocks import CHART_CONFIG
+from app.blocks import CHART_CONFIG, chart_card
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.texts import REPOSITORY_URL
 from tracker.display.views import (
@@ -66,7 +66,7 @@ def sources_section(
         listed_sources: The sources of the table, context sources included.
         credits_page: The Credits page, which holds the citation of each source.
     """
-    st.subheader(gettext("Sources"))
+    st.header(gettext("Sources"))
     st.dataframe(
         table,
         # A missing value shows as a blank cell, not "None", and Events stays a
@@ -124,24 +124,24 @@ def coverage_section(table: pd.DataFrame) -> None:
     Args:
         table: The Sources table from `sources_table`.
     """
-    st.subheader(gettext("Period covered by each source"))
     bars, undated = coverage_bars(table)
-    if not bars.empty:
-        st.plotly_chart(cache.coverage_chart(bars), config=CHART_CONFIG)
-    st.caption(
-        gettext(
-            "Each bar runs from the first to the newest event day of a source. "
-            "A rise in counts can follow a new source and not a real change."
-        )
-    )
-    if undated:
+    with chart_card(gettext("Period covered by each source"), level=2):
+        if not bars.empty:
+            st.plotly_chart(cache.coverage_chart(bars), config=CHART_CONFIG)
         st.caption(
             gettext(
-                "No bar for %(names)s: the source gives no dates that the page "
-                "can read.",
-                names=", ".join(undated),
+                "Each bar runs from the first to the newest event day of a source. "
+                "A rise in counts can follow a new source and not a real change."
             )
         )
+        if undated:
+            st.caption(
+                gettext(
+                    "No bar for %(names)s: the source gives no dates that the page "
+                    "can read.",
+                    names=", ".join(undated),
+                )
+            )
 
 
 def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -> None:
@@ -151,7 +151,7 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
         quality: The quality table of the download, or None.
         listed_sources: The sources of the Sources table.
     """
-    st.subheader(gettext("Freshness of each source"))
+    st.header(gettext("Freshness of each source"))
     table = freshness_table(quality, listed_sources, SOURCES)
     if table is None:
         st.info(gettext("The freshness figures are missing: no quality table."))
@@ -178,7 +178,7 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
 
 def definitions_section() -> None:
     """Draw the table of the meaning of each domain, attribution and event status."""
-    st.subheader(gettext("Definitions"))
+    st.header(gettext("Definitions"))
     st.dataframe(
         definitions_table(),
         hide_index=True,
@@ -200,7 +200,7 @@ def inclusion_section(listed_sources: list[str]) -> None:
     Args:
         listed_sources: The sources of the Sources table, context sources included.
     """
-    st.subheader(gettext("What the data includes"))
+    st.header(gettext("What the data includes"))
     st.markdown(
         gettext(
             "Every event of a category in scope that a source of the register "
@@ -243,7 +243,7 @@ def limits_section(listed_sources: list[str]) -> None:
     Args:
         listed_sources: The sources of the Sources table, context sources included.
     """
-    st.subheader(gettext("Known limits"))
+    st.header(gettext("Known limits"))
     st.markdown(
         gettext("Counts are de-duplicated across sources only, not inside one source.")
     )
@@ -269,7 +269,7 @@ def limits_section(listed_sources: list[str]) -> None:
 
 def errors_section() -> None:
     """Draw the link to the "Data error" form and where an error in a source goes."""
-    st.subheader(gettext("Report an error"))
+    st.header(gettext("Report an error"))
     st.markdown(
         gettext(
             "To report an error in the data, [open a Data error issue](%(url)s): "
@@ -292,7 +292,7 @@ def datasets_section(about_page: st.Page) -> None:
     Args:
         about_page: The About page, which gives the datasets and their licences.
     """
-    st.subheader(gettext("Published datasets"))
+    st.header(gettext("Published datasets"))
     st.markdown(
         gettext("The About page gives the published datasets and their licences.")
     )

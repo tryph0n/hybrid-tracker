@@ -1,7 +1,8 @@
 """The blocks that the chart sections share."""
 
-from collections.abc import Sequence
-from typing import Any
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from typing import Any, Literal
 from urllib.parse import parse_qs
 
 import pandas as pd
@@ -128,16 +129,44 @@ def map_credit(dark: bool) -> None:
         st.caption(osm)
 
 
+@contextmanager
+def chart_card(heading: str, level: Literal[2, 3]) -> Iterator[None]:
+    """Open the card of a chart: one bordered block that holds the heading first.
+
+    Draw inside it, in this order: the toggle, the chart, its credit, its note,
+    its captions, its link and its help blocks. The note is body text
+    (`st.markdown`) with no frame, because a frame in a frame draws two borders.
+    A table is never drawn inside a card, because a table draws its own frame.
+
+    Args:
+        heading: The heading of the chart.
+        level: 2 when the chart is a section of the page (`st.header`), 3 when it
+            is a sub-section of a section (`st.subheader`).
+    """
+    with st.container(border=True):
+        if level == 2:
+            st.header(heading)
+        else:
+            st.subheader(heading)
+        yield
+
+
 def chart_note(text: str) -> None:
-    """Show the note of a chart as body text in a bordered block."""
+    """Show a note that has no chart as body text in a bordered block.
+
+    The note of a chart goes in the card of its chart, as body text with no frame.
+    """
     with st.container(border=True):
         st.markdown(text)
 
 
 def chart_blocks(notes: ChartNotes) -> None:
-    """Show the details of a chart, one block each, closed when the page loads."""
+    """Show the help blocks of a chart, one compact expander each, closed on load.
+
+    A compact expander has no frame, so the blocks sit in the card of the chart.
+    """
     for label, paragraphs in notes.blocks:
-        with st.expander(label):
+        with st.expander(label, type="compact"):
             for paragraph in paragraphs:
                 st.markdown(paragraph)
 

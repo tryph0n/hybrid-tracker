@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, overview, sidebar
-from app.blocks import CHART_CONFIG, chart_note, stop_texts
+from app.blocks import CHART_CONFIG, chart_card, chart_note, stop_texts
 from app.language import session_language
 from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
 from app.state import view_state
@@ -155,21 +155,19 @@ def country_panels(
         theme: The theme of the charts.
     """
     tiles(shown)
-    overview.timeline(shown, stops, filters, theme, stop_texts(stops))
-    st.divider()
-    st.subheader(gettext("Domains"))
-    st.plotly_chart(
-        cache.domain_mix_chart(shown.in_domain, theme, session_language()),
-        config=CHART_CONFIG,
-    )
-    st.caption(
-        gettext(
-            "An incident in two domains counts in both, so the bars can add up "
-            "to more than the incidents."
+    overview.timeline(shown, stops, filters, theme, stop_texts(stops), level=2)
+    with chart_card(gettext("Domains"), level=2):
+        st.plotly_chart(
+            cache.domain_mix_chart(shown.in_domain, theme, session_language()),
+            config=CHART_CONFIG,
         )
-    )
-    st.divider()
-    st.subheader(gettext("Latest incidents"))
+        st.caption(
+            gettext(
+                "An incident in two domains counts in both, so the bars can add up "
+                "to more than the incidents."
+            )
+        )
+    st.header(gettext("Latest incidents"))
     st.dataframe(
         shown.lines.head(LATEST)[["date", "title", "domain_label"]],
         hide_index=True,
@@ -236,8 +234,7 @@ def ranking_table(ranking: pd.DataFrame, population: Population) -> None:
         ranking: The ranking, from `country_ranking`.
         population: The population table, for the credit line.
     """
-    st.divider()
-    st.subheader(gettext("Ranking of the states"))
+    st.header(gettext("Ranking of the states"))
     st.caption(
         gettext(
             "All 43 states of the European list, with the filters of the "

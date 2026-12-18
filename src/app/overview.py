@@ -1,5 +1,7 @@
 """The blocks of the Overview page: the headline figures, the timeline and the latest events."""
 
+from typing import Literal
+
 import pandas as pd
 import streamlit as st
 
@@ -9,7 +11,7 @@ from app.blocks import (
     WHERE_ALL,
     WHERE_KEY,
     chart_blocks,
-    chart_note,
+    chart_card,
     count_tiles,
     incident_table,
     where_parts,
@@ -128,7 +130,7 @@ def headline_figures(
         icon=":material/dataset:",
         query_params=params,
     )
-    with st.expander(gettext("What these numbers mean")):
+    with st.expander(gettext("What these numbers mean"), type="compact"):
         for code, text in tile_help.items():
             st.markdown(f"**{TILE_LABELS[code]}:** {text}")
 
@@ -139,6 +141,7 @@ def timeline(
     filters: Filters,
     theme: Theme,
     stop_texts: list[str],
+    level: Literal[2, 3],
 ) -> None:
     """Draw the timeline by domain with its notes.
 
@@ -148,22 +151,27 @@ def timeline(
         filters: The filters of the sidebar.
         theme: The theme of the charts.
         stop_texts: The text of each stop.
+        level: The level of the heading: 2 for a section, 3 for a sub-section.
     """
     weekly = is_weekly(filters.days)
-    st.divider()
-    st.subheader(gettext("Events per week") if weekly else gettext("Events per month"))
     marks = tuple(
         (SOURCES[stop.source].short_name, stop_mark(stop.last_day, weekly))
         for stop in stops
         if stop.shown
     )
-    st.plotly_chart(
-        cache.timeline_chart(shown.timeline, theme, weekly, marks, session_language()),
-        config=CHART_CONFIG,
-    )
     timeline_text = timeline_notes(stop_texts, left_out_note(shown.left_out, weekly))
-    chart_note(timeline_text.visible)
-    chart_blocks(timeline_text)
+    with chart_card(
+        gettext("Events per week") if weekly else gettext("Events per month"),
+        level=level,
+    ):
+        st.plotly_chart(
+            cache.timeline_chart(
+                shown.timeline, theme, weekly, marks, session_language()
+            ),
+            config=CHART_CONFIG,
+        )
+        st.markdown(timeline_text.visible)
+        chart_blocks(timeline_text)
 
 
 def where_tiles(
@@ -205,8 +213,7 @@ def latest_events(
         events_params: The query parameters of the link, as `link_params` gives them.
     """
     latest = shown.lines.head(LATEST_EVENTS)
-    st.divider()
-    st.subheader(gettext("Latest events"))
+    st.header(gettext("Latest events"))
     incident_table(latest, shown.link_sources, columns=LATEST_COLUMNS)
     st.caption(
         ngettext(

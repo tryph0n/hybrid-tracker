@@ -61,7 +61,7 @@ def render(
         shown, page_of(page_map.URL_PATH), page_of(page_events.URL_PATH), params
     )
     overview.timeline(
-        shown, tables.stops, view.filters, theme, stop_texts(tables.stops)
+        shown, tables.stops, view.filters, theme, stop_texts(tables.stops), level=2
     )
     overview.latest_events(
         shown,
