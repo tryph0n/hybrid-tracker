@@ -169,8 +169,8 @@ def chart(at: AppTest, index: int):
 
 
 def body_notes(at: AppTest) -> list[str]:
-    """The chart notes and count lines: body text, not headings."""
-    return [md.value for md in at.markdown if not md.value.startswith("#")]
+    """The chart notes and count lines, as markdown."""
+    return [md.value for md in at.markdown]
 
 
 def captions(at: AppTest) -> str:

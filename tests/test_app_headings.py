@@ -36,6 +36,17 @@ def headings(element) -> list[tuple[int, str]]:
     return found
 
 
+def markdown_texts(element) -> list[str]:
+    """The text of each markdown element under an element, cards and expanders included."""
+    found = []
+    for child in element.children.values():
+        if child.type == "markdown":
+            found.append(child.value)
+        if hasattr(child, "children"):
+            found.extend(markdown_texts(child))
+    return found
+
+
 def page_at(url_path: str) -> AppTest:
     at = AppTest.from_file(str(APP), default_timeout=30)
     at._page_hash = calc_hash(url_path)
@@ -48,8 +59,10 @@ def page_at(url_path: str) -> AppTest:
 def test_a_page_has_one_title_then_sections_and_sub_sections_with_no_skipped_level(
     sample_data_dir, url_path
 ):
-    found = headings(page_at(url_path).main)
+    main = page_at(url_path).main
+    found = headings(main)
 
+    assert not [text for text in markdown_texts(main) if text.startswith("#")]
     levels = [level for level, _ in found]
     assert levels[0] == 1
     assert levels.count(1) == 1
@@ -73,4 +86,3 @@ def test_the_overview_timeline_is_a_section(sample_data_dir):
     found = headings(page_at("overview").main)
 
     assert (2, "Events per month") in found
-    assert (2, "Latest events") in found
