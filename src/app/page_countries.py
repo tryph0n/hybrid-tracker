@@ -83,6 +83,7 @@ def render(loaded: cache.Loaded) -> None:
             replace(view.filters, countries=(code,)),
             tables.stops,
             theme,
+            loaded.revision_date,
         )
     ranking_table(ranking, population)
 
@@ -145,6 +146,7 @@ def country_panels(
     filters: Filters,
     stops: list[SourceStop],
     theme: charts.Theme,
+    data_date: str,
 ) -> None:
     """Draw the tiles, the timeline, the domain mix and the latest incidents of one country.
 
@@ -153,9 +155,12 @@ def country_panels(
         filters: Those filters.
         stops: The sources that stop before the end of the period.
         theme: The theme of the charts.
+        data_date: The date of the data, `Loaded.revision_date`.
     """
     tiles(shown)
-    overview.timeline(shown, stops, filters, theme, stop_texts(stops), level=2)
+    overview.timeline(
+        shown, stops, filters, theme, stop_texts(stops), data_date, level=2
+    )
     with chart_card(gettext("Domains"), level=2):
         st.plotly_chart(
             cache.domain_mix_chart(shown.in_domain, theme, session_language()),

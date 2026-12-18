@@ -953,6 +953,40 @@ def stop_mark(last_day: pd.Timestamp, weekly: bool) -> pd.Timestamp:
     return start + (following - start) / 2
 
 
+def bin_starts(dates: pd.Series, weekly: bool) -> pd.Series:
+    """The first day of the week or month bin of each date of a series."""
+    return cast(pd.Series, dates.dt.to_period("W" if weekly else "M").dt.start_time)
+
+
+def bin_start(day: str, weekly: bool) -> pd.Timestamp | None:
+    """The first day of the week or month bin that holds a date.
+
+    Args:
+        day: A date as `YYYY-MM-DD`, or an empty text when it is unknown.
+        weekly: True for weekly bins (the week starts on Monday), False for monthly.
+
+    Returns:
+        The first day of the bin, or None for an empty date.
+    """
+    if not day:
+        return None
+    return pd.Timestamp(day).to_period("W" if weekly else "M").start_time
+
+
+def open_bin_date(line_dates: pd.Series, data_date: str, weekly: bool) -> str:
+    """The date of the data when a drawn bar is in its bin, else an empty text.
+
+    Args:
+        line_dates: The dates of the incidents that the timeline draws.
+        data_date: The date of the data as `YYYY-MM-DD`, or an empty text.
+        weekly: True for weekly bins, False for monthly bins.
+    """
+    start = bin_start(data_date, weekly)
+    if start is None:
+        return ""
+    return data_date if bool((bin_starts(line_dates, weekly) == start).any()) else ""
+
+
 def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
     """Incidents per country, from the memberships of `country_codes`.
 

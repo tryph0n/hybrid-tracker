@@ -36,6 +36,7 @@ from tracker.display.views import (
     is_weekly,
     last_fetch,
     latest_event,
+    open_bin_date,
     stop_mark,
     where_split,
 )
@@ -141,6 +142,7 @@ def timeline(
     filters: Filters,
     theme: Theme,
     stop_texts: list[str],
+    data_date: str,
     level: Literal[2, 3],
 ) -> None:
     """Draw the timeline by domain with its notes.
@@ -151,6 +153,8 @@ def timeline(
         filters: The filters of the sidebar.
         theme: The theme of the charts.
         stop_texts: The text of each stop.
+        data_date: The date of the data, `Loaded.revision_date`: the bar of its
+            bin is drawn lighter. An empty text draws every bar in full.
         level: The level of the heading: 2 for a section, 3 for a sub-section.
     """
     weekly = is_weekly(filters.days)
@@ -159,14 +163,18 @@ def timeline(
         for stop in stops
         if stop.shown
     )
-    timeline_text = timeline_notes(stop_texts, left_out_note(shown.left_out, weekly))
+    timeline_text = timeline_notes(
+        stop_texts,
+        left_out_note(shown.left_out, weekly),
+        open_bin_date(shown.timeline["line_date"], data_date, weekly),
+    )
     with chart_card(
         gettext("Events per week") if weekly else gettext("Events per month"),
         level=level,
     ):
         st.plotly_chart(
             cache.timeline_chart(
-                shown.timeline, theme, weekly, marks, session_language()
+                shown.timeline, theme, weekly, marks, data_date, session_language()
             ),
             config=CHART_CONFIG,
         )

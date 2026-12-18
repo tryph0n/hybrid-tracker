@@ -3109,8 +3109,8 @@ def test_two_sessions_in_two_languages_each_read_the_labels_and_figures_in_their
     french = run_map("fr")
     english = run_map("en")
     for at, lang, domain, axis in [
-        (french, "fr", "Aerien", "Evenements"),
-        (english, "en", "Air", "Events"),
+        (french, "fr", "Aerien", "Signalements"),
+        (english, "en", "Air", "Incidents"),
     ]:
         assert domain in at.multiselect(key="domains").options
         assert countries_map_bar_title(at) == axis
@@ -3891,3 +3891,51 @@ def test_the_navigation_menu_is_in_the_top_header(sample_data_dir, monkeypatch):
     overview_at()
 
     assert positions == ["top"]
+
+
+def fetch_dated(monkeypatch, day: str) -> None:
+    """Serve the sample data as the revision of this date."""
+    real = hub.fetch
+
+    def fetch(revision):
+        path, commit, _ = real(revision)
+        return path, commit, day
+
+    monkeypatch.setattr(hub, "fetch", fetch)
+
+
+def test_the_overview_timeline_fades_its_last_bar_and_says_why_in_the_figure_and_the_note(
+    sample_data_dir, monkeypatch
+):
+    fetch_dated(monkeypatch, "2026-09-30")
+    at = run_app()
+
+    fig = chart(at, 0)
+    faded = [
+        pd.Timestamp(x)
+        for trace in fig.data
+        for x, opacity in zip(trace.x, trace.marker.opacity, strict=True)
+        if opacity == 0.5
+    ]
+    assert faded
+    assert set(faded) == {pd.Timestamp("2026-09-01")}
+    assert any(
+        "The lighter last bar counts the incidents up to 2026-09-30" in note
+        for note in body_notes(at)
+    )
+
+
+def test_a_new_date_of_the_data_replaces_the_cached_timeline(
+    sample_data_dir, monkeypatch
+):
+    fetch_dated(monkeypatch, "2026-09-30")
+    first = chart(run_app(), 0)
+    fetch_dated(monkeypatch, "2026-11-26")
+    st.cache_data.clear()
+    second = chart(run_app(), 0)
+
+    assert any(0.5 in (trace.marker.opacity or ()) for trace in first.data)
+    assert all(
+        trace.marker.opacity is None or set(trace.marker.opacity) == {1}
+        for trace in second.data
+    )

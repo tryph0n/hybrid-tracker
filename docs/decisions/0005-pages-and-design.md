@@ -3,6 +3,40 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-18: issue #633 changes two dark domain colours: espionage goes from
+#f0a0c8 to #f098c8 and cyber from #3fd0a0 to #3fc8a0; the other dark colours and
+the light colours stay. The colour-blind check of #36 (Machado 2009, severity
+100, smallest distance in CAM02-UCS between two of the eight colours, every
+pair) gave 7.3 for tritanopia (information and espionage) on the old dark
+colours, and 6.7 at the marker opacity 0.85 over the dark land of the points
+map. With the new colours the smallest distance is 23.9, 11.7, 12.6 and 9.0
+(normal, deuteranopia, protanopia, tritanopia) on the dark page, and 21.4, 10.5,
+11.5 and 8.2 at the marker opacity over the dark land; each is about 8 or more.
+Each colour except the grey stays at least 38.0 from the dark page in every
+vision. The decision does not change.
+
+2026-12-18: issue #632 draws the last bar of each timeline lighter while its
+period is not over, and gives the stop labels a background. The bin that holds
+the date of the data (`Loaded.revision_date`, not the date of today, because the
+counts stop at the date of the data) is drawn at half opacity in each domain,
+its hover says "Counts up to <date>; the period is not over.", and "How to read
+the counts" adds one sentence on the Overview and Countries affected pages. A
+lighter bar keeps its domain colour and reads as "not complete"; the hatch is
+not used, because it already means an incident that names several countries on
+the Geography page. Each label "<source> ends" takes the page colour of the
+theme as its background, because a dashed line or a bar that crosses a text
+makes it hard to read. The decision does not change.
+
+2026-12-18: issue #593 sets the light colours of the charts for the new theme.
+The domains take #0C5FB7 (air), #DE7109 (sabotage), #6E2A1A (violence),
+#0096D7 (maritime), #247046 (cyber), #D6B355 (information) and #EC9CB6
+(espionage); `other` stays grey. The light countries map takes a ramp from
+#98B8CC (few incidents) to #192837 (many). The colour-blind check of #36 on the
+new light colours (Machado 2009, severity 100, smallest distance in CAM02-UCS)
+gives 19.8 for normal vision, 13.6 for deuteranomaly, 16.2 for protanomaly and
+8.1 for tritanomaly. The dark colours do not change. The decision does not
+change.
+
 2026-12-18: issues #587, #637, #638 and #639 add the subsection "Custom CSS" to
 the design rules: the app may send CSS only under six points, and tests check
 the CSS of the app, list its `st.html` and `st.iframe` uses and refuse a custom

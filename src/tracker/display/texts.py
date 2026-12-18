@@ -229,13 +229,17 @@ class ChartNotes:
     blocks: tuple[tuple[str, tuple[str, ...]], ...]
 
 
-def timeline_notes(stop_texts: Sequence[str], left_out: str) -> ChartNotes:
+def timeline_notes(
+    stop_texts: Sequence[str], left_out: str, open_bin_date: str = ""
+) -> ChartNotes:
     """Split the note of the timeline in its warning and its blocks.
 
     Args:
         stop_texts: One paragraph for each source that stops.
         left_out: The note on the incidents that the bars leave out, or an empty
             string.
+        open_bin_date: The date of the data, when the chart has a lighter last
+            bar, else an empty string.
 
     Returns:
         The warning, then "How to read the counts", then "Where each source
@@ -256,6 +260,14 @@ def timeline_notes(stop_texts: Sequence[str], left_out: str) -> ChartNotes:
             "incidents."
         )
     ]
+    if open_bin_date:
+        reading.append(
+            gettext(
+                "The lighter last bar counts the incidents up to %(date)s, the "
+                "date of the data: its period is not over.",
+                date=open_bin_date,
+            )
+        )
     if left_out:
         reading.append(left_out)
     blocks = [(gettext("How to read the counts"), tuple(reading))]

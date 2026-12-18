@@ -17,6 +17,7 @@ from typing import Any
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
@@ -27,18 +28,75 @@ from tracker.display.labels import (
     country_name,
     translated,
 )
-from tracker.display.views import Place, bars_grid, domain_hover, name_px, places
+from tracker.display.views import (
+    Place,
+    bars_grid,
+    bin_start,
+    bin_starts,
+    domain_hover,
+    name_px,
+    places,
+)
 
-# Single-hue ramp for magnitudes, from few to many on a light background.
-BLUE_RAMP = [
-    "#cde2fb",
-    "#9ec5f4",
-    "#6da7ec",
-    "#3987e5",
-    "#256abf",
-    "#184f95",
-    "#0d366b",
+# Single-hue ramps for magnitudes, from few to many incidents.
+LIGHT_RAMP = [
+    "#98B8CC",
+    "#779FB9",
+    "#5A86A5",
+    "#406D8F",
+    "#2D5576",
+    "#223E57",
+    "#192837",
 ]
+DARK_RAMP = [
+    "#0d366b",
+    "#184f95",
+    "#256abf",
+    "#3987e5",
+    "#6da7ec",
+    "#9ec5f4",
+    "#cde2fb",
+]
+
+CLASS_LOWER_LIMITS = (1, 10, 25, 50, 100)
+"""The lowest count of each class of the countries map, from the first to the last.
+
+The limits about double at each step, because a few states count far more incidents
+than the others. The map and its key read this one constant.
+"""
+
+CLASS_LABELS = ("1-9", "10-24", "25-49", "50-99", "100+")
+
+
+def count_class(count: int) -> int:
+    """Give the class of a count of incidents, from 0 (the lowest) to 4.
+
+    Args:
+        count: The incidents of one counted state, at least 1.
+    """
+    return sum(count >= limit for limit in CLASS_LOWER_LIMITS) - 1
+
+
+def class_colorscale(ramp: list[str]) -> list[list[Any]]:
+    """Give a colour scale of flat classes, with two stops at each limit.
+
+    The colour of each class is the ramp at 0, 0.25, 0.5, 0.75 and 1. Plotly blends
+    the colours between two stops, so a class has a stop at its start and one at
+    its end.
+
+    Args:
+        ramp: The colours of a theme ramp, from few to many incidents.
+    """
+    classes = len(CLASS_LOWER_LIMITS)
+    colours = sample_colorscale(
+        ramp, [index / (classes - 1) for index in range(classes)]
+    )
+    scale: list[list[Any]] = []
+    for index, colour in enumerate(colours):
+        scale.append([index / classes, colour])
+        scale.append([(index + 1) / classes, colour])
+    return scale
+
 
 EUROPE_CENTER = {"lat": 53, "lon": 14}
 
@@ -61,7 +119,7 @@ MARKER_OPACITY = 0.85
 CLUSTER_MAX_ZOOM = 5
 """The last zoom at which close points of one colour join into a numbered disc."""
 
-LIGHT_CLUSTER_OPACITY = 0.6
+LIGHT_CLUSTER_OPACITY = 0.55
 DARK_CLUSTER_OPACITY = 1
 """The opacity of a group disc: its number is black, so the opacity sets the contrast."""
 
@@ -98,6 +156,7 @@ POINT_SOURCES = {
 
 STOP_COLOR = NEUTRAL
 STOP_LABEL_STEP = 0.08
+OPEN_BIN_OPACITY = 0.5
 BAR_FILL = 0.8
 BAR_RIGHT_PX = 30
 COUNTRY_ONLY_HEIGHT = 700
@@ -140,9 +199,9 @@ def theme_of(dark: bool) -> Theme:
     palette = DARK_PALETTE if dark else LIGHT_PALETTE
     return Theme(
         dark=dark,
-        surface="#0e1117" if dark else "#ffffff",
-        ink="#edebe8" if dark else "#2f2d2b",
-        border="#555555" if dark else "#c3c2b7",
+        surface="#14171C" if dark else "#ffffff",
+        ink="#E8ECF2" if dark else "#151513",
+        border="#687385" if dark else "#74736B",
         domains=tuple(
             (label, palette[domain])
             for domain, label in translated(DOMAIN_LABELS).items()
@@ -185,8 +244,12 @@ def timeline_chart(
     theme: Theme,
     weekly: bool,
     marks: tuple[tuple[str, pd.Timestamp], ...],
+    data_date: str = "",
 ) -> go.Figure:
     """Incidents per week or month of their date, once in each of their domains.
+
+    The bin that holds the date of the data is not over, so its bars are drawn
+    lighter, in the colour of their domain, and their hover says so.
 
     Args:
         in_domain: The incidents to draw, once in each of their domains.
@@ -194,10 +257,12 @@ def timeline_chart(
         weekly: True for weekly bins, False for monthly bins.
         marks: The short name and the date of each line that shows where a frozen
             source stops. The lines change no bar.
+        data_date: The date of the data as `YYYY-MM-DD`: the counts stop there.
+            An empty text draws every bar in full.
     """
     colors = theme.colors
     bin_ms = (7 if weekly else 28) * 86_400_000
-    period = in_domain["line_date"].dt.to_period("W" if weekly else "M").dt.start_time
+    period = bin_starts(in_domain["line_date"], weekly)
     counts = (
         in_domain.groupby([period.rename("period"), "value"])
         .size()
@@ -219,6 +284,7 @@ def timeline_chart(
         barcornerradius=3,
         height=420,
     )
+    fade_open_bin(fig, bin_start(data_date, weekly), data_date)
     set_layout(fig, legend_y=1.02)
     for place, (name, day) in enumerate(marks):
         fig.add_shape(
@@ -240,8 +306,29 @@ def timeline_chart(
             yanchor="top",
             xshift=4,
         )
+    fig.update_annotations(bgcolor=theme.surface)
     lock_zoom(fig)
     return fig
+
+
+def fade_open_bin(fig: go.Figure, start: pd.Timestamp | None, data_date: str) -> None:
+    """Draw the bars of one bin lighter and add a line to their hover.
+
+    Args:
+        fig: A timeline with one bar trace for each domain, changed in place.
+        start: The first day of the bin that is not over, or None to change nothing.
+        data_date: The date of the data, shown in the hover line.
+    """
+    if start is None:
+        return
+    line = gettext("Counts up to %(date)s; the period is not over.", date=data_date)
+    for trace in fig.data:
+        is_open = [pd.Timestamp(x) == start for x in trace.x]
+        trace.marker.opacity = [OPEN_BIN_OPACITY if flag else 1 for flag in is_open]
+        trace.customdata = [[f"<br>{line}" if flag else ""] for flag in is_open]
+        trace.hovertemplate = trace.hovertemplate.replace(
+            "<extra>", "%{customdata[0]}<extra>"
+        )
 
 
 def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
@@ -267,15 +354,16 @@ def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
             marker_color=[theme.colors[label] for label in labels],
             text=values,
             textposition="outside",
+            cliponaxis=False,
             hovertemplate="%{y}: %{x}<extra></extra>",
         )
     )
     fig.update_layout(
         height=80 + 40 * len(labels),
         yaxis={"autorange": "reversed"},
-        xaxis={"title": gettext("Events")},
+        xaxis={"title": gettext("Incidents")},
     )
-    set_layout(fig, right=30)
+    set_layout(fig, right=48)
     lock_zoom(fig)
     return fig
 
@@ -339,7 +427,7 @@ def country_domain_chart(
         barmode="stack",
         height=120 + 28 * len(order),
         yaxis={"autorange": "reversed"},
-        xaxis={"title": gettext("Events")},
+        xaxis={"title": gettext("Incidents")},
     )
     set_layout(fig, right=30, legend_y=1.02)
     lock_zoom(fig)
@@ -647,14 +735,29 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
                 geojson=url,
                 featureidkey=FEATURE_ID,
                 locations=shown["code"],
-                z=shown["events"],
+                z=[count_class(count) for count in shown["events"]],
+                zmin=-0.5,
+                zmax=len(CLASS_LOWER_LIMITS) - 0.5,
+                customdata=shown["events"],
                 hovertext=shown["country"],
                 hovertemplate=(
-                    f"%{{hovertext}}<br>{gettext('Events')}=%{{z}}<extra></extra>"
+                    f"%{{hovertext}}<br>{gettext('Incidents')}="
+                    "%{customdata:,}<extra></extra>"
                 ),
-                # On a dark background the low end must be the dark one.
-                colorscale=BLUE_RAMP[::-1] if theme.dark else BLUE_RAMP,
-                colorbar={"title": {"text": gettext("Events")}},
+                colorscale=class_colorscale(DARK_RAMP if theme.dark else LIGHT_RAMP),
+                colorbar={
+                    "title": {"text": gettext("Incidents")},
+                    "orientation": "h",
+                    "x": 0.5,
+                    "xanchor": "center",
+                    "y": 0,
+                    "yanchor": "top",
+                    "len": 0.9,
+                    "thickness": 14,
+                    "tickmode": "array",
+                    "tickvals": list(range(len(CLASS_LOWER_LIMITS))),
+                    "ticktext": list(CLASS_LABELS),
+                },
                 marker_line=border,
             ),
         ]

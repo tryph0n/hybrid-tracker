@@ -1,5 +1,6 @@
 """The Actors page run headless with AppTest, on the sample data with two more states."""
 
+import plotly.io as pio
 import pytest
 from conftest import APP, events_path, read_events
 from streamlit.testing.v1 import AppTest
@@ -7,6 +8,7 @@ from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
     fake_hub,
+    fetch_dated,
     open_page,
     page_texts,
     run_app,
@@ -197,3 +199,15 @@ def test_every_text_of_the_page_is_french_with_the_french_catalogue(
     assert [text for text in page_texts(at) if "[fr]" not in text] == []
     assert charts_in(box_of(at, "actor_RU")) > 0
     assert charts_in(box_of(at, "actor_none")) > 0
+
+
+def test_the_timelines_of_the_actors_page_fade_the_bin_of_the_data_date(
+    sample_data_dir, monkeypatch
+):
+    fetch_dated(monkeypatch, "2025-09-30")
+    at = actors_at()
+
+    timeline = pio.from_json(at.get("plotly_chart")[0].proto.spec)
+    assert any(
+        opacity == 0.5 for trace in timeline.data for opacity in trace.marker.opacity
+    )

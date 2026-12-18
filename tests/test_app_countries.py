@@ -8,8 +8,10 @@ from conftest import APP
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
+    body_notes,
     clear_streamlit_cache,
     fake_hub,
+    fetch_dated,
     metrics,
     open_page,
     run_app,
@@ -261,4 +263,16 @@ def test_the_page_title_is_countries_affected_and_its_caption_comes_before_the_s
     assert at.caption[0].value == (
         "An incident counts in each country that a source gives it: the country "
         "where the source places the incident, or the country of its target."
+    )
+
+
+def test_the_timeline_of_a_country_fades_the_bin_of_the_data_date_and_says_why(
+    sample_data_dir, monkeypatch
+):
+    fetch_dated(monkeypatch, "2026-09-30")
+    at = countries_at(country="MD")
+
+    assert any(
+        "The lighter last bar counts the incidents up to 2026-09-30" in note
+        for note in body_notes(at)
     )
