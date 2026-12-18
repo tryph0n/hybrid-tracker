@@ -276,6 +276,7 @@ def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
             marker_color=[theme.colors[label] for label in labels],
             text=values,
             textposition="outside",
+            cliponaxis=False,
             hovertemplate="%{y}: %{x}<extra></extra>",
         )
     )
@@ -284,7 +285,7 @@ def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
         yaxis={"autorange": "reversed"},
         xaxis={"title": gettext("Incidents")},
     )
-    set_layout(fig, right=30)
+    set_layout(fig, right=48)
     lock_zoom(fig)
     return fig
 
