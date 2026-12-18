@@ -102,9 +102,9 @@ DARK_PALETTE = {
     "sabotage": "#e8742a",
     "violence": "#b0558f",
     "maritime": "#8fd0f5",
-    "cyber": "#3fd0a0",
+    "cyber": "#3fc8a0",
     "information": "#f0c040",
-    "espionage": "#f0a0c8",
+    "espionage": "#f098c8",
     "other": NEUTRAL,
 }
 

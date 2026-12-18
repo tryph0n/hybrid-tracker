@@ -3,6 +3,18 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-18: issue #633 changes two dark domain colours: espionage goes from
+#f0a0c8 to #f098c8 and cyber from #3fd0a0 to #3fc8a0; the other dark colours and
+the light colours stay. The colour-blind check of #36 (Machado 2009, severity
+100, smallest distance in CAM02-UCS between two of the eight colours, every
+pair) gave 7.3 for tritanopia (information and espionage) on the old dark
+colours, and 6.7 at the marker opacity 0.85 over the dark land of the points
+map. With the new colours the smallest distance is 23.9, 11.7, 12.6 and 9.0
+(normal, deuteranopia, protanopia, tritanopia) on the dark page, and 21.4, 10.5,
+11.5 and 8.2 at the marker opacity over the dark land; each is about 8 or more.
+Each colour except the grey stays at least 38.0 from the dark page in every
+vision. The decision does not change.
+
 2026-12-18: issue #632 draws the last bar of each timeline lighter while its
 period is not over, and gives the stop labels a background. The bin that holds
 the date of the data (`Loaded.revision_date`, not the date of today, because the
