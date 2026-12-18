@@ -178,6 +178,30 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `test_each_link_and_button_of_the_app_has_a_known_material_icon` in
   `tests/test_layers.py` fails for a call with no `icon` (or `icon=None`) and for
   a literal icon name that Streamlit does not know.
+- The CSS of the app follows record 0005, "Custom CSS". `tests/test_css.py`
+  checks it: `test_the_css_of_the_bars_has_no_problem_and_names_its_two_keys`
+  runs the check on the output of `bars_scroll_css`;
+  `test_each_css_function_of_the_app_is_on_the_list` scans `src/` for each
+  function that holds a `<style` literal;
+  `test_no_file_of_the_app_can_send_css_outside_a_checked_function` fails for
+  `unsafe_allow_html` in a file under `src/`, for a `.css` file under `src/` or
+  `.streamlit/`, and for a file there other than a `.py` file that holds `<style`.
+  A new CSS function gets a test that runs `css_problems` on its output, and
+  goes into `CSS_FUNCTIONS` in that file.
+  `test_each_html_or_iframe_use_of_the_app_is_on_the_list` and
+  `test_each_html_or_iframe_use_on_the_list_is_still_in_the_app` hold the list of
+  the uses of `st.html` and `st.iframe` (also under another name, or only read):
+  a new use goes into `MARKUP_USES` only after a review of its markup against the six points, with
+  no `style` attribute. The tests do not read the markup, which is built at run
+  time, so a `style` attribute added later inside a listed use is found only by
+  review. The scans find the usual forms of a mistake, not a call hidden on
+  purpose: the code of the app has only trusted authors, and a static scan cannot
+  find each form of a call.
+  `test_no_file_of_the_app_uses_a_custom_component_of_streamlit` fails for a
+  file under `src/` that uses `streamlit.components`: a custom component takes
+  raw CSS, so a first one must change point 2 of the record before it ships.
+  It also fails for any other attribute named `components` (for example pandas
+  `Series.dt.components`), so that an alias of `streamlit` cannot escape.
 - The image copies `src/`.
 - The image starts `src/start.py`. Its `st.App` runs `src/streamlit_app.py`, and
   a lifespan hook starts a warm-up thread that imports the dashboard modules and
@@ -770,6 +794,8 @@ standard mode; an ignore needs its error code and a reason on the same line.
 The Mermaid check runs after the docs build: it parses each diagram of the built pages with the Mermaid version of `mermaid_version` in `docs/conf.py`.
 
 A new Mermaid major comes in by hand: Dependabot opens no update for a major of `@mermaid-js/mermaid-cli`. Move `mermaid_version` in `docs/conf.py`, `overrides.mermaid` in `scripts/mermaid/package.json` and `@mermaid-js/mermaid-cli` together, to a mermaid-cli whose `mermaid` range includes the pinned version (`npm view @mermaid-js/mermaid-cli@<version> dependencies.mermaid`). Then run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid` and commit the lockfile with the three versions. Check that the diagrams keep their layout and look (`mermaid_init_config` in `docs/conf.py`).
+
+A Streamlit upgrade needs a read before the merge. When a pull request changes the version of `streamlit` in `uv.lock` (Dependabot sends the minor and patch versions in the weekly grouped pull request), read the [release notes](https://docs.streamlit.io/develop/quick-reference/release-notes) of each version after the old one, up to the new one. Look for changes to `st.html`, to the `st-key-<key>` class, or to the elements that the CSS of the app styles (record 0005, "Custom CSS"). CI checks the text of the CSS, not its effect, so this read is the check of the effect.
 
 To print the branch coverage of `src/tracker` and `src/app` with the missing
 lines (the page script `src/streamlit_app.py` is not counted), run
