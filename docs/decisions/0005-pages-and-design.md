@@ -255,6 +255,16 @@ its ticket states them.
   line and its count tiles outside the cards, because they count all the
   charts of the section. A chart in an expander has no card, because the
   expander is already its frame.
+- The heading levels follow the structure of the page: one h1, the title of the
+  page; each section is h2 (`st.header`); each sub-section of a section is h3
+  (`st.subheader`). No heading is more than one level below the one before it,
+  and no text in markdown starts with `#`, so that each level comes from one
+  Streamlit call. A heading with an anchor keeps the same anchor when its level
+  changes. A block that two pages share takes the level of its heading from
+  its caller. Reason: a reader who moves by headings, with a screen reader for
+  example, finds the structure of the page from the levels, and a skipped level
+  hides it (WCAG 2.2, 1.3.1 and 2.4.6). The heading "Filters" of the sidebar
+  stays h2, because a level that goes down skips no level.
 - A table is never in a card. Reason: a table draws its own frame, and a card
   around it draws two frames. A selector and its table sit under the card of
   their chart.
