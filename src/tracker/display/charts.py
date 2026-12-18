@@ -27,7 +27,14 @@ from tracker.display.labels import (
     country_name,
     translated,
 )
-from tracker.display.views import Place, bars_grid, domain_hover, name_px, places
+from tracker.display.views import (
+    Place,
+    bars_grid,
+    bin_start,
+    domain_hover,
+    name_px,
+    places,
+)
 
 # Single-hue ramps for magnitudes, from few to many incidents.
 LIGHT_RAMP = [
@@ -107,6 +114,7 @@ POINT_SOURCES = {
 
 STOP_COLOR = NEUTRAL
 STOP_LABEL_STEP = 0.08
+OPEN_BIN_OPACITY = 0.5
 BAR_FILL = 0.8
 BAR_RIGHT_PX = 30
 COUNTRY_ONLY_HEIGHT = 700
@@ -194,8 +202,12 @@ def timeline_chart(
     theme: Theme,
     weekly: bool,
     marks: tuple[tuple[str, pd.Timestamp], ...],
+    data_date: str = "",
 ) -> go.Figure:
     """Incidents per week or month of their date, once in each of their domains.
+
+    The bin that holds the date of the data is not over, so its bars are drawn
+    lighter, in the colour of their domain, and their hover says so.
 
     Args:
         in_domain: The incidents to draw, once in each of their domains.
@@ -203,6 +215,8 @@ def timeline_chart(
         weekly: True for weekly bins, False for monthly bins.
         marks: The short name and the date of each line that shows where a frozen
             source stops. The lines change no bar.
+        data_date: The date of the data as `YYYY-MM-DD`: the counts stop there.
+            An empty text draws every bar in full.
     """
     colors = theme.colors
     bin_ms = (7 if weekly else 28) * 86_400_000
@@ -228,6 +242,7 @@ def timeline_chart(
         barcornerradius=3,
         height=420,
     )
+    fade_open_bin(fig, bin_start(data_date, weekly), data_date)
     set_layout(fig, legend_y=1.02)
     for place, (name, day) in enumerate(marks):
         fig.add_shape(
@@ -249,8 +264,29 @@ def timeline_chart(
             yanchor="top",
             xshift=4,
         )
+    fig.update_annotations(bgcolor=theme.surface)
     lock_zoom(fig)
     return fig
+
+
+def fade_open_bin(fig: go.Figure, start: pd.Timestamp | None, data_date: str) -> None:
+    """Draw the bars of one bin lighter and add a line to their hover.
+
+    Args:
+        fig: A timeline with one bar trace for each domain, changed in place.
+        start: The first day of the bin that is not over, or None to change nothing.
+        data_date: The date of the data, shown in the hover line.
+    """
+    if start is None:
+        return
+    line = gettext("Counts up to %(date)s; the period is not over.", date=data_date)
+    for trace in fig.data:
+        is_open = [pd.Timestamp(x) == start for x in trace.x]
+        trace.marker.opacity = [OPEN_BIN_OPACITY if flag else 1 for flag in is_open]
+        trace.customdata = [[f"<br>{line}" if flag else ""] for flag in is_open]
+        trace.hovertemplate = trace.hovertemplate.replace(
+            "<extra>", "%{customdata[0]}<extra>"
+        )
 
 
 def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:

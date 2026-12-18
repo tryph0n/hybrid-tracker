@@ -953,6 +953,21 @@ def stop_mark(last_day: pd.Timestamp, weekly: bool) -> pd.Timestamp:
     return start + (following - start) / 2
 
 
+def bin_start(day: str, weekly: bool) -> pd.Timestamp | None:
+    """The first day of the week or month bin that holds a date.
+
+    Args:
+        day: A date as `YYYY-MM-DD`, or an empty text when it is unknown.
+        weekly: True for weekly bins (the week starts on Monday), False for monthly.
+
+    Returns:
+        The first day of the bin, or None for an empty date.
+    """
+    if not day:
+        return None
+    return pd.Timestamp(day).to_period("W" if weekly else "M").start_time
+
+
 def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
     """Incidents per country, from the memberships of `country_codes`.
 

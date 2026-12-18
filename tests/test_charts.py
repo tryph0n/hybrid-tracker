@@ -562,3 +562,67 @@ def test_a_domain_of_the_countries_chart_with_no_colour_stops_it_with_a_key_erro
 
     with pytest.raises(KeyError, match="Unknown"):
         charts.country_domain_chart(in_country, in_domain, theme_of(False), top=5)
+
+
+def two_month_frame():
+    return pd.DataFrame(
+        {
+            "line_date": pd.to_datetime(["2026-11-03", "2026-12-02", "2026-12-09"]),
+            "value": ["Air", "Air", "Sabotage"],
+        }
+    )
+
+
+def opacities(fig):
+    """The opacity of each bar, by trace name then bar date."""
+    return {
+        trace.name: dict(
+            zip(pd.to_datetime(trace.x), trace.marker.opacity, strict=True)
+        )
+        for trace in fig.data
+    }
+
+
+def test_the_bars_of_the_bin_of_the_data_date_are_half_opaque_in_each_domain_with_a_hover_line():
+    fig = timeline_chart(
+        two_month_frame(), theme_of(False), False, (), data_date="2026-12-17"
+    )
+
+    assert opacities(fig) == {
+        "Air": {pd.Timestamp("2026-11-01"): 1, pd.Timestamp("2026-12-01"): 0.5},
+        "Sabotage": {pd.Timestamp("2026-12-01"): 0.5},
+    }
+    line = "Counts up to 2026-12-17; the period is not over."
+    air = next(trace for trace in fig.data if trace.name == "Air")
+    assert [row[0] for row in air.customdata] == ["", f"<br>{line}"]
+    assert "%{customdata[0]}<extra>" in air.hovertemplate
+
+
+@pytest.mark.parametrize("data_date", ["", "2027-02-10"])
+def test_every_bar_stays_full_with_no_date_or_a_date_after_the_last_bar(data_date):
+    fig = timeline_chart(
+        two_month_frame(), theme_of(False), False, (), data_date=data_date
+    )
+
+    assert all(
+        trace.marker.opacity is None or set(trace.marker.opacity) == {1}
+        for trace in fig.data
+    )
+    assert all("Counts up to" not in str(trace.customdata) for trace in fig.data)
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_each_stop_label_takes_the_page_colour_of_the_theme(dark):
+    theme = theme_of(dark)
+    marks = (
+        ("Leiden", pd.Timestamp("2026-11-15")),
+        ("Other", pd.Timestamp("2026-12-15")),
+    )
+
+    fig = timeline_chart(two_month_frame(), theme, False, marks)
+
+    assert [note.text for note in fig.layout.annotations] == [
+        "Leiden ends",
+        "Other ends",
+    ]
+    assert [note.bgcolor for note in fig.layout.annotations] == [theme.surface] * 2
