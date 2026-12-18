@@ -48,25 +48,25 @@ DARK_MAP_STYLE = "https://tiles.openfreemap.org/styles/dark"
 Give the URL, not the built-in names `dark` or `carto-darkmatter`, which load a
 style that the CARTO terms do not allow with no key. The glyph server of this style
 serves `Noto Sans Regular` and `Noto Sans Bold`, not the fonts of the plotly.js
-list: a text trace on this map sets `textfont.family` to one of them, else the
-browser draws the text in a local font. The light map keeps a font of the plotly.js
-list, because its glyph server does not serve these two.
+list: a trace that draws text on this map, such as the numbers of its groups,
+sets `textfont.family` to one of them, else the browser draws the text in a local
+font. The light map keeps a font of the plotly.js list, because its glyph server
+does not serve these two.
 """
 
 DARK_NUMBER_FONT = "Noto Sans Bold"
 """The glyph font of the numbers on the dark map: one that its comment names."""
 
-LIGHT_LAND = "#f2efe9"
-DARK_LAND = "#0c0c0c"
-"""The land colours of the light OpenStreetMap tiles and of the dark basemap."""
-
-DARK_NUMBER = "#0c0c0c"
-"""The dark colour of a number on a light marker; the other colour is white."""
-
 MARKER_OPACITY = 0.85
+CLUSTER_MAX_ZOOM = 5
+"""The last zoom at which close points of one colour join into a numbered disc."""
+
+LIGHT_CLUSTER_OPACITY = 0.6
+DARK_CLUSTER_OPACITY = 1
+"""The opacity of a group disc: its number is black, so the opacity sets the contrast."""
+
 SINGLE_MARKER_PX = 9
 NUMBER_MARKER_PX = 14
-NUMBER_SIZE = 11
 HOVER_WIDTH = 40
 HOVER_INCIDENTS = 5
 
@@ -383,44 +383,6 @@ def coverage_chart(bars: pd.DataFrame) -> go.Figure:
     return fig
 
 
-def luminance(color: str) -> float:
-    """The relative luminance of a `#rrggbb` colour (WCAG 2.2)."""
-    channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    red, green, blue = (
-        c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels
-    )
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-
-
-def contrast(first: str, second: str) -> float:
-    """The contrast ratio of two `#rrggbb` colours (WCAG 2.2)."""
-    high, low = sorted((luminance(first), luminance(second)), reverse=True)
-    return (high + 0.05) / (low + 0.05)
-
-
-def blend(top: str, below: str, opacity: float) -> str:
-    """The `#rrggbb` colour of `top` at `opacity` over `below`."""
-    mixed = (
-        round(
-            int(top[i : i + 2], 16) * opacity
-            + int(below[i : i + 2], 16) * (1 - opacity)
-        )
-        for i in (1, 3, 5)
-    )
-    return "#" + "".join(f"{value:02x}" for value in mixed)
-
-
-def number_color(marker: str, land: str) -> str:
-    """White or `DARK_NUMBER`, the one with the higher contrast on a marker.
-
-    Args:
-        marker: The colour of the marker.
-        land: The land colour of the basemap under it.
-    """
-    seen = blend(marker, land, MARKER_OPACITY)
-    return max(("#ffffff", DARK_NUMBER), key=lambda color: contrast(color, seen))
-
-
 def wrapped(text: str) -> str:
     """Wrap a hover line at `HOVER_WIDTH` characters, with `<br>` between lines.
 
@@ -490,17 +452,19 @@ def points_map(
     in_domain: pd.DataFrame,
     theme: Theme,
 ) -> go.Figure:
-    """One marker for each place, with the count of its incidents when it has several.
+    """One point for each incident, grouped on the map when places are close.
 
     A place whose incidents are all in one domain has the colour of that domain; a
     place with several domains has the text colour of the theme and the legend entry
-    "Several domains". One trace holds the places of each colour, so the legend has
-    one entry for each colour on the map. The tiles follow the theme: the dark theme
-    draws the dark basemap.
+    "Several domains". One trace holds the points of each colour, so the legend has
+    one entry for each colour on the map. Each incident is one point with the hover
+    and the marker size of its place; the browser joins the close points of one
+    trace into a disc with their number up to zoom `CLUSTER_MAX_ZOOM`, and a group
+    has no hover. The tiles follow the theme: the dark theme draws the dark
+    basemap.
     """
     several = gettext("Several domains")
     colors = theme.colors | {several: theme.ink}
-    land = DARK_LAND if theme.dark else LIGHT_LAND
     by_color: dict[str, list[Place]] = {label: [] for label in colors}
     for place in places(located, in_domain, list(theme.colors)):
         label = (
@@ -513,26 +477,35 @@ def points_map(
     for label, group in by_color.items():
         if not group:
             continue
+        points = [place for place in group for _ in range(place.count)]
         fig.add_trace(
             go.Scattermap(
                 name=label,
                 showlegend=True,
-                lat=[place.lat for place in group],
-                lon=[place.lon for place in group],
-                mode="markers+text",
-                text=[str(place.count) if place.count > 1 else "" for place in group],
-                textposition="middle center",
-                textfont={
-                    "color": number_color(colors[label], land),
-                    "size": NUMBER_SIZE,
-                    **({"family": DARK_NUMBER_FONT} if theme.dark else {}),
-                },
-                hovertext=[place_hover(place) for place in group],
+                lat=[place.lat for place in points],
+                lon=[place.lon for place in points],
+                mode="markers",
+                textfont={"family": DARK_NUMBER_FONT} if theme.dark else None,
+                hovertext=[place_hover(place) for place in points],
                 hovertemplate="%{hovertext}<extra></extra>",
                 marker={
                     "color": colors[label],
                     "opacity": MARKER_OPACITY,
-                    "size": [marker_size(place.count) for place in group],
+                    "size": [marker_size(place.count) for place in points],
+                },
+                cluster={
+                    "enabled": True,
+                    "maxzoom": CLUSTER_MAX_ZOOM,
+                    "color": colors[label],
+                    "opacity": (
+                        DARK_CLUSTER_OPACITY if theme.dark else LIGHT_CLUSTER_OPACITY
+                    ),
+                    "size": [
+                        marker_size(2) / 2,
+                        marker_size(10) / 2,
+                        marker_size(100) / 2,
+                    ],
+                    "step": [10, 100],
                 },
             )
         )
@@ -549,7 +522,11 @@ def points_map(
 
 
 def marker_size(count: int) -> int:
-    """The diameter of a marker: a small dot, or a disc that holds the digits."""
+    """The diameter of the marker of a place.
+
+    A small dot for one incident, else a disc wide enough for the digits of its
+    count. A group disc takes half of it as its radius.
+    """
     return SINGLE_MARKER_PX if count == 1 else NUMBER_MARKER_PX + 6 * len(str(count))
 
 

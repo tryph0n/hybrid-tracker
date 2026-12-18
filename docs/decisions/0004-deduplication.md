@@ -3,6 +3,11 @@
 Status: Accepted.
 Date: 2026-11-25.
 
+2026-12-18: issue #554 changed the points map: it draws one point for each
+incident, and groups the close points of one colour into a disc with their
+number up to zoom 5. A place and the list under the map do not change. The
+decision does not change.
+
 2026-12-14: issue #537 changed the map line of the decision on the shown line:
 the points map draws one marker for each place, not one for each domain of an
 incident. The marker has the colour of the domain of its incidents, or the

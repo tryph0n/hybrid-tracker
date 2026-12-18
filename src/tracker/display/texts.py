@@ -299,10 +299,12 @@ def map_notes(names_with: Sequence[str], names_without: Sequence[str]) -> ChartN
     """
     markers = [
         gettext(
-            "One marker shows each place. A place with several incidents shows "
-            "their number on its marker; a place with one incident shows no "
-            "number. Hover over a marker to see the incidents there, or choose "
-            "the place in the list under the map to see all of them."
+            "Each incident is one point. The map groups the close points of one "
+            "colour into a disc with their number, and a group splits when you "
+            "zoom in. A group has no hover: zoom in until it splits, or choose "
+            "the place in the list under the map. Zoomed in, a place with "
+            "several incidents shows no number, and hovering over it gives the "
+            "count."
         ),
         gettext(
             "A place whose incidents are all in one domain has the colour of "
