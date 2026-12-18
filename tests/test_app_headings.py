@@ -1,5 +1,7 @@
 """The heading levels of the pages, read from the main area in order."""
 
+import itertools
+
 import pytest
 from conftest import APP
 from streamlit.testing.v1 import AppTest
@@ -52,7 +54,7 @@ def test_a_page_has_one_title_then_sections_and_sub_sections_with_no_skipped_lev
     assert levels[0] == 1
     assert levels.count(1) == 1
     assert set(levels) <= {1, 2, 3}
-    assert all(after - before <= 1 for before, after in zip(levels, levels[1:]))
+    assert all(after - before <= 1 for before, after in itertools.pairwise(levels))
 
 
 def test_the_incidents_at_a_place_and_in_a_country_only_are_level_three_under_where(
@@ -64,7 +66,7 @@ def test_the_incidents_at_a_place_and_in_a_country_only_are_level_three_under_wh
     assert [found[n][0] for n in where] == [2]
     under = found[where[0] + 1 : where[0] + 3]
     assert [level for level, _ in under] == [3, 3]
-    assert [text for _, text in under][0].endswith("incidents at a place")
+    assert under[0][1].endswith("incidents at a place")
 
 
 def test_the_overview_timeline_is_a_section(sample_data_dir):
