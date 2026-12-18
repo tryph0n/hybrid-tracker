@@ -198,6 +198,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `test_no_file_of_the_app_uses_a_custom_component_of_streamlit` fails for a
   file under `src/` that uses `streamlit.components`: a custom component takes
   raw CSS, so a first one must change point 2 of the record before it ships.
+  It also fails for any other attribute named `components` (for example pandas
+  `Series.dt.components`), so that an alias of `streamlit` cannot escape.
 - The image copies `src/`.
 - The image starts `src/start.py`. Its `st.App` runs `src/streamlit_app.py`, and
   a lifespan hook starts a warm-up thread that imports the dashboard modules and

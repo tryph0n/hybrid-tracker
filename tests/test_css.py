@@ -138,7 +138,7 @@ def html_use_functions(
     A use counts when it is an attribute named `html` (`st.html`,
     `components.v1.html`, `column.html`), called or only read (`show = st.html`,
     `partial(st.html)`), a name that a source imports as `html` from Streamlit
-    under any alias, or that import itself, so a module that passes the function
+    under any alias or by `*`, or that import itself, so a module that passes the function
     on is listed too.
     """
     if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
@@ -150,7 +150,7 @@ def html_use_functions(
         or (
             isinstance(node, ast.ImportFrom)
             and (node.module or "").split(".")[0] == "streamlit"
-            and any(alias.name == "html" for alias in node.names)
+            and any(alias.name in {"html", "*"} for alias in node.names)
         )
     ):
         found.append(function)
@@ -166,12 +166,12 @@ def html_calls(root: Path) -> Counter[str]:
         name = path.relative_to(root.parent).as_posix()
         tree = ast.parse(path.read_text(encoding="utf-8"))
         aliases = {
-            alias.asname or alias.name
+            "html" if alias.name == "*" else alias.asname or alias.name
             for node in ast.walk(tree)
             if isinstance(node, ast.ImportFrom)
             and (node.module or "").split(".")[0] == "streamlit"
             for alias in node.names
-            if alias.name == "html"
+            if alias.name in {"html", "*"}
         }
         found.update(
             f"{name}::{f}" if f else name for f in html_use_functions(tree, aliases)
@@ -183,7 +183,7 @@ def components_users(root: Path) -> set[str]:
     """List each file under a folder that uses `streamlit.components`.
 
     A file counts for an import of `streamlit.components` or of a name from it,
-    for `from streamlit import components` under any alias, and for any
+    for `from streamlit import components` under any alias or by `*`, and for any
     attribute named `components` (`st.components.v1.html`), which fails closed.
     """
     found = set()
@@ -204,7 +204,10 @@ def components_users(root: Path) -> set[str]:
                         module.startswith("streamlit.components")
                         or (
                             module == "streamlit"
-                            and any(alias.name == "components" for alias in node.names)
+                            and any(
+                                alias.name in {"components", "*"}
+                                for alias in node.names
+                            )
                         )
                     )
                 )
@@ -382,6 +385,11 @@ def test_each_html_use_on_the_list_is_still_in_the_app():
             {"src/m.py::f": 1},
             id="read-not-called",
         ),
+        pytest.param(
+            "from streamlit import *\n\ndef f():\n    html('a')",
+            {"src/m.py": 1, "src/m.py::f": 1},
+            id="star-import",
+        ),
         pytest.param("st.html('a')", {"src/m.py": 1}, id="outside-function"),
         pytest.param(
             "def f():\n    st.html('a')\n    st.html('b')",
@@ -405,8 +413,9 @@ def test_the_html_scan_finds_each_use_of_html_under_any_name(
 def test_no_file_of_the_app_uses_a_custom_component_of_streamlit():
     users = components_users(SRC)
     assert not users, (
-        f"{sorted(users)} use streamlit.components. A custom component takes raw "
-        "CSS: change point 2 of record 0005 before it ships."
+        f"{sorted(users)} use streamlit.components or an attribute named "
+        "components. A custom component takes raw CSS: change point 2 of "
+        "record 0005 before it ships."
     )
 
 
@@ -417,6 +426,7 @@ def test_no_file_of_the_app_uses_a_custom_component_of_streamlit():
         pytest.param("import streamlit.components.v1 as c", id="import-as"),
         pytest.param("from streamlit.components.v1 import html", id="from-module"),
         pytest.param("from streamlit import components", id="from-package"),
+        pytest.param("from streamlit import *", id="star-import"),
         pytest.param("from streamlit import components as c", id="from-package-as"),
         pytest.param(
             "import streamlit as s\ns.components.v2.component", id="attribute"
