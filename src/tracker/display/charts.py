@@ -48,9 +48,10 @@ DARK_MAP_STYLE = "https://tiles.openfreemap.org/styles/dark"
 Give the URL, not the built-in names `dark` or `carto-darkmatter`, which load a
 style that the CARTO terms do not allow with no key. The glyph server of this style
 serves `Noto Sans Regular` and `Noto Sans Bold`, not the fonts of the plotly.js
-list: a text trace on this map sets `textfont.family` to one of them, else the
-browser draws the text in a local font. The light map keeps a font of the plotly.js
-list, because its glyph server does not serve these two.
+list: a trace that draws text on this map, such as the numbers of its groups,
+sets `textfont.family` to one of them, else the browser draws the text in a local
+font. The light map keeps a font of the plotly.js list, because its glyph server
+does not serve these two.
 """
 
 DARK_NUMBER_FONT = "Noto Sans Bold"
@@ -521,7 +522,11 @@ def points_map(
 
 
 def marker_size(count: int) -> int:
-    """The diameter of a marker: a small dot, or a disc that holds the digits."""
+    """The diameter of the marker of a place.
+
+    A small dot for one incident, else a disc wide enough for the digits of its
+    count. A group disc takes half of it as its radius.
+    """
     return SINGLE_MARKER_PX if count == 1 else NUMBER_MARKER_PX + 6 * len(str(count))
 
 
