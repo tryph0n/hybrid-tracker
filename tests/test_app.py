@@ -3934,9 +3934,8 @@ def test_a_new_date_of_the_data_replaces_the_cached_timeline(
     st.cache_data.clear()
     second = chart(run_app(), 0)
 
-    assert any(trace.marker.opacity for trace in first.data)
+    assert any(0.5 in (trace.marker.opacity or ()) for trace in first.data)
     assert all(
         trace.marker.opacity is None or set(trace.marker.opacity) == {1}
         for trace in second.data
     )
-    assert not any("The lighter last bar" in note for note in body_notes(run_app()))

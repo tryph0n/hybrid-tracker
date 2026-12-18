@@ -8,12 +8,13 @@ from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
     fake_hub,
+    fetch_dated,
     open_page,
     page_texts,
     run_app,
 )
 
-from tracker.display import hub, i18n
+from tracker.display import i18n
 
 CHART_COUNT_OF_A_LEVEL = 3
 """The timeline, the domain mix and the countries of one level."""
@@ -203,10 +204,7 @@ def test_every_text_of_the_page_is_french_with_the_french_catalogue(
 def test_the_timelines_of_the_actors_page_fade_the_bin_of_the_data_date(
     sample_data_dir, monkeypatch
 ):
-    real = hub.fetch
-    monkeypatch.setattr(
-        hub, "fetch", lambda revision: (*real(revision)[:2], "2025-09-30")
-    )
+    fetch_dated(monkeypatch, "2025-09-30")
     at = actors_at()
 
     timeline = pio.from_json(at.get("plotly_chart")[0].proto.spec)
