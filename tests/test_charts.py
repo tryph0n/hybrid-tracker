@@ -60,7 +60,9 @@ def test_the_scale_of_each_incident_chart_is_titled_incidents_in_the_session_lan
 
     assert mix.layout.xaxis.title.text == word
     assert stacked.layout.xaxis.title.text == word
-    assert shape.hovertemplate == f"%{{hovertext}}<br>{word}=%{{z}}<extra></extra>"
+    assert shape.hovertemplate == (
+        f"%{{hovertext}}<br>{word}=%{{customdata:,}}<extra></extra>"
+    )
 
 
 def bars_counts(*lines):
@@ -266,13 +268,73 @@ def test_countries_map_traces_hold_the_url_and_split_counted_from_other_shapes(d
     assert sorted(counted.locations) == ["LU", "XK"]
     assert set(base.locations) == EUROPEAN_STATES - {"LU", "XK"}
     assert base.marker.line.color == counted.marker.line.color == theme.border
-    ramp = [colour for _, colour in counted.colorscale]
-    assert (ramp[0], ramp[-1]) == (
-        ("#0d366b", "#cde2fb") if dark else ("#98B8CC", "#192837")
-    )
+    assert base.colorscale[0][1] == base.colorscale[-1][1] == "rgba(0,0,0,0)"
     assert fig.layout.geo.fitbounds is False
     assert fig.layout.geo.visible is False
     assert fig.layout.dragmode is False
+
+
+@pytest.mark.parametrize(
+    ("dark", "colours"),
+    [
+        pytest.param(
+            False,
+            [
+                "rgb(152, 184, 204)",
+                "rgb(104, 146, 175)",
+                "rgb(64, 109, 143)",
+                "rgb(40, 74, 102)",
+                "rgb(25, 40, 55)",
+            ],
+            id="light",
+        ),
+        pytest.param(
+            True,
+            [
+                "rgb(13, 54, 107)",
+                "rgb(31, 93, 170)",
+                "rgb(57, 135, 229)",
+                "rgb(134, 182, 240)",
+                "rgb(205, 226, 251)",
+            ],
+            id="dark",
+        ),
+    ],
+)
+def test_countries_map_colours_five_flat_classes_with_fixed_ends(dark, colours):
+    counts = counts_of(["LU", "BE", "FR"]).assign(events=[1, 49, 1500])
+
+    counted = countries_map(counts, theme_of(dark), "/app/static/f.geojson").data[1]
+
+    stops = [(position, colour) for position, colour in counted.colorscale]
+    assert stops == [
+        (position, colour)
+        for index, colour in enumerate(colours)
+        for position in (index / 5, (index + 1) / 5)
+    ]
+    assert (counted.zmin, counted.zmax) == (-0.5, 4.5)
+    assert list(counted.z) == [0, 2, 4]
+
+
+def test_countries_map_hover_reads_the_count_and_the_key_lies_under_the_map():
+    counts = counts_of(["LU", "FR"]).assign(events=[7, 12345])
+
+    counted = countries_map(counts, theme_of(False), "/app/static/f.geojson").data[1]
+
+    assert list(counted.customdata) == [7, 12345]
+    assert "%{customdata:,}" in counted.hovertemplate
+    assert counted.colorbar.orientation == "h"
+    assert counted.colorbar.title.text == "Incidents"
+    assert list(counted.colorbar.ticktext) == ["1-9", "10-24", "25-49", "50-99", "100+"]
+    assert list(counted.colorbar.tickvals) == [0, 1, 2, 3, 4]
+
+
+@pytest.mark.parametrize(
+    ("count", "expected"),
+    [(1, 0), (9, 0), (10, 1), (24, 1), (25, 2), (49, 2), (50, 3), (99, 3), (100, 4)],
+)
+def test_count_class_changes_at_each_limit(count, expected):
+    assert charts.count_class(count) == expected
 
 
 def test_countries_map_with_the_43_states_counted_holds_no_shape():

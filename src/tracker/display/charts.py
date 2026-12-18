@@ -17,6 +17,7 @@ from typing import Any
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
@@ -56,6 +57,46 @@ DARK_RAMP = [
     "#9ec5f4",
     "#cde2fb",
 ]
+
+CLASS_LOWER_LIMITS = (1, 10, 25, 50, 100)
+"""The lowest count of each class of the countries map, from the first to the last.
+
+The limits about double at each step, because a few states count far more incidents
+than the others. The map and its key read this one constant.
+"""
+
+CLASS_LABELS = ("1-9", "10-24", "25-49", "50-99", "100+")
+
+
+def count_class(count: int) -> int:
+    """Give the class of a count of incidents, from 0 (the lowest) to 4.
+
+    Args:
+        count: The incidents of one counted state, at least 1.
+    """
+    return sum(count >= limit for limit in CLASS_LOWER_LIMITS) - 1
+
+
+def class_colorscale(ramp: list[str]) -> list[list[Any]]:
+    """Give a colour scale of flat classes, with two stops at each limit.
+
+    The colour of each class is the ramp at 0, 0.25, 0.5, 0.75 and 1. Plotly blends
+    the colours between two stops, so a class has a stop at its start and one at
+    its end.
+
+    Args:
+        ramp: The colours of a theme ramp, from few to many incidents.
+    """
+    classes = len(CLASS_LOWER_LIMITS)
+    colours = sample_colorscale(
+        ramp, [index / (classes - 1) for index in range(classes)]
+    )
+    scale: list[list[Any]] = []
+    for index, colour in enumerate(colours):
+        scale.append([index / classes, colour])
+        scale.append([(index + 1) / classes, colour])
+    return scale
+
 
 EUROPE_CENTER = {"lat": 53, "lon": 14}
 
@@ -694,13 +735,29 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
                 geojson=url,
                 featureidkey=FEATURE_ID,
                 locations=shown["code"],
-                z=shown["events"],
+                z=[count_class(count) for count in shown["events"]],
+                zmin=-0.5,
+                zmax=len(CLASS_LOWER_LIMITS) - 0.5,
+                customdata=shown["events"],
                 hovertext=shown["country"],
                 hovertemplate=(
-                    f"%{{hovertext}}<br>{gettext('Incidents')}=%{{z}}<extra></extra>"
+                    f"%{{hovertext}}<br>{gettext('Incidents')}="
+                    "%{customdata:,}<extra></extra>"
                 ),
-                colorscale=DARK_RAMP if theme.dark else LIGHT_RAMP,
-                colorbar={"title": {"text": gettext("Incidents")}},
+                colorscale=class_colorscale(DARK_RAMP if theme.dark else LIGHT_RAMP),
+                colorbar={
+                    "title": {"text": gettext("Incidents")},
+                    "orientation": "h",
+                    "x": 0.5,
+                    "xanchor": "center",
+                    "y": 0,
+                    "yanchor": "top",
+                    "len": 0.9,
+                    "thickness": 14,
+                    "tickmode": "array",
+                    "tickvals": list(range(len(CLASS_LOWER_LIMITS))),
+                    "ticktext": list(CLASS_LABELS),
+                },
                 marker_line=border,
             ),
         ]
