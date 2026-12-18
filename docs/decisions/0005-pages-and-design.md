@@ -3,9 +3,10 @@
 Status: Accepted.
 Date: 2026-11-26.
 
-2026-12-18: issues #587 and #637 add the subsection "Custom CSS" to the design
-rules: the app may send CSS only under six points, and tests check the CSS of
-the app and list its `st.html` calls. The reason: a colour in CSS fits one
+2026-12-18: issues #587, #637 and #638 add the subsection "Custom CSS" to the
+design rules: the app may send CSS only under six points, and tests check the
+CSS of the app, list its `st.html` calls and refuse a custom component. The
+reason: a colour in CSS fits one
 theme only, and a selector on an internal part breaks at an upgrade. The
 decision does not change.
 
@@ -269,6 +270,11 @@ Point 6 checks them again at each upgrade.
    whose list of HTML tags has `style` and no `link`
    ([`tags.ts` L3-L123 at DOMPurify 3.4.17](https://github.com/cure53/DOMPurify/blob/3.4.17/src/tags.ts#L3-L123)),
    so a `<link>` is removed.
+   The app also uses no custom component of Streamlit (`streamlit.components`):
+   a component takes raw CSS and can mount it in the page, and
+   `test_no_file_of_the_app_uses_a_custom_component_of_streamlit` fails for a
+   file that uses one, so a first one must change this rule before it ships.
+   The test does not find a name built at run time (`getattr`, `importlib`).
 3. Each selector is one bare `.st-key-<key>` class, for a key that the code
    sets, with no descendant, child, tag, attribute, `data-testid`, `.st<Name>`
    or `st-emotion-cache-*` part. An element with no `key` parameter goes in

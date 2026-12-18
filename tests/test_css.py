@@ -179,6 +179,41 @@ def html_calls(root: Path) -> Counter[str]:
     return found
 
 
+def components_users(root: Path) -> set[str]:
+    """List each file under a folder that uses `streamlit.components`.
+
+    A file counts for an import of `streamlit.components` or of a name from it,
+    for `from streamlit import components` under any alias, and for any
+    attribute named `components` (`st.components.v1.html`), which fails closed.
+    """
+    found = set()
+    for path in sorted(root.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            module = getattr(node, "module", None) or ""
+            if (
+                (
+                    isinstance(node, ast.Import)
+                    and any(
+                        alias.name.startswith("streamlit.components")
+                        for alias in node.names
+                    )
+                )
+                or (
+                    isinstance(node, ast.ImportFrom)
+                    and (
+                        module.startswith("streamlit.components")
+                        or (
+                            module == "streamlit"
+                            and any(alias.name == "components" for alias in node.names)
+                        )
+                    )
+                )
+                or (isinstance(node, ast.Attribute) and node.attr == "components")
+            ):
+                found.add(path.relative_to(root.parent).as_posix())
+    return found
+
+
 def stray_css_problems(src: Path, streamlit_dir: Path) -> list[str]:
     """Describe each file that could send CSS with no function to check it."""
     problems = []
@@ -365,3 +400,40 @@ def test_the_html_scan_finds_each_use_of_html_under_any_name(
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "m.py").write_text(source)
     assert html_calls(tmp_path / "src") == expected
+
+
+def test_no_file_of_the_app_uses_a_custom_component_of_streamlit():
+    users = components_users(SRC)
+    assert not users, (
+        f"{sorted(users)} use streamlit.components. A custom component takes raw "
+        "CSS: change point 2 of record 0005 before it ships."
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param("import streamlit.components.v1", id="import-module"),
+        pytest.param("import streamlit.components.v1 as c", id="import-as"),
+        pytest.param("from streamlit.components.v1 import html", id="from-module"),
+        pytest.param("from streamlit import components", id="from-package"),
+        pytest.param("from streamlit import components as c", id="from-package-as"),
+        pytest.param(
+            "import streamlit as s\ns.components.v2.component", id="attribute"
+        ),
+    ],
+)
+def test_the_components_scan_finds_each_way_to_reach_streamlit_components(
+    tmp_path, source
+):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "m.py").write_text(source)
+    assert components_users(tmp_path / "src") == {"src/m.py"}
+
+
+def test_the_components_scan_ignores_other_streamlit_use(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "m.py").write_text(
+        "import streamlit as st\nfrom streamlit import cache_data\nst.write('a')"
+    )
+    assert components_users(tmp_path / "src") == set()

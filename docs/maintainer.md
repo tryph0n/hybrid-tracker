@@ -195,6 +195,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   no `style` attribute. The tests do not read the markup, which is built at run
   time, so a `style` attribute added later inside a listed use is found only by
   review.
+  `test_no_file_of_the_app_uses_a_custom_component_of_streamlit` fails for a
+  file under `src/` that uses `streamlit.components`: a custom component takes
+  raw CSS, so a first one must change point 2 of the record before it ships.
 - The image copies `src/`.
 - The image starts `src/start.py`. Its `st.App` runs `src/streamlit_app.py`, and
   a lifespan hook starts a warm-up thread that imports the dashboard modules and
