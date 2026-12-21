@@ -78,7 +78,14 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   deletes the choice);
   the panels use the shared filters with the Countries filter replaced by the
   chosen state, and the ranking (`tracker/display/countries.py`) uses them
-  without it. The population is `tracker.reference.population`.
+  without it. The ranking is sorted by incidents (the default) or by incidents
+  per million (`rank_by_rate`: states that show the same rate at one decimal
+  share a rank, a state with no rate comes last with no rank); the selector
+  keeps the order of the count with both sorts. The sort is a segmented control
+  with no address parameter, it is not a filter, and "Reset filters" leaves it.
+  The columns Rank and Country are pinned, with no width: Streamlit drops the
+  pins when they take more than 60 % of the width of the table. The population is
+  `tracker.reference.population`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
   filter is on, else "Filters on: N of M incidents" (N: the incidents that the
@@ -163,8 +170,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   Events page, and the chosen country of the Countries affected page
   (`page_controls.py`). Its callback writes the defaults into the session and
   deletes the parameters `search`, `where` and `country`; each page then
-  starts as on a first visit and writes `where` or `country` again. The filter
-  parameters leave the address, and `lang` and any other parameter stay. The
+  starts as on a first visit, except the sort of the ranking, which stays, and
+  writes `where` or `country` again. The filter parameters leave the address, and `lang` and any other parameter stay. The
   button is disabled when the filters and these three controls are at their
   defaults. A switch to another page clears the
   parameters, so `language.keep_in_address` writes `lang` back when the address

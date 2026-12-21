@@ -632,7 +632,7 @@ flowchart TB
 | `tracker.countries` | `src/tracker/countries.py` | The country rule of the tracker: which text is a country code, and the name of each. | pycountry |
 | `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page: incidents by state and attribution level. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
-| `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with a rate per million. | pandas |
+| `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents or by the rate per million. | pandas |
 | `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
