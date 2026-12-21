@@ -78,6 +78,7 @@ from tracker.sources import (
 )
 from tracker.sources.base import ContextSource
 from tracker.store import Store
+from tracker.summary import section
 
 logger = logging.getLogger(__name__)
 
@@ -175,13 +176,12 @@ def empty_families(left_out: Sequence[str]) -> list[str]:
 
 def left_out_summary(names: Sequence[str]) -> str:
     """The run summary section that names each source and each family left empty."""
-    lines = ["### Sources left out of the build (no clean table)", ""]
-    lines += [f"- `{name}`: run `tracker ingest {name}`" for name in names]
+    lines = [f"- `{name}`: run `tracker ingest {name}`" for name in names]
     empty = empty_families(names)
     if empty:
         lines += ["", "Families with no source, written with no row:"]
         lines += [f"- `{family}`" for family in empty]
-    return "\n".join([*lines, ""])
+    return section("Sources left out of the build (no clean table)", lines)
 
 
 def load_geocode(store: Store) -> pd.DataFrame:
@@ -231,7 +231,9 @@ def load_actors(store: Store, curation_dir: Path) -> pd.DataFrame:
         actors.FILE_NAME,
         hashlib.sha256(content).hexdigest(),
     )
-    return actors.reduce(content, actors.read_curation(curation_dir / "actors.csv"))
+    return actors.reduce(
+        content, actors.read_curation(curation_dir / actors.CURATION_FILE)
+    )
 
 
 def export_actors(table: pd.DataFrame, folder: Path) -> None:

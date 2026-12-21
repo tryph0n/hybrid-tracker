@@ -645,7 +645,7 @@ def render_card(
     if not versions.lstrip().startswith(VERSIONS_HEADING):
         raise UserError(f"The Versions section of {family} must start with a heading")
     if curation is None and ACTORS_FILE in files:
-        curation = actors.read_curation(CURATION_DIR / "actors.csv")
+        curation = actors.read_curation(CURATION_DIR / actors.CURATION_FILE)
     curated = curated_countries(curation or []) if ACTORS_FILE in files else []
     licence, licence_url = LICENCE_LINKS[family]
     front_matter = "\n".join(

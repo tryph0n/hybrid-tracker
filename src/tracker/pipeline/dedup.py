@@ -11,7 +11,6 @@ pairs. A cluster holds at most one row of each source.
 
 import csv
 import re
-import unicodedata
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -25,6 +24,7 @@ from rapidfuzz import fuzz
 from tracker.countries import UNREGISTERED_CODES, country_name
 from tracker.errors import UserError
 from tracker.schema import code_list
+from tracker.text import strip_marks
 
 DISTANCE_KM = 25.0
 WORD_THRESHOLD = 75.0
@@ -65,9 +65,7 @@ def words(text: object) -> list[str]:
     if not isinstance(text, str):
         return []
     folded = text.casefold().translate(FOLDED)
-    decomposed = unicodedata.normalize("NFKD", folded)
-    stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
-    return re.findall(r"[a-z0-9]+", stripped)
+    return re.findall(r"[a-z0-9]+", strip_marks(folded))
 
 
 def period_bounds(value: str, precision: str) -> tuple[date, date]:

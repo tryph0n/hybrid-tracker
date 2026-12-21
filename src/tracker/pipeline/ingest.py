@@ -56,6 +56,7 @@ from tracker.schema import validate
 from tracker.sources import REFERENCES, SOURCES
 from tracker.sources.base import ContextSource, EventSource
 from tracker.store import Store, StoreError, open_store
+from tracker.summary import section
 
 logger = logging.getLogger(__name__)
 
@@ -69,9 +70,10 @@ TARGETS = ("live", "static")
 
 def failure_summary(failures: Mapping[str, str]) -> str:
     """The run summary section that names each source whose refresh failed."""
-    lines = ["### Sources whose refresh failed", ""]
-    lines += [f"- `{name}`: {error}" for name, error in failures.items()]
-    return "\n".join([*lines, ""])
+    return section(
+        "Sources whose refresh failed",
+        [f"- `{name}`: {error}" for name, error in failures.items()],
+    )
 
 
 def previous_count(name: str, stored: bytes | None) -> int | None:

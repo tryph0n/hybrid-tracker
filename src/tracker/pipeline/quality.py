@@ -45,7 +45,6 @@ recent.
 """
 
 import io
-import json
 import logging
 from collections.abc import Mapping, Sequence
 from datetime import date, timedelta
@@ -63,12 +62,12 @@ from tracker.layout import (
     QUALITY_PATH,
     clean_path,
 )
-from tracker.records import read_failure, read_lineage
+from tracker.records import encode_record, read_failure, read_lineage
 from tracker.schema import REQUIRED
 from tracker.sources import FAMILIES, SOURCES, family_sources
 from tracker.sources.base import ContextSource
 from tracker.store import Store
-from tracker.summary import write_summary
+from tracker.summary import section, write_summary
 
 logger = logging.getLogger(__name__)
 
@@ -363,10 +362,10 @@ def alert_entry(
 
 def alerts_summary(alerts: Mapping[str, Sequence[str]]) -> str:
     """The run summary section that names each source with a cause."""
-    lines = ["### Sources with an alert", ""]
-    for name, found in alerts.items():
-        lines += [f"- `{name}`: {cause}" for cause in found]
-    return "\n".join([*lines, ""])
+    return section(
+        "Sources with an alert",
+        [f"- `{name}`: {cause}" for name, found in alerts.items() for cause in found],
+    )
 
 
 def cell(value: Any) -> str:
@@ -537,9 +536,7 @@ def write_all(
         folder.mkdir(parents=True, exist_ok=True)
         in_family = table["source"].isin(family_sources(family))
         (folder / QUALITY_FILE).write_bytes(to_parquet(table[in_family]))
-    (out / ALERTS_NAME).write_text(
-        json.dumps(entries, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    (out / ALERTS_NAME).write_bytes(encode_record(entries))
     write_summary(render(current) + (alerts_summary(alerts) if alerts else ""))
 
 
