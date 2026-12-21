@@ -651,7 +651,7 @@ Write the trailer `Data-Version: <version> <change>` in the squash commit
 message (see [Contribution rules](#contribution-rules)). Add an entry with the mapping from the old version to the
 `Versions` section of `cards/versions-open.md`, and of `cards/versions-nc.md`
 for the new dataset. The publish job tags each dataset `v<SCHEMA_VERSION>` on
-the last commit of the first publish with that version. Check the tags after the
+the last commit of the first publish with that version that finishes. Check the tags after the
 first run on `main`. The run token may not be allowed to create a tag. Then the
 job warns and goes on, and the run summary gives the tag and the commit. Create
 the tag by hand with your own login (the tag is never moved or recreated):
@@ -861,14 +861,17 @@ keep `if:` out of these jobs, so a required check always runs.
   and `nc` to `sam-bot/europe-hybrid-incidents-nc`. It runs on `main` only. A publish makes one
   commit per dataset when it has at most 99 operations (files added and files
   deleted), which a daily run does. A larger publish, for example a rewrite of
-  every month file of a table, makes several commits: the month files go in the
-  first commits, and the tables, a card generated from the source registry and
-  from `cards/versions-<family>.md`, and (for `open`) the deletion of `eodi.csv`
-  and `leiden.csv` go in the last commit. The job downloads each commit after it
+  every month file of a table, makes several commits: the month files fill
+  the first commits, and the last commit holds the month files that are left,
+  the tables, a card generated from the source registry and from
+  `cards/versions-<family>.md`, and (for `open`) the deletion of `eodi.csv` and
+  `leiden.csv`. The job downloads each commit after it
   is made and compares each file it sent byte for byte. A missing or different
-  file, or a failed commit, stops the job: no later commit and no tag. `main`
-  then holds new month files next to the tables and the card of the previous
-  publish, until the next run, which sends the month files that still differ. A push to `main`
+  file, or a failed commit, stops the job: no later commit and no tag. If a
+  commit before the last one stops the job, `main` holds new month files next to
+  the tables and the card of the previous publish until the next run, which
+  sends the month files that still differ. If the read-back of the last commit
+  fails, `main` holds that commit with no tag. A push to `main`
   does not publish: the next daily or manual run does. The job creates the
   tag `v<SCHEMA_VERSION>` on the last commit of the publish when it does not exist, and never moves or deletes a
   tag. If the Hub refuses the tag, the job warns, goes on, and the run summary
