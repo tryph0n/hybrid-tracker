@@ -1,6 +1,6 @@
 """The blocks that the chart sections share."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -24,6 +24,12 @@ WHERE_KEY = "where"
 
 WHERE_ALL = "all"
 """The code of the place filter that keeps every incident."""
+
+EVENTS_PAGE = "events"
+"""The address path of the Events page."""
+
+OPEN_EVENTS_KEY = "open_events_filters"
+"""The session key of the filters that a click stored, so the next run opens the Events page."""
 
 OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 """The copyright page of OpenStreetMap, the same link in every language."""
@@ -54,6 +60,69 @@ def link_params(
     if in_address:
         params[language.PARAM] = [language_code]
     return params
+
+
+def store_events_filters(filters: Mapping[str, list[str]]) -> None:
+    """Write the filters into the session and ask for the Events page: runs on the click.
+
+    A click must write the filters before the next run draws the sidebar,
+    because Streamlit refuses a write to the key of a widget that the run has
+    already drawn.
+
+    Args:
+        filters: The value of each filter to set, by the key of its widget.
+    """
+    for key, value in filters.items():
+        st.session_state[key] = list(value)
+    st.session_state[OPEN_EVENTS_KEY] = dict(filters)
+
+
+def events_button(
+    label: str, filters: Mapping[str, list[str]], *, key: str | None = None
+) -> None:
+    """Draw a button that opens the Events page with these filters set.
+
+    The click stores the filters (`store_events_filters`), and the page that
+    draws the button calls `open_stored_events_page` first on each run.
+
+    Args:
+        label: The text of the button.
+        filters: The filters to set, by the key of their widget in the sidebar,
+            for example `{"countries": ["FR"]}`.
+        key: The key of the button, when two buttons of a page share a label.
+    """
+    st.button(
+        label,
+        on_click=store_events_filters,
+        args=(filters,),
+        icon=":material/list:",
+        key=key,
+    )
+
+
+def open_stored_events_page(page_of: Callable[[str], st.Page]) -> None:
+    """Open the Events page when a click stored filters: call it first on a page.
+
+    The address of an open session does not set a filter, so the click writes
+    the filters into the session, then this run opens the page with an address
+    that holds them, the other filters of the view and `where=all` (a link from
+    another page carries `where`, so the Events page opens the whole list and
+    not the place chosen on an earlier visit). The call goes after the entry
+    point draws the sidebar and before the page draws anything. The switch does
+    not wait for the button to be drawn again: the click can change what the
+    page shows, and the browser then drops the button.
+
+    Args:
+        page_of: Gives the page of an address path.
+    """
+    filters = st.session_state.pop(OPEN_EVENTS_KEY, None)
+    if filters is None:
+        return
+    view = view_state()
+    params = link_params(view.query, view.language, language.PARAM in st.query_params)
+    params.update(filters)
+    params[WHERE_KEY] = [WHERE_ALL]
+    st.switch_page(page_of(EVENTS_PAGE), query_params=params)
 
 
 def where_parts(split: WhereSplit) -> list[tuple[str, str, int]]:
