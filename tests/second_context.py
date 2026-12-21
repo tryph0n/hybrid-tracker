@@ -7,6 +7,7 @@ from datetime import date
 import pandas as pd
 
 from tracker import sources
+from tracker.layout import month_path
 from tracker.sources import stanford
 from tracker.sources.base import ContextSource
 from tracker.store import Store
@@ -29,9 +30,6 @@ class SecondContext(ContextSource):
         self.has_days = stored_days
         self.table_written = table_written
 
-    def path(self, month: str) -> str:
-        return f"clean/{self.key}/{month}.parquet"
-
     def ingest(self, store: Store) -> None:
         self.calls.append("ingest")
 
@@ -45,15 +43,6 @@ class SecondContext(ContextSource):
 
     def stored_months(self, store: Store) -> list[str]:
         return [MONTH]
-
-    def read_month(self, store: Store, month: str) -> bytes | None:
-        return store.backend.read(self.path(month))
-
-    def table_days(self, store: Store) -> pd.DataFrame | None:
-        content = self.read_month(store, MONTH)
-        if content is None:
-            return None
-        return pd.read_parquet(io.BytesIO(content), columns=["day"])
 
     def stored_days(self, store: Store) -> list[date]:
         return DAYS
@@ -79,5 +68,5 @@ def put_month(store: Store, adapter: SecondContext, values: list[int]) -> bytes:
     frame = pd.DataFrame({"day": DAYS, "value": values})
     buffer = io.BytesIO()
     frame.to_parquet(buffer, index=False)
-    store.backend.commit({adapter.path(MONTH): buffer.getvalue()}, "test")
+    store.backend.commit({month_path(adapter.key, MONTH): buffer.getvalue()}, "test")
     return buffer.getvalue()

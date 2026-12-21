@@ -19,7 +19,7 @@ from pathlib import Path
 
 import yaml
 
-from tracker.layout import clean_path
+from tracker.layout import clean_path, context_folder
 from tracker.sources import SOURCES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -262,7 +262,11 @@ def sources_table() -> str:
             f"[{plain(source.title)}]({source.homepage})",
             plain(source.kind),
             plain(source.licence),
-            code(f"clean/{key}/" if source.table == "context" else clean_path(key)),
+            code(
+                f"{context_folder(key)}/"
+                if source.table == "context"
+                else clean_path(key)
+            ),
         )
         for key, source in SOURCES.items()
     ]

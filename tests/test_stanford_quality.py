@@ -20,7 +20,13 @@ from stanford_helpers import (
 from test_alerts import FakeGh
 
 from tracker import cli, clock, records
-from tracker.layout import ALERTS_NAME, EVENT_IDS_PATH, QUALITY_PATH, lineage_path
+from tracker.layout import (
+    ALERTS_NAME,
+    EVENT_IDS_PATH,
+    QUALITY_PATH,
+    lineage_path,
+    month_path,
+)
 from tracker.pipeline import alerts, quality
 from tracker.sources import stanford
 
@@ -103,7 +109,7 @@ def test_a_download_that_the_mapping_refuses_moves_last_fetch_and_not_downloaded
     store, monkeypatch
 ):
     run_day(store, monkeypatch, 1, DAYS)
-    month = store.backend.root / stanford.month_path(stanford.month_of(LAST))
+    month = store.backend.root / month_path(stanford.SOURCE, stanford.month_of(LAST))
     before = month.read_bytes()
     files = {day: FIXTURE for day in DAYS} | {LAST: bad(FIXTURE)}
     run_day(store, monkeypatch, 2, files, refused=True)
@@ -119,7 +125,7 @@ def test_an_accepted_download_of_the_same_files_moves_downloaded_and_not_the_new
     store, monkeypatch
 ):
     run_day(store, monkeypatch, 1, DAYS)
-    month = store.backend.root / stanford.month_path(stanford.month_of(LAST))
+    month = store.backend.root / month_path(stanford.SOURCE, stanford.month_of(LAST))
     before = month.read_bytes()
     run_day(store, monkeypatch, 2, DAYS)
     rows = quality_rows(store)
@@ -142,7 +148,7 @@ def test_the_record_and_the_changed_month_files_go_in_one_commit(store, monkeypa
     )
     written = stanford.write_months(store, {stanford.month_of(LAST)})
 
-    assert written == [stanford.month_path(stanford.month_of(LAST))]
+    assert written == [month_path(stanford.SOURCE, stanford.month_of(LAST))]
     assert commits == [{*written, lineage_path(stanford.SOURCE)}]
 
 

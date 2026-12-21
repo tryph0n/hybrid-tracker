@@ -1,5 +1,6 @@
 """Base class of each kind of source."""
 
+import io
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from datetime import date
@@ -7,6 +8,7 @@ from datetime import date
 import pandas as pd
 
 from tracker import http
+from tracker.layout import month_path
 from tracker.store import Payload, Store
 
 
@@ -153,7 +155,6 @@ class ContextSource(ABC):
             The months as `YYYY-MM`.
         """
 
-    @abstractmethod
     def read_month(self, store: Store, month: str) -> bytes | None:
         """Read the month file of the clean store.
 
@@ -164,8 +165,8 @@ class ContextSource(ABC):
         Returns:
             The bytes of the file, or None when the clean store holds none.
         """
+        return store.backend.read(month_path(self.key, month))
 
-    @abstractmethod
     def table_days(self, store: Store) -> pd.DataFrame | None:
         """Read the `day` column of the month files in the clean store.
 
@@ -173,8 +174,15 @@ class ContextSource(ABC):
             store: The raw store.
 
         Returns:
-            The column `day`, or None when the clean store holds no month file.
+            The column `day` of the months of `stored_months`, or None when the
+            clean store holds no month file of them.
         """
+        columns = []
+        for month in self.stored_months(store):
+            content = self.read_month(store, month)
+            if content is not None:
+                columns.append(pd.read_parquet(io.BytesIO(content), columns=["day"]))
+        return pd.concat(columns, ignore_index=True) if columns else None
 
     @abstractmethod
     def stored_days(self, store: Store) -> list[date]:

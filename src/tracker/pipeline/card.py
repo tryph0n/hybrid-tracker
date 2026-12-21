@@ -17,13 +17,18 @@ from tracker.layout import (
 )
 from tracker.paths import CARDS_DIR, CURATION_DIR
 from tracker.reference import actors
-from tracker.schema import SCHEMA_VERSION
+from tracker.schema import SCHEMA_VERSION, SCOPE_START
 from tracker.sources import (
     CONTEXT_TABLES,
     DATASETS,
+    DOCUMENTATION_URL,
+    ERROR_FORM_URL,
+    LICENSE_URL,
     MAINTAINER,
+    REPOSITORY_URL,
     SOURCES,
     credit_lines,
+    dataset_url,
     euvsdisinfo,
     family_sources,
     stanford,
@@ -38,11 +43,9 @@ LICENCE_LINKS = {
 }
 
 
-DOCS_URL = "https://hybrid-tracker.readthedocs.io/en/latest/"
+DOCS_URL = f"{DOCUMENTATION_URL}/en/latest/"
 DICTIONARY_URL = DOCS_URL + "data-dictionary.html"
-REPO_URL = "https://github.com/tryph0n/hybrid-tracker"
 DASHBOARD_URL = "https://hybrid-tracker.onrender.com"
-ERROR_FORM_URL = REPO_URL + "/issues/new?template=data-error.yml"
 OTHER_FAMILY = {"open": "nc", "nc": "open"}
 OTHER_LICENCE_NOTE = {
     "open": "CC BY-NC 4.0, which also holds the rows of the NonCommercial sources",
@@ -91,7 +94,7 @@ INTRO = {
         "Drone incidents, sabotage, cyber incidents and other events in Europe "
         "since 2022, compiled from open and NonCommercial datasets into one event "
         "table. It holds every row of the [open dataset]"
-        f"(https://huggingface.co/datasets/{DATASETS['open']}) "
+        f"({dataset_url('open')}) "
         "and the rows of the sources whose licence forbids commercial use."
     ),
 }
@@ -249,7 +252,7 @@ def gnss_section() -> list[str]:
 def disinformation_section() -> list[str]:
     """The card section on the table of disinformation cases."""
     source = SOURCES[euvsdisinfo.SOURCE]
-    start = euvsdisinfo.START_DAY
+    start = SCOPE_START
     return [
         "## Disinformation cases",
         "",
@@ -321,8 +324,8 @@ def links_section(family: str) -> list[str]:
         "## Links",
         "",
         (
-            f"- Other dataset: [{DATASETS[other]}](https://huggingface.co/datasets/"
-            f"{DATASETS[other]}), {OTHER_LICENCE_NOTE[family]}."
+            f"- Other dataset: [{DATASETS[other]}]({dataset_url(other)}), "
+            f"{OTHER_LICENCE_NOTE[family]}."
         ),
         (
             f"- Dashboard: [hybrid-tracker.onrender.com]({DASHBOARD_URL}), maps and "
@@ -335,8 +338,8 @@ def links_section(family: str) -> list[str]:
             "is made)."
         ),
         (
-            f"- Code and pipeline: [github.com/tryph0n/hybrid-tracker]({REPO_URL}) "
-            f"(Apache 2.0, [licence]({REPO_URL}/blob/main/LICENSE))."
+            f"- Code and pipeline: [github.com/tryph0n/hybrid-tracker]({REPOSITORY_URL}) "
+            f"(Apache 2.0, [licence]({LICENSE_URL}))."
         ),
         (
             f"- Report an error in the data: [error form]({ERROR_FORM_URL}), for a "
@@ -532,7 +535,7 @@ def citation_section(family: str) -> list[str]:
         f"  author = {{{MAINTAINER}}},",
         f"  title = {{{TITLES[family]}}},",
         f"  year = {{{CARD_YEAR}}},",
-        f"  url = {{https://huggingface.co/datasets/{dataset}}},",
+        f"  url = {{{dataset_url(family)}}},",
         f"  note = {{Schema version {SCHEMA_VERSION}}}",
         "}",
         "```",

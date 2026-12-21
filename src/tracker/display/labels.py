@@ -6,8 +6,7 @@ A label is a lazy string, so it follows the language of the session; `translated
 turns a map into texts.
 """
 
-import pycountry
-
+from tracker import countries
 from tracker.display.i18n import LazyString, lazy_gettext
 
 DOMAIN_LABELS = {
@@ -119,18 +118,4 @@ def translated(labels: dict[str, LazyString]) -> dict[str, str]:
     return {code: str(label) for code, label in labels.items()}
 
 
-UNREGISTERED_COUNTRIES = {"XK": "Kosovo"}
-
-
-def country_name(code: str) -> str:
-    """The common name of a country from its ISO 3166-1 alpha-2 code.
-
-    A code of the European list that pycountry does not know (`XK`, Kosovo)
-    gets its fixed name. Any other unknown code gives the code.
-    """
-    if code in UNREGISTERED_COUNTRIES:
-        return UNREGISTERED_COUNTRIES[code]
-    country = pycountry.countries.get(alpha_2=code)
-    if country is None:
-        return code
-    return getattr(country, "common_name", country.name)
+country_name = countries.country_name

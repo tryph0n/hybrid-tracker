@@ -20,6 +20,7 @@ KERNEL = {
     "provenance",
     "records",
     "http",
+    "countries",
 }
 ALLOWED = {
     "kernel": {"kernel"},

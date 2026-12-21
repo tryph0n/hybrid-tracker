@@ -1,8 +1,9 @@
 """Lineage and failure records of the sources, kept in the raw store.
 
-`ingest` writes them, `tracker.pipeline.quality` reads them, and the Stanford
-and EUvsDisinfo adapters write their own lineage record. They live here so that
-an adapter does not import a data-run module.
+`ingest` writes them, and `tracker.pipeline.quality` reads them. The event
+ingest and the Stanford and EUvsDisinfo adapters write their table files and
+their lineage record with `commit_clean`, the one write rule of the clean store.
+They live here so that an adapter does not import a data-run module.
 """
 
 import hashlib
@@ -16,7 +17,7 @@ import pandas as pd
 from tracker import clock, provenance
 from tracker.errors import UserError
 from tracker.layout import failure_path, lineage_path
-from tracker.store import Store
+from tracker.store import MAX_FILES_PER_COMMIT, Store
 
 
 def check_in_manifest(
@@ -200,3 +201,66 @@ def without_commit(record: Mapping[str, Any] | None) -> dict[str, Any] | None:
     if record is None:
         return None
     return {key: value for key, value in record.items() if key != "code_commit"}
+
+
+def clean_files(
+    name: str, record: Mapping[str, Any], tables: Mapping[str, bytes], store: Store
+) -> dict[str, bytes]:
+    """The files to write to the clean store for one source.
+
+    Args:
+        name: Key of `SOURCES`.
+        record: The lineage record of the whole write.
+        tables: Table file path to bytes.
+        store: The raw store, which holds the clean store.
+
+    Returns:
+        The table files whose bytes differ from the stored ones, with the record,
+        when at least one table file changed; the record alone when only it
+        changed, compared without `code_commit`; else nothing.
+    """
+    changed = {
+        path: content
+        for path, content in tables.items()
+        if store.backend.read(path) != content
+    }
+    if changed or without_commit(read_lineage(name, store)) != without_commit(record):
+        return {**changed, lineage_path(name): encode_lineage(record)}
+    return {}
+
+
+def commit_clean(
+    name: str, record: Mapping[str, Any], tables: Mapping[str, bytes], store: Store
+) -> list[str]:
+    """Write the files of `clean_files`, in commits of at most `MAX_FILES_PER_COMMIT`.
+
+    Each commit holds the record and at most `MAX_FILES_PER_COMMIT - 1` table
+    files, because `Backend.commit` checks no limit. A run that stops between two
+    commits leaves the record next to table files not yet written; the next write
+    of the same tables writes them, as only the files whose bytes differ are
+    written.
+
+    Args:
+        name: Key of `SOURCES`.
+        record: The lineage record of the whole write.
+        tables: Table file path to bytes.
+        store: The raw store, which holds the clean store.
+
+    Returns:
+        The table file paths written, sorted.
+    """
+    files = clean_files(name, record, tables, store)
+    if not files:
+        return []
+    encoded = {lineage_path(name): files.pop(lineage_path(name))}
+    paths = sorted(files)
+    size = MAX_FILES_PER_COMMIT - 1
+    for start in range(0, len(paths), size):
+        batch = paths[start : start + size]
+        store.backend.commit(
+            {**{path: files[path] for path in batch}, **encoded},
+            f"clean: {name} table, {len(batch)} file(s)",
+        )
+    if not paths:
+        store.backend.commit(encoded, f"clean: {name} lineage record")
+    return paths
