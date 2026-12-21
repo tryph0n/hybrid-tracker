@@ -704,8 +704,9 @@ def country_only(
 ) -> CountryOnly:
     """Count the incidents with a country and no coordinates.
 
-    An incident counts once in each country that it names and once in each of
-    its domains. It is hatched when its passing rows name more than one
+    An incident counts once in each country that it names and once in each
+    domain of the rows that name that country (`country_domain_pairs`). It is
+    hatched when its passing rows name more than one
     country, on the list and the Countries filter or not.
 
     Args:
@@ -719,11 +720,10 @@ def country_only(
     named = memberships(mine, "country_codes")
     several = named.groupby("cluster_id")["value"].nunique() > 1
     on_list, outside = split_by_scope(named, selected)
-    domains = memberships(mine, "domain_label").rename(columns={"value": "domain"})
-    pairs = on_list.rename(columns={"value": "code"})[["cluster_id", "code"]].merge(
-        domains[["cluster_id", "domain"]], on="cluster_id"
+    pairs = country_domain_pairs(mine)
+    pairs = pairs[pairs["code"].isin(on_list["value"])].assign(
+        hatched=lambda found: found["cluster_id"].map(several).astype(bool)
     )
-    pairs["hatched"] = pairs["cluster_id"].map(several).astype(bool)
     counts = (
         pairs.groupby(["code", "domain"])["hatched"]
         .agg(hatched="sum", total="size")
@@ -1015,32 +1015,50 @@ def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
     return counts
 
 
-def count_by_country_domain(rows: pd.DataFrame) -> pd.DataFrame:
-    """Incidents of each country in each domain, from the rows that pass the filters.
+def country_domain_pairs(rows: pd.DataFrame) -> pd.DataFrame:
+    """List the countries and domains of each incident, as its rows pair them.
 
     One row gives its countries and its domain together, so a country gets only
     the domains of the rows that name it: an incident that two sources record
     with different countries and domains does not give a country the domain of
-    the other source. An incident counts once in each of its countries and once
-    in each of its domains, so the counts of one country can add up to more than
-    its incidents.
+    the other source. A row with no domain, or a country code that is empty,
+    gives no pair.
 
     Args:
         rows: The passing rows, with `cluster_id`, `country_codes` (lists) and
             `domain_label`.
 
     Returns:
-        One line for each country and domain with an incident, with `code`,
-        `domain` and `events`. The frame has no line when no row names a country.
+        One line for each incident, country code and domain, with `cluster_id`,
+        `code` and `domain`.
     """
     long = (
         rows[["cluster_id", "country_codes", "domain_label"]]
         .rename(columns={"country_codes": "code", "domain_label": "domain"})
         .explode("code")
-        .dropna(subset=["code"])
+        .dropna(subset=["code", "domain"])
     )
-    long = long[long["code"] != ""].drop_duplicates(["cluster_id", "code", "domain"])
-    return long.groupby(["code", "domain"]).size().reset_index(name="events")
+    long = long[(long["code"] != "") & (long["domain"] != "")]
+    return long.drop_duplicates(["cluster_id", "code", "domain"])
+
+
+def count_by_country_domain(rows: pd.DataFrame) -> pd.DataFrame:
+    """Incidents of each country in each domain, from the rows that pass the filters.
+
+    The pairs come from `country_domain_pairs`. An incident counts once in each
+    of its countries and once in each domain that a row naming the country
+    gives it, so the counts of one country can add up to more than its
+    incidents.
+
+    Args:
+        rows: The passing rows, as for `country_domain_pairs`.
+
+    Returns:
+        One line for each country and domain with an incident, with `code`,
+        `domain` and `events`. The frame has no line when no row names a country.
+    """
+    pairs = country_domain_pairs(rows)
+    return pairs.groupby(["code", "domain"]).size().reset_index(name="events")
 
 
 def sources_table(
