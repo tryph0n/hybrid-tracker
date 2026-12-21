@@ -79,13 +79,13 @@ def schema_nodes(source: str) -> dict[str, ast.expr]:
     }
 
 
-def source_constants(name: str, *keys: str) -> dict[str, object]:
-    """The named constants of a module of `tracker.sources`, read without importing it.
+def module_constants(path: Path, *keys: str) -> dict[str, object]:
+    """The named constants of a module, read without importing it.
 
     Reads a literal, a tuple of literals, `timedelta(days=N)` as the number N
     and `date(Y, M, D)` as a date.
     """
-    nodes = schema_nodes((SOURCE_DIR / "sources" / f"{name}.py").read_text("utf-8"))
+    nodes = schema_nodes(path.read_text("utf-8"))
     values = {}
     for key in keys:
         node = nodes[key]
@@ -142,12 +142,14 @@ def columns_table(list_name: str = "COLUMNS") -> str:
 
 # Used by data-dictionary.md. The numbers of the sections on the context
 # tables come from the constants of the sources.
-_stanford = source_constants("stanford", "LAT_RANGE", "LON_RANGE", "RECHECK_DAYS")
-_euvsdisinfo = source_constants(
-    "euvsdisinfo", "START_DAY", "HEAD_DAYS", "FULL_INTERVAL"
+_stanford = module_constants(
+    SOURCE_DIR / "sources" / "stanford.py", "LAT_RANGE", "LON_RANGE", "RECHECK_DAYS"
+)
+_euvsdisinfo = module_constants(
+    SOURCE_DIR / "sources" / "euvsdisinfo.py", "HEAD_DAYS", "FULL_INTERVAL"
 )
 _full_days = _euvsdisinfo["FULL_INTERVAL"]
-_start = _euvsdisinfo["START_DAY"]
+_start = module_constants(SCHEMA, "SCOPE_START")["SCOPE_START"]
 myst_substitutions = {
     "lat_range": number_range(_stanford["LAT_RANGE"]),
     "lon_range": number_range(_stanford["LON_RANGE"]),

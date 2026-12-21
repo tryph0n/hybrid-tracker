@@ -13,7 +13,7 @@ import pytest
 
 from tracker import cli, clock
 from tracker.errors import UserError
-from tracker.layout import ALERTS_NAME, QUALITY_PATH
+from tracker.layout import ALERTS_NAME, QUALITY_PATH, month_path
 from tracker.pipeline import quality
 from tracker.sources import stanford
 from tracker.store import LocalBackend, Store
@@ -61,7 +61,7 @@ def fetcher(days: dict[date, bytes]):
 
 
 def month_table(store, month: str) -> pd.DataFrame:
-    return pd.read_parquet(store.backend.root / stanford.month_path(month))
+    return pd.read_parquet(store.backend.root / month_path(stanford.SOURCE, month))
 
 
 def set_clock(monkeypatch, days_later: int) -> date:

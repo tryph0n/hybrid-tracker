@@ -31,13 +31,19 @@ from datetime import date, datetime
 from typing import Any, NamedTuple, override
 
 import pandas as pd
-import pycountry
 
 from tracker import http
-from tracker.clock import utc_text
+from tracker.clock import source_time_text
+from tracker.countries import is_country_code
 from tracker.errors import UserError
 from tracker.reference import actors
-from tracker.schema import COLUMNS, EUROPEAN_STATES, make_event_id
+from tracker.schema import (
+    COLUMNS,
+    EUROPEAN_STATES,
+    ORIGIN_NOTE,
+    SCOPE_START,
+    make_event_id,
+)
 from tracker.sources.base import EventSource
 from tracker.store import Payload
 
@@ -48,6 +54,7 @@ PINNED_VERSION = "1.3.2"
 LICENCE_ID = "cc-by-nc-4.0"
 TITLE = "Global Dataset of Cyber Incidents"
 API = "https://zenodo.org/api/records"
+RECORD_PAGE = f"https://zenodo.org/records/{RECORD_ID}"
 RECORD_URL = f"{API}/{RECORD_ID}"
 SEARCH_URL = (
     f"{API}?q={urllib.parse.quote(chr(34) + TITLE + chr(34))}"
@@ -63,7 +70,6 @@ FILE_PREFIXES = {
     "eurepoc_attribution_dataset": ATTRIBUTION_NAME,
 }
 
-SCOPE_START = date(2022, 1, 1)
 REGION_CODES = frozenset({"EUROPE", "EU", "NATO", "WESTEU", "NORTHEU", "BALKANS"})
 NON_ISO_CODES = frozenset(
     {
@@ -137,6 +143,8 @@ class Selection(NamedTuple):
 
 def parse_time(text: str) -> datetime:
     """Read a Zenodo `created` time (ISO 8601 with an offset)."""
+    # Zenodo always gives an offset; a text with none would be naive and fail
+    # the comparison with the aware pinned time.
     return datetime.fromisoformat(text)
 
 
@@ -246,13 +254,6 @@ def read_csv(content: bytes) -> pd.DataFrame:
     return pd.read_csv(io.BytesIO(content), dtype=str, keep_default_na=False)
 
 
-def is_state_code(code: str) -> bool:
-    """Tell whether a code is an ISO 3166-1 alpha-2 code, or `XK` (Kosovo)."""
-    return code == "XK" or (
-        code.isupper() and pycountry.countries.get(alpha_2=code) is not None
-    )
-
-
 def split_receivers(codes: str, names: str, incident_id: str) -> list[tuple[str, str]]:
     """Pair each receiver code with the name at the same position.
 
@@ -276,7 +277,7 @@ def split_receivers(codes: str, names: str, incident_id: str) -> list[tuple[str,
             f"{len(name_list)} names"
         )
     for code in code_list:
-        if code not in NON_ISO_CODES and not is_state_code(code):
+        if code not in NON_ISO_CODES and not is_country_code(code):
             raise UserError(f"Incident {incident_id}: unknown receiver code {code!r}")
     return list(zip(code_list, name_list, strict=True))
 
@@ -399,7 +400,6 @@ ORIGIN_CATEGORIES = frozenset({"Non-state-group", "Unknown", "Other"})
 ORIGIN_SUBCATEGORIES = frozenset({"Hacktivist(s)", "Ethnic actors", "Religious actors"})
 NOT_AVAILABLE = "Not available"
 SUFFIX = "as recorded in the EuRepoC dataset (K. Zettl-Schabath et al.)"
-ORIGIN_NOTE = "the state being the country of origin of the group"
 
 BASIS_LEVELS = {
     "Attribution by receiver government / state entity": "official",
@@ -525,7 +525,7 @@ def row_states(row: pd.Series) -> list[str]:
     for token in row["initiator_alpha_2"].split(", "):
         if token in NON_STATE_TOKENS:
             continue
-        if not is_state_code(token):
+        if not is_country_code(token):
             raise UserError(f"Unknown initiator_alpha_2 token: {token!r}")
         states.append(token)
     return states
@@ -707,7 +707,7 @@ def canonical_names(raw: str, lookup: actors.Lookup) -> str:
     return lookup.canonical_names(name_parts(name) for name in names)
 
 
-DOI_URL = "https://doi.org/10.5281/zenodo.14965395"
+DOI_URL = f"https://doi.org/10.5281/zenodo.{RECORD_ID}"
 CATEGORY_BY_TYPE = {
     "Disruption": "service_disruption",
     "Data theft": "data_theft_or_leak",
@@ -926,8 +926,7 @@ class EuRepoCSource(EventSource):
         """
         if RECORD_NAME not in files:
             return None
-        created = parse_time(json.loads(files[RECORD_NAME])["created"])
-        return utc_text(created)
+        return source_time_text(json.loads(files[RECORD_NAME])["created"])
 
 
 ADAPTER = EuRepoCSource()

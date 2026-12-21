@@ -17,6 +17,7 @@ from huggingface_hub.errors import (
 from huggingface_hub.file_download import repo_folder_name
 
 from tracker import clock, store
+from tracker.layout import month_path
 from tracker.store import (
     HfBackend,
     LocalBackend,
@@ -434,7 +435,8 @@ def test_save_rejects_an_unsafe_segment(local, tmp_path, field, bad):
     assert list(tmp_path.iterdir()) == []
 
 
-MONTHS = "clean/euvsdisinfo/2026-0{}.parquet"
+def month_file_path(month: int) -> str:
+    return month_path("euvsdisinfo", f"2026-{month:02d}")
 
 
 def test_hf_one_latest_commit_serves_every_read_and_listing(fake):
@@ -555,20 +557,20 @@ def test_hf_new_store_reads_the_file_changed_after_the_first_store_fixed_its_com
 
 def test_hf_month_folder_is_listed_once_and_only_new_hashes_are_downloaded(fake):
     for month in (1, 2, 3):
-        fake.files[MONTHS.format(month)] = f"m{month}".encode()
+        fake.files[month_file_path(month)] = f"m{month}".encode()
     first = hf_store(fake).backend
-    assert [first.read(MONTHS.format(m)) for m in (1, 2, 3)] == [b"m1", b"m2", b"m3"]
+    assert [first.read(month_file_path(m)) for m in (1, 2, 3)] == [b"m1", b"m2", b"m3"]
     assert len(fake.requests_of("tree")) == 1
     assert len(fake.requests_of("download")) == 3
-    fake.write_elsewhere({MONTHS.format(3): b"m3-changed"})
+    fake.write_elsewhere({month_file_path(3): b"m3-changed"})
     fake.requests.clear()
     second = hf_store(fake).backend
-    assert [second.read(MONTHS.format(m)) for m in (1, 2, 3)] == [
+    assert [second.read(month_file_path(m)) for m in (1, 2, 3)] == [
         b"m1",
         b"m2",
         b"m3-changed",
     ]
-    assert second.read(MONTHS.format(1)) == b"m1"
+    assert second.read(month_file_path(1)) == b"m1"
     assert len(fake.requests_of("tree")) == 1
-    assert [r[1] for r in fake.requests_of("download")] == [MONTHS.format(3)]
-    assert second.read("clean/euvsdisinfo/2026-09.parquet") is None
+    assert [r[1] for r in fake.requests_of("download")] == [month_file_path(3)]
+    assert second.read(month_file_path(9)) is None

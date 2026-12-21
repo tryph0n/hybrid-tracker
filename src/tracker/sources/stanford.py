@@ -27,15 +27,14 @@ import pyarrow as pa
 
 from tracker import clock
 from tracker.errors import UserError
-from tracker.http import USER_AGENT
-from tracker.layout import lineage_path
+from tracker.http import TIMEOUT, USER_AGENT
+from tracker.layout import month_path
 from tracker.records import (
     check_in_manifest,
+    clean_files,
+    commit_clean,
     downloading,
-    encode_lineage,
     lineage,
-    read_lineage,
-    without_commit,
 )
 from tracker.sources.base import ContextSource, translatable
 from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
@@ -52,7 +51,6 @@ HEADERS = {
     "User-Agent": USER_AGENT,
     "Accept-Encoding": "br",
 }
-TIMEOUT = 60
 RECHECK_DAYS = 7
 FIRST_RUN_LOOKBACK = 14
 MAX_PAYLOADS_PER_SAVE = 50
@@ -314,11 +312,6 @@ def month_of(day: date) -> str:
     return f"{day:%Y-%m}"
 
 
-def month_path(month: str) -> str:
-    """Path of the month file of the context table in the clean store."""
-    return f"clean/{SOURCE}/{month}.parquet"
-
-
 def fetched_months(lines: Sequence[Mapping[str, Any]]) -> list[str]:
     """The months of the days that a run fetched (the manifest lines of `catch_up`).
 
@@ -483,8 +476,33 @@ def build_month(store: Store, month: str) -> BuiltMonth:
     content = io.BytesIO()
     table.to_parquet(content, index=False, schema=MONTH_SCHEMA if table.empty else None)
     return BuiltMonth(
-        month_path(month), content.getvalue(), files, len(table), left_out
+        month_path(SOURCE, month), content.getvalue(), files, len(table), left_out
     )
+
+
+def built_record(
+    store: Store, built: Collection[BuiltMonth]
+) -> tuple[dict[str, Any], dict[str, bytes], dict[date, int]]:
+    """The lineage record, the month files and the rows left out of built months.
+
+    It reads no stored day.
+
+    Args:
+        store: The raw store, which holds the clean store.
+        built: The built months, not empty.
+
+    Raises:
+        UserError: A payload is not in the manifest of the store.
+    """
+    files: dict[str, bytes] = {}
+    left_out: dict[date, int] = {}
+    rows = 0
+    for month in built:
+        left_out.update(month.left_out)
+        files.update(month.files)
+        rows += month.rows
+    record = lineage(SOURCE, files, store, rows, updated_by_source=None)
+    return record, {month.path: month.content for month in built}, left_out
 
 
 def commit_built(store: Store, built: Collection[BuiltMonth]) -> MonthCommit:
@@ -501,24 +519,8 @@ def commit_built(store: Store, built: Collection[BuiltMonth]) -> MonthCommit:
     """
     if not built:
         return MonthCommit({}, {})
-    files: dict[str, bytes] = {}
-    left_out: dict[date, int] = {}
-    rows = 0
-    for month in built:
-        left_out.update(month.left_out)
-        files.update(month.files)
-        rows += month.rows
-    written = {
-        month.path: month.content
-        for month in built
-        if store.backend.read(month.path) != month.content
-    }
-    record = lineage(SOURCE, files, store, rows, updated_by_source=None)
-    if written or without_commit(read_lineage(SOURCE, store)) != without_commit(record):
-        return MonthCommit(
-            {**written, lineage_path(SOURCE): encode_lineage(record)}, left_out
-        )
-    return MonthCommit({}, left_out)
+    record, tables, left_out = built_record(store, built)
+    return MonthCommit(clean_files(SOURCE, record, tables, store), left_out)
 
 
 def month_commit(store: Store, months: Collection[str]) -> MonthCommit:
@@ -555,7 +557,9 @@ def month_commit(store: Store, months: Collection[str]) -> MonthCommit:
 def commit_months(
     store: Store, months: Collection[str]
 ) -> tuple[list[str], dict[date, int]]:
-    """Write the month files of `month_commit` in one commit.
+    """Write the changed month files and the record (`records.commit_clean`).
+
+    The commits stay under the file limit.
 
     Args:
         store: The raw store, which holds the clean store.
@@ -575,7 +579,9 @@ def commit_months(
 def write_built(
     store: Store, built: Collection[BuiltMonth]
 ) -> tuple[list[str], dict[date, int]]:
-    """Write the month files of `commit_built` in one commit.
+    """Write the changed month files and the record (`records.commit_clean`).
+
+    The commits stay under the file limit.
 
     Args:
         store: The raw store, which holds the clean store.
@@ -588,12 +594,10 @@ def write_built(
     Raises:
         UserError: A payload is not in the manifest of the store.
     """
-    files, left_out = commit_built(store, built)
-    written = sorted(path for path in files if path != lineage_path(SOURCE))
-    if files:
-        store.backend.commit(
-            files, f"clean: {SOURCE} table, {len(written)} month file(s)"
-        )
+    if not built:
+        return [], {}
+    record, tables, left_out = built_record(store, built)
+    written = commit_clean(SOURCE, record, tables, store)
     logger.info("stanford: %d month file(s) written", len(written))
     return written, left_out
 
@@ -692,21 +696,8 @@ def months_without_file(store: Store) -> set[str]:
     return {
         month
         for month in stored_months(store)
-        if store.backend.read(month_path(month)) is None
+        if store.backend.read(month_path(SOURCE, month)) is None
     }
-
-
-def table_days(store: Store) -> pd.DataFrame | None:
-    """The `day` column of the month files in the clean store, None when none exists.
-
-    Reads only that column, for the quality check.
-    """
-    columns = []
-    for month in stored_months(store):
-        content = store.backend.read(month_path(month))
-        if content is not None:
-            columns.append(pd.read_parquet(io.BytesIO(content), columns=["day"]))
-    return pd.concat(columns, ignore_index=True) if columns else None
 
 
 def new_day_stored_at(store: Store) -> pd.Timestamp | None:
@@ -898,6 +889,10 @@ def ingest_days(store: Store) -> None:
 def rebuild_months(store: Store) -> bool:
     """Write the month files of every stored day again, offline.
 
+    A rebuild of more month files than one commit holds makes several commits.
+    If it stops between two, run it again: the daily ingest writes only the
+    months of the days that it fetched.
+
     Returns:
         False when the raw store holds no day, true otherwise.
     """
@@ -909,7 +904,7 @@ def rebuild_months(store: Store) -> bool:
 
 def has_table(store: Store) -> bool:
     """Whether the clean store holds a month file of the table."""
-    return table_days(store) is not None
+    return ADAPTER.table_days(store) is not None
 
 
 class Stanford(ContextSource):
@@ -939,16 +934,6 @@ class Stanford(ContextSource):
     def stored_months(self, store: Store) -> list[str]:
         """The months of the stored days (see the function `stored_months`)."""
         return stored_months(store)
-
-    @override
-    def read_month(self, store: Store, month: str) -> bytes | None:
-        """Read the month file of the clean store (see `month_path`)."""
-        return store.backend.read(month_path(month))
-
-    @override
-    def table_days(self, store: Store) -> pd.DataFrame | None:
-        """The `day` column of the month files (see the function `table_days`)."""
-        return table_days(store)
 
     @override
     def stored_days(self, store: Store) -> list[date]:

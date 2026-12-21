@@ -19,7 +19,7 @@ from stanford_helpers import FIXTURE, seed
 
 from tracker import cli, sources
 from tracker.errors import UserError
-from tracker.layout import ACTORS_FILE, clean_path
+from tracker.layout import ACTORS_FILE, clean_path, month_path
 from tracker.pipeline import build
 from tracker.reference import actors, geonames
 from tracker.schema import PUBLISHED_COLUMNS, read_csv
@@ -758,7 +758,7 @@ def test_a_context_table_is_in_the_nc_build_folder_only_and_not_in_the_events(
         f"{month}.parquet" for month in MONTHS
     ]
     for month in MONTHS:
-        stored = store.backend.read(stanford.month_path(month))
+        stored = store.backend.read(month_path(stanford.SOURCE, month))
         assert (folder / f"{month}.parquet").read_bytes() == stored
     assert not (out / "open" / stanford.TABLE).exists()
     assert sorted(path.name for path in (out / "open").iterdir()) == sorted(
@@ -817,7 +817,9 @@ def test_a_month_file_with_other_columns_fails_the_build_and_writes_nothing(
     add_context_source(store, CONTEXT_DAYS)
     wrong = io.BytesIO()
     pd.DataFrame({"day": [CONTEXT_DAYS[0]]}).to_parquet(wrong, index=False)
-    store.backend.commit({stanford.month_path("2026-10"): wrong.getvalue()}, "test")
+    store.backend.commit(
+        {month_path(stanford.SOURCE, "2026-10"): wrong.getvalue()}, "test"
+    )
 
     with pytest.raises(UserError, match="stanford: month file 2026-10 breaks"):
         build.build(store, tmp_path / "out")

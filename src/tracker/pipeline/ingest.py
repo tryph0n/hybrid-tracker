@@ -43,14 +43,13 @@ from collections.abc import Mapping
 import pandas as pd
 
 from tracker.errors import UserError
-from tracker.layout import clean_path, lineage_path
+from tracker.layout import clean_path
 from tracker.records import (
     DOWNLOAD_MARK,
+    commit_clean,
     downloading,
-    encode_lineage,
     lineage,
     read_lineage,
-    without_commit,
     write_failure,
 )
 from tracker.schema import validate
@@ -142,17 +141,7 @@ def write_clean(
         len(events),
         updated_by_source=adapter.updated_by_source(files),
     )
-    previous_record = read_lineage(name, store)
-    if stored != table.getvalue() or without_commit(previous_record) != without_commit(
-        record
-    ):
-        store.backend.commit(
-            {
-                clean_path(name): table.getvalue(),
-                lineage_path(name): encode_lineage(record),
-            },
-            f"clean: {name} table",
-        )
+    commit_clean(name, record, {clean_path(name): table.getvalue()}, store)
 
     logger.info("%s: %d events", name, len(events))
 

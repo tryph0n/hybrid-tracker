@@ -278,5 +278,22 @@ def test_the_date_of_the_last_change_is_the_release_time_of_the_stored_answer():
     assert leiden.ADAPTER.updated_by_source(files) == "2026-01-13T14:22:43Z"
 
 
+@pytest.mark.parametrize(
+    ("release", "expected"),
+    [("", None), ("2026-01-13T15:22:43+01:00", "2026-01-13T14:22:43Z")],
+    ids=["empty-gives-none", "offset-is-converted"],
+)
+def test_the_release_time_is_empty_or_converted_to_utc(release, expected):
+    version = json.dumps({"data": {"releaseTime": release}}).encode()
+    files = {leiden.VERSION_NAME: version}
+    assert leiden.ADAPTER.updated_by_source(files) == expected
+
+
+def test_a_release_time_that_is_not_iso_8601_stops_the_refresh():
+    version = json.dumps({"data": {"releaseTime": "13 January 2026"}}).encode()
+    with pytest.raises(ValueError):
+        leiden.ADAPTER.updated_by_source({leiden.VERSION_NAME: version})
+
+
 def test_a_store_without_the_version_answer_gives_no_date():
     assert leiden.ADAPTER.updated_by_source({leiden.WORKBOOK_NAME: b"x"}) is None

@@ -168,6 +168,12 @@ def test_a_country_that_is_not_alpha2_stops_the_reduction():
         actors.reduce(cluster(entry("Alpha", country="Russia")), [])
 
 
+def test_a_curated_actor_in_kosovo_is_accepted():
+    table = actors.reduce(cluster(entry("Alpha", country="XK")), [])
+
+    assert actors.Lookup(table).state("alpha") == "XK"
+
+
 def test_the_cluster_must_have_unique_group_names():
     with pytest.raises(UserError, match="unique"):
         actors.reduce(cluster(entry("Alpha"), entry("Alpha")), [])

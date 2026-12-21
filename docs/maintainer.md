@@ -244,7 +244,9 @@ fetches the days that the store lacks and the last 7 stored days again, saves
 them (brotli, as served), and writes one month file per calendar month,
 `clean/stanford/<YYYY>-<MM>.parquet`, with the record `clean/stanford.json`.
 `tracker rebuild stanford` writes the month files again from the stored days,
-and gives no event row. `--if-missing` finds the source by its month files. A
+and gives no event row. A rebuild of more month files than one commit holds makes
+several commits. If it stops between two, run it again: the daily ingest writes
+only the months of the days that it fetched. `--if-missing` finds the source by its month files. A
 fetch error (HTTP 500, a timeout, a TLS error) fails this source only, and the
 month files keep their last data. The fetch trusts the system roots. On 2026-12-07
 the server sent its full chain, and its certificate is valid to 16 June 2027.
@@ -620,10 +622,10 @@ if the change drops rows on purpose), and update `tests/fixtures/events/` and th
 `tests/test_ingest.py`. `docs/conf.py` reads
 `schema.py` without importing it: keep `COLUMNS`, `CLUSTER_COLUMNS`, `REQUIRED`
 and the lists of `ALLOWED_VALUES` as literal lists, and one comment on each
-column line. It also reads `LAT_RANGE`, `LON_RANGE` and `RECHECK_DAYS` of
-`sources/stanford.py` and `START_DAY`, `HEAD_DAYS` and `FULL_INTERVAL` of
-`sources/euvsdisinfo.py` for the data dictionary: keep them as a literal, a
-tuple of literals, `timedelta(days=N)` and `date(Y, M, D)`.
+column line. It also reads `SCOPE_START` of `schema.py`, `LAT_RANGE`,
+`LON_RANGE` and `RECHECK_DAYS` of `sources/stanford.py` and `HEAD_DAYS` and
+`FULL_INTERVAL` of `sources/euvsdisinfo.py` for the data dictionary: keep them
+as a literal, a tuple of literals, `timedelta(days=N)` and `date(Y, M, D)`.
 `CLUSTER_COLUMNS` are for the published tables only: the build adds
 them (`tracker.pipeline.dedup`), and `validate` on a clean table does not ask for them.
 

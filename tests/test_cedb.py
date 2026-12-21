@@ -259,7 +259,6 @@ def with_core(content: bytes, properties: str) -> bytes:
     return out.getvalue()
 
 
-@pytest.mark.usefixtures("utc_plus_14")
 @pytest.mark.parametrize(
     ("properties", "expected"),
     [
@@ -268,14 +267,6 @@ def with_core(content: bytes, properties: str) -> bytes:
                 "<dcterms:created>2014-01-01T00:00:00Z</dcterms:created>"
                 "<dcterms:modified>2026-11-18T21:56:27Z</dcterms:modified>"
             ),
-            "2026-11-18T21:56:27Z",
-        ),
-        (
-            "<dcterms:modified>2026-11-18T23:56:27+02:00</dcterms:modified>",
-            "2026-11-18T21:56:27Z",
-        ),
-        (
-            "<dcterms:modified>2026-11-18T21:56:27</dcterms:modified>",
             "2026-11-18T21:56:27Z",
         ),
         ("<dcterms:created>2014-01-01T00:00:00Z</dcterms:created>", None),

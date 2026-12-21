@@ -12,12 +12,12 @@ import pandas as pd
 import streamlit as st
 
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
-from tracker.sources import SOURCES
+from tracker.sources import REPOSITORY_URL, SOURCES
 
 MEASURE_DATE = lazy_gettext("14 December 2026")
 
 DEDUP_RECORD_URL = (
-    "https://github.com/tryph0n/hybrid-tracker/blob/"
+    f"{REPOSITORY_URL}/blob/"
     "ceb7fa8f1b6fe20dbb9edc31420b097dae3f1a05/docs/decisions/0004-deduplication.md"
 )
 DUPLICATES_URL = f"{DEDUP_RECORD_URL}?plain=1#L483-L562"

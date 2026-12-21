@@ -8,18 +8,17 @@ import streamlit as st
 from app import cache, data_limits, page_about, page_credits
 from app.blocks import CHART_CONFIG, chart_card
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.texts import REPOSITORY_URL
 from tracker.display.views import (
     coverage_bars,
     definitions_table,
     freshness_table,
     sources_table,
 )
-from tracker.sources import SOURCES
+from tracker.schema import ORIGIN_NOTE
+from tracker.sources import ERROR_FORM_URL, SOURCES
 from tracker.sources.base import ContextSource
 
 URL_PATH = "data"
-DATA_ERROR_FORM_URL = f"{REPOSITORY_URL}/issues/new?template=data-error.yml"
 TITLE = lazy_gettext("Data and method")
 DESCRIPTION = lazy_gettext(
     "Where the data comes from, how fresh it is, and what is counted and what is not."
@@ -226,10 +225,11 @@ def inclusion_section(listed_sources: list[str]) -> None:
                 "`Non-state-group`, `Unknown` and `Other` and the subcategories "
                 "`Hacktivist(s)`, `Ethnic actors` and `Religious actors`. The event "
                 "takes that state too, and its `attributed_by` holds the words "
-                '"the state being the country of origin of the group". Such a '
+                '"%(note)s". Such a '
                 "state is a statement of the source, not an inference of the "
                 "project: the project reads it from a field of the source and does "
-                "not derive it from the group."
+                "not derive it from the group.",
+                note=ORIGIN_NOTE,
             )
         )
 
@@ -274,7 +274,7 @@ def errors_section() -> None:
         gettext(
             "To report an error in the data, [open a Data error issue](%(url)s): "
             "the form asks for the fields that a fix needs.",
-            url=DATA_ERROR_FORM_URL,
+            url=ERROR_FORM_URL,
         )
     )
     st.markdown(

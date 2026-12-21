@@ -1,7 +1,7 @@
 """EUvsDisinfo: the `cases` tool of the provider's MCP server, and the reads.
 
 `call_cases` sends one call; `head_read` reads the newest pages again into the raw
-store; `full_read` reads every page down to `START_DAY`; `fetch_pages` chooses
+store; `full_read` reads every page down to `SCOPE_START`; `fetch_pages` chooses
 between them, and `latest_full_read` finds the newest complete full read.
 
 The server address and the key are the secrets `EUVSDISINFO_API_URL` and
@@ -34,19 +34,14 @@ import pyarrow.parquet as pq
 
 from tracker import clock
 from tracker.clock import utc_text
+from tracker.countries import country_code
 from tracker.errors import UserError
 from tracker.http import USER_AGENT
-from tracker.layout import lineage_path
-from tracker.records import (
-    downloading,
-    encode_lineage,
-    lineage,
-    read_lineage,
-    without_commit,
-)
+from tracker.layout import context_folder, month_path
+from tracker.records import commit_clean, downloading, lineage
+from tracker.schema import SCOPE_START
 from tracker.sources.base import ContextSource, translatable
-from tracker.sources.countries import country_code
-from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
+from tracker.store import Payload, Store
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +52,6 @@ MASK = "[masked]"
 REQUEST_ID = 1
 TEXT_LIMIT = 300
 FIRST_DAY = date(2000, 1, 1)
-START_DAY = date(2022, 1, 1)
 SOURCE = "euvsdisinfo"
 TABLE = "disinformation_cases"
 """Folder of the month files in the published datasets: `<TABLE>/<YYYY>-<MM>.parquet`."""
@@ -98,11 +92,9 @@ FORMER_STATES = {"USSR", "Yugoslavia", "GDR"}
 COUNTRY_NAMES = {
     "Russia": ("RU",),
     "UK": ("GB",),
-    "Kosovo": ("XK",),
     "US": ("US",),
     "Turkey": ("TR",),
     "Palestine": ("PS",),
-    "The Netherlands": ("NL",),
     "Vatican": ("VA",),
     "Myanmar/Burma": ("MM",),
     "Georgian region of Abkhazia": ("GE",),
@@ -572,7 +564,7 @@ def case_row(case: Any) -> dict[str, str] | None:
 
     Returns:
         A row with `case_id`, `day` (YYYY-MM-DD), `countries_discussed`, `title`
-        and `url`, or None when the case is dated before `START_DAY`.
+        and `url`, or None when the case is dated before `SCOPE_START`.
 
     Raises:
         UserError: The case has no `id`, `date` or `url`, its date or one of its
@@ -585,7 +577,7 @@ def case_row(case: Any) -> dict[str, str] | None:
         if case.get(field) in (None, ""):
             raise UserError(f"euvsdisinfo: a case has no {field}")
     day = case_day(case["date"])
-    if day < START_DAY:
+    if day < SCOPE_START:
         return None
     url = case["url"]
     if (
@@ -643,9 +635,7 @@ def newest_stored_day(store: Store) -> date | None:
     latest = {line["name"]: line["path"] for line in store.payloads(SOURCE)}
     days = []
     for name, path in sorted(latest.items()):
-        content = store.backend.read(path)
-        if content is None:
-            raise StoreError(f"Manifest points to a missing payload: {path}")
+        content = store.read_payload(path)
         days += [page_day(case) for case in stored_cases(content)]
     return max(days) if days else None
 
@@ -663,7 +653,7 @@ def head_read(
 
     Pages of `PAGE_SIZE` cases from offset 0, at most `MAX_HEAD_PAGES`, until a
     page holds a case dated before the cut-off: the newest stored day minus
-    `HEAD_DAYS` days, or `START_DAY` with no case stored. An empty page ends
+    `HEAD_DAYS` days, or `SCOPE_START` with no case stored. An empty page ends
     the list. Each call runs in `downloading()`: a failed call saves no page. The
     cases are read in order until one is dated before the cut-off. A date among
     them that `case_day` refuses is raised after the call, with no download mark,
@@ -690,7 +680,7 @@ def head_read(
             the form of the recorded answer (`stored_cases`). Nothing is saved.
     """
     newest = newest_stored_day(store)
-    cutoff = START_DAY if newest is None else newest - timedelta(days=HEAD_DAYS)
+    cutoff = SCOPE_START if newest is None else newest - timedelta(days=HEAD_DAYS)
     payloads: list[Payload] = []
     reached = False
     for page in range(MAX_HEAD_PAGES):
@@ -782,7 +772,7 @@ def full_read(
 ) -> list[dict[str, Any]]:
     """Read every page from offset 0 and save them in saves of `SAVE_PAGES` pages.
 
-    The read ends at a page whose last case is dated before `START_DAY`, or that
+    The read ends at a page whose last case is dated before `SCOPE_START`, or that
     holds fewer than `PAGE_SIZE` cases. It stops at `MAX_FULL_PAGES` pages, or when
     `FULL_BUDGET` has passed since `start`: no call starts after that. Each page
     names `start` in its URL, and the end page adds an end mark.
@@ -825,7 +815,9 @@ def full_read(
                 raise
             gap = f"euvsdisinfo: the full read stopped at page {page + 1}: {error}"
             break
-        ended = len(answer.cases) < PAGE_SIZE or page_day(answer.cases[-1]) < START_DAY
+        ended = (
+            len(answer.cases) < PAGE_SIZE or page_day(answer.cases[-1]) < SCOPE_START
+        )
         url = page_url(offset, mark + ("&end=1" if ended else ""))
         pending.append(Payload(SOURCE, page_name(offset), answer.body, url, 200))
         if ended:
@@ -897,7 +889,7 @@ def table_cases(store: Store) -> TableCases:
     sort by `fetched_at`, so for one id the newest version wins. Only the winning
     version of an id goes through `case_row`: an older version that the mapping
     refuses raises nothing, and an id whose newest version is dated before
-    `START_DAY` has no row.
+    `SCOPE_START` has no row.
 
     Args:
         store: The raw store.
@@ -932,20 +924,13 @@ def table_cases(store: Store) -> TableCases:
     newest: dict[Any, Any] = {}
     pages = []
     for line in lines:
-        content = store.backend.read(line["path"])
-        if content is None:
-            raise StoreError(f"Manifest points to a missing payload: {line['path']}")
+        content = store.read_payload(line["path"])
         for case in stored_cases(content):
             usable = isinstance(case, dict) and case.get("id") not in (None, "")
             newest[str(case["id"]) if usable else object()] = case
         pages.append(ReadPage(line, content))
     rows = [row for row in map(case_row, newest.values()) if row]
     return TableCases(rows, pages)
-
-
-def month_path(month: str) -> str:
-    """Path of the month file of the table in the clean store, month as `YYYY-MM`."""
-    return f"clean/{SOURCE}/{month}.parquet"
 
 
 def month_files(rows: list[dict[str, str]], months: set[str]) -> dict[str, bytes]:
@@ -975,7 +960,7 @@ def month_files(rows: list[dict[str, str]], months: set[str]) -> dict[str, bytes
 
 def stored_months(store: Store) -> list[str]:
     """The months that have a month file in the clean store, oldest first, as `YYYY-MM`."""
-    prefix = f"clean/{SOURCE}"
+    prefix = context_folder(SOURCE)
     return sorted(
         name.removesuffix(".parquet")
         for name in store.backend.children(prefix)
@@ -989,18 +974,8 @@ def stored_days(store: Store) -> list[date]:
     It reads the month files, not the pages, so a case that the mapping refuses
     does not stop the quality check.
     """
-    days = table_days(store)
+    days = ADAPTER.table_days(store)
     return [] if days is None else sorted(set(days["day"]))
-
-
-def table_days(store: Store) -> pd.DataFrame | None:
-    """The `day` column of the month files in the clean store, None when none exists."""
-    columns = []
-    for month in stored_months(store):
-        content = store.backend.read(month_path(month))
-        if content is not None:
-            columns.append(pd.read_parquet(io.BytesIO(content), columns=["day"]))
-    return pd.concat(columns, ignore_index=True) if columns else None
 
 
 def has_table(store: Store) -> bool:
@@ -1042,9 +1017,7 @@ def new_day_stored_at(store: Store) -> pd.Timestamp | None:
 
 def page_days(store: Store, line: dict[str, Any]) -> set[date]:
     """The days of the cases of one stored page, left out those that `case_day` refuses."""
-    content = store.backend.read(line["path"])
-    if content is None:
-        raise StoreError(f"Manifest points to a missing payload: {line['path']}")
+    content = store.read_payload(line["path"])
     found = set()
     for case in stored_cases(content):
         try:
@@ -1079,26 +1052,10 @@ def write_months(store: Store) -> list[str]:
     """
     table = table_cases(store)
     built = month_files(table.rows, set(stored_months(store)))
-    changed = {
-        month_path(month): content
-        for month, content in built.items()
-        if store.backend.read(month_path(month)) != content
-    }
+    tables = {month_path(SOURCE, month): content for month, content in built.items()}
     pages = {page.line["name"]: page.content for page in table.pages}
     record = lineage(SOURCE, pages, store, len(table.rows), updated_by_source=None)
-    encoded = {lineage_path(SOURCE): encode_lineage(record)}
-    paths = sorted(changed)
-    size = MAX_FILES_PER_COMMIT - 1
-    for start in range(0, len(paths), size):
-        batch = paths[start : start + size]
-        store.backend.commit(
-            {**{path: changed[path] for path in batch}, **encoded},
-            f"clean: {SOURCE} table, {len(batch)} month file(s)",
-        )
-    if not paths and without_commit(read_lineage(SOURCE, store)) != without_commit(
-        record
-    ):
-        store.backend.commit(encoded, f"clean: {SOURCE} lineage record")
+    paths = commit_clean(SOURCE, record, tables, store)
     logger.info("euvsdisinfo: %d month file(s) written", len(paths))
     return paths
 
@@ -1160,16 +1117,6 @@ class EUvsDisinfo(ContextSource):
     def stored_months(self, store: Store) -> list[str]:
         """The months that have a month file (see the function `stored_months`)."""
         return stored_months(store)
-
-    @override
-    def read_month(self, store: Store, month: str) -> bytes | None:
-        """Read the month file of the clean store (see `month_path`)."""
-        return store.backend.read(month_path(month))
-
-    @override
-    def table_days(self, store: Store) -> pd.DataFrame | None:
-        """The `day` column of the month files (see the function `table_days`)."""
-        return table_days(store)
 
     @override
     def stored_days(self, store: Store) -> list[date]:

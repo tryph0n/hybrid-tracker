@@ -234,6 +234,7 @@ flowchart TB
   module_streamlit_app_py["streamlit_app.py"]
   module_tracker_cli["tracker.cli"]
   module_tracker_clock["tracker.clock"]
+  module_tracker_countries["tracker.countries"]
   module_tracker_display_actors["tracker.display.actors"]
   module_tracker_display_charts["tracker.display.charts"]
   module_tracker_display_countries["tracker.display.countries"]
@@ -263,7 +264,6 @@ flowchart TB
   module_tracker_sources["tracker.sources"]
   module_tracker_sources_base["tracker.sources.base"]
   module_tracker_sources_cedb["tracker.sources.cedb"]
-  module_tracker_sources_countries["tracker.sources.countries"]
   module_tracker_sources_eodi["tracker.sources.eodi"]
   module_tracker_sources_eurepoc["tracker.sources.eurepoc"]
   module_tracker_sources_euvsdisinfo["tracker.sources.euvsdisinfo"]
@@ -314,7 +314,6 @@ flowchart TB
   module_app_overview --> module_tracker_sources
   module_app_page_about --> module_app_page_credits
   module_app_page_about --> module_tracker_display_i18n
-  module_app_page_about --> module_tracker_display_texts
   module_app_page_about --> module_tracker_sources
   module_app_page_actors --> module_app_blocks
   module_app_page_actors --> module_app_cache
@@ -354,8 +353,8 @@ flowchart TB
   module_app_page_data --> module_app_page_about
   module_app_page_data --> module_app_page_credits
   module_app_page_data --> module_tracker_display_i18n
-  module_app_page_data --> module_tracker_display_texts
   module_app_page_data --> module_tracker_display_views
+  module_app_page_data --> module_tracker_schema
   module_app_page_data --> module_tracker_sources
   module_app_page_data --> module_tracker_sources_base
   module_app_page_events --> module_app_blocks
@@ -436,9 +435,11 @@ flowchart TB
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
+  module_tracker_display_labels --> module_tracker_countries
   module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_views
+  module_tracker_display_texts --> module_tracker_sources
   module_tracker_display_views --> module_tracker_display_i18n
   module_tracker_display_views --> module_tracker_display_labels
   module_tracker_display_views --> module_tracker_schema
@@ -494,6 +495,7 @@ flowchart TB
   module_tracker_records --> module_tracker_layout
   module_tracker_records --> module_tracker_provenance
   module_tracker_records --> module_tracker_store
+  module_tracker_reference_actors --> module_tracker_countries
   module_tracker_reference_actors --> module_tracker_errors
   module_tracker_reference_actors --> module_tracker_http
   module_tracker_reference_actors --> module_tracker_store
@@ -512,8 +514,10 @@ flowchart TB
   module_tracker_sources --> module_tracker_sources_stanford
   module_tracker_sources --> module_tracker_store
   module_tracker_sources_base --> module_tracker_http
+  module_tracker_sources_base --> module_tracker_layout
   module_tracker_sources_base --> module_tracker_store
   module_tracker_sources_cedb --> module_tracker_clock
+  module_tracker_sources_cedb --> module_tracker_countries
   module_tracker_sources_cedb --> module_tracker_errors
   module_tracker_sources_cedb --> module_tracker_http
   module_tracker_sources_cedb --> module_tracker_paths
@@ -527,6 +531,7 @@ flowchart TB
   module_tracker_sources_eodi --> module_tracker_sources_base
   module_tracker_sources_eodi --> module_tracker_store
   module_tracker_sources_eurepoc --> module_tracker_clock
+  module_tracker_sources_eurepoc --> module_tracker_countries
   module_tracker_sources_eurepoc --> module_tracker_errors
   module_tracker_sources_eurepoc --> module_tracker_http
   module_tracker_sources_eurepoc --> module_tracker_reference_actors
@@ -534,18 +539,20 @@ flowchart TB
   module_tracker_sources_eurepoc --> module_tracker_sources_base
   module_tracker_sources_eurepoc --> module_tracker_store
   module_tracker_sources_euvsdisinfo --> module_tracker_clock
+  module_tracker_sources_euvsdisinfo --> module_tracker_countries
   module_tracker_sources_euvsdisinfo --> module_tracker_errors
   module_tracker_sources_euvsdisinfo --> module_tracker_http
   module_tracker_sources_euvsdisinfo --> module_tracker_layout
   module_tracker_sources_euvsdisinfo --> module_tracker_records
+  module_tracker_sources_euvsdisinfo --> module_tracker_schema
   module_tracker_sources_euvsdisinfo --> module_tracker_sources_base
-  module_tracker_sources_euvsdisinfo --> module_tracker_sources_countries
   module_tracker_sources_euvsdisinfo --> module_tracker_store
+  module_tracker_sources_leiden --> module_tracker_clock
+  module_tracker_sources_leiden --> module_tracker_countries
   module_tracker_sources_leiden --> module_tracker_errors
   module_tracker_sources_leiden --> module_tracker_http
   module_tracker_sources_leiden --> module_tracker_schema
   module_tracker_sources_leiden --> module_tracker_sources_base
-  module_tracker_sources_leiden --> module_tracker_sources_countries
   module_tracker_sources_leiden --> module_tracker_store
   module_tracker_sources_stanford --> module_tracker_clock
   module_tracker_sources_stanford --> module_tracker_errors
@@ -590,13 +597,14 @@ flowchart TB
 | `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | streamlit |
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
+| `tracker.countries` | `src/tracker/countries.py` | The country rule of the tracker: which text is a country code, and the name of each. | pycountry |
 | `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page: incidents by state and attribution level. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with a rate per million. | pandas |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
-| `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours and country names of the dashboard. | pycountry |
+| `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours and country names of the dashboard. |  |
 | `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |
@@ -612,16 +620,15 @@ flowchart TB
 | `tracker.pipeline.quality` | `src/tracker/pipeline/quality.py` | Quality table and run summary: one row per source and per run. | pandas |
 | `tracker.provenance` | `src/tracker/provenance.py` | Code commit and workflow run of a pipeline step, read from the GitHub variables. |  |
 | `tracker.records` | `src/tracker/records.py` | Lineage and failure records of the sources, kept in the raw store. | pandas |
-| `tracker.reference.actors` | `src/tracker/reference/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas, pycountry |
+| `tracker.reference.actors` | `src/tracker/reference/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas |
 | `tracker.reference.geonames` | `src/tracker/reference/geonames.py` | GeoNames populated places - reference data, not an event source. | pandas |
 | `tracker.reference.population` | `src/tracker/reference/population.py` | The population of the states of the European list, for one reference year. |  |
 | `tracker.schema` | `src/tracker/schema.py` | Unified event schema shared by every source adapter. | pandas |
 | `tracker.sources` | `src/tracker/sources/__init__.py` | Registry of data sources. |  |
 | `tracker.sources.base` | `src/tracker/sources/base.py` | Base class of each kind of source. | pandas |
 | `tracker.sources.cedb` | `src/tracker/sources/cedb.py` | University of Maryland, Cyber Events Database - live source. | pandas, pycountry |
-| `tracker.sources.countries` | `src/tracker/sources/countries.py` | Read a country label by its name, shared by the sources. | pycountry |
 | `tracker.sources.eodi` | `src/tracker/sources/eodi.py` | European Observatory of Drone Incidents (EODI) - live source. | pandas |
-| `tracker.sources.eurepoc` | `src/tracker/sources/eurepoc.py` | EuRepoC, Global Dataset of Cyber Incidents - static source. | pandas, pycountry |
+| `tracker.sources.eurepoc` | `src/tracker/sources/eurepoc.py` | EuRepoC, Global Dataset of Cyber Incidents - static source. | pandas |
 | `tracker.sources.euvsdisinfo` | `src/tracker/sources/euvsdisinfo.py` | EUvsDisinfo: the \`cases\` tool of the provider's MCP server, and the reads. | pandas, pyarrow |
 | `tracker.sources.leiden` | `src/tracker/sources/leiden.py` | Russian Operations Against Europe Dataset (Leiden University) - static source. | openpyxl, pandas |
 | `tracker.sources.stanford` | `src/tracker/sources/stanford.py` | Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table. | brotli, h3, pandas, pyarrow |

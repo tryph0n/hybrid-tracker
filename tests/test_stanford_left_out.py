@@ -24,6 +24,7 @@ from stanford_helpers import (
 )
 
 from tracker import cli, clock
+from tracker.layout import month_path
 from tracker.sources import stanford
 from tracker.store import LocalBackend, Store
 from tracker.summary import SUMMARY_VAR
@@ -100,7 +101,7 @@ def test_a_day_of_rows_of_no_aircraft_gives_no_row_and_its_month_file_is_written
     written = stanford.write_months(held, {month_name})
 
     month = month_table(held, month_name)
-    assert written == [stanford.month_path(month_name)]
+    assert written == [month_path(stanford.SOURCE, month_name)]
     assert empty_day not in set(month["day"])
     assert set(month["day"]) == set(DAYS)
     assert len(month) == in_area_rows() * len(DAYS)
@@ -128,9 +129,9 @@ def test_a_month_of_days_with_no_row_has_the_column_types_of_another_month(store
 
     stanford.write_months(store, {"2026-12"})
 
-    path = stanford.month_path("2026-12")
+    path = month_path(stanford.SOURCE, "2026-12")
     assert month_table(store, "2026-12").empty
-    other = store.backend.read(stanford.month_path(stanford.month_of(LAST)))
+    other = store.backend.read(month_path(stanford.SOURCE, stanford.month_of(LAST)))
     empty = store.backend.read(path)
     assert pq.read_schema(io.BytesIO(empty)).types == (
         pq.read_schema(io.BytesIO(other)).types
@@ -151,7 +152,9 @@ def test_a_month_with_rows_keeps_the_bytes_that_the_write_without_schema_gave(
     before = io.BytesIO()
     table.to_parquet(before, index=False)
     assert not table.empty
-    assert held.backend.read(stanford.month_path(month_name)) == before.getvalue()
+    assert (
+        held.backend.read(month_path(stanford.SOURCE, month_name)) == before.getvalue()
+    )
 
 
 def test_the_ingest_lists_the_day_with_rows_of_no_aircraft(command_store, monkeypatch):
@@ -173,7 +176,7 @@ def test_the_rebuild_gives_the_same_table_with_or_without_a_source(command_store
     held, summary = command_store
     zero_day = DAYS[3]
     seed(held, {day: FIXTURE for day in DAYS} | {zero_day: some_zero()})
-    month = stanford.month_path(stanford.month_of(LAST))
+    month = month_path(stanford.SOURCE, stanford.month_of(LAST))
 
     cli.main(["rebuild", "stanford"])
     first = held.backend.read(month)

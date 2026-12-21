@@ -23,9 +23,9 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-import pycountry
 
 from tracker import http
+from tracker.countries import is_country_code
 from tracker.errors import UserError
 from tracker.store import Payload
 
@@ -123,7 +123,7 @@ def alpha2(code: str, where: str) -> str:
     Raises:
         UserError: It is not.
     """
-    if code != code.upper() or pycountry.countries.get(alpha_2=code) is None:
+    if not is_country_code(code):
         raise UserError(f"{where}: {code!r} is not an ISO alpha-2 code")
     return code
 

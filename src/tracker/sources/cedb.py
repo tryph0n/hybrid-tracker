@@ -30,7 +30,7 @@ import zipfile
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import cast, override
@@ -40,11 +40,18 @@ import pandas as pd
 import pycountry
 
 from tracker import http
-from tracker.clock import utc_text
+from tracker.clock import source_time_text
+from tracker.countries import KOSOVO, country_code
 from tracker.errors import UserError
 from tracker.paths import CURATION_DIR
 from tracker.reference.actors import Lookup
-from tracker.schema import COLUMNS, EUROPEAN_STATES, make_event_id
+from tracker.schema import (
+    COLUMNS,
+    EUROPEAN_STATES,
+    ORIGIN_NOTE,
+    SCOPE_START,
+    make_event_id,
+)
 from tracker.sources.base import EventSource
 from tracker.store import Payload
 
@@ -55,7 +62,6 @@ PAGE_URL = (
 )
 WORKBOOK_NAME = "cedb.xlsx"
 SHEET = "Cyber Events Database"
-START = date(2022, 1, 1)
 
 SOURCE_COLUMNS = frozenset(
     [
@@ -116,7 +122,6 @@ UNDEFINED_ACTOR_TYPES = frozenset(["Language Model", "Large Language Model"])
 
 UNDETERMINED = "Undetermined"
 ORIGIN_ACTOR_TYPES = frozenset(["Hacktivist", UNDETERMINED])
-ORIGIN_NOTE = "the state being the country of origin of the group"
 ATTRIBUTED_BY = "Media and web sources"
 SUFFIX = "as recorded in the Cyber Events Database (C. Harry and N. Gallagher)"
 EUROPEAN_UNION = "European Union"
@@ -241,8 +246,8 @@ def target(row: Mapping[str, str]) -> str | None:
         if found is None:
             raise UserError(f"Unknown alpha-3 code {iso3!r} (slug {row['slug']}).")
         return str(found.alpha_2)
-    if name == "Kosovo":
-        return "XK"
+    if country_code(name) == KOSOVO:
+        return KOSOVO
     if name == EUROPEAN_UNION:
         return ""
     if name in NOT_LOCATED:
@@ -298,7 +303,7 @@ class Selection:
     `attribution` and `attributed_by` come from `attribution`."""
 
     in_scope: Counter[str]
-    """Rows with a European target on or after `START`, by actor type."""
+    """Rows with a European target on or after `SCOPE_START`, by actor type."""
 
     dropped: Counter[str]
     """Dropped rows, by reason: `not located`, `not European`, `before 2022`
@@ -339,7 +344,7 @@ def select(frame: pd.DataFrame) -> Selection:
     """Keep the rows in scope.
 
     A row is in scope when its target is in `EUROPEAN_STATES` or is the European
-    Union, and its `event_date` is on or after `START`. Attribution never
+    Union, and its `event_date` is on or after `SCOPE_START`. Attribution never
     decides: only the actor type does. The reasons are checked in the order of
     `Selection.dropped`.
 
@@ -375,7 +380,7 @@ def select(frame: pd.DataFrame) -> Selection:
             reason = "not located"
         elif code and code not in EUROPEAN_STATES:
             reason = "not European"
-        elif event_date(row) < START:
+        elif event_date(row) < SCOPE_START:
             reason = "before 2022"
         if reason:
             dropped[reason] += 1
@@ -732,10 +737,7 @@ class CedbSource(EventSource):
         modified = root.findtext(f"{DCTERMS}modified")
         if not modified:
             return None
-        moment = datetime.fromisoformat(re.sub(r"Z$", "+00:00", modified.strip()))
-        if moment.tzinfo is None:
-            moment = moment.replace(tzinfo=UTC)
-        return utc_text(moment)
+        return source_time_text(modified)
 
 
 ADAPTER = CedbSource()
