@@ -373,7 +373,6 @@ def test_the_sort_goes_back_to_incidents_and_gives_the_first_table_again(
     assert ranking(at).reset_index().fillna(-1).to_dict("list") == first
 
 
-
 def test_the_bars_of_the_ranking_end_at_the_largest_value_of_their_column(
     sample_data_dir,
 ):
@@ -416,10 +415,9 @@ def test_the_latest_incidents_end_with_a_button_that_opens_the_events_page_on_th
     (button,) = at.main.button
     assert button.label == "List the incidents of Poland"
     assert button.proto.icon == ":material/list:"
-    assert (
-        "Up to 10 incidents of this country, the newest first."
-        in [c.value for c in at.caption]
-    )
+    assert "Up to 10 incidents of this country, the newest first." in [
+        c.value for c in at.caption
+    ]
     tile = metrics(at)["Incidents"]
 
     button.click()
