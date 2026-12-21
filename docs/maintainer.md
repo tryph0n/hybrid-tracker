@@ -54,7 +54,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
   there are eight pages. Overview (`page_overview.py`) runs the section
-  module `overview.py`. The Overview sums up the other pages and links to each:
+  module `overview.py`. The Overview sums up the other pages and links to the
+  Geography and Events pages:
   under the title and the intro come the four headline figures (one row of
   tiles, `blocks.tile_row`: a grid of at most four columns, none narrower than
   160 px, each tile a bordered cell, so the tiles get one width and one height
@@ -69,7 +70,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the total; then the link "See them on the map (Geography)"), the table of the
   five latest events (Date, What, Country and Domain: What comes second so that
   the start of each title shows on a narrow screen) and the timeline. Under the
-  table a link, labelled with the title of
+  table of the latest events a link, labelled with the title of
   the Events page, opens the Events page with the filters of the view in its
   query, `where=all` and `lang` only when the address holds it
   (`blocks.link_params`), because the table is a preview and the Events page

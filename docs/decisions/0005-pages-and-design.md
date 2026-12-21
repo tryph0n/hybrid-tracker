@@ -16,8 +16,12 @@ object. The link to the Data and method page leaves the top of the page, because
 it stood between the figures and their explanation and it tells where the data
 comes from, which is footer content; the page stays in the menu. The blocks come
 in this order: title and intro, the four figures, the note on the last 30 days,
-"What these numbers mean", the refresh line (the common footer does not repeat
-it on the Overview), the place block, "Latest events", the timeline. The table
+"What these numbers mean", the refresh line (it stays under the figures, because
+the common footer of issue #69 will not repeat it on the Overview), the place
+block, "Latest events", the timeline. The reasons for the order: the block that
+explains the figures sits right under them; the place tiles split the first
+figure, so they come after the figures and their explanation; the latest events
+answer "what is new" before the charts. The table
 of the latest events has the columns Date, What, Country, Domain, so that the
 title of each event shows on a narrow screen. The note of issue #579 below stays
 as history. The decision does not change.
