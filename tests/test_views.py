@@ -14,6 +14,7 @@ from tracker.display.texts import (
     left_out_note,
     map_notes,
     month_note,
+    no_country_note,
     outside_note,
     refresh_line,
     split_line,
@@ -1388,6 +1389,32 @@ def test_the_outside_note_without_a_countries_filter_lists_states_by_count_then_
         "The incidents also name states outside the list, not counted here: "
         "United States (2), Brazil (1), Ukraine (1)."
     )
+
+
+@pytest.mark.parametrize(
+    ("outside", "selected", "expected"),
+    [
+        pytest.param([], (), "No country named.", id="no state at all"),
+        pytest.param(
+            ["US"],
+            ("US",),
+            "The Countries filter selects states outside the list, not counted "
+            "here: United States (1).",
+            id="filter on a state outside the list",
+        ),
+        pytest.param(
+            ["UA", "UA"],
+            (),
+            "The incidents also name states outside the list, not counted here: "
+            "Ukraine (2).",
+            id="states outside the list only",
+        ),
+    ],
+)
+def test_the_line_for_no_country_row_says_no_country_named_unless_a_state_outside_the_list_is_named(
+    outside, selected, expected
+):
+    assert no_country_note(pd.DataFrame({"value": outside}), selected) == expected
 
 
 @pytest.mark.parametrize(

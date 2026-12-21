@@ -630,7 +630,7 @@ flowchart TB
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
 | `tracker.countries` | `src/tracker/countries.py` | The country rule of the tracker: which text is a country code, and the name of each. | pycountry |
-| `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page: incidents by state and attribution level. | pandas |
+| `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page and of the block of states on the Overview. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with the rate per million. | pandas |
 | `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |

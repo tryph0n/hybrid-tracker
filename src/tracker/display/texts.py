@@ -586,6 +586,27 @@ def outside_note(
     )
 
 
+def no_country_named() -> str:
+    """The line that says that no incident of the selection names a country."""
+    return gettext("No country named.")
+
+
+def no_country_note(outside: pd.DataFrame, selected: Collection[str]) -> str:
+    """The line that stands for a table of countries with no row.
+
+    When the incidents name only states outside the list, the sentence on these
+    states says so, because "No country named." would be untrue.
+
+    Args:
+        outside: The memberships of the states outside the list, from `Shown`.
+        selected: The codes of the Countries filter.
+
+    Returns:
+        The `outside_note` sentence when there is one, else `no_country_named`.
+    """
+    return outside_note(outside, selected, True) or no_country_named()
+
+
 def country_only_caption(
     total: int, bars: CountryOnly, selected: Collection[str]
 ) -> str:

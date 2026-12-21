@@ -8,10 +8,12 @@ import pandas as pd
 import pytest
 
 from tracker.display.actors import (
+    LEVELS,
     no_state_named,
     no_state_place,
     state_level,
     state_panels,
+    top_states,
 )
 from tracker.display.views import passing_rows, scope_rows
 
@@ -204,3 +206,54 @@ def test_no_state_named_comes_after_the_states_with_more_incidents(states, none,
     panels = pd.DataFrame({"incidents": states}, dtype="int64")
 
     assert no_state_place(panels, none) == place
+
+
+def test_the_top_states_keep_the_panel_order_and_each_level_count_is_the_one_of_the_state_page():
+    rows = rows_of(
+        row("a", "official", "RU"),
+        row("a", "assessed", "RU"),
+        row("b", "assessed", "RU;BY"),
+        row("c", "claimed", "RU"),
+        row("d", "official", "BY"),
+        row("e", "claimed", "UA"),
+        row("f", "none"),
+    )
+    panels = state_panels(rows)
+
+    top = top_states(rows, panels, 10)
+
+    assert top["code"].tolist() == panels["code"].tolist() == ["RU", "BY", "UA"]
+    assert top["incidents"].tolist() == panels["incidents"].tolist()
+    for _, state in top.iterrows():
+        for level in LEVELS:
+            assert (
+                state[level] == state_level(rows, state["code"], level).counts.incidents
+            )
+    assert top[list(LEVELS)].to_dict("records") == [
+        {"official": 1, "assessed": 2, "claimed": 1},
+        {"official": 1, "assessed": 1, "claimed": 0},
+        {"official": 0, "assessed": 0, "claimed": 1},
+    ]
+
+
+def test_the_top_states_cut_the_panel_list_after_the_limit_with_ties_by_state_name():
+    rows = rows_of(
+        row("a", "official", "UA"),
+        row("b", "official", "CN"),
+        row("c", "official", "BY"),
+        row("d", "official", "RU"),
+        row("e", "official", "RU"),
+    )
+
+    top = top_states(rows, state_panels(rows), 3)
+
+    assert top["code"].tolist() == ["RU", "BY", "CN"]
+
+
+def test_the_top_states_of_rows_that_name_no_state_are_empty_with_a_column_for_each_level():
+    rows = rows_of(row("a", "none"))
+
+    top = top_states(rows, state_panels(rows), 5)
+
+    assert top.empty
+    assert set(LEVELS) <= set(top.columns)

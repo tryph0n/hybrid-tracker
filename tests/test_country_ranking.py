@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from tracker.display.countries import country_ranking
+from tracker.display.countries import country_ranking, top_countries
 from tracker.schema import EUROPEAN_STATES
 
 POPULATION = {
@@ -137,3 +137,22 @@ def test_a_state_with_no_incident_has_an_empty_main_domain_also_with_no_domain_c
 
     assert with_counts.loc["FR", "main_domain"] == ""
     assert set(empty["main_domain"]) == {""}
+
+
+def test_the_top_countries_are_the_first_ranked_states_with_an_incident_in_the_page_order():
+    given = counts(FR=5, DE=2, PL=2, EE=2, AD=1, RU=9)
+    ranked = country_ranking(given, POPULATION, NO_DOMAIN)
+
+    top = top_countries(given, 4)
+
+    assert top["code"].tolist() == ["FR", "EE", "DE", "PL"]
+    assert top["code"].tolist() == ranked["code"].head(4).tolist()
+    assert top["events"].tolist() == [5, 2, 2, 2]
+    assert top["country"].tolist() == ranked["country"].head(4).tolist()
+
+
+def test_the_top_countries_hold_no_state_without_an_incident_and_none_outside_the_list():
+    top = top_countries(counts(FR=3, RU=7), 5)
+
+    assert top["code"].tolist() == ["FR"]
+    assert top_countries(counts(), 5).empty

@@ -100,3 +100,24 @@ def country_ranking(
     return table[
         ["rank", "code", "country", "events", "main_domain", "population", "rate"]
     ]
+
+
+def top_countries(counts: pd.DataFrame, limit: int) -> pd.DataFrame:
+    """List the first states of the ranking that have an incident.
+
+    The rows and their order are those of `country_ranking`, which the Countries
+    affected page draws: the most incidents first, then by country name. A state
+    with no incident has no row.
+
+    Args:
+        counts: The incidents of each country, from `count_by_country`. It may
+            hold no row.
+        limit: The most states to list.
+
+    Returns:
+        At most `limit` rows, with `code`, `country` and `events`.
+    """
+    no_domain = pd.DataFrame({"code": [], "domain": [], "events": []})
+    ranking = country_ranking(counts, {}, no_domain)
+    found = ranking[ranking["events"] > 0].head(limit)
+    return found[["code", "country", "events"]].reset_index(drop=True)

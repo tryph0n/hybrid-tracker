@@ -1,8 +1,9 @@
-"""The counts of the Actors page: incidents by state and attribution level.
+"""The counts of the Actors page and of the block of states on the Overview.
 
-Plain functions on the passing rows (`Shown.rows`), with no Streamlit code. The
-row that names a state is the statement of its source (record 0002, State link),
-so each count reads the row, never the incident as a whole.
+Plain functions on the passing rows (`Shown.rows`), with no Streamlit code: the
+incidents by state and attribution level, and the first states with the count of
+each level. The row that names a state is the statement of its source (record
+0002, State link), so each count reads the row, never the incident as a whole.
 """
 
 from dataclasses import dataclass
@@ -85,6 +86,34 @@ def state_panels(rows: pd.DataFrame) -> pd.DataFrame:
         ["incidents", "state"], ascending=[False, True], kind="stable"
     )
     return table.reset_index(drop=True)[["code", "state", "incidents"]]
+
+
+def top_states(rows: pd.DataFrame, panels: pd.DataFrame, limit: int) -> pd.DataFrame:
+    """List the first states of the Actors page with the incidents of each level.
+
+    The states, their order and their `incidents` are those of `panels`. Each
+    level column is the count that `state_level` gives for the state and the
+    level: the incidents with a row that names the state at that level. One pass
+    over the rows gives the counts of every state.
+
+    Args:
+        rows: The passing rows, from `Shown.rows`.
+        panels: The states, from `state_panels`.
+        limit: The most states to list.
+
+    Returns:
+        The first `limit` rows of `panels`, with a column for each of `LEVELS`.
+        Empty when `panels` is.
+    """
+    named = rows[["cluster_id", "attribution", "actor_codes"]].explode("actor_codes")
+    named = named[named["attribution"].isin(LEVELS)].dropna(subset=["actor_codes"])
+    named = named[named["actor_codes"] != ""].drop_duplicates()
+    counts = named.groupby(["actor_codes", "attribution"]).size().unstack(fill_value=0)
+    top = panels.head(limit).copy()
+    for level in LEVELS:
+        found = counts[level] if level in counts else pd.Series(dtype=int)
+        top[level] = top["code"].map(found).fillna(0).astype(int)
+    return top
 
 
 def no_state_place(panels: pd.DataFrame, none_incidents: int) -> int:
