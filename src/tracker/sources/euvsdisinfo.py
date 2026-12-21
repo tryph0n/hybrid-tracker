@@ -37,7 +37,7 @@ from tracker.clock import utc_text
 from tracker.countries import country_code
 from tracker.errors import UserError
 from tracker.http import USER_AGENT
-from tracker.layout import lineage_path
+from tracker.layout import context_folder, lineage_path, month_path
 from tracker.records import (
     downloading,
     encode_lineage,
@@ -939,11 +939,6 @@ def table_cases(store: Store) -> TableCases:
     return TableCases(rows, pages)
 
 
-def month_path(month: str) -> str:
-    """Path of the month file of the table in the clean store, month as `YYYY-MM`."""
-    return f"clean/{SOURCE}/{month}.parquet"
-
-
 def month_files(rows: list[dict[str, str]], months: set[str]) -> dict[str, bytes]:
     """Encode the rows as one parquet file per calendar month of `day`.
 
@@ -971,7 +966,7 @@ def month_files(rows: list[dict[str, str]], months: set[str]) -> dict[str, bytes
 
 def stored_months(store: Store) -> list[str]:
     """The months that have a month file in the clean store, oldest first, as `YYYY-MM`."""
-    prefix = f"clean/{SOURCE}"
+    prefix = context_folder(SOURCE)
     return sorted(
         name.removesuffix(".parquet")
         for name in store.backend.children(prefix)
@@ -985,18 +980,8 @@ def stored_days(store: Store) -> list[date]:
     It reads the month files, not the pages, so a case that the mapping refuses
     does not stop the quality check.
     """
-    days = table_days(store)
+    days = ADAPTER.table_days(store)
     return [] if days is None else sorted(set(days["day"]))
-
-
-def table_days(store: Store) -> pd.DataFrame | None:
-    """The `day` column of the month files in the clean store, None when none exists."""
-    columns = []
-    for month in stored_months(store):
-        content = store.backend.read(month_path(month))
-        if content is not None:
-            columns.append(pd.read_parquet(io.BytesIO(content), columns=["day"]))
-    return pd.concat(columns, ignore_index=True) if columns else None
 
 
 def has_table(store: Store) -> bool:
@@ -1074,9 +1059,9 @@ def write_months(store: Store) -> list[str]:
     table = table_cases(store)
     built = month_files(table.rows, set(stored_months(store)))
     changed = {
-        month_path(month): content
+        month_path(SOURCE, month): content
         for month, content in built.items()
-        if store.backend.read(month_path(month)) != content
+        if store.backend.read(month_path(SOURCE, month)) != content
     }
     pages = {page.line["name"]: page.content for page in table.pages}
     record = lineage(SOURCE, pages, store, len(table.rows), updated_by_source=None)
@@ -1154,16 +1139,6 @@ class EUvsDisinfo(ContextSource):
     def stored_months(self, store: Store) -> list[str]:
         """The months that have a month file (see the function `stored_months`)."""
         return stored_months(store)
-
-    @override
-    def read_month(self, store: Store, month: str) -> bytes | None:
-        """Read the month file of the clean store (see `month_path`)."""
-        return store.backend.read(month_path(month))
-
-    @override
-    def table_days(self, store: Store) -> pd.DataFrame | None:
-        """The `day` column of the month files (see the function `table_days`)."""
-        return table_days(store)
 
     @override
     def stored_days(self, store: Store) -> list[date]:

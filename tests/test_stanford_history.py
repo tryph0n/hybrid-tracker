@@ -25,7 +25,7 @@ from stanford_helpers import (
 
 from tracker import cli, clock
 from tracker.errors import UserError
-from tracker.layout import lineage_path
+from tracker.layout import lineage_path, month_path
 from tracker.sources import stanford
 from tracker.store import LocalBackend, Store, StoreQuotaError
 from tracker.summary import SUMMARY_VAR
@@ -147,11 +147,11 @@ def test_200_days_make_4_commits_with_month_files_beside_the_next_payloads(
     assert result.stored == 200
     assert [len(payload_files(commit)) for commit in commits] == [90, 90, 20, 0]
     assert all(len(commit) <= 99 for commit in commits)
-    assert not any(stanford.month_path(month) in commits[0] for month in months)
+    assert not any(month_path(stanford.SOURCE, month) in commits[0] for month in months)
     assert any(path.startswith("clean/stanford/") for path in commits[1])
     assert payload_files(commits[1])
     written = {path for commit in commits for path in commit}
-    assert {stanford.month_path(month) for month in months} <= written
+    assert {month_path(stanford.SOURCE, month) for month in months} <= written
 
 
 @pytest.mark.disable_socket
@@ -324,11 +324,11 @@ def test_a_stopped_run_has_the_month_files_of_its_stored_days_in_one_last_commit
     commits = counting.backend.commits
     assert len(kept) == 1 + 2 * 10
     assert all(
-        counting.backend.read(stanford.month_path(month)) is not None
+        counting.backend.read(month_path(stanford.SOURCE, month)) is not None
         for month in months
     )
     assert [len(payload_files(commit)) for commit in commits] == [10, 10, 0]
-    assert stanford.month_path(stanford.month_of(asked[1][-1])) in commits[-1]
+    assert month_path(stanford.SOURCE, stanford.month_of(asked[1][-1])) in commits[-1]
 
 
 @pytest.mark.disable_socket
@@ -359,7 +359,7 @@ def test_a_rerun_writes_the_month_files_that_a_killed_run_left_out(
     open_month = stanford.month_of(asked[0][-1])
     closed = [month for month in left_out if month != open_month]
     assert closed
-    assert all(stanford.month_path(month) in repair for month in closed)
+    assert all(month_path(stanford.SOURCE, month) in repair for month in closed)
     assert not payload_files(repair)
     assert payload_files(counting.backend.commits[1])
     assert all(len(commit) <= 99 for commit in counting.backend.commits)
@@ -396,7 +396,7 @@ def month_files(held):
     return {
         month
         for month in stanford.stored_months(held)
-        if held.backend.read(stanford.month_path(month)) is not None
+        if held.backend.read(month_path(stanford.SOURCE, month)) is not None
     }
 
 

@@ -514,6 +514,7 @@ flowchart TB
   module_tracker_sources --> module_tracker_sources_stanford
   module_tracker_sources --> module_tracker_store
   module_tracker_sources_base --> module_tracker_http
+  module_tracker_sources_base --> module_tracker_layout
   module_tracker_sources_base --> module_tracker_store
   module_tracker_sources_cedb --> module_tracker_clock
   module_tracker_sources_cedb --> module_tracker_countries

@@ -27,8 +27,8 @@ import pyarrow as pa
 
 from tracker import clock
 from tracker.errors import UserError
-from tracker.http import USER_AGENT
-from tracker.layout import lineage_path
+from tracker.http import TIMEOUT, USER_AGENT
+from tracker.layout import lineage_path, month_path
 from tracker.records import (
     check_in_manifest,
     downloading,
@@ -52,7 +52,6 @@ HEADERS = {
     "User-Agent": USER_AGENT,
     "Accept-Encoding": "br",
 }
-TIMEOUT = 60
 RECHECK_DAYS = 7
 FIRST_RUN_LOOKBACK = 14
 MAX_PAYLOADS_PER_SAVE = 50
@@ -314,11 +313,6 @@ def month_of(day: date) -> str:
     return f"{day:%Y-%m}"
 
 
-def month_path(month: str) -> str:
-    """Path of the month file of the context table in the clean store."""
-    return f"clean/{SOURCE}/{month}.parquet"
-
-
 def fetched_months(lines: Sequence[Mapping[str, Any]]) -> list[str]:
     """The months of the days that a run fetched (the manifest lines of `catch_up`).
 
@@ -483,7 +477,7 @@ def build_month(store: Store, month: str) -> BuiltMonth:
     content = io.BytesIO()
     table.to_parquet(content, index=False, schema=MONTH_SCHEMA if table.empty else None)
     return BuiltMonth(
-        month_path(month), content.getvalue(), files, len(table), left_out
+        month_path(SOURCE, month), content.getvalue(), files, len(table), left_out
     )
 
 
@@ -692,21 +686,8 @@ def months_without_file(store: Store) -> set[str]:
     return {
         month
         for month in stored_months(store)
-        if store.backend.read(month_path(month)) is None
+        if store.backend.read(month_path(SOURCE, month)) is None
     }
-
-
-def table_days(store: Store) -> pd.DataFrame | None:
-    """The `day` column of the month files in the clean store, None when none exists.
-
-    Reads only that column, for the quality check.
-    """
-    columns = []
-    for month in stored_months(store):
-        content = store.backend.read(month_path(month))
-        if content is not None:
-            columns.append(pd.read_parquet(io.BytesIO(content), columns=["day"]))
-    return pd.concat(columns, ignore_index=True) if columns else None
 
 
 def new_day_stored_at(store: Store) -> pd.Timestamp | None:
@@ -909,7 +890,7 @@ def rebuild_months(store: Store) -> bool:
 
 def has_table(store: Store) -> bool:
     """Whether the clean store holds a month file of the table."""
-    return table_days(store) is not None
+    return ADAPTER.table_days(store) is not None
 
 
 class Stanford(ContextSource):
@@ -939,16 +920,6 @@ class Stanford(ContextSource):
     def stored_months(self, store: Store) -> list[str]:
         """The months of the stored days (see the function `stored_months`)."""
         return stored_months(store)
-
-    @override
-    def read_month(self, store: Store, month: str) -> bytes | None:
-        """Read the month file of the clean store (see `month_path`)."""
-        return store.backend.read(month_path(month))
-
-    @override
-    def table_days(self, store: Store) -> pd.DataFrame | None:
-        """The `day` column of the month files (see the function `table_days`)."""
-        return table_days(store)
 
     @override
     def stored_days(self, store: Store) -> list[date]:

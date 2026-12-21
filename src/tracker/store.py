@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 from tracker import clock
-from tracker.layout import MONTH_FILE_PATTERN
+from tracker.layout import MONTH_FILE_PATH_PATTERN
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi
@@ -33,7 +33,7 @@ DEFAULT_HF_REPO = "sam-bot/hybrid-tracker-raw"
 MANIFEST_NAME = "manifest.jsonl"
 SEGMENT_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 MAX_FILES_PER_COMMIT = 99
-MONTH_FILE_PATH = re.compile(rf"clean/[^/]+/{MONTH_FILE_PATTERN}")
+MONTH_FILE_PATH = re.compile(MONTH_FILE_PATH_PATTERN)
 """Path of a month file of a context table, read with one listing of its folder."""
 
 

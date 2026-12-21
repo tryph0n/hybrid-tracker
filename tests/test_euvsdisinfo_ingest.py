@@ -12,20 +12,19 @@ from test_euvsdisinfo_table import JUNE_1, JUNE_2, case, put
 
 from tracker import clock, records
 from tracker.errors import UserError
-from tracker.layout import lineage_path
+from tracker.layout import lineage_path, month_path
 from tracker.sources import euvsdisinfo
 from tracker.sources.euvsdisinfo import (
     EUvsDisinfo,
     ingest_cases,
-    month_path,
     rebuild_months,
     table_cases,
 )
 from tracker.store import LocalBackend, Payload, Store
 
 JULY_1 = JUNE_1 + 30 * 86400
-JUNE_PATH = month_path("2026-06")
-JULY_PATH = month_path("2026-07")
+JUNE_PATH = month_path(euvsdisinfo.SOURCE, "2026-06")
+JULY_PATH = month_path(euvsdisinfo.SOURCE, "2026-07")
 
 
 class RecordingBackend(LocalBackend):
