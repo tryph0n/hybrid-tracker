@@ -22,7 +22,6 @@ from tracker.display.countries import (
     MIN_POPULATION,
     RATE_FORMAT,
     country_ranking,
-    rank_by_rate,
 )
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import country_name
@@ -40,12 +39,6 @@ DESCRIPTION = lazy_gettext(
 )
 PARAM = COUNTRY_KEY
 """The key of the selector, also its name in the address."""
-
-SORT_KEY = "ranking_sort"
-"""The key of the sort control of the ranking: no filter, so no address parameter."""
-
-SORT_EVENTS = "events"
-SORT_RATE = "rate"
 
 LATEST = 10
 """The number of incidents in the table of the latest incidents of the country."""
@@ -79,7 +72,12 @@ def render(loaded: cache.Loaded) -> None:
         if ranked.shown is not None
         else pd.DataFrame({"code": [], "events": []})
     )
-    ranking = country_ranking(counts, population.values)
+    by_domain = (
+        ranked.shown.by_country_domain
+        if ranked.shown is not None
+        else pd.DataFrame({"code": [], "domain": [], "events": []})
+    )
+    ranking = country_ranking(counts, population.values, by_domain)
     in_filter = ranking[ranking["code"].isin(view.filters.countries)]
     start = in_filter if len(in_filter) else ranking
     ranking_table(ranking, population, theme)
@@ -123,7 +121,8 @@ def choose_country(ranking: pd.DataFrame, default: str) -> str:
     change of page clears a parameter that no widget is bound to.
 
     The options are the codes of the ranking in the order of the count, whatever
-    sort the ranking table has. Each label ends with the incidents of the state.
+    sort the reader gives the ranking table with a click on a header. Each label
+    ends with the incidents of the state.
 
     Args:
         ranking: The ranking, from `country_ranking`.
@@ -262,7 +261,7 @@ def ranking_table(
 ) -> None:
     """Draw the ranking of the states, its notes and the credit of the population.
 
-    The sort is not a filter: it is not in the address, and "Reset filters" leaves it.
+    A click on a header sorts the rows in the browser: the rank stays that of the count.
 
     Args:
         ranking: The ranking in the order of the count, from `country_ranking`.
@@ -270,39 +269,18 @@ def ranking_table(
         theme: The theme of the charts: the bars of the table take its text colour.
     """
     st.header(gettext("Ranking of the states"))
-    labels = {
-        SORT_EVENTS: gettext("Incidents"),
-        SORT_RATE: gettext("Incidents per million"),
-    }
-    sort = st.segmented_control(
-        gettext("Sort by"),
-        list(labels),
-        format_func=labels.__getitem__,
-        default=SORT_EVENTS,
-        required=True,
-        key=SORT_KEY,
+    st.caption(
+        gettext(
+            "All 43 states of the European list, with the filters of the "
+            "sidebar except the Countries filter. The rank follows the number "
+            "of incidents, and states with the same number share a rank. A "
+            "click on a header sorts the rows, and the ranks stay."
+        )
     )
-    if sort == SORT_RATE:
-        ranking = rank_by_rate(ranking)
-        st.caption(
-            gettext(
-                "All 43 states of the European list, with the filters of the "
-                "sidebar except the Countries filter. States with the same rate "
-                "share a rank. A state with no rate comes last, with no rank."
-            )
-        )
-    else:
-        st.caption(
-            gettext(
-                "All 43 states of the European list, with the filters of the "
-                "sidebar except the Countries filter. States with the same number "
-                "of incidents share a rank."
-            )
-        )
     bar_help = gettext("The bar runs from 0 to the highest value of this column.")
     top_rate = ranking["rate"].max()
     st.dataframe(
-        ranking[["rank", "country", "events", "population", "rate"]],
+        ranking[["rank", "country", "events", "main_domain", "population", "rate"]],
         hide_index=True,
         placeholder="",
         column_config={
@@ -317,6 +295,14 @@ def ranking_table(
                 min_value=0,
                 max_value=max(int(ranking["events"].max()), 1),
                 color=theme.ink,
+            ),
+            "main_domain": st.column_config.TextColumn(
+                gettext("Main domain"),
+                help=gettext(
+                    "The domain with the most incidents of the state, with its "
+                    "number in brackets. Domains with the same number are all "
+                    "named. An incident in two domains counts in both."
+                ),
             ),
             "population": st.column_config.NumberColumn(
                 gettext("Population"), format="%,d"

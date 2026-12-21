@@ -264,13 +264,12 @@ def test_the_page_draws_the_title_and_its_caption_then_the_ranking_then_one_coun
     at = countries_at()
 
     order = [child.type for child in at.main.children.values()][1:]
-    assert order[:16] == [
+    assert order[:15] == [
         "title",
         "caption",
         "caption",
         "caption",
         "header",
-        "button_group",
         "caption",
         "dataframe",
         "caption",
@@ -306,22 +305,17 @@ def ranking_caption(at: AppTest) -> str:
     return found
 
 
-def sort_control(at: AppTest):
-    return at.segmented_control(key="ranking_sort")
-
-
 def test_the_ranking_opens_sorted_by_incidents_with_rank_and_country_pinned_and_no_width(
     sample_data_dir,
 ):
     at = countries_at()
 
-    assert sort_control(at).value == "events"
-    assert sort_control(at).label == "Sort by"
-    assert sort_control(at).options == ["Incidents", "Incidents per million"]
+    assert not any(c.label == "Sort by" for c in at.segmented_control)
     assert ranking_caption(at) == (
         "All 43 states of the European list, with the filters of the sidebar "
-        "except the Countries filter. States with the same number of incidents "
-        "share a rank."
+        "except the Countries filter. The rank follows the number of incidents, "
+        "and states with the same number share a rank. A click on a header "
+        "sorts the rows, and the ranks stay."
     )
     columns = ranking_columns(at)
     for name in ("rank", "country"):
@@ -329,40 +323,37 @@ def test_the_ranking_opens_sorted_by_incidents_with_rank_and_country_pinned_and_
         assert "width" not in columns[name]
 
 
-def test_the_rate_sort_orders_the_table_by_rate_and_leaves_the_selector_in_the_order_of_the_count(
+def main_domains_of(at: AppTest) -> dict[str, str]:
+    return ranking(at)["main_domain"].to_dict()
+
+
+def test_the_main_domain_of_a_state_is_the_biggest_bar_of_its_domain_panel_with_the_same_number(
+    sample_data_dir,
+):
+    at = countries_at(country=MOST_INCIDENTS)
+
+    mix = json.loads(at.get("plotly_chart")[-1].proto.spec)["data"][0]
+    bars = dict(zip(mix["y"], mix["x"], strict=True))
+    top = max(bars.values())
+    expected = ", ".join(f"{name} ({top})" for name in bars if bars[name] == top)
+    assert main_domains_of(at)["Germany"] == expected == "Information (3)"
+    assert list(ranking(at).columns)[:3] == ["rank", "events", "main_domain"]
+    assert main_domains_of(at)["Latvia"] == "Air (1), Information (1)"
+    assert main_domains_of(at)["Malta"] == ""
+
+
+def test_the_main_domains_follow_the_filters_but_not_the_countries_filter(
     sample_data_dir,
 ):
     at = countries_at()
-    by_count = option_labels(at)
-    help_text = selector(at).help
+    before = main_domains_of(at)
 
-    sort_control(at).set_value("rate").run()
+    at.multiselect(key="countries").set_value(["PL"]).run()
+    assert main_domains_of(at) == before
 
-    rows = ranking(at)
-    rates = rows["rate"]
-    assert rows["rank"].iloc[0] == 1
-    assert rates.dropna().round(1).is_monotonic_decreasing
-    assert rates.isna().iloc[-3:].all() and rows["rank"].iloc[-3:].isna().all()
-    assert ranking_caption(at) == (
-        "All 43 states of the European list, with the filters of the sidebar "
-        "except the Countries filter. States with the same rate share a rank. "
-        "A state with no rate comes last, with no rank."
-    )
-    assert option_labels(at) == by_count
-    assert selector(at).help == help_text
-    assert help_text.startswith("The states are in the order of their incidents")
-
-
-def test_the_sort_goes_back_to_incidents_and_gives_the_first_table_again(
-    sample_data_dir,
-):
-    at = countries_at()
-    first = ranking(at).reset_index().fillna(-1).to_dict("list")
-
-    sort_control(at).set_value("rate").run()
-    sort_control(at).set_value("events").run()
-
-    assert ranking(at).reset_index().fillna(-1).to_dict("list") == first
+    at.multiselect(key="countries").set_value([]).run()
+    at.multiselect(key="sources").set_value(["leiden"]).run()
+    assert main_domains_of(at) != before
 
 
 def test_the_bars_of_the_ranking_end_at_the_largest_value_of_their_column(
