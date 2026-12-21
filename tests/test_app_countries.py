@@ -5,16 +5,20 @@ import json
 import pandas as pd
 import pytest
 from conftest import APP
+from streamlit.proto.Metric_pb2 import Metric as MetricProto
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
+    BROGEL_EODI,
     body_notes,
     clear_streamlit_cache,
     fake_hub,
     fetch_dated,
+    link_incidents,
     metrics,
     open_page,
     run_app,
+    set_today,
 )
 
 from tracker.reference.population import load_population
@@ -85,6 +89,26 @@ def test_a_link_with_a_country_shows_its_tiles_charts_and_latest_incidents_and_k
         "title",
         "domain_label",
     ]
+
+
+def test_the_three_tiles_are_one_row_of_the_tile_row_and_the_change_is_grey_with_its_base_period(
+    sample_data_dir, monkeypatch
+):
+    set_today(monkeypatch, "2026-12-02")
+    link_incidents(**{BROGEL_EODI: {"date": "2026-11-27"}})
+
+    at = countries_at(country="BE")
+
+    (grid,) = at.grid
+    assert [cell.children[0].label for cell in grid.children.values()] == [
+        "Incidents",
+        "Last 30 days",
+        "Officially attributed",
+    ]
+    last_30 = next(m for m in at.metric if m.label == "Last 30 days")
+    assert (last_30.value, last_30.delta) == ("1", "1")
+    assert last_30.proto.color == MetricProto.MetricColor.GRAY
+    assert last_30.proto.delta_description == "vs. the 30 days before"
 
 
 @pytest.mark.parametrize(
@@ -278,7 +302,7 @@ def test_the_page_draws_the_title_and_its_caption_then_the_ranking_then_one_coun
         "header",
         "selectbox",
         "caption",
-        "flex_container",
+        "grid_container",
         "flex_container",
     ]
     assert at.title[0].value == "Countries affected"

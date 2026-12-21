@@ -59,6 +59,25 @@ LATEST_COLUMNS = ("date", "country_names", "domain_label", "title")
 """The columns of the table of the latest events: the head of the Events table."""
 
 
+def last_30_tile(shown: Shown, help_text: str) -> Tile:
+    """The tile of the figure "Last 30 days": the count and its change.
+
+    Args:
+        shown: The tables of the filter state.
+        help_text: The help text of the figure, from `tile_helps`.
+
+    Returns:
+        The tile, with the change against the 30 days before and its base period.
+    """
+    return Tile(
+        str(TILE_LABELS["Last 30 days"]),
+        int(shown.last_30),
+        help=help_text,
+        change=int(shown.last_30 - shown.previous_30),
+        change_description=gettext("vs. the 30 days before"),
+    )
+
+
 def headline_figures(
     shown: Shown,
     filters: Filters,
@@ -94,12 +113,7 @@ def headline_figures(
     )
     tile_row(
         [
-            Tile(
-                str(TILE_LABELS["Last 30 days"]),
-                int(shown.last_30),
-                help=tile_help["Last 30 days"],
-                change=int(shown.last_30 - shown.previous_30),
-            ),
+            last_30_tile(shown, tile_help["Last 30 days"]),
             Tile(
                 str(TILE_LABELS["Countries"]),
                 len(shown.by_country),

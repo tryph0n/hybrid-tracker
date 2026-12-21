@@ -40,6 +40,7 @@ from conftest import (
 )
 from streamlit.elements.lib import policies
 from streamlit.proto.Block_pb2 import Block
+from streamlit.proto.Metric_pb2 import Metric as MetricProto
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 
@@ -3797,6 +3798,8 @@ def test_the_overview_figures_count_each_window_and_show_the_change(
 
     tiles = {tile.label: tile for tile in at.metric}
     assert (tiles["Last 30 days"].value, tiles["Last 30 days"].delta) == ("1", "-1")
+    assert tiles["Last 30 days"].proto.color == MetricProto.MetricColor.GRAY
+    assert tiles["Last 30 days"].proto.delta_description == "vs. the 30 days before"
     assert tiles["Latest event"].value == "2026-11-27"
     assert "Compared with the 30 days before" in tiles["Last 30 days"].help
     assert "counts in a window only if that date falls" not in captions(at)

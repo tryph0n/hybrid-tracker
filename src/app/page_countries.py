@@ -8,11 +8,13 @@ import streamlit as st
 from app import cache, overview, sidebar
 from app.blocks import (
     CHART_CONFIG,
+    Tile,
     chart_card,
     chart_note,
     events_button,
     page_lines,
     stop_texts,
+    tile_row,
 )
 from app.language import session_language
 from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
@@ -231,26 +233,20 @@ def tiles(shown: Shown) -> None:
         shown.official_count,
         incidents,
     )
-    row = st.container(horizontal=True)
-    row.metric(
-        gettext("Incidents"),
-        incidents,
-        help=gettext("The incidents of this country that pass the filters."),
-        border=True,
-    )
-    row.metric(
-        str(overview.TILE_LABELS["Last 30 days"]),
-        int(shown.last_30),
-        delta=int(shown.last_30 - shown.previous_30),
-        delta_color="inverse",
-        help=helps["Last 30 days"],
-        border=True,
-    )
-    row.metric(
-        str(overview.TILE_LABELS["Officially attributed"]),
-        f"{shown.official_count / incidents:.1%}",
-        help=helps["Officially attributed"],
-        border=True,
+    tile_row(
+        [
+            Tile(
+                gettext("Incidents"),
+                incidents,
+                help=gettext("The incidents of this country that pass the filters."),
+            ),
+            overview.last_30_tile(shown, helps["Last 30 days"]),
+            Tile(
+                str(overview.TILE_LABELS["Officially attributed"]),
+                f"{shown.official_count / incidents:.1%}",
+                help=helps["Officially attributed"],
+            ),
+        ]
     )
     if shown.last_30_month_dated:
         st.caption(last_30_note())
