@@ -3254,12 +3254,16 @@ def test_a_cached_body_builds_its_text_in_the_language_of_its_argument_with_no_s
     raw = cache.read_hub(hub.configured_revision()).events
 
     events = cache.prepared_events(raw, REVISION, "fr")
-    in_domain = pd.DataFrame({"cluster_id": ["a"], "value": ["Air"]})
-    figure = cache.domain_mix_chart(in_domain, theme_of(False), "fr")
+    timeline = pd.DataFrame(
+        {"line_date": pd.to_datetime(["2025-01-06"]), "value": ["Air"]}
+    )
+    figure = cache.timeline_chart(
+        timeline, theme_of(False), True, (), REVISION_DATE, "fr"
+    )
 
     assert "Aerien" in set(events["domain_label"])
-    assert figure.layout.xaxis.title.text == "Signalements"
-    assert i18n.gettext("Incidents") == "Incidents"
+    assert figure.layout.yaxis.title.text == "Evenements"
+    assert i18n.gettext("Events") == "Events"
 
 
 def test_a_key_in_another_language_than_the_session_holds_the_text_of_its_key(
