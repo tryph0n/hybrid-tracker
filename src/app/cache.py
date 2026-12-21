@@ -6,8 +6,8 @@ such function takes the language as an argument, which makes it part of the key
 (`StateKey` holds it for the values of a filter state): a session reads only the
 copy in its own language. The body of each such function runs inside `in_language`,
 which sets the language of the body from that argument, so the entry holds the
-text of its key whatever thread fills it: a session, the refresh of the read, or
-code with no session. The language ends with the body.
+text of its key whatever thread fills it: a session, or code with no session.
+The language ends with the body.
 
 The values that a page derives from its tables (the Actors counts, the split and
 the places of the Where section) are cached for each filter state. A page gets
@@ -273,7 +273,7 @@ def filtered_tables(
         today: The UTC day.
         filters: The values of the filters.
         order: The sources that the data holds, first in the source order first.
-        language: The language of the session.
+        language: The language of the texts of the tables.
 
     Returns:
         The tables, from `build_tables`.
