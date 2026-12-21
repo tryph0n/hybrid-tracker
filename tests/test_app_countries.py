@@ -336,9 +336,9 @@ def test_the_sort_goes_back_to_incidents_and_gives_the_first_table_again(
     sample_data_dir,
 ):
     at = countries_at()
-    first = ranking(at).fillna(-1).to_dict("list")
+    first = ranking(at).reset_index().fillna(-1).to_dict("list")
 
     sort_control(at).set_value("rate").run()
     sort_control(at).set_value("events").run()
 
-    assert ranking(at).fillna(-1).to_dict("list") == first
+    assert ranking(at).reset_index().fillna(-1).to_dict("list") == first

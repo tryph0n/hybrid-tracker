@@ -213,12 +213,13 @@ def test_a_search_typed_on_the_events_page_sets_the_button_on_the_same_run(
     assert button(at).disabled
 
 
-def test_a_change_of_the_ranking_sort_alone_leaves_the_button_disabled(
+def test_reset_leaves_the_sort_of_the_ranking_and_the_sort_alone_keeps_the_button_disabled(
     sample_data_dir,
 ):
-    at = countries_at()
-
+    at = countries_at(sources="leiden")
     at.segmented_control(key="ranking_sort").set_value("rate").run()
+
+    button(at).click().run()
 
     assert at.segmented_control(key="ranking_sort").value == "rate"
     assert button(at).disabled
