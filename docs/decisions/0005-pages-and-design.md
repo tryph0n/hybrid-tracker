@@ -3,6 +3,14 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-21: issue #698 takes the control "Sort by" off the ranking of the
+Countries affected page and adds the column "Main domain" after "Incidents": the
+domain with the most incidents of the state, with its number. The rank follows
+the number of incidents, and a click on a header sorts the rows in the browser
+with the ranks unchanged. The reason: a click on a header already sorts by any
+column, and the ranking did not say which kind of incident touches a state. The
+decision does not change.
+
 2026-12-21: issue #625 puts the ranking of the Countries affected page before
 the figures of one country. The page now reads: title and caption, the ranking
 of the states (with the sort of issue #601), then the heading "One country" with
@@ -281,7 +289,7 @@ its ticket states them.
   does one country compare with the others. A country counts the incidents that
   a source gives it, where the source places the incident or as its target. The
   page opens on a ranking table that shows events per million inhabitants
-  beside the raw count, with bars, sorted by incidents or by the rate. Under
+  beside the raw count, with bars, and the main domain of each state. Under
   the heading "One country": figures, timeline, domain mix and latest events of
   the chosen country, with a button to its incidents on the Events page. The
   filter is a country selector, driven by the URL.
