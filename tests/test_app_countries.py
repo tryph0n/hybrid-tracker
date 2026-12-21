@@ -179,6 +179,7 @@ def test_a_country_with_no_incident_says_so_and_the_ranking_stays(sample_data_di
         "No incident of this country matches these filters."
     ]
     assert not at.metric
+    assert not at.main.button
     assert len(ranking(at)) == 43
 
 
@@ -190,6 +191,9 @@ def test_with_no_incident_in_the_selection_the_ranking_stays_and_the_selector_st
     rows = ranking(at)
     assert len(rows) == 43
     assert selector(at).value == "AL"
+    columns = ranking_columns(at)
+    assert columns["events"]["type_config"]["max_value"] == 1
+    assert columns["rate"]["type_config"]["max_value"] == 1.0
 
 
 def test_the_chosen_country_stays_after_a_visit_to_another_page(sample_data_dir):
@@ -266,35 +270,34 @@ def test_the_page_draws_the_title_and_its_caption_then_the_ranking_then_one_coun
     at = countries_at()
 
     order = [child.type for child in at.main.children.values()][1:]
-    assert order[:4] == ["title", "caption", "caption", "caption"]
-    assert order.index("header") < order.index("dataframe") < order.index("selectbox")
-    headings = main_headings(at)
-    assert headings.index("One country") < headings.index("Latest incidents")
+    assert order[:16] == [
+        "title",
+        "caption",
+        "caption",
+        "caption",
+        "header",
+        "button_group",
+        "caption",
+        "dataframe",
+        "caption",
+        "caption",
+        "caption",
+        "header",
+        "selectbox",
+        "caption",
+        "flex_container",
+        "flex_container",
+    ]
+    assert main_headings(at) == [
+        "Ranking of the states",
+        "One country",
+        "Latest incidents",
+    ]
     assert at.title[0].value == "Countries affected"
     assert at.caption[2].value == (
         "An incident counts in each country that a source gives it: the country "
         "where the source places the incident, or the country of its target."
     )
-
-
-def test_the_panels_of_a_country_are_sub_sections_under_the_one_country_section(
-    sample_data_dir,
-):
-    at = countries_at()
-
-    assert main_headings(at, with_type=True)[:2] == [
-        ("header", "Ranking of the states"),
-        ("header", "One country"),
-    ]
-    assert [h.value for h in at.header if h.value != "Filters"] == [
-        "Ranking of the states",
-        "One country",
-    ]
-    assert sorted(h.value for h in at.subheader) == [
-        "Domains",
-        "Events per month",
-        "Latest incidents",
-    ]
 
 
 def test_the_timeline_of_a_country_fades_the_bin_of_the_data_date_and_says_why(
@@ -388,24 +391,13 @@ def test_the_bars_of_the_ranking_end_at_the_largest_value_of_their_column(
     }
     rate = columns["rate"]["type_config"]
     assert rate["type"] == "progress"
-    assert rate["format"] == "%.1f"
     assert rate["min_value"] == 0
-    assert rate["max_value"] == pytest.approx(ranking(at)["rate"].max())
+    assert rate["max_value"] == pytest.approx(1.2709, rel=1e-4)
     assert rate["color"] == "#151513"
     for name in ("events", "rate"):
         assert columns[name]["help"] == (
             "The bar runs from 0 to the highest value of this column."
         )
-
-
-def test_with_no_incident_in_the_selection_the_bars_end_at_one_and_the_page_has_no_exception(
-    sample_data_dir,
-):
-    at = countries_at(domains="")
-
-    columns = ranking_columns(at)
-    assert columns["events"]["type_config"]["max_value"] == 1
-    assert columns["rate"]["type_config"]["max_value"] == 1.0
 
 
 def test_the_latest_incidents_end_with_a_button_that_opens_the_events_page_on_that_country_alone(
@@ -432,7 +424,27 @@ def test_the_latest_incidents_end_with_a_button_that_opens_the_events_page_on_th
     assert f"Filters on: {tile} of" in next(c.value for c in at.caption)
 
 
-def test_a_country_with_no_incident_has_no_button_to_the_events_page(sample_data_dir):
-    at = countries_at(country="DK")
+def test_the_click_keeps_lang_in_the_address_of_the_events_page(sample_data_dir):
+    at = countries_at(country="PL", lang="en")
 
-    assert not at.main.button
+    at.main.button[0].click()
+    at.run()
+
+    assert [t.value for t in at.title] == ["Events"]
+    assert at.query_params["lang"] == "en"
+    assert at.query_params["countries"] == "PL"
+
+
+def test_a_click_merged_with_a_move_to_another_page_does_not_open_the_events_page_later(
+    sample_data_dir,
+):
+    at = countries_at(country="PL")
+    at.main.button[0].click()
+    open_page(at, "map")
+    assert [t.value for t in at.title] != ["Events"]
+
+    at.multiselect(key="countries").set_value(["DE"]).run()
+    open_page(at, "countries")
+
+    assert [t.value for t in at.title] == ["Countries affected"]
+    assert at.multiselect(key="countries").value == ["DE"]

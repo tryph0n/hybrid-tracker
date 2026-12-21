@@ -86,3 +86,18 @@ def test_the_overview_timeline_is_a_section(sample_data_dir):
     found = headings(page_at("overview").main)
 
     assert (2, "Events per month") in found
+
+
+def test_the_countries_page_has_two_sections_and_the_panels_of_a_country_are_sub_sections(
+    sample_data_dir,
+):
+    found = headings(page_at("countries").main)
+
+    assert found == [
+        (1, "Countries affected"),
+        (2, "Ranking of the states"),
+        (2, "One country"),
+        (3, "Events per month"),
+        (3, "Domains"),
+        (3, "Latest incidents"),
+    ]
