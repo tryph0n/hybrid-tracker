@@ -335,12 +335,13 @@ def incident_panel(
 def member(column: pd.Series, values: Collection[Any]) -> pd.Series:
     """Tell for each item of a column of texts whether `values` holds it.
 
-    The same result as `Series.isin`, which is slow on a column of Arrow strings
-    (3 to 8 ms on the 1841 events, against 0.5 ms for a set lookup), and the
-    build tests the `cluster_id` column six times.
+    The same result as `Series.isin` for a column with no missing value, such as
+    `cluster_id`. `isin` is slow on a column of Arrow strings (3 to 8 ms on the
+    1841 events, against 0.5 ms for a set lookup), and the build tests
+    `cluster_id` six times.
     """
     held = set(values)
-    return pd.Series([item in held for item in column], index=column.index)
+    return pd.Series([item in held for item in column], index=column.index, dtype=bool)
 
 
 def per_source_values(
