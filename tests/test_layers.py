@@ -21,6 +21,7 @@ KERNEL = {
     "records",
     "http",
     "countries",
+    "text",
 }
 ALLOWED = {
     "kernel": {"kernel"},

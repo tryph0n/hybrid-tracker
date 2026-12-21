@@ -10,7 +10,6 @@ place and no coordinates. Licence: CC BY 4.0. https://www.geonames.org
 
 import csv
 import io
-import unicodedata
 import zipfile
 
 import pandas as pd
@@ -18,6 +17,7 @@ import pandas as pd
 from tracker import http
 from tracker.errors import UserError
 from tracker.store import Payload
+from tracker.text import strip_marks
 
 SOURCE = "geonames"
 FILE_NAME = "cities500.zip"
@@ -87,8 +87,7 @@ def fold(text: str) -> str:
 
     The same function folds the names of the file and the places of the events.
     """
-    decomposed = unicodedata.normalize("NFKD", text.casefold())
-    bare = "".join(char for char in decomposed if not unicodedata.combining(char))
+    bare = strip_marks(text.casefold())
     return " ".join(bare.split())
 
 

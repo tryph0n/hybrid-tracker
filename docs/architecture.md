@@ -272,6 +272,7 @@ flowchart TB
   module_tracker_sources_stanford["tracker.sources.stanford"]
   module_tracker_store["tracker.store"]
   module_tracker_summary["tracker.summary"]
+  module_tracker_text["tracker.text"]
   module_architecture_py["architecture.py"]
   module_check_changelog_py["check_changelog.py"]
   module_check_mermaid_py["check_mermaid.py"]
@@ -460,6 +461,7 @@ flowchart TB
   module_tracker_pipeline_build --> module_tracker_sources_cedb
   module_tracker_pipeline_build --> module_tracker_sources_eurepoc
   module_tracker_pipeline_build --> module_tracker_store
+  module_tracker_pipeline_build --> module_tracker_summary
   module_tracker_pipeline_card --> module_tracker_errors
   module_tracker_pipeline_card --> module_tracker_layout
   module_tracker_pipeline_card --> module_tracker_paths
@@ -471,6 +473,7 @@ flowchart TB
   module_tracker_pipeline_dedup --> module_tracker_countries
   module_tracker_pipeline_dedup --> module_tracker_errors
   module_tracker_pipeline_dedup --> module_tracker_schema
+  module_tracker_pipeline_dedup --> module_tracker_text
   module_tracker_pipeline_ingest --> module_tracker_errors
   module_tracker_pipeline_ingest --> module_tracker_layout
   module_tracker_pipeline_ingest --> module_tracker_records
@@ -478,6 +481,7 @@ flowchart TB
   module_tracker_pipeline_ingest --> module_tracker_sources
   module_tracker_pipeline_ingest --> module_tracker_sources_base
   module_tracker_pipeline_ingest --> module_tracker_store
+  module_tracker_pipeline_ingest --> module_tracker_summary
   module_tracker_pipeline_publish --> module_tracker_errors
   module_tracker_pipeline_publish --> module_tracker_layout
   module_tracker_pipeline_publish --> module_tracker_pipeline_card
@@ -506,6 +510,7 @@ flowchart TB
   module_tracker_reference_geonames --> module_tracker_errors
   module_tracker_reference_geonames --> module_tracker_http
   module_tracker_reference_geonames --> module_tracker_store
+  module_tracker_reference_geonames --> module_tracker_text
   module_tracker_schema --> module_tracker_errors
   module_tracker_sources --> module_tracker_reference_actors
   module_tracker_sources --> module_tracker_reference_geonames
@@ -640,6 +645,7 @@ flowchart TB
 | `tracker.sources.stanford` | `src/tracker/sources/stanford.py` | Stanford GNSS interference (rfi.stanford.edu): daily heatmaps and context table. | brotli, h3, pandas, pyarrow |
 | `tracker.store` | `src/tracker/store.py` | Raw store client: keeps each source payload as fetched, with a manifest. | httpx2, huggingface_hub |
 | `tracker.summary` | `src/tracker/summary.py` | The run summary: the Markdown file that a CI run shows on its page. |  |
+| `tracker.text` | `src/tracker/text.py` | Text rules shared by the data run and the adapters. |  |
 | `architecture.py` | `scripts/architecture.py` | Generate docs/architecture.md, the architecture diagrams, from the code. | yaml |
 | `check_changelog.py` | `scripts/check_changelog.py` | Check that the changelog names each data version and links each entry to its commit. |  |
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |
