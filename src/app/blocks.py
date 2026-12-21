@@ -185,9 +185,12 @@ class Tile:
     change: int | None = None
     """The change of the figure, shown under it.
 
-    A rise is drawn red (`delta_color="inverse"` in `tile_row`), because the
-    only tile with a change today counts incidents.
+    `tile_row` draws every change grey, whatever its sign, because a colour
+    would judge a change that the page only states.
     """
+
+    change_description: str | None = None
+    """The base period of the change, shown next to its number."""
 
     link: TileLink | None = None
     """The link under the figure."""
@@ -210,7 +213,7 @@ def tile_row(tiles: Sequence[Tile]) -> None:
     holds the figure and its link, so the tiles of a row have one height and the
     link sits in the frame of its figure. The figure has no border of its own,
     because a frame in a cell draws two borders. The tiles set no colour, so the
-    theme colours apply.
+    theme colours apply, and every change is grey, whatever its sign.
 
     Args:
         tiles: The tiles of the row, in order.
@@ -222,7 +225,8 @@ def tile_row(tiles: Sequence[Tile]) -> None:
                 tile.label,
                 tile.value,
                 delta=tile.change,
-                delta_color="inverse",
+                delta_color="off",
+                delta_description=tile.change_description,
                 help=tile.help,
             )
             if tile.link:
