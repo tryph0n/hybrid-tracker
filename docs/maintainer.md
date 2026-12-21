@@ -42,8 +42,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - `src/streamlit_app.py` is the entry point and the frame of every page. It is
   a script, not part of the package. On each rerun it loads the cached data,
   calls `st.navigation` with `position="top"`, draws the shared filters of the
-  sidebar, writes them to the view state, opens the Events page when a click asked for it, and runs the page that the visitor
-  chose. The menu of pages is in the top header on a wide screen (checked at
+  sidebar, writes them to the view state, opens the Events page when a click
+  asked for it, and runs the page that the visitor chose. The menu of pages is in the top header on a wide screen (checked at
   1400 px), and the sidebar holds the filters only. On a narrow screen
   (checked at 390 px, Streamlit 1.68) Streamlit does not draw the menu in the
   header. The header shows only the button that opens the sidebar, and the
@@ -101,8 +101,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   (the click of `blocks.events_button` writes the filters into the session and
   notes its page; the entry point calls `blocks.open_requested_events_page`
   after the sidebar, and a note of another page is dropped, so a click that the
-  browser merges with a move to another page does not open Events later; the filters of that click stay set). A
-  filter that is a string in the session, as the Period, takes a string.
+  browser merges with a move to another page does not open Events later; the
+  filters of that click stay set). A filter that is a string in the session,
+  as the Period, takes a string.
   The population is `tracker.reference.population`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
