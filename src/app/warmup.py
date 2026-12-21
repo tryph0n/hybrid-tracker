@@ -1,0 +1,37 @@
+"""Fill the caches that the first visit of the default page reads, with no session."""
+
+from app import cache, language, overview, sidebar
+from tracker.display import charts, i18n
+
+
+def fill_default_page() -> None:
+    """Fill, in each offered language, what the Overview reads with the default filters.
+
+    The steps are those of the page, called with the arguments that the page
+    gives: the read of the Hub (one for all the languages), the prepared events,
+    the tables, the split of the count tiles and the timeline in the light and
+    the dark theme, because the theme of the first reader is unknown. It runs in
+    a thread that has no session, so it sets the language of each step itself and
+    reads nothing of a session.
+
+    The read is the first step. An error is not caught here: the caller logs it.
+    """
+    for code in language.offered():
+        loaded = cache.load_in(code)
+        filters = sidebar.default_filters(loaded.published)
+        key = cache.state_key(loaded, filters)
+        tables = cache.tables_at(loaded, key)
+        shown = tables.shown
+        if shown is None:
+            continue
+        cache.where_split_of(shown.lines, key)
+        with i18n.language_of(code):
+            for dark in (False, True):
+                overview.timeline_figure(
+                    shown,
+                    tables.stops,
+                    filters,
+                    charts.theme_of(dark),
+                    loaded.revision_date,
+                    code,
+                )

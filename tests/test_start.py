@@ -8,13 +8,25 @@ import sys
 import threading
 
 import pytest
-from conftest import ROOT
+import streamlit as st
+from conftest import APP, REVISION, ROOT
+from streamlit.testing.v1 import AppTest
+from test_app import built_figures, table_runs  # noqa: F401 (fixtures)
 
+from app import cache
 from tracker.display import hub
 
 spec = importlib.util.spec_from_file_location("start", ROOT / "src" / "start.py")
 start = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(start)
+
+
+@pytest.fixture(autouse=True)
+def clear_streamlit_cache():
+    """The warm-up fills the caches of the process: each test starts and leaves with none."""
+    st.cache_resource.clear()
+    yield
+    st.cache_resource.clear()
 
 
 def run_lifespan(on_inside=None):
@@ -54,7 +66,7 @@ def test_a_warm_up_that_raises_logs_one_warning_and_no_end(monkeypatch, caplog):
     def failing_load(revision, fallback):
         raise FileNotFoundError("no snapshot")
 
-    monkeypatch.setattr(start, "load_published", failing_load)
+    monkeypatch.setattr(cache, "load_published", failing_load)
     with caplog.at_level(logging.INFO, logger="start"):
         start.warm_up()
     assert [r for r in caplog.record_tuples if r[0] == "start"] == [
@@ -67,20 +79,61 @@ def test_a_warm_up_that_raises_logs_one_warning_and_no_end(monkeypatch, caplog):
 
 
 def test_the_warm_up_loads_the_configured_revision_and_logs_its_end(
-    monkeypatch, caplog, tmp_path
+    monkeypatch, caplog, tmp_path, sample_data_dir, hub_fetches
 ):
     monkeypatch.setenv(hub.REVISION_VARIABLE, "v9.9.9")
     monkeypatch.setenv(hub.SNAPSHOT_VARIABLE, str(tmp_path))
     seen = []
-    monkeypatch.setattr(
-        start,
-        "load_published",
-        lambda revision, fallback: seen.append((revision, fallback)),
-    )
+    load_published = hub.load_published
+
+    def recording_load(revision, fallback):
+        seen.append((revision, fallback))
+        return load_published(revision, fallback)
+
+    monkeypatch.setattr(cache, "load_published", recording_load)
     with caplog.at_level(logging.INFO, logger="start"):
         start.warm_up()
     assert seen == [("v9.9.9", tmp_path)]
     assert any("Warm-up done in" in r.getMessage() for r in caplog.records)
+
+
+def test_after_the_warm_up_a_first_session_of_each_language_and_theme_builds_nothing(
+    sample_data_dir,
+    labels_catalogue,
+    hub_fetches,
+    table_runs,  # noqa: F811
+    built_figures,  # noqa: F811
+    derived_runs,
+):
+    start.warm_up()
+    warmed = (
+        len(hub_fetches),
+        len(table_runs),
+        len(derived_runs["where_split"]),
+        built_figures["timeline"],
+    )
+    assert warmed == (1, 2, 2, 4)
+    for code, domain in [("en", "Air"), ("fr", "Aerien")]:
+        for theme in ("light", "dark"):
+            at = AppTest.from_file(str(APP), default_timeout=30)
+            at.query_params["lang"] = code
+            at.context["theme"] = theme
+            at.run()
+            assert not at.exception, [error.value for error in at.exception]
+            assert at.session_state["view"].language == code
+            assert domain in at.multiselect(key="domains").options
+    assert (
+        len(hub_fetches),
+        len(table_runs),
+        len(derived_runs["where_split"]),
+        built_figures["timeline"],
+    ) == warmed
+    assert hub_fetches == [hub.configured_revision()]
+    assert (
+        cache.prepared_events(None, REVISION, "fr")["domain_label"]
+        .isin(["Aerien"])
+        .any()
+    )
 
 
 def is_module(name: str) -> bool:

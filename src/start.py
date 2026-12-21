@@ -13,8 +13,6 @@ from contextlib import asynccontextmanager
 
 import streamlit as st
 
-from tracker.display.hub import configured_revision, load_published, snapshot_dir
-
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 if not logger.handlers:
@@ -56,6 +54,7 @@ DASHBOARD_MODULES = (
     "tracker.display.charts",
     "tracker.display.countries",
     "tracker.display.credits",
+    "tracker.display.hub",
     "tracker.display.i18n",
     "tracker.display.labels",
     "tracker.display.texts",
@@ -65,16 +64,20 @@ DASHBOARD_MODULES = (
 
 
 def warm_up() -> None:
-    """Import the dashboard modules and download the published files.
+    """Import the dashboard modules and fill the caches of the default page.
 
-    The Hub disk cache then serves the first session. A failure is logged as a
-    warning and stops nothing: the warm-up only saves time.
+    The read of the Hub comes first, then `app.warmup` fills the data, the tables,
+    the split and the timeline of the Overview in each offered language, so the
+    first session finds them. A failure is logged as a warning and stops nothing:
+    the warm-up only saves time.
     """
     started = time.monotonic()
     try:
         for name in DASHBOARD_MODULES:
             importlib.import_module(name)
-        load_published(configured_revision(), snapshot_dir())
+        from app import warmup
+
+        warmup.fill_default_page()
     except Exception:
         logger.warning(
             "Warm-up failed, the first session loads as before", exc_info=True

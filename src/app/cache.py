@@ -2,12 +2,23 @@
 
 The sessions share each cache, and a cached value can hold text in a language
 (the label columns of the events and the tables, the texts of a figure). Each
-such function takes the language of the session as an argument, which makes it
-part of the key: a session reads only the copy in its own language. The code of
-the function reads the language from the provider of the session, which is the
-same one, as the page sets the language before it reads any cache.
+such function takes the language as an argument, which makes it part of the key
+(`StateKey` holds it for the values of a filter state): a session reads only the
+copy in its own language. The body of each such function runs inside `in_language`,
+which sets the language of the body from that argument, so the entry holds the
+text of its key whatever thread fills it: a session, or code with no session.
+The language ends with the body.
+
+The values that a page derives from its tables (the Actors counts, the split and
+the places of the Where section) are cached for each filter state. A page gets
+the key of its filter state once, with `state_key`, and gives it to the tables and
+to each derived value: the key holds the UTC day, so a run that crosses midnight
+must not read the day again for each value.
 """
 
+import functools
+import inspect
+from collections.abc import Callable
 from datetime import date
 from typing import NamedTuple
 
@@ -17,15 +28,33 @@ import streamlit as st
 
 from app.language import LANGUAGES, session_language
 from tracker import clock
-from tracker.display import charts
-from tracker.display.hub import configured_revision, load_published, snapshot_dir
+from tracker.display import charts, i18n
+from tracker.display.actors import (
+    Counts,
+    StateLevel,
+    no_state_named,
+    state_level,
+    state_panels,
+)
+from tracker.display.hub import (
+    Published,
+    configured_revision,
+    load_published,
+    snapshot_dir,
+)
 from tracker.display.views import (
+    CoordinateCoverage,
     Filters,
+    Place,
     Tables,
+    WhereSplit,
     build_tables,
+    coordinate_coverage,
+    places,
     prepare_events,
     published_sources,
     shown_name,
+    where_split,
 )
 from tracker.sources import SOURCES
 
@@ -37,6 +66,34 @@ FIGURE_CACHE_ENTRIES = 64
 # for the same reason.
 TABLE_CACHE_ENTRIES = 32
 
+# The raw read of the Hub: the configured revision is one value for the process, so
+# one entry. The same key replaces its entry after the ttl, so none stays as well.
+READ_CACHE_ENTRIES = 1
+
+# The prepared events, one for each commit and language: the commit that the read
+# gives changes once a day, so the old and the new commit are both there for a time.
+PREPARED_CACHE_ENTRIES = 2 * len(LANGUAGES)
+
+# What a page derives from the tables of one filter state and language: the table
+# of states, the split of the lines, the sources with coordinates. One entry is
+# at most about 8 KB, so the bound is the one of the tables that they come from.
+STATE_VALUE_CACHE_ENTRIES = TABLE_CACHE_ENTRIES
+
+# The incidents of one state and level, with their memberships. On the published
+# data (1,841 events) one entry takes about 55 KB of process memory. A visit opens
+# a few states at three levels each and changes the filters a few times, so about
+# 60 entries; 128 leave room for more, and stay near 7 MB when full.
+STATE_LEVEL_CACHE_ENTRIES = 128
+
+# The incidents with no state named, one entry for each filter state and language:
+# about 200 KB of process memory on the published data, so 32 entries are about 6 MB.
+NO_STATE_CACHE_ENTRIES = TABLE_CACHE_ENTRIES
+
+# The places with several incidents of the list under the map. Each place holds its
+# own small frame, so one entry takes about 1.5 MB of process memory on the published
+# data (57 places): 8 entries stay near 12 MB on a host of 512 MB.
+PLACES_CACHE_ENTRIES = 8
+
 SOURCE_NAMES = {name: source.short_name for name, source in SOURCES.items()}
 SHOWN_NAMES = {
     name: shown_name(source.short_name, source.title)
@@ -44,55 +101,85 @@ SHOWN_NAMES = {
 }
 
 
-@st.cache_data(ttl="1h", max_entries=2 * len(LANGUAGES))
-def load_events(
-    revision: str,
-    language: str,
-) -> tuple[
-    pd.DataFrame,
-    str,
-    str,
-    str,
-    pd.DataFrame | None,
-    dict[str, tuple[date, date] | None],
-]:
-    """Load and prepare the published events: the Hub is read once an hour.
+def in_language[**P, R](func: Callable[P, R]) -> Callable[P, R]:
+    """Run a cached body in the language of its `language` or `key` argument.
 
-    The label columns are in `language`, so the cache holds one copy of the events
-    for each language: at most `2 * len(LANGUAGES)` entries in all, shared by the
-    revisions and the languages, on a host of 512 MB.
+    Put it under the cache decorator. The language of the body comes from the
+    argument `language`, else from `key.language` (a `StateKey`), never from the
+    session, and it ends with the body, also when the body raises.
+    """
+    signature = inspect.signature(func)
+
+    @functools.wraps(func)
+    def run(*args: P.args, **kwargs: P.kwargs) -> R:
+        bound = signature.bind(*args, **kwargs).arguments
+        language = bound["language"] if "language" in bound else bound["key"].language
+        with i18n.language_of(language):
+            return func(*args, **kwargs)
+
+    return run
+
+
+@st.cache_resource(ttl="1h", max_entries=READ_CACHE_ENTRIES, refresh_mode="background")
+def read_hub(revision: str) -> Published:
+    """Read the published data at a revision: the Hub is read once an hour.
+
+    After the hour, a session gets the data that the process has at once, and a
+    thread reads the Hub again and replaces it in the same entry. Streamlit
+    hard-expires that entry at twice the ttl, and a read that raises keeps the old
+    data until then. A read that fails on the Hub does not raise: it gives the
+    bundled snapshot with its notice. The refresh runs in a thread with no
+    session, so the read holds no text in a language and takes nothing from the
+    session: all the languages share it. The value is shared by the sessions and by the
+    preparation of every language: nothing may change it, and `prepared_events`
+    works on a copy.
 
     Args:
-        revision: The revision to read.
-        language: The language of the session, which the label columns are in.
+        revision: The configured revision to read.
 
     Returns:
-        The events, the revision read, its date and whether the bundled
-        snapshot was used because the Hub could not be read, the quality
-        table (None when it could not be read), and the first and the newest day
-        of each context source (see `tracker.display.hub.Published.context`).
+        The raw events, the revision read and its date, the quality table, the
+        first and the newest day of each context source, and whether the bundled
+        snapshot was used and why (see `tracker.display.hub.Published`).
     """
-    published = load_published(revision, snapshot_dir())
-    events = published.events
+    return load_published(revision, snapshot_dir())
+
+
+@st.cache_resource(max_entries=PREPARED_CACHE_ENTRIES)
+@in_language
+def prepared_events(_events: pd.DataFrame, commit: str, language: str) -> pd.DataFrame:
+    """Prepare the events of one commit for one language, shared by the sessions.
+
+    The label columns are in `language`, so the cache holds one copy for each
+    commit and language. The key is the commit and the language: `_events` is
+    `Published.events` of that commit, which is not hashed. The quality table and
+    the context days are not in the value, so a read that lacks them at a commit
+    and a later read that has them share this entry. Nothing may change the value:
+    the sessions share it.
+
+    Args:
+        _events: The raw events of the read, which this function does not change.
+        commit: The revision that the read gave.
+        language: The language of the label columns.
+
+    Returns:
+        The events with the dates as timestamps and the columns of
+        `tracker.display.views.prepare_events`.
+    """
+    events = _events.assign(
+        date=pd.to_datetime(_events["date"]),
+        end_date=pd.to_datetime(_events["end_date"]),
+    )
     if "drone_presence" not in events:
         events["drone_presence"] = None
-    events["date"] = pd.to_datetime(events["date"])
-    events["end_date"] = pd.to_datetime(events["end_date"])
-    events = prepare_events(events)
-    return (
-        events,
-        published.revision,
-        published.date,
-        published.failure,
-        published.quality,
-        published.context,
-    )
+    return prepare_events(events)
 
 
 figure_cache = st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
 
 
 @figure_cache
+@in_language
 def timeline_chart(
     in_domain: pd.DataFrame,
     theme: charts.Theme,
@@ -107,6 +194,7 @@ def timeline_chart(
 
 
 @figure_cache
+@in_language
 def domain_mix_chart(
     in_domain: pd.DataFrame, theme: charts.Theme, language: str
 ) -> go.Figure:
@@ -115,6 +203,7 @@ def domain_mix_chart(
 
 
 @figure_cache
+@in_language
 def country_domain_chart(
     in_country: pd.DataFrame,
     in_domain: pd.DataFrame,
@@ -133,6 +222,7 @@ def coverage_chart(bars: pd.DataFrame) -> go.Figure:
 
 
 @figure_cache
+@in_language
 def points_map(
     located: pd.DataFrame,
     in_domain: pd.DataFrame,
@@ -144,6 +234,7 @@ def points_map(
 
 
 @figure_cache
+@in_language
 def countries_map(
     counts: pd.DataFrame, theme: charts.Theme, url: str, language: str
 ) -> go.Figure:
@@ -152,6 +243,7 @@ def countries_map(
 
 
 @figure_cache
+@in_language
 def country_only_chart(
     counts: pd.DataFrame, theme: charts.Theme, language: str
 ) -> go.Figure:
@@ -160,6 +252,7 @@ def country_only_chart(
 
 
 @st.cache_resource(max_entries=TABLE_CACHE_ENTRIES, show_spinner=False)
+@in_language
 def filtered_tables(
     _events: pd.DataFrame,
     revision: str,
@@ -171,7 +264,7 @@ def filtered_tables(
     """Compute the tables of the page for one filter state, shared by the sessions.
 
     The cache key is the data revision, the day, the filters, the order and the
-    language: `_events` is the table of `load_events(revision, language)`, so it is
+    language: `_events` is the table of `prepared_events`, so it is
     not hashed, and its label columns, which the tables copy, are in `language`.
 
     Args:
@@ -180,7 +273,7 @@ def filtered_tables(
         today: The UTC day.
         filters: The values of the filters.
         order: The sources that the data holds, first in the source order first.
-        language: The language of the session.
+        language: The language of the texts of the tables.
 
     Returns:
         The tables, from `build_tables`.
@@ -195,8 +288,106 @@ def filtered_tables(
     )
 
 
+class StateKey(NamedTuple):
+    """Every input of what a page derives from one filter state.
+
+    A cached function that derives a value from the tables of a filter state takes
+    this key, so each such value is computed once for each filter state and
+    language and shared by the sessions. The tables of the state are the one
+    input that the key leaves out, because they come from the key.
+    """
+
+    revision: str
+    today: pd.Timestamp
+    filters: Filters
+    order: tuple[str, ...]
+    language: str
+
+
+def state_key(loaded: "Loaded", filters: Filters) -> StateKey:
+    """Return the key of a filter state, as of the UTC day and the language of `loaded`.
+
+    A page calls this once for each run and gives the key to `tables_at` and to
+    the cached values, because the day is read here and nowhere else: two reads on
+    both sides of midnight UTC would store the values of one day under the key of
+    the next.
+
+    Args:
+        loaded: The published data, from `load`.
+        filters: The values of the filters.
+    """
+    return StateKey(
+        loaded.revision,
+        clock.utc_today(),
+        filters,
+        tuple(loaded.published),
+        loaded.language,
+    )
+
+
+@st.cache_resource(max_entries=STATE_VALUE_CACHE_ENTRIES, show_spinner=False)
+@in_language
+def state_panels_of(_rows: pd.DataFrame, key: StateKey) -> pd.DataFrame:
+    """Cache `state_panels` for each filter state.
+
+    `_rows` is `Shown.rows` of the tables of `key`, so it is not hashed. The value
+    is shared by the sessions: a page reads it and never changes it.
+    """
+    return state_panels(_rows)
+
+
+@st.cache_resource(max_entries=NO_STATE_CACHE_ENTRIES, show_spinner=False)
+@in_language
+def no_state_named_of(_rows: pd.DataFrame, key: StateKey) -> Counts:
+    """Cache `no_state_named` for each filter state, read only like the other values."""
+    return no_state_named(_rows)
+
+
+@st.cache_resource(max_entries=STATE_LEVEL_CACHE_ENTRIES, show_spinner=False)
+@in_language
+def state_level_of(
+    _rows: pd.DataFrame, key: StateKey, code: str, level: str
+) -> StateLevel:
+    """Cache `state_level` for each filter state, state and level, read only."""
+    return state_level(_rows, code, level)
+
+
+@st.cache_resource(max_entries=STATE_VALUE_CACHE_ENTRIES, show_spinner=False)
+@in_language
+def where_split_of(_lines: pd.DataFrame, key: StateKey) -> WhereSplit:
+    """Cache `where_split` for each filter state: the Overview and the Geography page share it."""
+    return where_split(_lines)
+
+
+@st.cache_resource(max_entries=STATE_VALUE_CACHE_ENTRIES, show_spinner=False)
+@in_language
+def coverage_of(_listed: pd.DataFrame, key: StateKey) -> CoordinateCoverage:
+    """Cache `coordinate_coverage` for each filter state, read only."""
+    return coordinate_coverage(_listed)
+
+
+@st.cache_resource(max_entries=PLACES_CACHE_ENTRIES, show_spinner=False)
+@in_language
+def places_of(
+    _located: pd.DataFrame,
+    _in_domain: pd.DataFrame,
+    key: StateKey,
+    order: tuple[str, ...],
+) -> list[Place]:
+    """Cache the places with several incidents for each filter state.
+
+    Only these places are kept, because the list under the map offers only them and
+    each place holds its own frame, so the whole list takes about 5 MB of process
+    memory for each filter state. `order` is the domain labels of the legend.
+
+    The labels depend on the language only, not on the theme, so the theme is not
+    in the key. The places are read only: the page lists them and never changes one.
+    """
+    return [place for place in places(_located, _in_domain, order) if place.count > 1]
+
+
 class Loaded(NamedTuple):
-    """The published data that every page reads, from `load`."""
+    """The published data that every page reads, from `load`, in one language."""
 
     events: pd.DataFrame
     revision: str
@@ -207,34 +398,53 @@ class Loaded(NamedTuple):
     context: dict[str, tuple[date, date] | None]
     published: list[str]
     listed_sources: list[str]
+    language: str
+
+
+def load_in(language: str) -> Loaded:
+    """Read the cached events of a language and the sources that they hold.
+
+    Args:
+        language: The language of the label columns.
+    """
+    configured = configured_revision()
+    published = read_hub(configured)
+    events = prepared_events(published.events, published.revision, language)
+    return Loaded(
+        events=events,
+        revision=published.revision,
+        revision_date=published.date,
+        configured=configured,
+        hub_failure=published.failure,
+        quality=published.quality,
+        context=published.context,
+        published=published_sources(events, list(SOURCES)),
+        listed_sources=published_sources(events, list(SOURCES), published.context),
+        language=language,
+    )
 
 
 def load() -> Loaded:
-    """Read the cached events and the sources that they hold."""
-    configured = configured_revision()
-    events, revision, data_date, hub_failure, quality, context = load_events(
-        configured, session_language()
-    )
-    return Loaded(
-        events=events,
-        revision=revision,
-        revision_date=data_date,
-        configured=configured,
-        hub_failure=hub_failure,
-        quality=quality,
-        context=context,
-        published=published_sources(events, list(SOURCES)),
-        listed_sources=published_sources(events, list(SOURCES), context),
+    """Read the cached events in the language of the session."""
+    return load_in(session_language())
+
+
+def tables_at(loaded: Loaded, key: StateKey) -> Tables:
+    """Return the cached tables of the filter state that `key` names."""
+    return filtered_tables(
+        loaded.events,
+        key.revision,
+        key.today,
+        key.filters,
+        list(key.order),
+        key.language,
     )
 
 
 def tables_of(loaded: Loaded, filters: Filters) -> Tables:
-    """Return the cached tables of one filter state, as of the UTC day."""
-    return filtered_tables(
-        loaded.events,
-        loaded.revision,
-        clock.utc_today(),
-        filters,
-        loaded.published,
-        session_language(),
-    )
+    """Return the cached tables of one filter state, as of the UTC day.
+
+    A page that also reads values derived from the tables takes `state_key` once
+    and calls `tables_at`, so that the tables and these values share one key.
+    """
+    return tables_at(loaded, state_key(loaded, filters))

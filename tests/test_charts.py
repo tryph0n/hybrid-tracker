@@ -791,3 +791,18 @@ def test_the_domain_bars_leave_about_half_a_slot_between_them():
     fig = charts.domain_mix_chart(incidents_in("Air", 1), theme_of(False))
 
     assert fig.layout.bargap == 0.45
+
+
+def test_the_hover_is_built_once_for_each_place_not_for_each_point(monkeypatch):
+    located, _ = map_frames(["d"])
+    located["lat"] = [50.0, 50.0, 50.0, 50.0045]
+    located["lon"] = 8.0
+    in_domain = pd.DataFrame({"cluster_id": ["a", "b", "c", "d"], "value": ["Air"] * 4})
+    built = []
+    real = charts.place_hover
+    monkeypatch.setattr(charts, "place_hover", lambda p: built.append(p) or real(p))
+
+    (trace,) = points_map(located, in_domain, theme_of(False)).data
+
+    assert len(trace.hovertext) == 4
+    assert len(built) == 2

@@ -27,10 +27,7 @@ from tracker.display.views import (
     Place,
     Shown,
     bars_min_width,
-    coordinate_coverage,
     has_point,
-    places,
-    where_split,
 )
 
 BARS_SCROLL_KEY = "country_only_scroll"
@@ -57,6 +54,7 @@ def bars_scroll_css(scroll_key: str, chart_key: str, min_width: int) -> str:
 
 def render_where(
     shown: Shown,
+    key: cache.StateKey,
     theme: Theme,
     countries: list[str],
     events_page: st.Page,
@@ -66,6 +64,7 @@ def render_where(
 
     Args:
         shown: The tables of the filter state.
+        key: The key of the filter state, from `cache.state_key`.
         theme: The theme of the charts.
         countries: The countries chosen in the sidebar.
         events_page: The Events page, which the tiles under the split line open.
@@ -75,8 +74,8 @@ def render_where(
     bars = shown.bars
     st.header(gettext("Where"))
     located = lines[has_point(lines)]
-    coverage = coordinate_coverage(shown.listed)
-    split = where_split(lines)
+    coverage = cache.coverage_of(shown.listed, key)
+    split = cache.where_split_of(lines, key)
     without_names = ", ".join(
         cache.SHOWN_NAMES[name] for name in coverage.sources_without
     )
@@ -105,7 +104,7 @@ def render_where(
                 )
             )
     if not located.empty:
-        render_places(located, shown, theme)
+        render_places(located, shown, key, theme)
     if split.countries_only:
         with chart_card(count_title(split.countries_only, "country_only"), level=3):
             if not bars.counts.empty:
@@ -151,7 +150,9 @@ def place_labels(found: list[Place]) -> list[str]:
     ]
 
 
-def render_places(located: pd.DataFrame, shown: Shown, theme: Theme) -> None:
+def render_places(
+    located: pd.DataFrame, shown: Shown, key: cache.StateKey, theme: Theme
+) -> None:
     """Draw the selector of the places with several incidents and their table.
 
     The map cannot select a point that `AppTest` can drive, and a selector serves
@@ -160,13 +161,10 @@ def render_places(located: pd.DataFrame, shown: Shown, theme: Theme) -> None:
     Args:
         located: The incident lines with a point.
         shown: The tables of the filter state.
+        key: The key of the filter state, from `cache.state_key`.
         theme: The theme of the charts.
     """
-    several = [
-        place
-        for place in places(located, shown.in_domain, list(theme.colors))
-        if place.count > 1
-    ]
+    several = cache.places_of(located, shown.in_domain, key, tuple(theme.colors))
     if not several:
         return
     labels = place_labels(several)

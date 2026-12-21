@@ -3,6 +3,7 @@
 from typing import Literal
 
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 from app import cache
@@ -40,7 +41,6 @@ from tracker.display.views import (
     latest_event,
     open_bin_date,
     stop_mark,
-    where_split,
 )
 from tracker.sources import SOURCES
 
@@ -132,6 +132,38 @@ def headline_figures(
             st.markdown(f"**{TILE_LABELS[code]}:** {text}")
 
 
+def timeline_figure(
+    shown: Shown,
+    stops: list[SourceStop],
+    filters: Filters,
+    theme: Theme,
+    data_date: str,
+    language: str,
+) -> go.Figure:
+    """Return the cached timeline of a filter state, in `language`.
+
+    The page and the warm-up of the server both call this, so the warm-up fills
+    the entry that a session reads.
+
+    Args:
+        shown: The tables of the filter state.
+        stops: The sources that stop before the end of the period.
+        filters: The filters of the sidebar.
+        theme: The theme of the chart.
+        data_date: The date of the data, `Loaded.revision_date`.
+        language: The language of the text of the figure.
+    """
+    weekly = is_weekly(filters.days)
+    marks = tuple(
+        (SOURCES[stop.source].short_name, stop_mark(stop.last_day, weekly))
+        for stop in stops
+        if stop.shown
+    )
+    return cache.timeline_chart(
+        shown.timeline, theme, weekly, marks, data_date, language
+    )
+
+
 def timeline(
     shown: Shown,
     stops: list[SourceStop],
@@ -154,11 +186,6 @@ def timeline(
         level: The level of the heading: 2 for a section, 3 for a sub-section.
     """
     weekly = is_weekly(filters.days)
-    marks = tuple(
-        (SOURCES[stop.source].short_name, stop_mark(stop.last_day, weekly))
-        for stop in stops
-        if stop.shown
-    )
     timeline_text = timeline_notes(
         stop_texts,
         left_out_note(shown.left_out, weekly),
@@ -169,8 +196,8 @@ def timeline(
         level=level,
     ):
         st.plotly_chart(
-            cache.timeline_chart(
-                shown.timeline, theme, weekly, marks, data_date, session_language()
+            timeline_figure(
+                shown, stops, filters, theme, data_date, session_language()
             ),
             config=CHART_CONFIG,
         )
@@ -180,6 +207,7 @@ def timeline(
 
 def where_tiles(
     shown: Shown,
+    key: cache.StateKey,
     map_page: st.Page,
     events_page: st.Page,
     params: dict[str, list[str]],
@@ -191,6 +219,7 @@ def where_tiles(
 
     Args:
         shown: The tables of the filter state.
+        key: The key of the filter state, from `cache.state_key`.
         map_page: The Geography page, which the link opens.
         events_page: The Events page, which the tiles open.
         params: The query parameters of the links, as `link_params` gives them.
@@ -201,7 +230,9 @@ def where_tiles(
         icon=":material/map:",
         query_params=params,
     )
-    count_tiles(events_page, params, where_parts(where_split(shown.lines)))
+    count_tiles(
+        events_page, params, where_parts(cache.where_split_of(shown.lines, key))
+    )
 
 
 def latest_events(

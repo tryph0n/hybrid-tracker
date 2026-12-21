@@ -615,6 +615,7 @@ def points_map(
         if not group:
             continue
         points = [place for place in group for _ in range(place.count)]
+        hovers = [place_hover(place) for place in group]
         fig.add_trace(
             go.Scattermap(
                 name=label,
@@ -623,7 +624,11 @@ def points_map(
                 lon=[place.lon for place in points],
                 mode="markers",
                 textfont={"family": DARK_NUMBER_FONT} if theme.dark else None,
-                hovertext=[place_hover(place) for place in points],
+                hovertext=[
+                    hover
+                    for hover, place in zip(hovers, group, strict=True)
+                    for _ in range(place.count)
+                ],
                 hovertemplate="%{hovertext}<extra></extra>",
                 marker={
                     "color": colors[label],

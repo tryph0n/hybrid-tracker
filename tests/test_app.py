@@ -9,6 +9,7 @@ import io
 import json
 import logging
 import re
+import threading
 import zipfile
 from collections.abc import Callable
 from datetime import date
@@ -42,7 +43,7 @@ from streamlit.proto.Block_pb2 import Block
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 
-from app import language, sidebar, where
+from app import cache, language, sidebar, where
 from tracker import clock
 from tracker.clock import utc_today
 from tracker.display import charts, hub, i18n, views
@@ -64,7 +65,6 @@ from tracker.store import LocalBackend, Payload, Store
 @pytest.fixture(autouse=True)
 def clear_streamlit_cache():
     """The app caches the events and the figures: every test starts with none."""
-    st.cache_data.clear()
     st.cache_resource.clear()
 
 
@@ -123,7 +123,6 @@ def default_page(tmp_path_factory):
         )
         patch.setattr(hub, "fetch_quality", missing_quality_table)
         patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
-        st.cache_data.clear()
         st.cache_resource.clear()
         return run_app()
 
@@ -144,7 +143,6 @@ def map_page(tmp_path_factory):
         )
         patch.setattr(hub, "fetch_quality", missing_quality_table)
         patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
-        st.cache_data.clear()
         st.cache_resource.clear()
         return run_map()
 
@@ -720,7 +718,7 @@ def sources_named(notes: list[str]) -> set[str]:
 
 
 def month_note_page(monkeypatch, period, sources):
-    st.cache_data.clear()
+    st.cache_resource.clear()
     set_today(monkeypatch, "2026-12-02")
     at = run_app()
     at.selectbox(key="period").set_value(period).run()
@@ -1798,7 +1796,6 @@ def test_the_hover_says_where_the_point_comes_from(sample_data_dir):
     located = eodi[eodi["lat"].notna()]
     eodi.loc[located.index[0], "geo_precision"] = "place"
     eodi.to_csv(events_path("eodi"), index=False)
-    st.cache_data.clear()
     st.cache_resource.clear()
     assert "Point: Town centre (GeoNames) of the place that the source names" in (
         hover_text(run_map())
@@ -2465,6 +2462,40 @@ def table_runs(monkeypatch):
     return runs
 
 
+def test_a_rerun_of_the_map_with_the_same_filters_computes_the_split_the_coverage_and_the_places_no_more(
+    sample_data_dir, derived_runs
+):
+    at = run_map()
+    assert {name: len(runs) for name, runs in derived_runs.items()} == {
+        "where_split": 1,
+        "coordinate_coverage": 1,
+        "places": 1,
+    }
+    at.run()
+    assert {name: len(runs) for name, runs in derived_runs.items()} == {
+        "where_split": 1,
+        "coordinate_coverage": 1,
+        "places": 1,
+    }
+    at.multiselect(key="domains").set_value(["air"]).run()
+    assert {name: len(runs) for name, runs in derived_runs.items()} == {
+        "where_split": 2,
+        "coordinate_coverage": 2,
+        "places": 2,
+    }
+
+
+def test_the_overview_a_rerun_of_it_and_the_map_with_the_same_filters_compute_the_split_once(
+    sample_data_dir, derived_runs
+):
+    at = run_app()
+    at.run()
+    open_page(at, "map")
+    assert len(derived_runs["where_split"]) == 1
+    at.multiselect(key="domains").set_value(["espionage"]).run()
+    assert len(derived_runs["where_split"]) == 2
+
+
 def test_two_sessions_in_the_default_state_compute_the_tables_once(
     sample_data_dir, table_runs
 ):
@@ -2796,7 +2827,6 @@ def test_a_year_dated_incident_counts_and_shows_on_the_map_but_in_no_bar(
 ):
     before = year_dated_reading(run_app())
     add_year_dated_incident()
-    st.cache_data.clear()
     st.cache_resource.clear()
     after = year_dated_reading(run_app())
 
@@ -3137,6 +3167,133 @@ def test_two_sessions_in_two_languages_each_read_the_labels_and_figures_in_their
         i18n.set_language_provider(lambda lang=lang: lang)
         assert domain in set(event_table(at)["domain_label"])
     assert "Aerien" not in english.multiselect(key="domains").options
+
+
+def test_the_hub_is_read_once_for_two_languages_that_each_keep_their_labels(
+    sample_data_dir, labels_catalogue, hub_fetches
+):
+    run_map("fr")
+    run_map("en")
+
+    assert hub_fetches == [hub.configured_revision()]
+    french = cache.prepared_events(None, REVISION, "fr")
+    english = cache.prepared_events(None, REVISION, "en")
+    assert french is not english
+    assert "Aerien" in set(french["domain_label"])
+    assert "Aerien" not in set(english["domain_label"])
+
+
+def test_the_hub_read_runs_in_a_thread_with_no_session_and_no_language(
+    sample_data_dir, monkeypatch
+):
+    def no_session() -> str:
+        raise AssertionError("the read asked for the language of a session")
+
+    monkeypatch.setattr(i18n, "_provider", no_session)
+    monkeypatch.setattr(cache, "session_language", no_session)
+    result = []
+    thread = threading.Thread(
+        target=lambda: result.append(cache.read_hub.__wrapped__(REVISION))
+    )
+    thread.start()
+    thread.join()
+
+    (published,) = result
+    assert published.revision == REVISION
+    assert len(published.events) == len(read_all_events())
+
+
+def test_the_sessions_and_the_preparation_leave_the_events_of_the_read_unchanged(
+    sample_data_dir, labels_catalogue
+):
+    published = cache.read_hub(hub.configured_revision())
+    before = published.events.copy(deep=True)
+
+    run_map("fr")
+    run_map("en")
+
+    assert cache.read_hub(hub.configured_revision()) is published
+    pd.testing.assert_frame_equal(published.events, before)
+    assert not pd.api.types.is_datetime64_any_dtype(published.events["date"])
+
+
+def test_another_commit_of_the_same_revision_shows_its_events_tables_and_footer(
+    sample_data_dir, monkeypatch
+):
+    before = run_app()
+    kept = read_all_events().iloc[:-3]
+    path = sample_data_dir / "other.parquet"
+    kept.to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, "d" * 40, "2026-12-01"))
+    cache.read_hub.clear()
+
+    after = run_app()
+
+    shown = kept[kept["event_status"] != "dismissed"]
+    assert incident_count(after) == len(shown) < incident_count(before)
+    assert f"revision {'d' * 7} of 2026-12-01" in after.caption[-1].value
+    assert f"revision {REVISION[:7]}" in before.caption[-1].value
+
+
+def test_a_later_read_of_the_same_commit_shows_the_quality_table_that_the_first_lacked(
+    sample_data_dir, monkeypatch
+):
+    blank = "Refresh time unknown (no quality table)"
+    assert blank in captions(run_app())
+    runs = [("2026-11-26T03:00:00+00:00", "eodi", "2026-11-26T02:00:00+00:00")]
+    quality = pd.DataFrame(runs, columns=["run_at", "source", "last_fetch_at"])
+    monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
+    cache.read_hub.clear()
+
+    assert "Last refreshed 2026-11-26 02:00 UTC" in captions(run_app())
+
+
+def test_a_cached_body_builds_its_text_in_the_language_of_its_argument_with_no_session(
+    sample_data_dir, labels_catalogue, language
+):
+    language("en")
+    raw = cache.read_hub(hub.configured_revision()).events
+
+    events = cache.prepared_events(raw, REVISION, "fr")
+    timeline = pd.DataFrame(
+        {"line_date": pd.to_datetime(["2025-01-06"]), "value": ["Air"]}
+    )
+    figure = cache.timeline_chart(
+        timeline, theme_of(False), True, (), REVISION_DATE, "fr"
+    )
+
+    assert "Aerien" in set(events["domain_label"])
+    assert figure.layout.yaxis.title.text == "Evenements"
+    assert i18n.gettext("Events") == "Events"
+
+
+def test_a_key_in_another_language_than_the_session_holds_the_text_of_its_key(
+    sample_data_dir, labels_catalogue, language
+):
+    language("en")
+    loaded = cache.load_in("fr")
+    key = cache.state_key(loaded, sidebar.default_filters(loaded.published))
+    tables = cache.tables_at(loaded, key)
+
+    assert key.language == "fr"
+    assert "Aerien" in set(tables.shown.rows["domain_label"])
+
+
+def test_two_sessions_in_two_languages_each_list_the_incidents_of_a_place_in_their_own(
+    sample_data_dir, labels_catalogue, language
+):
+    share_places(3)
+    french = run_map("fr")
+    i18n.set_language_provider(lambda: "fr")
+    place_selector(french).select_index(0).run()
+    english = run_map("en")
+    i18n.set_language_provider(lambda: "en")
+    place_selector(english).select_index(0).run()
+
+    french_labels = table_with(french, "chosen place", {"status_label"}).value
+    english_labels = table_with(english, "chosen place", {"status_label"}).value
+    assert "Aerien" in set(french_labels["domain_label"])
+    assert "Aerien" not in set(english_labels["domain_label"])
 
 
 def add_incidents_for_the_notes():
@@ -3957,7 +4114,7 @@ def test_a_new_date_of_the_data_replaces_the_cached_timeline(
     fetch_dated(monkeypatch, "2026-09-30")
     first = chart(run_app(), 0)
     fetch_dated(monkeypatch, "2026-11-26")
-    st.cache_data.clear()
+    cache.read_hub.clear()
     second = chart(run_app(), 0)
 
     assert any(0.5 in (trace.marker.opacity or ()) for trace in first.data)
