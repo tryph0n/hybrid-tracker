@@ -88,10 +88,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the total; then the link "See them on the map (Geography)"), the table of the
   five latest events (Date, What, Country and Domain: What comes second so that
   the start of each title shows on a narrow screen) and the timeline. Under the
-  table of the latest events the link "List all the incidents" opens the Events page with the filters of the view in its
-  query, `where=all` and `lang` only when the address holds it
-  (`blocks.link_params`), because the table is a preview and the Events page
-  lists every incident. The Overview draws no map: a map stays only if it adds
+  table of the latest events the link "List all the incidents" opens the
+  Events page with the filters of the view in its query, `where=all` and `lang`
+  only when the address holds it (`blocks.link_params`), because the table is a
+  preview and the Events page lists every incident. The Overview draws no map: a map stays only if it adds
   a synthesis. After the timeline come the card "Incidents per domain"
   (`blocks.domain_mix_card`, the card of the Countries affected page too) and
   two blocks side by side, which stack on a narrow screen. "Countries affected"
@@ -170,16 +170,16 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   shares `st.session_state["period"]` with the sidebar Period (the slider has
   its own key and copies the value, `sidebar.period_slider`), then the sections
   of `where.py` (the Where section and the countries section); under its split
-  line, `blocks.count_tiles` draws one tile of the tile row for each part of the split,
-  in the order of the split line and of the filter by place: all, at a place,
-  in a country only, with no country (labelled "at sea only" when every
-  incident with no country is at sea). A tile shows the count, the label and
-  one link that names its list ("List all the incidents", "List the incidents
-  at a place", "List the incidents in a country only", "List the incidents with
-  no country", or "List the incidents at sea only" when the tile reads "At sea
-  only"; `blocks.where_parts`) and opens the Events page with the filters of the view,
-  `lang` when the address holds it, and `where` set to `all`, `located`,
-  `country` or `none`. A part with no incident has no tile, and the Overview
+  line, `blocks.count_tiles` draws one tile of the tile row for each part of
+  the split, in the order of the split line and of the filter by place: all, at
+  a place, in a country only, with no country (labelled "at sea only" when
+  every incident with no country is at sea). A tile shows the count, the label
+  and one link that names its list ("List all the incidents", "List the
+  incidents at a place", "List the incidents in a country only", "List the
+  incidents with no country", or "List the incidents at sea only" when the tile
+  reads "At sea only"; `blocks.where_parts`) and opens the Events page with the
+  filters of the view, `lang` when the address holds it, and `where` set to
+  `all`, `located`, `country` or `none`. A part with no incident has no tile, and the Overview
   draws the same tiles without the tile "All incidents" (its figure Incidents is
   the total), under the heading "Place given by the sources". The tiles set no
   colour and no CSS, and wrap onto more rows on a narrow screen. Events
