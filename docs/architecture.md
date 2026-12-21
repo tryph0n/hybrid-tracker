@@ -437,6 +437,7 @@ flowchart TB
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
+  module_tracker_display_hub --> module_tracker_store
   module_tracker_display_labels --> module_tracker_countries
   module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_i18n
