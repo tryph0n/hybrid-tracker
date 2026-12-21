@@ -59,6 +59,9 @@ COLUMNS = [
 ]
 """Columns of the `threat_actors` table."""
 
+CURATION_FILE = "actors.csv"
+"""The name of the curation file of the actors, in the curation folder."""
+
 CURATION_COLUMNS = [
     "actor",
     "country",

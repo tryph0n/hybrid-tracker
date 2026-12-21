@@ -32,7 +32,7 @@ from tracker.layout import CARD_FILE, EVENTS_FILE, SOURCES_FILE
 from tracker.pipeline.card import render_card
 from tracker.schema import SCHEMA_VERSION
 from tracker.sources import DATASETS
-from tracker.summary import write_summary
+from tracker.summary import section, write_summary
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi
@@ -224,4 +224,4 @@ def run(family: str, build: Path, api: "HfApi | None" = None) -> None:
 
         api = HfApi()
     lines = publish_family(api, family, build / family)
-    write_summary("\n".join(["### Hugging Face publish", "", *lines, ""]) + "\n")
+    write_summary(section("Hugging Face publish", lines) + "\n")

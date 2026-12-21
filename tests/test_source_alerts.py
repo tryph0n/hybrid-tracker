@@ -274,7 +274,7 @@ def test_a_record_with_no_download_field_counts_as_a_failure_after_the_download(
         "failed_at": "2026-03-05T10:00:00+00:00",
     }
     store.backend.commit(
-        {failure_path("eodi"): records.encode_lineage(old)}, "old record"
+        {failure_path("eodi"): records.encode_record(old)}, "old record"
     )
 
     record = records.read_failure("eodi", store)

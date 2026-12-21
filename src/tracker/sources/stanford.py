@@ -38,7 +38,7 @@ from tracker.records import (
 )
 from tracker.sources.base import ContextSource, translatable
 from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
-from tracker.summary import write_summary
+from tracker.summary import section, write_summary
 
 logger = logging.getLogger(__name__)
 
@@ -624,11 +624,13 @@ def write_months(store: Store, months: Collection[str]) -> list[str]:
 
 def left_out_summary(left_out: Mapping[date, int]) -> str:
     """The Markdown for the run summary: the days with rows left out, and their count."""
-    lines = "".join(f"- {day}: {rows}\n" for day, rows in sorted(left_out.items()))
-    return (
-        "### Stanford rows with no aircraft left out\n\n"
-        "Rows of the source with no aircraft in the area of the table, by day:\n\n"
-        f"{lines}"
+    return section(
+        "Stanford rows with no aircraft left out",
+        [
+            "Rows of the source with no aircraft in the area of the table, by day:",
+            "",
+            *(f"- {day}: {rows}" for day, rows in sorted(left_out.items())),
+        ],
     )
 
 
@@ -862,15 +864,15 @@ def history_summary(result: History) -> str:
     when there are some.
     """
     gaps = ", ".join(f"{day}" for day in result.missing) or "none"
-    summary = (
-        "### Stanford history\n\n"
-        f"- Days stored: {result.stored}\n"
-        f"- Missing days (404): {len(result.missing)} ({gaps})\n"
-        f"- Time: {result.seconds:.0f} s\n"
-        f"- Added to the raw store: {result.size / 1e6:.1f} MB\n"
-    )
+    lines = [
+        f"- Days stored: {result.stored}",
+        f"- Missing days (404): {len(result.missing)} ({gaps})",
+        f"- Time: {result.seconds:.0f} s",
+        f"- Added to the raw store: {result.size / 1e6:.1f} MB",
+    ]
     if result.error:
-        summary += f"- Error: {result.error}\n"
+        lines.append(f"- Error: {result.error}")
+    summary = section("Stanford history", lines)
     if result.left_out:
         summary += "\n" + left_out_summary(result.left_out)
     return summary

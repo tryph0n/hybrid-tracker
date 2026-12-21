@@ -180,14 +180,14 @@ def write_failure(
         "refresh_failed_at": refresh_failed_at,
     }
     store.backend.commit(
-        {failure_path(name): encode_lineage(record)},
+        {failure_path(name): encode_record(record)},
         f"failures: {name}",
     )
 
 
-def encode_lineage(record: Mapping[str, Any]) -> bytes:
-    """The bytes of a lineage record: sorted keys, one trailing newline."""
-    return (json.dumps(record, indent=2, sort_keys=True) + "\n").encode()
+def encode_record(value: Any) -> bytes:
+    """The bytes of a JSON record: sorted keys, indent 2, one trailing newline."""
+    return (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
 
 
 def read_lineage(name: str, store: Store) -> dict[str, Any] | None:
@@ -225,7 +225,7 @@ def clean_files(
         if store.backend.read(path) != content
     }
     if changed or without_commit(read_lineage(name, store)) != without_commit(record):
-        return {**changed, lineage_path(name): encode_lineage(record)}
+        return {**changed, lineage_path(name): encode_record(record)}
     return {}
 
 
