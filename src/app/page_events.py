@@ -6,7 +6,14 @@ import pandas as pd
 import streamlit as st
 
 from app import cache
-from app.blocks import WHERE_ALL, WHERE_KEY, incident_table, shown_or_stop
+from app.blocks import (
+    WHERE_ALL,
+    WHERE_KEY,
+    incident_table,
+    page_lines,
+    show_filter_line,
+    shown_or_stop,
+)
 from app.page_controls import (
     EVENTS_PATH,
     KEPT_SEARCH_KEY,
@@ -55,6 +62,7 @@ def render(loaded: cache.Loaded) -> None:
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
     st.title(gettext("Events"))
+    line = page_lines(loaded)
     shown = shown_or_stop(cache.tables_of(loaded, view.filters))
     st.caption(
         gettext(
@@ -91,6 +99,7 @@ def render(loaded: cache.Loaded) -> None:
     if where != WHERE_ALL:
         kept &= where_part(shown.lines) == where
     lines = shown.lines[kept]
+    show_filter_line(line, loaded, len(lines))
     listed = shown.listed[shown.listed["cluster_id"].isin(lines["cluster_id"])]
     if lines.empty:
         st.info(gettext("No event matches this search and this place."))

@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, language
-from app.blocks import CHART_CONFIG, link_params, shown_or_stop
+from app.blocks import CHART_CONFIG, link_params, page_lines, shown_or_stop
 from app.language import session_language
 from app.state import ViewState, view_state
 from tracker.display import charts, texts
@@ -71,6 +71,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     bins = charts.timeline_bins(shown.rows["line_date"], weekly)
 
     st.title(gettext("Actors"))
+    page_lines(loaded)
     st.markdown(texts.selection_size(len(shown.lines)))
     if len(panels) == 1:
         st.caption(

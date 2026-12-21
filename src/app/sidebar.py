@@ -51,6 +51,7 @@ class Selection(NamedTuple):
     countries: list[str]
     period_note: DeltaGenerator
     query: str
+    unfiltered: bool
 
 
 def share_query(
@@ -111,6 +112,35 @@ def filter_defaults(
         "statuses": DEFAULT_STATUSES,
         "countries": [],
     }
+
+
+def default_filters(published: list[str]) -> Filters:
+    """Return the filters of the sidebar at their defaults.
+
+    Args:
+        published: The sources that the data holds, in the source order.
+    """
+    defaults = filter_defaults(published)
+    return Filters.of(
+        days=PERIODS[str(defaults["period"])],
+        sources=defaults["sources"],
+        domains=defaults["domains"],
+        categories=defaults["categories"],
+        statuses=defaults["statuses"],
+        attributions=defaults["attributions"],
+        actors=defaults["actors"],
+        countries=defaults["countries"],
+    )
+
+
+def is_unfiltered(query: str, page: str) -> bool:
+    """Tell whether no filter is on, the state in which "Reset filters" is disabled.
+
+    Args:
+        query: The query string of the sidebar filters, from `share_query`.
+        page: The address path of the page that runs.
+    """
+    return not query and page_controls.at_default(page)
 
 
 def link_value(
@@ -330,6 +360,7 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
     }
     query = share_query(values, defaults)
     show_in_address(query, list(values))
+    unfiltered = is_unfiltered(query, view_state().page)
     with reset_slot:
         st.button(
             gettext("Reset filters"),
@@ -337,6 +368,6 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
             on_click=reset_filters,
             icon=":material/filter_alt_off:",
             args=(published,),
-            disabled=not query and page_controls.at_default(view_state().page),
+            disabled=unfiltered,
         )
-    return Selection(filters, countries, period_note, query)
+    return Selection(filters, countries, period_note, query, unfiltered)

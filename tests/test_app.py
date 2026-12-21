@@ -2896,6 +2896,7 @@ def test_the_view_state_follows_the_filters_and_returns_to_its_start_after_an_un
         filters=dataclasses.replace(start.filters, countries=("AT", "BE")),
         countries=["BE", "AT"],
         query="countries=BE&countries=AT",
+        unfiltered=False,
     )
     at.multiselect(key="countries").set_value([]).run()
     assert at.session_state["view"] == start
@@ -3560,7 +3561,13 @@ def test_the_month_note_shows_under_the_slider_and_in_the_sidebar_for_a_period(
     assert len(main_notes) == 1
     types = [element.type for element in at.main]
     slider = types.index("select_slider")
-    assert types[slider - 1 : slider + 2] == ["title", "select_slider", "caption"]
+    assert types[slider - 3 : slider + 2] == [
+        "title",
+        "caption",
+        "caption",
+        "select_slider",
+        "caption",
+    ]
     assert list(at.main)[slider + 1].value in main_notes
     assert not month_notes(map_at())
 

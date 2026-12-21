@@ -257,10 +257,10 @@ def test_the_page_title_is_countries_affected_and_its_caption_comes_before_the_s
 ):
     at = countries_at()
 
-    order = [child.type for child in at.main.children.values()][1:4]
-    assert order == ["title", "caption", "selectbox"]
+    order = [child.type for child in at.main.children.values()][1:6]
+    assert order == ["title", "caption", "caption", "caption", "selectbox"]
     assert at.title[0].value == "Countries affected"
-    assert at.caption[0].value == (
+    assert at.caption[2].value == (
         "An incident counts in each country that a source gives it: the country "
         "where the source places the incident, or the country of its target."
     )

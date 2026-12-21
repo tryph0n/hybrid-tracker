@@ -377,6 +377,32 @@ def selection_size(count: int) -> str:
     )
 
 
+def filter_line(unfiltered: bool, shown: int, total: int) -> str:
+    """Build the line that tells whether a filter is on.
+
+    Args:
+        unfiltered: True when no filter is on.
+        shown: The number of incidents that the page counts with the filters.
+        total: The number of incidents that the page counts with no filter.
+    """
+    if unfiltered:
+        return gettext("No filter: all incidents")
+    return gettext(
+        "Filters on: %(shown)s of %(total)s incidents",
+        shown=f"{shown:,}",
+        total=f"{total:,}",
+    )
+
+
+def data_line(date: str) -> str:
+    """Build the line that gives the date of the data.
+
+    Args:
+        date: The date of the data revision, `YYYY-MM-DD` in UTC.
+    """
+    return gettext("Data of %(date)s", date=date)
+
+
 def state_incidents_label(state: str, count: int) -> str:
     """Build the label of the expander of a state: its name and its count.
 

@@ -5,7 +5,7 @@ from collections.abc import Callable
 import streamlit as st
 
 from app import cache, language, overview, page_data, page_events, page_map
-from app.blocks import link_params, shown_or_stop, stop_texts
+from app.blocks import link_params, page_lines, shown_or_stop, stop_texts
 from app.state import view_state
 from tracker.display import charts
 from tracker.display.hub import REPO_ID, UNREACHABLE
@@ -34,6 +34,7 @@ def render(
     theme = charts.theme_of(st.context.theme.type == "dark")
 
     st.title(gettext("Europe Hybrid Incidents Tracker"))
+    page_lines(loaded, with_date=False)
     st.markdown(
         gettext(
             "Maps and charts of drone incidents, sabotage, cyber incidents and "
