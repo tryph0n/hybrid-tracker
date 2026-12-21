@@ -137,19 +137,16 @@ def test_an_accepted_download_of_the_same_files_moves_downloaded_and_not_the_new
     assert month.read_bytes() == before
 
 
-def test_the_record_and_the_changed_month_files_go_in_one_commit(store, monkeypatch):
+def test_the_record_and_the_changed_month_files_go_in_one_commit(store):
     seed(store, {LAST: changed(4)})
-    commits = []
-    real = store.backend.commit
-    monkeypatch.setattr(
-        store.backend,
-        "commit",
-        lambda files, message: (commits.append(set(files)), real(files, message))[1],
-    )
+    store.backend.commits.clear()
+    commits = store.backend.commits
     written = stanford.write_months(store, {stanford.month_of(LAST)})
 
     assert written == [month_path(stanford.SOURCE, stanford.month_of(LAST))]
-    assert commits == [{*written, lineage_path(stanford.SOURCE)}]
+    assert [set(files) for files in commits] == [
+        {*written, lineage_path(stanford.SOURCE)}
+    ]
 
 
 def test_downloaded_is_blank_when_the_source_has_no_record(store):

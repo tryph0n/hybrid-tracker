@@ -1,20 +1,11 @@
 """The write rule of the clean store: `records.commit_clean`."""
 
 import pytest
+from store_helpers import RecordingBackend
 
 from tracker import records
 from tracker.layout import lineage_path
-from tracker.store import LocalBackend, Store
-
-
-class RecordingBackend(LocalBackend):
-    def __init__(self, root):
-        super().__init__(root)
-        self.commits: list[dict[str, bytes]] = []
-
-    def commit(self, files, message):
-        self.commits.append(dict(files))
-        super().commit(files, message)
+from tracker.store import Store
 
 
 @pytest.fixture
