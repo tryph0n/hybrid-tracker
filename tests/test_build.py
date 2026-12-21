@@ -397,7 +397,11 @@ def test_missing_values_stay_missing_in_the_csv(store, tmp_path):
     ("name", "reader"),
     [
         pytest.param("events.parquet", "'{file}'", id="parquet"),
-        pytest.param("events.csv", "read_csv('{file}', all_varchar=true)", id="csv"),
+        pytest.param(
+            "events.csv",
+            "read_csv('{file}', all_varchar=true, allow_quoted_nulls=false)",
+            id="csv",
+        ),
     ],
 )
 def test_an_empty_text_of_a_stored_table_is_null_in_both_files(
