@@ -9,7 +9,7 @@ from app import cache, language
 from app.blocks import CHART_CONFIG, link_params, shown_or_stop
 from app.language import session_language
 from app.state import ViewState, view_state
-from tracker.display import charts
+from tracker.display import charts, texts
 from tracker.display.actors import (
     LEVELS,
     Counts,
@@ -17,7 +17,7 @@ from tracker.display.actors import (
     state_level,
     state_panels,
 )
-from tracker.display.i18n import gettext, lazy_gettext, ngettext
+from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS
 from tracker.display.views import is_weekly
 
@@ -68,15 +68,10 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     shown = shown_or_stop(cache.tables_of(loaded, view.filters))
     weekly = is_weekly(view.filters.days)
     panels = state_panels(shown.rows)
+    bins = charts.timeline_bins(shown.rows["line_date"], weekly)
 
     st.title(gettext("Actors"))
-    st.markdown(
-        ngettext(
-            "%(count)d incident in the selection.",
-            "%(count)d incidents in the selection.",
-            len(shown.lines),
-        )
-    )
+    st.markdown(texts.selection_size(len(shown.lines)))
     if len(panels) == 1:
         st.caption(
             gettext(
@@ -99,12 +94,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         first_open = str(panels.iloc[0]["code"])
     for code, state, incidents in panels.itertuples(index=False):
         box = st.expander(
-            ngettext(
-                "%(state)s: %(count)d incident",
-                "%(state)s: %(count)d incidents",
-                incidents,
-                state=state,
-            ),
+            texts.state_incidents_label(state, incidents),
             expanded=code == first_open,
             key=expander_key(code),
             on_change="rerun",
@@ -113,23 +103,25 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
             with box:
                 for level in LEVELS:
                     level_row(
-                        shown.rows, code, level, theme, weekly, loaded.revision_date
+                        shown.rows,
+                        code,
+                        level,
+                        theme,
+                        weekly,
+                        loaded.revision_date,
+                        bins,
                     )
 
     none = no_state_named(shown.rows)
     box = st.expander(
-        ngettext(
-            "No state named: %(count)d incident",
-            "No state named: %(count)d incidents",
-            none.incidents,
-        ),
+        texts.no_state_named_label(none.incidents),
         expanded=False,
         key=NONE_KEY,
         on_change="rerun",
     )
     if box.open:
         with box:
-            charts_of(none, theme, weekly, loaded.revision_date, NONE_KEY)
+            charts_of(none, theme, weekly, loaded.revision_date, NONE_KEY, bins)
             open_events_button()
     st.caption(
         gettext(
@@ -147,6 +139,7 @@ def level_row(
     theme: charts.Theme,
     weekly: bool,
     data_date: str,
+    bins: tuple[pd.Timestamp, pd.Timestamp] | None,
 ) -> None:
     """Draw the charts of one state at one level, and who attributed it.
 
@@ -157,20 +150,17 @@ def level_row(
         theme: The theme of the charts.
         weekly: True for weekly bins in the timeline.
         data_date: The date of the data, `Loaded.revision_date`.
+        bins: The range of every timeline of the page, from `charts.timeline_bins`.
     """
     found = state_level(rows, code, level)
     st.markdown(f"**{ATTRIBUTION_LABELS[level]}**")
     if not found.counts.incidents:
         st.caption(gettext("No incident at this level"))
         return
-    st.caption(
-        ngettext(
-            "%(count)d incident",
-            "%(count)d incidents",
-            found.counts.incidents,
-        )
+    st.caption(texts.level_incidents(found.counts.incidents))
+    charts_of(
+        found.counts, theme, weekly, data_date, f"{expander_key(code)}_{level}", bins
     )
-    charts_of(found.counts, theme, weekly, data_date, f"{expander_key(code)}_{level}")
     if found.attributed_by:
         st.dataframe(
             pd.DataFrame(
@@ -191,7 +181,12 @@ def level_row(
 
 
 def charts_of(
-    counts: Counts, theme: charts.Theme, weekly: bool, data_date: str, key: str
+    counts: Counts,
+    theme: charts.Theme,
+    weekly: bool,
+    data_date: str,
+    key: str,
+    bins: tuple[pd.Timestamp, pd.Timestamp] | None,
 ) -> None:
     """Draw the timeline, the domain mix and the countries affected of one group.
 
@@ -201,11 +196,14 @@ def charts_of(
         theme: The theme of the charts.
         weekly: True for weekly bins in the timeline.
         data_date: The date of the data, `Loaded.revision_date`.
+        bins: The range of every timeline of the page, from `charts.timeline_bins`.
     """
     lang = session_language()
     st.caption(gettext("Events per week") if weekly else gettext("Events per month"))
     st.plotly_chart(
-        cache.timeline_chart(counts.in_domain, theme, weekly, (), data_date, lang),
+        cache.timeline_chart(
+            counts.in_domain, theme, weekly, (), data_date, lang, bins
+        ),
         config=CHART_CONFIG,
         key=f"{key}_timeline",
     )

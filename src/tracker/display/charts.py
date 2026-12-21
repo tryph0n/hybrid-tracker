@@ -152,6 +152,7 @@ STOP_COLOR = NEUTRAL
 STOP_LABEL_STEP = 0.08
 OPEN_BIN_OPACITY = 0.5
 BAR_FILL = 0.8
+DOMAIN_BARGAP = 0.45
 BAR_RIGHT_PX = 30
 COUNTRY_ONLY_HEIGHT = 700
 BARS_TOP_PX = 60
@@ -233,12 +234,50 @@ def lock_zoom(fig: go.Figure) -> None:
     fig.update_yaxes(fixedrange=True)
 
 
+MAX_WHOLE_TICKS = 5
+"""The highest bar up to which a count axis has a tick on each whole number."""
+
+
+def count_ticks(highest: int) -> dict[str, int]:
+    """The axis settings that keep the ticks of a count axis on whole numbers.
+
+    Plotly can choose a step of 0.5 for a small axis, and a count has no half.
+
+    Args:
+        highest: The highest bar of the chart, the stacked total for stacked bars.
+
+    Returns:
+        A tick every 1 when `highest` is `MAX_WHOLE_TICKS` or less, else no
+        setting, so the ticks of Plotly stay.
+    """
+    return {"dtick": 1} if highest <= MAX_WHOLE_TICKS else {}
+
+
+def timeline_bins(
+    dates: pd.Series, weekly: bool
+) -> tuple[pd.Timestamp, pd.Timestamp] | None:
+    """The first days of the bins of the earliest and the latest date.
+
+    Args:
+        dates: The dates of the incidents of a selection.
+        weekly: True for weekly bins, False for monthly bins.
+
+    Returns:
+        The two bins, or None when `dates` holds no date.
+    """
+    starts = bin_starts(dates.dropna(), weekly)
+    if starts.empty:
+        return None
+    return starts.min(), starts.max()
+
+
 def timeline_chart(
     in_domain: pd.DataFrame,
     theme: Theme,
     weekly: bool,
     marks: tuple[tuple[str, pd.Timestamp], ...],
     data_date: str = "",
+    bins: tuple[pd.Timestamp, pd.Timestamp] | None = None,
 ) -> go.Figure:
     """Incidents per week or month of their date, once in each of their domains.
 
@@ -253,6 +292,9 @@ def timeline_chart(
             source stops. The lines change no bar.
         data_date: The date of the data as `YYYY-MM-DD`: the counts stop there.
             An empty text draws every bar in full.
+        bins: The first and the last bin to show, from `timeline_bins`, so
+            several timelines share one range. None leaves the range to the
+            bars of this chart.
     """
     colors = theme.colors
     bin_ms = (7 if weekly else 28) * 86_400_000
@@ -280,6 +322,12 @@ def timeline_chart(
     )
     fade_open_bin(fig, bin_start(data_date, weekly), data_date)
     set_layout(fig, legend_y=1.02)
+    fig.update_yaxes(
+        **count_ticks(max(counts.groupby("period")["events"].sum(), default=0))
+    )
+    if bins is not None:
+        half = pd.Timedelta(milliseconds=bin_ms / 2)
+        fig.update_xaxes(range=[bins[0] - half, bins[1] + half])
     for place, (name, day) in enumerate(marks):
         fig.add_shape(
             type="line",
@@ -354,8 +402,9 @@ def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
     )
     fig.update_layout(
         height=80 + 40 * len(labels),
+        bargap=DOMAIN_BARGAP,
         yaxis={"autorange": "reversed"},
-        xaxis={"title": gettext("Incidents")},
+        xaxis={"title": gettext("Incidents"), **count_ticks(max(values, default=0))},
     )
     set_layout(fig, right=48)
     lock_zoom(fig)
@@ -404,11 +453,13 @@ def country_domain_chart(
         .head(top)
     )
     fig = go.Figure()
+    stacked = pd.Series(0, index=order["code"])
     for domain, color in theme.colors.items():
         own = counts[counts["value_domain"] == domain].set_index("value_country")
         bars = own.reindex(order["code"])["events"].fillna(0).astype(int)
         if not bars.any():
             continue
+        stacked = stacked + bars
         fig.add_bar(
             x=bars.tolist(),
             y=list(order["country"]),
@@ -420,8 +471,12 @@ def country_domain_chart(
     fig.update_layout(
         barmode="stack",
         height=120 + 28 * len(order),
+        legend_traceorder="normal",
         yaxis={"autorange": "reversed"},
-        xaxis={"title": gettext("Incidents")},
+        xaxis={
+            "title": gettext("Incidents"),
+            **count_ticks(max(stacked, default=0)),
+        },
     )
     set_layout(fig, right=30, legend_y=1.02)
     lock_zoom(fig)

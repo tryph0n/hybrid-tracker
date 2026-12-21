@@ -1,5 +1,6 @@
 """The Actors page run headless with AppTest, on the sample data with two more states."""
 
+import pandas as pd
 import plotly.io as pio
 import pytest
 from conftest import APP, events_path, read_events
@@ -14,7 +15,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     run_app,
 )
 
-from tracker.display import i18n
+from tracker.display import i18n, texts
 
 CHART_COUNT_OF_A_LEVEL = 3
 """The timeline, the domain mix and the countries of one level."""
@@ -211,3 +212,57 @@ def test_the_timelines_of_the_actors_page_fade_the_bin_of_the_data_date(
     assert any(
         opacity == 0.5 for trace in timeline.data for opacity in trace.marker.opacity
     )
+
+
+@pytest.mark.parametrize(
+    ("sentence", "one", "many"),
+    [
+        (
+            texts.selection_size,
+            "1 incident in the selection.",
+            "1,009 incidents in the selection.",
+        ),
+        (
+            lambda count: texts.state_incidents_label("China", count),
+            "China: 1 incident",
+            "China: 1,009 incidents",
+        ),
+        (
+            texts.no_state_named_label,
+            "No state named: 1 incident",
+            "No state named: 1,009 incidents",
+        ),
+        (texts.level_incidents, "1 incident", "1,009 incidents"),
+    ],
+    ids=["selection", "state-expander", "no-state-expander", "level-caption"],
+)
+def test_a_count_sentence_has_a_thousands_separator_and_the_form_follows_the_count(
+    sentence, one, many
+):
+    assert sentence(1) == one
+    assert sentence(1009) == many
+
+
+def test_every_timeline_of_the_actors_page_shares_one_range_that_holds_the_first_and_last_bins(
+    two_more_states,
+):
+    at = actors_at()
+    toggle(at, "actor_none", True)
+    toggle(at, "actor_CN", True)
+
+    figures = [pio.from_json(c.proto.spec) for c in at.get("plotly_chart")]
+    ranged = [f.layout.xaxis.range for f in figures if f.layout.xaxis.range]
+    timelines = [c for c in at.caption if c.value.startswith("Events per")]
+
+    assert len(ranged) == len(timelines) > 3
+    assert len({tuple(r) for r in ranged}) == 1
+    bars = [
+        pd.Timestamp(x)
+        for f in figures
+        if f.layout.xaxis.range
+        for t in f.data
+        for x in t.x
+    ]
+    low, high = (pd.Timestamp(x) for x in ranged[0])
+    assert low < min(bars)
+    assert max(bars) < high
