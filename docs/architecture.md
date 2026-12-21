@@ -325,6 +325,7 @@ flowchart TB
   module_app_page_actors --> module_tracker_display_charts
   module_app_page_actors --> module_tracker_display_i18n
   module_app_page_actors --> module_tracker_display_labels
+  module_app_page_actors --> module_tracker_display_texts
   module_app_page_actors --> module_tracker_display_views
   module_app_page_controls --> module_app_blocks
   module_app_page_controls --> module_tracker_display_views

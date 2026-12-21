@@ -9,7 +9,7 @@ from app import cache, language
 from app.blocks import CHART_CONFIG, link_params, shown_or_stop
 from app.language import session_language
 from app.state import ViewState, view_state
-from tracker.display import charts
+from tracker.display import charts, texts
 from tracker.display.actors import (
     LEVELS,
     Counts,
@@ -17,7 +17,7 @@ from tracker.display.actors import (
     state_level,
     state_panels,
 )
-from tracker.display.i18n import gettext, lazy_gettext, ngettext
+from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS
 from tracker.display.views import is_weekly
 
@@ -70,13 +70,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     panels = state_panels(shown.rows)
 
     st.title(gettext("Actors"))
-    st.markdown(
-        ngettext(
-            "%(count)d incident in the selection.",
-            "%(count)d incidents in the selection.",
-            len(shown.lines),
-        )
-    )
+    st.markdown(texts.selection_size(len(shown.lines)))
     if len(panels) == 1:
         st.caption(
             gettext(
@@ -99,12 +93,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         first_open = str(panels.iloc[0]["code"])
     for code, state, incidents in panels.itertuples(index=False):
         box = st.expander(
-            ngettext(
-                "%(state)s: %(count)d incident",
-                "%(state)s: %(count)d incidents",
-                incidents,
-                state=state,
-            ),
+            texts.state_incidents_label(state, incidents),
             expanded=code == first_open,
             key=expander_key(code),
             on_change="rerun",
@@ -118,11 +107,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
     none = no_state_named(shown.rows)
     box = st.expander(
-        ngettext(
-            "No state named: %(count)d incident",
-            "No state named: %(count)d incidents",
-            none.incidents,
-        ),
+        texts.no_state_named_label(none.incidents),
         expanded=False,
         key=NONE_KEY,
         on_change="rerun",
@@ -163,13 +148,7 @@ def level_row(
     if not found.counts.incidents:
         st.caption(gettext("No incident at this level"))
         return
-    st.caption(
-        ngettext(
-            "%(count)d incident",
-            "%(count)d incidents",
-            found.counts.incidents,
-        )
-    )
+    st.caption(texts.level_incidents(found.counts.incidents))
     charts_of(found.counts, theme, weekly, data_date, f"{expander_key(code)}_{level}")
     if found.attributed_by:
         st.dataframe(

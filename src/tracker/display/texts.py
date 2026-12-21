@@ -363,6 +363,64 @@ def count_title(count: int, where: Literal["located", "country_only"]) -> str:
     )
 
 
+def selection_size(count: int) -> str:
+    """Build the sentence for the size of a selection of incidents.
+
+    Args:
+        count: The number of incidents in the selection.
+    """
+    return ngettext(
+        "%(number)s incident in the selection.",
+        "%(number)s incidents in the selection.",
+        count,
+        number=f"{count:,}",
+    )
+
+
+def state_incidents_label(state: str, count: int) -> str:
+    """Build the label of the expander of a state: its name and its count.
+
+    Args:
+        state: The name of the state.
+        count: The number of incidents that the sources link to it.
+    """
+    return ngettext(
+        "%(state)s: %(number)s incident",
+        "%(state)s: %(number)s incidents",
+        count,
+        state=state,
+        number=f"{count:,}",
+    )
+
+
+def no_state_named_label(count: int) -> str:
+    """Build the label of the expander "No state named", with its count.
+
+    Args:
+        count: The number of incidents that name no state.
+    """
+    return ngettext(
+        "No state named: %(number)s incident",
+        "No state named: %(number)s incidents",
+        count,
+        number=f"{count:,}",
+    )
+
+
+def level_incidents(count: int) -> str:
+    """Build the caption of a level in an expander: the count of incidents.
+
+    Args:
+        count: The number of incidents at the level.
+    """
+    return ngettext(
+        "%(number)s incident",
+        "%(number)s incidents",
+        count,
+        number=f"{count:,}",
+    )
+
+
 def footer_text(
     *,
     repo_id: str,

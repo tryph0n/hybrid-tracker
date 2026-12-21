@@ -14,7 +14,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     run_app,
 )
 
-from tracker.display import i18n
+from tracker.display import i18n, texts
 
 CHART_COUNT_OF_A_LEVEL = 3
 """The timeline, the domain mix and the countries of one level."""
@@ -211,3 +211,32 @@ def test_the_timelines_of_the_actors_page_fade_the_bin_of_the_data_date(
     assert any(
         opacity == 0.5 for trace in timeline.data for opacity in trace.marker.opacity
     )
+
+
+@pytest.mark.parametrize(
+    ("sentence", "one", "many"),
+    [
+        (
+            texts.selection_size,
+            "1 incident in the selection.",
+            "1,009 incidents in the selection.",
+        ),
+        (
+            lambda count: texts.state_incidents_label("China", count),
+            "China: 1 incident",
+            "China: 1,009 incidents",
+        ),
+        (
+            texts.no_state_named_label,
+            "No state named: 1 incident",
+            "No state named: 1,009 incidents",
+        ),
+        (texts.level_incidents, "1 incident", "1,009 incidents"),
+    ],
+    ids=["selection", "state-expander", "no-state-expander", "level-caption"],
+)
+def test_a_count_sentence_has_a_thousands_separator_and_the_form_follows_the_count(
+    sentence, one, many
+):
+    assert sentence(1) == one
+    assert sentence(1009) == many
