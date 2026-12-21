@@ -58,7 +58,7 @@ TABLE_CACHE_ENTRIES = 32
 
 # What a page derives from the tables of one filter state and language: the table
 # of states, the split of the lines, the sources with coordinates. One entry is
-# a few hundred bytes, so the bound is the one of the tables that they come from.
+# at most about 8 KB, so the bound is the one of the tables that they come from.
 STATE_VALUE_CACHE_ENTRIES = TABLE_CACHE_ENTRIES
 
 # The incidents of one state and level, with their memberships. On the published
@@ -254,8 +254,9 @@ def state_key(loaded: "Loaded", filters: Filters) -> StateKey:
     """Return the key of a filter state, as of the UTC day and the language of the session.
 
     A page calls this once for each run and gives the key to `tables_at` and to
-    the cached values, because the day is read here and nowhere else: two reads on both sides of midnight UTC would store the values of one day
-    under the key of the next.
+    the cached values, because the day is read here and nowhere else: two reads on
+    both sides of midnight UTC would store the values of one day under the key of
+    the next.
 
     Args:
         loaded: The published data, from `load`.
