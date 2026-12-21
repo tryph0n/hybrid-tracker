@@ -17,7 +17,12 @@ from app.language import session_language
 from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
 from app.state import view_state
 from tracker.display import charts
-from tracker.display.countries import MIN_POPULATION, country_ranking, rank_by_rate
+from tracker.display.countries import (
+    MIN_POPULATION,
+    RATE_FORMAT,
+    country_ranking,
+    rank_by_rate,
+)
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import country_name
 from tracker.display.texts import last_30_note, tile_helps
@@ -298,7 +303,7 @@ def ranking_table(ranking: pd.DataFrame, population: Population) -> None:
                 gettext("Population"), format="localized"
             ),
             "rate": st.column_config.NumberColumn(
-                gettext("Incidents per million"), format="%.1f"
+                gettext("Incidents per million"), format=RATE_FORMAT
             ),
         },
     )

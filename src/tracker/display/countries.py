@@ -70,6 +70,12 @@ def country_ranking(
 RATE_STEP = Decimal("0.1")
 """The step of the rate in the ranking table, one decimal."""
 
+RATE_FORMAT = "%.1f"
+"""The format of a rate in the table.
+
+`RATE_STEP` rounds to the same decimal, so change both together.
+"""
+
 
 def shown_rate(rate: float) -> Decimal:
     """Round a rate as the ranking table writes it.

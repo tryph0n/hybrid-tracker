@@ -105,6 +105,9 @@ def reset() -> None:
     The widget values and the address parameters go, because a value left in
     the session or in the address would start the page again. The values of the
     last visit are written back to an empty search and "all".
+
+    The sort of the ranking is not one of these controls: it changes no
+    figure, so it stays.
     """
     for key in (SEARCH_KEY, WHERE_KEY, COUNTRY_KEY, COUNTRY_CHOSEN_KEY):
         st.session_state.pop(key, None)
