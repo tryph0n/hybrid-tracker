@@ -22,6 +22,15 @@ The branch `main` holds `events.parquet` and `events.csv`, and no longer holds
 `eodi.csv` or `leiden.csv`. The other tables are the ones that the top of this
 card lists. To read a tag, use the file names of that tag.
 
+### 2.12.0
+
+An empty cell of `end_date`, `countries`, `place`, `subcategory`, `actors` and
+`attributed_by` has one form: null in `events.parquet`, and an empty field in
+`events.csv`. Before, the rows of some sources held an empty text there (`""` in
+the CSV file) and the rows of EODI held null. The two forms meant the same, so
+no value is lost. The columns, the tables and the allowed values do not change.
+The tag `v2.12.0` is on the commit of the first upload.
+
 ### 2.11.0
 
 The same tables and columns as 2.10.0. The version follows the NonCommercial
