@@ -153,12 +153,8 @@ def metrics(at: AppTest) -> dict[str, str]:
 
 
 def incident_count(at: AppTest) -> int:
-    """The incidents of the selection, from the figure "Incidents" (the tile "All incidents" on the Geography page)."""
-    (total,) = [
-        metric.value
-        for metric in at.metric
-        if metric.label in ("Incidents", "All incidents")
-    ]
+    """The incidents of the selection, from the figure "Incidents"."""
+    (total,) = [metric.value for metric in at.metric if metric.label == "Incidents"]
     return int(total.replace(",", ""))
 
 
@@ -1449,7 +1445,21 @@ def test_the_events_table_has_a_place_column_after_the_country_column_and_the_ov
 ):
     at = events_at()
     columns = list(events_table(at).value.columns)
-    assert columns[columns.index("country_names") + 1] == "place"
+    assert columns[:12] == [
+        "date",
+        "end_date",
+        "country_names",
+        "place",
+        "domain_label",
+        "category_label",
+        "title",
+        "status_label",
+        "drone_presence_label",
+        "attribution_label",
+        "actor_names",
+        "attributed_by_label",
+    ]
+    assert all(name.startswith("link_") for name in columns[12:])
     assert "place" not in table_with(overview_at(), "latest", {"title"}).value
 
 
@@ -3818,6 +3828,12 @@ def test_the_overview_caption_of_the_last_30_days_shows_for_a_month_dated_event(
     at = run_app()
 
     assert "counts in a window only if that date falls" in captions(at)
+    top = list(at.main.children.values())
+    figures = next(
+        n for n, element in enumerate(top) if element.type == "grid_container"
+    )
+    assert "counts in a window only if that date falls" in top[figures + 1].value
+    assert top[figures + 2].type == "expander"
 
 
 def test_the_overview_refresh_line_gives_the_time_and_the_number_of_sources(

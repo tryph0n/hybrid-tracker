@@ -418,7 +418,8 @@ def incident_table(
     Args:
         lines: Incident lines, from `incident_lines`.
         link_sources: The sources that have a link column, from `Shown`.
-        with_place: True to add the Place column after the Country column.
+        with_place: True to add the Place column after the Country column. It has
+            no effect when `columns` is given.
         columns: The columns to draw, in this order, or None for all of them in
             the order of the Events table.
         **options: More arguments of `st.dataframe`, such as `key` or `on_select`.
