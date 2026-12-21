@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import Any, Literal
 from urllib.parse import parse_qs
 
@@ -80,6 +81,89 @@ def where_parts(split: WhereSplit) -> list[tuple[str, str, int]]:
     return [part for part in parts if part[0] == WHERE_ALL or part[2]]
 
 
+@dataclass(frozen=True)
+class TileLink:
+    """The link of a tile: the page that it opens and how it reads."""
+
+    page: st.Page
+    """The page that the link opens."""
+
+    label: str
+    """The text of the link."""
+
+    icon: str
+    """The icon of the link."""
+
+    params: dict[str, list[str]]
+    """The query parameters of the link."""
+
+
+@dataclass(frozen=True)
+class Tile:
+    """The data of one tile: a figure and, when it has one, its link."""
+
+    label: str
+    """The label of the figure."""
+
+    value: str | int
+    """The figure, as the tile shows it."""
+
+    help: str | None = None
+    """The help text of the figure, shown on its help icon."""
+
+    change: int | None = None
+    """The change of the figure, shown under it.
+
+    A rise is drawn red (`delta_color="inverse"` in `tile_row`), because the
+    only tile with a change today counts incidents.
+    """
+
+    link: TileLink | None = None
+    """The link under the figure."""
+
+
+TILE_COLUMNS = 4
+"""The most columns of a row of tiles: the longest rows of the site have four."""
+
+TILE_MIN_WIDTH = 160
+"""The narrowest column of a row of tiles, in pixels: no label and no value of a
+headline figure is cut at that width."""
+
+
+def tile_row(tiles: Sequence[Tile]) -> None:
+    """Draw a row of tiles: the one form of every figure and count tile.
+
+    The row is a grid of at most four columns, none narrower than 160 px, so it
+    wraps one column at a time on a narrow screen. A row of fewer than four tiles
+    keeps the column width of a row of four. Each tile is one bordered cell that
+    holds the figure and its link, so the tiles of a row have one height and the
+    link sits in the frame of its figure. The figure has no border of its own,
+    because a frame in a cell draws two borders. The tiles set no colour, so the
+    theme colours apply.
+
+    Args:
+        tiles: The tiles of the row, in order.
+    """
+    grid = st.grid(TILE_COLUMNS, min_column_width=TILE_MIN_WIDTH, border=True)
+    for tile in tiles:
+        with grid.cell():
+            st.metric(
+                tile.label,
+                tile.value,
+                delta=tile.change,
+                delta_color="inverse",
+                help=tile.help,
+            )
+            if tile.link:
+                st.page_link(
+                    tile.link.page,
+                    label=tile.link.label,
+                    icon=tile.link.icon,
+                    width="stretch",
+                    query_params=tile.link.params,
+                )
+
+
 def count_tiles(
     events_page: st.Page,
     params: dict[str, list[str]],
@@ -87,26 +171,30 @@ def count_tiles(
 ) -> None:
     """Draw a row of count tiles, each with the link that opens its list.
 
-    A tile is a bordered block with the count, a label and the link "List them".
-    The row wraps onto more rows on a narrow screen. The count is written as the
-    split line writes it. The tiles set no colour, so the theme colours apply.
+    A tile is a cell of the tile row (`tile_row`) with the count, a label and the
+    link "List them". The row wraps onto more rows on a narrow screen. The count
+    is written as the split line writes it.
 
     Args:
         events_page: The Events page.
         params: The query parameters of the links, as `link_params` gives them.
         tiles: The code of the place filter, the label and the count of each tile.
     """
-    row = st.container(horizontal=True)
-    for code, label, count in tiles:
-        with row.container(border=True):
-            st.metric(label, f"{count:,}")
-            st.page_link(
-                events_page,
-                label=gettext("List them"),
-                icon=":material/list:",
-                width="stretch",
-                query_params={**params, WHERE_KEY: [code]},
+    tile_row(
+        [
+            Tile(
+                label,
+                f"{count:,}",
+                link=TileLink(
+                    events_page,
+                    gettext("List them"),
+                    ":material/list:",
+                    {**params, WHERE_KEY: [code]},
+                ),
             )
+            for code, label, count in tiles
+        ]
+    )
 
 
 def map_credit(dark: bool) -> None:
