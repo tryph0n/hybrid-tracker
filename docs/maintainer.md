@@ -495,12 +495,6 @@ run summary on GitHub, with the number of events with attribution `none` and
 how many are new. It writes `alerts.json` to the build folder too, and lists the
 sources with a cause in the run summary.
 
-`tracker quality` commits the master copy and the event ids to the raw store
-before it writes the local files. When a local write fails, the command fails,
-but the raw store already holds the rows of that run: the next run keeps these
-rows and adds its own rows after them, and does not count as new the `none`
-events that the failed run saw.
-
 A problem of one source does not fail the command. Each source has a list of
 causes, in the `cause` column of its row (joined with `; `):
 `no clean table` (the source has a row of zeros), `refresh failed: <error>` (from
