@@ -47,7 +47,7 @@ from streamlit.util import calc_hash
 from app import cache, language, sidebar, where
 from tracker import clock
 from tracker.clock import utc_today
-from tracker.display import charts, hub, i18n, views
+from tracker.display import charts, hub, i18n
 from tracker.display.charts import theme_of
 from tracker.pipeline import build, ingest, quality
 from tracker.reference import actors, geonames
@@ -2473,13 +2473,13 @@ def test_the_download_callable_keeps_the_selection_of_the_run_that_drew_it(
 def table_runs(monkeypatch):
     """The number of times that the filtered tables are computed."""
     runs = []
-    scope_rows = views.scope_rows
+    build_tables = cache.build_tables
 
     def counted(*args, **kwargs):
         runs.append(1)
-        return scope_rows(*args, **kwargs)
+        return build_tables(*args, **kwargs)
 
-    monkeypatch.setattr(views, "scope_rows", counted)
+    monkeypatch.setattr(cache, "build_tables", counted)
     return runs
 
 

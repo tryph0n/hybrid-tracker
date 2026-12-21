@@ -332,7 +332,10 @@ that pass the filters. The rules:
   official count by state takes its states from the passing rows that are
   `official`, on the same row.
 - The "Last 30 days" figure and its change use the date of the line, and
-  ignore the period filter. The timeline counts an incident in the week or
+  ignore the period filter. They count the incidents of the selected sources
+  that publish with no delay, each dated by its first row in the source order
+  among these sources only, the date that the Events page gives it when its
+  Sources filter holds these sources. The timeline counts an incident in the week or
   month of the date of the line.
 - The map shows an incident with coordinates on its line, with one marker for
   each domain of the passing rows, at the same place.
