@@ -48,9 +48,8 @@ Usage (from the repository root, with `uv sync --group docs`):
     uv run python scripts/check_translations.py diagram-hash <diagram file>
     uv run python scripts/check_translations.py app
 
-To write or update the French catalogue of a domain:
-    uv run pybabel init -i docs/_build/gettext/<domain>.pot -d docs/locale -l fr -D <domain>
-    uv run pybabel update -i docs/_build/gettext/<domain>.pot -d docs/locale -l fr -D <domain>
+The `pybabel` commands that write or update a French catalogue are in the maintainer
+guide, section "Update a French version" (`docs/maintainer.md`).
 """
 
 import hashlib
@@ -63,15 +62,17 @@ from pathlib import Path
 from babel.messages.frontend import CommandLineInterface
 from babel.messages.pofile import read_po
 
-ROOT = Path(__file__).resolve().parents[1]
+from tracker.display import i18n
+from tracker.paths import ROOT
+
 DOCS = ROOT / "docs"
 LANGUAGE = "fr"
 LOCALE = DOCS / "locale" / LANGUAGE / "LC_MESSAGES"
 POT = DOCS / "_build" / "gettext"
 ENGLISH_HTML = DOCS / "_build" / "html"
 FRENCH_HTML = DOCS / "_build" / f"html-{LANGUAGE}"
-APP_LOCALES = ROOT / "src" / "tracker" / "locales"
-APP_TEMPLATE = APP_LOCALES / "messages.pot"
+APP_LOCALES = i18n.LOCALES
+APP_TEMPLATE = APP_LOCALES / f"{i18n.DOMAIN}.pot"
 
 ONLY = re.compile(
     r"^(?P<fence>`{4,})\{only\} lang_(?P<lang>en|fr)\n(?P<body>.*?)^(?P=fence)$",
@@ -230,10 +231,10 @@ def extract_template(target: Path) -> None:
 def app_problems(locales: Path, template: Path) -> list[str]:
     """The template check, then the missing and fuzzy entries, and the entries that the template no longer has, of each catalogue."""
     with tempfile.TemporaryDirectory() as folder:
-        fresh = Path(folder) / "messages.pot"
+        fresh = Path(folder) / f"{i18n.DOMAIN}.pot"
         extract_template(fresh)
         problems = template_problems(template, fresh)
-    for po in sorted(locales.glob("*/LC_MESSAGES/messages.po")):
+    for po in sorted(locales.glob(f"*/LC_MESSAGES/{i18n.DOMAIN}.po")):
         problems += message_problems(f"app/{po.parts[-3]}", template, po)
     return problems
 

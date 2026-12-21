@@ -4,9 +4,9 @@ from dataclasses import dataclass, field
 
 import streamlit as st
 
+from tracker.display import i18n
 from tracker.display.views import Filters
 
-DEFAULT_LANGUAGE = "en"
 SESSION_KEY = "view"
 
 
@@ -30,7 +30,7 @@ class ViewState:
     countries: list[str] = field(default_factory=list)
     query: str = ""
     month_note: str = ""
-    language: str = DEFAULT_LANGUAGE
+    language: str = i18n.DEFAULT_LANGUAGE
 
 
 def view_state() -> ViewState:

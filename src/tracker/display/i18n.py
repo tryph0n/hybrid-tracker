@@ -18,6 +18,7 @@ from pathlib import Path
 
 DEFAULT_LANGUAGE = "en"
 LOCALES = Path(__file__).resolve().parents[1] / "locales"
+DOMAIN = "messages"
 
 _provider: Callable[[], str] = lambda: DEFAULT_LANGUAGE
 
@@ -30,9 +31,7 @@ def set_language_provider(provider: Callable[[], str]) -> None:
 
 @functools.cache
 def _translations(language: str, localedir: Path) -> _gettext.NullTranslations:
-    return _gettext.translation(
-        "messages", localedir, languages=[language], fallback=True
-    )
+    return _gettext.translation(DOMAIN, localedir, languages=[language], fallback=True)
 
 
 def _current() -> _gettext.NullTranslations:

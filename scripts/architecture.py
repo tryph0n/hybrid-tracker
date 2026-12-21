@@ -15,14 +15,15 @@ import ast
 import difflib
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 import yaml
 
 from tracker.layout import clean_path, context_folder
+from tracker.paths import ROOT
 from tracker.sources import SOURCES
 
-ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs" / "architecture.md"
 APP = ROOT / "src" / "streamlit_app.py"
 INGEST = ROOT / "src" / "tracker" / "pipeline" / "ingest.py"
@@ -408,6 +409,13 @@ def fence(diagram: list[str]) -> str:
     return "\n".join(["```mermaid", *diagram, "```"])
 
 
+def group_names() -> str:
+    """The dependency groups of `pyproject.toml` in alphabetical order, as a sentence part."""
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    names = [f"`{name}`" for name in sorted(pyproject["dependency-groups"])]
+    return f"{', '.join(names[:-1])} and {names[-1]}"
+
+
 def render() -> str:
     """The text of the whole architecture page, built from the code and the workflows."""
     workflows = {
@@ -419,7 +427,7 @@ def render() -> str:
     image = (
         "The Docker image holds "
         + ", ".join(f"`{path}`" for path in copied)
-        + ", and the runtime packages of `uv.lock` (not the `dev`, `docs` and `pipeline` groups)"
+        + f", and the runtime packages of `uv.lock` (not the {group_names()} groups)"
     )
     pipelines = [
         block

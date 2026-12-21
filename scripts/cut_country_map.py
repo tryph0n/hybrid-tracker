@@ -30,16 +30,16 @@ Usage (from the repository root):
 import hashlib
 import json
 import logging
-import urllib.request
 from pathlib import Path
 from typing import Any
 
+from tracker import http
 from tracker.display.country_map import CODE_FIELD, TABLE_PATH, Box, union
+from tracker.paths import ROOT
 from tracker.schema import EUROPEAN_STATES
 
 logger = logging.getLogger(__name__)
 
-ROOT = Path(__file__).resolve().parents[1]
 STATIC_DIR = ROOT / "src" / "static"
 
 VERSION = "5.1.2"
@@ -283,8 +283,7 @@ def write_cut(collection: dict[str, Any], static_dir: Path, table_path: Path) ->
 def main() -> None:
     """Download the source file and write the cut."""
     logging.basicConfig(level=logging.INFO)
-    with urllib.request.urlopen(SOURCE_URL, timeout=60) as response:
-        collection = json.load(response)
+    collection = http.get_json(SOURCE_URL)
     logger.info("wrote %s", write_cut(collection, STATIC_DIR, TABLE_PATH))
 
 
