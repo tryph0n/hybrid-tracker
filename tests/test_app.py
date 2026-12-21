@@ -3190,6 +3190,7 @@ def test_the_hub_read_runs_in_a_thread_with_no_session_and_no_language(
         raise AssertionError("the read asked for the language of a session")
 
     monkeypatch.setattr(i18n, "_provider", no_session)
+    monkeypatch.setattr(cache, "session_language", no_session)
     result = []
     thread = threading.Thread(
         target=lambda: result.append(cache.read_hub.__wrapped__(REVISION))

@@ -128,9 +128,9 @@ def read_hub(revision: str) -> Published:
     thread reads the Hub again and replaces it in the same entry. Streamlit
     hard-expires that entry at twice the ttl, and a read that raises keeps the old
     data until then. A read that fails on the Hub does not raise: it gives the
-    bundled snapshot with its notice. The read runs in a thread with no session, so
-    it holds no text in a language and takes nothing from the session: all the
-    languages share it. The value is shared by the sessions and by the
+    bundled snapshot with its notice. The refresh runs in a thread with no
+    session, so the read holds no text in a language and takes nothing from the
+    session: all the languages share it. The value is shared by the sessions and by the
     preparation of every language: nothing may change it, and `prepared_events`
     works on a copy.
 

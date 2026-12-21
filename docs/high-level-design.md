@@ -152,7 +152,8 @@ columns are in the [data dictionary](data-dictionary.md).
 The dashboard is a Streamlit app in a Docker image. The pipeline pushes the
 image to Docker Hub and tells Render to deploy it. The app reads
 `events.parquet` of the NonCommercial dataset, at a revision that defaults to
-`main`, and keeps it for one hour. When the Hub cannot be read, it reads a
+`main`. After one hour, it reads the file again in the background and shows
+the data that it has in the meantime. When the Hub cannot be read, it reads a
 snapshot that the image build bundles, and the footer says so (section
 [Dashboard data](maintainer.md#dashboard-data) of the maintainer guide). A free
 Render service stops after 15 minutes without traffic and takes about one
