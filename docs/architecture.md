@@ -489,6 +489,7 @@ flowchart TB
   module_tracker_pipeline_publish --> module_tracker_provenance
   module_tracker_pipeline_publish --> module_tracker_schema
   module_tracker_pipeline_publish --> module_tracker_sources
+  module_tracker_pipeline_publish --> module_tracker_store
   module_tracker_pipeline_publish --> module_tracker_summary
   module_tracker_pipeline_quality --> module_tracker_clock
   module_tracker_pipeline_quality --> module_tracker_errors
