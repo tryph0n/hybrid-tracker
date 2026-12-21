@@ -3,6 +3,26 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-21: issue #580 adds three blocks to the end of the Overview, after the
+timeline: the card "Incidents per domain", then two blocks side by side,
+"Countries affected" and "States named by the sources" (a section heading, h2,
+with "top N" when the block has rows). Each sums up one page and links to it
+("Rank the countries", "See all states named (Actors)"), as the note of issue
+#579 asks. They show five rows each, because the Overview is a preview and the
+full ranking lives on its page. The order of the rows is the order of the
+pages, so a reader who opens the page sees the same first rows. The level
+counts of a state stay on the Overview, because a count of incidents alone says
+nothing on how much a source states. The bars run from 0 to the incidents of
+the selection, so a bar is a share of the selection. They use the text colour of
+the theme and not the primary blue, which is close to the blue of the Air domain,
+so a bar under the domain chart would read as Air. The counts use the format
+"%,d" and not "localized", because a browser set to French would show "1 821" in
+a table next to "1,821" in a sentence. The two tables are in no card, because a
+table draws its own frame. The line "No state named" stays in the block, as on
+the Actors page, so that the count of the states is read with the incidents
+that no source attributes. The note of issue #620 below is true for the top of
+the page; the decision does not change.
+
 2026-12-21: issue #620 changes the top of the Overview. The four headline
 figures are now Incidents, Last 30 days, Countries affected and Officially
 attributed: Incidents is the total of the view, so the base of "Officially
@@ -286,7 +306,8 @@ its ticket states them.
   visitor must understand the state of the data in ten seconds. Four headline
   figures (Incidents, Last 30 days, Countries affected, Officially attributed),
   the block "Place given by the sources" with the count tiles of the split, the
-  five latest events and a timeline by domain. The
+  five latest events and a timeline by domain (since #580, also the incidents per
+  domain, the countries affected and the states named). The
   ticket states no filter of its own: filter values come from the shared view
   state, and the 30-day figure ignores the period filter.
 - Geography ([#66](https://github.com/tryph0n/hybrid-tracker/issues/66), named

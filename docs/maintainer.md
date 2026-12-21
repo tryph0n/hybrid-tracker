@@ -55,7 +55,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `page_<name>.py` that only connects widgets to functions of the core. Today
   there are eight pages. Overview (`page_overview.py`) runs the section
   module `overview.py`. The Overview sums up the other pages and links to the
-  Geography and Events pages:
+  Geography, Events, Countries affected and Actors pages:
   under the title and the intro come the four headline figures (one row of
   tiles, `blocks.tile_row`: a grid of at most four columns, none narrower than
   160 px, each tile a bordered cell, so the tiles get one width and one height
@@ -75,7 +75,20 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   query, `where=all` and `lang` only when the address holds it
   (`blocks.link_params`), because the table is a preview and the Events page
   lists every incident. The Overview draws no map: a map stays only if it adds
-  a synthesis. The footer ends with the links "Source code" and
+  a synthesis. After the timeline come the card "Incidents per domain"
+  (`blocks.domain_mix_card`, the card of the Countries affected page too) and
+  two blocks side by side, which stack on a narrow screen. "Countries affected"
+  (left) lists the five first countries of the ranking of the Countries
+  affected page (`countries.top_countries`, which calls `country_ranking`),
+  with a bar for the incidents and the link "Rank the countries".
+  "States named by the sources" (right) lists the five first states of the
+  Actors page (`actors.top_states`, from `state_panels`), with a bar for the
+  incidents and the count of each level (Official, Assessed, Claimed), the
+  line "No state named" (`texts.no_state_named_label`) and the link "See all
+  states named (Actors)". The State column is pinned with a medium width. The
+  bars run from 0 to the incidents of the selection, in the ink colour of
+  the theme. A block with no row draws its heading with no count, its reason
+  (`texts.no_country_note`, the Actors line) and no table. The footer ends with the links "Source code" and
   "Documentation".
   Countries affected (`page_countries.py`, address path `countries`) draws the
   ranking of the 43 states first, then the figures of one country (Incidents,
@@ -261,8 +274,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   then `app.warmup` fills, in each offered language, the caches that the first
   visit of the Overview reads with the default filters: the read of the Hub
   (one for all the languages, which also fills the Hub disk cache), the prepared
-  events, the tables, the split of the count tiles and the timeline in the light
-  and the dark theme. It calls the functions that the page calls, so a change
+  events, the tables, the split of the count tiles, the counts of the states and
+  the timeline and the domain chart in the light and the dark theme. It calls the functions that the page calls, so a change
   to the arguments of the page changes the warm-up with it. The server answers
   at once while it runs. After a new commit of the data or after midnight UTC
   the first session still builds what the keys with the commit and the day

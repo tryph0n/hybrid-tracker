@@ -10,7 +10,9 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, language
+from app.language import session_language
 from app.state import set_filters, view_state
+from tracker.display.charts import Theme
 from tracker.display.i18n import gettext
 from tracker.display.texts import ChartNotes, data_line, filter_line, stop_text
 from tracker.display.views import Shown, SourceStop, Tables, WhereSplit
@@ -473,3 +475,30 @@ def incident_table(
         column_config={name: config[name] for name in shown},
         **options,
     )
+
+
+def domain_mix_card(
+    heading: str, in_domain: pd.DataFrame, theme: Theme, level: Literal[2, 3]
+) -> None:
+    """Draw the card of the domain bars: its heading, the chart and its caption.
+
+    The Overview and the Countries affected page both draw it, so the caption
+    that says why the bars can add up to more than the incidents is one text.
+
+    Args:
+        heading: The heading of the card.
+        in_domain: The memberships of the domains, `Shown.in_domain`.
+        theme: The theme of the chart.
+        level: The level of the heading, as for `chart_card`.
+    """
+    with chart_card(heading, level=level):
+        st.plotly_chart(
+            cache.domain_mix_chart(in_domain, theme, session_language()),
+            config=CHART_CONFIG,
+        )
+        st.caption(
+            gettext(
+                "An incident in two domains counts in both, so the bars can add up "
+                "to more than the incidents."
+            )
+        )

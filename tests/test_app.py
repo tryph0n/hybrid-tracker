@@ -1218,7 +1218,7 @@ def test_the_overview_lists_the_five_latest_events_newest_first_with_no_download
 ):
     at = run_app()
 
-    (table,) = at.dataframe
+    table = table_with(at, "latest events", {"date", "title", "country_names"})
     dates = list(table.value["date"])
     assert len(dates) == 5
     assert dates == sorted(dates, reverse=True)
@@ -2382,6 +2382,11 @@ def built_figures(monkeypatch):
         charts, "places", counted(charts.places, lambda kwargs: "points_map")
     )
     monkeypatch.setattr(
+        charts,
+        "domain_mix_chart",
+        counted(charts.domain_mix_chart, lambda kwargs: "domain_mix"),
+    )
+    monkeypatch.setattr(
         go, "Choropleth", counted(go.Choropleth, lambda kwargs: "countries_map")
     )
     monkeypatch.setattr(
@@ -2399,6 +2404,7 @@ def test_a_second_session_with_the_same_filters_builds_no_figure(
     first_specs += [item.proto.spec for item in first.get("plotly_chart")]
     assert set(built_figures) == {
         "timeline",
+        "domain_mix",
         "points_map",
         "country_only",
         "countries_map",
@@ -2477,23 +2483,29 @@ def table_runs(monkeypatch):
     return runs
 
 
+MAP_RUNS = ("where_split", "coordinate_coverage", "places")
+
+
 def test_a_rerun_of_the_map_with_the_same_filters_computes_the_split_the_coverage_and_the_places_no_more(
     sample_data_dir, derived_runs
 ):
+    def runs_of_the_map(runs):
+        return {name: len(runs[name]) for name in MAP_RUNS}
+
     at = run_map()
-    assert {name: len(runs) for name, runs in derived_runs.items()} == {
+    assert runs_of_the_map(derived_runs) == {
         "where_split": 1,
         "coordinate_coverage": 1,
         "places": 1,
     }
     at.run()
-    assert {name: len(runs) for name, runs in derived_runs.items()} == {
+    assert runs_of_the_map(derived_runs) == {
         "where_split": 1,
         "coordinate_coverage": 1,
         "places": 1,
     }
     at.multiselect(key="domains").set_value(["air"]).run()
-    assert {name: len(runs) for name, runs in derived_runs.items()} == {
+    assert runs_of_the_map(derived_runs) == {
         "where_split": 2,
         "coordinate_coverage": 2,
         "places": 2,
@@ -2668,7 +2680,7 @@ def ancestors_of(at: AppTest, kind: str) -> list[list[str]]:
 @pytest.mark.parametrize(
     ("path", "charts", "tables_expected", "frame"),
     [
-        ("overview", 1, 1, "border"),
+        ("overview", 2, 3, "border"),
         ("map", 3, 0, "border"),
         ("countries", 2, 2, "border"),
         ("actors", 3, 0, "expander"),
@@ -2691,7 +2703,7 @@ def test_each_chart_sits_in_a_card_no_table_does_and_no_page_draws_a_divider(
 
 
 @pytest.mark.parametrize(
-    ("page", "charts"), [("default_page", 1), ("map_page", 3)], ids=["overview", "map"]
+    ("page", "charts"), [("default_page", 2), ("map_page", 3)], ids=["overview", "map"]
 )
 def test_every_chart_turns_scroll_zoom_off(request, page, charts):
     configs = [
@@ -3880,14 +3892,15 @@ def overview_links(at: AppTest) -> list:
     return [item.proto for item in at.get("page_link")]
 
 
-def test_the_overview_draws_its_blocks_in_order_and_opens_only_two_pages(
+def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
     sample_data_dir,
 ):
     at = overview_at(sources="eodi")
 
     assert not [md for md in at.markdown if md.value == "**Explore**"]
     assert sorted(item.page_script_hash for item in overview_links(at)) == sorted(
-        [calc_hash("map")] + [calc_hash("events")] * (len(tiles_of(at)) + 1)
+        [calc_hash("map"), calc_hash("countries"), calc_hash("actors")]
+        + [calc_hash("events")] * (len(tiles_of(at)) + 1)
     )
     top = list(at.main.children.values())
     figures = next(
@@ -3905,6 +3918,9 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_two_pages(
         "caption",
         "page_link",
         "flex_container",
+        "flex_container",
+        "flex_container",
+        "caption",
         "caption",
     ]
     assert top[figures + 1].label == "What these numbers mean"
@@ -3915,8 +3931,22 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_two_pages(
     card = top[figures + 10]
     assert card.proto.flex_container.border
     assert card.children[0].value == "Events per month"
+    domains = top[figures + 11]
+    assert domains.proto.flex_container.border
+    assert domains.children[0].value == "Incidents per domain"
+    assert [child.type for child in top[figures + 12].children.values()] == [
+        "column",
+        "column",
+    ]
+    left, right = top[figures + 12].children.values()
+    assert next(iter(left.children.values())).value.startswith("Countries affected")
+    assert next(iter(right.children.values())).value.startswith(
+        "States named by the sources"
+    )
+    assert top[figures + 13].value.startswith("Each bar is the share")
+    assert top[figures + 14].value.startswith("Data:")
     assert [tile[0] for tile in tiles_of(at)] == ["At a place", "In a country only"]
-    assert len(at.get("plotly_chart")) == 1
+    assert len(at.get("plotly_chart")) == 2
     assert "Where" not in [header.value for header in at.header]
     assert not [md for md in at.markdown if re.match(r"[\d,]+ incidents?: ", md.value)]
 
@@ -3956,9 +3986,12 @@ def test_the_overview_without_coordinates_draws_no_notice_and_still_the_tiles(
 
 
 def events_link_of(at: AppTest):
-    """The link of the Events page under the latest events: the last link of the page."""
-    link = overview_links(at)[-1]
-    assert link.page_script_hash == calc_hash("events")
+    """The link of the Events page under the latest events, the one labelled "Events"."""
+    (link,) = [
+        item
+        for item in overview_links(at)
+        if item.page_script_hash == calc_hash("events") and item.label == "Events"
+    ]
     return link
 
 
@@ -4011,7 +4044,7 @@ def test_the_caption_of_the_latest_events_gives_the_number_of_rows_of_the_table(
     if domains:
         at.multiselect(key="domains").set_value(domains).run()
 
-    (table,) = at.dataframe
+    table = table_with(at, "latest events", {"date", "title", "country_names"})
     assert len(table.value) == incidents
     assert caption in [c.value for c in at.caption]
 

@@ -1,6 +1,6 @@
-"""The blocks of the Overview page: the headline figures, the place tiles, the latest events and the timeline."""
+"""The blocks of the Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named."""
 
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -21,12 +21,15 @@ from app.blocks import (
 )
 from app.language import session_language
 from tracker.display.charts import Theme
+from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
-from tracker.display.labels import country_name
+from tracker.display.labels import ATTRIBUTION_LABELS, country_name
 from tracker.display.texts import (
     COUNTRIES_HELP,
     last_30_note,
     left_out_note,
+    no_country_note,
+    no_state_named_label,
     outside_note,
     refresh_line,
     tile_helps,
@@ -43,6 +46,9 @@ from tracker.display.views import (
 )
 from tracker.sources import SOURCES
 
+if TYPE_CHECKING:
+    from streamlit.elements.lib.column_types import ColumnConfig
+
 TILE_LABELS = {
     "Incidents": lazy_gettext("Incidents"),
     "Last 30 days": lazy_gettext("Last 30 days"),
@@ -50,6 +56,9 @@ TILE_LABELS = {
     "Officially attributed": lazy_gettext("Officially attributed"),
 }
 """The shown label of each figure, by the code that `tile_helps` uses as its key."""
+
+TOP_ROWS = 5
+"""The most rows of the tables of the countries affected and of the states named."""
 
 LATEST_EVENTS = 5
 """The number of events in the table of the latest events."""
@@ -274,4 +283,166 @@ def latest_events(
         events_page,
         icon=":material/list:",
         query_params={**events_params, WHERE_KEY: [WHERE_ALL]},
+    )
+
+
+def incidents_bar(incidents: int, theme: Theme) -> "ColumnConfig":
+    """Configure a column of counts as text and a bar.
+
+    Both tables of the Overview share the scale of the bars: a count over the
+    incidents of the selection, in the text colour of the theme.
+
+    Args:
+        incidents: The incidents of the selection, the end of the scale.
+        theme: The theme of the session.
+
+    Returns:
+        The column configuration for `st.dataframe`.
+    """
+    return st.column_config.ProgressColumn(
+        gettext("Incidents"),
+        format="%,d",
+        min_value=0,
+        max_value=max(incidents, 1),
+        color=theme.ink,
+    )
+
+
+def countries_block(
+    shown: Shown,
+    filters: Filters,
+    theme: Theme,
+    countries_page: st.Page,
+    params: dict[str, list[str]],
+) -> None:
+    """Draw the countries affected: the first states of the ranking and a link.
+
+    The rows and their order are those of the Countries affected page
+    (`countries.top_countries`), with the counts of the filters of the view,
+    the Countries filter included, so the block agrees with the figure above.
+    With no state of the list in the selection, a line stands in for the table.
+
+    Args:
+        shown: The tables of the filter state.
+        filters: The filters of the sidebar.
+        theme: The theme of the session.
+        countries_page: The Countries affected page, which the link opens.
+        params: The query parameters of the link, as `link_params` gives them.
+    """
+    top = top_countries(shown.by_country, TOP_ROWS)
+    if top.empty:
+        st.header(gettext("Countries affected"))
+        st.markdown(no_country_note(shown.outside, filters.countries))
+    else:
+        st.header(gettext("Countries affected: top %(count)d", count=len(top)))
+        st.dataframe(
+            top[["country", "events"]],
+            hide_index=True,
+            placeholder="",
+            column_config={
+                "country": gettext("Country"),
+                "events": incidents_bar(len(shown.lines), theme),
+            },
+        )
+    st.page_link(
+        countries_page,
+        label=gettext("Rank the countries"),
+        icon=":material/leaderboard:",
+        query_params=params,
+    )
+
+
+def states_block(
+    shown: Shown,
+    key: cache.StateKey,
+    theme: Theme,
+    actors_page: st.Page,
+    params: dict[str, list[str]],
+) -> None:
+    """Draw the states named by the sources: the first states, the line with no state and a link.
+
+    The states, their order and the count of each level are those of the Actors
+    page (`cache.top_states_of`), and the line is the label of its expander
+    "No state named". The line stays when no state is named.
+
+    Args:
+        shown: The tables of the filter state.
+        key: The key of the filter state, from `cache.state_key`.
+        theme: The theme of the session.
+        actors_page: The Actors page, which the link opens.
+        params: The query parameters of the link, as `link_params` gives them.
+    """
+    top = cache.top_states_of(shown.rows, key, TOP_ROWS)
+    if top.empty:
+        st.header(gettext("States named by the sources"))
+    else:
+        st.header(gettext("States named by the sources: top %(count)d", count=len(top)))
+        levels = {
+            "official": gettext("Official"),
+            "assessed": gettext("Assessed"),
+            "claimed": gettext("Claimed"),
+        }
+        st.dataframe(
+            top[["state", "incidents", *levels]],
+            hide_index=True,
+            placeholder="",
+            column_config={
+                "state": st.column_config.TextColumn(
+                    gettext("State"), width="medium", pinned=True
+                ),
+                "incidents": incidents_bar(len(shown.lines), theme),
+                **{
+                    level: st.column_config.NumberColumn(
+                        label, help=str(ATTRIBUTION_LABELS[level]), format="%,d"
+                    )
+                    for level, label in levels.items()
+                },
+            },
+        )
+    st.markdown(
+        no_state_named_label(cache.no_state_named_of(shown.rows, key).incidents)
+    )
+    st.page_link(
+        actors_page,
+        label=gettext("See all states named (Actors)"),
+        icon=":material/groups:",
+        query_params=params,
+    )
+
+
+def named_blocks(
+    shown: Shown,
+    key: cache.StateKey,
+    filters: Filters,
+    theme: Theme,
+    countries_page: st.Page,
+    actors_page: st.Page,
+    params: dict[str, list[str]],
+) -> None:
+    """Draw the countries affected and the states named side by side, then one caption.
+
+    The columns are in the order of the top menu, and they stack on a narrow
+    screen. Neither block is in a card, because each holds a table.
+
+    Args:
+        shown: The tables of the filter state.
+        key: The key of the filter state, from `cache.state_key`.
+        filters: The filters of the sidebar.
+        theme: The theme of the session.
+        countries_page: The Countries affected page.
+        actors_page: The Actors page.
+        params: The query parameters of the links, as `link_params` gives them.
+    """
+    left, right = st.columns(2)
+    with left:
+        countries_block(shown, filters, theme, countries_page, params)
+    with right:
+        states_block(shown, key, theme, actors_page, params)
+    st.caption(
+        gettext(
+            "Each bar is the share of the incidents of the selection. An incident "
+            "can count in several countries, several states and several levels. "
+            "A state count is what a source states, at the level that the source "
+            "gives, not an established fact."
+        )
     )

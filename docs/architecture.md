@@ -284,6 +284,7 @@ flowchart TB
   module_app_blocks --> module_app_cache
   module_app_blocks --> module_app_language
   module_app_blocks --> module_app_state
+  module_app_blocks --> module_tracker_display_charts
   module_app_blocks --> module_tracker_display_i18n
   module_app_blocks --> module_tracker_display_texts
   module_app_blocks --> module_tracker_display_views
@@ -313,6 +314,7 @@ flowchart TB
   module_app_overview --> module_app_cache
   module_app_overview --> module_app_language
   module_app_overview --> module_tracker_display_charts
+  module_app_overview --> module_tracker_display_countries
   module_app_overview --> module_tracker_display_i18n
   module_app_overview --> module_tracker_display_labels
   module_app_overview --> module_tracker_display_texts
@@ -336,7 +338,6 @@ flowchart TB
   module_app_page_controls --> module_tracker_schema
   module_app_page_countries --> module_app_blocks
   module_app_page_countries --> module_app_cache
-  module_app_page_countries --> module_app_language
   module_app_page_countries --> module_app_overview
   module_app_page_countries --> module_app_page_controls
   module_app_page_countries --> module_app_sidebar
@@ -386,6 +387,8 @@ flowchart TB
   module_app_page_overview --> module_app_cache
   module_app_page_overview --> module_app_language
   module_app_page_overview --> module_app_overview
+  module_app_page_overview --> module_app_page_actors
+  module_app_page_overview --> module_app_page_countries
   module_app_page_overview --> module_app_page_events
   module_app_page_overview --> module_app_page_map
   module_app_page_overview --> module_app_state
@@ -611,7 +614,7 @@ flowchart TB
 | `app.data_limits` | `src/app/data_limits.py` | The measured counts of the Data and method page, under the known limits. | pandas, streamlit |
 | `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
-| `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the place tiles, the latest events and the timeline. | pandas, plotly, streamlit |
+| `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named. | pandas, plotly, streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_actors` | `src/app/page_actors.py` | The Actors page: the incidents linked to each state, by attribution level. | pandas, streamlit |
 | `app.page_controls` | `src/app/page_controls.py` | The controls of the Events and Countries affected pages that the Reset filters button sets back. | streamlit |
@@ -620,7 +623,7 @@ flowchart TB
 | `app.page_data` | `src/app/page_data.py` | The Data and method page: the sources, the definitions and the known limits. | pandas, streamlit |
 | `app.page_events` | `src/app/page_events.py` | The Events page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |
 | `app.page_map` | `src/app/page_map.py` | The Geography page: the points map and the countries, with a period slider. | streamlit |
-| `app.page_overview` | `src/app/page_overview.py` | The Overview page: the headline figures, the place tiles, the latest events and the timeline. | streamlit |
+| `app.page_overview` | `src/app/page_overview.py` | The Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
 | `app.state` | `src/app/state.py` | The view state: the one object that holds the page, the filters and the language. | streamlit |
 | `app.warmup` | `src/app/warmup.py` | Fill the caches that the first visit of the default page reads, with no session. |  |
@@ -630,7 +633,7 @@ flowchart TB
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
 | `tracker.countries` | `src/tracker/countries.py` | The country rule of the tracker: which text is a country code, and the name of each. | pycountry |
-| `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page: incidents by state and attribution level. | pandas |
+| `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page and of the block of states on the Overview. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with the rate per million. | pandas |
 | `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |

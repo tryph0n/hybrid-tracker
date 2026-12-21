@@ -67,9 +67,10 @@ def warm_up() -> None:
     """Import the dashboard modules and fill the caches of the default page.
 
     The read of the Hub comes first, then `app.warmup` fills the data, the tables,
-    the split and the timeline of the Overview in each offered language, so the
-    first session finds them. A failure is logged as a warning and stops nothing:
-    the warm-up only saves time.
+    the split, the timeline, the counts of the states named and the domain chart
+    of the Overview in each offered language, so the first session finds them.
+    A failure is logged as a warning and stops nothing: the warm-up only saves
+    time.
     """
     started = time.monotonic()
     try:

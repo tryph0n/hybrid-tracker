@@ -1,11 +1,25 @@
-"""The Overview page: the headline figures, the place tiles, the latest events and the timeline."""
+"""The Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named."""
 
 from collections.abc import Callable
 
 import streamlit as st
 
-from app import cache, language, overview, page_events, page_map
-from app.blocks import link_params, page_lines, shown_or_stop, stop_texts
+from app import (
+    cache,
+    language,
+    overview,
+    page_actors,
+    page_countries,
+    page_events,
+    page_map,
+)
+from app.blocks import (
+    domain_mix_card,
+    link_params,
+    page_lines,
+    shown_or_stop,
+    stop_texts,
+)
 from app.state import view_state
 from tracker.display import charts
 from tracker.display.hub import REPO_ID, UNREACHABLE
@@ -15,7 +29,8 @@ from tracker.display.texts import footer_text
 URL_PATH = "overview"
 TITLE = lazy_gettext("Overview")
 DESCRIPTION = lazy_gettext(
-    "The headline figures, the place tiles, the latest events and the timeline by domain."
+    "The headline figures, the place tiles, the latest events, the timeline and the "
+    "incidents per domain, with the countries affected and the states named."
 )
 
 
@@ -27,7 +42,7 @@ def render(
 
     Args:
         loaded: The published data, from `cache.load`.
-        page_of: Gives the page of an address path, for the links to the Geography and Events pages.
+        page_of: Gives the page of an address path, for the links to the other pages.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
@@ -77,6 +92,16 @@ def render(
         stop_texts(tables.stops),
         loaded.revision_date,
         level=2,
+    )
+    domain_mix_card(gettext("Incidents per domain"), shown.in_domain, theme, level=2)
+    overview.named_blocks(
+        shown,
+        key,
+        view.filters,
+        theme,
+        page_of(page_countries.URL_PATH),
+        page_of(page_actors.URL_PATH),
+        params,
     )
 
     footer, failed = footer_text(
