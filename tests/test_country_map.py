@@ -193,3 +193,64 @@ def test_write_cut_replaces_the_old_cut_file_and_writes_the_table_and_the_notice
     }
     notice = (static / "NOTICE.txt").read_text()
     assert "v5.1.2" in notice and "Public domain" in notice
+
+
+FONT_ENTRIES = (
+    "fonts/A.woff2: a font, unchanged.\nVersion: 2.001\n"
+    "\n"
+    "fonts/B.woff2: a mono font, unchanged.\nVersion: 2.001\n"
+)
+OLD_MAP_ENTRY = "countries-000000000000.geojson: old cut,\nthe old line.\nVersion: 1\n"
+
+
+def write_lu(static, table_path):
+    return cut_map.write_cut(
+        collection(feature("LU", [square(5.7, 49.4, 6.5, 50.2)])), static, table_path
+    )
+
+
+def test_write_cut_replaces_only_the_map_entry_of_the_notice(tmp_path):
+    static = tmp_path / "static"
+    static.mkdir()
+    (static / "NOTICE.txt").write_text(OLD_MAP_ENTRY + "\n" + FONT_ENTRIES)
+
+    name = write_lu(static, tmp_path / "table.json")
+
+    notice = (static / "NOTICE.txt").read_text()
+    assert notice.endswith("\n\n" + FONT_ENTRIES)
+    head = notice.removesuffix("\n" + FONT_ENTRIES)
+    assert head.startswith(f"{name}: a cut of Natural Earth")
+    assert head.count(cut_map.FILE_PREFIX) == 1
+    assert "countries-000000000000" not in notice
+
+
+def test_write_cut_adds_the_map_entry_at_the_top_of_the_notice(tmp_path):
+    static = tmp_path / "static"
+    static.mkdir()
+    new = write_lu(static, tmp_path / "table.json")
+    created = (static / "NOTICE.txt").read_text()
+    assert created.startswith(f"{new}: ") and created.count("\n\n") == 0
+
+    (static / "NOTICE.txt").write_text(FONT_ENTRIES)
+    name = write_lu(static, tmp_path / "table.json")
+    notice = (static / "NOTICE.txt").read_text()
+    assert notice.startswith(f"{name}: ")
+    assert notice.endswith("\n\n" + FONT_ENTRIES)
+    assert notice.count(cut_map.FILE_PREFIX) == 1
+
+
+def test_write_cut_with_two_map_entries_changes_no_file(tmp_path):
+    static = tmp_path / "static"
+    static.mkdir()
+    second = OLD_MAP_ENTRY.replace("000000000000", "111111111111")
+    (static / "NOTICE.txt").write_text(OLD_MAP_ENTRY + "\n" + second)
+    (static / "countries-000000000000.geojson").write_text("old")
+    table_path = tmp_path / "table.json"
+    table_path.write_text("table")
+    before = {p.name: p.read_bytes() for p in static.iterdir()}
+
+    with pytest.raises(ValueError, match="NOTICE.txt"):
+        write_lu(static, table_path)
+
+    assert {p.name: p.read_bytes() for p in static.iterdir()} == before
+    assert table_path.read_text() == "table"
