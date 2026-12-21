@@ -42,13 +42,14 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - `src/streamlit_app.py` is the entry point and the frame of every page. It is
   a script, not part of the package. On each rerun it loads the cached data,
   calls `st.navigation` with `position="top"`, draws the shared filters of the
-  sidebar, writes them to the view state, and runs the page that the visitor
-  chose. The menu of pages is in the top header on a wide screen (checked at
-  1400 px), and the sidebar holds the filters only. On a narrow screen
-  (checked at 390 px, Streamlit 1.68) Streamlit does not draw the menu in the
-  header. The header shows only the button that opens the sidebar, and the
-  menu of pages is at the top of the sidebar, which the button of the header
-  opens. The app keeps this behaviour and draws no menu of its own.
+  sidebar, writes them to the view state, opens the Events page when a click
+  asked for it, and runs the page that the visitor chose. The menu of pages is
+  in the top header on a wide screen (checked at 1400 px), and the sidebar
+  holds the filters only. On a narrow screen (checked at 390 px, Streamlit
+  1.68) Streamlit does not draw the menu in the header. The header shows only
+  the button that opens the sidebar, and the menu of pages is at the top of the
+  sidebar, which the button of the header opens. The app keeps this behaviour
+  and draws no menu of its own.
 - `src/app/` holds the modules of the front end. The pages are listed in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
@@ -68,17 +69,43 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   lists every incident. The Overview draws no map: a map stays only if it adds
   a synthesis. The footer ends with the links "Source code" and
   "Documentation".
-  Countries affected (`page_countries.py`, address path `countries`) draws the figures
-  of one country and the ranking of the 43 states. A caption under the title
-  says what a country on the page means: the country where a source places the
-  incident, or the country of its target. The selector is the address
+  Countries affected (`page_countries.py`, address path `countries`) draws the
+  ranking of the 43 states first, then the figures of one country under the
+  heading "One country" (an h2, like "Ranking of the states"; the timeline,
+  "Domains" and "Latest incidents" of the country are h3). A caption under the
+  title says what a country on the page means: the country where a source
+  places the incident, or the country of its target. The selector is the address
   parameter `country` (read once into the session, written back on each run; a country that the
   user picked or that the address named is kept under `country_chosen` and
   outlasts a visit to another page, the default is not kept; "Reset filters"
   deletes the choice);
   the panels use the shared filters with the Countries filter replaced by the
   chosen state, and the ranking (`tracker/display/countries.py`) uses them
-  without it. The population is `tracker.reference.population`.
+  without it. The ranking is sorted by incidents (the default) or by incidents
+  per million (`rank_by_rate`: states that show the same rate at one decimal
+  share a rank, a state with no rate comes last with no rank); the selector
+  keeps the order of the count with both sorts. The sort is a segmented control
+  with no address parameter, it is not a filter, and "Reset filters" leaves it.
+  The columns Rank and Country are pinned, with no width: Streamlit drops the
+  pins when they take more than 60 % of the width of the table. The columns
+  Incidents and Incidents per million are progress columns in the text colour
+  of the theme (`Theme.ink`), from 0 to the largest value of the column (1 and
+  1.0 when no state has a count or a rate above 0, because an end equal to the
+  start gives an error cell in each row); their formats are `%,d` (the count
+  sentences of the site write a number with a comma, and `localized` follows the
+  language of the browser) and `%.1f`, and the Population column has `%,d`. The
+  table keeps its default height and its own scroll. Under "Latest incidents" a
+  button "List the incidents of <country>" (`blocks.events_button`) sets the
+  Countries filter to that country alone and opens the Events page with the
+  filters of the view and `where=all`; a country with no incident has no button.
+  The Actors button to the incidents with no attribution uses the same helper
+  (the click of `blocks.events_button` writes the filters into the session and
+  notes its page; the entry point calls `blocks.open_requested_events_page`
+  after the sidebar, and a note of another page is dropped, so a click that the
+  browser merges with a move to another page does not open Events later; the
+  filters of that click stay set). A filter that is a string in the session,
+  as the Period, takes a string.
+  The population is `tracker.reference.population`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
   filter is on, else "Filters on: N of M incidents" (N: the incidents that the
@@ -163,8 +190,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   Events page, and the chosen country of the Countries affected page
   (`page_controls.py`). Its callback writes the defaults into the session and
   deletes the parameters `search`, `where` and `country`; each page then
-  starts as on a first visit and writes `where` or `country` again. The filter
-  parameters leave the address, and `lang` and any other parameter stay. The
+  starts as on a first visit, except the sort of the ranking, which stays, and
+  writes `where` or `country` again. The filter parameters leave the address, and `lang` and any other parameter stay. The
   button is disabled when the filters and these three controls are at their
   defaults. A switch to another page clears the
   parameters, so `language.keep_in_address` writes `lang` back when the address

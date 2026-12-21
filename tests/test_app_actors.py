@@ -222,6 +222,7 @@ def test_the_no_state_button_opens_the_events_page_even_when_the_click_closes_th
     assert [t.value for t in at.title] == ["Events"]
     assert at.multiselect(key="attributions").value == ["none"]
     assert at.query_params["attributions"] == "none"
+    assert at.query_params["where"] == "all"
 
 
 def test_every_text_of_the_page_is_french_with_the_french_catalogue(

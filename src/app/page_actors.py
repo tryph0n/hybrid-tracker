@@ -1,14 +1,17 @@
 """The Actors page: the incidents linked to each state, by attribution level."""
 
-from collections.abc import Callable
-
 import pandas as pd
 import streamlit as st
 
-from app import cache, language
-from app.blocks import CHART_CONFIG, link_params, page_lines, shown_or_stop
+from app import cache
+from app.blocks import (
+    CHART_CONFIG,
+    events_button,
+    page_lines,
+    shown_or_stop,
+)
 from app.language import session_language
-from app.state import ViewState, view_state
+from app.state import view_state
 from tracker.display import charts, texts
 from tracker.display.actors import LEVELS, Counts, no_state_place
 from tracker.display.i18n import gettext, lazy_gettext
@@ -28,12 +31,8 @@ NONE_KEY = "actor_none"
 TOP_COUNTRIES = 10
 """The number of countries in the chart of the countries affected."""
 
-EVENTS_PAGE = "events"
 ATTRIBUTION_KEY = "attributions"
 """The key of the Attribution filter of the sidebar, also its name in the address."""
-
-OPEN_EVENTS_FLAG = "actors_open_events"
-"""The session flag that the click of the button sets, so the next run opens the Events page."""
 
 
 def expander_key(code: str) -> str:
@@ -41,7 +40,7 @@ def expander_key(code: str) -> str:
     return f"actor_{code}"
 
 
-def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
+def render(loaded: cache.Loaded) -> None:
     """Draw the title, the number of incidents and one expander for each state and for no state.
 
     The expanders form one list, ranked by incidents: the states in the order of
@@ -52,12 +51,9 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
     Args:
         loaded: The published data, from `cache.load`.
-        page_of: Gives the page of an address path, for the button to the Events page.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
-    if st.session_state.pop(OPEN_EVENTS_FLAG, False):
-        open_events_page(view, page_of)
     theme = charts.theme_of(st.context.theme.type == "dark")
     key = cache.state_key(loaded, view.filters)
     shown = shown_or_stop(cache.tables_at(loaded, key))
@@ -254,34 +250,9 @@ def charts_of(
     )
 
 
-def show_none_only() -> None:
-    """Set the Attribution filter to no attribution only and ask for the Events page: runs on the click."""
-    st.session_state[ATTRIBUTION_KEY] = ["none"]
-    st.session_state[OPEN_EVENTS_FLAG] = True
-
-
-def open_events_page(view: ViewState, page_of: Callable[[str], st.Page]) -> None:
-    """Open the Events page on the incidents with no attribution.
-
-    The address of an open session does not set a filter, so the click writes
-    the filter into the session first, then the next run opens the page with
-    the address that holds it. The switch does not wait for the button to be
-    drawn again: the click changes the count in the label of the expander, and
-    the browser then closes the expander and the button with it.
-
-    Args:
-        view: The view state of the session.
-        page_of: Gives the page of an address path.
-    """
-    params = link_params(view.query, view.language, language.PARAM in st.query_params)
-    params[ATTRIBUTION_KEY] = ["none"]
-    st.switch_page(page_of(EVENTS_PAGE), query_params=params)
-
-
 def open_events_button() -> None:
     """Draw the button that opens the Events page on the incidents with no attribution."""
-    st.button(
+    events_button(
         gettext("List the incidents with no attribution on the Events page"),
-        on_click=show_none_only,
-        icon=":material/list:",
+        {ATTRIBUTION_KEY: ["none"]},
     )

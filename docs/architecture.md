@@ -417,6 +417,7 @@ flowchart TB
   module_app_where --> module_tracker_display_texts
   module_app_where --> module_tracker_display_views
   module_start_py --> module_app_warmup
+  module_streamlit_app_py --> module_app_blocks
   module_streamlit_app_py --> module_app_cache
   module_streamlit_app_py --> module_app_language
   module_streamlit_app_py --> module_app_navigation
@@ -615,7 +616,7 @@ flowchart TB
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_actors` | `src/app/page_actors.py` | The Actors page: the incidents linked to each state, by attribution level. | pandas, streamlit |
 | `app.page_controls` | `src/app/page_controls.py` | The controls of the Events and Countries affected pages that the Reset filters button sets back. | streamlit |
-| `app.page_countries` | `src/app/page_countries.py` | The Countries affected page: the figures of one country and a ranking of the 43 states. | pandas, streamlit |
+| `app.page_countries` | `src/app/page_countries.py` | The Countries affected page: a ranking of the 43 states, then the figures of one country. | pandas, streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
 | `app.page_data` | `src/app/page_data.py` | The Data and method page: the sources, the definitions and the known limits. | pandas, streamlit |
 | `app.page_events` | `src/app/page_events.py` | The Events page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |
@@ -632,7 +633,7 @@ flowchart TB
 | `tracker.countries` | `src/tracker/countries.py` | The country rule of the tracker: which text is a country code, and the name of each. | pycountry |
 | `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page: incidents by state and attribution level. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
-| `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with a rate per million. | pandas |
+| `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents or by the rate per million. | pandas |
 | `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |

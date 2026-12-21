@@ -7,6 +7,7 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
+    EVENTS_PATH,
     WHERE_ALL,
     WHERE_KEY,
     incident_table,
@@ -15,7 +16,6 @@ from app.blocks import (
     shown_or_stop,
 )
 from app.page_controls import (
-    EVENTS_PATH,
     KEPT_SEARCH_KEY,
     KEPT_WHERE_KEY,
     SEARCH_KEY,

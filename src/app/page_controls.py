@@ -7,12 +7,9 @@ this module reads them the way their page does on its next draw.
 
 import streamlit as st
 
-from app.blocks import WHERE_ALL, WHERE_KEY
+from app.blocks import EVENTS_PATH, WHERE_ALL, WHERE_KEY
 from tracker.display.views import WHERE_PARTS
 from tracker.schema import EUROPEAN_STATES
-
-EVENTS_PATH = "events"
-"""The address path of the Events page."""
 
 COUNTRIES_PATH = "countries"
 """The address path of the Countries affected page."""
@@ -105,6 +102,9 @@ def reset() -> None:
     The widget values and the address parameters go, because a value left in
     the session or in the address would start the page again. The values of the
     last visit are written back to an empty search and "all".
+
+    The sort of the ranking is not one of these controls: it changes no
+    figure, so it stays.
     """
     for key in (SEARCH_KEY, WHERE_KEY, COUNTRY_KEY, COUNTRY_CHOSEN_KEY):
         st.session_state.pop(key, None)

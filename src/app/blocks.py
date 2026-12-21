@@ -1,6 +1,6 @@
 """The blocks that the chart sections share."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -10,7 +10,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, language
-from app.state import view_state
+from app.state import set_filters, view_state
 from tracker.display.i18n import gettext
 from tracker.display.texts import ChartNotes, data_line, filter_line, stop_text
 from tracker.display.views import Shown, SourceStop, Tables, WhereSplit
@@ -24,6 +24,12 @@ WHERE_KEY = "where"
 
 WHERE_ALL = "all"
 """The code of the place filter that keeps every incident."""
+
+EVENTS_PATH = "events"
+"""The address path of the Events page."""
+
+EVENTS_REQUEST_KEY = "events_requested_from"
+"""The session key that holds the page of a click that asks for the Events page."""
 
 OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 """The copyright page of OpenStreetMap, the same link in every language."""
@@ -54,6 +60,70 @@ def link_params(
     if in_address:
         params[language.PARAM] = [language_code]
     return params
+
+
+def request_events_page(filters: Mapping[str, str | list[str]]) -> None:
+    """Write the filters into the session and note the page of the click: runs on the click.
+
+    A click must write the filters before the next run draws the sidebar,
+    because Streamlit refuses a write to the key of a widget that the run has
+    already drawn. The page is the one of the last run, which drew the button.
+
+    Args:
+        filters: The value of each filter to set, by the key of its widget: a
+            list for a multiselect, a string for the Period.
+    """
+    set_filters(filters)
+    st.session_state[EVENTS_REQUEST_KEY] = view_state().page
+
+
+def events_button(
+    label: str, filters: Mapping[str, str | list[str]], *, key: str | None = None
+) -> None:
+    """Draw a button that opens the Events page with these filters set.
+
+    The click calls `request_events_page`, and the entry point calls
+    `open_requested_events_page` on the next run.
+
+    Args:
+        label: The text of the button.
+        filters: The filters to set, by the key of their widget in the sidebar,
+            for example `{"countries": ["FR"]}` or `{"period": "30d"}`.
+        key: The key of the button, when two buttons of a page share a label.
+    """
+    st.button(
+        label,
+        on_click=request_events_page,
+        args=(filters,),
+        icon=":material/list:",
+        key=key,
+    )
+
+
+def open_requested_events_page(page_of: Callable[[str], st.Page]) -> None:
+    """Open the Events page when the click of a button on this page asked for it.
+
+    The address of an open session does not set a filter, so the click writes
+    the filters into the session, then this run opens the page with the address
+    of the view, which holds them, and `where=all` (a link from another page
+    carries `where`, so the Events page opens the whole list and not the place
+    chosen on an earlier visit). The entry point calls it after the sidebar is
+    drawn, before the page runs, so the switch does not wait for the button to
+    be drawn again: the click can change what the page shows, and the browser
+    then drops the button. A request is read once. It counts only when the page
+    that runs is the page of the click: the browser can merge a click with a
+    move to another page, and the request must not outlive that run.
+
+    Args:
+        page_of: Gives the page of an address path.
+    """
+    requested_from = st.session_state.pop(EVENTS_REQUEST_KEY, None)
+    view = view_state()
+    if requested_from is None or requested_from != view.page:
+        return
+    params = link_params(view.query, view.language, language.PARAM in st.query_params)
+    params[WHERE_KEY] = [WHERE_ALL]
+    st.switch_page(page_of(EVENTS_PATH), query_params=params)
 
 
 def where_parts(split: WhereSplit) -> list[tuple[str, str, int]]:

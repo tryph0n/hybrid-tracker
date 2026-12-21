@@ -1,9 +1,10 @@
-"""The ranking of the states of the European list by incidents, with a rate per million.
+"""The ranking of the states of the European list by incidents or by the rate per million.
 
 Plain functions on frames, with no Streamlit code. The Countries affected page draws the result.
 """
 
 from collections.abc import Mapping
+from decimal import ROUND_HALF_UP, Decimal
 
 import pandas as pd
 
@@ -64,3 +65,51 @@ def country_ranking(
     rate = table["events"] * PER_MILLION / table["population"].astype("Float64")
     table["rate"] = rate.where(enough).astype(float)
     return table[["rank", "code", "country", "events", "population", "rate"]]
+
+
+RATE_STEP = Decimal("0.1")
+"""The step of the rate in the ranking table, one decimal."""
+
+RATE_FORMAT = "%.1f"
+"""The format of a rate in the table.
+
+`RATE_STEP` rounds to the same decimal, so change both together.
+"""
+
+
+def shown_rate(rate: float) -> Decimal:
+    """Round a rate as the ranking table writes it.
+
+    The table writes `%.1f` with `toFixed`, which rounds the exact value of the
+    float half up. Python's own rounding goes half to even, so `Decimal` rounds
+    here, and two states share a rank only when the table shows the same text.
+    """
+    return Decimal(rate).quantize(RATE_STEP, rounding=ROUND_HALF_UP)
+
+
+def rank_by_rate(ranking: pd.DataFrame) -> pd.DataFrame:
+    """Order a ranking by the rate per million, highest first, and rank it again.
+
+    States with the same rate at one decimal share a rank and are in country name
+    order; the next rank skips, as for the count. A state with no rate comes
+    last, in name order, with no rank.
+
+    Args:
+        ranking: The ranking, from `country_ranking`.
+
+    Returns:
+        The same columns and rows, in rate order, with `rank` as a nullable
+        integer: missing for a state with no rate.
+    """
+    table = ranking.copy()
+    table["_shown"] = table["rate"].map(
+        lambda rate: float(shown_rate(rate)) if pd.notna(rate) else rate
+    )
+    table = table.sort_values(
+        ["_shown", "country"],
+        ascending=[False, True],
+        kind="stable",
+        na_position="last",
+    )
+    table["rank"] = table["_shown"].rank(method="min", ascending=False).astype("Int64")
+    return table.drop(columns="_shown").reset_index(drop=True)

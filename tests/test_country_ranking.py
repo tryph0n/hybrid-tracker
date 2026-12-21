@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from tracker.display.countries import country_ranking
+from tracker.display.countries import country_ranking, rank_by_rate
 from tracker.schema import EUROPEAN_STATES
 
 POPULATION = {
@@ -89,3 +89,17 @@ def test_the_population_column_holds_the_figure_and_nothing_for_the_holy_see():
 
     assert table.loc["AD", "population"] == 99_999
     assert pd.isna(table.loc["VA", "population"])
+
+
+def test_the_rate_order_ranks_by_the_rate_as_the_table_shows_it_and_puts_states_with_no_rate_last():
+    table = rank_by_rate(
+        country_ranking(counts(MC=1, EE=3, FR=17, DE=21, BE=1, AD=2, VA=5), POPULATION)
+    )
+
+    assert table["code"].head(5).tolist() == ["MC", "EE", "FR", "DE", "BE"]
+    assert table["rank"].head(5).tolist() == [1, 2, 3, 3, 5]
+    assert set(table["rank"][5:41]) == {6}
+    assert table["code"].tail(2).tolist() == ["AD", "VA"]
+    assert table["rank"].tail(2).isna().all()
+    assert table["rank"][5:41].notna().all()
+    assert len(table) == 43

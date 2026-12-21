@@ -5,9 +5,11 @@ This file is the entry point: it draws what every page shares (the navigation
 and the filters), then runs the page that the visitor chose.
 """
 
+from functools import partial
+
 import streamlit as st
 
-from app import cache, language, navigation, sidebar
+from app import blocks, cache, language, navigation, sidebar
 from app.state import view_state
 from tracker.display.i18n import gettext
 from tracker.display.texts import month_note
@@ -34,4 +36,5 @@ view.month_note = note
 if note:
     selection.period_note.caption(note)
 
+blocks.open_requested_events_page(partial(navigation.page_of, loaded))
 page.run()
