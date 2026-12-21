@@ -87,7 +87,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   filters" when it is disabled (`sidebar.is_unfiltered`, kept in
   `ViewState.unfiltered`), so the line and the button agree. A second caption
   "Data of YYYY-MM-DD" (UTC date of the revision) follows on every page but
-  the Overview, whose footer gives it; it is left out when the revision has no date.
+  the Overview, whose footer gives it; it is left out when the revision has no
+  date.
   Data and method
   (`page_data.py`, address path `data`) draws the Sources section: the table of
   the sources, the notes on the context sources and the link to Credits, and

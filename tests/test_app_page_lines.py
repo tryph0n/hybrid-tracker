@@ -70,6 +70,12 @@ def test_a_filter_gives_the_count_of_the_overview_with_and_without_it_and_the_re
     if page == "countries":
         assert captions(at)[0].startswith("Filters on: ")
         assert captions(at)[0].endswith(f" of {total:,} incidents")
+        in_germany = incident_count(overview_at(countries="DE"))
+        assert 0 < in_germany < total
+        chosen = page_at(page, country="DE")
+        assert (
+            captions(chosen)[0] == f"Filters on: {in_germany:,} of {total:,} incidents"
+        )
     else:
         assert captions(at)[0] == expected
 
