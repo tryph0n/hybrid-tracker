@@ -82,8 +82,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   Under the title of the Overview, Geography, Countries affected, Actors and
   Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
   filter is on, else "Filters on: N of M incidents" (N: the incidents that the
-  page counts with the filters of the sidebar and its own controls, M: the same
-  count with no filter). "No filter" is the state of the button "Reset
+  page counts with the filters of the sidebar and, on Events, its search and
+  place; the country menu of Countries affected does not change it. M: the
+  same count with no filter). "No filter" is the state of the button "Reset
   filters" when it is disabled (`sidebar.is_unfiltered`, kept in
   `ViewState.unfiltered`), so the line and the button agree. A second caption
   "Data of YYYY-MM-DD" (UTC date of the revision) follows on every page but

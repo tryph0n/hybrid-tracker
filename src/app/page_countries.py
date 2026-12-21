@@ -10,9 +10,7 @@ from app.blocks import (
     CHART_CONFIG,
     chart_card,
     chart_note,
-    count_of,
     page_lines,
-    show_filter_line,
     stop_texts,
 )
 from app.language import session_language
@@ -56,7 +54,7 @@ def render(loaded: cache.Loaded) -> None:
     population = load_population()
 
     st.title(gettext("Countries affected"))
-    line = page_lines(loaded)
+    page_lines(loaded)
     st.caption(
         gettext(
             "An incident counts in each country that a source gives it: the country "
@@ -82,7 +80,6 @@ def render(loaded: cache.Loaded) -> None:
         )
     )
     tables = cache.tables_of(loaded, replace(view.filters, countries=(code,)))
-    show_filter_line(line, loaded, count_of(tables))
     if tables.shown is None:
         st.info(gettext("No incident of this country matches these filters."))
         if tables.stops:

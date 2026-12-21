@@ -67,21 +67,22 @@ def test_a_filter_gives_the_count_of_the_overview_with_and_without_it_and_the_re
     expected = f"Filters on: {shown:,} of {total:,} incidents"
 
     assert not reset_button(at).disabled
-    if page == "countries":
-        assert captions(at)[0].startswith("Filters on: ")
-        assert captions(at)[0].endswith(f" of {total:,} incidents")
-        in_germany = incident_count(overview_at(countries="DE"))
-        assert 0 < in_germany < total
-        chosen = page_at(page, country="DE")
-        assert (
-            captions(chosen)[0] == f"Filters on: {in_germany:,} of {total:,} incidents"
-        )
-    else:
-        assert captions(at)[0] == expected
+    assert captions(at)[0] == expected
 
     reset_button(at).click().run()
     assert captions(at)[0] == "No filter: all incidents"
     assert reset_button(at).disabled
+
+
+def test_the_country_chosen_on_the_countries_page_does_not_change_the_count(
+    sample_data_dir,
+):
+    total = incident_count(overview_at())
+    shown = incident_count(overview_at(domains="sabotage"))
+
+    at = page_at("countries", domains="sabotage", country="DE")
+
+    assert captions(at)[0] == f"Filters on: {shown:,} of {total:,} incidents"
 
 
 def test_a_search_with_no_match_on_the_events_page_counts_zero_incidents(
