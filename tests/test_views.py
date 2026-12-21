@@ -320,6 +320,27 @@ def test_a_text_keeps_the_order_of_the_rows_and_a_lone_row_shows_its_value():
     assert values["m"] == ""
 
 
+def test_a_source_that_the_names_lack_raises_when_the_rows_disagree():
+    scope = pd.DataFrame(
+        {
+            "cluster_id": ["a", "a"],
+            "source": ["eodi", "other"],
+            "domain": ["air", "cyber"],
+        }
+    )
+
+    with pytest.raises(KeyError, match="other"):
+        per_source_values(scope, "domain", NAMES)
+
+
+def test_member_marks_the_items_that_the_values_hold_and_keeps_the_index():
+    column = pd.Series(["a", "b", "a", "c"], index=[7, 3, 5, 1])
+
+    marks = views.member(column, pd.Series(["a", "c", "c"]))
+
+    assert marks.to_dict() == {7: True, 3: False, 5: True, 1: True}
+
+
 def test_an_empty_value_stays_empty_for_its_source(events):
     scope = scope_of(events)
 
