@@ -231,12 +231,12 @@ def charts_of(
         key=f"{key}_domains",
     )
     st.caption(gettext("Incidents per country affected"))
-    if counts.in_country.empty:
+    if counts.by_country.empty:
         st.caption(gettext("No country named."))
         return
     st.plotly_chart(
         cache.country_domain_chart(
-            counts.in_country, counts.in_domain, theme, TOP_COUNTRIES, lang
+            counts.by_country_domain, counts.by_country, theme, TOP_COUNTRIES, lang
         ),
         config=CHART_CONFIG,
         key=f"{key}_countries",

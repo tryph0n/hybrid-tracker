@@ -122,8 +122,10 @@ def test_a_level_takes_its_domains_and_countries_from_its_own_rows():
     counts = state_level(rows, "RU", "official").counts
 
     assert counts.in_domain["value"].tolist() == ["Air"]
-    assert counts.in_country["value"].tolist() == ["DE"]
-    assert counts.in_country["line_date"].tolist() == [pd.Timestamp("2025-10-01")]
+    assert counts.by_country["code"].tolist() == ["DE"]
+    assert counts.by_country_domain.to_dict("records") == [
+        {"code": "DE", "domain": "Air", "events": 1}
+    ]
 
 
 def test_attributed_by_counts_the_incidents_of_a_state_and_level():
@@ -156,7 +158,7 @@ def test_no_state_named_holds_only_the_incidents_with_no_state_in_a_passing_row(
 
     assert result.incidents == 1
     assert result.in_domain["value"].tolist() == ["Air"]
-    assert result.in_country["value"].tolist() == ["DE"]
+    assert result.by_country["code"].tolist() == ["DE"]
 
 
 def test_a_row_that_does_not_pass_the_filters_counts_nowhere():
@@ -183,7 +185,8 @@ def test_a_level_with_no_row_for_the_state_gives_no_incident(code, level):
 
     assert result.counts.incidents == 0
     assert result.counts.in_domain.empty
-    assert result.counts.in_country.empty
+    assert result.counts.by_country.empty
+    assert result.counts.by_country_domain.empty
     assert result.attributed_by == {}
 
 

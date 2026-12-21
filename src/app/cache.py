@@ -79,10 +79,12 @@ PREPARED_CACHE_ENTRIES = 2 * len(LANGUAGES)
 # at most about 8 KB, so the bound is the one of the tables that they come from.
 STATE_VALUE_CACHE_ENTRIES = TABLE_CACHE_ENTRIES
 
-# The incidents of one state and level, with their memberships. On the published
-# data (1,841 events) one entry takes about 55 KB of process memory. A visit opens
+# The counts of the incidents of one state and level: their domain memberships and
+# their counts by country and by country and domain. On the published data
+# (1,841 events) the largest entry (Russia, level assessed, 638 incidents) takes
+# about 66 KB of allocated memory, as traced when it is built. A visit opens
 # a few states at three levels each and changes the filters a few times, so about
-# 60 entries; 128 leave room for more, and stay near 7 MB when full.
+# 60 entries; 128 leave room for more, and stay under 9 MB when full.
 STATE_LEVEL_CACHE_ENTRIES = 128
 
 # The incidents with no state named, one entry for each filter state and language:
@@ -205,14 +207,14 @@ def domain_mix_chart(
 @figure_cache
 @in_language
 def country_domain_chart(
-    in_country: pd.DataFrame,
-    in_domain: pd.DataFrame,
+    by_country_domain: pd.DataFrame,
+    by_country: pd.DataFrame,
     theme: charts.Theme,
     top: int,
     language: str,
 ) -> go.Figure:
     """Cache `charts.country_domain_chart` for each theme and language."""
-    return charts.country_domain_chart(in_country, in_domain, theme, top)
+    return charts.country_domain_chart(by_country_domain, by_country, theme, top)
 
 
 @figure_cache

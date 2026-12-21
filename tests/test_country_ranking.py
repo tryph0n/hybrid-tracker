@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from tracker.display.countries import country_ranking, rank_by_rate
+from tracker.display.countries import country_ranking
 from tracker.schema import EUROPEAN_STATES
 
 POPULATION = {
@@ -23,8 +23,15 @@ def counts(**by_code: int) -> pd.DataFrame:
     return pd.DataFrame({"code": list(by_code), "events": list(by_code.values())})
 
 
+NO_DOMAIN = pd.DataFrame({"code": [], "domain": [], "events": []})
+
+
+def by_domain(*lines: tuple[str, str, int]) -> pd.DataFrame:
+    return pd.DataFrame(lines, columns=["code", "domain", "events"])
+
+
 def ranking(**by_code: int) -> pd.DataFrame:
-    return country_ranking(counts(**by_code), POPULATION).set_index("code")
+    return country_ranking(counts(**by_code), POPULATION, NO_DOMAIN).set_index("code")
 
 
 def test_every_state_of_the_list_has_a_row_with_no_incident_and_no_other_code():
@@ -37,7 +44,7 @@ def test_every_state_of_the_list_has_a_row_with_no_incident_and_no_other_code():
 
 
 def test_the_ranking_of_no_count_lists_the_43_states_at_rank_one_in_name_order():
-    table = country_ranking(counts(), POPULATION)
+    table = country_ranking(counts(), POPULATION, NO_DOMAIN)
 
     assert len(table) == 43
     assert set(table["rank"]) == {1}
@@ -45,7 +52,7 @@ def test_the_ranking_of_no_count_lists_the_43_states_at_rank_one_in_name_order()
 
 
 def test_equal_counts_share_one_rank_and_sit_in_country_name_order():
-    table = country_ranking(counts(FR=5, DE=2, PL=2, EE=2, AD=1), POPULATION)
+    table = country_ranking(counts(FR=5, DE=2, PL=2, EE=2, AD=1), POPULATION, NO_DOMAIN)
 
     top = table.head(5)
     assert top["code"].tolist() == ["FR", "EE", "DE", "PL", "AD"]
@@ -91,15 +98,42 @@ def test_the_population_column_holds_the_figure_and_nothing_for_the_holy_see():
     assert pd.isna(table.loc["VA", "population"])
 
 
-def test_the_rate_order_ranks_by_the_rate_as_the_table_shows_it_and_puts_states_with_no_rate_last():
-    table = rank_by_rate(
-        country_ranking(counts(MC=1, EE=3, FR=17, DE=21, BE=1, AD=2, VA=5), POPULATION)
-    )
+def test_the_main_domain_is_the_domain_with_the_most_incidents_and_its_number():
+    table = country_ranking(
+        counts(DE=5, FR=1),
+        POPULATION,
+        by_domain(
+            ("DE", "Cyber", 4),
+            ("DE", "Air", 1),
+            ("DE", "Sabotage", 2),
+            ("FR", "Air", 1),
+        ),
+    ).set_index("code")
 
-    assert table["code"].head(5).tolist() == ["MC", "EE", "FR", "DE", "BE"]
-    assert table["rank"].head(5).tolist() == [1, 2, 3, 3, 5]
-    assert set(table["rank"][5:41]) == {6}
-    assert table["code"].tail(2).tolist() == ["AD", "VA"]
-    assert table["rank"].tail(2).isna().all()
-    assert table["rank"][5:41].notna().all()
-    assert len(table) == 43
+    assert table.loc["DE", "main_domain"] == "Cyber (4)"
+    assert table.loc["FR", "main_domain"] == "Air (1)"
+
+
+def test_domains_with_the_same_highest_number_are_all_named_in_the_order_of_the_legends():
+    table = country_ranking(
+        counts(DE=7),
+        POPULATION,
+        by_domain(
+            ("DE", "Cyber", 3),
+            ("DE", "Sabotage", 3),
+            ("DE", "Air", 3),
+            ("DE", "Other", 1),
+        ),
+    ).set_index("code")
+
+    assert table.loc["DE", "main_domain"] == "Air (3), Sabotage (3), Cyber (3)"
+
+
+def test_a_state_with_no_incident_has_an_empty_main_domain_also_with_no_domain_count_at_all():
+    with_counts = country_ranking(
+        counts(DE=1), POPULATION, by_domain(("DE", "Air", 1))
+    ).set_index("code")
+    empty = ranking()
+
+    assert with_counts.loc["FR", "main_domain"] == ""
+    assert set(empty["main_domain"]) == {""}
