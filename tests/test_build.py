@@ -4,6 +4,7 @@ import io
 import shutil
 from datetime import date
 
+import duckdb
 import pandas as pd
 import pytest
 from conftest import (
@@ -390,6 +391,28 @@ def test_missing_values_stay_missing_in_the_csv(store, tmp_path):
     assert csv["lat"].isna().tolist() == parquet["lat"].isna().tolist()
     assert csv["end_date"].isna().tolist() == parquet["end_date"].isna().tolist()
     assert csv["lat"].isna().any()
+
+
+@pytest.mark.parametrize(
+    ("name", "reader"),
+    [
+        pytest.param("events.parquet", "'{file}'", id="parquet"),
+        pytest.param("events.csv", "read_csv('{file}', all_varchar=true)", id="csv"),
+    ],
+)
+def test_an_empty_text_of_a_stored_table_is_null_in_both_files(
+    store, tmp_path, name, reader
+):
+    put_clean(store, "eodi", fixture_events("eodi").assign(end_date="", place=""))
+    build.build(store, tmp_path / "out")
+
+    table = reader.format(file=tmp_path / "out" / "open" / name)
+    counts = duckdb.sql(
+        "SELECT count(*) FILTER (WHERE end_date IS NULL AND place IS NULL), "
+        f"count(*) FILTER (WHERE end_date = '' OR place = '') FROM {table} "
+        "WHERE source = 'eodi'"
+    ).fetchall()
+    assert counts == [(len(fixture_events("eodi")), 0)]
 
 
 def unlocated(event_id: str, place: str, countries: str, precision: str = "place"):
