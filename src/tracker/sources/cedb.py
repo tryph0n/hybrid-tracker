@@ -41,6 +41,7 @@ import pycountry
 
 from tracker import http
 from tracker.clock import utc_text
+from tracker.countries import KOSOVO, country_code
 from tracker.errors import UserError
 from tracker.paths import CURATION_DIR
 from tracker.reference.actors import Lookup
@@ -241,8 +242,8 @@ def target(row: Mapping[str, str]) -> str | None:
         if found is None:
             raise UserError(f"Unknown alpha-3 code {iso3!r} (slug {row['slug']}).")
         return str(found.alpha_2)
-    if name == "Kosovo":
-        return "XK"
+    if country_code(name) == KOSOVO:
+        return KOSOVO
     if name == EUROPEAN_UNION:
         return ""
     if name in NOT_LOCATED:

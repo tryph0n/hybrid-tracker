@@ -31,10 +31,10 @@ from datetime import date, datetime
 from typing import Any, NamedTuple, override
 
 import pandas as pd
-import pycountry
 
 from tracker import http
 from tracker.clock import utc_text
+from tracker.countries import is_country_code
 from tracker.errors import UserError
 from tracker.reference import actors
 from tracker.schema import COLUMNS, EUROPEAN_STATES, make_event_id
@@ -246,13 +246,6 @@ def read_csv(content: bytes) -> pd.DataFrame:
     return pd.read_csv(io.BytesIO(content), dtype=str, keep_default_na=False)
 
 
-def is_state_code(code: str) -> bool:
-    """Tell whether a code is an ISO 3166-1 alpha-2 code, or `XK` (Kosovo)."""
-    return code == "XK" or (
-        code.isupper() and pycountry.countries.get(alpha_2=code) is not None
-    )
-
-
 def split_receivers(codes: str, names: str, incident_id: str) -> list[tuple[str, str]]:
     """Pair each receiver code with the name at the same position.
 
@@ -276,7 +269,7 @@ def split_receivers(codes: str, names: str, incident_id: str) -> list[tuple[str,
             f"{len(name_list)} names"
         )
     for code in code_list:
-        if code not in NON_ISO_CODES and not is_state_code(code):
+        if code not in NON_ISO_CODES and not is_country_code(code):
             raise UserError(f"Incident {incident_id}: unknown receiver code {code!r}")
     return list(zip(code_list, name_list, strict=True))
 
@@ -525,7 +518,7 @@ def row_states(row: pd.Series) -> list[str]:
     for token in row["initiator_alpha_2"].split(", "):
         if token in NON_STATE_TOKENS:
             continue
-        if not is_state_code(token):
+        if not is_country_code(token):
             raise UserError(f"Unknown initiator_alpha_2 token: {token!r}")
         states.append(token)
     return states

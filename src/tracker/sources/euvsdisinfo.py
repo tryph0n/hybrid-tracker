@@ -34,6 +34,7 @@ import pyarrow.parquet as pq
 
 from tracker import clock
 from tracker.clock import utc_text
+from tracker.countries import country_code
 from tracker.errors import UserError
 from tracker.http import USER_AGENT
 from tracker.layout import lineage_path
@@ -45,7 +46,6 @@ from tracker.records import (
     without_commit,
 )
 from tracker.sources.base import ContextSource, translatable
-from tracker.sources.countries import country_code
 from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
 
 logger = logging.getLogger(__name__)
@@ -98,11 +98,9 @@ FORMER_STATES = {"USSR", "Yugoslavia", "GDR"}
 COUNTRY_NAMES = {
     "Russia": ("RU",),
     "UK": ("GB",),
-    "Kosovo": ("XK",),
     "US": ("US",),
     "Turkey": ("TR",),
     "Palestine": ("PS",),
-    "The Netherlands": ("NL",),
     "Vatican": ("VA",),
     "Myanmar/Burma": ("MM",),
     "Georgian region of Abkhazia": ("GE",),
