@@ -14,6 +14,7 @@ from tracker.display.actors import (
     LEVELS,
     Counts,
     no_state_named,
+    no_state_place,
     state_level,
     state_panels,
 )
@@ -27,9 +28,6 @@ DESCRIPTION = lazy_gettext(
     "The incidents that the sources link to each state, split by who makes "
     "the link, with the timeline, the domains and the countries affected."
 )
-
-OPEN_FIRST = "RU"
-"""The state whose expander is open by default: it has far more incidents than any other."""
 
 NONE_KEY = "actor_none"
 """The key of the expander of the incidents with no state named."""
@@ -51,10 +49,13 @@ def expander_key(code: str) -> str:
 
 
 def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
-    """Draw the title, the number of incidents, one expander for each state and the one for no state.
+    """Draw the title, the number of incidents and one expander for each state and for no state.
 
-    An expander draws its charts only when it is open, because the page would
-    otherwise draw every chart of every state on each run.
+    The expanders form one list, ranked by incidents: the states in the order of
+    `state_panels`, with "No state named" after the states that have more
+    incidents than it. The first expander is open on load and the others are
+    closed. An expander draws its charts only when it is open, because the page
+    would otherwise draw every chart of every state on each run.
 
     Args:
         loaded: The published data, from `cache.load`.
@@ -90,13 +91,15 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         )
     )
 
-    first_open = OPEN_FIRST if OPEN_FIRST in set(panels["code"]) else None
-    if first_open is None and len(panels):
-        first_open = str(panels.iloc[0]["code"])
-    for code, state, incidents in panels.itertuples(index=False):
+    none = no_state_named(shown.rows)
+    place = no_state_place(panels, none.incidents)
+    for index, (code, state, incidents) in enumerate(panels.itertuples(index=False)):
+        if index == place:
+            none_expander(none, place == 0, theme, weekly, loaded, bins)
+        position = index + 1 if index >= place else index
         box = st.expander(
             texts.state_incidents_label(state, incidents),
-            expanded=code == first_open,
+            expanded=position == 0,
             key=expander_key(code),
             on_change="rerun",
         )
@@ -112,11 +115,31 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
                         loaded.revision_date,
                         bins,
                     )
+    if place == len(panels):
+        none_expander(none, place == 0, theme, weekly, loaded, bins)
 
-    none = no_state_named(shown.rows)
+
+def none_expander(
+    none: Counts,
+    expanded: bool,
+    theme: charts.Theme,
+    weekly: bool,
+    loaded: cache.Loaded,
+    bins: tuple[pd.Timestamp, pd.Timestamp] | None,
+) -> None:
+    """Draw the expander of the incidents with no state named, with its button and its note.
+
+    Args:
+        none: The incidents with no state, from `no_state_named`.
+        expanded: True when the expander is the first of the page, so it is open on load.
+        theme: The theme of the charts.
+        weekly: True for weekly bins in the timeline.
+        loaded: The published data, for the date of the data.
+        bins: The range of every timeline of the page, from `charts.timeline_bins`.
+    """
     box = st.expander(
         texts.no_state_named_label(none.incidents),
-        expanded=False,
+        expanded=expanded,
         key=NONE_KEY,
         on_change="rerun",
     )
@@ -124,13 +147,13 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         with box:
             charts_of(none, theme, weekly, loaded.revision_date, NONE_KEY, bins)
             open_events_button()
-    st.caption(
-        gettext(
-            "The Events page filtered on no attribution also lists the "
-            "incidents that another row links to a state, so its count can be "
-            "higher than the count of No state named."
-        )
-    )
+            st.caption(
+                gettext(
+                    "The Events page filtered on no attribution also lists the "
+                    "incidents that another row links to a state, so its count "
+                    "can be higher than the count of No state named."
+                )
+            )
 
 
 def level_row(
