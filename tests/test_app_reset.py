@@ -211,3 +211,14 @@ def test_a_search_typed_on_the_events_page_sets_the_button_on_the_same_run(
     assert not button(at).disabled
     at.text_input(key="search").set_value("  ").run()
     assert button(at).disabled
+
+
+def test_a_change_of_the_ranking_sort_alone_leaves_the_button_disabled(
+    sample_data_dir,
+):
+    at = countries_at()
+
+    at.segmented_control(key="ranking_sort").set_value("rate").run()
+
+    assert at.segmented_control(key="ranking_sort").value == "rate"
+    assert button(at).disabled

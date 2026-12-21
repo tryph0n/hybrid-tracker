@@ -276,3 +276,69 @@ def test_the_timeline_of_a_country_fades_the_bin_of_the_data_date_and_says_why(
         "The lighter last bar counts the incidents up to 2026-09-30" in note
         for note in body_notes(at)
     )
+
+
+def ranking_caption(at: AppTest) -> str:
+    (found,) = [c.value for c in at.caption if c.value.startswith("All 43 states")]
+    return found
+
+
+def sort_control(at: AppTest):
+    return at.segmented_control(key="ranking_sort")
+
+
+def test_the_ranking_opens_sorted_by_incidents_with_rank_and_country_pinned_and_no_width(
+    sample_data_dir,
+):
+    at = countries_at()
+
+    assert sort_control(at).value == "events"
+    assert sort_control(at).label == "Sort by"
+    assert sort_control(at).options == ["Incidents", "Incidents per million"]
+    assert ranking_caption(at) == (
+        "All 43 states of the European list, with the filters of the sidebar "
+        "except the Countries filter. States with the same number of incidents "
+        "share a rank."
+    )
+    columns = json.loads(
+        next(d for d in at.dataframe if "rank" in d.value.columns).proto.columns
+    )
+    for name in ("rank", "country"):
+        assert columns[name]["pinned"] is True
+        assert "width" not in columns[name]
+
+
+def test_the_rate_sort_orders_the_table_by_rate_and_leaves_the_selector_in_the_order_of_the_count(
+    sample_data_dir,
+):
+    at = countries_at()
+    by_count = option_labels(at)
+    help_text = selector(at).help
+
+    sort_control(at).set_value("rate").run()
+
+    rows = ranking(at)
+    rates = rows["rate"]
+    assert rows["rank"].iloc[0] == 1
+    assert rates.dropna().round(1).is_monotonic_decreasing
+    assert rates.isna().iloc[-3:].all() and rows["rank"].iloc[-3:].isna().all()
+    assert ranking_caption(at) == (
+        "All 43 states of the European list, with the filters of the sidebar "
+        "except the Countries filter. States with the same rate share a rank. "
+        "A state with no rate comes last, with no rank."
+    )
+    assert option_labels(at) == by_count
+    assert selector(at).help == help_text
+    assert help_text.startswith("The states are in the order of their incidents")
+
+
+def test_the_sort_goes_back_to_incidents_and_gives_the_first_table_again(
+    sample_data_dir,
+):
+    at = countries_at()
+    first = ranking(at).fillna(-1).to_dict("list")
+
+    sort_control(at).set_value("rate").run()
+    sort_control(at).set_value("events").run()
+
+    assert ranking(at).fillna(-1).to_dict("list") == first

@@ -17,7 +17,7 @@ from app.language import session_language
 from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
 from app.state import view_state
 from tracker.display import charts
-from tracker.display.countries import MIN_POPULATION, country_ranking
+from tracker.display.countries import MIN_POPULATION, country_ranking, rank_by_rate
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import country_name
 from tracker.display.texts import last_30_note, tile_helps
@@ -34,6 +34,12 @@ DESCRIPTION = lazy_gettext(
 )
 PARAM = COUNTRY_KEY
 """The key of the selector, also its name in the address."""
+
+SORT_KEY = "ranking_sort"
+"""The key of the sort control of the ranking: no filter, so no address parameter."""
+
+SORT_EVENTS = "events"
+SORT_RATE = "rate"
 
 LATEST = 10
 """The number of incidents in the table of the latest incidents of the country."""
@@ -108,8 +114,8 @@ def choose_country(ranking: pd.DataFrame, default: str) -> str:
     value) gives the default. The code is written back on each run, because a
     change of page clears a parameter that no widget is bound to.
 
-    The options are the codes of the ranking in its order, so the list matches
-    the ranking table of the page. Each label ends with the incidents of the state.
+    The options are the codes of the ranking in the order of the count, whatever
+    sort the ranking table has. Each label ends with the incidents of the state.
 
     Args:
         ranking: The ranking, from `country_ranking`.
@@ -132,7 +138,7 @@ def choose_country(ranking: pd.DataFrame, default: str) -> str:
         options,
         format_func=lambda code: f"{country_name(code)} ({events[code]})",
         help=gettext(
-            "The states are in the order of the ranking below: most incidents "
+            "The states are in the order of their incidents: most incidents "
             "first, then by name. The number in brackets is the incidents of "
             "the state with the filters of the sidebar, except the Countries "
             "filter."
@@ -242,25 +248,51 @@ def tiles(shown: Shown) -> None:
 def ranking_table(ranking: pd.DataFrame, population: Population) -> None:
     """Draw the ranking of the states, its notes and the credit of the population.
 
+    The sort is not a filter: it is not in the address, and "Reset filters" leaves it.
+
     Args:
-        ranking: The ranking, from `country_ranking`.
+        ranking: The ranking in the order of the count, from `country_ranking`.
         population: The population table, for the credit line.
     """
     st.header(gettext("Ranking of the states"))
-    st.caption(
-        gettext(
-            "All 43 states of the European list, with the filters of the "
-            "sidebar except the Countries filter. States with the same number "
-            "of incidents share a rank."
-        )
+    labels = {
+        SORT_EVENTS: gettext("Incidents"),
+        SORT_RATE: gettext("Incidents per million"),
+    }
+    sort = st.segmented_control(
+        gettext("Sort by"),
+        list(labels),
+        format_func=labels.__getitem__,
+        default=SORT_EVENTS,
+        required=True,
+        key=SORT_KEY,
     )
+    if sort == SORT_RATE:
+        ranking = rank_by_rate(ranking)
+        st.caption(
+            gettext(
+                "All 43 states of the European list, with the filters of the "
+                "sidebar except the Countries filter. States with the same rate "
+                "share a rank. A state with no rate comes last, with no rank."
+            )
+        )
+    else:
+        st.caption(
+            gettext(
+                "All 43 states of the European list, with the filters of the "
+                "sidebar except the Countries filter. States with the same number "
+                "of incidents share a rank."
+            )
+        )
     st.dataframe(
         ranking[["rank", "country", "events", "population", "rate"]],
         hide_index=True,
         placeholder="",
         column_config={
-            "rank": st.column_config.NumberColumn(gettext("Rank"), format="%d"),
-            "country": gettext("Country"),
+            "rank": st.column_config.NumberColumn(
+                gettext("Rank"), format="%d", pinned=True
+            ),
+            "country": st.column_config.TextColumn(gettext("Country"), pinned=True),
             "events": st.column_config.NumberColumn(gettext("Incidents"), format="%d"),
             "population": st.column_config.NumberColumn(
                 gettext("Population"), format="localized"
