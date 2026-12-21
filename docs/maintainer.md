@@ -70,7 +70,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   a synthesis. The footer ends with the links "Source code" and
   "Documentation".
   Countries affected (`page_countries.py`, address path `countries`) draws the
-  ranking of the 43 states first, then the figures of one country under the
+  ranking of the 43 states first, then the figures of one country (Incidents,
+  Last 30 days, Officially attributed: one row of `blocks.tile_row`) under the
   heading "One country" (an h2, like "Ranking of the states"; the timeline,
   "Domains" and "Latest incidents" of the country are h3). A caption under the
   title says what a country on the page means: the country where a source

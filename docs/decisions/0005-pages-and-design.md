@@ -349,7 +349,9 @@ its ticket states them.
   2026-12-17), where the default width of about 200 px keeps fewer columns. At
   about 1100 px with the sidebar open a row of four wraps 3 + 1, because the
   grid drops one column at a time. The function takes the fields that the tiles
-  of the site use and no widget options.
+  of the site use and no widget options. It draws every change in grey, whatever
+  its sign, because a colour would judge a change that the page only states, and
+  it shows the base period of the change next to its number.
 - A table is never in a card. Reason: a table draws its own frame, and a card
   around it draws two frames. A selector and its table sit under the card of
   their chart.
