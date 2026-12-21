@@ -9,6 +9,7 @@ import io
 import json
 import logging
 import re
+import threading
 import zipfile
 from collections.abc import Callable
 from datetime import date
@@ -3180,6 +3181,25 @@ def test_the_hub_is_read_once_for_two_languages_that_each_keep_their_labels(
     assert french is not english
     assert "Aerien" in set(french["domain_label"])
     assert "Aerien" not in set(english["domain_label"])
+
+
+def test_the_hub_read_runs_in_a_thread_with_no_session_and_no_language(
+    sample_data_dir, monkeypatch
+):
+    def no_session() -> str:
+        raise AssertionError("the read asked for the language of a session")
+
+    monkeypatch.setattr(i18n, "_provider", no_session)
+    result = []
+    thread = threading.Thread(
+        target=lambda: result.append(cache.read_hub.__wrapped__(REVISION))
+    )
+    thread.start()
+    thread.join()
+
+    (published,) = result
+    assert published.revision == REVISION
+    assert len(published.events) == len(read_all_events())
 
 
 def test_the_sessions_and_the_preparation_leave_the_events_of_the_read_unchanged(

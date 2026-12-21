@@ -96,12 +96,17 @@ SHOWN_NAMES = {
 }
 
 
-@st.cache_resource(ttl="1h", max_entries=READ_CACHE_ENTRIES)
+@st.cache_resource(ttl="1h", max_entries=READ_CACHE_ENTRIES, refresh_mode="background")
 def read_hub(revision: str) -> Published:
     """Read the published data at a revision: the Hub is read once an hour.
 
-    The read holds no text in a language and takes nothing from the session, so
-    all the languages share it. The value is shared by the sessions and by the
+    After the hour, a session gets the data that the process has at once, and a
+    thread reads the Hub again and replaces it in the same entry. Streamlit
+    hard-expires that entry at twice the ttl, and a read that raises keeps the old
+    data until then. A read that fails on the Hub does not raise: it gives the
+    bundled snapshot with its notice. The read runs in a thread with no session, so
+    it holds no text in a language and takes nothing from the session: all the
+    languages share it. The value is shared by the sessions and by the
     preparation of every language: nothing may change it, and `prepared_events`
     works on a copy.
 

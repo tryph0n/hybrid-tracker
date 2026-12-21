@@ -930,8 +930,11 @@ The dashboard reads `events.parquet` of `sam-bot/europe-hybrid-incidents-nc`
 (`tracker.display.hub`), which holds the rows of both licence families. It resolves the
 revision to a commit, downloads the file at that commit (Hugging Face disk
 cache), and keeps the result for one hour, once for all the languages
-(`read_hub`, `st.cache_resource(ttl="1h")` in `src/app/cache.py`). The raw
-events of that read are shared and never changed. Each language then prepares
+(`read_hub`, `st.cache_resource(ttl="1h", refresh_mode="background")` in
+`src/app/cache.py`). After the hour, the app shows the data that it has while it
+reads the Hub again in a background thread, for one more hour at most (Streamlit
+drops the data at twice the ttl, and a read that raises keeps the old data until
+then). The raw events of that read are shared and never changed. Each language then prepares
 its own label columns once for each commit (`prepared_events`), from a copy of
 the raw events. The footer gives the revision and the date of that commit.
 
