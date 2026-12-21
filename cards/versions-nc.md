@@ -12,6 +12,15 @@ is on the second upload of 2.4.0,
 
 This dataset starts with schema 2.1.0. It has no earlier version.
 
+### 2.12.0
+
+An empty cell of `end_date`, `countries`, `place`, `subcategory`, `actors` and
+`attributed_by` has one form: null in `events.parquet`, and an empty field in
+`events.csv`. Before, the rows of some sources held an empty text there (`""` in
+the CSV file) and the rows of EODI held null. The two forms meant the same, so
+no value is lost. The columns, the tables and the allowed values do not change.
+The tag `v2.12.0` is on the commit of the first upload.
+
 ### 2.11.0
 
 A new table, `threat_actors`, the same as in the open dataset: one row per

@@ -50,6 +50,14 @@ columns. This table is built from `src/tracker/schema.py` at each docs build,
 so it follows the code.
 
 {{ columns_table }}
+
+An empty cell of `end_date`, `countries`, `place`, `subcategory`, `actors` and
+`attributed_by` is null in the Parquet file and an empty field in the CSV file,
+whatever the source. Before 2.12.0 the rows of CEDB, EuRepoC and Leiden held an
+empty text there (`""` in the CSV file). The other columns keep their own
+meaning for null: `actor_name` is null when no group matches, and
+`drone_presence` is null when the source has no such field.
+
 ## Cluster columns
 
 The two published tables have three more columns, after the ones above. The
