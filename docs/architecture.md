@@ -354,6 +354,7 @@ flowchart TB
   module_app_page_data --> module_app_page_credits
   module_app_page_data --> module_tracker_display_i18n
   module_app_page_data --> module_tracker_display_views
+  module_app_page_data --> module_tracker_schema
   module_app_page_data --> module_tracker_sources
   module_app_page_data --> module_tracker_sources_base
   module_app_page_events --> module_app_blocks
@@ -542,8 +543,10 @@ flowchart TB
   module_tracker_sources_euvsdisinfo --> module_tracker_http
   module_tracker_sources_euvsdisinfo --> module_tracker_layout
   module_tracker_sources_euvsdisinfo --> module_tracker_records
+  module_tracker_sources_euvsdisinfo --> module_tracker_schema
   module_tracker_sources_euvsdisinfo --> module_tracker_sources_base
   module_tracker_sources_euvsdisinfo --> module_tracker_store
+  module_tracker_sources_leiden --> module_tracker_clock
   module_tracker_sources_leiden --> module_tracker_countries
   module_tracker_sources_leiden --> module_tracker_errors
   module_tracker_sources_leiden --> module_tracker_http

@@ -20,6 +20,7 @@ from typing import Any, override
 import pandas as pd
 
 from tracker import http
+from tracker.clock import source_time_text
 from tracker.countries import country_code
 from tracker.errors import UserError
 from tracker.schema import COLUMNS, make_event_id
@@ -360,14 +361,17 @@ class LeidenSource(EventSource):
             files: The bytes of the payloads, by name.
 
         Returns:
-            The release time as the API gives it (UTC, for example
+            The release time as UTC text with seconds (for example
             `2026-01-13T14:22:43Z`), or None when the answer is not stored (a
             store filled before this payload existed) or has no release time.
+
+        Raises:
+            ValueError: The release time is not ISO 8601.
         """
         if VERSION_NAME not in files:
             return None
         release: str | None = json.loads(files[VERSION_NAME])["data"].get("releaseTime")
-        return release
+        return source_time_text(release) if release else None
 
 
 ADAPTER = LeidenSource()

@@ -14,6 +14,7 @@ from tracker.display.views import (
     freshness_table,
     sources_table,
 )
+from tracker.schema import ORIGIN_NOTE
 from tracker.sources import ERROR_FORM_URL, SOURCES
 from tracker.sources.base import ContextSource
 
@@ -224,10 +225,11 @@ def inclusion_section(listed_sources: list[str]) -> None:
                 "`Non-state-group`, `Unknown` and `Other` and the subcategories "
                 "`Hacktivist(s)`, `Ethnic actors` and `Religious actors`. The event "
                 "takes that state too, and its `attributed_by` holds the words "
-                '"the state being the country of origin of the group". Such a '
+                '"%(note)s". Such a '
                 "state is a statement of the source, not an inference of the "
                 "project: the project reads it from a field of the source and does "
-                "not derive it from the group."
+                "not derive it from the group.",
+                note=ORIGIN_NOTE,
             )
         )
 

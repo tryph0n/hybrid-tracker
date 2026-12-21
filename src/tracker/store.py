@@ -389,9 +389,17 @@ class Store:
         line = self._latest_line(source, name, {})
         if line is None:
             return None
-        content = self.backend.read(line["path"])
+        return self.read_payload(line["path"])
+
+    def read_payload(self, path: str) -> bytes:
+        """Return the payload at a path of the manifest.
+
+        Raises:
+            StoreError: The file is missing.
+        """
+        content = self.backend.read(path)
         if content is None:
-            raise StoreError(f"Manifest points to a missing payload: {line['path']}")
+            raise StoreError(f"Manifest points to a missing payload: {path}")
         return content
 
     def _latest_line(

@@ -26,3 +26,22 @@ def utc_text(moment: datetime | pd.Timestamp) -> str:
         The time converted to UTC, as YYYY-MM-DDTHH:MM:SSZ.
     """
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def source_time_text(text: str) -> str:
+    """A time text of a source as UTC text with seconds, for example 2025-03-04T14:46:34Z.
+
+    Unlike `utc_text`, a time with no zone is UTC, so the result does not depend
+    on the zone of the machine.
+
+    Args:
+        text: The time as ISO 8601, with a final `Z`, with an offset or with no zone.
+
+    Returns:
+        The time converted to UTC, as YYYY-MM-DDTHH:MM:SSZ.
+
+    Raises:
+        ValueError: The text is not ISO 8601.
+    """
+    moment = datetime.fromisoformat(text.strip())
+    return utc_text(moment if moment.tzinfo else moment.replace(tzinfo=UTC))

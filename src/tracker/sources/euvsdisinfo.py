@@ -1,7 +1,7 @@
 """EUvsDisinfo: the `cases` tool of the provider's MCP server, and the reads.
 
 `call_cases` sends one call; `head_read` reads the newest pages again into the raw
-store; `full_read` reads every page down to `START_DAY`; `fetch_pages` chooses
+store; `full_read` reads every page down to `SCOPE_START`; `fetch_pages` chooses
 between them, and `latest_full_read` finds the newest complete full read.
 
 The server address and the key are the secrets `EUVSDISINFO_API_URL` and
@@ -45,8 +45,9 @@ from tracker.records import (
     read_lineage,
     without_commit,
 )
+from tracker.schema import SCOPE_START
 from tracker.sources.base import ContextSource, translatable
-from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
+from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +58,6 @@ MASK = "[masked]"
 REQUEST_ID = 1
 TEXT_LIMIT = 300
 FIRST_DAY = date(2000, 1, 1)
-START_DAY = date(2022, 1, 1)
 SOURCE = "euvsdisinfo"
 TABLE = "disinformation_cases"
 """Folder of the month files in the published datasets: `<TABLE>/<YYYY>-<MM>.parquet`."""
@@ -570,7 +570,7 @@ def case_row(case: Any) -> dict[str, str] | None:
 
     Returns:
         A row with `case_id`, `day` (YYYY-MM-DD), `countries_discussed`, `title`
-        and `url`, or None when the case is dated before `START_DAY`.
+        and `url`, or None when the case is dated before `SCOPE_START`.
 
     Raises:
         UserError: The case has no `id`, `date` or `url`, its date or one of its
@@ -583,7 +583,7 @@ def case_row(case: Any) -> dict[str, str] | None:
         if case.get(field) in (None, ""):
             raise UserError(f"euvsdisinfo: a case has no {field}")
     day = case_day(case["date"])
-    if day < START_DAY:
+    if day < SCOPE_START:
         return None
     url = case["url"]
     if (
@@ -641,9 +641,7 @@ def newest_stored_day(store: Store) -> date | None:
     latest = {line["name"]: line["path"] for line in store.payloads(SOURCE)}
     days = []
     for name, path in sorted(latest.items()):
-        content = store.backend.read(path)
-        if content is None:
-            raise StoreError(f"Manifest points to a missing payload: {path}")
+        content = store.read_payload(path)
         days += [page_day(case) for case in stored_cases(content)]
     return max(days) if days else None
 
@@ -661,7 +659,7 @@ def head_read(
 
     Pages of `PAGE_SIZE` cases from offset 0, at most `MAX_HEAD_PAGES`, until a
     page holds a case dated before the cut-off: the newest stored day minus
-    `HEAD_DAYS` days, or `START_DAY` with no case stored. An empty page ends
+    `HEAD_DAYS` days, or `SCOPE_START` with no case stored. An empty page ends
     the list. Each call runs in `downloading()`: a failed call saves no page. The
     cases are read in order until one is dated before the cut-off. A date among
     them that `case_day` refuses is raised after the call, with no download mark,
@@ -688,7 +686,7 @@ def head_read(
             the form of the recorded answer (`stored_cases`). Nothing is saved.
     """
     newest = newest_stored_day(store)
-    cutoff = START_DAY if newest is None else newest - timedelta(days=HEAD_DAYS)
+    cutoff = SCOPE_START if newest is None else newest - timedelta(days=HEAD_DAYS)
     payloads: list[Payload] = []
     reached = False
     for page in range(MAX_HEAD_PAGES):
@@ -780,7 +778,7 @@ def full_read(
 ) -> list[dict[str, Any]]:
     """Read every page from offset 0 and save them in saves of `SAVE_PAGES` pages.
 
-    The read ends at a page whose last case is dated before `START_DAY`, or that
+    The read ends at a page whose last case is dated before `SCOPE_START`, or that
     holds fewer than `PAGE_SIZE` cases. It stops at `MAX_FULL_PAGES` pages, or when
     `FULL_BUDGET` has passed since `start`: no call starts after that. Each page
     names `start` in its URL, and the end page adds an end mark.
@@ -823,7 +821,9 @@ def full_read(
                 raise
             gap = f"euvsdisinfo: the full read stopped at page {page + 1}: {error}"
             break
-        ended = len(answer.cases) < PAGE_SIZE or page_day(answer.cases[-1]) < START_DAY
+        ended = (
+            len(answer.cases) < PAGE_SIZE or page_day(answer.cases[-1]) < SCOPE_START
+        )
         url = page_url(offset, mark + ("&end=1" if ended else ""))
         pending.append(Payload(SOURCE, page_name(offset), answer.body, url, 200))
         if ended:
@@ -895,7 +895,7 @@ def table_cases(store: Store) -> TableCases:
     sort by `fetched_at`, so for one id the newest version wins. Only the winning
     version of an id goes through `case_row`: an older version that the mapping
     refuses raises nothing, and an id whose newest version is dated before
-    `START_DAY` has no row.
+    `SCOPE_START` has no row.
 
     Args:
         store: The raw store.
@@ -930,9 +930,7 @@ def table_cases(store: Store) -> TableCases:
     newest: dict[Any, Any] = {}
     pages = []
     for line in lines:
-        content = store.backend.read(line["path"])
-        if content is None:
-            raise StoreError(f"Manifest points to a missing payload: {line['path']}")
+        content = store.read_payload(line["path"])
         for case in stored_cases(content):
             usable = isinstance(case, dict) and case.get("id") not in (None, "")
             newest[str(case["id"]) if usable else object()] = case
@@ -1040,9 +1038,7 @@ def new_day_stored_at(store: Store) -> pd.Timestamp | None:
 
 def page_days(store: Store, line: dict[str, Any]) -> set[date]:
     """The days of the cases of one stored page, left out those that `case_day` refuses."""
-    content = store.backend.read(line["path"])
-    if content is None:
-        raise StoreError(f"Manifest points to a missing payload: {line['path']}")
+    content = store.read_payload(line["path"])
     found = set()
     for case in stored_cases(content):
         try:

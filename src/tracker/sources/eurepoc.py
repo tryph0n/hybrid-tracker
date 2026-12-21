@@ -33,11 +33,17 @@ from typing import Any, NamedTuple, override
 import pandas as pd
 
 from tracker import http
-from tracker.clock import utc_text
+from tracker.clock import source_time_text
 from tracker.countries import is_country_code
 from tracker.errors import UserError
 from tracker.reference import actors
-from tracker.schema import COLUMNS, EUROPEAN_STATES, make_event_id
+from tracker.schema import (
+    COLUMNS,
+    EUROPEAN_STATES,
+    ORIGIN_NOTE,
+    SCOPE_START,
+    make_event_id,
+)
 from tracker.sources.base import EventSource
 from tracker.store import Payload
 
@@ -64,7 +70,6 @@ FILE_PREFIXES = {
     "eurepoc_attribution_dataset": ATTRIBUTION_NAME,
 }
 
-SCOPE_START = date(2022, 1, 1)
 REGION_CODES = frozenset({"EUROPE", "EU", "NATO", "WESTEU", "NORTHEU", "BALKANS"})
 NON_ISO_CODES = frozenset(
     {
@@ -393,7 +398,6 @@ ORIGIN_CATEGORIES = frozenset({"Non-state-group", "Unknown", "Other"})
 ORIGIN_SUBCATEGORIES = frozenset({"Hacktivist(s)", "Ethnic actors", "Religious actors"})
 NOT_AVAILABLE = "Not available"
 SUFFIX = "as recorded in the EuRepoC dataset (K. Zettl-Schabath et al.)"
-ORIGIN_NOTE = "the state being the country of origin of the group"
 
 BASIS_LEVELS = {
     "Attribution by receiver government / state entity": "official",
@@ -920,8 +924,7 @@ class EuRepoCSource(EventSource):
         """
         if RECORD_NAME not in files:
             return None
-        created = parse_time(json.loads(files[RECORD_NAME])["created"])
-        return utc_text(created)
+        return source_time_text(json.loads(files[RECORD_NAME])["created"])
 
 
 ADAPTER = EuRepoCSource()

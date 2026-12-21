@@ -17,7 +17,7 @@ from tracker.layout import (
 )
 from tracker.paths import CARDS_DIR, CURATION_DIR
 from tracker.reference import actors
-from tracker.schema import SCHEMA_VERSION
+from tracker.schema import SCHEMA_VERSION, SCOPE_START
 from tracker.sources import (
     CONTEXT_TABLES,
     DATASETS,
@@ -252,7 +252,7 @@ def gnss_section() -> list[str]:
 def disinformation_section() -> list[str]:
     """The card section on the table of disinformation cases."""
     source = SOURCES[euvsdisinfo.SOURCE]
-    start = euvsdisinfo.START_DAY
+    start = SCOPE_START
     return [
         "## Disinformation cases",
         "",

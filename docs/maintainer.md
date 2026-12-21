@@ -620,10 +620,10 @@ if the change drops rows on purpose), and update `tests/fixtures/events/` and th
 `tests/test_ingest.py`. `docs/conf.py` reads
 `schema.py` without importing it: keep `COLUMNS`, `CLUSTER_COLUMNS`, `REQUIRED`
 and the lists of `ALLOWED_VALUES` as literal lists, and one comment on each
-column line. It also reads `LAT_RANGE`, `LON_RANGE` and `RECHECK_DAYS` of
-`sources/stanford.py` and `START_DAY`, `HEAD_DAYS` and `FULL_INTERVAL` of
-`sources/euvsdisinfo.py` for the data dictionary: keep them as a literal, a
-tuple of literals, `timedelta(days=N)` and `date(Y, M, D)`.
+column line. It also reads `SCOPE_START` of `schema.py`, `LAT_RANGE`,
+`LON_RANGE` and `RECHECK_DAYS` of `sources/stanford.py` and `HEAD_DAYS` and
+`FULL_INTERVAL` of `sources/euvsdisinfo.py` for the data dictionary: keep them
+as a literal, a tuple of literals, `timedelta(days=N)` and `date(Y, M, D)`.
 `CLUSTER_COLUMNS` are for the published tables only: the build adds
 them (`tracker.pipeline.dedup`), and `validate` on a clean table does not ask for them.
 

@@ -3,6 +3,7 @@
 import hashlib
 import re
 from collections.abc import Sequence
+from datetime import date
 from pathlib import Path
 from typing import IO
 
@@ -11,6 +12,14 @@ import pandas as pd
 from tracker.errors import UserError
 
 SCHEMA_VERSION = "2.11.0"
+
+# First day of the scope of the project, "in Europe since 2022". docs/conf.py reads
+# it without importing this module: keep it as date(Y, M, D).
+SCOPE_START = date(2022, 1, 1)
+
+# Words of `attributed_by` when the state is the country of origin of the group.
+# They stay English in the data, in every language of the app.
+ORIGIN_NOTE = "the state being the country of origin of the group"
 
 # Column order of the clean and published tables.
 COLUMNS = [
