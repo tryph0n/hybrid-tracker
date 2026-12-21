@@ -1807,8 +1807,8 @@ HATCH_KEY = "Hatched: also names other countries"
 BARS_TITLE = "incidents in a country only (no point on the map)"
 BARS_LIMIT = (
     "Incidents with a country and no point on the map, states of the European "
-    "list only. An incident counts once in each country and each domain that "
-    "its sources give it."
+    "list only. An incident counts once in each country, in each domain that "
+    "its sources give it for that country."
 )
 BAR_DOMAINS = ["Air", "Sabotage", "Violence", "Information"]
 

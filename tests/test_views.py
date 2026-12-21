@@ -696,6 +696,35 @@ def test_country_only_with_a_countries_filter_keeps_the_selected_states():
     assert list(states.outside["value"]) == ["US"]
 
 
+def test_country_only_gives_a_state_only_the_domains_of_the_rows_that_name_it():
+    rows = pd.DataFrame(
+        {
+            "cluster_id": ["a", "a", "a", "b", "b", "c"],
+            "country_codes": [["MT"], ["IE"], ["IE"], ["DE"], ["DE"], ["FR"]],
+            "domain_label": ["Air", "Cyber", "Cyber", "Air", "Air", None],
+            "line_date": pd.Timestamp("2026-01-01"),
+            "line_precision": "day",
+        }
+    )
+    lines = pd.DataFrame(
+        {
+            "cluster_id": ["a", "b", "c"],
+            "lat": [None] * 3,
+            "lon": [None] * 3,
+            "has_country": [True] * 3,
+        }
+    )
+
+    bars = country_only(rows, lines)
+
+    assert segments(bars) == {
+        ("MT", "Air"): (0, 1),
+        ("IE", "Cyber"): (0, 1),
+        ("DE", "Air"): (1, 0),
+    }
+    assert bars.several == 1
+
+
 def grid_counts(*lines):
     return pd.DataFrame(lines, columns=["code", "domain", "solid", "hatched"])
 

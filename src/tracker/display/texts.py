@@ -600,8 +600,8 @@ def country_only_caption(
     sentences = [
         gettext(
             "Incidents with a country and no point on the map, states of the "
-            "European list only. An incident counts once in each country and each "
-            "domain that its sources give it."
+            "European list only. An incident counts once in each country, in each "
+            "domain that its sources give it for that country."
         )
     ]
     added = int((bars.counts["solid"] + bars.counts["hatched"]).sum())
