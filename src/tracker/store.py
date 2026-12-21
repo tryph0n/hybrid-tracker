@@ -97,35 +97,44 @@ class LocalBackend:
             target.write_bytes(content)
 
 
+def hub_gave_no_answer(error: BaseException) -> bool:
+    """Tell if an error means that the Hub gave no answer.
+
+    This holds for a failed or timed out connection, a missing cached copy
+    (`LocalEntryNotFoundError`: the Hub gave no answer and the cache has no
+    copy, not that the file is missing), a transport error of the HTTP client,
+    and an HTTP answer of 500 or more. Any other error, such as an HTTP 401 or
+    404 or an unknown revision, is an answer that says no.
+    """
+    import httpx2
+    from huggingface_hub.errors import HfHubHTTPError, LocalEntryNotFoundError
+
+    if isinstance(
+        error,
+        ConnectionError
+        | TimeoutError
+        | LocalEntryNotFoundError
+        | httpx2.TransportError,
+    ):
+        return True
+    return isinstance(error, HfHubHTTPError) and error.response.status_code >= 500
+
+
 @contextmanager
 def _hub_answers(action: str) -> Iterator[None]:
     """Turn "the Hub did not answer" into a `StoreError`.
 
-    `LocalEntryNotFoundError` is a subclass of `EntryNotFoundError`: it means that
-    the Hub gave no answer and the cache has no copy, not that the file is missing.
     Other errors of the Hub, such as a missing file, pass through.
     """
-    import httpx2
-    from huggingface_hub.errors import (
-        HfHubHTTPError,
-        LocalEntryNotFoundError,
-        OfflineModeIsEnabled,
-    )
-
     try:
         yield
-    except (
-        LocalEntryNotFoundError,
-        OfflineModeIsEnabled,
-        httpx2.TransportError,
-    ) as exc:
+    except Exception as exc:
+        if not hub_gave_no_answer(exc):
+            raise
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        if status is not None and status >= 500:
+            raise StoreError(f"The Hub failed with HTTP {status} ({action})") from exc
         raise StoreError(f"The Hub gave no answer ({action}): {exc}") from exc
-    except HfHubHTTPError as exc:
-        if exc.response.status_code >= 500:
-            raise StoreError(
-                f"The Hub failed with HTTP {exc.response.status_code} ({action})"
-            ) from exc
-        raise
 
 
 class HfBackend:

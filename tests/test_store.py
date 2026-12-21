@@ -25,6 +25,7 @@ from tracker.store import (
     Store,
     StoreError,
     StoreQuotaError,
+    hub_gave_no_answer,
     open_store,
 )
 
@@ -372,6 +373,33 @@ def test_hf_reads_back_across_runs(fake, monkeypatch):
 def http_error(status: int) -> HfHubHTTPError:
     response = SimpleNamespace(status_code=status, headers={}, request=None)
     return HfHubHTTPError(f"HTTP {status}", response=response)
+
+
+@pytest.mark.parametrize(
+    ("error", "gave_no_answer"),
+    [
+        (ConnectionError("reset"), True),
+        (TimeoutError("slow"), True),
+        (LocalEntryNotFoundError("no copy"), True),
+        (httpx2.ConnectError("no route"), True),
+        (http_error(503), True),
+        (http_error(401), False),
+        (ValueError("bad data"), False),
+    ],
+    ids=[
+        "builtin-connection",
+        "builtin-timeout",
+        "no-cached-copy",
+        "httpx-connect",
+        "http-5xx",
+        "http-4xx",
+        "not-a-hub-error",
+    ],
+)
+def test_hub_gave_no_answer_tells_an_outage_from_an_answer_that_says_no(
+    error, gave_no_answer
+):
+    assert hub_gave_no_answer(error) is gave_no_answer
 
 
 def test_hf_403_on_commit_raises_and_is_not_retried(tmp_path):
