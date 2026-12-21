@@ -61,16 +61,20 @@ TABLE_CACHE_ENTRIES = 32
 # a few hundred bytes, so the bound is the one of the tables that they come from.
 STATE_VALUE_CACHE_ENTRIES = TABLE_CACHE_ENTRIES
 
-# The incidents of one state and level, or of no state, with their memberships.
-# On the published data (1,841 events) one entry is at most 130 KB. A visit opens
+# The incidents of one state and level, with their memberships. On the published
+# data (1,841 events) one entry takes about 55 KB of process memory. A visit opens
 # a few states at three levels each and changes the filters a few times, so about
-# 60 entries; 128 leave room for more, and stay under 17 MB at that size.
+# 60 entries; 128 leave room for more, and stay near 7 MB when full.
 STATE_LEVEL_CACHE_ENTRIES = 128
 
-# The places of the list under the map hold a copy of the located lines: one entry
-# is about 170 KB on the published data (258 places), so 32 entries, one for each
-# filter state, are a few megabytes.
-PLACES_CACHE_ENTRIES = TABLE_CACHE_ENTRIES
+# The incidents with no state named, one entry for each filter state and language:
+# about 200 KB of process memory on the published data, so 32 entries are about 6 MB.
+NO_STATE_CACHE_ENTRIES = TABLE_CACHE_ENTRIES
+
+# The places with several incidents of the list under the map. Each place holds its
+# own small frame, so one entry takes about 1.5 MB of process memory on the published
+# data (57 places): 8 entries stay near 12 MB on a host of 512 MB.
+PLACES_CACHE_ENTRIES = 8
 
 SOURCE_NAMES = {name: source.short_name for name, source in SOURCES.items()}
 SHOWN_NAMES = {
@@ -250,8 +254,7 @@ def state_key(loaded: "Loaded", filters: Filters) -> StateKey:
     """Return the key of a filter state, as of the UTC day and the language of the session.
 
     A page calls this once for each run and gives the key to `tables_at` and to
-    the cached values, because the day and the language are read here and nowhere
-    else: two reads on both sides of midnight UTC would store the values of one day
+    the cached values, because the day is read here and nowhere else: two reads on both sides of midnight UTC would store the values of one day
     under the key of the next.
 
     Args:
@@ -277,7 +280,7 @@ def state_panels_of(_rows: pd.DataFrame, key: StateKey) -> pd.DataFrame:
     return state_panels(_rows)
 
 
-@st.cache_resource(max_entries=STATE_LEVEL_CACHE_ENTRIES, show_spinner=False)
+@st.cache_resource(max_entries=NO_STATE_CACHE_ENTRIES, show_spinner=False)
 def no_state_named_of(_rows: pd.DataFrame, key: StateKey) -> Counts:
     """Cache `no_state_named` for each filter state, read only like the other values."""
     return no_state_named(_rows)
@@ -310,12 +313,16 @@ def places_of(
     key: StateKey,
     order: tuple[str, ...],
 ) -> list[Place]:
-    """Cache `places` for each filter state; `order` is the domain labels of the legend.
+    """Cache the places with several incidents for each filter state.
+
+    Only these places are kept, because the list under the map offers only them and
+    each place holds its own frame, so the whole list takes about 5 MB of process
+    memory for each filter state. `order` is the domain labels of the legend.
 
     The labels depend on the language only, not on the theme, so the theme is not
     in the key. The places are read only: the page lists them and never changes one.
     """
-    return places(_located, _in_domain, order)
+    return [place for place in places(_located, _in_domain, order) if place.count > 1]
 
 
 class Loaded(NamedTuple):

@@ -275,7 +275,7 @@ def shown_or_stop(tables: Tables) -> Shown:
     needs events, so the pages do not drift.
 
     Args:
-        tables: The tables of the filter state, from `cache.tables_of`.
+        tables: The tables of the filter state, from `cache.tables_of` or `cache.tables_at`.
     """
     if tables.shown is not None:
         return tables.shown

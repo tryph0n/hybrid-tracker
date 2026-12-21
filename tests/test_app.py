@@ -3173,6 +3173,23 @@ def test_two_sessions_in_two_languages_each_read_the_labels_and_figures_in_their
     assert "Aerien" not in english.multiselect(key="domains").options
 
 
+def test_two_sessions_in_two_languages_each_list_the_incidents_of_a_place_in_their_own(
+    sample_data_dir, labels_catalogue, language
+):
+    share_places(3)
+    french = run_map("fr")
+    i18n.set_language_provider(lambda: "fr")
+    place_selector(french).select_index(0).run()
+    english = run_map("en")
+    i18n.set_language_provider(lambda: "en")
+    place_selector(english).select_index(0).run()
+
+    french_labels = table_with(french, "chosen place", {"status_label"}).value
+    english_labels = table_with(english, "chosen place", {"status_label"}).value
+    assert "Aerien" in set(french_labels["domain_label"])
+    assert "Aerien" not in set(english_labels["domain_label"])
+
+
 def add_incidents_for_the_notes():
     """Add to EODI an incident dated to 2026 only and one in the United States."""
     eodi = read_events("eodi")

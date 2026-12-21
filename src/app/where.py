@@ -164,11 +164,7 @@ def render_places(
         key: The key of the filter state, from `cache.state_key`.
         theme: The theme of the charts.
     """
-    several = [
-        place
-        for place in cache.places_of(located, shown.in_domain, key, tuple(theme.colors))
-        if place.count > 1
-    ]
+    several = cache.places_of(located, shown.in_domain, key, tuple(theme.colors))
     if not several:
         return
     labels = place_labels(several)
