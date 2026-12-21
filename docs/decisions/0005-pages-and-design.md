@@ -3,6 +3,19 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-21: issue #625 puts the ranking of the Countries affected page before
+the figures of one country. The page now reads: title and caption, the ranking
+of the states (with the sort of issue #601), then the heading "One country" with
+the selector and the panels of the chosen country. The Incidents and Incidents
+per million columns of the ranking become bars that end at the largest value of
+the column, and a button under "Latest incidents" opens the Events page on that
+country (the Countries filter on that country alone, `where=all`); the Actors
+button to the incidents with no attribution uses the same code and also carries
+`where=all`. The reason: the ranking is the comparison that the page name
+promises, it was the last block of a page of about 3,400 px, its rows showed
+only numbers, and the reader had to filter the Events page by hand. The decision
+does not change.
+
 2026-12-21: issue #688 puts the expander "No state named" in the ranking of the
 Actors page. The expanders form one list, ranked by incidents: "No state named"
 comes after the states with more incidents than it and before the others, and a
@@ -266,10 +279,12 @@ its ticket states them.
 - Countries affected ([#67](https://github.com/tryph0n/hybrid-tracker/issues/67), named
   Countries until issue #577): how
   does one country compare with the others. A country counts the incidents that
-  a source gives it, where the source places the incident or as its target. For the chosen country: figures,
-  timeline, domain mix and latest events. A ranking table shows events per
-  million inhabitants beside the raw count. The filter is a country selector,
-  driven by the URL.
+  a source gives it, where the source places the incident or as its target. The
+  page opens on a ranking table that shows events per million inhabitants
+  beside the raw count, with bars, sorted by incidents or by the rate. Under
+  the heading "One country": figures, timeline, domain mix and latest events of
+  the chosen country, with a button to its incidents on the Events page. The
+  filter is a country selector, driven by the URL.
 - Events ([#68](https://github.com/tryph0n/hybrid-tracker/issues/68)): how to
   reach the events behind a figure, check the source and take the selection
   away. The ticket states no chart: a sortable table, a detail panel and a CSV

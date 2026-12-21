@@ -68,10 +68,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   lists every incident. The Overview draws no map: a map stays only if it adds
   a synthesis. The footer ends with the links "Source code" and
   "Documentation".
-  Countries affected (`page_countries.py`, address path `countries`) draws the figures
-  of one country and the ranking of the 43 states. A caption under the title
-  says what a country on the page means: the country where a source places the
-  incident, or the country of its target. The selector is the address
+  Countries affected (`page_countries.py`, address path `countries`) draws the
+  ranking of the 43 states first, then the figures of one country under the
+  heading "One country" (an h2, like "Ranking of the states"; the timeline,
+  "Domains" and "Latest incidents" of the country are h3). A caption under the
+  title says what a country on the page means: the country where a source
+  places the incident, or the country of its target. The selector is the address
   parameter `country` (read once into the session, written back on each run; a country that the
   user picked or that the address named is kept under `country_chosen` and
   outlasts a visit to another page, the default is not kept; "Reset filters"
@@ -84,8 +86,21 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   keeps the order of the count with both sorts. The sort is a segmented control
   with no address parameter, it is not a filter, and "Reset filters" leaves it.
   The columns Rank and Country are pinned, with no width: Streamlit drops the
-  pins when they take more than 60 % of the width of the table. The population is
-  `tracker.reference.population`.
+  pins when they take more than 60 % of the width of the table. The columns
+  Incidents and Incidents per million are progress columns in the text colour
+  of the theme (`Theme.ink`), from 0 to the largest value of the column (1 and
+  1.0 when no state has a count or a rate above 0, because an end equal to the
+  start gives an error cell in each row); their formats are `%,d` (the count
+  sentences of the site write a number with a comma, and `localized` follows the
+  language of the browser) and `%.1f`, and the Population column has `%,d`. The
+  table keeps its default height and its own scroll. Under "Latest incidents" a
+  button "List the incidents of <country>" (`blocks.events_button`) sets the
+  Countries filter to that country alone and opens the Events page with the
+  filters of the view and `where=all`; a country with no incident has no button.
+  The Actors button to the incidents with no attribution uses the same helper
+  (`blocks.events_button` stores the filters to set in the session, and
+  `blocks.open_stored_events_page` opens the page at the top of the next run).
+  The population is `tracker.reference.population`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
   filter is on, else "Filters on: N of M incidents" (N: the incidents that the
