@@ -663,3 +663,70 @@ def test_the_days_of_the_new_day_rule_come_from_each_context_source(
     found = quality.causes(source, events, NOW, None, NOW, NOW - age)
 
     assert found == expected
+
+
+def raw_bytes(store: Store) -> dict[str, bytes]:
+    root = store.backend.root
+    return {
+        str(path.relative_to(root)): path.read_bytes()
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+    }
+
+
+def block_open_folder(folder):
+    (folder / "open").write_text("a file")
+
+
+def block_nc_folder(folder):
+    (folder / "nc").write_text("a file")
+
+
+def block_alerts_file(folder):
+    (folder / ALERTS_NAME).mkdir()
+
+
+def refuse_commit(store, monkeypatch):
+    def refuse(files, message):
+        raise OSError("commit refused")
+
+    monkeypatch.setattr(store.backend, "commit", refuse)
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        pytest.param(block_open_folder, id="first-local-write"),
+        pytest.param(block_nc_folder, id="middle-local-write"),
+        pytest.param(block_alerts_file, id="last-local-write"),
+    ],
+)
+def test_a_failed_local_write_leaves_the_raw_store_and_summary_unchanged(
+    store, out, tmp_path, monkeypatch, block
+):
+    quality.run(store, out)
+    before = raw_bytes(store)
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv(SUMMARY_VAR, str(summary))
+    set_clock(monkeypatch, days_after(1))
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+    block(blocked)
+
+    with pytest.raises(OSError):
+        quality.run(store, blocked)
+
+    assert raw_bytes(store) == before
+    assert not summary.exists()
+
+
+def test_a_failed_commit_writes_no_summary(store, out, tmp_path, monkeypatch):
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv(SUMMARY_VAR, str(summary))
+    refuse_commit(store, monkeypatch)
+
+    with pytest.raises(OSError, match="commit refused"):
+        quality.run(store, out)
+
+    assert not summary.exists()
+    assert quality.read_table(store, QUALITY_PATH) is None
