@@ -10,10 +10,12 @@ from app.blocks import (
     CHART_CONFIG,
     WHERE_ALL,
     WHERE_KEY,
+    Tile,
     chart_blocks,
     chart_card,
     count_tiles,
     incident_table,
+    tile_row,
     where_parts,
 )
 from app.language import session_language
@@ -67,8 +69,8 @@ def headline_figures(
 ) -> None:
     """Draw the four headline figures, their notes, the refresh line and its link.
 
-    The four figures are four columns of one row, so they get one width and one
-    height, and they stack on a narrow screen.
+    The four figures are the tiles of one row (`blocks.tile_row`), so they get
+    one width and one height, and the row wraps on a narrow screen.
 
     Args:
         shown: The tables of the filter state.
@@ -90,36 +92,30 @@ def headline_figures(
         shown.official_count,
         incidents,
     )
-    last_30, countries, attributed, latest = st.columns(4)
-    last_30.metric(
-        str(TILE_LABELS["Last 30 days"]),
-        int(shown.last_30),
-        delta=int(shown.last_30 - shown.previous_30),
-        delta_color="inverse",
-        help=tile_help["Last 30 days"],
-        border=True,
-        height="stretch",
-    )
-    countries.metric(
-        str(TILE_LABELS["Countries"]),
-        len(shown.by_country),
-        help=tile_help["Countries"],
-        border=True,
-        height="stretch",
-    )
-    attributed.metric(
-        str(TILE_LABELS["Officially attributed"]),
-        f"{shown.official_count / incidents:.1%}",
-        help=tile_help["Officially attributed"],
-        border=True,
-        height="stretch",
-    )
-    latest.metric(
-        str(TILE_LABELS["Latest event"]),
-        latest_event(shown.lines),
-        help=tile_help["Latest event"],
-        border=True,
-        height="stretch",
+    tile_row(
+        [
+            Tile(
+                str(TILE_LABELS["Last 30 days"]),
+                int(shown.last_30),
+                help=tile_help["Last 30 days"],
+                change=int(shown.last_30 - shown.previous_30),
+            ),
+            Tile(
+                str(TILE_LABELS["Countries"]),
+                len(shown.by_country),
+                help=tile_help["Countries"],
+            ),
+            Tile(
+                str(TILE_LABELS["Officially attributed"]),
+                f"{shown.official_count / incidents:.1%}",
+                help=tile_help["Officially attributed"],
+            ),
+            Tile(
+                str(TILE_LABELS["Latest event"]),
+                latest_event(shown.lines),
+                help=tile_help["Latest event"],
+            ),
+        ]
     )
     if shown.last_30_month_dated:
         st.caption(last_30_note())
