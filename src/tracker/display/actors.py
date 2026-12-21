@@ -93,8 +93,8 @@ def top_states(rows: pd.DataFrame, panels: pd.DataFrame, limit: int) -> pd.DataF
 
     The states, their order and their `incidents` are those of `panels`. Each
     level column is the count that `state_level` gives for the state and the
-    level: the incidents with a row that names the state at that level. One pass
-    over the rows gives the counts of every state.
+    level: the incidents with a row that names the state at that level. The rows
+    of one level are read once, for every state.
 
     Args:
         rows: The passing rows, from `Shown.rows`.
@@ -105,14 +105,12 @@ def top_states(rows: pd.DataFrame, panels: pd.DataFrame, limit: int) -> pd.DataF
         The first `limit` rows of `panels`, with a column for each of `LEVELS`.
         Empty when `panels` is.
     """
-    named = rows[["cluster_id", "attribution", "actor_codes"]].explode("actor_codes")
-    named = named[named["attribution"].isin(LEVELS)].dropna(subset=["actor_codes"])
-    named = named[named["actor_codes"] != ""].drop_duplicates()
-    counts = named.groupby(["actor_codes", "attribution"]).size().unstack(fill_value=0)
     top = panels.head(limit).copy()
     for level in LEVELS:
-        found = counts[level] if level in counts else pd.Series(dtype=int)
-        top[level] = top["code"].map(found).fillna(0).astype(int)
+        found = memberships(rows[rows["attribution"] == level], "actor_codes")
+        top[level] = (
+            top["code"].map(found["value"].value_counts()).fillna(0).astype(int)
+        )
     return top
 
 

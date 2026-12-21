@@ -82,10 +82,11 @@ def test_the_incidents_at_a_place_and_in_a_country_only_are_level_three_under_wh
     assert under[0][1].endswith("incidents at a place")
 
 
-def test_the_overview_timeline_is_a_section(sample_data_dir):
+def test_the_overview_timeline_and_domain_chart_are_sections(sample_data_dir):
     found = headings(page_at("overview").main)
 
     assert (2, "Events per month") in found
+    assert (2, "Incidents per domain") in found
 
 
 def test_the_countries_page_has_two_sections_and_the_panels_of_a_country_are_sub_sections(

@@ -1,10 +1,11 @@
 """The blocks of the Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named."""
 
-from typing import Any, Literal
+from typing import Literal
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from streamlit.elements.lib.column_types import ColumnConfig
 
 from app import cache
 from app.blocks import (
@@ -283,7 +284,7 @@ def latest_events(
     )
 
 
-def incidents_bar(incidents: int, theme: Theme) -> Any:
+def incidents_bar(incidents: int, theme: Theme) -> ColumnConfig:
     """Configure a column of counts as text and a bar.
 
     Both tables of the Overview share the scale of the bars: a count over the
@@ -292,6 +293,9 @@ def incidents_bar(incidents: int, theme: Theme) -> Any:
     Args:
         incidents: The incidents of the selection, the end of the scale.
         theme: The theme of the session.
+
+    Returns:
+        The column configuration for `st.dataframe`.
     """
     return st.column_config.ProgressColumn(
         gettext("Incidents"),

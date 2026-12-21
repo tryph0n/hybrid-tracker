@@ -3938,6 +3938,11 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
         "column",
         "column",
     ]
+    left, right = top[figures + 12].children.values()
+    assert next(iter(left.children.values())).value.startswith("Countries affected")
+    assert next(iter(right.children.values())).value.startswith(
+        "States named by the sources"
+    )
     assert top[figures + 13].value.startswith("Each bar is the share")
     assert top[figures + 14].value.startswith("Data:")
     assert [tile[0] for tile in tiles_of(at)] == ["At a place", "In a country only"]

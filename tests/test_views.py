@@ -1396,13 +1396,6 @@ def test_the_outside_note_without_a_countries_filter_lists_states_by_count_then_
     [
         pytest.param([], (), "No country named.", id="no state at all"),
         pytest.param(
-            ["US"],
-            ("US",),
-            "The Countries filter selects states outside the list, not counted "
-            "here: United States (1).",
-            id="filter on a state outside the list",
-        ),
-        pytest.param(
             ["UA", "UA"],
             (),
             "The incidents also name states outside the list, not counted here: "

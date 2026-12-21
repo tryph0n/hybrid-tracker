@@ -104,6 +104,8 @@ def test_the_countries_block_lists_the_first_ranked_states_of_the_countries_page
     sample_data_dir,
 ):
     at = overview_at()
+    assert list(column_config(countries_table(at)))[:2] == ["country", "events"]
+    assert column_config(countries_table(at))["events"]["label"] == "Incidents"
     block = rows_of(countries_table(at), "country", "events")
     assert len(block) == 5
     assert "Countries affected: top 5" in [h.value for h in at.header]
@@ -119,6 +121,7 @@ def test_the_countries_block_follows_the_countries_filter_and_its_heading_counts
     sample_data_dir,
 ):
     at = overview_at()
+    before = rows_of(countries_table(at), "country", "events")
     at.multiselect(key="countries").set_value(["DE", "PL"]).run()
 
     assert rows_of(countries_table(at), "country", "events") == [
@@ -127,7 +130,7 @@ def test_the_countries_block_follows_the_countries_filter_and_its_heading_counts
     ]
     assert "Countries affected: top 2" in [h.value for h in at.header]
     at.multiselect(key="countries").set_value([]).run()
-    assert len(countries_table(at).value) == 5
+    assert rows_of(countries_table(at), "country", "events") == before
 
 
 @pytest.mark.parametrize(
@@ -209,6 +212,7 @@ def test_the_state_column_is_first_and_pinned_and_the_level_headers_are_short_wi
 
     assert list(config)[:2] == ["state", "incidents"]
     assert config["state"]["pinned"] is True
+    assert config["state"]["width"] == "medium"
     assert [
         (config[level]["label"], config[level]["help"])
         for level in ("official", "assessed", "claimed")
