@@ -85,7 +85,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   name; states with the same count share a rank), with no sort control: a click
   on a header sorts the rows in the browser, and the rank stays that of the
   count. The column Main domain (`main_domains`) gives the domain with the most
-  incidents of the state and its number; domains with the same number are all
+  incidents of the state and its number; domains that share the highest number are all
   named, in the order of the legends. Its counts come from
   `count_by_country_domain`, kept in `Shown.by_country_domain` for each filter
   state; the chart "Incidents per country affected" of the Actors page reads the

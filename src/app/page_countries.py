@@ -300,8 +300,8 @@ def ranking_table(
                 gettext("Main domain"),
                 help=gettext(
                     "The domain with the most incidents of the state, with its "
-                    "number in brackets. Domains with the same number are all "
-                    "named. An incident in two domains counts in both."
+                    "number in brackets. Domains that share the highest number "
+                    "are all named. An incident in two domains counts in both."
                 ),
             ),
             "population": st.column_config.NumberColumn(
