@@ -515,7 +515,13 @@ def write_all(
     entries: Mapping[str, Any],
     run_at: str,
 ) -> None:
-    """Commit the tables to the store, then write the local files and summary.
+    """Write the local files, then commit to the store, then write the summary.
+
+    The raw store is the master copy, so it gets the rows of a run only when
+    the run wrote all its local files. When a local write fails, the store is
+    unchanged. When the commit fails, the local files hold rows that the store
+    lacks, and the run summary is not written; the command fails, so the data
+    job stops before the publish job.
 
     Args:
         store: The raw store, which gets the quality table and the event ids.
@@ -527,16 +533,16 @@ def write_all(
         entries: The alert entry of each source that has one.
         run_at: Time of this run, ISO format.
     """
-    store.backend.commit(
-        {QUALITY_PATH: to_parquet(table), EVENT_IDS_PATH: to_parquet(ids)},
-        f"quality: run at {run_at}",
-    )
     for family in FAMILIES:
         folder = out / family
         folder.mkdir(parents=True, exist_ok=True)
         in_family = table["source"].isin(family_sources(family))
         (folder / QUALITY_FILE).write_bytes(to_parquet(table[in_family]))
     (out / ALERTS_NAME).write_bytes(encode_record(entries))
+    store.backend.commit(
+        {QUALITY_PATH: to_parquet(table), EVENT_IDS_PATH: to_parquet(ids)},
+        f"quality: run at {run_at}",
+    )
     write_summary(render(current) + (alerts_summary(alerts) if alerts else ""))
 
 
@@ -547,7 +553,8 @@ def run(store: Store, out: Path) -> pd.DataFrame:
     `no clean table`. Every cause of one source goes to the `cause` column and
     to `<out>/alerts.json`, and so does the failed download of a live source
     that is no cause; none of them fails the run. No check runs after the
-    writes.
+    writes. The order is: the local files, the commit to the raw
+    store, the run summary.
 
     Args:
         store: The raw store: clean tables, manifests, failure records, and the
