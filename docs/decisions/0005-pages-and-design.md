@@ -18,10 +18,10 @@ the theme and not the primary blue, which is close to the blue of the Air domain
 so a bar under the domain chart would read as Air. The counts use the format
 "%,d" and not "localized", because a browser set to French would show "1 821" in
 a table next to "1,821" in a sentence. The two tables are in no card, because a
-table draws its own frame. The line "No state named"
-stays in the block, as on the Actors page, so that the count of the states is
-read with the incidents that no source attributes. The note of issue #620
-below is true for the top of the page; the decision does not change.
+table draws its own frame. The line "No state named" stays in the block, as on
+the Actors page, so that the count of the states is read with the incidents
+that no source attributes. The note of issue #620 below is true for the top of
+the page; the decision does not change.
 
 2026-12-21: issue #620 changes the top of the Overview. The four headline
 figures are now Incidents, Last 30 days, Countries affected and Officially

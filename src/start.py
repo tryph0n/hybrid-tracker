@@ -45,7 +45,6 @@ DASHBOARD_MODULES = (
     "app.state",
     "app.where",
     "streamlit.delta_generator",
-    "streamlit.elements.lib.column_types",
     "tracker.clock",
     "tracker.reference.population",
     "tracker.schema",
@@ -69,8 +68,9 @@ def warm_up() -> None:
 
     The read of the Hub comes first, then `app.warmup` fills the data, the tables,
     the split, the timeline, the counts of the states named and the domain chart
-    of the Overview in each offered language, so the first session finds them. A failure is logged as a warning and stops nothing:
-    the warm-up only saves time.
+    of the Overview in each offered language, so the first session finds them.
+    A failure is logged as a warning and stops nothing: the warm-up only saves
+    time.
     """
     started = time.monotonic()
     try:

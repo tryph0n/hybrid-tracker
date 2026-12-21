@@ -151,6 +151,13 @@ def is_module(name: str) -> bool:
         return False
 
 
+def is_type_checking(test: ast.expr) -> bool:
+    """Whether an `if` test is `TYPE_CHECKING`, whose imports run only for the type check."""
+    return (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+        isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+    )
+
+
 def module_level_imports(source: str) -> set[str]:
     """The non-standard-library modules that a source loads when it is imported."""
     names = set()
@@ -163,6 +170,8 @@ def module_level_imports(source: str) -> set[str]:
             for alias in node.names:
                 full = f"{node.module}.{alias.name}"
                 names.add(full if is_module(full) else node.module)
+        elif isinstance(node, ast.If) and is_type_checking(node.test):
+            pending.extend(node.orelse)
         elif not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             pending.extend(ast.iter_child_nodes(node))
     return {name for name in names if name.split(".")[0] not in sys.stdlib_module_names}
@@ -186,6 +195,7 @@ def unlisted_modules(source: str, entry_source: str) -> set[str]:
         ("from tracker.sources import SOURCES", {"tracker.sources"}),
         ("import json", set()),
         ("def show():\n    import plotly.express", set()),
+        ("if TYPE_CHECKING:\n    import plotly.express", set()),
     ],
     ids=[
         "import-gives-dotted-name",
@@ -194,6 +204,7 @@ def unlisted_modules(source: str, entry_source: str) -> set[str]:
         "from-import-of-name-in-package",
         "standard-library-skipped",
         "import-in-function-skipped",
+        "type-checking-import-skipped",
     ],
 )
 def test_the_module_name_rule_of_a_module_level_import(source, expected):

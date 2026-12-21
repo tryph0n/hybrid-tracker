@@ -1,11 +1,10 @@
 """The blocks of the Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named."""
 
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from streamlit.elements.lib.column_types import ColumnConfig
 
 from app import cache
 from app.blocks import (
@@ -46,6 +45,9 @@ from tracker.display.views import (
     stop_mark,
 )
 from tracker.sources import SOURCES
+
+if TYPE_CHECKING:
+    from streamlit.elements.lib.column_types import ColumnConfig
 
 TILE_LABELS = {
     "Incidents": lazy_gettext("Incidents"),
@@ -284,7 +286,7 @@ def latest_events(
     )
 
 
-def incidents_bar(incidents: int, theme: Theme) -> ColumnConfig:
+def incidents_bar(incidents: int, theme: Theme) -> "ColumnConfig":
     """Configure a column of counts as text and a bar.
 
     Both tables of the Overview share the scale of the bars: a count over the
