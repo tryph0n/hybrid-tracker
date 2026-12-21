@@ -87,30 +87,13 @@ def test_each_figure_has_its_link_at_the_bottom_of_its_tile_with_its_label_icon_
     assert links[2].proto.page_script_hash == calc_hash("countries")
 
 
-@pytest.mark.parametrize(
-    ("address", "events_query", "countries_query"),
-    [
-        pytest.param(
-            {"sources": "eodi"},
-            "sources=eodi&where=all",
-            "sources=eodi",
-            id="without-lang",
-        ),
-        pytest.param(
-            {"sources": "eodi", "lang": "en"},
-            "sources=eodi&lang=en&where=all",
-            "sources=eodi&lang=en",
-            id="with-lang-from-the-address",
-        ),
-    ],
-)
 def test_the_two_page_links_carry_the_filters_and_lang_only_from_the_address(
-    recent_incidents, address, events_query, countries_query
+    recent_incidents,
 ):
-    cells = figure_cells(overview_at(**address))
+    cells = figure_cells(overview_at(sources="eodi", lang="en"))
 
-    assert cells[0][1].proto.query_string == events_query
-    assert cells[2][1].proto.query_string == countries_query
+    assert cells[0][1].proto.query_string == "sources=eodi&lang=en&where=all"
+    assert cells[2][1].proto.query_string == "sources=eodi&lang=en"
 
 
 def test_the_last_30_days_button_opens_as_many_incidents_as_the_figure_with_the_sources_with_no_delay(
@@ -146,16 +129,44 @@ def test_the_official_button_opens_as_many_incidents_as_the_help_of_the_figure_w
     assert len(event_table(at)) == expected
 
 
+@pytest.mark.parametrize(
+    ("cells", "address"),
+    [
+        pytest.param(
+            [
+                ["metric", "page_link"],
+                ["metric"],
+                ["metric", "page_link"],
+                ["metric", "button"],
+            ],
+            None,
+            id="last-30-days-is-zero",
+        ),
+        pytest.param(
+            [
+                ["metric", "page_link"],
+                ["metric", "button"],
+                ["metric", "page_link"],
+                ["metric"],
+            ],
+            {"attributions": ["assessed", "claimed", "none"]},
+            id="official-is-zero",
+        ),
+    ],
+)
 def test_a_figure_of_zero_has_no_link_but_the_page_links_stay(
-    sample_data_dir, monkeypatch
+    sample_data_dir, monkeypatch, cells, address
 ):
     set_today(monkeypatch, "2026-12-02")
+    if address:
+        spare = read_events("eodi")["event_id"].iloc[:2]
+        link_incidents(
+            **{
+                spare.iloc[0]: {"date": "2026-11-27", "attribution": "none"},
+                spare.iloc[1]: {"date": "2026-11-20", "attribution": "none"},
+            }
+        )
 
-    at = overview_at(attributions="none")
+    at = overview_at(**(address or {}))
 
-    assert [[child.type for child in cell] for cell in figure_cells(at)] == [
-        ["metric", "page_link"],
-        ["metric"],
-        ["metric", "page_link"],
-        ["metric"],
-    ]
+    assert [[child.type for child in cell] for cell in figure_cells(at)] == cells

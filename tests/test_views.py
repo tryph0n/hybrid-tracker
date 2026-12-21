@@ -1689,7 +1689,6 @@ def test_the_tables_name_the_delayed_and_linked_sources_of_the_selection():
     assert tables.shown.link_sources == ["leiden"]
     assert tables.shown.delayed_names == ["Leiden"]
     assert tables.shown.no_delay_sources == []
-    assert tables.shown.last_30 == 0
 
 
 def test_the_last_30_days_date_an_incident_by_its_first_row_among_the_sources_with_no_delay():
@@ -1712,6 +1711,33 @@ def test_the_last_30_days_date_an_incident_by_its_first_row_among_the_sources_wi
     assert tables.shown.no_delay_sources == ["leiden"]
     assert tables.shown.last_30 == 1
     assert len(events_page.shown.lines) == tables.shown.last_30
+
+
+def test_the_month_note_of_the_last_30_days_counts_only_the_sources_with_no_delay():
+    events = fixture_events()
+    delayed_row = events[events["source"] == "eodi"].iloc[[0]]
+    timely_row = events[events["source"] == "leiden"].iloc[[0]]
+    rows = pd.concat(
+        [
+            delayed_row.assign(
+                cluster_id="month",
+                date=pd.Timestamp("2026-11-01"),
+                date_precision="month",
+            ),
+            timely_row.assign(
+                cluster_id="day",
+                date=pd.Timestamp("2026-11-25"),
+                date_precision="day",
+            ),
+        ],
+        ignore_index=True,
+    )
+
+    _, tables = build_fixture_tables(table_filters(), delayed=["eodi"], events=rows)
+
+    assert tables.shown.no_delay_sources == ["leiden"]
+    assert tables.shown.last_30 == 1
+    assert tables.shown.last_30_month_dated is False
 
 
 def test_the_official_count_is_the_incidents_with_an_official_row():

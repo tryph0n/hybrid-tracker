@@ -258,7 +258,7 @@ def rank_countries_link(
 
 
 def draw_link(link: TileLink | FilterLink, *, stretch: bool = False) -> None:
-    """Draw a link: the one place that gives a label its icon and its target.
+    """Draw a tile or block link: a page link, or an Events button that sets filters.
 
     Args:
         link: A page link, or a button that sets filters first.
