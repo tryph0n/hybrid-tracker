@@ -35,6 +35,7 @@ from tracker.display.actors import (
     no_state_named,
     state_level,
     state_panels,
+    top_states,
 )
 from tracker.display.hub import (
     Published,
@@ -336,6 +337,17 @@ def state_panels_of(_rows: pd.DataFrame, key: StateKey) -> pd.DataFrame:
     is shared by the sessions: a page reads it and never changes it.
     """
     return state_panels(_rows)
+
+
+@st.cache_resource(max_entries=STATE_VALUE_CACHE_ENTRIES, show_spinner=False)
+@in_language
+def top_states_of(_rows: pd.DataFrame, key: StateKey, limit: int) -> pd.DataFrame:
+    """Cache `top_states` for each filter state and limit, read only.
+
+    The panels come from `state_panels_of`, so the Actors page and the Overview
+    share them.
+    """
+    return top_states(_rows, state_panels_of(_rows, key), limit)
 
 
 @st.cache_resource(max_entries=NO_STATE_CACHE_ENTRIES, show_spinner=False)

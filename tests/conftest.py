@@ -564,6 +564,7 @@ def derived_runs(monkeypatch):
         "state_panels",
         "no_state_named",
         "state_level",
+        "top_states",
         "coordinate_coverage",
         "where_split",
         "places",

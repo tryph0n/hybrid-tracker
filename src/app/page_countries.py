@@ -7,16 +7,14 @@ import streamlit as st
 
 from app import cache, overview, sidebar
 from app.blocks import (
-    CHART_CONFIG,
     Tile,
-    chart_card,
     chart_note,
+    domain_mix_card,
     events_button,
     page_lines,
     stop_texts,
     tile_row,
 )
-from app.language import session_language
 from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
 from app.state import view_state
 from tracker.display import charts
@@ -185,17 +183,7 @@ def country_panels(
     overview.timeline(
         shown, stops, filters, theme, stop_texts(stops), data_date, level=3
     )
-    with chart_card(gettext("Domains"), level=3):
-        st.plotly_chart(
-            cache.domain_mix_chart(shown.in_domain, theme, session_language()),
-            config=CHART_CONFIG,
-        )
-        st.caption(
-            gettext(
-                "An incident in two domains counts in both, so the bars can add up "
-                "to more than the incidents."
-            )
-        )
+    domain_mix_card(gettext("Domains"), shown.in_domain, theme, level=3)
     st.subheader(gettext("Latest incidents"))
     st.dataframe(
         shown.lines.head(LATEST)[["date", "title", "domain_label"]],

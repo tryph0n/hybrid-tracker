@@ -110,9 +110,13 @@ def test_after_the_warm_up_a_first_session_of_each_language_and_theme_builds_not
         len(hub_fetches),
         len(table_runs),
         len(derived_runs["where_split"]),
+        len(derived_runs["state_panels"]),
+        len(derived_runs["no_state_named"]),
+        len(derived_runs["top_states"]),
         built_figures["timeline"],
+        built_figures["domain_mix"],
     )
-    assert warmed == (1, 2, 2, 4)
+    assert warmed == (1, 2, 2, 2, 2, 2, 4, 4)
     for code, domain in [("en", "Air"), ("fr", "Aerien")]:
         for theme in ("light", "dark"):
             at = AppTest.from_file(str(APP), default_timeout=30)
@@ -126,7 +130,11 @@ def test_after_the_warm_up_a_first_session_of_each_language_and_theme_builds_not
         len(hub_fetches),
         len(table_runs),
         len(derived_runs["where_split"]),
+        len(derived_runs["state_panels"]),
+        len(derived_runs["no_state_named"]),
+        len(derived_runs["top_states"]),
         built_figures["timeline"],
+        built_figures["domain_mix"],
     ) == warmed
     assert hub_fetches == [hub.configured_revision()]
     assert (
