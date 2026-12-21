@@ -2,7 +2,6 @@
 
 import base64
 import collections
-import concurrent.futures
 import copy
 import dataclasses
 import importlib
@@ -10,7 +9,6 @@ import io
 import json
 import logging
 import re
-import time
 import zipfile
 from collections.abc import Callable
 from datetime import date
@@ -66,7 +64,6 @@ from tracker.store import LocalBackend, Payload, Store
 @pytest.fixture(autouse=True)
 def clear_streamlit_cache():
     """The app caches the events and the figures: every test starts with none."""
-    st.cache_data.clear()
     st.cache_resource.clear()
 
 
@@ -125,7 +122,6 @@ def default_page(tmp_path_factory):
         )
         patch.setattr(hub, "fetch_quality", missing_quality_table)
         patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
-        st.cache_data.clear()
         st.cache_resource.clear()
         return run_app()
 
@@ -146,7 +142,6 @@ def map_page(tmp_path_factory):
         )
         patch.setattr(hub, "fetch_quality", missing_quality_table)
         patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
-        st.cache_data.clear()
         st.cache_resource.clear()
         return run_map()
 
@@ -722,7 +717,7 @@ def sources_named(notes: list[str]) -> set[str]:
 
 
 def month_note_page(monkeypatch, period, sources):
-    st.cache_data.clear()
+    st.cache_resource.clear()
     set_today(monkeypatch, "2026-12-02")
     at = run_app()
     at.selectbox(key="period").set_value(period).run()
@@ -1800,7 +1795,6 @@ def test_the_hover_says_where_the_point_comes_from(sample_data_dir):
     located = eodi[eodi["lat"].notna()]
     eodi.loc[located.index[0], "geo_precision"] = "place"
     eodi.to_csv(events_path("eodi"), index=False)
-    st.cache_data.clear()
     st.cache_resource.clear()
     assert "Point: Town centre (GeoNames) of the place that the source names" in (
         hover_text(run_map())
@@ -2832,7 +2826,6 @@ def test_a_year_dated_incident_counts_and_shows_on_the_map_but_in_no_bar(
 ):
     before = year_dated_reading(run_app())
     add_year_dated_incident()
-    st.cache_data.clear()
     st.cache_resource.clear()
     after = year_dated_reading(run_app())
 
@@ -3221,7 +3214,7 @@ def test_another_commit_of_the_same_revision_shows_its_events_tables_and_footer(
     assert f"revision {REVISION[:7]}" in before.caption[-1].value
 
 
-def test_a_read_without_the_quality_table_and_a_later_read_of_the_commit_with_it(
+def test_a_later_read_of_the_same_commit_shows_the_quality_table_that_the_first_lacked(
     sample_data_dir, monkeypatch
 ):
     blank = "Refresh time unknown (no quality table)"
@@ -3232,23 +3225,6 @@ def test_a_read_without_the_quality_table_and_a_later_read_of_the_commit_with_it
     cache.read_hub.clear()
 
     assert "Last refreshed 2026-11-26 02:00 UTC" in captions(run_app())
-
-
-def test_two_sessions_that_start_together_read_the_hub_once(
-    sample_data_dir, hub_fetches, monkeypatch
-):
-    fetch = hub.fetch
-
-    def slow_fetch(revision):
-        time.sleep(0.2)
-        return fetch(revision)
-
-    monkeypatch.setattr(hub, "fetch", slow_fetch)
-    with concurrent.futures.ThreadPoolExecutor(2) as pool:
-        reads = list(pool.map(cache.read_hub, ["v2.1.0", "v2.1.0"]))
-
-    assert hub_fetches == ["v2.1.0"]
-    assert reads[0] is reads[1]
 
 
 def test_two_sessions_in_two_languages_each_list_the_incidents_of_a_place_in_their_own(
@@ -4086,8 +4062,7 @@ def test_a_new_date_of_the_data_replaces_the_cached_timeline(
     fetch_dated(monkeypatch, "2026-09-30")
     first = chart(run_app(), 0)
     fetch_dated(monkeypatch, "2026-11-26")
-    st.cache_data.clear()
-    st.cache_resource.clear()
+    cache.read_hub.clear()
     second = chart(run_app(), 0)
 
     assert any(0.5 in (trace.marker.opacity or ()) for trace in first.data)

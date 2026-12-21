@@ -19,7 +19,7 @@ def far_from_utc(monkeypatch, sample_data_dir, hub_fetches, utc_plus_14):
     exactly on the 30-day boundary and drop it.
     """
     latest = pd.Timestamp(read_all_events()["date"].max())
-    st.cache_data.clear()
+    st.cache_resource.clear()
     now = (latest + pd.Timedelta(days=29, hours=23, minutes=30)).tz_localize("UTC")
     monkeypatch.setattr(clock, "utc_now", lambda: now)
     yield latest
