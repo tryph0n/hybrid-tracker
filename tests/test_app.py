@@ -2645,10 +2645,11 @@ def test_each_row_of_tiles_is_a_bordered_grid_with_one_cell_for_each_figure(
         figures = [cell.children[0] for cell in cells]
         assert [figure.label for figure in figures] == labels
         assert not any(figure.proto.show_border for figure in figures)
-        has_link = labels[0] != "Incidents"
-        assert [[child.type for child in cell.children.values()] for cell in cells] == [
-            ["metric", "page_link"] if has_link else ["metric"]
-        ] * len(labels)
+        for cell in cells:
+            kinds = [child.type for child in cell.children.values()]
+            assert kinds[0] == "metric"
+            assert set(kinds[1:]) <= {"page_link", "button"}
+            assert len(kinds) <= 2
 
 
 def ancestors_of(at: AppTest, kind: str) -> list[list[str]]:
@@ -3877,14 +3878,38 @@ WHERE_TILE_KINDS = ["grid_container", *["flex_container", "metric", "page_link"]
 """The elements of the row of the four tiles of the Where section of the Geography page."""
 
 
-def tiles_of(at: AppTest) -> list[tuple[str, str, str]]:
-    """The count tiles of a page in page order: label, count and query string of the link."""
+HEADLINE_FIGURES = {
+    "Incidents",
+    "Last 30 days",
+    "Countries affected",
+    "Officially attributed",
+}
+"""The labels of the four headline figures, which a link follows as it follows a count tile."""
+
+
+def count_tile_pairs(at: AppTest) -> list[tuple]:
+    """Each count tile of a page in page order, as its figure and its page link."""
     elements = list(at.main)
     return [
-        (element.label, element.value, elements[n + 1].proto.query_string)
+        (element, elements[n + 1])
         for n, element in enumerate(elements)
-        if element.type == "metric" and elements[n + 1].type == "page_link"
+        if element.type == "metric"
+        and elements[n + 1].type == "page_link"
+        and element.label not in HEADLINE_FIGURES
     ]
+
+
+def tiles_of(at: AppTest) -> list[tuple[str, str, str]]:
+    """The count tiles of a page in page order: label, count and query string of the link."""
+    return [
+        (figure.label, figure.value, link.proto.query_string)
+        for figure, link in count_tile_pairs(at)
+    ]
+
+
+def tile_link_labels(at: AppTest) -> list[str]:
+    """The label of the link of each count tile of a page, in page order."""
+    return [link.proto.label for _, link in count_tile_pairs(at)]
 
 
 def overview_links(at: AppTest) -> list:
@@ -3900,7 +3925,8 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
     assert not [md for md in at.markdown if md.value == "**Explore**"]
     assert sorted(item.page_script_hash for item in overview_links(at)) == sorted(
         [calc_hash("map"), calc_hash("countries"), calc_hash("actors")]
-        + [calc_hash("events")] * (len(tiles_of(at)) + 1)
+        + [calc_hash("countries")]
+        + [calc_hash("events")] * (len(tiles_of(at)) + 2)
     )
     top = list(at.main.children.values())
     figures = next(
@@ -3986,13 +4012,19 @@ def test_the_overview_without_coordinates_draws_no_notice_and_still_the_tiles(
 
 
 def events_link_of(at: AppTest):
-    """The link of the Events page under the latest events, the one labelled "Events"."""
-    (link,) = [
+    """The link "List all the incidents" under the latest events.
+
+    The figure Incidents has the same link, so it is the last of the two.
+    """
+    links = [
         item
         for item in overview_links(at)
-        if item.page_script_hash == calc_hash("events") and item.label == "Events"
+        if item.page_script_hash == calc_hash("events")
+        and item.label == "List all the incidents"
     ]
-    return link
+    assert len(links) == 2
+    assert links[0] == links[1]
+    return links[1]
 
 
 def test_the_latest_events_end_with_one_events_link_that_opens_the_full_list_with_the_filters_and_lang_only_from_the_address(
@@ -4001,7 +4033,7 @@ def test_the_latest_events_end_with_one_events_link_that_opens_the_full_list_wit
     without_lang = overview_at(sources="eodi")
     link = events_link_of(without_lang)
     assert (link.label, link.icon, link.query_string) == (
-        "Events",
+        "List all the incidents",
         ":material/list:",
         "sources=eodi&where=all",
     )
@@ -4069,10 +4101,16 @@ def test_the_where_tiles_come_in_the_order_of_the_split_line_each_with_its_count
             ("At sea only", "1", "where=none"),
         ],
     )
-    links = [
-        item.proto for item in at.get("page_link") if item.proto.label == "List them"
-    ]
-    assert len(links) == len(tiles_of(at))
+    links = [link.proto for _, link in count_tile_pairs(at)]
+    assert [link.label for link in links] == without_the_total(
+        page,
+        [
+            "List all the incidents",
+            "List the incidents at a place",
+            "List the incidents in a country only",
+            "List the incidents at sea only",
+        ],
+    )
     assert {link.icon for link in links} == {":material/list:"}
     assert {link.page_script_hash for link in links} == {calc_hash("events")}
 
@@ -4126,11 +4164,13 @@ def test_the_tile_of_the_incidents_with_no_country_says_no_country_when_not_all_
 ):
     add_incidents_with_no_country()
 
-    assert tiles_of(page(sources="leiden"))[-1] == (
+    at = page(sources="leiden")
+    assert tiles_of(at)[-1] == (
         "With no country",
         "3",
         "sources=leiden&where=none",
     )
+    assert tile_link_labels(at)[-1] == "List the incidents with no country"
 
 
 def test_the_navigation_menu_is_in_the_top_header(sample_data_dir, monkeypatch):

@@ -71,6 +71,9 @@ def render(
         view.filters,
         loaded.quality,
         len(loaded.published),
+        page_of(page_events.URL_PATH),
+        page_of(page_countries.URL_PATH),
+        params,
     )
     overview.where_tiles(
         shown,
