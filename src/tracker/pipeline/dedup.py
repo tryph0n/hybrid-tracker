@@ -22,6 +22,7 @@ import pandas as pd
 import pycountry
 from rapidfuzz import fuzz
 
+from tracker.countries import UNREGISTERED_CODES, country_name
 from tracker.errors import UserError
 from tracker.schema import code_list
 
@@ -116,6 +117,9 @@ def country_words(country_codes: Collection[str]) -> set[str]:
     """The words of the names of some countries, with "the"."""
     found = {"the"}
     for code in country_codes:
+        if code in UNREGISTERED_CODES:
+            found.update(words(country_name(code)))
+            continue
         country = pycountry.countries.get(alpha_2=code)
         if country is None:
             continue

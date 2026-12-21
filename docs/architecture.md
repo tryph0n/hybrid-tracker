@@ -465,6 +465,7 @@ flowchart TB
   module_tracker_pipeline_card --> module_tracker_sources
   module_tracker_pipeline_card --> module_tracker_sources_euvsdisinfo
   module_tracker_pipeline_card --> module_tracker_sources_stanford
+  module_tracker_pipeline_dedup --> module_tracker_countries
   module_tracker_pipeline_dedup --> module_tracker_errors
   module_tracker_pipeline_dedup --> module_tracker_schema
   module_tracker_pipeline_ingest --> module_tracker_errors
