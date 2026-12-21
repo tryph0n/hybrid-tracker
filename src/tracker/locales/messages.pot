@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 21:24+0100\n"
+"POT-Creation-Date: 2026-12-21 22:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,102 +22,122 @@ msgstr ""
 msgid "Europe Hybrid Incidents Tracker"
 msgstr ""
 
-#: src/app/blocks.py:145
+#: src/app/blocks.py:39
+msgid "List all the incidents"
+msgstr ""
+
+#: src/app/blocks.py:180
 msgid "All incidents"
 msgstr ""
 
-#: src/app/blocks.py:146 src/app/page_events.py:172
+#: src/app/blocks.py:184 src/app/page_events.py:172
 msgid "At a place"
 msgstr ""
 
-#: src/app/blocks.py:147 src/app/page_events.py:173
+#: src/app/blocks.py:186
+msgid "List the incidents at a place"
+msgstr ""
+
+#: src/app/blocks.py:190 src/app/page_events.py:173
 msgid "In a country only"
 msgstr ""
 
-#: src/app/blocks.py:150
+#: src/app/blocks.py:192
+msgid "List the incidents in a country only"
+msgstr ""
+
+#: src/app/blocks.py:196
 msgid "At sea only"
 msgstr ""
 
-#: src/app/blocks.py:150 src/app/page_events.py:174
+#: src/app/blocks.py:196 src/app/page_events.py:174
 msgid "With no country"
 msgstr ""
 
-#: src/app/blocks.py:267
-msgid "List them"
+#: src/app/blocks.py:198
+msgid "List the incidents at sea only"
 msgstr ""
 
-#: src/app/blocks.py:287
+#: src/app/blocks.py:200
+msgid "List the incidents with no country"
+msgstr ""
+
+#: src/app/blocks.py:257
+msgid "Rank the countries"
+msgstr ""
+
+#: src/app/blocks.py:381
 msgid "© OpenStreetMap contributors"
 msgstr ""
 
-#: src/app/blocks.py:358
+#: src/app/blocks.py:452
 msgid "No event matches these filters."
 msgstr ""
 
-#: src/app/blocks.py:450 src/app/page_countries.py:193
+#: src/app/blocks.py:544 src/app/page_countries.py:193
 #: src/app/page_events.py:197 src/tracker/display/charts.py:533
 msgid "Date"
 msgstr ""
 
-#: src/app/blocks.py:452 src/app/page_events.py:198
+#: src/app/blocks.py:546 src/app/page_events.py:198
 msgid "End date"
 msgstr ""
 
-#: src/app/blocks.py:454 src/app/overview.py:337 src/app/page_countries.py:144
+#: src/app/blocks.py:548 src/app/overview.py:375 src/app/page_countries.py:144
 #: src/app/page_countries.py:274
 msgid "Country"
 msgstr ""
 
-#: src/app/blocks.py:455 src/app/page_events.py:83 src/app/page_events.py:201
+#: src/app/blocks.py:549 src/app/page_events.py:83 src/app/page_events.py:201
 #: src/tracker/display/charts.py:534
 msgid "Place"
 msgstr ""
 
-#: src/app/blocks.py:456 src/app/page_countries.py:195
+#: src/app/blocks.py:550 src/app/page_countries.py:195
 #: src/app/page_events.py:205 src/app/sidebar.py:291
 #: src/tracker/display/charts.py:543 src/tracker/display/views.py:1205
 msgid "Domain"
 msgstr ""
 
-#: src/app/blocks.py:457 src/app/page_events.py:206 src/app/sidebar.py:298
+#: src/app/blocks.py:551 src/app/page_events.py:206 src/app/sidebar.py:298
 #: src/tracker/display/charts.py:535
 msgid "Category"
 msgstr ""
 
-#: src/app/blocks.py:458 src/app/page_countries.py:194
+#: src/app/blocks.py:552 src/app/page_countries.py:194
 #: src/app/page_events.py:208
 msgid "What"
 msgstr ""
 
-#: src/app/blocks.py:459 src/app/page_events.py:209
+#: src/app/blocks.py:553 src/app/page_events.py:209
 msgid "Status"
 msgstr ""
 
-#: src/app/blocks.py:460 src/app/page_events.py:210
+#: src/app/blocks.py:554 src/app/page_events.py:210
 #: src/tracker/display/charts.py:536
 msgid "Drone presence"
 msgstr ""
 
-#: src/app/blocks.py:461 src/app/page_events.py:213 src/app/sidebar.py:315
+#: src/app/blocks.py:555 src/app/page_events.py:213 src/app/sidebar.py:315
 #: src/tracker/display/charts.py:537 src/tracker/display/views.py:1207
 msgid "Attribution"
 msgstr ""
 
-#: src/app/blocks.py:462 src/app/page_actors.py:22 src/app/page_actors.py:64
+#: src/app/blocks.py:556 src/app/page_actors.py:23 src/app/page_actors.py:62
 #: src/tracker/display/charts.py:539
 msgid "Actors"
 msgstr ""
 
-#: src/app/blocks.py:463 src/app/page_actors.py:192 src/app/page_events.py:214
+#: src/app/blocks.py:557 src/app/page_actors.py:190 src/app/page_events.py:214
 #: src/tracker/display/charts.py:538
 msgid "Attributed by"
 msgstr ""
 
-#: src/app/blocks.py:466
+#: src/app/blocks.py:560
 msgid "Open"
 msgstr ""
 
-#: src/app/blocks.py:501
+#: src/app/blocks.py:595
 msgid ""
 "An incident in two domains counts in both, so the bars can add up to more"
 " than the incidents."
@@ -400,7 +420,7 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: src/app/overview.py:50 src/app/overview.py:297 src/app/page_actors.py:194
+#: src/app/overview.py:57 src/app/overview.py:335 src/app/page_actors.py:192
 #: src/app/page_countries.py:227 src/app/page_countries.py:276
 #: src/tracker/display/charts.py:407 src/tracker/display/charts.py:464
 #: src/tracker/display/charts.py:782 src/tracker/display/charts.py:787
@@ -408,48 +428,56 @@ msgstr ""
 msgid "Incidents"
 msgstr ""
 
-#: src/app/overview.py:51 src/app/sidebar.py:37
+#: src/app/overview.py:58 src/app/sidebar.py:37
 msgid "Last 30 days"
 msgstr ""
 
-#: src/app/overview.py:52 src/app/overview.py:328 src/app/page_countries.py:35
+#: src/app/overview.py:59 src/app/overview.py:366 src/app/page_countries.py:35
 #: src/app/page_countries.py:61
 msgid "Countries affected"
 msgstr ""
 
-#: src/app/overview.py:53
+#: src/app/overview.py:60
 msgid "Officially attributed"
 msgstr ""
 
-#: src/app/overview.py:83
+#: src/app/overview.py:91
 msgid "vs. the 30 days before"
 msgstr ""
 
-#: src/app/overview.py:141
+#: src/app/overview.py:152
+msgid "List the incidents of the last 30 days"
+msgstr ""
+
+#: src/app/overview.py:169
+msgid "List the incidents with an official attribution"
+msgstr ""
+
+#: src/app/overview.py:179
 msgid "What these numbers mean"
 msgstr ""
 
-#: src/app/overview.py:209 src/app/page_actors.py:219
+#: src/app/overview.py:247 src/app/page_actors.py:217
 msgid "Events per week"
 msgstr ""
 
-#: src/app/overview.py:209 src/app/page_actors.py:219
+#: src/app/overview.py:247 src/app/page_actors.py:217
 msgid "Events per month"
 msgstr ""
 
-#: src/app/overview.py:243
+#: src/app/overview.py:281
 msgid "Place given by the sources"
 msgstr ""
 
-#: src/app/overview.py:248
+#: src/app/overview.py:286
 msgid "See them on the map (Geography)"
 msgstr ""
 
-#: src/app/overview.py:267
+#: src/app/overview.py:306
 msgid "Latest events"
 msgstr ""
 
-#: src/app/overview.py:271
+#: src/app/overview.py:310
 #, python-format
 msgid ""
 "The event with the newest date. An event with a date known to the month "
@@ -461,45 +489,41 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app/overview.py:331
+#: src/app/overview.py:369
 #, python-format
 msgid "Countries affected: top %(count)d"
 msgstr ""
 
-#: src/app/overview.py:343
-msgid "Rank the countries"
-msgstr ""
-
-#: src/app/overview.py:371
+#: src/app/overview.py:404
 msgid "States named by the sources"
 msgstr ""
 
-#: src/app/overview.py:373
+#: src/app/overview.py:406
 #, python-format
 msgid "States named by the sources: top %(count)d"
 msgstr ""
 
-#: src/app/overview.py:375
+#: src/app/overview.py:408
 msgid "Official"
 msgstr ""
 
-#: src/app/overview.py:376
+#: src/app/overview.py:409
 msgid "Assessed"
 msgstr ""
 
-#: src/app/overview.py:377
+#: src/app/overview.py:410
 msgid "Claimed"
 msgstr ""
 
-#: src/app/overview.py:385
+#: src/app/overview.py:418
 msgid "State"
 msgstr ""
 
-#: src/app/overview.py:401
+#: src/app/overview.py:434
 msgid "See all states named (Actors)"
 msgstr ""
 
-#: src/app/overview.py:437
+#: src/app/overview.py:470
 msgid ""
 "Each bar is the share of the incidents of the selection. An incident can "
 "count in several countries, several states and several levels. A state "
@@ -564,18 +588,18 @@ msgstr ""
 msgid "To report a vulnerability, read the [security policy]({url})."
 msgstr ""
 
-#: src/app/page_actors.py:24
+#: src/app/page_actors.py:25
 msgid ""
 "The incidents that the sources link to each state, split by who makes the"
 " link, with the timeline, the domains and the countries affected."
 msgstr ""
 
-#: src/app/page_actors.py:70
+#: src/app/page_actors.py:68
 #, python-format
 msgid "Only one state is named in the selection: %(state)s."
 msgstr ""
 
-#: src/app/page_actors.py:76
+#: src/app/page_actors.py:74
 msgid ""
 "Each count is the incidents that a source links to the state, under the "
 "level that this source gives. The counts follow the coverage of the "
@@ -584,33 +608,33 @@ msgid ""
 " of the selection."
 msgstr ""
 
-#: src/app/page_actors.py:143
+#: src/app/page_actors.py:141
 msgid ""
 "The Events page filtered on no attribution also lists the incidents that "
 "another row links to a state, so its count can be higher than the count "
 "of No state named."
 msgstr ""
 
-#: src/app/page_actors.py:175
+#: src/app/page_actors.py:173
 msgid "No incident at this level"
 msgstr ""
 
-#: src/app/page_actors.py:227 src/app/page_overview.py:96
+#: src/app/page_actors.py:225 src/app/page_overview.py:99
 msgid "Incidents per domain"
 msgstr ""
 
-#: src/app/page_actors.py:233
+#: src/app/page_actors.py:231
 msgid "Incidents per country affected"
 msgstr ""
 
-#: src/app/page_actors.py:246
+#: src/app/page_actors.py:244
 #, python-format
 msgid ""
 "The %(count)d countries with the most incidents. An incident in two "
 "countries or two domains counts in both."
 msgstr ""
 
-#: src/app/page_actors.py:256
+#: src/app/page_actors.py:254
 msgid "List the incidents with no attribution on the Events page"
 msgstr ""
 

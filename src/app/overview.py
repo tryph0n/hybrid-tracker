@@ -8,14 +8,18 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
+    ATTRIBUTION_KEY,
     CHART_CONFIG,
     WHERE_ALL,
-    WHERE_KEY,
+    FilterLink,
     Tile,
     chart_blocks,
     chart_card,
     count_tiles,
+    draw_link,
     incident_table,
+    list_all_link,
+    rank_countries_link,
     tile_row,
     where_parts,
 )
@@ -68,12 +72,13 @@ LATEST_COLUMNS = ("date", "title", "country_names", "domain_label")
 that the start of each title shows on a narrow screen."""
 
 
-def last_30_tile(shown: Shown, help_text: str) -> Tile:
+def last_30_tile(shown: Shown, help_text: str, link: FilterLink | None = None) -> Tile:
     """The tile of the figure "Last 30 days": the count and its change.
 
     Args:
         shown: The tables of the filter state.
         help_text: The help text of the figure, from `tile_helps`.
+        link: The link under the figure, None for a page that gives none.
 
     Returns:
         The tile, with the change against the 30 days before and its base period.
@@ -84,6 +89,7 @@ def last_30_tile(shown: Shown, help_text: str) -> Tile:
         help=help_text,
         change=int(shown.last_30 - shown.previous_30),
         change_description=gettext("vs. the 30 days before"),
+        link=link,
     )
 
 
@@ -92,12 +98,21 @@ def headline_figures(
     filters: Filters,
     quality: pd.DataFrame | None,
     sources: int,
+    events_page: st.Page,
+    countries_page: st.Page,
+    params: dict[str, list[str]],
 ) -> None:
-    """Draw the four headline figures, their notes and the refresh line.
+    """Draw the four headline figures, their links, their notes and the refresh line.
 
     The four figures are Incidents, Last 30 days, Countries affected and
     Officially attributed, the tiles of one row (`blocks.tile_row`), so they get
-    one width and one height, and the row wraps on a narrow screen. Under the row
+    one width and one height, and the row wraps on a narrow screen. Each has one
+    link at the bottom of its tile, the door to its list: Incidents opens the
+    Events page and Countries affected the Countries affected page, with the
+    filters of the view; Last 30 days and Officially attributed are buttons that
+    set the filters of their list first (`blocks.events_button`). A "List ..."
+    link has as many incidents behind it as its figure counts, and a figure of 0
+    has no link. Under the row
     come the note on the last 30 days when it shows, the block "What these
     numbers mean" and the refresh line.
 
@@ -106,6 +121,9 @@ def headline_figures(
         filters: The filters of the sidebar.
         quality: The quality table of the data, or None when it cannot be read.
         sources: The number of sources that have rows in the data.
+        events_page: The Events page.
+        countries_page: The Countries affected page.
+        params: The query parameters of the page links, as `link_params` gives them.
     """
     countries_help = (
         f"{COUNTRIES_HELP} "
@@ -125,17 +143,34 @@ def headline_figures(
                 str(TILE_LABELS["Incidents"]),
                 f"{incidents:,}",
                 help=tile_help["Incidents"],
+                link=list_all_link(events_page, params),
             ),
-            last_30_tile(shown, tile_help["Last 30 days"]),
+            last_30_tile(
+                shown,
+                tile_help["Last 30 days"],
+                FilterLink(
+                    gettext("List the incidents of the last 30 days"),
+                    {"period": "30d", "sources": shown.no_delay_sources},
+                )
+                if shown.last_30
+                else None,
+            ),
             Tile(
                 str(TILE_LABELS["Countries"]),
                 len(shown.by_country),
                 help=tile_help["Countries"],
+                link=rank_countries_link(countries_page, params),
             ),
             Tile(
                 str(TILE_LABELS["Officially attributed"]),
                 f"{shown.official_count / incidents:.1%}",
                 help=tile_help["Officially attributed"],
+                link=FilterLink(
+                    gettext("List the incidents with an official attribution"),
+                    {ATTRIBUTION_KEY: ["official"]},
+                )
+                if shown.official_count
+                else None,
             ),
         ]
     )
@@ -245,7 +280,7 @@ def where_tiles(
     """
     st.header(gettext("Place given by the sources"))
     parts = where_parts(cache.where_split_of(shown.lines, key))
-    count_tiles(events_page, params, [part for part in parts if part[0] != WHERE_ALL])
+    count_tiles(events_page, params, [part for part in parts if part.code != WHERE_ALL])
     st.page_link(
         map_page,
         label=gettext("See them on the map (Geography)"),
@@ -259,7 +294,8 @@ def latest_events(
 ) -> None:
     """Draw the table of the latest events, newest first, its caption and a link.
 
-    The link opens the Events page, which lists every incident.
+    The link "List all the incidents" opens the Events page, which lists every
+    incident, as the link of the figure Incidents does.
 
     Args:
         shown: The tables of the filter state.
@@ -279,11 +315,7 @@ def latest_events(
             len(latest),
         )
     )
-    st.page_link(
-        events_page,
-        icon=":material/list:",
-        query_params={**events_params, WHERE_KEY: [WHERE_ALL]},
-    )
+    draw_link(list_all_link(events_page, events_params))
 
 
 def incidents_bar(incidents: int, theme: Theme) -> "ColumnConfig":
@@ -344,12 +376,7 @@ def countries_block(
                 "events": incidents_bar(len(shown.lines), theme),
             },
         )
-    st.page_link(
-        countries_page,
-        label=gettext("Rank the countries"),
-        icon=":material/leaderboard:",
-        query_params=params,
-    )
+    draw_link(rank_countries_link(countries_page, params))
 
 
 def states_block(

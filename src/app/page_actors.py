@@ -5,6 +5,7 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
+    ATTRIBUTION_KEY,
     CHART_CONFIG,
     events_button,
     page_lines,
@@ -30,9 +31,6 @@ NONE_KEY = "actor_none"
 
 TOP_COUNTRIES = 10
 """The number of countries in the chart of the countries affected."""
-
-ATTRIBUTION_KEY = "attributions"
-"""The key of the Attribution filter of the sidebar, also its name in the address."""
 
 
 def expander_key(code: str) -> str:

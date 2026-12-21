@@ -1224,26 +1224,25 @@ def definitions_table() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["Kind", "Code", "Label", "Meaning"])
 
 
-def recent_counts(
-    passing: pd.DataFrame, delayed: Collection[str], today: pd.Timestamp
-) -> tuple[int, int]:
+def recent_counts(passing: pd.DataFrame, today: pd.Timestamp) -> tuple[int, int]:
     """The incidents of the last 30 days and of the 30 days before.
 
-    A source that publishes with a delay is left out: its recent days are not
-    yet complete. An incident counts once, on its `line_date`.
+    The rows are those of the selected sources that publish with no delay, scoped
+    on these sources alone (`scope_rows`), so each incident has the `line_date`
+    that the Events page gives it when its Sources filter holds these sources:
+    a source that publishes with a delay is left out, because its recent days are
+    not yet complete. An incident counts once, on its `line_date`.
 
     Args:
-        passing: The rows that pass every filter except the period.
-        delayed: The names of the sources that publish with a delay.
+        passing: The rows of the sources with no delay that pass every filter
+            except the period.
         today: The UTC day.
 
     Returns:
         The count of the days after `today` minus 30, then the count of the 30
         days before those.
     """
-    line_dates = passing[~passing["source"].isin(delayed)].drop_duplicates(
-        "cluster_id"
-    )["line_date"]
+    line_dates = passing.drop_duplicates("cluster_id")["line_date"]
     last_30 = (line_dates > today - pd.Timedelta(days=30)).sum()
     previous_30 = (
         (line_dates > today - pd.Timedelta(days=60))
@@ -1252,22 +1251,20 @@ def recent_counts(
     return int(last_30), int(previous_30)
 
 
-def month_dated_in_windows(
-    passing: pd.DataFrame, delayed: Collection[str], today: pd.Timestamp
-) -> bool:
+def month_dated_in_windows(passing: pd.DataFrame, today: pd.Timestamp) -> bool:
     """Tell if an incident of the "last 30 days" figure has a date known to the month or year.
 
     Such an incident is dated the 1st of the month or 1 January, so it counts in
     a window only if that date falls inside it. The test takes the incidents that
-    the figure keeps (no delayed source) whose month or year reaches the two
-    windows. A `date_precision` of `approximate` is a day.
+    the figure keeps whose month or year reaches the two windows. A
+    `date_precision` of `approximate` is a day.
 
     Args:
-        passing: The rows that pass every filter except the period.
-        delayed: The names of the sources that publish with a delay.
+        passing: The rows of the sources with no delay that pass every filter
+            except the period, as for `recent_counts`.
         today: The UTC day.
     """
-    kept = passing[~passing["source"].isin(delayed)].drop_duplicates("cluster_id")
+    kept = passing.drop_duplicates("cluster_id")
     dates = kept["line_date"]
     ends = dates.mask(
         kept["line_precision"] == "month", dates + pd.offsets.MonthEnd(0)
@@ -1367,6 +1364,9 @@ class Shown:
     official_count: int
     delayed_names: list[str]
     link_sources: list[str]
+    no_delay_sources: list[str]
+    """The selected sources that publish with no delay: the sources of the figure "Last 30 days"."""
+
     last_30: int
     previous_30: int
     last_30_month_dated: bool
@@ -1434,16 +1434,26 @@ def build_tables(
         The tables, with `shown` None when no event passes.
     """
     scope = scope_rows(events, sources=filters.sources, order=order)
-    passing = passing_rows(
-        scope,
-        domains=filters.domains,
-        categories=filters.categories,
-        statuses=filters.statuses,
-        attributions=filters.attributions,
-        actors=filters.actors,
-        countries=filters.countries,
+
+    def passing_in(rows: pd.DataFrame) -> pd.DataFrame:
+        return passing_rows(
+            rows,
+            domains=filters.domains,
+            categories=filters.categories,
+            statuses=filters.statuses,
+            attributions=filters.attributions,
+            actors=filters.actors,
+            countries=filters.countries,
+        )
+
+    passing = passing_in(scope)
+    selected = [name for name in order if name in filters.sources]
+    no_delay = [name for name in selected if not gap_reasons[name]]
+    timely = (
+        passing
+        if no_delay == selected
+        else passing_in(scope_rows(events, sources=no_delay, order=order))
     )
-    delayed = [name for name in order if gap_reasons[name]]
     first_rows = scope[
         scope["is_line"] & member(scope["cluster_id"], passing["cluster_id"])
     ]
@@ -1470,12 +1480,11 @@ def build_tables(
         scope, rows, fields=LINE_FIELDS, names=short_names
     ).sort_values("date", ascending=False, kind="stable")
     listed = scope[member(scope["cluster_id"], lines["cluster_id"])]
-    selected = [name for name in order if name in filters.sources]
     add_link_columns(lines, listed, selected)
     in_list, outside = split_by_scope(
         memberships(rows, "country_codes"), filters.countries
     )
-    last_30, previous_30 = recent_counts(passing, delayed, today)
+    last_30, previous_30 = recent_counts(timely, today)
     in_domain = memberships(rows, "domain_label")
     timeline, left_out = split_timeline(in_domain, is_weekly(filters.days))
     shown = Shown(
@@ -1494,9 +1503,10 @@ def build_tables(
         ),
         delayed_names=[short_names[name] for name in selected if gap_reasons[name]],
         link_sources=selected,
+        no_delay_sources=no_delay,
         last_30=last_30,
         previous_30=previous_30,
-        last_30_month_dated=month_dated_in_windows(passing, delayed, today),
+        last_30_month_dated=month_dated_in_windows(timely, today),
         bars=country_only(rows, lines, filters.countries),
     )
     return Tables(month_sources, stops, shown)

@@ -1538,65 +1538,53 @@ def test_recent_counts_window_limits(age_days, last_30, previous_30):
         }
     )
 
-    assert recent_counts(passing, [], today) == (last_30, previous_30)
+    assert recent_counts(passing, today) == (last_30, previous_30)
 
 
-def test_recent_counts_leaves_out_a_delayed_source_and_counts_an_incident_once():
+def test_recent_counts_counts_an_incident_of_two_rows_once():
     today = pd.Timestamp("2026-12-01")
     day = today - pd.Timedelta(days=5)
     passing = pd.DataFrame(
         {
-            "source": ["eodi", "leiden", "cedb"],
-            "cluster_id": ["c1", "c1", "c2"],
-            "line_date": [day, day, day],
+            "source": ["eodi", "leiden"],
+            "cluster_id": ["c1", "c1"],
+            "line_date": [day, day],
         }
     )
 
-    assert recent_counts(passing, ["cedb"], today) == (1, 0)
+    assert recent_counts(passing, today) == (1, 0)
 
 
 @pytest.mark.parametrize(
-    ("source", "precision", "date", "expected"),
+    ("precision", "date", "expected"),
     [
+        pytest.param("month", "2026-11-01", True, id="month-inside-the-windows"),
+        pytest.param("year", "2026-01-01", True, id="year-reaching-the-windows"),
+        pytest.param("month", "2026-09-01", False, id="month-ended-before-the-windows"),
         pytest.param(
-            "eodi", "month", "2026-11-01", True, id="month-inside-the-windows"
-        ),
-        pytest.param(
-            "eodi", "year", "2026-01-01", True, id="year-reaching-the-windows"
-        ),
-        pytest.param(
-            "eodi", "month", "2026-09-01", False, id="month-ended-before-the-windows"
-        ),
-        pytest.param(
-            "eodi",
             "month",
             "2026-10-01",
             True,
             id="month-reaching-only-the-previous-window",
         ),
-        pytest.param("eodi", "day", "2026-11-25", False, id="day-date"),
-        pytest.param(
-            "eodi", "approximate", "2026-11-25", False, id="approximate-is-a-day"
-        ),
-        pytest.param(
-            "cedb", "month", "2026-11-01", False, id="delayed-source-left-out"
-        ),
+        pytest.param("day", "2026-11-25", False, id="day-date"),
+        pytest.param("approximate", "2026-11-25", False, id="approximate-is-a-day"),
     ],
 )
 def test_month_dated_in_windows_tells_a_month_or_year_date_that_reaches_the_figure(
-    source, precision, date, expected
+    precision, date, expected
 ):
     today = pd.Timestamp("2026-12-01")
     passing = pd.DataFrame(
         {
-            "source": [source],
+            "source": ["eodi"],
             "cluster_id": ["c1"],
             "line_date": [pd.Timestamp(date)],
             "line_precision": [precision],
         }
     )
 
-    assert month_dated_in_windows(passing, ["cedb"], today) is expected
+    assert month_dated_in_windows(passing, today) is expected
 
 
 def test_last_fetch_is_the_newest_fetch_of_the_newest_rows_or_empty():
@@ -1700,6 +1688,56 @@ def test_the_tables_name_the_delayed_and_linked_sources_of_the_selection():
 
     assert tables.shown.link_sources == ["leiden"]
     assert tables.shown.delayed_names == ["Leiden"]
+    assert tables.shown.no_delay_sources == []
+
+
+def test_the_last_30_days_date_an_incident_by_its_first_row_among_the_sources_with_no_delay():
+    events = fixture_events()
+    delayed_row = events[events["source"] == "eodi"].iloc[[0]]
+    timely_row = events[events["source"] == "leiden"].iloc[[0]]
+    twin = pd.concat(
+        [
+            delayed_row.assign(cluster_id="twin", date=pd.Timestamp("2026-01-10")),
+            timely_row.assign(cluster_id="twin", date=pd.Timestamp("2026-11-25")),
+        ],
+        ignore_index=True,
+    )
+
+    _, tables = build_fixture_tables(table_filters(), delayed=["eodi"], events=twin)
+    _, events_page = build_fixture_tables(
+        table_filters(sources=["leiden"], days=30), events=twin
+    )
+
+    assert tables.shown.no_delay_sources == ["leiden"]
+    assert tables.shown.last_30 == 1
+    assert len(events_page.shown.lines) == tables.shown.last_30
+
+
+def test_the_month_note_of_the_last_30_days_counts_only_the_sources_with_no_delay():
+    events = fixture_events()
+    delayed_row = events[events["source"] == "eodi"].iloc[[0]]
+    timely_row = events[events["source"] == "leiden"].iloc[[0]]
+    rows = pd.concat(
+        [
+            delayed_row.assign(
+                cluster_id="month",
+                date=pd.Timestamp("2026-11-01"),
+                date_precision="month",
+            ),
+            timely_row.assign(
+                cluster_id="day",
+                date=pd.Timestamp("2026-11-25"),
+                date_precision="day",
+            ),
+        ],
+        ignore_index=True,
+    )
+
+    _, tables = build_fixture_tables(table_filters(), delayed=["eodi"], events=rows)
+
+    assert tables.shown.no_delay_sources == ["leiden"]
+    assert tables.shown.last_30 == 1
+    assert tables.shown.last_30_month_dated is False
 
 
 def test_the_official_count_is_the_incidents_with_an_official_row():
