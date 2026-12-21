@@ -22,6 +22,7 @@ from stanford_helpers import (
     set_clock,
     stanford_store,
 )
+from store_helpers import RecordingBackend
 
 from tracker import cli, clock, records
 from tracker.errors import UserError
@@ -44,8 +45,9 @@ YEAR_START = date(2022, 1, 1)
 def local(tmp_path, monkeypatch):
     now = pd.Timestamp("2026-11-24 04:17:00", tz="UTC")
     monkeypatch.setattr(clock, "utc_now", lambda: now)
-    held = Store(LocalBackend(tmp_path))
+    held = Store(RecordingBackend(tmp_path))
     seed(held, {FIRST_STORED: FIXTURE})
+    held.backend.commits.clear()
     return held
 
 
@@ -108,23 +110,11 @@ def test_the_summary_of_a_run_with_no_missing_day_gives_the_time_and_the_size():
     assert "- Added to the raw store: 2.3 MB" in text
 
 
-class CountingBackend(LocalBackend):
-    """A local backend that records the paths of each commit."""
-
-    def __init__(self, root):
-        super().__init__(root)
-        self.commits = []
-
-    def commit(self, files, message):
-        self.commits.append(sorted(files))
-        super().commit(files, message)
-
-
 def counting_store(tmp_path, monkeypatch):
     monkeypatch.setattr(
         clock, "utc_now", lambda: pd.Timestamp("2026-11-24 04:17:00", tz="UTC")
     )
-    counting = Store(CountingBackend(tmp_path))
+    counting = Store(RecordingBackend(tmp_path))
     seed(counting, {FIRST_STORED: FIXTURE})
     counting.backend.commits.clear()
     return counting
@@ -593,20 +583,14 @@ def test_the_stop_write_reads_each_stored_day_once(local, monkeypatch):
 
 
 @pytest.mark.disable_socket
-def test_the_stop_write_commits_at_most_6_months_with_the_record_of_each_commit(
-    local, monkeypatch
-):
+def test_the_stop_write_commits_at_most_6_months_with_the_record_of_each_commit(local):
     refused, days = stop_write_store(local)
     months = {stanford.month_of(day) for day in [refused, *days]}
-    commits = []
-    commit = local.backend.commit
-    monkeypatch.setattr(
-        local.backend,
-        "commit",
-        lambda files, message: commits.append(files) or commit(files, message),
-    )
+    local.backend.commits.clear()
 
     stanford.write_accepted_months(local, months)
+
+    commits = local.backend.commits
 
     batch_records = [
         json.loads(files[lineage_path(stanford.SOURCE)]) for files in commits

@@ -4,6 +4,7 @@ import json
 
 import pandas as pd
 import pytest
+from store_helpers import RecordingBackend
 
 from tracker import clock
 from tracker.errors import UserError
@@ -17,7 +18,7 @@ from tracker.sources.euvsdisinfo import (
     newest_stored_day,
     stored_cases,
 )
-from tracker.store import LocalBackend, Payload, Store
+from tracker.store import Payload, Store
 
 DAY = 86400
 # 2026-12-01 00:00:00 UTC, the newest stored day in these tests.
@@ -32,21 +33,9 @@ def run_at_noon(monkeypatch):
     monkeypatch.setattr(clock, "utc_now", lambda: now)
 
 
-class CountingBackend(LocalBackend):
-    def __init__(self, root):
-        super().__init__(root)
-        self.commits = 0
-        self.file_counts = []
-
-    def commit(self, files, message):
-        self.commits += 1
-        self.file_counts.append(len(files))
-        super().commit(files, message)
-
-
 @pytest.fixture
 def store(tmp_path):
-    return Store(CountingBackend(tmp_path))
+    return Store(RecordingBackend(tmp_path))
 
 
 def case(name, date=NEWEST):
@@ -98,7 +87,7 @@ def test_empty_store_reads_30_pages_from_offset_0_in_one_commit_with_no_error(st
     assert fake.offsets == list(range(0, 3000, 100))
     assert [line["name"] for line in lines] == [f"cases-{o}.json" for o in fake.offsets]
     assert len(store.payloads(SOURCE)) == 30
-    assert store.backend.commits == 1
+    assert len(store.backend.commits) == 1
 
 
 def test_empty_store_stops_at_the_page_with_a_case_before_2022(store):
@@ -168,7 +157,7 @@ def test_failed_call_at_the_second_page_saves_nothing_and_carries_the_download_m
 
     assert getattr(raised.value, DOWNLOAD_MARK) is True
     assert store.manifest(SOURCE) == []
-    assert store.backend.commits == 0
+    assert store.backend.commits == []
 
 
 def test_list_that_grows_during_the_run_leaves_no_case_of_the_list_unstored(store):

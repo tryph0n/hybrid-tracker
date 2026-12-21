@@ -22,6 +22,7 @@ from stanford_helpers import (
     seed,
     served,
 )
+from store_helpers import RecordingBackend
 
 from tracker import clock
 from tracker.errors import UserError
@@ -39,7 +40,7 @@ def fixed_clock(monkeypatch):
 
 @pytest.fixture
 def local(tmp_path):
-    return Store(LocalBackend(tmp_path))
+    return Store(RecordingBackend(tmp_path))
 
 
 def payload_from(body: bytes, encoding: str = "br"):
@@ -262,22 +263,15 @@ def test_the_first_run_probes_at_most_fourteen_days_then_raises_oserror(local):
 
 @pytest.mark.disable_socket
 def test_the_catch_up_saves_in_groups_of_fifty_payloads(tmp_path):
-    commits = []
-
-    class CountingBackend(LocalBackend):
-        def commit(self, files, message):
-            commits.append(len(day_files(files)))
-            super().commit(files, message)
-
-    def day_files(files):
-        return [path for path in files if path.endswith(".json.br")]
-
-    counting = Store(CountingBackend(tmp_path))
+    counting = Store(RecordingBackend(tmp_path))
     lines = stanford.catch_up(
         counting, date(2026, 11, 24), lambda days: day_payloads(101)
     )
     assert len(lines) == 101
-    assert commits == [50, 50, 1]
+    assert [
+        len([path for path in files if path.endswith(".json.br")])
+        for files in counting.backend.commits
+    ] == [50, 50, 1]
 
 
 @pytest.mark.enable_socket
@@ -420,17 +414,15 @@ def test_a_recheck_with_no_change_and_a_month_with_the_same_bytes_rewrite_no_mon
     days = {DAY: FIXTURE}
     stanford.catch_up(local, DAY, fetcher(days))
     stanford.write_months(local, ["2026-11"])
-    commits = []
-    commit = local.backend.commit
-    local.backend.commit = lambda files, message: (
-        commits.append(sorted(files)),
-        commit(files, message),
-    )
+    local.backend.commits.clear()
     lines = stanford.catch_up(local, DAY, fetcher(days))
     assert stanford.fetched_months(lines) == ["2026-11"]
     assert stanford.write_months(local, stanford.fetched_months(lines)) == []
     assert not [
-        path for files in commits for path in files if path.endswith(".parquet")
+        path
+        for files in local.backend.commits
+        for path in files
+        if path.endswith(".parquet")
     ]
 
 

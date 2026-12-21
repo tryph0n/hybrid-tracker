@@ -10,13 +10,14 @@ from unittest.mock import create_autospec
 import brotli
 import pandas as pd
 import pytest
+from store_helpers import RecordingBackend
 
 from tracker import cli, clock
 from tracker.errors import UserError
 from tracker.layout import ALERTS_NAME, QUALITY_PATH, month_path
 from tracker.pipeline import quality
 from tracker.sources import stanford
-from tracker.store import LocalBackend, Store
+from tracker.store import Store
 from tracker.summary import SUMMARY_VAR
 
 FIXTURE = (
@@ -76,9 +77,10 @@ def stanford_store(tmp_path, monkeypatch) -> Store:
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     monkeypatch.delenv(SUMMARY_VAR, raising=False)
     set_clock(monkeypatch, 0)
-    store = Store(LocalBackend(tmp_path / "store"))
+    store = Store(RecordingBackend(tmp_path / "store"))
     seed(store, {day: FIXTURE for day in DAYS})
     stanford.write_months(store, {stanford.month_of(LAST)})
+    store.backend.commits.clear()
     return store
 
 
