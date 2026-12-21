@@ -929,9 +929,11 @@ page](architecture.md#pipeline) show which jobs and steps run on a branch.
 The dashboard reads `events.parquet` of `sam-bot/europe-hybrid-incidents-nc`
 (`tracker.display.hub`), which holds the rows of both licence families. It resolves the
 revision to a commit, downloads the file at that commit (Hugging Face disk
-cache), and keeps the result for one hour (`st.cache_data(ttl="1h")` in
-`src/app/cache.py`). The footer gives the revision and the date of that
-commit.
+cache), and keeps the result for one hour, once for all the languages
+(`read_hub`, `st.cache_resource(ttl="1h")` in `src/app/cache.py`). The raw
+events of that read are shared and never changed. Each language then prepares
+its own label columns once for each commit (`prepared_events`), from a copy of
+the raw events. The footer gives the revision and the date of that commit.
 
 - `HYBRID_TRACKER_REVISION` sets the revision: a branch, a tag or a commit. The
   default is `main`. Set it as an environment variable of the Render service.
