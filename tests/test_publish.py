@@ -1,4 +1,4 @@
-"""Publish to the public datasets: one commit, read-back and tags, with a fake HfApi."""
+"""Publish to the public datasets: commits, read-back and tags, with a fake HfApi."""
 
 import hashlib
 from pathlib import Path
@@ -405,27 +405,17 @@ def months_of(commit):
 @pytest.mark.parametrize(
     ("family", "deletes", "extra_months", "commits"),
     [
-        ("nc", 0, 0, 1),
-        ("nc", 0, 1, 2),
         ("open", 2, 0, 1),
         ("open", 2, 1, 2),
+        ("open", 2, 11, 3),
     ],
-    ids=[
-        "nc-at-limit",
-        "nc-one-over",
-        "open-deletes-at-limit",
-        "open-deletes-one-over",
-    ],
+    ids=["at-limit", "one-over", "months-fill-two-commits"],
 )
-def test_a_publish_over_the_limit_splits_into_commits_that_fit(
+def test_a_publish_splits_into_commits_only_over_the_limit(
     api, build, family, deletes, extra_months, commits
 ):
     limit = 10
-    if deletes:
-        api.main[publish.DATASETS[family]] = {
-            "eodi.csv": b"old",
-            "leiden.csv": b"old",
-        }
+    api.main[publish.DATASETS[family]] = {"eodi.csv": b"old", "leiden.csv": b"old"}
     tables = 4
     add_many_months(build, limit - tables - deletes + extra_months, family)
     sent = sent_paths(api)
@@ -434,8 +424,10 @@ def test_a_publish_over_the_limit_splits_into_commits_that_fit(
 
     assert len(sent) == commits
     assert all(len(commit) <= limit for commit in sent)
-    assert "README.md" in sent[-1]
-    assert all("README.md" not in commit for commit in sent[:-1])
+    assert {"events.parquet", "events.csv", "sources.parquet", "README.md"} <= set(
+        sent[-1]
+    )
+    assert all(months_of(commit) == commit for commit in sent[:-1])
     repo = publish.DATASETS[family]
     assert api.main[repo]["gnss_interference/2020-000.parquet"] == (
         b"month gnss_interference/2020-000.parquet"
@@ -447,6 +439,13 @@ def test_a_publish_over_the_limit_splits_into_commits_that_fit(
     assert "eodi.csv" not in api.main[repo]
     assert api.tags[repo][VERSION] == f"{repo}@{commits}"
     assert api.tag_calls == [(repo, VERSION, f"{repo}@{commits}")]
+
+
+def test_a_last_commit_over_the_limit_stops_before_any_commit(api, build):
+    with pytest.raises(UserError, match="4 files in the last commit: the limit is 3"):
+        publish.publish_family(api, "nc", build / "nc", limit=3)
+
+    assert api.main == {}
 
 
 def test_a_failed_second_commit_stops_with_no_tag_and_the_next_run_finishes(api, build):
@@ -477,11 +476,13 @@ def test_a_failed_second_commit_stops_with_no_tag_and_the_next_run_finishes(api,
     publish.publish_family(api, "nc", build / "nc", limit=limit)
 
     assert len(sent) == 1
-    assert sent[0] and set(sent[0]) == (
-        {"events.parquet", "events.csv", "sources.parquet", "README.md"}
-        | {f"gnss_interference/2020-{i:03d}.parquet" for i in range(8)} - first
-    )
-    assert api.tag_calls == [(NC, VERSION, f"{NC}@{len(api.snapshots)}")]
+    assert set(sent[0]) == {
+        "events.parquet",
+        "events.csv",
+        "sources.parquet",
+        "README.md",
+    }
+    assert api.tag_calls == [(NC, VERSION, f"{NC}@2")]
 
 
 def test_a_failed_read_back_of_the_first_commit_makes_no_second_commit(api, build):

@@ -4,17 +4,21 @@ Run through the `tracker` command: `uv run tracker publish <family> [--build bui
 after `tracker build` (and `tracker quality`). The `open` family goes to the
 dataset of the `open` sources, the `nc` family to the NonCommercial one.
 
-Each dataset gets one atomic commit: the files of `<build>/<family>/`, a card
-generated from the source registry and from `cards/versions-<family>.md`, and
-the deletion of the legacy per-source CSV files. The commit is then read back
-from the Hub and each file is compared byte for byte (SHA-256) with the local
-file. A table of month files is a folder of `<build>/<family>/` with one
-`<YYYY>-<MM>.parquet` file per month: the commit holds only the month files
-that differ from the Hub, because the history of the dataset keeps each version
-of each file sent. The version tag `v<SCHEMA_VERSION>` is created when it does
-not exist. A tag is never moved, recreated or deleted. When the Hub refuses to
-create it, the run warns and writes the tag and the commit in the run summary:
-the owner creates the tag by hand.
+A publish sends the files of `<build>/<family>/`, a card generated from the source
+registry and from `cards/versions-<family>.md`, and the deletion of the legacy
+per-source CSV files. A table of month files is a folder of `<build>/<family>/`
+with one `<YYYY>-<MM>.parquet` file per month: a publish sends only the month
+files that differ from the Hub, because the history of the dataset keeps each
+version of each file sent. A publish of at most `MAX_FILES_PER_COMMIT` operations
+(files added and deleted) is one commit. A larger one makes several commits: the
+month files fill the first commits, and the last commit holds the month files that
+are left, the tables, the card and the deletes. Each commit is read back from the
+Hub right after it is made, and each file is compared byte for byte (SHA-256)
+with the local file. A failed commit or read-back stops the publish: no later
+commit and no tag. The version tag `v<SCHEMA_VERSION>` is created on the last
+commit when it does not exist. A tag is never moved, recreated or deleted. When the
+Hub refuses to create it, the run warns and writes the tag and the commit in the
+run summary: the owner creates the tag by hand.
 """
 
 import hashlib
@@ -197,6 +201,8 @@ def publish_family(
 ) -> list[str]:
     """Commit one family to its dataset, read each commit back and tag the version.
 
+    A failed commit or read-back makes no later commit and no tag.
+
     Args:
         api: An `HfApi`, or a fake in tests.
         family: One of `FAMILIES`.
@@ -207,8 +213,9 @@ def publish_family(
         The lines for the run summary.
 
     Raises:
-        UserError: A required file is missing, or a commit or a read-back fails
-            (no later commit and no tag then).
+        UserError: A required file is missing, the tables, the card and the
+            deletes alone exceed `limit`, or a read-back fails.
+        HfHubHTTPError: A commit fails.
     """
     from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
