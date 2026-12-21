@@ -272,9 +272,7 @@ def dashboard_modules() -> list[str]:
 
 def test_dashboard_modules_do_not_import_pipeline_readers():
     """The dashboard reads Parquet files: it must not pay for the data run's readers."""
-    names = ["tracker.display.hub"] + [
-        name for name in dashboard_modules() if name.startswith("tracker.")
-    ]
+    names = [name for name in dashboard_modules() if name.startswith("tracker.")]
     code = (
         "import importlib, sys\n"
         f"for name in {names!r}:\n"

@@ -229,6 +229,7 @@ flowchart TB
   module_app_page_overview["app.page_overview"]
   module_app_sidebar["app.sidebar"]
   module_app_state["app.state"]
+  module_app_warmup["app.warmup"]
   module_app_where["app.where"]
   module_start_py["start.py"]
   module_streamlit_app_py["streamlit_app.py"]
@@ -402,6 +403,12 @@ flowchart TB
   module_app_sidebar --> module_tracker_schema
   module_app_state --> module_tracker_display_i18n
   module_app_state --> module_tracker_display_views
+  module_app_warmup --> module_app_cache
+  module_app_warmup --> module_app_language
+  module_app_warmup --> module_app_overview
+  module_app_warmup --> module_app_sidebar
+  module_app_warmup --> module_tracker_display_charts
+  module_app_warmup --> module_tracker_display_i18n
   module_app_where --> module_app_blocks
   module_app_where --> module_app_cache
   module_app_where --> module_app_language
@@ -409,7 +416,7 @@ flowchart TB
   module_app_where --> module_tracker_display_i18n
   module_app_where --> module_tracker_display_texts
   module_app_where --> module_tracker_display_views
-  module_start_py --> module_tracker_display_hub
+  module_start_py --> module_app_warmup
   module_streamlit_app_py --> module_app_cache
   module_streamlit_app_py --> module_app_language
   module_streamlit_app_py --> module_app_navigation
@@ -604,7 +611,7 @@ flowchart TB
 | `app.data_limits` | `src/app/data_limits.py` | The measured counts of the Data and method page, under the known limits. | pandas, streamlit |
 | `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
-| `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the timeline and the latest events. | pandas, streamlit |
+| `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the timeline and the latest events. | pandas, plotly, streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_actors` | `src/app/page_actors.py` | The Actors page: the incidents linked to each state, by attribution level. | pandas, streamlit |
 | `app.page_controls` | `src/app/page_controls.py` | The controls of the Events and Countries affected pages that the Reset filters button sets back. | streamlit |
@@ -616,6 +623,7 @@ flowchart TB
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the headline figures, the timeline and the latest events. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
 | `app.state` | `src/app/state.py` | The view state: the one object that holds the page, the filters and the language. | streamlit |
+| `app.warmup` | `src/app/warmup.py` | Fill the caches that the first visit of the default page reads, with no session. |  |
 | `app.where` | `src/app/where.py` | The Where section and the countries section of the page. | pandas, streamlit |
 | `start.py` | `src/start.py` | Entry of the image: serves the dashboard and warms the process in the background. | streamlit |
 | `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | streamlit |

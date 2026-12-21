@@ -216,9 +216,19 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `Series.dt.components`), so that an alias of `streamlit` cannot escape.
 - The image copies `src/`.
 - The image starts `src/start.py`. Its `st.App` runs `src/streamlit_app.py`, and
-  a lifespan hook starts a warm-up thread that imports the dashboard modules and
-  downloads the published files into the Hub disk cache. The server answers at
-  once while it runs. A warm-up that fails logs a warning and stops nothing.
+  a lifespan hook starts a warm-up thread that imports the dashboard modules,
+  then `app.warmup` fills, in each offered language, the caches that the first
+  visit of the Overview reads with the default filters: the read of the Hub
+  (one for all the languages, which also fills the Hub disk cache), the prepared
+  events, the tables, the split of the count tiles and the timeline in the light
+  and the dark theme. It calls the functions that the page calls, so a change
+  to the arguments of the page changes the warm-up with it. The server answers
+  at once while it runs. After a new commit of the data or after midnight UTC
+  the first session still builds what the keys with the commit and the day
+  hold. A warm-up that fails logs a warning and stops nothing. The log can
+  show lines `Thread 'warm-up': missing ScriptRunContext!` before the end of
+  the warm-up: Streamlit writes them because the thread has no session, and
+  they are harmless.
   `streamlit run src/streamlit_app.py` still runs the dashboard alone.
 
 ## Sources and ingest
