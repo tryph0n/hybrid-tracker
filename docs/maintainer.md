@@ -651,14 +651,14 @@ Write the trailer `Data-Version: <version> <change>` in the squash commit
 message (see [Contribution rules](#contribution-rules)). Add an entry with the mapping from the old version to the
 `Versions` section of `cards/versions-open.md`, and of `cards/versions-nc.md`
 for the new dataset. The publish job tags each dataset `v<SCHEMA_VERSION>` on
-the commit of the first upload with that version. Check the tags after the
+the last commit of the first publish with that version. Check the tags after the
 first run on `main`. The run token may not be allowed to create a tag. Then the
 job warns and goes on, and the run summary gives the tag and the commit. Create
 the tag by hand with your own login (the tag is never moved or recreated):
 
 ```bash
-hf repos tag create sam-bot/europe-hybrid-incidents v<SCHEMA_VERSION> --repo-type dataset --revision <upload commit>
-hf repos tag create sam-bot/europe-hybrid-incidents-nc v<SCHEMA_VERSION> --repo-type dataset --revision <upload commit>
+hf repos tag create sam-bot/europe-hybrid-incidents v<SCHEMA_VERSION> --repo-type dataset --revision <last commit of the publish>
+hf repos tag create sam-bot/europe-hybrid-incidents-nc v<SCHEMA_VERSION> --repo-type dataset --revision <last commit of the publish>
 ```
 
 ## Record a decision
@@ -858,13 +858,19 @@ keep `if:` out of these jobs, so a required check always runs.
 - The publish job takes the published tables of the Data job (`tracker build`
   and `tracker quality`) and runs
   `tracker publish` once per dataset: `open` to `sam-bot/europe-hybrid-incidents`
-  and `nc` to `sam-bot/europe-hybrid-incidents-nc`. It runs on `main` only. Each dataset gets one
-  commit with the tables, a card generated from the source registry and from
-  `cards/versions-<family>.md`, and (for `open`) the deletion of `eodi.csv` and
-  `leiden.csv`. The job then downloads that commit and compares each file
-  byte for byte. A missing or different file fails the job. A push to `main`
+  and `nc` to `sam-bot/europe-hybrid-incidents-nc`. It runs on `main` only. A publish makes one
+  commit per dataset when it has at most 99 operations (files added and files
+  deleted), which a daily run does. A larger publish, for example a rewrite of
+  every month file of a table, makes several commits: the month files go in the
+  first commits, and the tables, a card generated from the source registry and
+  from `cards/versions-<family>.md`, and (for `open`) the deletion of `eodi.csv`
+  and `leiden.csv` go in the last commit. The job downloads each commit after it
+  is made and compares each file it sent byte for byte. A missing or different
+  file, or a failed commit, stops the job: no later commit and no tag. `main`
+  then holds new month files next to the tables and the card of the previous
+  publish, until the next run, which sends the month files that still differ. A push to `main`
   does not publish: the next daily or manual run does. The job creates the
-  tag `v<SCHEMA_VERSION>` when it does not exist, and never moves or deletes a
+  tag `v<SCHEMA_VERSION>` on the last commit of the publish when it does not exist, and never moves or deletes a
   tag. If the Hub refuses the tag, the job warns, goes on, and the run summary
   gives the tag and the commit: see [Change the schema](#change-the-schema).
 - Render redeploys the tag of the run on every `deploy.yml` run, also when the
