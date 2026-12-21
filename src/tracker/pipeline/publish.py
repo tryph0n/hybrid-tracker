@@ -4,17 +4,21 @@ Run through the `tracker` command: `uv run tracker publish <family> [--build bui
 after `tracker build` (and `tracker quality`). The `open` family goes to the
 dataset of the `open` sources, the `nc` family to the NonCommercial one.
 
-Each dataset gets one atomic commit: the files of `<build>/<family>/`, a card
-generated from the source registry and from `cards/versions-<family>.md`, and
-the deletion of the legacy per-source CSV files. The commit is then read back
-from the Hub and each file is compared byte for byte (SHA-256) with the local
-file. A table of month files is a folder of `<build>/<family>/` with one
-`<YYYY>-<MM>.parquet` file per month: the commit holds only the month files
-that differ from the Hub, because the history of the dataset keeps each version
-of each file sent. The version tag `v<SCHEMA_VERSION>` is created when it does
-not exist. A tag is never moved, recreated or deleted. When the Hub refuses to
-create it, the run warns and writes the tag and the commit in the run summary:
-the owner creates the tag by hand.
+A publish sends the files of `<build>/<family>/`, a card generated from the source
+registry and from `cards/versions-<family>.md`, and the deletion of the legacy
+per-source CSV files. A table of month files is a folder of `<build>/<family>/`
+with one `<YYYY>-<MM>.parquet` file per month: a publish sends only the month
+files that differ from the Hub, because the history of the dataset keeps each
+version of each file sent. A publish of at most `MAX_FILES_PER_COMMIT` operations
+(files added and deleted) is one commit. A larger one makes several commits: the
+month files fill the first commits, and the last commit holds the month files that
+are left, the tables, the card and the deletes. Each commit is read back from the
+Hub right after it is made, and each file is compared byte for byte (SHA-256)
+with the local file. A failed commit or read-back stops the publish: no later
+commit and no tag. The version tag `v<SCHEMA_VERSION>` is created on the last
+commit when it does not exist. A tag is never moved, recreated or deleted. When the
+Hub refuses to create it, the run warns and writes the tag and the commit in the
+run summary: the owner creates the tag by hand.
 """
 
 import hashlib
@@ -32,6 +36,7 @@ from tracker.layout import CARD_FILE, EVENTS_FILE, SOURCES_FILE
 from tracker.pipeline.card import render_card
 from tracker.schema import SCHEMA_VERSION
 from tracker.sources import DATASETS
+from tracker.store import MAX_FILES_PER_COMMIT
 from tracker.summary import section, write_summary
 
 if TYPE_CHECKING:
@@ -153,57 +158,109 @@ def tag_commit(api: "HfApi", repo_id: str, tag: str, oid: str) -> str:
     return line
 
 
-def publish_family(api: "HfApi", family: str, folder: Path) -> list[str]:
-    """Commit one family to its dataset, read it back and tag the version.
+def split_batches(
+    months: dict[str, bytes],
+    tables: dict[str, bytes],
+    legacy: list[str],
+    limit: int,
+) -> list[tuple[dict[str, bytes], list[str]]]:
+    """Cut a publish into commits of at most `limit` operations (adds and deletes).
+
+    The month files fill the first commits. The tables, the card and the deletes
+    go in the last commit with the month files that are left, so one commit
+    holds them all and no commit of the publish before it changes them.
+
+    Args:
+        months: The month files to send.
+        tables: The tables and the card, sent in the last commit.
+        legacy: The files to delete, in the last commit.
+        limit: The most operations in one commit.
+
+    Returns:
+        The commits in order, each a pair of the files to add and the files to
+        delete.
+
+    Raises:
+        UserError: The tables, the card and the deletes alone exceed `limit`.
+    """
+    tail = len(tables) + len(legacy)
+    if tail > limit:
+        raise UserError(f"{tail} files in the last commit: the limit is {limit}")
+    names = list(months)
+    batches: list[tuple[dict[str, bytes], list[str]]] = []
+    while len(names) + tail > limit:
+        batch, names = names[:limit], names[limit:]
+        batches.append(({name: months[name] for name in batch}, []))
+    last = {name: months[name] for name in names} | tables
+    batches.append((last, legacy))
+    return batches
+
+
+def publish_family(
+    api: "HfApi", family: str, folder: Path, limit: int = MAX_FILES_PER_COMMIT
+) -> list[str]:
+    """Commit one family to its dataset, read each commit back and tag the version.
+
+    A failed commit or read-back makes no later commit and no tag.
 
     Args:
         api: An `HfApi`, or a fake in tests.
         family: One of `FAMILIES`.
         folder: The folder `<build>/<family>` of `tracker build`.
+        limit: The most operations in one commit; a test sets a small one.
 
     Returns:
         The lines for the run summary.
 
     Raises:
-        UserError: A required file is missing, or the read-back fails.
+        UserError: A required file is missing, the tables, the card and the
+            deletes alone exceed `limit`, or a read-back fails.
+        HfHubHTTPError: A commit fails.
     """
     from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
     repo_id = DATASETS[family]
     if not folder.is_dir():
         raise UserError(f"{folder / EVENTS_FILE} not found, run `tracker build`")
-    sent = {
+    tables = {
         path.name: path.read_bytes()
         for path in sorted(folder.iterdir())
         if path.is_file()
     }
     for required in (EVENTS_FILE, SOURCES_FILE):
-        if required not in sent:
+        if required not in tables:
             raise UserError(f"{folder / required} not found, run `tracker build`")
     months = month_files(folder)
-    published = pd.read_parquet(io.BytesIO(sent[SOURCES_FILE]))["source"]
-    sent[CARD_FILE] = render_card(
-        family, set(sent) | set(months), published=list(published)
+    published = pd.read_parquet(io.BytesIO(tables[SOURCES_FILE]))["source"]
+    tables[CARD_FILE] = render_card(
+        family, set(tables) | set(months), published=list(published)
     ).encode("utf-8")
-    sent.update(changed_files(api, repo_id, months))
+    changed = changed_files(api, repo_id, months)
 
     on_hub = set(api.list_repo_files(repo_id, repo_type="dataset"))
     legacy = [name for name in LEGACY_FILES[family] if name in on_hub]
-    operations: list[CommitOperationAdd | CommitOperationDelete] = [
-        CommitOperationAdd(path_in_repo=name, path_or_fileobj=content)
-        for name, content in sent.items()
-    ]
-    operations += [CommitOperationDelete(path_in_repo=name) for name in legacy]
-    info = api.create_commit(
-        repo_id=repo_id,
-        repo_type="dataset",
-        operations=operations,
-        commit_message=provenance.publish_message(SCHEMA_VERSION),
-    )
-    read_back(api, repo_id, info.oid, sent, legacy)
-    logger.info("%s: read-back passed at %s", repo_id, info.oid)
+    batches = split_batches(changed, tables, legacy, limit)
+    message = provenance.publish_message(SCHEMA_VERSION)
+    for sent, deleted in batches:
+        operations: list[CommitOperationAdd | CommitOperationDelete] = [
+            CommitOperationAdd(path_in_repo=name, path_or_fileobj=content)
+            for name, content in sent.items()
+        ]
+        operations += [CommitOperationDelete(path_in_repo=name) for name in deleted]
+        info = api.create_commit(
+            repo_id=repo_id,
+            repo_type="dataset",
+            operations=operations,
+            commit_message=message,
+        )
+        read_back(api, repo_id, info.oid, sent, deleted)
+        logger.info("%s: read-back passed at %s", repo_id, info.oid)
+    count = len(changed) + len(tables)
     return [
-        f"{repo_id}: {len(sent)} files committed at {info.oid}, read-back passed.",
+        (
+            f"{repo_id}: {count} files committed in {len(batches)} commit(s), "
+            f"last at {info.oid}, read-back passed."
+        ),
         tag_commit(api, repo_id, f"v{SCHEMA_VERSION}", info.oid),
     ]
 

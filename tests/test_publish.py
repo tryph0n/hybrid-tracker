@@ -1,4 +1,4 @@
-"""Publish to the public datasets: one commit, read-back and tags, with a fake HfApi."""
+"""Publish to the public datasets: commits, read-back and tags, with a fake HfApi."""
 
 import hashlib
 from pathlib import Path
@@ -389,3 +389,109 @@ def test_a_month_file_that_the_hub_keeps_with_no_lfs_hash_is_sent_again(api, bui
     publish.run("nc", build, api)
 
     assert [name for name in paths[0] if "/" in name] == [MONTH_FILES[0]]
+
+
+def add_many_months(build, count, family="nc"):
+    (build / family / "gnss_interference").mkdir(exist_ok=True)
+    for index in range(count):
+        name = f"gnss_interference/2020-{index:03d}.parquet"
+        (build / family / name).write_bytes(b"month " + name.encode())
+
+
+def months_of(commit):
+    return [name for name in commit if "/" in name]
+
+
+@pytest.mark.parametrize(
+    ("family", "deletes", "extra_months", "commits"),
+    [
+        ("open", 2, 0, 1),
+        ("open", 2, 1, 2),
+        ("open", 2, 11, 3),
+    ],
+    ids=["at-limit", "one-over", "months-fill-two-commits"],
+)
+def test_a_publish_splits_into_commits_only_over_the_limit(
+    api, build, family, deletes, extra_months, commits
+):
+    limit = 10
+    api.main[publish.DATASETS[family]] = {"eodi.csv": b"old", "leiden.csv": b"old"}
+    tables = 4
+    add_many_months(build, limit - tables - deletes + extra_months, family)
+    sent = sent_paths(api)
+
+    publish.publish_family(api, family, build / family, limit=limit)
+
+    assert len(sent) == commits
+    assert all(len(commit) <= limit for commit in sent)
+    assert {"events.parquet", "events.csv", "sources.parquet", "README.md"} <= set(
+        sent[-1]
+    )
+    assert all(months_of(commit) == commit for commit in sent[:-1])
+    repo = publish.DATASETS[family]
+    assert api.main[repo]["gnss_interference/2020-000.parquet"] == (
+        b"month gnss_interference/2020-000.parquet"
+    )
+    assert set(api.main[repo]) >= {n for c in sent for n in c} - {
+        "eodi.csv",
+        "leiden.csv",
+    }
+    assert "eodi.csv" not in api.main[repo]
+    assert api.tags[repo][VERSION] == f"{repo}@{commits}"
+    assert api.tag_calls == [(repo, VERSION, f"{repo}@{commits}")]
+
+
+def test_a_last_commit_over_the_limit_stops_before_any_commit(api, build):
+    with pytest.raises(UserError, match="4 files in the last commit: the limit is 3"):
+        publish.publish_family(api, "nc", build / "nc", limit=3)
+
+    assert api.main == {}
+
+
+def test_a_failed_second_commit_stops_with_no_tag_and_the_next_run_finishes(api, build):
+    limit = 10
+    add_many_months(build, 8, "nc")
+    create = api.create_commit
+    calls = []
+
+    def failing(**kwargs):
+        calls.append(kwargs)
+        if len(calls) == 2:
+            raise http_error(500)
+        return create(**kwargs)
+
+    api.create_commit = failing
+
+    with pytest.raises(HfHubHTTPError):
+        publish.publish_family(api, "nc", build / "nc", limit=limit)
+
+    assert len(calls) == 2
+    assert api.tag_calls == []
+    assert "README.md" not in api.main[NC]
+    first = set(api.main[NC])
+    assert len(first) == 8
+
+    api.create_commit = create
+    sent = sent_paths(api)
+    publish.publish_family(api, "nc", build / "nc", limit=limit)
+
+    assert len(sent) == 1
+    assert set(sent[0]) == {
+        "events.parquet",
+        "events.csv",
+        "sources.parquet",
+        "README.md",
+    }
+    assert api.tag_calls == [(NC, VERSION, f"{NC}@2")]
+
+
+def test_a_failed_read_back_of_the_first_commit_makes_no_second_commit(api, build):
+    add_many_months(build, 8, "nc")
+    api.corrupt = "gnss_interference/2020-000.parquet"
+    sent = sent_paths(api)
+
+    with pytest.raises(UserError, match="2020-000.parquet differs"):
+        publish.publish_family(api, "nc", build / "nc", limit=10)
+
+    assert len(sent) == 1
+    assert api.tag_calls == []
