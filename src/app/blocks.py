@@ -112,7 +112,11 @@ class Tile:
     """The help text of the figure, shown on its help icon."""
 
     change: int | None = None
-    """The change of the figure, shown under it. A rise reads as bad (red)."""
+    """The change of the figure, shown under it.
+
+    A rise is drawn red (`delta_color="inverse"` in `tile_row`), because the
+    only tile with a change today counts incidents.
+    """
 
     link: TileLink | None = None
     """The link under the figure."""
