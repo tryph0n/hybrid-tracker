@@ -62,8 +62,8 @@ FIGURE_CACHE_ENTRIES = 64
 TABLE_CACHE_ENTRIES = 32
 
 # The raw read of the Hub: the configured revision is one value for the process, so
-# one entry, and a second one while the first expires.
-READ_CACHE_ENTRIES = 2
+# one entry. The same key replaces its entry after the ttl, so none stays as well.
+READ_CACHE_ENTRIES = 1
 
 # The prepared events, one for each commit and language: the commit that the read
 # gives changes once a day, so the old and the new commit are both there for a time.
@@ -124,7 +124,8 @@ def prepared_events(_events: pd.DataFrame, commit: str, language: str) -> pd.Dat
     commit and language. The key is the commit and the language: `_events` is
     `Published.events` of that commit, which is not hashed. The quality table and
     the context days are not in the value, so a read that lacks them at a commit
-    and a later read that has them share this entry.
+    and a later read that has them share this entry. Nothing may change the value:
+    the sessions share it.
 
     Args:
         _events: The raw events of the read, which this function does not change.
