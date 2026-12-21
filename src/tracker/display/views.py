@@ -706,8 +706,8 @@ def country_only(
 
     An incident counts once in each country that it names and once in each
     domain of the rows that name that country (`country_domain_pairs`). It is
-    hatched when its passing rows name more than one
-    country, on the list and the Countries filter or not.
+    hatched when its passing rows name more than one country, on the list and
+    the Countries filter or not.
 
     Args:
         rows: The passing rows, with `line_date` and `domain_label`.

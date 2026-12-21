@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 20:16+0100\n"
+"POT-Creation-Date: 2026-12-21 20:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -75,7 +75,7 @@ msgstr ""
 
 #: src/app/blocks.py:453 src/app/page_countries.py:207
 #: src/app/page_events.py:205 src/app/sidebar.py:291
-#: src/tracker/display/charts.py:543 src/tracker/display/views.py:1187
+#: src/tracker/display/charts.py:543 src/tracker/display/views.py:1205
 msgid "Domain"
 msgstr ""
 
@@ -99,7 +99,7 @@ msgid "Drone presence"
 msgstr ""
 
 #: src/app/blocks.py:458 src/app/page_events.py:213 src/app/sidebar.py:315
-#: src/tracker/display/charts.py:537 src/tracker/display/views.py:1189
+#: src/tracker/display/charts.py:537 src/tracker/display/views.py:1207
 msgid "Attribution"
 msgstr ""
 
@@ -1114,7 +1114,7 @@ msgstr ""
 msgid "Who links the event to the actor. Every level is shown by default."
 msgstr ""
 
-#: src/app/sidebar.py:324 src/tracker/display/views.py:1195
+#: src/app/sidebar.py:324 src/tracker/display/views.py:1213
 msgid "Event status"
 msgstr ""
 
@@ -1727,8 +1727,8 @@ msgstr ""
 #: src/tracker/display/texts.py:602
 msgid ""
 "Incidents with a country and no point on the map, states of the European "
-"list only. An incident counts once in each country and each domain that "
-"its sources give it."
+"list only. An incident counts once in each country, in each domain that "
+"its sources give it for that country."
 msgstr ""
 
 #: src/tracker/display/texts.py:611
@@ -1812,15 +1812,15 @@ msgid_plural "All domains<br>%(country)s: %(number)s incidents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/views.py:1080
+#: src/tracker/display/views.py:1098
 msgid "Daily refresh"
 msgstr ""
 
-#: src/tracker/display/views.py:1082
+#: src/tracker/display/views.py:1100
 msgid "Frozen snapshot"
 msgstr ""
 
-#: src/tracker/display/views.py:1179
+#: src/tracker/display/views.py:1197
 #, python-format
 msgid "Categories: %(names)s."
 msgstr ""
