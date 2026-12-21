@@ -3,6 +3,33 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-21: issue #621 gives each headline figure of the Overview one link at
+the bottom of its tile and renames the links of the count tiles, because a list
+of the links of a page, as a screen reader gives it, said "List them" several
+times with no object (WCAG 2.2, 2.4.4 Link Purpose (In Context)). The rules:
+each link names its list, and a link that opens the same list has the same label
+on every page (WCAG 2.2, 3.2.4 Consistent Identification): "List all the
+incidents" (the figure Incidents, the tile "All incidents" of the Geography page
+and the link under "Latest events"), "List the incidents at a place", "List the
+incidents in a country only", "List the incidents with no country" (or "at sea
+only" when the tile reads "At sea only"), "List the incidents of the last 30
+days", "List the incidents with an official attribution" and "Rank the
+countries". One icon marks one kind of target on the whole site: `:material/list:`
+for a list of incidents, `:material/leaderboard:` for the Countries affected
+page. A link that only opens a page with the filters of the view is a page link;
+a link that changes a filter is a button that writes the filter into the session
+and then opens the page, because the address of an open session does not set a
+filter. A "List ..." link opens as many incidents as its figure or tile counts,
+because a reader checks a figure by its list, and a link to a list that is
+empty is left out, because it shows only a message. Each link to the Events page
+carries `where`, because without it the Events page keeps the place and the
+search of the last visit. The figure "Last 30 days" counts the incidents of the
+selected sources that publish with no delay, each dated by its first row among
+these sources, because the Events page dates an incident that way when its
+Sources filter holds these sources only; the link sets that filter. The note of
+2026-12-15 below that names "List them" stays as history. The decision does not
+change.
+
 2026-12-21: issue #580 adds three blocks to the end of the Overview, after the
 timeline: the card "Incidents per domain", then two blocks side by side,
 "Countries affected" and "States named by the sources" (a section heading, h2,
