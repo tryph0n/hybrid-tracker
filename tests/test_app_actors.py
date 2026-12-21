@@ -302,3 +302,75 @@ def test_every_timeline_of_the_actors_page_shares_one_range_that_holds_the_first
     low, high = (pd.Timestamp(x) for x in ranged[0])
     assert low < min(bars)
     assert max(bars) < high
+
+
+def test_an_expander_runs_the_counts_of_its_state_only_on_its_first_opening_and_a_filter_change_runs_them_again(
+    two_more_states, derived_runs
+):
+    at = actors_at()
+    assert derived_runs["state_level"] == [
+        ("RU", "official"),
+        ("RU", "assessed"),
+        ("RU", "claimed"),
+    ]
+    assert len(derived_runs["state_panels"]) == 1
+    assert len(derived_runs["no_state_named"]) == 1
+
+    toggle(at, "actor_CN", True)
+    assert derived_runs["state_level"][3:] == [
+        ("CN", "official"),
+        ("CN", "assessed"),
+        ("CN", "claimed"),
+    ]
+    toggle(at, "actor_CN", False)
+    toggle(at, "actor_CN", True)
+    assert len(derived_runs["state_level"]) == 6
+    assert len(derived_runs["state_panels"]) == 1
+    assert len(derived_runs["no_state_named"]) == 1
+
+    at.multiselect(key="domains").set_value(["espionage", "air"]).run()
+    assert not at.exception, [error.value for error in at.exception]
+    assert len(derived_runs["state_panels"]) == 2
+    assert len(derived_runs["no_state_named"]) == 2
+    assert derived_runs["state_level"][6:] == [
+        ("CN", "official"),
+        ("CN", "assessed"),
+        ("CN", "claimed"),
+    ]
+
+
+def test_two_sessions_in_two_languages_each_read_the_actors_counts_in_their_own(
+    two_more_states, marked_french_catalogue, language
+):
+    french = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    open_page(french, "actors")
+    english = run_app("en")
+    i18n.set_language_provider(lambda: "en")
+    open_page(english, "actors")
+
+    i18n.set_language_provider(lambda: "fr")
+    toggle(french, "actor_none", True)
+    i18n.set_language_provider(lambda: "en")
+    toggle(english, "actor_none", True)
+
+    assert all(label.startswith("[fr] ") for label in labels(french))
+    assert not any("[fr]" in label for label in labels(english))
+    assert any("[fr] Air" in c.proto.spec for c in french.get("plotly_chart"))
+    assert not any("[fr]" in c.proto.spec for c in english.get("plotly_chart"))
+
+
+def test_a_second_session_draws_the_same_actors_charts_as_the_first(
+    two_more_states,
+):
+    first = actors_at()
+    toggle(first, "actor_none", True)
+    toggle(first, "actor_CN", True)
+    first_specs = [c.proto.spec for c in first.get("plotly_chart")]
+
+    second = actors_at()
+    toggle(second, "actor_none", True)
+    toggle(second, "actor_CN", True)
+
+    assert [c.proto.spec for c in second.get("plotly_chart")] == first_specs
+    assert labels(second) == labels(first)

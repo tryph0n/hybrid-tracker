@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 from conftest import DATA_DIR, OPEN_SOURCES
 
+from tracker.display import views
 from tracker.display.texts import (
     count_title,
     country_only_caption,
@@ -300,6 +301,59 @@ def test_values_that_differ_show_with_the_name_of_each_source(events):
     assert per_source_values(scope, "domain", NAMES)["e1"] == (
         "air (EODI); espionage (Leiden)"
     )
+
+
+def test_a_text_keeps_the_order_of_the_rows_and_a_lone_row_shows_its_value():
+    scope = pd.DataFrame(
+        {
+            "cluster_id": ["z", "z", "z", "a", "m"],
+            "source": ["leiden", "eodi", "eodi", "eodi", "leiden"],
+            "domain": ["air", "air", "espionage", "air", None],
+        }
+    )
+
+    values = per_source_values(scope, "domain", NAMES)
+
+    assert list(values.index) == ["z", "a", "m"]
+    assert values["z"] == "air (Leiden); air (EODI); espionage (EODI)"
+    assert values["a"] == "air"
+    assert values["m"] == ""
+
+
+@pytest.mark.parametrize(
+    ("column", "expected"),
+    [
+        (
+            pd.Series(["a", "b", "a", "c"], index=[7, 3, 5, 1]),
+            {7: True, 3: False, 5: True, 1: True},
+        ),
+        (pd.Series([], dtype=str), {}),
+    ],
+    ids=["texts", "empty column"],
+)
+def test_member_marks_the_items_that_the_values_hold_and_keeps_the_index(
+    column, expected
+):
+    marks = views.member(column, pd.Series(["a", "c", "c"]))
+
+    assert marks.to_dict() == expected
+    assert marks.dtype == bool
+
+
+def test_a_link_column_keeps_the_first_url_of_the_source_for_an_incident():
+    lines = pd.DataFrame({"cluster_id": ["c1", "c2", "c3", "c4"]})
+    listed = pd.DataFrame(
+        {
+            "cluster_id": ["c1", "c1", "c1", "c2", "c3"],
+            "source": ["eodi", "eodi", "leiden", "eodi", "other"],
+            "url": ["u1", "u2", "u3", "u4", "u5"],
+        }
+    )
+
+    views.add_link_columns(lines, listed, ["eodi", "leiden"])
+
+    assert lines["link_eodi"].tolist() == ["u1", "u4", "", ""]
+    assert lines["link_leiden"].tolist() == ["u3", "", "", ""]
 
 
 def test_an_empty_value_stays_empty_for_its_source(events):
@@ -1585,6 +1639,18 @@ def test_the_tables_keep_one_entry_for_each_source_and_date_precision():
     pairs = tables.month_sources[["line_source", "date_precision"]]
     assert len(pairs) > 1
     assert not pairs.duplicated().any()
+
+
+def test_the_tables_build_the_lines_of_the_page_once(monkeypatch):
+    calls = []
+    real = views.incident_lines
+    monkeypatch.setattr(
+        views, "incident_lines", lambda *a, **k: calls.append(k) or real(*a, **k)
+    )
+
+    build_fixture_tables(table_filters())
+
+    assert len(calls) == 1
 
 
 def test_the_tables_name_the_delayed_and_linked_sources_of_the_selection():

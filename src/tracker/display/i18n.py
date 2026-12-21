@@ -4,16 +4,19 @@ This module has no Streamlit code and imports no other module of `tracker.displa
 the modules that hold interface strings import it. It does not set the language of the
 whole process (the install function of gettext does): the
 sessions of the page share one process. The language is read at each call from a
-provider, so each session gets its own text.
+provider, so each session gets its own text. Code that runs with no session sets
+its language for a block with `language_of`, which comes before the provider.
 
 The catalogues are `locales/<lang>/LC_MESSAGES/messages.mo`, compiled from the
 `.po` files (see the maintainer guide). A language with no compiled catalogue gives
 the English text.
 """
 
+import contextlib
+import contextvars
 import functools
 import gettext as _gettext
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 DEFAULT_LANGUAGE = "en"
@@ -29,13 +32,37 @@ def set_language_provider(provider: Callable[[], str]) -> None:
     _provider = provider
 
 
+_language: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "language", default=None
+)
+
+
+@contextlib.contextmanager
+def language_of(code: str) -> Iterator[None]:
+    """Sets the language of the code in the block, whatever the provider gives.
+
+    The block is for code that runs with no session, such as a cached body that
+    holds text. The language ends with the block, also when it raises, and a block
+    inside another gives the outer language back. It is local to the thread (and to
+    the task) that runs the block.
+
+    Args:
+        code: The language code, such as `fr`.
+    """
+    token = _language.set(code)
+    try:
+        yield
+    finally:
+        _language.reset(token)
+
+
 @functools.cache
 def _translations(language: str, localedir: Path) -> _gettext.NullTranslations:
     return _gettext.translation(DOMAIN, localedir, languages=[language], fallback=True)
 
 
 def _current() -> _gettext.NullTranslations:
-    return _translations(_provider(), LOCALES)
+    return _translations(_language.get() or _provider(), LOCALES)
 
 
 def gettext(message: str, **params: object) -> str:

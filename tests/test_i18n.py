@@ -72,3 +72,29 @@ def test_lazy_string_in_a_constant_follows_the_language_at_the_time_of_use(
 )
 def test_english_plural(language, count, expected):
     assert i18n.ngettext("%(count)d event", "%(count)d events", count) == expected
+
+
+def test_a_language_set_for_a_block_wins_over_the_provider_and_ends_with_the_block(
+    french_catalogue, language
+):
+    language("en")
+
+    with i18n.language_of("fr"):
+        assert i18n.gettext("Events") == "Evenements"
+        with i18n.language_of("en"):
+            assert i18n.gettext("Events") == "Events"
+        assert i18n.gettext("Events") == "Evenements"
+    assert i18n.gettext("Events") == "Events"
+    language("fr")
+    assert i18n.gettext("Events") == "Evenements"
+
+
+def test_a_language_set_for_a_block_that_raises_ends_with_the_block(
+    french_catalogue, language
+):
+    language("en")
+
+    with pytest.raises(ValueError), i18n.language_of("fr"):
+        raise ValueError("body failed")
+
+    assert i18n.gettext("Events") == "Events"

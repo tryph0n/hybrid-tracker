@@ -36,11 +36,13 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     sidebar.period_slider()
     if view.month_note:
         st.caption(view.month_note)
-    shown = shown_or_stop(cache.tables_of(loaded, view.filters))
+    key = cache.state_key(loaded, view.filters)
+    shown = shown_or_stop(cache.tables_at(loaded, key))
 
     params = link_params(view.query, view.language, language.PARAM in st.query_params)
     where.render_where(
         shown,
+        key,
         theme,
         view.countries,
         page_of(page_events.URL_PATH),

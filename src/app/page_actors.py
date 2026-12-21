@@ -10,14 +10,7 @@ from app.blocks import CHART_CONFIG, link_params, page_lines, shown_or_stop
 from app.language import session_language
 from app.state import ViewState, view_state
 from tracker.display import charts, texts
-from tracker.display.actors import (
-    LEVELS,
-    Counts,
-    no_state_named,
-    no_state_place,
-    state_level,
-    state_panels,
-)
+from tracker.display.actors import LEVELS, Counts, no_state_place
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS
 from tracker.display.views import is_weekly
@@ -52,7 +45,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     """Draw the title, the number of incidents and one expander for each state and for no state.
 
     The expanders form one list, ranked by incidents: the states in the order of
-    `state_panels`, with "No state named" after the states that have more
+    `cache.state_panels_of`, with "No state named" after the states that have more
     incidents than it. The first expander is open on load and the others are
     closed. An expander draws its charts only when it is open, because the page
     would otherwise draw every chart of every state on each run.
@@ -66,9 +59,10 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     if st.session_state.pop(OPEN_EVENTS_FLAG, False):
         open_events_page(view, page_of)
     theme = charts.theme_of(st.context.theme.type == "dark")
-    shown = shown_or_stop(cache.tables_of(loaded, view.filters))
+    key = cache.state_key(loaded, view.filters)
+    shown = shown_or_stop(cache.tables_at(loaded, key))
     weekly = is_weekly(view.filters.days)
-    panels = state_panels(shown.rows)
+    panels = cache.state_panels_of(shown.rows, key)
     bins = charts.timeline_bins(shown.rows["line_date"], weekly)
 
     st.title(gettext("Actors"))
@@ -91,7 +85,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         )
     )
 
-    none = no_state_named(shown.rows)
+    none = cache.no_state_named_of(shown.rows, key)
     place = no_state_place(panels, none.incidents)
     for index, (code, state, incidents) in enumerate(panels.itertuples(index=False)):
         if index == place:
@@ -108,6 +102,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
                 for level in LEVELS:
                     level_row(
                         shown.rows,
+                        key,
                         code,
                         level,
                         theme,
@@ -130,7 +125,7 @@ def none_expander(
     """Draw the expander of the incidents with no state named, with its button and its note.
 
     Args:
-        none: The incidents with no state, from `no_state_named`.
+        none: The incidents with no state, from `cache.no_state_named_of`.
         expanded: True when the expander is the first of the page, so it is open on load.
         theme: The theme of the charts.
         weekly: True for weekly bins in the timeline.
@@ -158,6 +153,7 @@ def none_expander(
 
 def level_row(
     rows: pd.DataFrame,
+    key: cache.StateKey,
     code: str,
     level: str,
     theme: charts.Theme,
@@ -169,6 +165,7 @@ def level_row(
 
     Args:
         rows: The passing rows, from `Shown.rows`.
+        key: The key of the filter state, from `cache.state_key`.
         code: The state, a two-letter code.
         level: One of `LEVELS`.
         theme: The theme of the charts.
@@ -176,7 +173,7 @@ def level_row(
         data_date: The date of the data, `Loaded.revision_date`.
         bins: The range of every timeline of the page, from `charts.timeline_bins`.
     """
-    found = state_level(rows, code, level)
+    found = cache.state_level_of(rows, key, code, level)
     st.markdown(f"**{ATTRIBUTION_LABELS[level]}**")
     if not found.counts.incidents:
         st.caption(gettext("No incident at this level"))
