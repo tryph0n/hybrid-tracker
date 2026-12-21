@@ -238,6 +238,7 @@ flowchart TB
   module_tracker_display_actors["tracker.display.actors"]
   module_tracker_display_charts["tracker.display.charts"]
   module_tracker_display_countries["tracker.display.countries"]
+  module_tracker_display_country_map["tracker.display.country_map"]
   module_tracker_display_credits["tracker.display.credits"]
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_i18n["tracker.display.i18n"]
@@ -423,6 +424,7 @@ flowchart TB
   module_tracker_cli --> module_tracker_summary
   module_tracker_display_actors --> module_tracker_display_labels
   module_tracker_display_actors --> module_tracker_display_views
+  module_tracker_display_charts --> module_tracker_display_country_map
   module_tracker_display_charts --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_labels
   module_tracker_display_charts --> module_tracker_display_views
@@ -435,6 +437,7 @@ flowchart TB
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
+  module_tracker_display_hub --> module_tracker_store
   module_tracker_display_labels --> module_tracker_countries
   module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_i18n
@@ -567,6 +570,7 @@ flowchart TB
   module_tracker_store --> module_tracker_layout
   module_architecture_py --> module_tracker_layout
   module_architecture_py --> module_tracker_sources
+  module_cut_country_map_py --> module_tracker_display_country_map
   module_cut_country_map_py --> module_tracker_schema
   module_fetch_population_py --> module_tracker_errors
   module_fetch_population_py --> module_tracker_http
@@ -602,6 +606,7 @@ flowchart TB
 | `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page: incidents by state and attribution level. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with a rate per million. | pandas |
+| `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |

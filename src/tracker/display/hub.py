@@ -28,7 +28,8 @@ import pyarrow.parquet as pq
 from tracker.errors import UserError
 from tracker.layout import EVENTS_FILE, MONTH_FILE_PATTERN, QUALITY_FILE
 from tracker.paths import SNAPSHOT_DIR
-from tracker.sources import CONTEXT_TABLES, DATASETS, SOURCES
+from tracker.sources import CONTEXT_TABLES, DATASETS
+from tracker.store import hub_gave_no_answer
 
 logger = logging.getLogger(__name__)
 
@@ -42,20 +43,6 @@ SNAPSHOT_VARIABLE = "HYBRID_TRACKER_SNAPSHOT_DIR"
 
 UNREACHABLE = "unreachable"
 UNREADABLE = "unreadable"
-
-CONNECTION_ERROR_NAMES = frozenset(
-    {
-        "ConnectError",
-        "ConnectionError",
-        "NetworkError",
-        "OfflineModeIsEnabled",
-        "Timeout",
-        "TimeoutException",
-        "TransportError",
-    }
-)
-"""Names of the exception classes of the Hub client (and of its HTTP library)
-that mean the Hub gave no answer, as opposed to an answer that says no."""
 
 
 @dataclass(frozen=True)
@@ -105,13 +92,6 @@ def snapshot_dir() -> Path:
     """
     configured = os.environ.get(SNAPSHOT_VARIABLE)
     return Path(configured) if configured else SNAPSHOT_DIR
-
-
-def is_connection_failure(error: BaseException) -> bool:
-    """Tell if an error means that the Hub gave no answer."""
-    if isinstance(error, ConnectionError | TimeoutError):
-        return True
-    return any(cls.__name__ in CONNECTION_ERROR_NAMES for cls in type(error).__mro__)
 
 
 def fetch(revision: str) -> tuple[Path, str, str]:
@@ -224,15 +204,6 @@ def day_bounds(files: Mapping[str, Path]) -> tuple[datetime.date, datetime.date]
     )
 
 
-def context_sources() -> list[str]:
-    """The context sources of the registry that have a table folder."""
-    return [
-        name
-        for name in CONTEXT_TABLES
-        if name in SOURCES and SOURCES[name].table == "context"
-    ]
-
-
 def read_context(
     commit: str,
 ) -> dict[str, tuple[datetime.date, datetime.date] | None]:
@@ -243,7 +214,7 @@ def read_context(
     None: it is listed with blank days.
     """
     bounds: dict[str, tuple[datetime.date, datetime.date] | None] = {}
-    for name in context_sources():
+    for name in CONTEXT_TABLES:
         try:
             files = fetch_month_ends(commit, CONTEXT_TABLES[name])
             if files:
@@ -275,7 +246,7 @@ def read_snapshot(folder: Path) -> Published:
         revision=info.get("revision") or "unknown",
         date=info.get("date", ""),
         from_snapshot=True,
-        context=dict.fromkeys(context_sources()),
+        context=dict.fromkeys(CONTEXT_TABLES),
     )
 
 
@@ -298,7 +269,7 @@ def load_published(revision: str, fallback: Path) -> Published:
         path, commit, committed = fetch(revision)
         events = pd.read_parquet(path)
     except Exception as error:
-        failure = UNREACHABLE if is_connection_failure(error) else UNREADABLE
+        failure = UNREACHABLE if hub_gave_no_answer(error) else UNREADABLE
         logger.warning(
             "Could not read %s at %s from the Hub, reading the snapshot in %s",
             REPO_ID,

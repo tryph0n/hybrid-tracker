@@ -130,18 +130,6 @@ def test_an_unreadable_file_is_not_a_connection_failure(
     assert published.failure == hub.UNREADABLE
 
 
-CLIENT_ERROR = type("ConnectError", (Exception,), {})
-
-
-@pytest.mark.parametrize(
-    "error_class",
-    [CLIENT_ERROR, type("StrictConnectError", (CLIENT_ERROR,), {})],
-    ids=["a name of the set", "a subclass of such a class"],
-)
-def test_the_client_connection_errors_are_recognised(error_class):
-    assert hub.is_connection_failure(error_class("no answer"))
-
-
 def test_a_snapshot_with_no_info_file_has_an_unknown_revision(snapshot):
     (snapshot / hub.SNAPSHOT_INFO).unlink()
     published = hub.read_snapshot(snapshot)
