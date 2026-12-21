@@ -244,7 +244,9 @@ fetches the days that the store lacks and the last 7 stored days again, saves
 them (brotli, as served), and writes one month file per calendar month,
 `clean/stanford/<YYYY>-<MM>.parquet`, with the record `clean/stanford.json`.
 `tracker rebuild stanford` writes the month files again from the stored days,
-and gives no event row. `--if-missing` finds the source by its month files. A
+and gives no event row. A rebuild of more month files than one commit holds makes
+several commits. If it stops between two, run it again: the daily ingest writes
+only the months of the days that it fetched. `--if-missing` finds the source by its month files. A
 fetch error (HTTP 500, a timeout, a TLS error) fails this source only, and the
 month files keep their last data. The fetch trusts the system roots. On 2026-12-07
 the server sent its full chain, and its certificate is valid to 16 June 2027.

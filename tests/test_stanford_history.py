@@ -494,6 +494,7 @@ def test_a_rebuild_of_more_month_files_than_the_limit_writes_commits_under_it(
     assert [len(commit) for commit in commits] == [4, 4, 4, 4]
     assert all(lineage_path(stanford.SOURCE) in commit for commit in commits)
     assert len(month_files(counting)) == 12
+    assert len(records.read_lineage(stanford.SOURCE, counting)["payloads"]) == 12
 
 
 class RefusingBackend(LocalBackend):
@@ -607,15 +608,17 @@ def test_the_stop_write_commits_at_most_6_months_with_the_record_of_each_commit(
 
     stanford.write_accepted_months(local, months)
 
-    records = [json.loads(files[lineage_path(stanford.SOURCE)]) for files in commits]
+    batch_records = [
+        json.loads(files[lineage_path(stanford.SOURCE)]) for files in commits
+    ]
     assert [len(files) - 1 for files in commits] == [6, 2]
     assert [
-        sorted(line["name"] for line in record["payloads"]) for record in records
+        sorted(line["name"] for line in record["payloads"]) for record in batch_records
     ] == [
         sorted(stanford.payload_name(day) for day in days[:6]),
         sorted(stanford.payload_name(day) for day in days[6:]),
     ]
-    assert [record["rows"] for record in records] == [24, 8]
+    assert [record["rows"] for record in batch_records] == [24, 8]
 
 
 @pytest.mark.disable_socket

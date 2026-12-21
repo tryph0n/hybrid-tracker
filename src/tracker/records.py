@@ -1,8 +1,9 @@
 """Lineage and failure records of the sources, kept in the raw store.
 
-`ingest` writes them, `tracker.pipeline.quality` reads them, and the Stanford
-and EUvsDisinfo adapters write their own lineage record. They live here so that
-an adapter does not import a data-run module.
+`ingest` writes them, and `tracker.pipeline.quality` reads them. The event
+ingest and the Stanford and EUvsDisinfo adapters write their table files and
+their lineage record with `commit_clean`, the one write rule of the clean store.
+They live here so that an adapter does not import a data-run module.
 """
 
 import hashlib
@@ -235,8 +236,9 @@ def commit_clean(
 
     Each commit holds the record and at most `MAX_FILES_PER_COMMIT - 1` table
     files, because `Backend.commit` checks no limit. A run that stops between two
-    commits leaves the record next to table files not yet written; the next run
-    writes them, as only the files whose bytes differ are written.
+    commits leaves the record next to table files not yet written; the next write
+    of the same tables writes them, as only the files whose bytes differ are
+    written.
 
     Args:
         name: Key of `SOURCES`.

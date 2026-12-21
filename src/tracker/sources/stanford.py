@@ -557,7 +557,9 @@ def month_commit(store: Store, months: Collection[str]) -> MonthCommit:
 def commit_months(
     store: Store, months: Collection[str]
 ) -> tuple[list[str], dict[date, int]]:
-    """Write the month files of `month_commit`, in batches under the file limit.
+    """Write the changed month files and the record (`records.commit_clean`).
+
+    The commits stay under the file limit.
 
     Args:
         store: The raw store, which holds the clean store.
@@ -577,7 +579,9 @@ def commit_months(
 def write_built(
     store: Store, built: Collection[BuiltMonth]
 ) -> tuple[list[str], dict[date, int]]:
-    """Write the month files of `commit_built`, in batches under the file limit.
+    """Write the changed month files and the record (`records.commit_clean`).
+
+    The commits stay under the file limit.
 
     Args:
         store: The raw store, which holds the clean store.
@@ -884,6 +888,10 @@ def ingest_days(store: Store) -> None:
 
 def rebuild_months(store: Store) -> bool:
     """Write the month files of every stored day again, offline.
+
+    A rebuild of more month files than one commit holds makes several commits.
+    If it stops between two, run it again: the daily ingest writes only the
+    months of the days that it fetched.
 
     Returns:
         False when the raw store holds no day, true otherwise.
