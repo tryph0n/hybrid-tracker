@@ -1,5 +1,6 @@
 """The view state: the one object that holds the page, the filters and the language."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 import streamlit as st
@@ -43,3 +44,9 @@ def view_state() -> ViewState:
     if SESSION_KEY not in st.session_state:
         st.session_state[SESSION_KEY] = ViewState()
     return st.session_state[SESSION_KEY]
+
+
+def set_filters(values: Mapping[str, str | list[str]]) -> None:
+    """Write filter values into the session, each under the key of its widget: a list is copied."""
+    for key, value in values.items():
+        st.session_state[key] = list(value) if isinstance(value, list) else value

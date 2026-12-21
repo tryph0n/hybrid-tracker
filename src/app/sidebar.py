@@ -9,7 +9,7 @@ from streamlit.delta_generator import DeltaGenerator
 
 from app import page_controls
 from app.cache import SHOWN_NAMES
-from app.state import view_state
+from app.state import set_filters, view_state
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
@@ -235,8 +235,7 @@ def reset_filters(published: list[str]) -> None:
     Args:
         published: The sources that the data holds, in the source order.
     """
-    for key, value in filter_defaults(published).items():
-        st.session_state[key] = list(value) if isinstance(value, list) else value
+    set_filters(filter_defaults(published))
     page_controls.reset()
 
 

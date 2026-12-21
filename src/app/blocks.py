@@ -10,7 +10,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, language
-from app.state import view_state
+from app.state import set_filters, view_state
 from tracker.display.i18n import gettext
 from tracker.display.texts import ChartNotes, data_line, filter_line, stop_text
 from tracker.display.views import Shown, SourceStop, Tables, WhereSplit
@@ -73,8 +73,7 @@ def request_events_page(filters: Mapping[str, str | list[str]]) -> None:
         filters: The value of each filter to set, by the key of its widget: a
             list for a multiselect, a string for the Period.
     """
-    for key, value in filters.items():
-        st.session_state[key] = list(value) if isinstance(value, list) else value
+    set_filters(filters)
     st.session_state[EVENTS_REQUEST_KEY] = view_state().page
 
 
