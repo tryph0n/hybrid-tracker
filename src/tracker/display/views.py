@@ -351,21 +351,23 @@ def per_source_values(
     Returns:
         The texts, indexed by `cluster_id`.
     """
-    found: dict[str, list[tuple[str, str]]] = {}
+    clusters = scope["cluster_id"]
     texts = scope[column].fillna("").astype(str)
-    for cluster, source, text in zip(
-        scope["cluster_id"], scope["source"], texts, strict=True
-    ):
-        found.setdefault(cluster, []).append((source, text))
-    values = {}
-    for cluster, pairs in found.items():
-        if len({text for _, text in pairs}) == 1:
-            values[cluster] = pairs[0][1]
-        else:
-            values[cluster] = "; ".join(
-                f"{text or EMPTY} ({names[source]})" for source, text in pairs
-            )
-    return pd.Series(values, dtype=object)
+    first = texts.groupby(clusters, sort=False).first()
+    differs = clusters[texts != clusters.map(first)].unique()
+    values = first.rename_axis(None).astype(object)
+    if len(differs):
+        rows = clusters.isin(differs)
+        shown = texts[rows]
+        named = (
+            shown.where(shown != "", EMPTY)
+            + " ("
+            + scope.loc[rows, "source"].map(dict(names))
+            + ")"
+        )
+        joined = named.groupby(clusters[rows], sort=False).agg("; ".join)
+        values.loc[joined.index] = joined
+    return values
 
 
 def incident_lines(
@@ -1400,8 +1402,14 @@ def build_tables(
         countries=filters.countries,
     )
     delayed = [name for name in order if gap_reasons[name]]
-    month_lines = incident_lines(scope, passing, fields=[], names=short_names)
-    month_sources = month_lines[["line_source", "date_precision"]].drop_duplicates()
+    first_rows = scope[
+        scope["is_line"] & scope["cluster_id"].isin(passing["cluster_id"])
+    ]
+    month_sources = (
+        first_rows[["source", "date_precision"]]
+        .rename(columns={"source": "line_source"})
+        .drop_duplicates()
+    )
     stops = source_stops(
         events,
         passing,
