@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 
 from tracker.display.actors import (
+    counts_of,
     no_state_named,
     no_state_place,
     state_level,
@@ -122,8 +123,35 @@ def test_a_level_takes_its_domains_and_countries_from_its_own_rows():
     counts = state_level(rows, "RU", "official").counts
 
     assert counts.in_domain["value"].tolist() == ["Air"]
-    assert counts.in_country["value"].tolist() == ["DE"]
-    assert counts.in_country["line_date"].tolist() == [pd.Timestamp("2025-10-01")]
+    assert counts.by_country["code"].tolist() == ["DE"]
+    assert counts.by_country_domain.to_dict("records") == [
+        {"code": "DE", "domain": "Air", "events": 1}
+    ]
+
+
+def test_an_incident_that_two_sources_record_with_other_states_and_domains_gives_each_state_only_its_own_domains():
+    rows = rows_of(
+        row("a", "official", countries="DE", domain="air"),
+        row("a", "assessed", countries="PL;FR", domain="cyber"),
+        row("b", "official", countries="DE", domain="air"),
+    )
+
+    counts = counts_of(rows)
+
+    assert counts.by_country_domain.sort_values(["code", "domain"]).to_dict(
+        "records"
+    ) == [
+        {"code": "DE", "domain": "Air", "events": 2},
+        {"code": "FR", "domain": "Cyber", "events": 1},
+        {"code": "PL", "domain": "Cyber", "events": 1},
+    ]
+    assert dict(
+        zip(counts.by_country["code"], counts.by_country["events"], strict=True)
+    ) == {
+        "DE": 2,
+        "FR": 1,
+        "PL": 1,
+    }
 
 
 def test_attributed_by_counts_the_incidents_of_a_state_and_level():
@@ -156,7 +184,7 @@ def test_no_state_named_holds_only_the_incidents_with_no_state_in_a_passing_row(
 
     assert result.incidents == 1
     assert result.in_domain["value"].tolist() == ["Air"]
-    assert result.in_country["value"].tolist() == ["DE"]
+    assert result.by_country["code"].tolist() == ["DE"]
 
 
 def test_a_row_that_does_not_pass_the_filters_counts_nowhere():
@@ -183,7 +211,8 @@ def test_a_level_with_no_row_for_the_state_gives_no_incident(code, level):
 
     assert result.counts.incidents == 0
     assert result.counts.in_domain.empty
-    assert result.counts.in_country.empty
+    assert result.counts.by_country.empty
+    assert result.counts.by_country_domain.empty
     assert result.attributed_by == {}
 
 

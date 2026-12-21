@@ -10,7 +10,11 @@ from dataclasses import dataclass
 import pandas as pd
 
 from tracker.display.labels import country_name
-from tracker.display.views import memberships
+from tracker.display.views import (
+    count_by_country,
+    count_by_country_domain,
+    memberships,
+)
 
 LEVELS = ("official", "assessed", "claimed")
 """The attribution levels that a state panel splits, strongest first.
@@ -28,8 +32,11 @@ class Counts:
     in_domain: pd.DataFrame
     """The memberships of `domain_label`, for the timeline and the domain mix."""
 
-    in_country: pd.DataFrame
-    """The memberships of `country_codes`, for `count_by_country`."""
+    by_country: pd.DataFrame
+    """The incidents of each country, from `count_by_country`."""
+
+    by_country_domain: pd.DataFrame
+    """The incidents of each country in each domain, from `count_by_country_domain`."""
 
 
 @dataclass(frozen=True)
@@ -47,7 +54,8 @@ def counts_of(rows: pd.DataFrame) -> Counts:
     return Counts(
         incidents=int(rows["cluster_id"].nunique()),
         in_domain=memberships(rows, "domain_label"),
-        in_country=memberships(rows, "country_codes"),
+        by_country=count_by_country(memberships(rows, "country_codes")),
+        by_country_domain=count_by_country_domain(rows),
     )
 
 

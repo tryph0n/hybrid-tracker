@@ -412,7 +412,7 @@ def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
 
 
 def country_domain_chart(
-    in_country: pd.DataFrame, in_domain: pd.DataFrame, theme: Theme, top: int
+    by_country_domain: pd.DataFrame, by_country: pd.DataFrame, theme: Theme, top: int
 ) -> go.Figure:
     """Incidents per country, one stacked bar for each country, in the domain colours.
 
@@ -421,33 +421,20 @@ def country_domain_chart(
     with the most incidents are drawn, the largest first.
 
     Args:
-        in_country: The incidents to draw, once in each of their countries, from
-            `memberships` of `country_codes`.
-        in_domain: The same incidents, once in each of their domains, from
-            `memberships` of `domain_label`.
+        by_country_domain: The incidents of each country in each domain, from
+            `count_by_country_domain`.
+        by_country: The incidents of each country, from `count_by_country`.
         theme: The colours of the page.
         top: The number of countries to draw.
 
     Raises:
-        KeyError: A domain of `in_domain` has no colour in the theme.
+        KeyError: A domain of `by_country_domain` has no colour in the theme.
     """
-    missing = sorted(set(in_domain["value"]) - set(theme.colors))
+    missing = sorted(set(by_country_domain["domain"]) - set(theme.colors))
     if missing:
         raise KeyError(f"No colour for the domains {missing}")
-    both = in_country[["cluster_id", "value"]].merge(
-        in_domain[["cluster_id", "value"]],
-        on="cluster_id",
-        suffixes=("_country", "_domain"),
-    )
-    counts = (
-        both.groupby(["value_country", "value_domain"])["cluster_id"]
-        .nunique()
-        .reset_index(name="events")
-    )
-    totals = in_country.groupby("value")["cluster_id"].nunique()
     order = (
-        totals.rename_axis("code")
-        .reset_index(name="total")
+        by_country.rename(columns={"events": "total"})
         .assign(country=lambda t: t["code"].map(country_name))
         .sort_values(["total", "country"], ascending=[False, True], kind="stable")
         .head(top)
@@ -455,7 +442,7 @@ def country_domain_chart(
     fig = go.Figure()
     stacked = pd.Series(0, index=order["code"])
     for domain, color in theme.colors.items():
-        own = counts[counts["value_domain"] == domain].set_index("value_country")
+        own = by_country_domain[by_country_domain["domain"] == domain].set_index("code")
         bars = own.reindex(order["code"])["events"].fillna(0).astype(int)
         if not bars.any():
             continue

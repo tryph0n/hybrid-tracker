@@ -205,14 +205,14 @@ def domain_mix_chart(
 @figure_cache
 @in_language
 def country_domain_chart(
-    in_country: pd.DataFrame,
-    in_domain: pd.DataFrame,
+    by_country_domain: pd.DataFrame,
+    by_country: pd.DataFrame,
     theme: charts.Theme,
     top: int,
     language: str,
 ) -> go.Figure:
     """Cache `charts.country_domain_chart` for each theme and language."""
-    return charts.country_domain_chart(in_country, in_domain, theme, top)
+    return charts.country_domain_chart(by_country_domain, by_country, theme, top)
 
 
 @figure_cache

@@ -52,10 +52,9 @@ def test_the_scale_of_each_incident_chart_is_titled_incidents_in_the_session_lan
     theme = theme_of(False)
     air = next(iter(theme.colors))
     in_domain = pd.DataFrame({"cluster_id": ["a"], "value": [air]})
-    in_country = pd.DataFrame({"cluster_id": ["a"], "value": ["DE"]})
 
     mix = charts.domain_mix_chart(in_domain, theme)
-    stacked = charts.country_domain_chart(in_country, in_domain, theme, top=1)
+    stacked = charts.country_domain_chart(*country_counts(("DE", air, 1)), theme, top=1)
     shape = countries_map(counts_of(["BE"]), theme, "/app/static/f.geojson").data[1]
 
     assert mix.layout.xaxis.title.text == word
@@ -63,6 +62,16 @@ def test_the_scale_of_each_incident_chart_is_titled_incidents_in_the_session_lan
     assert shape.hovertemplate == (
         f"%{{hovertext}}<br>{word}=%{{customdata:,}}<extra></extra>"
     )
+
+
+def country_counts(*lines):
+    """The two frames of `country_domain_chart` from (code, domain, events) lines.
+
+    The total of a country is the sum of its lines: one domain for each incident.
+    """
+    by_domain = pd.DataFrame(lines, columns=["code", "domain", "events"])
+    by_country = by_domain.groupby("code", as_index=False)["events"].sum()
+    return by_domain, by_country
 
 
 def bars_counts(*lines):
@@ -590,20 +599,19 @@ def test_the_domain_mix_draws_the_number_of_its_longest_bar_whole_past_the_axis(
 def test_the_countries_of_a_group_are_stacked_by_domain_largest_first_and_cut_at_top():
     theme = theme_of(False)
     air, sabotage = list(theme.colors)[:2]
-    in_country = pd.DataFrame(
-        {
-            "cluster_id": ["a", "b", "b", "c", "c", "d"],
-            "value": ["DE", "DE", "PL", "PL", "FR", "PL"],
-        }
+    by_domain = pd.DataFrame(
+        [
+            ("DE", air, 2),
+            ("DE", sabotage, 1),
+            ("PL", air, 1),
+            ("PL", sabotage, 3),
+            ("FR", sabotage, 1),
+        ],
+        columns=["code", "domain", "events"],
     )
-    in_domain = pd.DataFrame(
-        {
-            "cluster_id": ["a", "b", "b", "c", "d"],
-            "value": [air, air, sabotage, sabotage, sabotage],
-        }
-    )
+    by_country = pd.DataFrame({"code": ["DE", "PL", "FR"], "events": [2, 3, 1]})
 
-    fig = charts.country_domain_chart(in_country, in_domain, theme, top=2)
+    fig = charts.country_domain_chart(by_domain, by_country, theme, top=2)
 
     assert list(fig.data[0].y) == ["Poland", "Germany"]
     bars = {bar.name: dict(zip(bar.y, bar.x, strict=True)) for bar in fig.data}
@@ -620,11 +628,10 @@ def test_the_countries_of_a_group_are_stacked_by_domain_largest_first_and_cut_at
 
 
 def test_a_domain_of_the_countries_chart_with_no_colour_stops_it_with_a_key_error():
-    in_country = pd.DataFrame({"cluster_id": ["a"], "value": ["DE"]})
-    in_domain = pd.DataFrame({"cluster_id": ["a"], "value": ["Unknown"]})
-
     with pytest.raises(KeyError, match="Unknown"):
-        charts.country_domain_chart(in_country, in_domain, theme_of(False), top=5)
+        charts.country_domain_chart(
+            *country_counts(("DE", "Unknown", 1)), theme_of(False), top=5
+        )
 
 
 def two_month_frame():
@@ -741,10 +748,12 @@ def whole_number_axes(count, with_other_domain=False):
     theme = theme_of(False)
     air, sabotage = list(theme.colors)[:2]
     in_domain = incidents_in(air, count)
-    in_country = incidents_in("DE", count)
-    in_country["cluster_id"] = in_domain["cluster_id"]
+    lines = [("DE", air, count)]
     if with_other_domain:
         in_domain = pd.concat([in_domain, incidents_in(sabotage, count)])
+        lines.append(("DE", sabotage, count))
+    by_domain, _ = country_counts(*lines)
+    by_country = pd.DataFrame({"code": ["DE"], "events": [count]})
     timeline = in_domain.assign(
         line_date=pd.Timestamp("2026-12-02"), cluster_id=range(len(in_domain))
     )
@@ -752,7 +761,7 @@ def whole_number_axes(count, with_other_domain=False):
         "timeline": timeline_chart(timeline, theme, True, ()).layout.yaxis.dtick,
         "mix": charts.domain_mix_chart(in_domain, theme).layout.xaxis.dtick,
         "countries": charts.country_domain_chart(
-            in_country, in_domain, theme, top=1
+            by_domain, by_country, theme, top=1
         ).layout.xaxis.dtick,
     }
 
@@ -779,9 +788,8 @@ def test_the_stacked_total_decides_the_ticks_of_the_stacked_charts():
 
 
 def test_the_legend_of_the_countries_chart_keeps_the_order_of_the_segments():
-    in_domain = incidents_in("Air", 1)
     fig = charts.country_domain_chart(
-        incidents_in("DE", 1), in_domain, theme_of(False), top=1
+        *country_counts(("DE", "Air", 1)), theme_of(False), top=1
     )
 
     assert fig.layout.legend.traceorder == "normal"

@@ -1015,6 +1015,34 @@ def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
     return counts
 
 
+def count_by_country_domain(rows: pd.DataFrame) -> pd.DataFrame:
+    """Incidents of each country in each domain, from the rows that pass the filters.
+
+    One row gives its countries and its domain together, so a country gets only
+    the domains of the rows that name it: an incident that two sources record
+    with different countries and domains does not give a country the domain of
+    the other source. An incident counts once in each of its countries and once
+    in each of its domains, so the counts of one country can add up to more than
+    its incidents.
+
+    Args:
+        rows: The passing rows, with `cluster_id`, `country_codes` (lists) and
+            `domain_label`.
+
+    Returns:
+        One line for each country and domain with an incident, with `code`,
+        `domain` and `events`. The frame has no line when no row names a country.
+    """
+    long = (
+        rows[["cluster_id", "country_codes", "domain_label"]]
+        .rename(columns={"country_codes": "code", "domain_label": "domain"})
+        .explode("code")
+        .dropna(subset=["code"])
+    )
+    long = long[long["code"] != ""].drop_duplicates(["cluster_id", "code", "domain"])
+    return long.groupby(["code", "domain"]).size().reset_index(name="events")
+
+
 def sources_table(
     events: pd.DataFrame,
     quality: pd.DataFrame | None,
@@ -1333,6 +1361,7 @@ class Shown:
     timeline: pd.DataFrame
     left_out: pd.DataFrame
     by_country: pd.DataFrame
+    by_country_domain: pd.DataFrame
     outside: pd.DataFrame
     official: dict[str, int]
     official_count: int
@@ -1457,6 +1486,7 @@ def build_tables(
         timeline=timeline,
         left_out=left_out,
         by_country=count_by_country(in_list),
+        by_country_domain=count_by_country_domain(rows),
         outside=outside,
         official=official_by_actor(rows),
         official_count=int(

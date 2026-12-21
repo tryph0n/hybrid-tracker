@@ -609,6 +609,25 @@ def test_the_latest_dates_come_from_the_newest_run_of_each_source():
     assert latest_dates(None) == {}
 
 
+def test_the_domains_of_each_country_come_from_the_rows_that_name_it():
+    rows = pd.DataFrame(
+        {
+            "cluster_id": ["a", "a", "b", "c"],
+            "country_codes": [["DE"], ["PL", "FR"], ["DE", "PL"], []],
+            "domain_label": ["Air", "Cyber", "Air", "Air"],
+        }
+    )
+
+    table = views.count_by_country_domain(rows)
+
+    assert table.sort_values(["code", "domain"]).to_dict("records") == [
+        {"code": "DE", "domain": "Air", "events": 2},
+        {"code": "FR", "domain": "Cyber", "events": 1},
+        {"code": "PL", "domain": "Air", "events": 1},
+        {"code": "PL", "domain": "Cyber", "events": 1},
+    ]
+
+
 def test_split_by_scope_separates_the_list_and_applies_the_filter():
     in_country = pd.DataFrame({"value": ["DE", "US", "UA", "FR", "US"]})
     on_list, outside = split_by_scope(in_country)
