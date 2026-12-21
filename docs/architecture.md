@@ -289,6 +289,7 @@ flowchart TB
   module_app_blocks --> module_tracker_sources
   module_app_cache --> module_app_language
   module_app_cache --> module_tracker_clock
+  module_app_cache --> module_tracker_display_actors
   module_app_cache --> module_tracker_display_charts
   module_app_cache --> module_tracker_display_hub
   module_app_cache --> module_tracker_display_views

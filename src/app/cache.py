@@ -6,6 +6,12 @@ such function takes the language of the session as an argument, which makes it
 part of the key: a session reads only the copy in its own language. The code of
 the function reads the language from the provider of the session, which is the
 same one, as the page sets the language before it reads any cache.
+
+The values that a page derives from its tables (the Actors counts, the split and
+the places of the Where section) are cached for each filter state. A page gets
+the key of its filter state once, with `state_key`, and gives it to the tables and
+to each derived value: the key holds the UTC day, so a run that crosses midnight
+must not read the day again for each value.
 """
 
 from datetime import date
@@ -18,14 +24,27 @@ import streamlit as st
 from app.language import LANGUAGES, session_language
 from tracker import clock
 from tracker.display import charts
+from tracker.display.actors import (
+    Counts,
+    StateLevel,
+    no_state_named,
+    state_level,
+    state_panels,
+)
 from tracker.display.hub import configured_revision, load_published, snapshot_dir
 from tracker.display.views import (
+    CoordinateCoverage,
     Filters,
+    Place,
     Tables,
+    WhereSplit,
     build_tables,
+    coordinate_coverage,
+    places,
     prepare_events,
     published_sources,
     shown_name,
+    where_split,
 )
 from tracker.sources import SOURCES
 
@@ -36,6 +55,22 @@ FIGURE_CACHE_ENTRIES = 64
 # Tables that the sessions share, one for each filter state and language: bounded
 # for the same reason.
 TABLE_CACHE_ENTRIES = 32
+
+# What a page derives from the tables of one filter state and language: the table
+# of states, the split of the lines, the sources with coordinates. One entry is
+# a few hundred bytes, so the bound is the one of the tables that they come from.
+STATE_VALUE_CACHE_ENTRIES = TABLE_CACHE_ENTRIES
+
+# The incidents of one state and level, or of no state, with their memberships.
+# On the published data (1,841 events) one entry is at most 130 KB. A visit opens
+# a few states at three levels each and changes the filters a few times, so about
+# 60 entries; 128 leave room for more, and stay under 17 MB at that size.
+STATE_LEVEL_CACHE_ENTRIES = 128
+
+# The places of the list under the map hold a copy of the located lines: one entry
+# is about 170 KB on the published data (258 places), so 32 entries, one for each
+# filter state, are a few megabytes.
+PLACES_CACHE_ENTRIES = TABLE_CACHE_ENTRIES
 
 SOURCE_NAMES = {name: source.short_name for name, source in SOURCES.items()}
 SHOWN_NAMES = {
@@ -195,6 +230,94 @@ def filtered_tables(
     )
 
 
+class StateKey(NamedTuple):
+    """Every input of what a page derives from one filter state.
+
+    A cached function that derives a value from the tables of a filter state takes
+    this key, so each such value is computed once for each filter state and
+    language and shared by the sessions. The tables of the state are the one
+    input that the key leaves out, because they come from the key.
+    """
+
+    revision: str
+    today: pd.Timestamp
+    filters: Filters
+    order: tuple[str, ...]
+    language: str
+
+
+def state_key(loaded: "Loaded", filters: Filters) -> StateKey:
+    """Return the key of a filter state, as of the UTC day and the language of the session.
+
+    A page calls this once for each run and gives the key to `tables_at` and to
+    the cached values, because the day and the language are read here and nowhere
+    else: two reads on both sides of midnight UTC would store the values of one day
+    under the key of the next.
+
+    Args:
+        loaded: The published data, from `load`.
+        filters: The values of the filters.
+    """
+    return StateKey(
+        loaded.revision,
+        clock.utc_today(),
+        filters,
+        tuple(loaded.published),
+        session_language(),
+    )
+
+
+@st.cache_resource(max_entries=STATE_VALUE_CACHE_ENTRIES, show_spinner=False)
+def state_panels_of(_rows: pd.DataFrame, key: StateKey) -> pd.DataFrame:
+    """Cache `state_panels` for each filter state.
+
+    `_rows` is `Shown.rows` of the tables of `key`, so it is not hashed. The value
+    is shared by the sessions: a page reads it and never changes it.
+    """
+    return state_panels(_rows)
+
+
+@st.cache_resource(max_entries=STATE_LEVEL_CACHE_ENTRIES, show_spinner=False)
+def no_state_named_of(_rows: pd.DataFrame, key: StateKey) -> Counts:
+    """Cache `no_state_named` for each filter state, read only like the other values."""
+    return no_state_named(_rows)
+
+
+@st.cache_resource(max_entries=STATE_LEVEL_CACHE_ENTRIES, show_spinner=False)
+def state_level_of(
+    _rows: pd.DataFrame, key: StateKey, code: str, level: str
+) -> StateLevel:
+    """Cache `state_level` for each filter state, state and level, read only."""
+    return state_level(_rows, code, level)
+
+
+@st.cache_resource(max_entries=STATE_VALUE_CACHE_ENTRIES, show_spinner=False)
+def where_split_of(_lines: pd.DataFrame, key: StateKey) -> WhereSplit:
+    """Cache `where_split` for each filter state: the Overview and the Geography page share it."""
+    return where_split(_lines)
+
+
+@st.cache_resource(max_entries=STATE_VALUE_CACHE_ENTRIES, show_spinner=False)
+def coverage_of(_listed: pd.DataFrame, key: StateKey) -> CoordinateCoverage:
+    """Cache `coordinate_coverage` for each filter state, read only."""
+    return coordinate_coverage(_listed)
+
+
+@st.cache_resource(max_entries=PLACES_CACHE_ENTRIES, show_spinner=False)
+def places_of(
+    _located: pd.DataFrame,
+    _in_domain: pd.DataFrame,
+    key: StateKey,
+    order: tuple[str, ...],
+) -> list[Place]:
+    """Cache `places` for each filter state; `order` is the domain labels of the legend.
+
+    The labels depend on the language only, not on the theme, so the theme is not
+    in the key. The places are read only: the page lists them and never changes one.
+    """
+    return places(_located, _in_domain, order)
+
+
 class Loaded(NamedTuple):
     """The published data that every page reads, from `load`."""
 
@@ -228,13 +351,22 @@ def load() -> Loaded:
     )
 
 
-def tables_of(loaded: Loaded, filters: Filters) -> Tables:
-    """Return the cached tables of one filter state, as of the UTC day."""
+def tables_at(loaded: Loaded, key: StateKey) -> Tables:
+    """Return the cached tables of the filter state that `key` names."""
     return filtered_tables(
         loaded.events,
-        loaded.revision,
-        clock.utc_today(),
-        filters,
-        loaded.published,
-        session_language(),
+        key.revision,
+        key.today,
+        key.filters,
+        list(key.order),
+        key.language,
     )
+
+
+def tables_of(loaded: Loaded, filters: Filters) -> Tables:
+    """Return the cached tables of one filter state, as of the UTC day.
+
+    A page that also reads values derived from the tables takes `state_key` once
+    and calls `tables_at`, so that the tables and these values share one key.
+    """
+    return tables_at(loaded, state_key(loaded, filters))

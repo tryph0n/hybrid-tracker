@@ -1,6 +1,7 @@
 """Shared paths, recorded payloads and an isolated data directory for the tests."""
 
 import atexit
+import collections
 import hashlib
 import http.server
 import io
@@ -36,6 +37,7 @@ from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
 from stanford_helpers import FIXTURE
 
+from app import cache
 from tracker import http as shared_http
 from tracker.display import hub, i18n
 from tracker.schema import read_csv
@@ -537,3 +539,33 @@ def tls_server(tls_certificate):
     server.shutdown()
     thread.join()
     server.server_close()
+
+
+@pytest.fixture
+def derived_runs(monkeypatch):
+    """The arguments of each run of the values that a page derives from its tables.
+
+    The cached wrappers of `app.cache` call these names of that module, so the
+    spies replace them there: a run is a cache miss.
+    """
+    runs = collections.defaultdict(list)
+
+    def counted(name):
+        function = getattr(cache, name)
+
+        def count(*args, **kwargs):
+            runs[name].append(args[1:])
+            return function(*args, **kwargs)
+
+        return count
+
+    for name in [
+        "state_panels",
+        "no_state_named",
+        "state_level",
+        "coordinate_coverage",
+        "where_split",
+        "places",
+    ]:
+        monkeypatch.setattr(cache, name, counted(name))
+    return runs

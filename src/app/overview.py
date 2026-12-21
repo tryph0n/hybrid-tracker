@@ -40,7 +40,6 @@ from tracker.display.views import (
     latest_event,
     open_bin_date,
     stop_mark,
-    where_split,
 )
 from tracker.sources import SOURCES
 
@@ -180,6 +179,7 @@ def timeline(
 
 def where_tiles(
     shown: Shown,
+    key: cache.StateKey,
     map_page: st.Page,
     events_page: st.Page,
     params: dict[str, list[str]],
@@ -191,6 +191,7 @@ def where_tiles(
 
     Args:
         shown: The tables of the filter state.
+        key: The key of the filter state, from `cache.state_key`.
         map_page: The Geography page, which the link opens.
         events_page: The Events page, which the tiles open.
         params: The query parameters of the links, as `link_params` gives them.
@@ -201,7 +202,9 @@ def where_tiles(
         icon=":material/map:",
         query_params=params,
     )
-    count_tiles(events_page, params, where_parts(where_split(shown.lines)))
+    count_tiles(
+        events_page, params, where_parts(cache.where_split_of(shown.lines, key))
+    )
 
 
 def latest_events(

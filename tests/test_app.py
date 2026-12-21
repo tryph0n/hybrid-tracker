@@ -2465,6 +2465,40 @@ def table_runs(monkeypatch):
     return runs
 
 
+def test_a_rerun_of_the_map_with_the_same_filters_computes_the_split_the_coverage_and_the_places_no_more(
+    sample_data_dir, derived_runs
+):
+    at = run_map()
+    assert {name: len(runs) for name, runs in derived_runs.items()} == {
+        "where_split": 1,
+        "coordinate_coverage": 1,
+        "places": 1,
+    }
+    at.run()
+    assert {name: len(runs) for name, runs in derived_runs.items()} == {
+        "where_split": 1,
+        "coordinate_coverage": 1,
+        "places": 1,
+    }
+    at.multiselect(key="domains").set_value(["air"]).run()
+    assert {name: len(runs) for name, runs in derived_runs.items()} == {
+        "where_split": 2,
+        "coordinate_coverage": 2,
+        "places": 2,
+    }
+
+
+def test_the_overview_a_rerun_of_it_and_the_map_with_the_same_filters_compute_the_split_once(
+    sample_data_dir, derived_runs
+):
+    at = run_app()
+    at.run()
+    open_page(at, "map")
+    assert len(derived_runs["where_split"]) == 1
+    at.multiselect(key="domains").set_value(["espionage"]).run()
+    assert len(derived_runs["where_split"]) == 2
+
+
 def test_two_sessions_in_the_default_state_compute_the_tables_once(
     sample_data_dir, table_runs
 ):

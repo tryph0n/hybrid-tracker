@@ -46,7 +46,8 @@ def render(
         )
     )
 
-    tables = cache.tables_of(loaded, view.filters)
+    key = cache.state_key(loaded, view.filters)
+    tables = cache.tables_at(loaded, key)
     shown = shown_or_stop(tables)
 
     params = link_params(view.query, view.language, language.PARAM in st.query_params)
@@ -59,7 +60,11 @@ def render(
         params,
     )
     overview.where_tiles(
-        shown, page_of(page_map.URL_PATH), page_of(page_events.URL_PATH), params
+        shown,
+        key,
+        page_of(page_map.URL_PATH),
+        page_of(page_events.URL_PATH),
+        params,
     )
     overview.timeline(
         shown,
