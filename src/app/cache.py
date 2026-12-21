@@ -31,7 +31,12 @@ from tracker.display.actors import (
     state_level,
     state_panels,
 )
-from tracker.display.hub import configured_revision, load_published, snapshot_dir
+from tracker.display.hub import (
+    Published,
+    configured_revision,
+    load_published,
+    snapshot_dir,
+)
 from tracker.display.views import (
     CoordinateCoverage,
     Filters,
@@ -55,6 +60,14 @@ FIGURE_CACHE_ENTRIES = 64
 # Tables that the sessions share, one for each filter state and language: bounded
 # for the same reason.
 TABLE_CACHE_ENTRIES = 32
+
+# The raw read of the Hub: the configured revision is one value for the process, so
+# one entry, and a second one while the first expires.
+READ_CACHE_ENTRIES = 2
+
+# The prepared events, one for each commit and language: the commit that the read
+# gives changes once a day, so the old and the new commit are both there for a time.
+PREPARED_CACHE_ENTRIES = 2 * len(LANGUAGES)
 
 # What a page derives from the tables of one filter state and language: the table
 # of states, the split of the lines, the sources with coordinates. One entry is
@@ -83,49 +96,52 @@ SHOWN_NAMES = {
 }
 
 
-@st.cache_data(ttl="1h", max_entries=2 * len(LANGUAGES))
-def load_events(
-    revision: str,
-    language: str,
-) -> tuple[
-    pd.DataFrame,
-    str,
-    str,
-    str,
-    pd.DataFrame | None,
-    dict[str, tuple[date, date] | None],
-]:
-    """Load and prepare the published events: the Hub is read once an hour.
+@st.cache_resource(ttl="1h", max_entries=READ_CACHE_ENTRIES)
+def read_hub(revision: str) -> Published:
+    """Read the published data at a revision: the Hub is read once an hour.
 
-    The label columns are in `language`, so the cache holds one copy of the events
-    for each language: at most `2 * len(LANGUAGES)` entries in all, shared by the
-    revisions and the languages, on a host of 512 MB.
+    The read holds no text in a language and takes nothing from the session, so
+    all the languages share it. The value is shared by the sessions and by the
+    preparation of every language: nothing may change it, and `prepared_events`
+    works on a copy.
 
     Args:
-        revision: The revision to read.
-        language: The language of the session, which the label columns are in.
+        revision: The configured revision to read.
 
     Returns:
-        The events, the revision read, its date and whether the bundled
-        snapshot was used because the Hub could not be read, the quality
-        table (None when it could not be read), and the first and the newest day
-        of each context source (see `tracker.display.hub.Published.context`).
+        The raw events, the revision read and its date, the quality table, the
+        first and the newest day of each context source, and whether the bundled
+        snapshot was used and why (see `tracker.display.hub.Published`).
     """
-    published = load_published(revision, snapshot_dir())
-    events = published.events
+    return load_published(revision, snapshot_dir())
+
+
+@st.cache_resource(max_entries=PREPARED_CACHE_ENTRIES)
+def prepared_events(_events: pd.DataFrame, commit: str, language: str) -> pd.DataFrame:
+    """Prepare the events of one commit for one language, shared by the sessions.
+
+    The label columns are in `language`, so the cache holds one copy for each
+    commit and language. The key is the commit and the language: `_events` is
+    `Published.events` of that commit, which is not hashed. The quality table and
+    the context days are not in the value, so a read that lacks them at a commit
+    and a later read that has them share this entry.
+
+    Args:
+        _events: The raw events of the read, which this function does not change.
+        commit: The revision that the read gave.
+        language: The language of the label columns.
+
+    Returns:
+        The events with the dates as timestamps and the columns of
+        `tracker.display.views.prepare_events`.
+    """
+    events = _events.assign(
+        date=pd.to_datetime(_events["date"]),
+        end_date=pd.to_datetime(_events["end_date"]),
+    )
     if "drone_presence" not in events:
         events["drone_presence"] = None
-    events["date"] = pd.to_datetime(events["date"])
-    events["end_date"] = pd.to_datetime(events["end_date"])
-    events = prepare_events(events)
-    return (
-        events,
-        published.revision,
-        published.date,
-        published.failure,
-        published.quality,
-        published.context,
-    )
+    return prepare_events(events)
 
 
 figure_cache = st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)
@@ -210,7 +226,7 @@ def filtered_tables(
     """Compute the tables of the page for one filter state, shared by the sessions.
 
     The cache key is the data revision, the day, the filters, the order and the
-    language: `_events` is the table of `load_events(revision, language)`, so it is
+    language: `_events` is the table of `prepared_events`, so it is
     not hashed, and its label columns, which the tables copy, are in `language`.
 
     Args:
@@ -340,23 +356,31 @@ class Loaded(NamedTuple):
     listed_sources: list[str]
 
 
-def load() -> Loaded:
-    """Read the cached events and the sources that they hold."""
+def load_in(language: str) -> Loaded:
+    """Read the cached events of a language and the sources that they hold.
+
+    Args:
+        language: The language of the label columns.
+    """
     configured = configured_revision()
-    events, revision, data_date, hub_failure, quality, context = load_events(
-        configured, session_language()
-    )
+    published = read_hub(configured)
+    events = prepared_events(published.events, published.revision, language)
     return Loaded(
         events=events,
-        revision=revision,
-        revision_date=data_date,
+        revision=published.revision,
+        revision_date=published.date,
         configured=configured,
-        hub_failure=hub_failure,
-        quality=quality,
-        context=context,
+        hub_failure=published.failure,
+        quality=published.quality,
+        context=published.context,
         published=published_sources(events, list(SOURCES)),
-        listed_sources=published_sources(events, list(SOURCES), context),
+        listed_sources=published_sources(events, list(SOURCES), published.context),
     )
+
+
+def load() -> Loaded:
+    """Read the cached events in the language of the session."""
+    return load_in(session_language())
 
 
 def tables_at(loaded: Loaded, key: StateKey) -> Tables:
