@@ -143,6 +143,8 @@ class Selection(NamedTuple):
 
 def parse_time(text: str) -> datetime:
     """Read a Zenodo `created` time (ISO 8601 with an offset)."""
+    # Zenodo always gives an offset; a text with none would be naive and fail
+    # the comparison with the aware pinned time.
     return datetime.fromisoformat(text)
 
 

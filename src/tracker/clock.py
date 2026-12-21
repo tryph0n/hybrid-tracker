@@ -32,7 +32,7 @@ def source_time_text(text: str) -> str:
     """A time text of a source as UTC text with seconds, for example 2025-03-04T14:46:34Z.
 
     Unlike `utc_text`, a time with no zone is UTC, so the result does not depend
-    on the zone of the machine.
+    on the zone of the machine. A date with no time is midnight UTC.
 
     Args:
         text: The time as ISO 8601, with a final `Z`, with an offset or with no zone.
