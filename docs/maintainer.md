@@ -43,12 +43,13 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   a script, not part of the package. On each rerun it loads the cached data,
   calls `st.navigation` with `position="top"`, draws the shared filters of the
   sidebar, writes them to the view state, opens the Events page when a click
-  asked for it, and runs the page that the visitor chose. The menu of pages is in the top header on a wide screen (checked at
-  1400 px), and the sidebar holds the filters only. On a narrow screen
-  (checked at 390 px, Streamlit 1.68) Streamlit does not draw the menu in the
-  header. The header shows only the button that opens the sidebar, and the
-  menu of pages is at the top of the sidebar, which the button of the header
-  opens. The app keeps this behaviour and draws no menu of its own.
+  asked for it, and runs the page that the visitor chose. The menu of pages is
+  in the top header on a wide screen (checked at 1400 px), and the sidebar
+  holds the filters only. On a narrow screen (checked at 390 px, Streamlit
+  1.68) Streamlit does not draw the menu in the header. The header shows only
+  the button that opens the sidebar, and the menu of pages is at the top of the
+  sidebar, which the button of the header opens. The app keeps this behaviour
+  and draws no menu of its own.
 - `src/app/` holds the modules of the front end. The pages are listed in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
