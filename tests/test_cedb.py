@@ -146,6 +146,25 @@ def test_scope_stops(rows, message):
         slugs([sheet_row(**changes) for changes in rows])
 
 
+def test_slug_repeated_on_dropped_rows_only_warns(caplog):
+    japan = {"country": "Japan", "country_iso3": "JPN"}
+    rows = [
+        sheet_row(slug="KEPT"),
+        sheet_row(slug="SAME", **japan),
+        sheet_row(slug="SAME", actor_type="Criminal", **japan),
+    ]
+    with caplog.at_level("WARNING", logger="tracker.sources.cedb"):
+        assert slugs(rows) == ["KEPT"]
+    assert "SAME" in caplog.text
+
+
+def test_slug_on_three_rows_with_one_kept_stops():
+    japan = {"country": "Japan", "country_iso3": "JPN"}
+    rows = [sheet_row(slug="SAME", **japan)] * 2 + [sheet_row(slug="SAME")]
+    with pytest.raises(UserError, match="SAME"):
+        slugs(rows)
+
+
 def test_language_model_out_of_scope_does_not_stop():
     row = sheet_row(actor_type="Language Model", country="Japan", country_iso3="JPN")
     assert slugs([row]) == []

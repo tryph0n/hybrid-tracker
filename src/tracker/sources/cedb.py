@@ -305,13 +305,34 @@ class Selection:
     or `actor type` followed by the type (for example `actor type Criminal`)."""
 
 
-def check_slugs(frame: pd.DataFrame) -> None:
-    """Stop on an empty or repeated slug, because it becomes the event id."""
+def check_empty_slugs(frame: pd.DataFrame) -> None:
+    """Stop on an empty slug, because the slug becomes the event id."""
     if (frame["slug"].str.strip() == "").any():
         raise UserError("A row of the CEDB workbook has an empty slug.")
-    repeated = sorted(frame.loc[frame["slug"].duplicated(), "slug"].unique())
-    if repeated:
-        raise UserError(f"Repeated slugs in the CEDB workbook: {repeated}.")
+
+
+def check_repeated_slugs(frame: pd.DataFrame, keep: list[bool]) -> None:
+    """Stop on a slug that repeats and touches a kept row.
+
+    Only a kept row becomes an event id, so a slug that repeats only on dropped
+    rows does not stop the run. The source says the slug is unique, so a
+    warning names it.
+
+    Args:
+        frame: The rows of `read_workbook`.
+        keep: For each row of `frame`, whether `select` keeps it.
+
+    Raises:
+        UserError: A slug on two or more rows, at least one of them kept.
+    """
+    repeated = frame["slug"].duplicated(keep=False)
+    blocking = sorted(
+        frame.loc[repeated & pd.Series(keep, index=frame.index), "slug"].unique()
+    )
+    if blocking:
+        raise UserError(f"Repeated slugs in the CEDB workbook: {blocking}.")
+    for slug in sorted(frame.loc[repeated, "slug"].unique()):
+        logger.warning("CEDB: slug %s repeats on rows that are all dropped.", slug)
 
 
 def select(frame: pd.DataFrame) -> Selection:
@@ -329,12 +350,14 @@ def select(frame: pd.DataFrame) -> Selection:
         The kept rows and the counts.
 
     Raises:
-        UserError: An empty or repeated slug, an unknown target, an unknown
-            actor type, an unreadable date, a `Language Model` row in scope, or
-            a kept row with an unknown actor country (see `attribution`). The
-            message gives the slug.
+        UserError: An empty slug, a slug that repeats on a kept row (two kept
+            rows, or a kept row and a dropped row), an unknown target, an
+            unknown actor type, an unreadable date, a `Language Model` row in
+            scope, or a kept row with an unknown actor country (see
+            `attribution`). The message gives the slug. A slug that repeats only
+            on dropped rows gives a warning in the log.
     """
-    check_slugs(frame)
+    check_empty_slugs(frame)
     codes: list[str] = []
     in_scope: Counter[str] = Counter()
     dropped: Counter[str] = Counter()
@@ -369,6 +392,7 @@ def select(frame: pd.DataFrame) -> Selection:
         if actor_type in DROPPED_ACTOR_TYPES:
             dropped[f"actor type {actor_type}"] += 1
         keep.append(actor_type in KEPT_ACTOR_TYPES)
+    check_repeated_slugs(frame, keep)
     kept = frame.loc[keep].copy()
     kept["country_code"] = [
         code for code, flag in zip(codes, keep, strict=True) if flag
