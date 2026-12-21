@@ -6,12 +6,10 @@ Streamlit.
 """
 
 import html
-import json
 import math
 import textwrap
 from collections.abc import Collection
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -19,6 +17,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
 
+from tracker.display.country_map import FEATURE_KEY, Box, read_table, union
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     DARK_PALETTE,
@@ -128,15 +127,10 @@ NUMBER_MARKER_PX = 14
 HOVER_WIDTH = 40
 HOVER_INCIDENTS = 5
 
-Box = tuple[float, float, float, float]
-
-COUNTRY_MAP = json.loads(
-    (Path(__file__).parents[1] / "reference" / "country_map.json").read_text()
-)
+COUNTRY_MAP = read_table()
 COUNTRY_BOXES: dict[str, Box] = {
     code: (box[0], box[1], box[2], box[3]) for code, box in COUNTRY_MAP["boxes"].items()
 }
-FEATURE_ID = "properties.ISO_A2_EH"
 # West, south, east, north: the lon/lat ranges of the countries map.
 MAP_RANGES: Box = (
     COUNTRY_MAP["ranges"][0],
@@ -685,10 +679,7 @@ def map_view(boxes: dict[str, Box], counted: set[str]) -> dict[str, float]:
             "lat": (frame_south + frame_north) / 2,
             "scale": 1.0,
         }
-    west = min(box[0] for box in found)
-    south = min(box[1] for box in found)
-    east = max(box[2] for box in found)
-    north = max(box[3] for box in found)
+    west, south, east, north = union(found)
     pad_lon = (east - west) * MAP_PADDING
     pad_lat = (north - south) * MAP_PADDING
     width, height = _projected_size(
@@ -723,7 +714,7 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
         [
             go.Choropleth(
                 geojson=url,
-                featureidkey=FEATURE_ID,
+                featureidkey=FEATURE_KEY,
                 locations=others,
                 z=[0] * len(others),
                 colorscale=[[0, clear], [1, clear]],
@@ -733,7 +724,7 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
             ),
             go.Choropleth(
                 geojson=url,
-                featureidkey=FEATURE_ID,
+                featureidkey=FEATURE_KEY,
                 locations=shown["code"],
                 z=[count_class(count) for count in shown["events"]],
                 zmin=-0.5,

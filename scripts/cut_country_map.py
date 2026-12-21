@@ -34,13 +34,13 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from tracker.display.country_map import CODE_FIELD, TABLE_PATH, Box, union
 from tracker.schema import EUROPEAN_STATES
 
 logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC_DIR = ROOT / "src" / "static"
-TABLE_PATH = ROOT / "src" / "tracker" / "reference" / "country_map.json"
 
 VERSION = "5.1.2"
 SOURCE_URL = (
@@ -52,13 +52,11 @@ LICENCE = (
     "https://www.naturalearthdata.com/about/terms-of-use/"
 )
 
-CODE_FIELD = "ISO_A2_EH"
 DECIMALS = 2
 HASH_LENGTH = 12
 FILE_PREFIX = "countries-"
 
 Point = tuple[float, float]
-Box = tuple[float, float, float, float]
 
 # West, south, east, north. It holds every view that the fit of the map gives.
 CUT_BOX: Box = (-64.0, 19.0, 86.0, 77.0)
@@ -192,7 +190,7 @@ def code_boxes(cut: dict[str, Any]) -> dict[str, list[float]]:
 
     A code with no such part has no box.
     """
-    boxes: dict[str, list[float]] = {}
+    boxes: dict[str, Box] = {}
     for feature in cut["features"]:
         code = feature["properties"][CODE_FIELD]
         for polygon in feature["geometry"]["coordinates"]:
@@ -200,16 +198,8 @@ def code_boxes(cut: dict[str, Any]) -> dict[str, list[float]]:
             if not inside(box, MAP_RANGES):
                 continue
             old = boxes.get(code)
-            if old is None:
-                boxes[code] = list(box)
-            else:
-                boxes[code] = [
-                    min(old[0], box[0]),
-                    min(old[1], box[1]),
-                    max(old[2], box[2]),
-                    max(old[3], box[3]),
-                ]
-    return dict(sorted(boxes.items()))
+            boxes[code] = box if old is None else union([old, box])
+    return {code: list(box) for code, box in sorted(boxes.items())}
 
 
 def serialize(value: object) -> bytes:

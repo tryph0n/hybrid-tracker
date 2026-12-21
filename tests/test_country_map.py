@@ -7,6 +7,7 @@ import json
 import pytest
 from conftest import ROOT
 
+from tracker.display.country_map import union
 from tracker.schema import EUROPEAN_STATES
 
 spec = importlib.util.spec_from_file_location(
@@ -254,3 +255,16 @@ def test_write_cut_with_two_map_entries_changes_no_file(tmp_path):
 
     assert {p.name: p.read_bytes() for p in static.iterdir()} == before
     assert table_path.read_text() == "table"
+
+
+@pytest.mark.parametrize(
+    ("boxes", "expected"),
+    [
+        pytest.param(
+            [(-9, 36, 3, 43), (0, 40, 8, 50)], (-9, 36, 8, 50), id="two-overlapping"
+        ),
+        pytest.param([(-9, 36, 3, 43)], (-9, 36, 3, 43), id="one-alone"),
+    ],
+)
+def test_union_gives_the_box_that_holds_all_the_boxes(boxes, expected):
+    assert union(boxes) == expected
