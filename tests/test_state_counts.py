@@ -9,6 +9,7 @@ import pytest
 
 from tracker.display.actors import (
     no_state_named,
+    no_state_place,
     state_level,
     state_panels,
 )
@@ -184,3 +185,19 @@ def test_a_level_with_no_row_for_the_state_gives_no_incident(code, level):
     assert result.counts.in_domain.empty
     assert result.counts.in_country.empty
     assert result.attributed_by == {}
+
+
+@pytest.mark.parametrize(
+    ("states", "none", "place"),
+    [
+        pytest.param([5, 3], 7, 0, id="more than each state: first"),
+        pytest.param([9, 3, 1], 7, 1, id="between the states"),
+        pytest.param([9, 7, 1], 7, 1, id="a state with the same count comes after"),
+        pytest.param([9, 3], 0, 2, id="no incident: last"),
+        pytest.param([], 4, 0, id="no state: the only place"),
+    ],
+)
+def test_no_state_named_comes_after_the_states_with_more_incidents(states, none, place):
+    panels = pd.DataFrame({"incidents": states}, dtype="int64")
+
+    assert no_state_place(panels, none) == place

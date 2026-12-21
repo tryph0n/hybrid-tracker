@@ -20,6 +20,12 @@ from tracker.display import i18n, texts
 CHART_COUNT_OF_A_LEVEL = 3
 """The timeline, the domain mix and the countries of one level."""
 
+EVENTS_NOTE = (
+    "The Events page filtered on no attribution also lists the incidents that "
+    "another row links to a state, so its count can be higher than the count of "
+    "No state named."
+)
+
 
 @pytest.fixture
 def two_more_states(sample_data_dir):
@@ -70,22 +76,19 @@ def toggle(at: AppTest, key: str, opened: bool) -> AppTest:
     return at
 
 
-def test_each_state_has_one_expander_in_count_order_then_no_state_and_a_closed_one_holds_no_chart(
+def test_the_expanders_are_in_count_order_with_no_state_named_among_them_and_a_closed_one_holds_no_chart(
     two_more_states,
 ):
     at = actors_at()
 
     assert labels(at) == [
         "Russian Federation: 9 incidents",
+        "No state named: 7 incidents",
         "China: 1 incident",
         "Ukraine: 1 incident",
-        "No state named: 7 incidents",
     ]
-    assert [at.session_state[k] for k in ("actor_RU", "actor_CN", "actor_UA")] == [
-        True,
-        False,
-        False,
-    ]
+    keys = ("actor_RU", "actor_none", "actor_CN", "actor_UA")
+    assert [at.session_state[k] for k in keys] == [True, False, False, False]
     assert charts_in(box_of(at, "actor_CN")) == 0
     assert charts_in(box_of(at, "actor_UA")) == 0
     assert charts_in(box_of(at, "actor_none")) == 0
@@ -148,6 +151,39 @@ def test_with_no_russia_incident_the_first_expander_is_open(two_more_states):
     assert at.session_state["actor_UA"] is False
     assert charts_in(box_of(at, "actor_CN")) == CHART_COUNT_OF_A_LEVEL
     assert charts_in(box_of(at, "actor_UA")) == 0
+
+
+def test_with_more_incidents_than_each_state_no_state_named_is_first_and_open_with_its_note(
+    two_more_states,
+):
+    at = actors_at(attributions=["none", "official"])
+
+    assert labels(at)[0].startswith("No state named")
+    assert at.session_state["actor_none"] is True
+    assert labels(at) == [
+        "No state named: 7 incidents",
+        "Russian Federation: 1 incident",
+    ]
+    assert at.session_state["actor_RU"] is False
+    assert charts_in(box_of(at, "actor_none")) == CHART_COUNT_OF_A_LEVEL
+    assert charts_in(box_of(at, "actor_RU")) == 0
+    assert EVENTS_NOTE in [c.value for c in box_of(at, "actor_none").caption]
+    assert [c.value for c in at.caption].count(EVENTS_NOTE) == 1
+
+
+def test_a_filter_change_that_puts_no_state_named_first_opens_it_and_closes_the_state(
+    two_more_states,
+):
+    at = actors_at()
+    assert at.session_state["actor_RU"] is True
+
+    at.multiselect(key="attributions").set_value(["none", "official"]).run()
+
+    assert labels(at)[0].startswith("No state named")
+    assert at.session_state["actor_none"] is True
+    assert at.session_state["actor_RU"] is False
+    assert charts_in(box_of(at, "actor_none")) == CHART_COUNT_OF_A_LEVEL
+    assert charts_in(box_of(at, "actor_RU")) == 0
 
 
 def test_with_one_state_in_the_selection_the_page_names_it(two_more_states):

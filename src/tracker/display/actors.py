@@ -76,6 +76,23 @@ def state_panels(rows: pd.DataFrame) -> pd.DataFrame:
     return table.reset_index(drop=True)[["code", "state", "incidents"]]
 
 
+def no_state_place(panels: pd.DataFrame, none_incidents: int) -> int:
+    """Give the place of "No state named" among the expanders of the states.
+
+    The list is ranked by incidents. A state with as many incidents as "No state
+    named" comes after it, so that these incidents do not go unseen.
+
+    Args:
+        panels: The states, from `state_panels`.
+        none_incidents: The incidents with no state, from `no_state_named`.
+
+    Returns:
+        The number of states with more incidents: 0 when it comes first, the
+        number of states when it comes last (also with no state).
+    """
+    return int((panels["incidents"] > none_incidents).sum())
+
+
 def state_level(rows: pd.DataFrame, code: str, level: str) -> StateLevel:
     """Give the incidents with a row that names a state at one level.
 
