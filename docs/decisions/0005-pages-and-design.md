@@ -3,6 +3,18 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-21: issue #688 puts the expander "No state named" in the ranking of the
+Actors page. The expanders form one list, ranked by incidents: "No state named"
+comes after the states with more incidents than it and before the others, and a
+state with the same count comes after it. With 0 incidents it is last. The
+first expander of the list is open on load, whichever it is, and the others are
+closed. Before, "No state named" was always last and the expander of Russia was
+open when the selection had Russian incidents. The reason: most incidents name
+no state, so the largest group of the page sat under states with a few
+incidents. The caption on the count of the Events page moves into that
+expander, under its button, because it explains the count of that list. The
+decision does not change.
+
 2026-12-18: issue #633 changes two dark domain colours: espionage goes from
 #f0a0c8 to #f098c8 and cyber from #3fd0a0 to #3fc8a0; the other dark colours and
 the light colours stay. The colour-blind check of #36 (Machado 2009, severity
@@ -248,7 +260,9 @@ its ticket states them.
 - Actors ([#101](https://github.com/tryph0n/hybrid-tracker/issues/101)): what
   is linked to each state, and who made the link. One panel per state, each
   with a timeline, the domain mix and the countries affected, split by
-  attribution level. The panels follow the filters of the entry point.
+  attribution level, and one panel for the incidents with no state named. The
+  panels are ranked by incidents, "No state named" among them, and the first
+  one is open. The panels follow the filters of the entry point.
 - Countries affected ([#67](https://github.com/tryph0n/hybrid-tracker/issues/67), named
   Countries until issue #577): how
   does one country compare with the others. A country counts the incidents that
