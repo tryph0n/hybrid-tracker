@@ -690,3 +690,104 @@ def test_each_stop_label_takes_box_and_text_colour_from_the_theme(dark):
     ]
     assert [note.bgcolor for note in fig.layout.annotations] == [theme.surface] * 2
     assert [note.font.color for note in fig.layout.annotations] == [theme.ink] * 2
+
+
+@pytest.mark.parametrize(
+    ("weekly", "bins"),
+    [
+        (True, ("2026-11-02", "2026-12-07")),
+        (False, ("2026-11-01", "2026-12-01")),
+    ],
+    ids=["weekly", "monthly"],
+)
+def test_the_bins_of_a_selection_are_the_bins_of_its_earliest_and_latest_incident(
+    weekly, bins
+):
+    dates = pd.Series(pd.to_datetime(["2026-12-09", "2026-11-04", "2026-11-20"]))
+
+    assert charts.timeline_bins(dates, weekly) == tuple(map(pd.Timestamp, bins))
+
+
+def test_a_selection_with_no_date_has_no_bins():
+    assert charts.timeline_bins(pd.Series([], dtype="datetime64[ns]"), True) is None
+
+
+def test_a_timeline_given_bins_ranges_over_the_whole_first_and_last_bars():
+    bins = (pd.Timestamp("2026-11-02"), pd.Timestamp("2026-12-07"))
+    half_bin = pd.Timedelta(days=3.5)
+
+    fig = timeline_chart(timeline_frame(), theme_of(False), True, (), bins=bins)
+
+    assert tuple(pd.Timestamp(x) for x in fig.layout.xaxis.range) == (
+        bins[0] - half_bin,
+        bins[1] + half_bin,
+    )
+    assert (
+        timeline_chart(timeline_frame(), theme_of(False), True, ()).layout.xaxis.range
+        is None
+    )
+
+
+def incidents_in(domain, count):
+    return pd.DataFrame({"cluster_id": [str(i) for i in range(count)], "value": domain})
+
+
+def whole_number_axes(count, with_other_domain=False):
+    """The tick step of the count axis of each of the three charts, for `count` incidents.
+
+    With `with_other_domain`, half of the incidents are in a second domain too,
+    so a country bar stacks two segments.
+    """
+    theme = theme_of(False)
+    air, sabotage = list(theme.colors)[:2]
+    in_domain = incidents_in(air, count)
+    in_country = incidents_in("DE", count)
+    in_country["cluster_id"] = in_domain["cluster_id"]
+    if with_other_domain:
+        in_domain = pd.concat([in_domain, incidents_in(sabotage, count)])
+    timeline = in_domain.assign(
+        line_date=pd.Timestamp("2026-12-02"), cluster_id=range(len(in_domain))
+    )
+    return {
+        "timeline": timeline_chart(timeline, theme, True, ()).layout.yaxis.dtick,
+        "mix": charts.domain_mix_chart(in_domain, theme).layout.xaxis.dtick,
+        "countries": charts.country_domain_chart(
+            in_country, in_domain, theme, top=1
+        ).layout.xaxis.dtick,
+    }
+
+
+@pytest.mark.parametrize(
+    ("count", "dtick"), [(5, 1), (6, None)], ids=["five-whole", "six-plotly"]
+)
+def test_the_count_axis_ticks_every_whole_number_up_to_five_incidents_in_the_three_charts(
+    count, dtick
+):
+    assert whole_number_axes(count) == {
+        "timeline": dtick,
+        "mix": dtick,
+        "countries": dtick,
+    }
+
+
+def test_the_stacked_total_decides_the_ticks_of_the_stacked_charts():
+    assert whole_number_axes(3, with_other_domain=True) == {
+        "timeline": None,
+        "mix": 1,
+        "countries": None,
+    }
+
+
+def test_the_legend_of_the_countries_chart_keeps_the_order_of_the_segments():
+    in_domain = incidents_in("Air", 1)
+    fig = charts.country_domain_chart(
+        incidents_in("DE", 1), in_domain, theme_of(False), top=1
+    )
+
+    assert fig.layout.legend.traceorder == "normal"
+
+
+def test_the_domain_bars_leave_about_half_a_slot_between_them():
+    fig = charts.domain_mix_chart(incidents_in("Air", 1), theme_of(False))
+
+    assert fig.layout.bargap == 0.45

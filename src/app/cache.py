@@ -100,9 +100,10 @@ def timeline_chart(
     marks: tuple[tuple[str, pd.Timestamp], ...],
     data_date: str,
     language: str,
+    bins: tuple[pd.Timestamp, pd.Timestamp] | None = None,
 ) -> go.Figure:
-    """Cache `charts.timeline_chart` for each date of the data and language."""
-    return charts.timeline_chart(in_domain, theme, weekly, marks, data_date)
+    """Cache `charts.timeline_chart` for each date of the data, range and language."""
+    return charts.timeline_chart(in_domain, theme, weekly, marks, data_date, bins)
 
 
 @figure_cache

@@ -1,5 +1,6 @@
 """The Actors page run headless with AppTest, on the sample data with two more states."""
 
+import pandas as pd
 import plotly.io as pio
 import pytest
 from conftest import APP, events_path, read_events
@@ -240,3 +241,28 @@ def test_a_count_sentence_has_a_thousands_separator_and_the_form_follows_the_cou
 ):
     assert sentence(1) == one
     assert sentence(1009) == many
+
+
+def test_every_timeline_of_the_actors_page_shares_one_range_that_holds_the_first_and_last_bins(
+    two_more_states,
+):
+    at = actors_at()
+    toggle(at, "actor_none", True)
+    toggle(at, "actor_CN", True)
+
+    figures = [pio.from_json(c.proto.spec) for c in at.get("plotly_chart")]
+    ranged = [f.layout.xaxis.range for f in figures if f.layout.xaxis.range]
+    timelines = [c for c in at.caption if c.value.startswith("Events per")]
+
+    assert len(ranged) == len(timelines) > 3
+    assert len({tuple(r) for r in ranged}) == 1
+    bars = [
+        pd.Timestamp(x)
+        for f in figures
+        if f.layout.xaxis.range
+        for t in f.data
+        for x in t.x
+    ]
+    low, high = (pd.Timestamp(x) for x in ranged[0])
+    assert low < min(bars)
+    assert max(bars) < high
