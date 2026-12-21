@@ -44,6 +44,19 @@ def table_with_columns(at: AppTest, column: str) -> pd.DataFrame:
     return found[0]
 
 
+def main_headings(at: AppTest, *, with_type: bool = False) -> list:
+    """The headings of the page body, in order, with the sidebar left out."""
+    found = [c for c in at.main.children.values() if c.type in {"header", "subheader"}]
+    return [(c.type, c.value) if with_type else c.value for c in found]
+
+
+def ranking_columns(at: AppTest) -> dict:
+    """The column configuration that the ranking table sends to the browser."""
+    return json.loads(
+        next(d for d in at.dataframe if "rank" in d.value.columns).proto.columns
+    )
+
+
 def ranking(at: AppTest) -> pd.DataFrame:
     return table_with_columns(at, "rank").set_index("country")
 
@@ -138,14 +151,9 @@ def test_the_ranking_shows_the_population_and_the_rate_of_the_reference_year_wit
     assert rows.loc["Germany", "rate"] == pytest.approx(
         4 * 1_000_000 / population.values["DE"]
     )
-    formats = {
-        name: column.get("type_config", {}).get("format")
-        for name, column in json.loads(
-            next(d for d in at.dataframe if "rank" in d.value.columns).proto.columns
-        ).items()
-    }
-    assert formats["rate"] == "%.1f"
-    assert formats["population"] == "localized"
+    columns = ranking_columns(at)
+    assert columns["rate"]["type_config"]["format"] == "%.1f"
+    assert columns["population"]["type_config"]["format"] == "%,d"
 
 
 def test_the_credit_line_and_the_notes_on_the_threshold_and_the_missing_figure_show(
@@ -252,18 +260,41 @@ def test_a_picked_country_stays_chosen_when_a_filter_changes_the_order_of_the_li
     assert at.query_params["country"] == "FR"
 
 
-def test_the_page_title_is_countries_affected_and_its_caption_comes_before_the_selector(
+def test_the_page_draws_the_title_and_its_caption_then_the_ranking_then_one_country_with_its_selector(
     sample_data_dir,
 ):
     at = countries_at()
 
-    order = [child.type for child in at.main.children.values()][1:6]
-    assert order == ["title", "caption", "caption", "caption", "selectbox"]
+    order = [child.type for child in at.main.children.values()][1:]
+    assert order[:4] == ["title", "caption", "caption", "caption"]
+    assert order.index("header") < order.index("dataframe") < order.index("selectbox")
+    headings = main_headings(at)
+    assert headings.index("One country") < headings.index("Latest incidents")
     assert at.title[0].value == "Countries affected"
     assert at.caption[2].value == (
         "An incident counts in each country that a source gives it: the country "
         "where the source places the incident, or the country of its target."
     )
+
+
+def test_the_panels_of_a_country_are_sub_sections_under_the_one_country_section(
+    sample_data_dir,
+):
+    at = countries_at()
+
+    assert main_headings(at, with_type=True)[:2] == [
+        ("header", "Ranking of the states"),
+        ("header", "One country"),
+    ]
+    assert [h.value for h in at.header if h.value != "Filters"] == [
+        "Ranking of the states",
+        "One country",
+    ]
+    assert sorted(h.value for h in at.subheader) == [
+        "Domains",
+        "Events per month",
+        "Latest incidents",
+    ]
 
 
 def test_the_timeline_of_a_country_fades_the_bin_of_the_data_date_and_says_why(
@@ -300,9 +331,7 @@ def test_the_ranking_opens_sorted_by_incidents_with_rank_and_country_pinned_and_
         "except the Countries filter. States with the same number of incidents "
         "share a rank."
     )
-    columns = json.loads(
-        next(d for d in at.dataframe if "rank" in d.value.columns).proto.columns
-    )
+    columns = ranking_columns(at)
     for name in ("rank", "country"):
         assert columns[name]["pinned"] is True
         assert "width" not in columns[name]
@@ -342,3 +371,70 @@ def test_the_sort_goes_back_to_incidents_and_gives_the_first_table_again(
     sort_control(at).set_value("events").run()
 
     assert ranking(at).reset_index().fillna(-1).to_dict("list") == first
+
+
+
+def test_the_bars_of_the_ranking_end_at_the_largest_value_of_their_column(
+    sample_data_dir,
+):
+    at = countries_at()
+    columns = ranking_columns(at)
+
+    assert columns["events"]["type_config"] == {
+        "type": "progress",
+        "format": "%,d",
+        "min_value": 0,
+        "max_value": 4,
+        "color": "#151513",
+    }
+    rate = columns["rate"]["type_config"]
+    assert rate["type"] == "progress"
+    assert rate["format"] == "%.1f"
+    assert rate["min_value"] == 0
+    assert rate["max_value"] == pytest.approx(ranking(at)["rate"].max())
+    assert rate["color"] == "#151513"
+    for name in ("events", "rate"):
+        assert columns[name]["help"] == (
+            "The bar runs from 0 to the highest value of this column."
+        )
+
+
+def test_with_no_incident_in_the_selection_the_bars_end_at_one_and_the_page_has_no_exception(
+    sample_data_dir,
+):
+    at = countries_at(domains="")
+
+    columns = ranking_columns(at)
+    assert columns["events"]["type_config"]["max_value"] == 1
+    assert columns["rate"]["type_config"]["max_value"] == 1.0
+
+
+def test_the_latest_incidents_end_with_a_button_that_opens_the_events_page_on_that_country_alone(
+    sample_data_dir,
+):
+    at = countries_at(country="PL", countries=["FR", "PL"], sources=["leiden"])
+    (button,) = at.main.button
+    assert button.label == "List the incidents of Poland"
+    assert button.proto.icon == ":material/list:"
+    assert (
+        "Up to 10 incidents of this country, the newest first."
+        in [c.value for c in at.caption]
+    )
+    tile = metrics(at)["Incidents"]
+
+    button.click()
+    at.run()
+
+    assert not at.exception, [error.value for error in at.exception]
+    assert [t.value for t in at.title] == ["Events"]
+    assert at.multiselect(key="countries").value == ["PL"]
+    assert at.query_params["countries"] == "PL"
+    assert at.query_params["where"] == "all"
+    assert at.query_params["sources"] == "leiden"
+    assert f"Filters on: {tile} of" in next(c.value for c in at.caption)
+
+
+def test_a_country_with_no_incident_has_no_button_to_the_events_page(sample_data_dir):
+    at = countries_at(country="DK")
+
+    assert not at.main.button

@@ -46,7 +46,7 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
             url_path=page_map.URL_PATH,
         ),
         st.Page(
-            partial(page_countries.render, loaded),
+            partial(page_countries.render, loaded, partial(page_of, loaded)),
             title=str(page_countries.TITLE),
             help=str(page_countries.DESCRIPTION),
             url_path=page_countries.URL_PATH,
