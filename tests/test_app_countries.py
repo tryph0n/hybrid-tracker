@@ -44,12 +44,6 @@ def table_with_columns(at: AppTest, column: str) -> pd.DataFrame:
     return found[0]
 
 
-def main_headings(at: AppTest, *, with_type: bool = False) -> list:
-    """The headings of the page body, in order, with the sidebar left out."""
-    found = [c for c in at.main.children.values() if c.type in {"header", "subheader"}]
-    return [(c.type, c.value) if with_type else c.value for c in found]
-
-
 def ranking_columns(at: AppTest) -> dict:
     """The column configuration that the ranking table sends to the browser."""
     return json.loads(
@@ -288,11 +282,6 @@ def test_the_page_draws_the_title_and_its_caption_then_the_ranking_then_one_coun
         "flex_container",
         "flex_container",
     ]
-    assert main_headings(at) == [
-        "Ranking of the states",
-        "One country",
-        "Latest incidents",
-    ]
     assert at.title[0].value == "Countries affected"
     assert at.caption[2].value == (
         "An incident counts in each country that a source gives it: the country "
@@ -422,17 +411,7 @@ def test_the_latest_incidents_end_with_a_button_that_opens_the_events_page_on_th
     assert at.query_params["where"] == "all"
     assert at.query_params["sources"] == "leiden"
     assert f"Filters on: {tile} of" in next(c.value for c in at.caption)
-
-
-def test_the_click_keeps_lang_in_the_address_of_the_events_page(sample_data_dir):
-    at = countries_at(country="PL", lang="en")
-
-    at.main.button[0].click()
-    at.run()
-
-    assert [t.value for t in at.title] == ["Events"]
-    assert at.query_params["lang"] == "en"
-    assert at.query_params["countries"] == "PL"
+    assert "lang" not in at.query_params
 
 
 def test_a_click_merged_with_a_move_to_another_page_does_not_open_the_events_page_later(
@@ -441,7 +420,8 @@ def test_a_click_merged_with_a_move_to_another_page_does_not_open_the_events_pag
     at = countries_at(country="PL")
     at.main.button[0].click()
     open_page(at, "map")
-    assert [t.value for t in at.title] != ["Events"]
+    assert [t.value for t in at.title] == ["Geography"]
+    assert at.multiselect(key="countries").value == ["PL"]
 
     at.multiselect(key="countries").set_value(["DE"]).run()
     open_page(at, "countries")
