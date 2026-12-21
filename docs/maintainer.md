@@ -98,8 +98,11 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   Countries filter to that country alone and opens the Events page with the
   filters of the view and `where=all`; a country with no incident has no button.
   The Actors button to the incidents with no attribution uses the same helper
-  (`blocks.events_button` stores the filters to set in the session, and
-  `blocks.open_stored_events_page` opens the page at the top of the next run).
+  (the click of `blocks.events_button` writes the filters into the session and
+  notes its page; the entry point calls `blocks.open_requested_events_page`
+  after the sidebar, and a note of another page is dropped, so a click that the
+  browser merges with a move to another page does not open Events later). A
+  filter that is a string in the session, as the Period, takes a string.
   The population is `tracker.reference.population`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no

@@ -1,7 +1,5 @@
 """The Actors page: the incidents linked to each state, by attribution level."""
 
-from collections.abc import Callable
-
 import pandas as pd
 import streamlit as st
 
@@ -9,7 +7,6 @@ from app import cache
 from app.blocks import (
     CHART_CONFIG,
     events_button,
-    open_stored_events_page,
     page_lines,
     shown_or_stop,
 )
@@ -43,7 +40,7 @@ def expander_key(code: str) -> str:
     return f"actor_{code}"
 
 
-def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
+def render(loaded: cache.Loaded) -> None:
     """Draw the title, the number of incidents and one expander for each state and for no state.
 
     The expanders form one list, ranked by incidents: the states in the order of
@@ -54,11 +51,9 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
     Args:
         loaded: The published data, from `cache.load`.
-        page_of: Gives the page of an address path, for the button to the Events page.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
-    open_stored_events_page(page_of)
     theme = charts.theme_of(st.context.theme.type == "dark")
     key = cache.state_key(loaded, view.filters)
     shown = shown_or_stop(cache.tables_at(loaded, key))

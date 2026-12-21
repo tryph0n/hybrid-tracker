@@ -417,6 +417,7 @@ flowchart TB
   module_app_where --> module_tracker_display_texts
   module_app_where --> module_tracker_display_views
   module_start_py --> module_app_warmup
+  module_streamlit_app_py --> module_app_blocks
   module_streamlit_app_py --> module_app_cache
   module_streamlit_app_py --> module_app_language
   module_streamlit_app_py --> module_app_navigation

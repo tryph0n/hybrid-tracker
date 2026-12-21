@@ -1,6 +1,5 @@
 """The Countries affected page: a ranking of the 43 states, then the figures of one country."""
 
-from collections.abc import Callable
 from dataclasses import replace
 
 import pandas as pd
@@ -12,7 +11,6 @@ from app.blocks import (
     chart_card,
     chart_note,
     events_button,
-    open_stored_events_page,
     page_lines,
     stop_texts,
 )
@@ -56,16 +54,14 @@ CHOSEN = COUNTRY_CHOSEN_KEY
 """The session key of the chosen country: no widget owns it, so it outlasts a page switch."""
 
 
-def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
+def render(loaded: cache.Loaded) -> None:
     """Draw the title, the ranking of the states, then the country selector and its panels.
 
     Args:
         loaded: The published data, from `cache.load`.
-        page_of: Gives the page of an address path, for the button to the Events page.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
-    open_stored_events_page(page_of)
     theme = charts.theme_of(st.context.theme.type == "dark")
     population = load_population()
 

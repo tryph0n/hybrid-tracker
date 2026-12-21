@@ -25,11 +25,11 @@ WHERE_KEY = "where"
 WHERE_ALL = "all"
 """The code of the place filter that keeps every incident."""
 
-EVENTS_PAGE = "events"
+EVENTS_PATH = "events"
 """The address path of the Events page."""
 
-OPEN_EVENTS_KEY = "open_events_filters"
-"""The session key of the filters that a click stored, so the next run opens the Events page."""
+EVENTS_REQUEST_KEY = "events_requested_from"
+"""The session key that holds the page of a click that asks for the Events page."""
 
 OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 """The copyright page of OpenStreetMap, the same link in every language."""
@@ -62,67 +62,69 @@ def link_params(
     return params
 
 
-def store_events_filters(filters: Mapping[str, list[str]]) -> None:
-    """Write the filters into the session and ask for the Events page: runs on the click.
+def request_events_page(filters: Mapping[str, str | list[str]]) -> None:
+    """Write the filters into the session and note the page of the click: runs on the click.
 
     A click must write the filters before the next run draws the sidebar,
     because Streamlit refuses a write to the key of a widget that the run has
-    already drawn.
+    already drawn. The page is the one of the last run, which drew the button.
 
     Args:
-        filters: The value of each filter to set, by the key of its widget.
+        filters: The value of each filter to set, by the key of its widget: a
+            list for a multiselect, a string for the Period.
     """
     for key, value in filters.items():
-        st.session_state[key] = list(value)
-    st.session_state[OPEN_EVENTS_KEY] = dict(filters)
+        st.session_state[key] = list(value) if isinstance(value, list) else value
+    st.session_state[EVENTS_REQUEST_KEY] = view_state().page
 
 
 def events_button(
-    label: str, filters: Mapping[str, list[str]], *, key: str | None = None
+    label: str, filters: Mapping[str, str | list[str]], *, key: str | None = None
 ) -> None:
     """Draw a button that opens the Events page with these filters set.
 
-    The click stores the filters (`store_events_filters`), and the page that
-    draws the button calls `open_stored_events_page` first on each run.
+    The click calls `request_events_page`, and the entry point calls
+    `open_requested_events_page` on the next run.
 
     Args:
         label: The text of the button.
         filters: The filters to set, by the key of their widget in the sidebar,
-            for example `{"countries": ["FR"]}`.
+            for example `{"countries": ["FR"]}` or `{"period": "30d"}`.
         key: The key of the button, when two buttons of a page share a label.
     """
     st.button(
         label,
-        on_click=store_events_filters,
+        on_click=request_events_page,
         args=(filters,),
         icon=":material/list:",
         key=key,
     )
 
 
-def open_stored_events_page(page_of: Callable[[str], st.Page]) -> None:
-    """Open the Events page when a click stored filters: call it first on a page.
+def open_requested_events_page(page_of: Callable[[str], st.Page]) -> None:
+    """Open the Events page when the click of a button on this page asked for it.
 
     The address of an open session does not set a filter, so the click writes
-    the filters into the session, then this run opens the page with an address
-    that holds them, the other filters of the view and `where=all` (a link from
-    another page carries `where`, so the Events page opens the whole list and
-    not the place chosen on an earlier visit). The call goes after the entry
-    point draws the sidebar and before the page draws anything. The switch does
-    not wait for the button to be drawn again: the click can change what the
-    page shows, and the browser then drops the button.
+    the filters into the session, then this run opens the page with the address
+    of the view, which holds them, and `where=all` (a link from another page
+    carries `where`, so the Events page opens the whole list and not the place
+    chosen on an earlier visit). The entry point calls it after the sidebar is
+    drawn, before the page runs, so the switch does not wait for the button to
+    be drawn again: the click can change what the page shows, and the browser
+    then drops the button. A request is read once. It counts only when the page
+    that runs is the page of the click: the browser can merge a click with a
+    move to another page, and the request must not outlive that run.
 
     Args:
         page_of: Gives the page of an address path.
     """
-    filters = st.session_state.pop(OPEN_EVENTS_KEY, None)
-    if filters is None:
-        return
+    requested_from = st.session_state.pop(EVENTS_REQUEST_KEY, None)
     view = view_state()
+    if requested_from is None or requested_from != view.page:
+        return
     params = link_params(view.query, view.language, language.PARAM in st.query_params)
-    params.update(filters)
     params[WHERE_KEY] = [WHERE_ALL]
-    st.switch_page(page_of(EVENTS_PAGE), query_params=params)
+    st.switch_page(page_of(EVENTS_PATH), query_params=params)
 
 
 def where_parts(split: WhereSplit) -> list[tuple[str, str, int]]:
