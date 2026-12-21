@@ -735,7 +735,7 @@ def incidents_in(domain, count):
 def whole_number_axes(count, with_other_domain=False):
     """The tick step of the count axis of each of the three charts, for `count` incidents.
 
-    With `with_other_domain`, half of the incidents are in a second domain too,
+    With `with_other_domain`, every incident is in a second domain too,
     so a country bar stacks two segments.
     """
     theme = theme_of(False)
