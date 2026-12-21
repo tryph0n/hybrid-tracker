@@ -1,10 +1,10 @@
-"""The Overview page: the headline figures, the timeline and the latest events."""
+"""The Overview page: the headline figures, the place tiles, the latest events and the timeline."""
 
 from collections.abc import Callable
 
 import streamlit as st
 
-from app import cache, language, overview, page_data, page_events, page_map
+from app import cache, language, overview, page_events, page_map
 from app.blocks import link_params, page_lines, shown_or_stop, stop_texts
 from app.state import view_state
 from tracker.display import charts
@@ -15,7 +15,7 @@ from tracker.display.texts import footer_text
 URL_PATH = "overview"
 TITLE = lazy_gettext("Overview")
 DESCRIPTION = lazy_gettext(
-    "The headline figures, the count tiles, the timeline by domain and the latest events."
+    "The headline figures, the place tiles, the latest events and the timeline by domain."
 )
 
 
@@ -56,13 +56,16 @@ def render(
         view.filters,
         loaded.quality,
         len(loaded.published),
-        page_of(page_data.URL_PATH),
-        params,
     )
     overview.where_tiles(
         shown,
         key,
         page_of(page_map.URL_PATH),
+        page_of(page_events.URL_PATH),
+        params,
+    )
+    overview.latest_events(
+        shown,
         page_of(page_events.URL_PATH),
         params,
     )
@@ -74,11 +77,6 @@ def render(
         stop_texts(tables.stops),
         loaded.revision_date,
         level=2,
-    )
-    overview.latest_events(
-        shown,
-        page_of(page_events.URL_PATH),
-        params,
     )
 
     footer, failed = footer_text(

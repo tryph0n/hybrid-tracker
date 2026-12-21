@@ -41,7 +41,6 @@ from tracker.display.views import (
     incident_panel,
     last_fetch,
     latest_dates,
-    latest_event,
     memberships,
     month_dated_in_windows,
     name_px,
@@ -1209,10 +1208,10 @@ def test_tile_helps_follow_the_selection(
 
 def test_the_tile_helps_come_in_the_order_of_the_headline_figures():
     assert list(tile_helps("", [], {})) == [
+        "Incidents",
         "Last 30 days",
         "Countries",
         "Officially attributed",
-        "Latest event",
     ]
 
 
@@ -1578,33 +1577,6 @@ def test_month_dated_in_windows_tells_a_month_or_year_date_that_reaches_the_figu
     )
 
     assert month_dated_in_windows(passing, ["cedb"], today) is expected
-
-
-@pytest.mark.parametrize(
-    ("rows", "expected"),
-    [
-        pytest.param([("2026-11-25", "day")], "2026-11-25", id="day"),
-        pytest.param([("2026-11-01", "month")], "2026-11", id="month"),
-        pytest.param([("2026-01-01", "year")], "2026", id="year"),
-        pytest.param(
-            [("2026-11-25", "approximate")], "2026-11-25", id="approximate-is-a-day"
-        ),
-        pytest.param(
-            [("2026-11-01", "month"), ("2026-11-01", "day"), ("2026-10-30", "day")],
-            "2026-11-01",
-            id="tie-keeps-the-most-precise-date",
-        ),
-    ],
-)
-def test_latest_event_shows_the_newest_date_as_its_source_gives_it(rows, expected):
-    lines = pd.DataFrame(
-        {
-            "date": [pd.Timestamp(day) for day, _ in rows],
-            "date_precision": [precision for _, precision in rows],
-        }
-    )
-
-    assert latest_event(lines) == expected
 
 
 def test_last_fetch_is_the_newest_fetch_of_the_newest_rows_or_empty():
