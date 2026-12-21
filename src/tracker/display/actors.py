@@ -50,7 +50,10 @@ class StateLevel:
 
 
 def counts_of(rows: pd.DataFrame) -> Counts:
-    """Count the incidents of `rows` and give their domain and country memberships."""
+    """Count the incidents of `rows` by country and by country and domain.
+
+    The result also gives the domain memberships of the incidents.
+    """
     return Counts(
         incidents=int(rows["cluster_id"].nunique()),
         in_domain=memberships(rows, "domain_label"),

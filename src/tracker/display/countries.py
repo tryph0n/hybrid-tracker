@@ -18,6 +18,9 @@ as a high rate, so a smaller state shows the count only."""
 
 PER_MILLION = 1_000_000
 
+RATE_FORMAT = "%.1f"
+"""The format of a rate in the table."""
+
 
 def main_domains(by_domain: pd.DataFrame) -> pd.Series:
     """Name the domain with the most incidents of each country, with its number.
@@ -97,7 +100,3 @@ def country_ranking(
     return table[
         ["rank", "code", "country", "events", "main_domain", "population", "rate"]
     ]
-
-
-RATE_FORMAT = "%.1f"
-"""The format of a rate in the table."""
