@@ -362,6 +362,32 @@ def test_the_place_rule_accepts_a_spelling_variant_and_needs_a_similar_title():
     assert dedup.matched_pairs(frame(base, other)) == []
 
 
+def test_the_name_of_kosovo_is_not_a_place_word_of_a_kosovo_row():
+    base = event(
+        "a:1",
+        "eodi",
+        countries="XK",
+        place="Pristina, Kosovo",
+        title="Drone over the airport",
+    )
+    other = event(
+        "b:1",
+        "leiden",
+        countries="XK",
+        place="Kosovo",
+        geo_precision="country",
+        title="Drone sightings at Pristina airport",
+    )
+
+    assert dedup.place_words(pd.Series(base)) == ["pristina"]
+    assert len(dedup.matched_pairs(frame(base, other))) == 1
+
+
+def test_country_words_keep_the_three_names_of_a_pycountry_country():
+    assert {"moldova", "republic", "of"} <= dedup.country_words(["MD"])
+    assert "kosovo" in dedup.country_words(["XK"])
+
+
 def test_a_place_of_country_names_only_is_never_similar():
     first = event(
         "a:1",
