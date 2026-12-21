@@ -28,14 +28,13 @@ import pyarrow as pa
 from tracker import clock
 from tracker.errors import UserError
 from tracker.http import TIMEOUT, USER_AGENT
-from tracker.layout import lineage_path, month_path
+from tracker.layout import month_path
 from tracker.records import (
     check_in_manifest,
+    clean_files,
+    commit_clean,
     downloading,
-    encode_lineage,
     lineage,
-    read_lineage,
-    without_commit,
 )
 from tracker.sources.base import ContextSource, translatable
 from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store, StoreError
@@ -481,6 +480,31 @@ def build_month(store: Store, month: str) -> BuiltMonth:
     )
 
 
+def built_record(
+    store: Store, built: Collection[BuiltMonth]
+) -> tuple[dict[str, Any], dict[str, bytes], dict[date, int]]:
+    """The lineage record, the month files and the rows left out of built months.
+
+    It reads no stored day.
+
+    Args:
+        store: The raw store, which holds the clean store.
+        built: The built months, not empty.
+
+    Raises:
+        UserError: A payload is not in the manifest of the store.
+    """
+    files: dict[str, bytes] = {}
+    left_out: dict[date, int] = {}
+    rows = 0
+    for month in built:
+        left_out.update(month.left_out)
+        files.update(month.files)
+        rows += month.rows
+    record = lineage(SOURCE, files, store, rows, updated_by_source=None)
+    return record, {month.path: month.content for month in built}, left_out
+
+
 def commit_built(store: Store, built: Collection[BuiltMonth]) -> MonthCommit:
     """The files to commit for months that `build_month` returned.
 
@@ -495,24 +519,8 @@ def commit_built(store: Store, built: Collection[BuiltMonth]) -> MonthCommit:
     """
     if not built:
         return MonthCommit({}, {})
-    files: dict[str, bytes] = {}
-    left_out: dict[date, int] = {}
-    rows = 0
-    for month in built:
-        left_out.update(month.left_out)
-        files.update(month.files)
-        rows += month.rows
-    written = {
-        month.path: month.content
-        for month in built
-        if store.backend.read(month.path) != month.content
-    }
-    record = lineage(SOURCE, files, store, rows, updated_by_source=None)
-    if written or without_commit(read_lineage(SOURCE, store)) != without_commit(record):
-        return MonthCommit(
-            {**written, lineage_path(SOURCE): encode_lineage(record)}, left_out
-        )
-    return MonthCommit({}, left_out)
+    record, tables, left_out = built_record(store, built)
+    return MonthCommit(clean_files(SOURCE, record, tables, store), left_out)
 
 
 def month_commit(store: Store, months: Collection[str]) -> MonthCommit:
@@ -549,7 +557,7 @@ def month_commit(store: Store, months: Collection[str]) -> MonthCommit:
 def commit_months(
     store: Store, months: Collection[str]
 ) -> tuple[list[str], dict[date, int]]:
-    """Write the month files of `month_commit` in one commit.
+    """Write the month files of `month_commit`, in batches under the file limit.
 
     Args:
         store: The raw store, which holds the clean store.
@@ -569,7 +577,7 @@ def commit_months(
 def write_built(
     store: Store, built: Collection[BuiltMonth]
 ) -> tuple[list[str], dict[date, int]]:
-    """Write the month files of `commit_built` in one commit.
+    """Write the month files of `commit_built`, in batches under the file limit.
 
     Args:
         store: The raw store, which holds the clean store.
@@ -582,12 +590,10 @@ def write_built(
     Raises:
         UserError: A payload is not in the manifest of the store.
     """
-    files, left_out = commit_built(store, built)
-    written = sorted(path for path in files if path != lineage_path(SOURCE))
-    if files:
-        store.backend.commit(
-            files, f"clean: {SOURCE} table, {len(written)} month file(s)"
-        )
+    if not built:
+        return [], {}
+    record, tables, left_out = built_record(store, built)
+    written = commit_clean(SOURCE, record, tables, store)
     logger.info("stanford: %d month file(s) written", len(written))
     return written, left_out
 

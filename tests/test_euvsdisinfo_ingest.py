@@ -157,7 +157,7 @@ def test_pages_saved_by_a_run_that_stopped_before_the_write_get_their_month_file
 def test_each_commit_with_month_files_holds_the_record_and_stays_under_the_file_limit(
     store, monkeypatch
 ):
-    monkeypatch.setattr(euvsdisinfo, "MAX_FILES_PER_COMMIT", 3)
+    monkeypatch.setattr(records, "MAX_FILES_PER_COMMIT", 3)
     days = [JUNE_1 + n * 31 * 86400 for n in range(5)]
 
     run(store, monkeypatch, 1, [case(f"c{n}", day) for n, day in enumerate(days)])

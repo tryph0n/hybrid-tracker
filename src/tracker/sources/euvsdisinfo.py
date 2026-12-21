@@ -37,17 +37,11 @@ from tracker.clock import utc_text
 from tracker.countries import country_code
 from tracker.errors import UserError
 from tracker.http import USER_AGENT
-from tracker.layout import context_folder, lineage_path, month_path
-from tracker.records import (
-    downloading,
-    encode_lineage,
-    lineage,
-    read_lineage,
-    without_commit,
-)
+from tracker.layout import context_folder, month_path
+from tracker.records import commit_clean, downloading, lineage
 from tracker.schema import SCOPE_START
 from tracker.sources.base import ContextSource, translatable
-from tracker.store import MAX_FILES_PER_COMMIT, Payload, Store
+from tracker.store import Payload, Store
 
 logger = logging.getLogger(__name__)
 
@@ -1058,26 +1052,10 @@ def write_months(store: Store) -> list[str]:
     """
     table = table_cases(store)
     built = month_files(table.rows, set(stored_months(store)))
-    changed = {
-        month_path(SOURCE, month): content
-        for month, content in built.items()
-        if store.backend.read(month_path(SOURCE, month)) != content
-    }
+    tables = {month_path(SOURCE, month): content for month, content in built.items()}
     pages = {page.line["name"]: page.content for page in table.pages}
     record = lineage(SOURCE, pages, store, len(table.rows), updated_by_source=None)
-    encoded = {lineage_path(SOURCE): encode_lineage(record)}
-    paths = sorted(changed)
-    size = MAX_FILES_PER_COMMIT - 1
-    for start in range(0, len(paths), size):
-        batch = paths[start : start + size]
-        store.backend.commit(
-            {**{path: changed[path] for path in batch}, **encoded},
-            f"clean: {SOURCE} table, {len(batch)} month file(s)",
-        )
-    if not paths and without_commit(read_lineage(SOURCE, store)) != without_commit(
-        record
-    ):
-        store.backend.commit(encoded, f"clean: {SOURCE} lineage record")
+    paths = commit_clean(SOURCE, record, tables, store)
     logger.info("euvsdisinfo: %d month file(s) written", len(paths))
     return paths
 

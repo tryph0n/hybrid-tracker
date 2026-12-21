@@ -23,7 +23,7 @@ from stanford_helpers import (
     stanford_store,
 )
 
-from tracker import cli, clock
+from tracker import cli, clock, records
 from tracker.errors import UserError
 from tracker.layout import lineage_path, month_path
 from tracker.sources import stanford
@@ -474,6 +474,26 @@ def test_12_months_with_no_month_file_are_written_in_commits_of_at_most_99_files
     assert all(len(commit) <= 99 for commit in commits)
     assert stanford.months_without_file(counting) == set()
     assert {"2022-07", "2022-08", "2023-06"} <= month_files(counting)
+
+
+@pytest.mark.disable_socket
+def test_a_rebuild_of_more_month_files_than_the_limit_writes_commits_under_it(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(records, "MAX_FILES_PER_COMMIT", 4)
+    counting = counting_store(tmp_path, monkeypatch)
+    seed(
+        counting,
+        {date(2022 + (7 + n) // 12, (7 + n) % 12 + 1, 15): FIXTURE for n in range(11)},
+    )
+    counting.backend.commits.clear()
+
+    assert stanford.rebuild_months(counting)
+
+    commits = counting.backend.commits
+    assert [len(commit) for commit in commits] == [4, 4, 4, 4]
+    assert all(lineage_path(stanford.SOURCE) in commit for commit in commits)
+    assert len(month_files(counting)) == 12
 
 
 class RefusingBackend(LocalBackend):
