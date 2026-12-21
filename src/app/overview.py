@@ -1,4 +1,4 @@
-"""The blocks of the Overview page: the headline figures, the timeline and the latest events."""
+"""The blocks of the Overview page: the headline figures, the place tiles, the latest events and the timeline."""
 
 from typing import Literal
 
@@ -38,25 +38,25 @@ from tracker.display.views import (
     SourceStop,
     is_weekly,
     last_fetch,
-    latest_event,
     open_bin_date,
     stop_mark,
 )
 from tracker.sources import SOURCES
 
 TILE_LABELS = {
+    "Incidents": lazy_gettext("Incidents"),
     "Last 30 days": lazy_gettext("Last 30 days"),
     "Countries": lazy_gettext("Countries affected"),
     "Officially attributed": lazy_gettext("Officially attributed"),
-    "Latest event": lazy_gettext("Latest event"),
 }
 """The shown label of each figure, by the code that `tile_helps` uses as its key."""
 
 LATEST_EVENTS = 5
 """The number of events in the table of the latest events."""
 
-LATEST_COLUMNS = ("date", "country_names", "domain_label", "title")
-"""The columns of the table of the latest events: the head of the Events table."""
+LATEST_COLUMNS = ("date", "title", "country_names", "domain_label")
+"""The columns of the table of the latest events, in this order: What comes second, so
+that the start of each title shows on a narrow screen."""
 
 
 def last_30_tile(shown: Shown, help_text: str) -> Tile:
@@ -83,21 +83,20 @@ def headline_figures(
     filters: Filters,
     quality: pd.DataFrame | None,
     sources: int,
-    data_page: st.Page,
-    params: dict[str, list[str]],
 ) -> None:
-    """Draw the four headline figures, their notes, the refresh line and its link.
+    """Draw the four headline figures, their notes and the refresh line.
 
-    The four figures are the tiles of one row (`blocks.tile_row`), so they get
-    one width and one height, and the row wraps on a narrow screen.
+    The four figures are Incidents, Last 30 days, Countries affected and
+    Officially attributed, the tiles of one row (`blocks.tile_row`), so they get
+    one width and one height, and the row wraps on a narrow screen. Under the row
+    come the note on the last 30 days when it shows, the block "What these
+    numbers mean" and the refresh line.
 
     Args:
         shown: The tables of the filter state.
         filters: The filters of the sidebar.
         quality: The quality table of the data, or None when it cannot be read.
         sources: The number of sources that have rows in the data.
-        data_page: The Data and method page, which the refresh line sums up.
-        params: The query parameters of the link, as `link_params` gives them.
     """
     countries_help = (
         f"{COUNTRIES_HELP} "
@@ -113,6 +112,11 @@ def headline_figures(
     )
     tile_row(
         [
+            Tile(
+                str(TILE_LABELS["Incidents"]),
+                f"{incidents:,}",
+                help=tile_help["Incidents"],
+            ),
             last_30_tile(shown, tile_help["Last 30 days"]),
             Tile(
                 str(TILE_LABELS["Countries"]),
@@ -124,26 +128,16 @@ def headline_figures(
                 f"{shown.official_count / incidents:.1%}",
                 help=tile_help["Officially attributed"],
             ),
-            Tile(
-                str(TILE_LABELS["Latest event"]),
-                latest_event(shown.lines),
-                help=tile_help["Latest event"],
-            ),
         ]
     )
     if shown.last_30_month_dated:
         st.caption(last_30_note())
-    st.caption(
-        refresh_line(last_fetch(quality), sources, has_table=quality is not None)
-    )
-    st.page_link(
-        data_page,
-        icon=":material/dataset:",
-        query_params=params,
-    )
     with st.expander(gettext("What these numbers mean"), type="compact"):
         for code, text in tile_help.items():
             st.markdown(f"**{TILE_LABELS[code]}:** {text}")
+    st.caption(
+        refresh_line(last_fetch(quality), sources, has_table=quality is not None)
+    )
 
 
 def timeline_figure(
@@ -226,26 +220,28 @@ def where_tiles(
     events_page: st.Page,
     params: dict[str, list[str]],
 ) -> None:
-    """Draw the link to the Geography page and the count tiles of the split.
+    """Draw the block "Place given by the sources": its heading, the count tiles and a link.
 
-    The Geography page opens with the same link and tiles, so both pages show the
-    split first.
+    The tiles are the parts of the split with incidents, with no tile "All
+    incidents": the figure Incidents above is the total. The Geography page keeps
+    that tile, because it has no such figure. The link under the tiles opens the
+    Geography page with the filters of the view.
 
     Args:
         shown: The tables of the filter state.
         key: The key of the filter state, from `cache.state_key`.
-        map_page: The Geography page, which the link opens.
+        map_page: The Geography page, which the link under the tiles opens.
         events_page: The Events page, which the tiles open.
         params: The query parameters of the links, as `link_params` gives them.
     """
+    st.header(gettext("Place given by the sources"))
+    parts = where_parts(cache.where_split_of(shown.lines, key))
+    count_tiles(events_page, params, [part for part in parts if part[0] != WHERE_ALL])
     st.page_link(
         map_page,
-        label=gettext("Open the Geography page: points and countries"),
+        label=gettext("See them on the map (Geography)"),
         icon=":material/map:",
         query_params=params,
-    )
-    count_tiles(
-        events_page, params, where_parts(cache.where_split_of(shown.lines, key))
     )
 
 

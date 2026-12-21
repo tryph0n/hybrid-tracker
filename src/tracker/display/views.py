@@ -1276,24 +1276,6 @@ def month_dated_in_windows(
     return bool((coarse & (ends > today - pd.Timedelta(days=60))).any())
 
 
-def latest_event(lines: pd.DataFrame) -> str:
-    """The date of the newest incident, as its source gives it.
-
-    A date known to the month shows as `YYYY-MM`, to the year as `YYYY`. When
-    several incidents share the newest date, the most precise date wins.
-
-    Args:
-        lines: The incident lines, with `date` and `date_precision`.
-    """
-    newest = lines[lines["date"] == lines["date"].max()]
-    covers = newest["date_precision"].map(COVERS)
-    precision = covers.loc[covers.map(WIDTH).idxmin()]
-    day = newest["date"].iloc[0]
-    return str(
-        day.strftime({"day": "%Y-%m-%d", "month": "%Y-%m", "year": "%Y"}[precision])
-    )
-
-
 def last_fetch(quality: pd.DataFrame | None) -> str:
     """The time of the newest successful fetch of any source, as `source_date` shows it.
 

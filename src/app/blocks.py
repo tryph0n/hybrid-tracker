@@ -413,14 +413,15 @@ def incident_table(
     columns: Sequence[str] | None = None,
     **options: Any,
 ) -> Any:
-    """Draw a table of incident lines, with the columns of the Events table.
+    """Draw a table of incident lines, with the columns of the Events table or some of them.
 
     Args:
         lines: Incident lines, from `incident_lines`.
         link_sources: The sources that have a link column, from `Shown`.
-        with_place: True to add the Place column after the Country column.
-        columns: The columns to draw, in the order of the Events table, or None
-            for all of them.
+        with_place: True to add the Place column after the Country column. It has
+            no effect when `columns` is given.
+        columns: The columns to draw, in this order, or None for all of them in
+            the order of the Events table.
         **options: More arguments of `st.dataframe`, such as `key` or `on_select`.
 
     Returns:
@@ -442,7 +443,7 @@ def incident_table(
         *[f"link_{name}" for name in link_sources],
     ]
     if columns is not None:
-        shown = [name for name in shown if name in columns]
+        shown = list(columns)
     config: dict[str, Any] = {
         "date": st.column_config.DateColumn(gettext("Date"), format="YYYY-MM-DD"),
         "end_date": st.column_config.DateColumn(

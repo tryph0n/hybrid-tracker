@@ -3,6 +3,29 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-21: issue #620 changes the top of the Overview. The four headline
+figures are now Incidents, Last 30 days, Countries affected and Officially
+attributed: Incidents is the total of the view, so the base of "Officially
+attributed" sits next to it, and "Latest event" goes because the first line of
+"Latest events" gives the same date. The count tiles of the split lose the tile
+"All incidents" on the Overview (the Geography page keeps it, as it has no
+figure Incidents) and sit under the heading "Place given by the sources"
+(a section heading, h2), followed by the link "See them on the map
+(Geography)", because a heading names a block and a link label is a verb and its
+object. The link to the Data and method page leaves the top of the page, because
+it stood between the figures and their explanation and it tells where the data
+comes from, which is footer content; the page stays in the menu. The blocks come
+in this order: title and intro, the four figures, the note on the last 30 days,
+"What these numbers mean", the refresh line (it stays under the figures, because
+the common footer of issue #69 will not repeat it on the Overview), the place
+block, "Latest events", the timeline. The reasons for the order: the block that
+explains the figures sits right under them; the place tiles split the first
+figure, so they come after the figures and their explanation; the latest events
+answer "what is new" before the charts. The table
+of the latest events has the columns Date, What, Country, Domain, so that the
+title of each event shows on a narrow screen. The note of issue #579 below stays
+as history. The decision does not change.
+
 2026-12-21: issue #698 takes the control "Sort by" off the ranking of the
 Countries affected page and adds the column "Main domain" after "Incidents": the
 domain with the most incidents of the state, with its number. The rank follows
@@ -261,8 +284,9 @@ its ticket states them.
 
 - Overview ([#65](https://github.com/tryph0n/hybrid-tracker/issues/65)): a
   visitor must understand the state of the data in ten seconds. Four headline
-  figures, the count tiles of the split, a timeline by domain and the five
-  latest events. The
+  figures (Incidents, Last 30 days, Countries affected, Officially attributed),
+  the block "Place given by the sources" with the count tiles of the split, the
+  five latest events and a timeline by domain. The
   ticket states no filter of its own: filter values come from the shared view
   state, and the 30-day figure ignores the period filter.
 - Geography ([#66](https://github.com/tryph0n/hybrid-tracker/issues/66), named

@@ -54,15 +54,23 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
   there are eight pages. Overview (`page_overview.py`) runs the section
-  module `overview.py`. The Overview sums up the other pages and links to each:
+  module `overview.py`. The Overview sums up the other pages and links to the
+  Geography and Events pages:
   under the title and the intro come the four headline figures (one row of
   tiles, `blocks.tile_row`: a grid of at most four columns, none narrower than
   160 px, each tile a bordered cell, so the tiles get one width and one height
-  and the row wraps one column at a time on a narrow screen), the refresh line, a link
-  to the Data and method page, which the refresh line sums up, and the block
-  "What these numbers mean". Then come the link to the Geography page and the
-  count tiles, then the timeline and the table of the five latest events (Date,
-  Country, Domain and What). Under the table a link, labelled with the title of
+  and the row wraps one column at a time on a narrow screen): Incidents (the
+  total of the view, with a thousands separator), Last 30 days, Countries
+  affected and Officially attributed. Under them come the note on the last 30
+  days when it shows, the block "What these numbers mean" and the refresh line.
+  The Overview has no link to the Data and method page: the page stays in the
+  menu. Then come the block "Place given by the sources" (its heading, one tile
+  for each part of the split that has incidents: at a place, in a country only,
+  with no country, and no tile "All incidents", because the figure Incidents is
+  the total; then the link "See them on the map (Geography)"), the table of the
+  five latest events (Date, What, Country and Domain: What comes second so that
+  the start of each title shows on a narrow screen) and the timeline. Under the
+  table of the latest events a link, labelled with the title of
   the Events page, opens the Events page with the filters of the view in its
   query, `where=all` and `lang` only when the address holds it
   (`blocks.link_params`), because the table is a preview and the Events page
@@ -139,7 +147,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   one link "List them" that opens the Events page with the filters of the view,
   `lang` when the address holds it, and `where` set to `all`, `located`,
   `country` or `none`. A part with no incident has no tile, and the Overview
-  draws the same tiles, under its headline figures, after its link to the Geography page. The tiles set no
+  draws the same tiles without the tile "All incidents" (its figure Incidents is
+  the total), under the heading "Place given by the sources". The tiles set no
   colour and no CSS, and wrap onto more rows on a narrow screen. Events
   (`page_events.py`) draws the search box, the filter by
   place, the table of incidents (one line chosen shows the panel
