@@ -23,7 +23,8 @@ import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from tracker.paths import ROOT
+
 CONF = ROOT / "docs" / "conf.py"
 HTML = ROOT / "docs" / "_build" / "html"
 FRENCH_HTML = ROOT / "docs" / "_build" / "html-fr"

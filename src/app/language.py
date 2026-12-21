@@ -4,7 +4,7 @@ import gettext
 
 import streamlit as st
 
-from app.state import DEFAULT_LANGUAGE, view_state
+from app.state import view_state
 from tracker.display import i18n
 
 LANGUAGES = {"en": "English", "fr": "Français"}
@@ -30,7 +30,8 @@ def offered() -> list[str]:
     return [
         code
         for code in LANGUAGES
-        if code == DEFAULT_LANGUAGE or gettext.find("messages", i18n.LOCALES, [code])
+        if code == i18n.DEFAULT_LANGUAGE
+        or gettext.find(i18n.DOMAIN, i18n.LOCALES, [code])
     ]
 
 
@@ -62,7 +63,7 @@ def choose_language(
             for code in [*from_address, from_session, from_browser]
             if code in offered_codes
         ),
-        DEFAULT_LANGUAGE,
+        i18n.DEFAULT_LANGUAGE,
     )
 
 

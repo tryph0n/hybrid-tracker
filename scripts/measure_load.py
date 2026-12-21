@@ -31,11 +31,10 @@ from urllib.parse import urlparse
 
 from playwright.sync_api import Page, sync_playwright
 
+from tracker.paths import ROOT
+
 logger = logging.getLogger(__name__)
 
-STATE = '[data-testid="stApp"]'
-CONTAINER = '[data-testid="stElementContainer"]'
-CHARTS = ".js-plotly-plot"
 CHART_QUIET_SECONDS = 4
 START_TIMEOUT_SECONDS = 180
 RUN_TIMEOUT_SECONDS = 180
@@ -230,9 +229,7 @@ def summary(values: list[float]) -> str:
 def main() -> None:
     """Run the scenarios and print the median and the range of each measure."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "--root", type=Path, default=Path(__file__).resolve().parents[1]
-    )
+    parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument(
         "--entry",

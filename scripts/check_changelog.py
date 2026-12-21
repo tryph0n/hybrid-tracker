@@ -29,7 +29,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from tracker.paths import ROOT
+
 BASE_TAG = "v0.1.0"
 BASE_VERSION = (0, 1, 0)
 DRAFT_TAG = "v0.0.0"

@@ -396,6 +396,7 @@ flowchart TB
   module_app_sidebar --> module_tracker_display_labels
   module_app_sidebar --> module_tracker_display_views
   module_app_sidebar --> module_tracker_schema
+  module_app_state --> module_tracker_display_i18n
   module_app_state --> module_tracker_display_views
   module_app_where --> module_app_blocks
   module_app_where --> module_app_cache
@@ -574,13 +575,21 @@ flowchart TB
   module_tracker_store --> module_tracker_clock
   module_tracker_store --> module_tracker_layout
   module_architecture_py --> module_tracker_layout
+  module_architecture_py --> module_tracker_paths
   module_architecture_py --> module_tracker_sources
+  module_check_changelog_py --> module_tracker_paths
+  module_check_mermaid_py --> module_tracker_paths
+  module_check_translations_py --> module_tracker_display_i18n
+  module_check_translations_py --> module_tracker_paths
   module_cut_country_map_py --> module_tracker_display_country_map
+  module_cut_country_map_py --> module_tracker_http
+  module_cut_country_map_py --> module_tracker_paths
   module_cut_country_map_py --> module_tracker_schema
   module_fetch_population_py --> module_tracker_errors
   module_fetch_population_py --> module_tracker_http
   module_fetch_population_py --> module_tracker_reference_population
   module_fetch_population_py --> module_tracker_schema
+  module_measure_load_py --> module_tracker_paths
 ```
 
 | Module | File | Purpose | Third-party imports |
