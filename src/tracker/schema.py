@@ -11,7 +11,7 @@ import pandas as pd
 
 from tracker.errors import UserError
 
-SCHEMA_VERSION = "2.11.0"
+SCHEMA_VERSION = "2.12.0"
 
 # First day of the scope of the project, "in Europe since 2022". docs/conf.py reads
 # it without importing this module: keep it as date(Y, M, D).
@@ -57,6 +57,18 @@ CLUSTER_COLUMNS = [
 PUBLISHED_COLUMNS = [*COLUMNS, *CLUSTER_COLUMNS]
 
 NUMERIC_COLUMNS = ("lat", "lon")
+
+# Text columns where an empty cell and a missing value mean the same. The
+# adapters of CEDB, EuRepoC and Leiden write "" and EODI writes null; the build
+# publishes null, and `validate_published` refuses "" in these columns.
+NULL_WHEN_EMPTY = (
+    "end_date",
+    "countries",
+    "place",
+    "subcategory",
+    "actors",
+    "attributed_by",
+)
 
 CLUSTER_TYPES = {"cluster_id": "string", "n_sources": "int64", "is_canonical": "bool"}
 
@@ -354,8 +366,9 @@ def validate_published(events: pd.DataFrame) -> None:
     """Raise UserError if a published table does not follow the schema.
 
     The columns are exactly `PUBLISHED_COLUMNS`, the first ones pass
-    `validate`, and the clusters are sound: each `cluster_id` has one
-    canonical row, and `n_sources` is the number of sources of its rows.
+    `validate`, no column of `NULL_WHEN_EMPTY` holds an empty text, and the
+    clusters are sound: each `cluster_id` has one canonical row, and
+    `n_sources` is the number of sources of its rows.
 
     Raises:
         UserError: A check fails.
@@ -363,6 +376,9 @@ def validate_published(events: pd.DataFrame) -> None:
     if list(events.columns) != PUBLISHED_COLUMNS:
         raise UserError(f"Unexpected columns: {list(events.columns)}")
     validate(events[COLUMNS])
+    for column in NULL_WHEN_EMPTY:
+        if events[column].eq("").any():
+            raise UserError(f"{column} holds an empty text: an empty cell is null")
     if events["cluster_id"].isna().any():
         raise UserError("Rows without cluster_id")
     if not events["cluster_id"].isin(events["event_id"]).all():

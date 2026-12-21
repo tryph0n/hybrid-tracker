@@ -62,6 +62,7 @@ from tracker.schema import (
     CLUSTER_SQL_TYPES,
     CLUSTER_TYPES,
     COLUMNS,
+    NULL_WHEN_EMPTY,
     NUMERIC_COLUMNS,
     PUBLISHED_COLUMNS,
     SOURCE_COLUMNS,
@@ -252,6 +253,17 @@ def check_actors(folder: Path, table: pd.DataFrame) -> None:
         raise UserError(f"{ACTORS_FILE} breaks its schema: {list(written.columns)}")
 
 
+def cast_column(column: str, stored: bool) -> str:
+    """The SELECT term that gives `column` its published type and empty form."""
+    value = column if stored else "NULL"
+    if column in NUMERIC_COLUMNS:
+        return f"CAST({value} AS DOUBLE) AS {column}"
+    text = f"CAST({value} AS VARCHAR)"
+    if column in NULL_WHEN_EMPTY:
+        text = f"NULLIF({text}, '')"
+    return f"{text} AS {column}"
+
+
 def prepare(
     con: duckdb.DuckDBPyConnection,
     work: Path,
@@ -268,7 +280,8 @@ def prepare(
     `clean` casts each column to its published type: pandas writes a column
     with no value as `double`, and the union must not inherit that. A column
     that no stored table has (`drone_presence` before the first ingest of
-    each source after the schema change) is read as empty. `geocode`
+    each source after the schema change) is read as empty. A column of
+    `NULL_WHEN_EMPTY` gets null for an empty text. `geocode`
     is the lookup of `tracker.reference.geonames`, and `fold` is its name folding.
     """
     con.create_function("fold", geonames.fold, [VARCHAR], VARCHAR)
@@ -282,11 +295,7 @@ def prepare(
             "DESCRIBE SELECT * FROM read_parquet(?, union_by_name=true)", [files]
         ).fetchall()
     }
-    columns = ", ".join(
-        f"CAST({column if column in stored else 'NULL'} "
-        f"AS {'DOUBLE' if column in NUMERIC_COLUMNS else 'VARCHAR'}) AS {column}"
-        for column in COLUMNS
-    )
+    columns = ", ".join(cast_column(column, column in stored) for column in COLUMNS)
     con.execute(
         f"CREATE TABLE clean AS SELECT {columns} "
         "FROM read_parquet(?, union_by_name=true)",

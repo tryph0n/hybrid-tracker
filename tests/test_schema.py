@@ -245,6 +245,11 @@ def merge_two_rows_of_one_source(frame):
         ),
         pytest.param(without_cluster_id, "Rows without cluster_id", id="no cluster_id"),
         pytest.param(
+            lambda frame: frame.assign(subcategory=""),
+            "subcategory holds an empty text",
+            id="empty text in a null-when-empty column",
+        ),
+        pytest.param(
             merge_two_rows_of_one_source,
             "A cluster has two rows of one source",
             id="two rows of one source",
