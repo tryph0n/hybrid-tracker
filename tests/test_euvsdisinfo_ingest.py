@@ -7,6 +7,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+from store_helpers import RecordingBackend
 from test_euvsdisinfo_head import Fake, body
 from test_euvsdisinfo_table import JUNE_1, JUNE_2, case, put
 
@@ -20,26 +21,11 @@ from tracker.sources.euvsdisinfo import (
     rebuild_months,
     table_cases,
 )
-from tracker.store import LocalBackend, Payload, Store
+from tracker.store import Payload, Store
 
 JULY_1 = JUNE_1 + 30 * 86400
 JUNE_PATH = "clean/euvsdisinfo/2026-06.parquet"
 JULY_PATH = "clean/euvsdisinfo/2026-07.parquet"
-
-
-class RecordingBackend(LocalBackend):
-    def __init__(self, root):
-        super().__init__(root)
-        self.commits = []
-        self.reads = []
-
-    def read(self, path):
-        self.reads.append(path)
-        return super().read(path)
-
-    def commit(self, files, message):
-        self.commits.append(set(files))
-        super().commit(files, message)
 
 
 @pytest.fixture
@@ -183,7 +169,7 @@ def test_a_run_with_pages_identical_to_the_stored_ones_writes_only_the_record(
     run(store, monkeypatch, 2, cases)
 
     assert [line["stored"] for line in store.manifest("euvsdisinfo")] == [True, False]
-    assert store.backend.commits[-1] == {lineage_path("euvsdisinfo")}
+    assert set(store.backend.commits[-1]) == {lineage_path("euvsdisinfo")}
     assert (
         sum(lineage_path("euvsdisinfo") in files for files in store.backend.commits)
         == 1

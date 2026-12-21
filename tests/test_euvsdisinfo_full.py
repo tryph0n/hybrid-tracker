@@ -2,8 +2,8 @@
 
 import pandas as pd
 import pytest
+from store_helpers import RecordingBackend
 from test_euvsdisinfo_head import (
-    CountingBackend,
     Fake,
     body,
     case,
@@ -36,7 +36,7 @@ def run_at_noon(monkeypatch):
 
 @pytest.fixture
 def store(tmp_path):
-    return Store(CountingBackend(tmp_path))
+    return Store(RecordingBackend(tmp_path))
 
 
 def recent(count):
@@ -112,8 +112,8 @@ def test_more_than_100_pages_store_100_in_two_saves_then_fail_without_download_m
     assert not hasattr(raised.value, DOWNLOAD_MARK)
     assert len(fake.offsets) == 100
     assert len(store.payloads(SOURCE)) == 100
-    assert store.backend.commits == 2
-    assert max(store.backend.file_counts) <= 51
+    assert len(store.backend.commits) == 2
+    assert max(len(files) for files in store.backend.commits) <= 51
     assert latest_full_read(store) is None
 
 
@@ -125,7 +125,7 @@ def test_refused_last_case_of_a_full_page_raises_and_keeps_the_earlier_save(stor
 
     assert not hasattr(raised.value, DOWNLOAD_MARK)
     assert fake.offsets[-1] == 5000
-    assert store.backend.commits == 1
+    assert len(store.backend.commits) == 1
     assert len(store.payloads(SOURCE)) == 50
     assert latest_full_read(store) is None
 
