@@ -54,9 +54,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `page_<name>.py` that only connects widgets to functions of the core. Today
   there are eight pages. Overview (`page_overview.py`) runs the section
   module `overview.py`. The Overview sums up the other pages and links to each:
-  under the title and the intro come the four headline figures (four columns of
-  one row, each with a border and `height="stretch"`, so they get one width and
-  one height and stack on a screen of 640 px or less), the refresh line, a link
+  under the title and the intro come the four headline figures (one row of
+  tiles, `blocks.tile_row`: a grid of at most four columns, none narrower than
+  160 px, each tile a bordered cell, so the tiles get one width and one height
+  and the row wraps one column at a time on a narrow screen), the refresh line, a link
   to the Data and method page, which the refresh line sums up, and the block
   "What these numbers mean". Then come the link to the Geography page and the
   count tiles, then the timeline and the table of the five latest events (Date,
@@ -88,7 +89,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   shares `st.session_state["period"]` with the sidebar Period (the slider has
   its own key and copies the value, `sidebar.period_slider`), then the sections
   of `where.py` (the Where section and the countries section); under its split
-  line, `blocks.count_tiles` draws one bordered tile for each part of the split,
+  line, `blocks.count_tiles` draws one tile of the tile row for each part of the split,
   in the order of the split line and of the filter by place: all, at a place,
   in a country only, with no country (labelled "at sea only" when every
   incident with no country is at sea). A tile shows the count, the label and

@@ -299,6 +299,20 @@ its ticket states them.
   example, finds the structure of the page from the levels, and a skipped level
   hides it (WCAG 2.2, 1.3.1 and 2.4.6). The heading "Filters" of the sidebar
   stays h2, because a level that goes down skips no level.
+- Every row of figures or count tiles is drawn by one function,
+  `blocks.tile_row`: a grid (`st.grid`) of at most four columns, none narrower
+  than 160 px, with a border on each cell. A page gives it the data of its
+  tiles, not widgets. Reasons: a tile then has one width and one height on every
+  page, and a row of three keeps the column width of a row of four; the border
+  is the border of the cell, so a link sits in the frame of its figure and a
+  tile looks the same with or without a link, and the figure has no border of
+  its own, because a frame in a cell draws two borders; the cells of a row have
+  the height of the tallest one; at 160 px no label and no value of the four
+  headline figures is cut from 1400 px down to 390 px (measured in a browser on
+  2026-12-17), where the default width of about 200 px keeps fewer columns. At
+  about 1100 px with the sidebar open a row of four wraps 3 + 1, because the
+  grid drops one column at a time. The function takes the fields that the tiles
+  of the site use and no widget options.
 - A table is never in a card. Reason: a table draws its own frame, and a card
   around it draws two frames. A selector and its table sit under the card of
   their chart.

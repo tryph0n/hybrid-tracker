@@ -2549,29 +2549,48 @@ def test_a_chart_note_is_body_text_and_not_a_caption(request, page, sentence, bo
     assert any(sentence in note for note in bordered_notes(at)) == bordered
 
 
-def test_the_key_figures_are_bordered_tiles_in_four_columns_of_one_row(default_page):
-    at = default_page
-    row = next(
-        child
-        for child in at.main.children.values()
-        if hasattr(child, "children")
-        and any(
-            hasattr(column, "children")
-            and any(item.type == "metric" for item in column.children.values())
-            for column in child.children.values()
-        )
-    )
-    assert row.proto.flex_container.wrap
-    columns = list(row.children.values())
-    assert [len(column.children) for column in columns] == [1, 1, 1, 1]
-    figures = [next(iter(column.children.values())) for column in columns]
-    assert [item.label for item in figures] == [
-        "Last 30 days",
-        "Countries affected",
-        "Officially attributed",
-        "Latest event",
-    ]
-    assert all(item.proto.show_border for item in figures)
+@pytest.mark.parametrize(
+    ("page", "rows"),
+    [
+        (
+            "default_page",
+            [
+                [
+                    "Last 30 days",
+                    "Countries affected",
+                    "Officially attributed",
+                    "Latest event",
+                ],
+                ["All incidents", "At a place", "In a country only", "At sea only"],
+            ],
+        ),
+        (
+            "map_page",
+            [["All incidents", "At a place", "In a country only", "At sea only"]],
+        ),
+    ],
+    ids=["overview", "geography"],
+)
+def test_each_row_of_tiles_is_a_bordered_grid_with_one_cell_for_each_figure(
+    request, page, rows
+):
+    at = request.getfixturevalue(page)
+    grids = [grid for grid in at.grid if grid.get("metric")]
+    assert len(grids) == len(rows)
+    assert len(at.grid) == len(rows)
+    for grid, labels in zip(grids, rows, strict=True):
+        assert grid.column_count == 4
+        assert grid.min_column_width == 160
+        assert grid.proto.wrap
+        assert grid.border
+        cells = list(grid.children.values())
+        figures = [cell.children[0] for cell in cells]
+        assert [figure.label for figure in figures] == labels
+        assert not any(figure.proto.show_border for figure in figures)
+        has_link = labels[0] == "All incidents"
+        assert [[child.type for child in cell.children.values()] for cell in cells] == [
+            ["metric", "page_link"] if has_link else ["metric"]
+        ] * 4
 
 
 def ancestors_of(at: AppTest, kind: str) -> list[list[str]]:
@@ -3655,7 +3674,7 @@ def test_the_overview_says_that_the_refresh_time_is_unknown_without_a_quality_ta
     )
 
 
-WHERE_TILE_KINDS = ["flex_container", *["flex_container", "metric", "page_link"] * 4]
+WHERE_TILE_KINDS = ["grid_container", *["flex_container", "metric", "page_link"] * 4]
 """The elements of the row of the four tiles of the Where section of the Geography page."""
 
 
@@ -3695,7 +3714,7 @@ def test_the_overview_puts_its_links_and_tiles_in_order_and_opens_only_three_pag
         "page_link",
         "expander",
         "page_link",
-        "flex_container",
+        "grid_container",
         "flex_container",
         "header",
     ]
