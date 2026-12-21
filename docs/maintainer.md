@@ -79,6 +79,17 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the panels use the shared filters with the Countries filter replaced by the
   chosen state, and the ranking (`tracker/display/countries.py`) uses them
   without it. The population is `tracker.reference.population`.
+  Under the title of the Overview, Geography, Countries affected, Actors and
+  Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
+  filter is on, else "Filters on: N of M incidents" (N: the incidents that the
+  page counts with the filters of the sidebar and, on Events, its search and
+  place; the country menu of Countries affected does not change it. M: the
+  same count with no filter). "No filter" is the state of the button "Reset
+  filters" when it is disabled (`sidebar.is_unfiltered`, kept in
+  `ViewState.unfiltered`), so the line and the button agree. A second caption
+  "Data of YYYY-MM-DD" (UTC date of the revision) follows on every page but
+  the Overview, whose footer gives it; it is left out when the revision has no
+  date.
   Data and method
   (`page_data.py`, address path `data`) draws the Sources section: the table of
   the sources, the notes on the context sources and the link to Credits, and

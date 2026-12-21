@@ -20,6 +20,9 @@ class ViewState:
         filters: The values of the sidebar filters, None before the sidebar is drawn.
         countries: The countries picked in the Countries filter, as picked.
         query: The query string that restores the filters, as `share_query` gives it.
+        unfiltered: True when no filter is on: the state in which the button
+            "Reset filters" is disabled.
+        default_filters: The filters of the sidebar at their defaults.
         month_note: The note on the dates known to the month or year only, empty
             when the period needs none.
         language: The language code of the page.
@@ -29,6 +32,8 @@ class ViewState:
     filters: Filters | None = None
     countries: list[str] = field(default_factory=list)
     query: str = ""
+    unfiltered: bool = True
+    default_filters: Filters | None = None
     month_note: str = ""
     language: str = i18n.DEFAULT_LANGUAGE
 

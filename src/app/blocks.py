@@ -10,8 +10,9 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, language
+from app.state import view_state
 from tracker.display.i18n import gettext
-from tracker.display.texts import ChartNotes, stop_text
+from tracker.display.texts import ChartNotes, data_line, filter_line, stop_text
 from tracker.display.views import Shown, SourceStop, Tables, WhereSplit
 from tracker.sources import SOURCES
 
@@ -282,6 +283,53 @@ def shown_or_stop(tables: Tables) -> Shown:
     if tables.stops:
         chart_note("\n\n".join(stop_texts(tables.stops)))
     st.stop()
+
+
+def count_of(tables: Tables) -> int:
+    """Return the number of incidents that the tables count, 0 when none is left."""
+    return 0 if tables.shown is None else len(tables.shown.lines)
+
+
+def show_filter_line(slot: Any, loaded: cache.Loaded, count: int | None = None) -> None:
+    """Draw the line that tells whether a filter is on, in `slot`.
+
+    Args:
+        slot: The container that holds the line.
+        loaded: The published data, from `cache.load`.
+        count: The incidents that the page counts with the filters of the
+            sidebar and its own controls. The count with the filters of the
+            sidebar when None.
+    """
+    view = view_state()
+    assert view.filters is not None and view.default_filters is not None
+    shown = total = 0
+    if not view.unfiltered:
+        shown = (
+            count_of(cache.tables_of(loaded, view.filters)) if count is None else count
+        )
+        total = count_of(cache.tables_of(loaded, view.default_filters))
+    slot.caption(filter_line(view.unfiltered, shown, total))
+
+
+def page_lines(loaded: cache.Loaded, *, with_date: bool = True) -> Any:
+    """Draw the filter line and the date line under the title of a page.
+
+    The date line is left out when the revision has no date, and on the
+    Overview, whose footer gives the revision and its date.
+
+    Args:
+        loaded: The published data, from `cache.load`.
+        with_date: Whether to draw the date line.
+
+    Returns:
+        The container of the filter line, for a page that counts with its own
+        controls and draws the line again with `show_filter_line`.
+    """
+    slot = st.empty()
+    show_filter_line(slot, loaded)
+    if with_date and loaded.revision_date:
+        st.caption(data_line(loaded.revision_date))
+    return slot
 
 
 def incident_table(

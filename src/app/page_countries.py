@@ -6,7 +6,13 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, overview, sidebar
-from app.blocks import CHART_CONFIG, chart_card, chart_note, stop_texts
+from app.blocks import (
+    CHART_CONFIG,
+    chart_card,
+    chart_note,
+    page_lines,
+    stop_texts,
+)
 from app.language import session_language
 from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
 from app.state import view_state
@@ -48,6 +54,7 @@ def render(loaded: cache.Loaded) -> None:
     population = load_population()
 
     st.title(gettext("Countries affected"))
+    page_lines(loaded)
     st.caption(
         gettext(
             "An incident counts in each country that a source gives it: the country "

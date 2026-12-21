@@ -5,7 +5,7 @@ from collections.abc import Callable
 import streamlit as st
 
 from app import cache, language, page_countries, page_events, sidebar, where
-from app.blocks import link_params, shown_or_stop
+from app.blocks import link_params, page_lines, shown_or_stop
 from app.state import view_state
 from tracker.display import charts
 from tracker.display.i18n import gettext, lazy_gettext
@@ -32,6 +32,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     theme = charts.theme_of(st.context.theme.type == "dark")
 
     st.title(gettext("Geography"))
+    page_lines(loaded)
     sidebar.period_slider()
     if view.month_note:
         st.caption(view.month_note)
