@@ -292,6 +292,7 @@ flowchart TB
   module_app_cache --> module_tracker_display_actors
   module_app_cache --> module_tracker_display_charts
   module_app_cache --> module_tracker_display_hub
+  module_app_cache --> module_tracker_display_i18n
   module_app_cache --> module_tracker_display_views
   module_app_cache --> module_tracker_sources
   module_app_data_limits --> module_tracker_display_i18n

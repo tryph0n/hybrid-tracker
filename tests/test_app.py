@@ -3247,6 +3247,33 @@ def test_a_later_read_of_the_same_commit_shows_the_quality_table_that_the_first_
     assert "Last refreshed 2026-11-26 02:00 UTC" in captions(run_app())
 
 
+def test_a_cached_body_builds_its_text_in_the_language_of_its_argument_with_no_session(
+    sample_data_dir, labels_catalogue, language
+):
+    language("en")
+    raw = cache.read_hub(hub.configured_revision()).events
+
+    events = cache.prepared_events(raw, REVISION, "fr")
+    in_domain = pd.DataFrame({"cluster_id": ["a"], "value": ["Air"]})
+    figure = cache.domain_mix_chart(in_domain, theme_of(False), "fr")
+
+    assert "Aerien" in set(events["domain_label"])
+    assert figure.layout.xaxis.title.text == "Signalements"
+    assert i18n.gettext("Incidents") == "Incidents"
+
+
+def test_a_key_in_another_language_than_the_session_holds_the_text_of_its_key(
+    sample_data_dir, labels_catalogue, language
+):
+    language("en")
+    loaded = cache.load_in("fr")
+    key = cache.state_key(loaded, sidebar.default_filters(loaded.published))
+    tables = cache.tables_at(loaded, key)
+
+    assert key.language == "fr"
+    assert "Aerien" in set(tables.shown.rows["domain_label"])
+
+
 def test_two_sessions_in_two_languages_each_list_the_incidents_of_a_place_in_their_own(
     sample_data_dir, labels_catalogue, language
 ):

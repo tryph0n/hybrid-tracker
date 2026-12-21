@@ -2,10 +2,12 @@
 
 The sessions share each cache, and a cached value can hold text in a language
 (the label columns of the events and the tables, the texts of a figure). Each
-such function takes the language of the session as an argument, which makes it
-part of the key: a session reads only the copy in its own language. The code of
-the function reads the language from the provider of the session, which is the
-same one, as the page sets the language before it reads any cache.
+such function takes the language as an argument, which makes it part of the key
+(`StateKey` holds it for the values of a filter state): a session reads only the
+copy in its own language. The body of each such function runs inside `in_language`,
+which sets the language of the body from that argument, so the entry holds the
+text of its key whatever thread fills it: a session, the refresh of the read, or
+code with no session. The language ends with the body.
 
 The values that a page derives from its tables (the Actors counts, the split and
 the places of the Where section) are cached for each filter state. A page gets
@@ -14,6 +16,9 @@ to each derived value: the key holds the UTC day, so a run that crosses midnight
 must not read the day again for each value.
 """
 
+import functools
+import inspect
+from collections.abc import Callable
 from datetime import date
 from typing import NamedTuple
 
@@ -23,7 +28,7 @@ import streamlit as st
 
 from app.language import LANGUAGES, session_language
 from tracker import clock
-from tracker.display import charts
+from tracker.display import charts, i18n
 from tracker.display.actors import (
     Counts,
     StateLevel,
@@ -96,6 +101,25 @@ SHOWN_NAMES = {
 }
 
 
+def in_language[**P, R](func: Callable[P, R]) -> Callable[P, R]:
+    """Run a cached body in the language of its `language` or `key` argument.
+
+    Put it under the cache decorator. The language of the body comes from the
+    argument `language`, else from `key.language` (a `StateKey`), never from the
+    session, and it ends with the body, also when the body raises.
+    """
+    signature = inspect.signature(func)
+
+    @functools.wraps(func)
+    def run(*args: P.args, **kwargs: P.kwargs) -> R:
+        bound = signature.bind(*args, **kwargs).arguments
+        language = bound["language"] if "language" in bound else bound["key"].language
+        with i18n.language_of(language):
+            return func(*args, **kwargs)
+
+    return run
+
+
 @st.cache_resource(ttl="1h", max_entries=READ_CACHE_ENTRIES, refresh_mode="background")
 def read_hub(revision: str) -> Published:
     """Read the published data at a revision: the Hub is read once an hour.
@@ -122,6 +146,7 @@ def read_hub(revision: str) -> Published:
 
 
 @st.cache_resource(max_entries=PREPARED_CACHE_ENTRIES)
+@in_language
 def prepared_events(_events: pd.DataFrame, commit: str, language: str) -> pd.DataFrame:
     """Prepare the events of one commit for one language, shared by the sessions.
 
@@ -154,6 +179,7 @@ figure_cache = st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=
 
 
 @figure_cache
+@in_language
 def timeline_chart(
     in_domain: pd.DataFrame,
     theme: charts.Theme,
@@ -168,6 +194,7 @@ def timeline_chart(
 
 
 @figure_cache
+@in_language
 def domain_mix_chart(
     in_domain: pd.DataFrame, theme: charts.Theme, language: str
 ) -> go.Figure:
@@ -176,6 +203,7 @@ def domain_mix_chart(
 
 
 @figure_cache
+@in_language
 def country_domain_chart(
     in_country: pd.DataFrame,
     in_domain: pd.DataFrame,
@@ -194,6 +222,7 @@ def coverage_chart(bars: pd.DataFrame) -> go.Figure:
 
 
 @figure_cache
+@in_language
 def points_map(
     located: pd.DataFrame,
     in_domain: pd.DataFrame,
@@ -205,6 +234,7 @@ def points_map(
 
 
 @figure_cache
+@in_language
 def countries_map(
     counts: pd.DataFrame, theme: charts.Theme, url: str, language: str
 ) -> go.Figure:
@@ -213,6 +243,7 @@ def countries_map(
 
 
 @figure_cache
+@in_language
 def country_only_chart(
     counts: pd.DataFrame, theme: charts.Theme, language: str
 ) -> go.Figure:
@@ -221,6 +252,7 @@ def country_only_chart(
 
 
 @st.cache_resource(max_entries=TABLE_CACHE_ENTRIES, show_spinner=False)
+@in_language
 def filtered_tables(
     _events: pd.DataFrame,
     revision: str,
@@ -273,7 +305,7 @@ class StateKey(NamedTuple):
 
 
 def state_key(loaded: "Loaded", filters: Filters) -> StateKey:
-    """Return the key of a filter state, as of the UTC day and the language of the session.
+    """Return the key of a filter state, as of the UTC day and the language of `loaded`.
 
     A page calls this once for each run and gives the key to `tables_at` and to
     the cached values, because the day is read here and nowhere else: two reads on
@@ -289,11 +321,12 @@ def state_key(loaded: "Loaded", filters: Filters) -> StateKey:
         clock.utc_today(),
         filters,
         tuple(loaded.published),
-        session_language(),
+        loaded.language,
     )
 
 
 @st.cache_resource(max_entries=STATE_VALUE_CACHE_ENTRIES, show_spinner=False)
+@in_language
 def state_panels_of(_rows: pd.DataFrame, key: StateKey) -> pd.DataFrame:
     """Cache `state_panels` for each filter state.
 
@@ -304,12 +337,14 @@ def state_panels_of(_rows: pd.DataFrame, key: StateKey) -> pd.DataFrame:
 
 
 @st.cache_resource(max_entries=NO_STATE_CACHE_ENTRIES, show_spinner=False)
+@in_language
 def no_state_named_of(_rows: pd.DataFrame, key: StateKey) -> Counts:
     """Cache `no_state_named` for each filter state, read only like the other values."""
     return no_state_named(_rows)
 
 
 @st.cache_resource(max_entries=STATE_LEVEL_CACHE_ENTRIES, show_spinner=False)
+@in_language
 def state_level_of(
     _rows: pd.DataFrame, key: StateKey, code: str, level: str
 ) -> StateLevel:
@@ -318,18 +353,21 @@ def state_level_of(
 
 
 @st.cache_resource(max_entries=STATE_VALUE_CACHE_ENTRIES, show_spinner=False)
+@in_language
 def where_split_of(_lines: pd.DataFrame, key: StateKey) -> WhereSplit:
     """Cache `where_split` for each filter state: the Overview and the Geography page share it."""
     return where_split(_lines)
 
 
 @st.cache_resource(max_entries=STATE_VALUE_CACHE_ENTRIES, show_spinner=False)
+@in_language
 def coverage_of(_listed: pd.DataFrame, key: StateKey) -> CoordinateCoverage:
     """Cache `coordinate_coverage` for each filter state, read only."""
     return coordinate_coverage(_listed)
 
 
 @st.cache_resource(max_entries=PLACES_CACHE_ENTRIES, show_spinner=False)
+@in_language
 def places_of(
     _located: pd.DataFrame,
     _in_domain: pd.DataFrame,
@@ -349,7 +387,7 @@ def places_of(
 
 
 class Loaded(NamedTuple):
-    """The published data that every page reads, from `load`."""
+    """The published data that every page reads, from `load`, in one language."""
 
     events: pd.DataFrame
     revision: str
@@ -360,6 +398,7 @@ class Loaded(NamedTuple):
     context: dict[str, tuple[date, date] | None]
     published: list[str]
     listed_sources: list[str]
+    language: str
 
 
 def load_in(language: str) -> Loaded:
@@ -381,6 +420,7 @@ def load_in(language: str) -> Loaded:
         context=published.context,
         published=published_sources(events, list(SOURCES)),
         listed_sources=published_sources(events, list(SOURCES), published.context),
+        language=language,
     )
 
 
