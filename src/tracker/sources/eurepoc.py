@@ -48,6 +48,7 @@ PINNED_VERSION = "1.3.2"
 LICENCE_ID = "cc-by-nc-4.0"
 TITLE = "Global Dataset of Cyber Incidents"
 API = "https://zenodo.org/api/records"
+RECORD_PAGE = f"https://zenodo.org/records/{RECORD_ID}"
 RECORD_URL = f"{API}/{RECORD_ID}"
 SEARCH_URL = (
     f"{API}?q={urllib.parse.quote(chr(34) + TITLE + chr(34))}"
@@ -700,7 +701,7 @@ def canonical_names(raw: str, lookup: actors.Lookup) -> str:
     return lookup.canonical_names(name_parts(name) for name in names)
 
 
-DOI_URL = "https://doi.org/10.5281/zenodo.14965395"
+DOI_URL = f"https://doi.org/10.5281/zenodo.{RECORD_ID}"
 CATEGORY_BY_TYPE = {
     "Disruption": "service_disruption",
     "Data theft": "data_theft_or_leak",

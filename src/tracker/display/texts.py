@@ -19,6 +19,7 @@ from tracker.display.views import (
     WhereSplit,
     count_by_country,
 )
+from tracker.sources import DOCUMENTATION_URL, REPOSITORY_URL
 
 COUNTRIES_HELP = lazy_gettext(
     "States of the European list of the data scope (43 states) that the "
@@ -360,13 +361,6 @@ def count_title(count: int, where: Literal["located", "country_only"]) -> str:
         count,
         number=f"{count:,}",
     )
-
-
-REPOSITORY_URL = "https://github.com/tryph0n/hybrid-tracker"
-"""The home page of the source code."""
-
-DOCUMENTATION_URL = "https://hybrid-tracker.readthedocs.io"
-"""The home page of the documentation site."""
 
 
 def footer_text(

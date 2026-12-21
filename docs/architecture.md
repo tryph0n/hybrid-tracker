@@ -314,7 +314,6 @@ flowchart TB
   module_app_overview --> module_tracker_sources
   module_app_page_about --> module_app_page_credits
   module_app_page_about --> module_tracker_display_i18n
-  module_app_page_about --> module_tracker_display_texts
   module_app_page_about --> module_tracker_sources
   module_app_page_actors --> module_app_blocks
   module_app_page_actors --> module_app_cache
@@ -354,7 +353,6 @@ flowchart TB
   module_app_page_data --> module_app_page_about
   module_app_page_data --> module_app_page_credits
   module_app_page_data --> module_tracker_display_i18n
-  module_app_page_data --> module_tracker_display_texts
   module_app_page_data --> module_tracker_display_views
   module_app_page_data --> module_tracker_sources
   module_app_page_data --> module_tracker_sources_base
@@ -440,6 +438,7 @@ flowchart TB
   module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_views
+  module_tracker_display_texts --> module_tracker_sources
   module_tracker_display_views --> module_tracker_display_i18n
   module_tracker_display_views --> module_tracker_display_labels
   module_tracker_display_views --> module_tracker_schema

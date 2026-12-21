@@ -6,8 +6,13 @@ import streamlit as st
 
 from app import page_credits
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.texts import REPOSITORY_URL
-from tracker.sources import DATASETS, MAINTAINER
+from tracker.sources import (
+    DATASETS,
+    LICENSE_URL,
+    MAINTAINER,
+    REPOSITORY_URL,
+    dataset_url,
+)
 
 URL_PATH = "about"
 TITLE = lazy_gettext("About")
@@ -15,12 +20,10 @@ DESCRIPTION = lazy_gettext(
     "Who maintains the project, the licences and how to contribute."
 )
 
-HUB_URL = "https://huggingface.co/datasets/"
-
 
 def dataset_link(family: str) -> str:
     """Return the Markdown link to the Hub page of the dataset of a licence family."""
-    return f"[{DATASETS[family]}]({HUB_URL}{DATASETS[family]})"
+    return f"[{DATASETS[family]}]({dataset_url(family)})"
 
 
 def render(page_of: Callable[[str], st.Page]) -> None:
@@ -33,11 +36,7 @@ def render(page_of: Callable[[str], st.Page]) -> None:
     st.markdown(gettext("Maintainer: {name}").format(name=MAINTAINER))
 
     st.header(gettext("Licences"))
-    st.markdown(
-        gettext("Code: [Apache License 2.0]({url})").format(
-            url=f"{REPOSITORY_URL}/blob/main/LICENSE"
-        )
-    )
+    st.markdown(gettext("Code: [Apache License 2.0]({url})").format(url=LICENSE_URL))
     st.markdown(
         gettext("Open dataset: CC BY 4.0, on the Hub as {dataset}").format(
             dataset=dataset_link("open")

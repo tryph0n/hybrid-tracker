@@ -152,6 +152,24 @@ DATASETS = {
 }
 """Hugging Face dataset of each licence family."""
 
+REPOSITORY_URL = "https://github.com/tryph0n/hybrid-tracker"
+"""The home page of the source code."""
+
+DOCUMENTATION_URL = "https://hybrid-tracker.readthedocs.io"
+"""The home page of the documentation site, without a trailing slash."""
+
+ERROR_FORM_URL = f"{REPOSITORY_URL}/issues/new?template=data-error.yml"
+"""The form that reports an error in the data."""
+
+LICENSE_URL = f"{REPOSITORY_URL}/blob/main/LICENSE"
+"""The licence of the code."""
+
+
+def dataset_url(family: str) -> str:
+    """Return the Hub page of the dataset of a licence family."""
+    return f"https://huggingface.co/datasets/{DATASETS[family]}"
+
+
 MAINTAINER = "Samy Antoine SAAD"
 """Name of the maintainer, as the About page, the README and the dataset cards write it."""
 
@@ -176,11 +194,11 @@ SOURCES = {
         kind="static",
         homepage=leiden.DATASET_URL,
         licence="CC BY 4.0",
-        licence_page="https://doi.org/10.7910/DVN/TQ0FMQ",
+        licence_page=leiden.DATASET_URL,
         family="open",
         citation=(
             "Bart Schuurman, Russian Operations Against Europe Dataset, "
-            "2022-2025, Harvard Dataverse, V4."
+            f"2022-2025, Harvard Dataverse, V{leiden.PINNED_VERSION.removesuffix('.0')}."
         ),
         adapter=leiden.ADAPTER,
         gap_reason=translatable("The dataset covers 2022 to 2025."),
@@ -191,14 +209,14 @@ SOURCES = {
         kind="static",
         homepage=eurepoc.DOI_URL,
         licence="CC BY-NC 4.0",
-        licence_page="https://zenodo.org/records/14965395",
+        licence_page=eurepoc.RECORD_PAGE,
         family="nc",
         citation=(
             "Zettl-Schabath, K., Bund, J., Müller, M., Borrett, C., Hemmelskamp, "
             "J., Alibegovic, A., Bajra, E., Jazxhi, A., Kellenter, E., Sachs, A., "
             "& Shelley, C. (2025). Global Dataset of Cyber Incidents (Version "
-            "1.3.2) [Dataset]. European Repository of Cyber Incidents. "
-            "https://doi.org/10.5281/zenodo.14965395"
+            f"{eurepoc.PINNED_VERSION}) [Dataset]. European Repository of Cyber "
+            f"Incidents. {eurepoc.DOI_URL}"
         ),
         adapter=eurepoc.ADAPTER,
         gap_reason=translatable(
@@ -213,18 +231,16 @@ SOURCES = {
         title="University of Maryland, Cyber Events Database",
         short_name="CEDB",
         kind="live",
-        homepage="https://cybereventsdatabase.org",
+        homepage=cedb.HOME_URL,
         licence=translatable(
             "Non-commercial use, by written permission of 2 December 2026"
         ),
-        licence_page=(
-            "https://github.com/tryph0n/hybrid-tracker/blob/main/docs/permissions.md"
-        ),
+        licence_page=(f"{REPOSITORY_URL}/blob/main/docs/permissions.md"),
         family="nc",
         citation=(
             "University of Maryland, Center for Governance of Technology and "
             "Systems (GoTech), Cyber Events Database, "
-            "https://cybereventsdatabase.org. Cite: Harry, C., & Gallagher, N. "
+            f"{cedb.HOME_URL}. Cite: Harry, C., & Gallagher, N. "
             "(2018). Classifying cyber events. Journal of Information Warfare, "
             "17(3), 17-31."
         ),
