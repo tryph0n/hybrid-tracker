@@ -351,7 +351,8 @@ its ticket states them.
   grid drops one column at a time. The function takes the fields that the tiles
   of the site use and no widget options. It draws every change in grey, whatever
   its sign, because a colour would judge a change that the page only states, and
-  it shows the base period of the change next to its number.
+  it shows the base period of the change next to its number when the tile gives
+  one.
 - A table is never in a card. Reason: a table draws its own frame, and a card
   around it draws two frames. A selector and its table sit under the card of
   their chart.
