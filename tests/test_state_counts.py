@@ -8,7 +8,6 @@ import pandas as pd
 import pytest
 
 from tracker.display.actors import (
-    counts_of,
     no_state_named,
     no_state_place,
     state_level,
@@ -127,31 +126,6 @@ def test_a_level_takes_its_domains_and_countries_from_its_own_rows():
     assert counts.by_country_domain.to_dict("records") == [
         {"code": "DE", "domain": "Air", "events": 1}
     ]
-
-
-def test_an_incident_that_two_sources_record_with_other_states_and_domains_gives_each_state_only_its_own_domains():
-    rows = rows_of(
-        row("a", "official", countries="DE", domain="air"),
-        row("a", "assessed", countries="PL;FR", domain="cyber"),
-        row("b", "official", countries="DE", domain="air"),
-    )
-
-    counts = counts_of(rows)
-
-    assert counts.by_country_domain.sort_values(["code", "domain"]).to_dict(
-        "records"
-    ) == [
-        {"code": "DE", "domain": "Air", "events": 2},
-        {"code": "FR", "domain": "Cyber", "events": 1},
-        {"code": "PL", "domain": "Cyber", "events": 1},
-    ]
-    assert dict(
-        zip(counts.by_country["code"], counts.by_country["events"], strict=True)
-    ) == {
-        "DE": 2,
-        "FR": 1,
-        "PL": 1,
-    }
 
 
 def test_attributed_by_counts_the_incidents_of_a_state_and_level():

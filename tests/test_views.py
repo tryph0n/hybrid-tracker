@@ -609,12 +609,12 @@ def test_the_latest_dates_come_from_the_newest_run_of_each_source():
     assert latest_dates(None) == {}
 
 
-def test_the_domains_of_each_country_come_from_the_rows_that_name_it():
+def test_the_domains_of_each_country_come_from_the_rows_that_name_it_and_count_once():
     rows = pd.DataFrame(
         {
-            "cluster_id": ["a", "a", "b", "c"],
-            "country_codes": [["DE"], ["PL", "FR"], ["DE", "PL"], []],
-            "domain_label": ["Air", "Cyber", "Air", "Air"],
+            "cluster_id": ["a", "a", "b", "b", "c"],
+            "country_codes": [["DE"], ["PL", "FR"], ["DE", "PL"], ["DE"], []],
+            "domain_label": ["Air", "Cyber", "Air", "Air", "Air"],
         }
     )
 

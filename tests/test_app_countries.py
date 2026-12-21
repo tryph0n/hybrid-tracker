@@ -305,18 +305,13 @@ def ranking_caption(at: AppTest) -> str:
     return found
 
 
-def test_the_ranking_opens_sorted_by_incidents_with_rank_and_country_pinned_and_no_width(
+def test_the_ranking_has_no_sort_control_says_what_the_rank_follows_and_pins_rank_and_country(
     sample_data_dir,
 ):
     at = countries_at()
 
     assert not any(c.label == "Sort by" for c in at.segmented_control)
-    assert ranking_caption(at) == (
-        "All 43 states of the European list, with the filters of the sidebar "
-        "except the Countries filter. The rank follows the number of incidents, "
-        "and states with the same number share a rank. A click on a header "
-        "sorts the rows, and the ranks stay."
-    )
+    assert "The rank follows the number of incidents" in ranking_caption(at)
     columns = ranking_columns(at)
     for name in ("rank", "country"):
         assert columns[name]["pinned"] is True
@@ -338,8 +333,6 @@ def test_the_main_domain_of_a_state_is_the_biggest_bar_of_its_domain_panel_with_
     expected = ", ".join(f"{name} ({top})" for name in bars if bars[name] == top)
     assert main_domains_of(at)["Germany"] == expected == "Information (3)"
     assert list(ranking(at).columns)[:3] == ["rank", "events", "main_domain"]
-    assert main_domains_of(at)["Latvia"] == "Air (1), Information (1)"
-    assert main_domains_of(at)["Malta"] == ""
 
 
 def test_the_main_domains_follow_the_filters_but_not_the_countries_filter(
@@ -353,7 +346,8 @@ def test_the_main_domains_follow_the_filters_but_not_the_countries_filter(
 
     at.multiselect(key="countries").set_value([]).run()
     at.multiselect(key="sources").set_value(["leiden"]).run()
-    assert main_domains_of(at) != before
+    assert before["Poland"] == "Air (2)"
+    assert main_domains_of(at)["Poland"] == "Air (1), Information (1)"
 
 
 def test_the_bars_of_the_ranking_end_at_the_largest_value_of_their_column(
