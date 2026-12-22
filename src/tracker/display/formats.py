@@ -20,12 +20,16 @@ from tracker.display import i18n
 
 _PERCENT_NUMBER = "#,##0"
 
+# Read at import, so that a test that points `i18n.LOCALES` at a folder of catalogs
+# keeps the format files.
+_LOCALES = i18n.LOCALES
+
 
 @functools.cache
 def _file(language: str) -> dict[str, Any]:
-    path = i18n.LOCALES / language / "formats.json"
+    path = _LOCALES / language / "formats.json"
     if not path.is_file():
-        path = i18n.LOCALES / i18n.DEFAULT_LANGUAGE / "formats.json"
+        path = _LOCALES / i18n.DEFAULT_LANGUAGE / "formats.json"
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return data
 

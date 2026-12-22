@@ -18,6 +18,7 @@ from typing import Any, Literal, cast, get_args
 
 import pandas as pd
 
+from tracker.display import formats
 from tracker.display.i18n import gettext, ngettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
@@ -790,10 +791,10 @@ def domain_hover(domain: str, country: str, solid: int, hatched: int) -> str:
         "%(hatched)s also name other countries",
         total,
         domain=domain,
-        total=f"{total:,}",
-        solid=f"{solid:,}",
+        total=formats.number(total),
+        solid=formats.number(solid),
         country=country,
-        hatched=f"{hatched:,}",
+        hatched=formats.number(hatched),
     )
 
 
