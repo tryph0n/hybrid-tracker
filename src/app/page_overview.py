@@ -17,7 +17,7 @@ from app.blocks import (
     domain_mix_card,
     link_params,
     page_lines,
-    shown_or_stop,
+    shown_or_message,
     stop_texts,
 )
 from app.state import view_state
@@ -63,7 +63,9 @@ def render(
 
     key = cache.state_key(loaded, view.filters)
     tables = cache.tables_at(loaded, key)
-    shown = shown_or_stop(tables)
+    shown = shown_or_message(tables)
+    if shown is None:
+        return
 
     params = link_params(view.query, view.language, language.PARAM in st.query_params)
     overview.headline_figures(

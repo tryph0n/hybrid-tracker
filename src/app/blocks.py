@@ -398,11 +398,13 @@ def stop_texts(stops: list[SourceStop]) -> list[str]:
     ]
 
 
-def shown_or_stop(tables: Tables) -> Shown:
-    """Return the tables to draw, or tell that no event matches the filters and stop.
+def shown_or_message(tables: Tables) -> Shown | None:
+    """Return the tables to draw, or draw the message that no event matches and return `None`.
 
     The message and the notes of the stops come from here for every page that
-    needs events, so the pages do not drift.
+    needs events, so the pages do not drift. The page returns when it gets
+    `None`: no page ends the run, because the entry point draws the footer
+    after the page.
 
     Args:
         tables: The tables of the filter state, from `cache.tables_of` or `cache.tables_at`.
@@ -412,7 +414,7 @@ def shown_or_stop(tables: Tables) -> Shown:
     st.info(gettext("No event matches these filters."))
     if tables.stops:
         chart_note("\n\n".join(stop_texts(tables.stops)))
-    st.stop()
+    return None
 
 
 def count_of(tables: Tables) -> int:

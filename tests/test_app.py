@@ -31,6 +31,7 @@ from conftest import (
     OPEN_SOURCES,
     REVISION,
     REVISION_DATE,
+    ROOT,
     events_path,
     geonames_archive,
     missing_quality_table,
@@ -4401,3 +4402,10 @@ def test_a_new_date_of_the_data_replaces_the_cached_timeline(
         trace.marker.opacity is None or set(trace.marker.opacity) == {1}
         for trace in second.data
     )
+
+
+def test_no_module_of_the_app_ends_the_run():
+    """The entry point draws the footer after the page, so no page may call `st.stop`."""
+    sources = [*(ROOT / "src").rglob("*.py")]
+    assert sources
+    assert [path for path in sources if "st.stop(" in path.read_text("utf-8")] == []

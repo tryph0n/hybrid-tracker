@@ -214,8 +214,11 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the search and the place back to an empty search and "all". A link from another
   page to the Events page carries `where`, so that it opens the list that its
   tile counts.
-  Overview, Geography and Events stop with one message when the filters leave
-  no event (`blocks.shown_or_stop`).
+  Overview, Geography, Actors and Events draw one message when the filters leave
+  no event (`blocks.shown_or_message`) and then return.
+  No page ends the run (no `st.stop`): the entry
+  point draws the footer after `page.run()`, and a page that ends the run
+  would leave the footer out. A page that has nothing more to draw returns.
   Credits (`page_credits.py`) draws one entry for each
   listed source and each reference dataset, from the plain function `credits_of`
   in `tracker/display/credits.py`. About (`page_about.py`) names the maintainer,
