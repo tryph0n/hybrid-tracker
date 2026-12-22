@@ -1944,4 +1944,3 @@ msgstr ""
 #: src/tracker/sources/stanford.py:918
 msgid "GNSS interference by day"
 msgstr ""
-

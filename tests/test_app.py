@@ -1449,6 +1449,11 @@ def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_liste
     assert "No row of the selection comes from a CC BY source." in [
         c.value for c in at.caption
     ]
+    captions = [c.value for c in at.caption]
+    after = captions[
+        captions.index("No row of the selection comes from a CC BY source.") + 1
+    ]
+    assert after.startswith("Credits of the CC BY-NC file:")
     assert len(credit_captions(at)) == 1
     at = events_with(at, ["eodi", "eurepoc"])
     assert not downloads.latest(CC_BY_FILE).disabled
@@ -4809,39 +4814,29 @@ def drawn_after_the_message(at: AppTest) -> list[str]:
     return [leaf.type for leaf in leaves[first + 1 :]]
 
 
-def column_blocks(root) -> list:
-    """Every block under a block, outermost first."""
-    found = []
-    for child in root.children.values():
-        if hasattr(child, "children"):
-            found.append(child)
-            found.extend(column_blocks(child))
-    return found
-
-
-def test_the_hint_stands_above_the_table_and_the_downloads_on_one_row_before_the_credits(
-    sample_data_dir, downloads
+def test_the_hint_stands_under_the_place_filter_and_the_downloads_on_one_row_before_the_credits(
+    sample_data_dir,
 ):
     at = events_at()
-    page = next(
-        block
-        for block in column_blocks(at.main)
-        if "dataframe" in [c.type for c in block.children.values()]
-    )
+    elements = top_of_page(at)
     kinds = [
-        (c.type, c.proto.flex_container.direction)
-        if c.type == "flex_container"
-        else c.type
-        for c in page.children.values()
+        (e.type, e.proto.flex_container.direction)
+        if e.type == "flex_container"
+        else e.type
+        for e in elements
     ]
-    start = kinds.index("info")
+    start = kinds.index("button_group")
 
-    assert kinds[start : start + 5] == [
+    assert kinds[start:] == [
+        "button_group",
         "info",
         "dataframe",
         ("flex_container", Block.FlexContainer.HORIZONTAL),
         "caption",
         "caption",
     ]
-    assert downloads.latest(CC_BY_FILE) is not None
-    assert downloads.latest(CC_BY_NC_FILE) is not None
+    row = elements[start + 3]
+    assert [b.proto.label for b in row.children.values()] == [
+        "Download selection, CC BY (CSV)",
+        "Download selection, CC BY-NC (CSV)",
+    ]
