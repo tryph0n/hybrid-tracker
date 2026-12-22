@@ -3,6 +3,18 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #624 draws every filter of the sidebar and "Reset filters"
+disabled, with the caption "This page does not use the filters" under the
+heading, on the pages that use none (Data and method, Credits, About), and
+hides the note under Period there. The list of these pages is in
+`navigation.py`; the entry point gives the answer to the sidebar, which cannot
+import `navigation` (a cycle). The filters stay drawn, so the sidebar is one
+panel, the same on every page, and a drawn widget keeps its value with no other
+setting. The Sources filter shows the short name of each source, with a help
+that names the column "Short name" of the Sources table. Reason: a control that
+does nothing made the reader think that the filters apply, and the chips cut
+the long names.
+
 2026-12-22: issue #631 removes the period slider of the Geography page. The
 Period filter of the sidebar alone sets the period, as on every other page,
 and the note on dates known to the month or year stays under that filter only.
