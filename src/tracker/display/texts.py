@@ -175,8 +175,9 @@ def tile_helps(
         total: The incidents of the selection.
 
     Returns:
-        The help text by tile. The keys are the English tile labels, used as codes: the page looks a text up by its key
-        and translates the label where it shows it.
+        The help text by tile. The keys are the English tile labels, used as
+        codes: the page looks a text up by its key and translates the label
+        where it shows it.
     """
     if delayed_names:
         last_30 = gettext(

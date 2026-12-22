@@ -14,7 +14,7 @@ import re
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Literal, cast
+from typing import Any, Literal, cast, get_args
 
 import pandas as pd
 
@@ -639,10 +639,13 @@ def coordinate_coverage(scope: pd.DataFrame) -> CoordinateCoverage:
     )
 
 
-WHERE_PARTS = ("located", "country", "none")
+WherePart = Literal["located", "country", "none"]
+"""The code of a part of the split, from `where_part`: written once."""
+
+WHERE_PARTS: tuple[WherePart, ...] = get_args(WherePart)
 """The codes of the parts of the split, from `where_part`."""
 
-PlaceCode = Literal["all", "located", "country", "none"]
+PlaceCode = Literal["all", WherePart]
 """The code of a tile of the split: `WHERE_PARTS` and `all`, the total."""
 
 
