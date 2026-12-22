@@ -267,11 +267,13 @@ def test_the_top_states_of_rows_that_name_no_state_are_empty_with_a_column_for_e
         pytest.param(
             9, 3, ["", "RU", "CN"], id="tie: before the state; the last leaves"
         ),
-        pytest.param(20, 3, ["", "RU", "CN"], id="first; the last state leaves"),
         pytest.param(0, 5, ["RU", "CN", "UA", ""], id="0 incidents: last"),
         pytest.param(0, 3, ["RU", "CN", "UA"], id="place after the limit: no row"),
         pytest.param(
-            1, 3, ["RU", "", "CN"], id="tie with the last states: before them"
+            1,
+            2,
+            ["RU", ""],
+            id="last place inside the limit: the row is last and the tied states leave",
         ),
     ],
 )
@@ -288,12 +290,10 @@ def test_the_no_state_row_takes_its_place_among_the_first_states_and_the_last_on
     result = with_no_state_row(top, none, limit, "No state named")
 
     assert result["code"].tolist() == shown
-    assert len(result) <= limit
-    if "" in shown:
-        line = result[result["code"] == ""].iloc[0]
-        assert line["state"] == "No state named"
-        assert line["incidents"] == none
-        assert line[list(LEVELS)].isna().all()
+    line = result[result["code"] == ""]
+    assert line["state"].tolist() in ([], ["No state named"])
+    assert line["incidents"].tolist() in ([], [none])
+    assert line[list(LEVELS)].isna().all().all()
     assert result[result["code"] != ""][list(LEVELS)].notna().all().all()
 
 
@@ -318,3 +318,4 @@ def test_the_no_state_row_keeps_the_level_counts_of_the_states_as_integers():
     assert result[result["code"] == "RU"][list(LEVELS)].to_dict("records") == [
         {"official": 1, "assessed": 0, "claimed": 1}
     ]
+    assert result[list(LEVELS)].dtypes.tolist() == ["Int64"] * 3

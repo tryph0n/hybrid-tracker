@@ -151,12 +151,11 @@ def with_no_state_row(
 
     Returns:
         A new frame with the columns of `top`, at most `limit` rows, and the
-        level columns as nullable integers.
+        level columns as nullable integers. The row "No state named" has the
+        code "".
     """
     states = top.astype({level: "Int64" for level in LEVELS})
     place = no_state_place(states, none_incidents)
-    if place >= limit:
-        return states.head(limit)
     row = pd.DataFrame(
         [{"code": "", "state": label, "incidents": none_incidents}],
         columns=list(states.columns),
