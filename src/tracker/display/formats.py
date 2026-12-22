@@ -48,6 +48,16 @@ def decimal_mark() -> str:
     return str(_formats()["decimal"])
 
 
+def month_names(abbreviated: bool = False) -> list[str]:
+    """The twelve month names of the page language, January first."""
+    return list(_formats()["months"]["abbreviated" if abbreviated else "wide"])
+
+
+def day_names(abbreviated: bool = False) -> list[str]:
+    """The seven day names of the page language, Sunday first."""
+    return list(_formats()["days"]["abbreviated" if abbreviated else "wide"])
+
+
 def number(value: int) -> str:
     """Writes a whole number with the group separator of the page language.
 

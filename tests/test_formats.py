@@ -99,3 +99,34 @@ def test_the_label_of_a_country_is_its_name_in_the_page_language(language, lang,
     language(lang)
 
     assert [country_name(code) for code in ("CZ", "RU", "GB")] == names
+
+
+@pytest.mark.parametrize(
+    ("language", "months", "days"),
+    [
+        pytest.param(
+            "en",
+            ("January", "Jan"),
+            ("Sunday", "Sun"),
+            id="en",
+        ),
+        pytest.param(
+            "fr",
+            ("janvier", "janv."),
+            ("dimanche", "dim."),
+            id="fr",
+        ),
+    ],
+)
+def test_the_names_list_twelve_months_from_january_and_seven_days_from_sunday(
+    language, months, days
+):
+    with i18n.language_of(language):
+        wide_months = formats.month_names()
+        short_months = formats.month_names(abbreviated=True)
+        wide_days = formats.day_names()
+        short_days = formats.day_names(abbreviated=True)
+    assert (len(wide_months), len(short_months)) == (12, 12)
+    assert (len(wide_days), len(short_days)) == (7, 7)
+    assert (wide_months[0], short_months[0]) == months
+    assert (wide_days[0], short_days[0]) == days
