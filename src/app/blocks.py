@@ -1,6 +1,6 @@
 """The blocks that the chart sections share."""
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
@@ -14,6 +14,7 @@ from app.filter_query import view_query
 from app.language import session_language
 from app.state import TOKEN_PARAM, next_link_token, view_state
 from tracker.display.actors import with_no_state_row
+from tracker.display.basemap import CreditLink
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS
@@ -66,15 +67,6 @@ AUTHORITY_LABEL = lazy_gettext("By an authority")
 
 EVENTS_PATH = "events"
 """The address path of the Events page."""
-
-OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
-"""The copyright page of OpenStreetMap, the same link in every language."""
-
-OPENFREEMAP_URL = "https://openfreemap.org"
-"""The site of the provider of the dark basemap."""
-
-OPENMAPTILES_URL = "https://openmaptiles.org/"
-"""The site of the schema and design of the dark basemap, as its licence asks."""
 
 
 def link_params(
@@ -425,24 +417,15 @@ def count_tiles(
     )
 
 
-def map_credit(dark: bool) -> None:
+def map_credit(links: Iterable[CreditLink]) -> None:
     """Show the credit of the tiles of the map right under it.
 
     The credit control of the map folds after a pan, so this caption stays in view.
-    The dark basemap is an OpenMapTiles style served by OpenFreeMap, so its caption
-    names both with the OpenStreetMap credit.
 
     Args:
-        dark: True when the map draws the dark basemap.
+        links: The links of the credit, from `basemap.Basemap.credit`.
     """
-    osm = f"[{gettext('© OpenStreetMap contributors')}]({OSM_COPYRIGHT_URL})"
-    if dark:
-        st.caption(
-            f"[OpenFreeMap]({OPENFREEMAP_URL}) "
-            f"[© OpenMapTiles]({OPENMAPTILES_URL}) {osm}"
-        )
-    else:
-        st.caption(osm)
+    st.caption(" ".join(f"[{link.text}]({link.url})" for link in links))
 
 
 @contextmanager

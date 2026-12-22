@@ -1,7 +1,10 @@
-"""WCAG colour maths and the land colours of the basemaps, for the contrast tests."""
+"""WCAG colour maths and the land colour of the basemap styles, for the contrast tests."""
 
-LIGHT_LAND = "#f2efe9"
-DARK_LAND = "#0c0c0c"
+import json
+import re
+from pathlib import Path
+
+STATIC = Path(__file__).parents[1] / "src" / "static"
 
 
 def luminance(color: str) -> float:
@@ -29,3 +32,20 @@ def blend(top: str, below: str, opacity: float) -> str:
         for i in (1, 3, 5)
     )
     return "#" + "".join(f"{value:02x}" for value in mixed)
+
+
+def land_colour(style_file: str) -> str:
+    """The `#rrggbb` land colour of a style file: the colour of its `background` layer.
+
+    Args:
+        style_file: The name of the file in `src/static/`, as `basemap.style_file`.
+    """
+    style = json.loads((STATIC / style_file).read_text())
+    (layer,) = [layer for layer in style["layers"] if layer["type"] == "background"]
+    colour = layer["paint"]["background-color"]
+    if colour.startswith("#"):
+        return colour
+    red, green, blue = map(
+        int, re.fullmatch(r"rgb\((\d+),(\d+),(\d+)\)", colour).groups()
+    )
+    return f"#{red:02x}{green:02x}{blue:02x}"

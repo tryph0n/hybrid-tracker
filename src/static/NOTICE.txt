@@ -1,3 +1,14 @@
+basemap-dark-en-277d6338fda7.json,
+basemap-dark-fr-7f38bb4c2423.json,
+basemap-light-en-76d7c771b423.json,
+basemap-light-fr-8de8fcab8732.json:
+the bright (light theme) and dark (dark theme) vector map styles of OpenFreeMap, changed.
+Source: https://tiles.openfreemap.org/styles/bright and https://tiles.openfreemap.org/styles/dark
+Copied: 2026-12-22
+Change: each name label reads the name in the language of the file, then the Latin name, then the local name; the icon circle-11, which the icon file does not hold, is removed from the layers that ask for it; the unused source ne2_shaded is removed.
+Licence: the code of the styles is BSD 3-Clause (copies: licences/bright.txt, licences/dark.txt); their design is CC BY 4.0, modified as described above; the changes of OpenFreeMap to them are MIT (licences/openfreemap-changes.txt).
+Made again with: uv run python scripts/make_basemap_styles.py
+
 countries-57ad795c71bf.geojson: a cut of Natural Earth 1:50m admin-0 countries,
 the 43 states of the European list only.
 Source: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson

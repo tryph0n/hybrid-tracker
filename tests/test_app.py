@@ -52,6 +52,7 @@ from app import cache, filter_query, language, sidebar, where
 from tracker import clock
 from tracker.clock import utc_today
 from tracker.display import charts, hub, i18n
+from tracker.display.basemap_files import read_files
 from tracker.display.charts import theme_of
 from tracker.pipeline import build, ingest, quality
 from tracker.reference import actors, geonames
@@ -2291,9 +2292,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
     assert section[36].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 3
-    assert section[21].value == (
-        "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
-    )
+    assert section[21].value.startswith("[OpenFreeMap](https://openfreemap.org) ")
     map_figure = pio.from_json(section[20].proto.spec)
     assert pio.from_json(section[32].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
@@ -2436,18 +2435,11 @@ def map_and_credit(at: AppTest):
 
 
 def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
-    credits = {
-        "light": "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)",
-        "dark": (
-            "[OpenFreeMap](https://openfreemap.org) "
-            "[© OpenMapTiles](https://openmaptiles.org/) "
-            "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
-        ),
-    }
-    styles = {
-        "light": "open-street-map",
-        "dark": "https://tiles.openfreemap.org/styles/dark",
-    }
+    credit = (
+        "[OpenFreeMap](https://openfreemap.org) "
+        "[© OpenMapTiles](https://openmaptiles.org/) "
+        "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
+    )
     for theme in ["light", "dark"]:
         at = AppTest.from_file(str(APP), default_timeout=30)
         at.context["theme"] = theme
@@ -2455,21 +2447,47 @@ def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
         open_page(at, "map")
         map_figure, caption = map_and_credit(at)
         colours = theme_of(theme == "dark").colors
-        assert map_figure.layout.map.style == styles[theme]
         assert map_figure.data
         colours["Several domains"] = theme_of(theme == "dark").ink
         for trace in map_figure.data:
             assert trace.marker.color == colours[trace.name]
             assert trace.marker.opacity == 0.85
+            assert trace.textfont.family == "Noto Sans Bold"
         assert caption.type == "caption"
-        assert caption.value == credits[theme]
+        assert caption.value == credit
 
 
-def test_the_dark_credit_marks_the_openstreetmap_text_and_keeps_the_link_targets(
-    sample_data_dir, marked_french_catalogue, language
+@pytest.mark.parametrize("language_code", ["en", "fr"])
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_points_map_gets_the_style_file_of_its_theme_and_language(
+    sample_data_dir, marked_french_catalogue, language, theme, language_code
 ):
     at = AppTest.from_file(str(APP), default_timeout=30)
-    at.context["theme"] = "dark"
+    at.context["theme"] = theme
+    at.query_params["lang"] = language_code
+    at.run()
+    i18n.set_language_provider(lambda: language_code)
+    open_page(at, "map")
+    map_figure, _ = map_and_credit(at)
+    file = read_files()[theme][language_code]
+    assert map_figure.layout.map.style == f"/app/static/{file}"
+    assert file.startswith(f"basemap-{theme}-{language_code}-")
+
+
+def test_a_static_file_url_takes_the_base_path_of_the_server(monkeypatch):
+    monkeypatch.setattr(
+        st, "get_option", {"server.baseUrlPath": "/tracker/"}.__getitem__
+    )
+
+    assert where.static_file_url("f.json") == "/tracker/app/static/f.json"
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_credit_marks_the_openstreetmap_text_and_keeps_the_link_targets(
+    sample_data_dir, marked_french_catalogue, language, theme
+):
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.context["theme"] = theme
     at.query_params["lang"] = "fr"
     at.run()
     i18n.set_language_provider(lambda: "fr")

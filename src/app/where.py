@@ -17,6 +17,7 @@ from app.blocks import (
 )
 from app.language import session_language
 from tracker.display import charts
+from tracker.display.basemap import basemap
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext
 from tracker.display.texts import (
@@ -35,6 +36,15 @@ from tracker.display.views import (
 )
 
 BARS_ALL_KEY = "country_only_all"
+
+
+def static_file_url(name: str) -> str:
+    """The URL of a file of `src/static/`, with the base path of the server.
+
+    Args:
+        name: The name of the file.
+    """
+    return charts.static_url(name, str(st.get_option("server.baseUrlPath") or ""))
 
 
 def render_where(
@@ -77,11 +87,19 @@ def render_where(
                 )
             )
         else:
+            base = basemap(theme.dark, session_language())
             st.plotly_chart(
-                cache.points_map(located, shown.in_domain, theme, session_language()),
+                cache.points_map(
+                    located,
+                    shown.in_domain,
+                    theme,
+                    static_file_url(base.style_file),
+                    base.number_font,
+                    session_language(),
+                ),
                 config=CHART_CONFIG,
             )
-            map_credit(theme.dark)
+            map_credit(base.credit)
             chart_blocks(
                 map_notes(
                     [cache.SHOWN_NAMES[name] for name in coverage.sources_with],
@@ -206,9 +224,7 @@ def render_countries(
         countries_page: The Countries affected page, which the link under the note opens.
         countries_params: The query parameters of that link.
     """
-    url = charts.static_url(
-        charts.COUNTRY_MAP["file"], str(st.get_option("server.baseUrlPath") or "")
-    )
+    url = static_file_url(charts.COUNTRY_MAP["file"])
     with chart_card(gettext("Incidents per country"), level=2):
         st.plotly_chart(
             cache.countries_map(by_country, theme, url, session_language()),

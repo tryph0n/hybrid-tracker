@@ -3,6 +3,19 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #697 changes the light basemap of the points map from the
+image tiles of OpenStreetMap to the `bright` vector style of OpenFreeMap, and
+names the places in the language of the page in both themes. Reason: the image
+tiles draw the names in the local language, so no setting translates them, and
+the vector tiles hold the names as data. `bright` has a blue sea and a light
+land, as the old map; `positron` is grey, and `liberty` draws an image of the
+relief under the land, so no contrast can be computed on one land colour. The
+dark basemap stays the `dark` style. The app serves a changed copy of each
+style from `src/static/` for each theme and language, and one module names the
+provider (`tracker.display.basemap`). The credit under the map is the same in
+both themes. The group numbers use `Noto Sans Bold` in both themes. The contrast
+of a number is checked on the land colour that the style file gives.
+
 2026-12-22: issue #597 adds the block "Groups named by the sources" (h2) at the
 end of the Actors page, after the last expander, with a caption, a field "Name
 or alias" and a table of the groups that the passing rows name: aliases, the
