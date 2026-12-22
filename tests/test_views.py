@@ -2089,7 +2089,6 @@ def test_the_date_of_the_data_is_given_only_when_a_drawn_bar_is_in_its_bin(
 @pytest.mark.parametrize(
     ("code", "at_sea", "needle"),
     [
-        pytest.param("all", False, "that pass the filters", id="all"),
         pytest.param("located", False, "a point on the map", id="located"),
         pytest.param("country", False, "a country and no point", id="country"),
         pytest.param("none", False, "no point on the map and no country", id="none"),
@@ -2102,8 +2101,3 @@ def test_each_place_tile_has_its_own_help(code, at_sea, needle):
 
 def test_the_help_of_the_tile_all_incidents_is_the_help_of_the_figure_incidents():
     assert place_help("all", False) == tile_helps("", [], {})["Incidents"]
-
-
-def test_a_code_that_is_no_part_of_the_split_has_no_place_help():
-    with pytest.raises(KeyError):
-        place_help("elsewhere", False)

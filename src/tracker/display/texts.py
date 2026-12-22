@@ -15,6 +15,7 @@ import pandas as pd
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
 from tracker.display.views import (
     CountryOnly,
+    PlaceCode,
     SourceStop,
     WhereSplit,
     count_by_country,
@@ -116,22 +117,19 @@ def incidents_help() -> str:
     )
 
 
-def place_help(code: str, at_sea: bool) -> str:
+def place_help(code: PlaceCode, at_sea: bool) -> str:
     """Give the help of one place tile, the same on every page that draws it.
 
     The words come from the texts that define each part: a point on the map
     (`views.has_point`), a country with no point, and no point and no country.
 
     Args:
-        code: The code of the part: `all`, `located`, `country` or `none`.
+        code: The code of the part.
         at_sea: True when every incident with no country is at sea, as
             `WhereSplit.at_sea` says.
 
     Returns:
         The help text of the tile.
-
-    Raises:
-        KeyError: When `code` is not the code of a part.
     """
     if code == "all":
         return incidents_help()
@@ -161,7 +159,7 @@ def tile_helps(
     official_count: int = 0,
     total: int = 0,
 ) -> dict[str, str]:
-    """Build the help text of each headline figure, in the order of the figures.
+    """Build the help text of each headline figure.
 
     The help of a tile is only in its help icon: no block repeats it.
 
@@ -174,8 +172,7 @@ def tile_helps(
         total: The incidents of the selection.
 
     Returns:
-        The help text by tile, in the order of the tiles. The keys are the
-        English tile labels, used as codes: the page looks a text up by its key
+        The help text by tile. The keys are the English tile labels, used as codes: the page looks a text up by its key
         and translates the label where it shows it.
     """
     if delayed_names:

@@ -2700,6 +2700,7 @@ def test_a_place_tile_has_the_same_help_on_the_overview_and_the_geography_page(
     place = ["At a place", "In a country only", "At sea only"]
     assert [overview[label] for label in place] == [geography[label] for label in place]
     assert geography["All incidents"] == overview["Incidents"]
+    assert "only a sea and no country" in overview["At sea only"]
 
 
 def card_children(cell) -> list:
@@ -4334,7 +4335,9 @@ def test_the_tile_of_the_incidents_with_no_country_says_no_country_when_not_all_
         "sources=leiden&where=none",
     )
     assert tile_link_labels(at)[-1] == "With no country"
-    assert [m.help for m in at.metric if m.label == "With no country"] != [""]
+    assert "no point on the map and no country" in next(
+        m.help for m in at.metric if m.label == "With no country"
+    )
 
 
 def test_the_navigation_menu_is_in_the_top_header(sample_data_dir, monkeypatch):

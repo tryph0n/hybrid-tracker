@@ -110,6 +110,7 @@ def test_the_three_tiles_are_one_row_of_the_tile_row_and_the_change_is_grey_with
         "Last 30 days",
         "Officially attributed",
     ]
+    assert all(card_children(cell)[0].help for cell in grid.children.values())
     last_30 = next(m for m in at.metric if m.label == "Last 30 days")
     assert (last_30.value, last_30.delta) == ("1", "1")
     assert last_30.proto.color == MetricProto.MetricColor.GRAY
