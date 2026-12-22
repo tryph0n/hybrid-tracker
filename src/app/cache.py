@@ -374,8 +374,10 @@ def state_panels_of(_rows: pd.DataFrame, key: StateKey) -> pd.DataFrame:
 
 @st.cache_resource(max_entries=STATE_VALUE_CACHE_ENTRIES, show_spinner=False)
 @in_language
-def top_states_of(_rows: pd.DataFrame, key: StateKey, limit: int) -> pd.DataFrame:
-    """Cache `top_states` for each filter state and limit, read only.
+def top_states_of(
+    _rows: pd.DataFrame, key: StateKey, limit: int | None
+) -> pd.DataFrame:
+    """Cache `top_states` for each filter state and limit (None: no limit), read only.
 
     The panels come from `state_panels_of`, so the Actors page and the Overview
     share them.

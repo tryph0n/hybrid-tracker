@@ -89,7 +89,9 @@ def state_panels(rows: pd.DataFrame) -> pd.DataFrame:
     return table.reset_index(drop=True)[["code", "state", "incidents"]]
 
 
-def top_states(rows: pd.DataFrame, panels: pd.DataFrame, limit: int) -> pd.DataFrame:
+def top_states(
+    rows: pd.DataFrame, panels: pd.DataFrame, limit: int | None
+) -> pd.DataFrame:
     """List the first states of the Actors page with the incidents of each level.
 
     The states, their order and their `incidents` are those of `panels`. Each
@@ -100,13 +102,13 @@ def top_states(rows: pd.DataFrame, panels: pd.DataFrame, limit: int) -> pd.DataF
     Args:
         rows: The passing rows, from `Shown.rows`.
         panels: The states, from `state_panels`.
-        limit: The most states to list.
+        limit: The most states to list, or None for every state.
 
     Returns:
-        The first `limit` rows of `panels`, with a column for each of `LEVELS`.
+        The first `limit` rows of `panels` (all of them with no limit), with a column for each of `LEVELS`.
         Empty when `panels` is.
     """
-    top = panels.head(limit).copy()
+    top = panels.iloc[:limit].copy()
     for level in LEVELS:
         found = memberships(rows[rows["attribution"] == level], "actor_codes")
         top[level] = (
@@ -133,20 +135,20 @@ def no_state_place(panels: pd.DataFrame, none_incidents: int) -> int:
 
 
 def with_no_state_row(
-    top: pd.DataFrame, none_incidents: int, limit: int, label: str
+    top: pd.DataFrame, none_incidents: int, limit: int | None, label: str
 ) -> pd.DataFrame:
     """Put the row "No state named" among the first states, at its place.
 
     The place is `no_state_place` on the rows of `top`: it is the place on the
     list of all the states whenever it is under `limit`, and the row then leaves
-    the last state out. At `limit` or more it is not in the first `limit` rows,
+    the last state out. With no limit the row leaves none out. At `limit` or more it is not in the first `limit` rows,
     and the list is `top` as it is. The row has no state, so its level cells are
     empty (`<NA>`), not 0: no level applies to it. `top` is not changed.
 
     Args:
-        top: The first states, from `top_states`, at most `limit` rows.
+        top: The first states, from `top_states` with the same `limit`.
         none_incidents: The incidents with no state, from `no_state_named`.
-        limit: The most rows to list.
+        limit: The most rows to list, or None for no limit: every state and the row.
         label: The text of the row in the `state` column.
 
     Returns:
@@ -162,7 +164,7 @@ def with_no_state_row(
     ).astype(states.dtypes.to_dict())
     return pd.concat(
         [states.iloc[:place], row, states.iloc[place:]], ignore_index=True
-    ).head(limit)
+    ).iloc[:limit]
 
 
 def state_level(rows: pd.DataFrame, code: str, level: str) -> StateLevel:

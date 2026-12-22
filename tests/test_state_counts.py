@@ -270,6 +270,9 @@ def test_the_top_states_of_rows_that_name_no_state_are_empty_with_a_column_for_e
         pytest.param(0, 5, ["RU", "CN", "UA", ""], id="0 incidents: last"),
         pytest.param(0, 3, ["RU", "CN", "UA"], id="place after the limit: no row"),
         pytest.param(
+            9, None, ["", "RU", "CN", "UA"], id="no limit: every state and the row"
+        ),
+        pytest.param(
             1,
             2,
             ["RU", ""],
