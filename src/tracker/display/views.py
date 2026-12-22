@@ -42,17 +42,6 @@ from tracker.schema import (
 )
 
 EMPTY = "—"
-BARS_NAME_PAD_PX = 24
-NAME_LETTER_PX = (
-    (" ", 3.6),
-    ("ijlt()", 3.5),
-    ("frsc", 5.1),
-    ("aekvxyz", 5.6),
-    ("bdghnopqu", 6.4),
-    ("mw", 10.3),
-    ("M", 9.2),
-)
-NAME_OTHER_LETTER_PX = 6.2
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -780,76 +769,67 @@ def domain_hover(domain: str, country: str, solid: int, hatched: int) -> str:
     )
 
 
-@dataclass(frozen=True)
-class GridRow:
-    """One row of the grid of counts under the bars.
-
-    `domain` is None for the row of all domains. `countries`, `texts` and
-    `hovers` have one entry for each cell with a count, in the order of the
-    bars; a country with no incident in the domain has no cell, so it has no
-    text and no hover.
-    """
-
-    domain: str | None
-    name: str
-    countries: list[str]
-    texts: list[str]
-    hovers: list[str]
+BARS_SHOWN = 15
 
 
-def bars_grid(
-    counts: pd.DataFrame, domains: Collection[str], countries: Sequence[str]
-) -> list[GridRow]:
-    """The grid of the counts under the bars of the incidents in a country only.
+def country_bars(counts: pd.DataFrame, limit: int | None = None) -> pd.DataFrame:
+    """The counts of the bars of the incidents in a country only, in the order of the bars.
+
+    The chart, the table under it and the caption take their counts from here,
+    so they cannot differ.
 
     Args:
         counts: `CountryOnly.counts`.
-        domains: The domains in the order of the legend. A domain with no
-            incident in `counts` has no row.
-        countries: The codes of the countries, in the order of the bars.
+        limit: The number of countries to keep, the ones with the most incidents.
+            None keeps every country.
 
     Returns:
-        The row "All domains", then one row for each domain of `counts`. A
-        domain cell is the solid plus the hatched count; a country with no
-        incident in the domain has no cell.
+        The lines of `counts` with `country` (its name), `count` (the solid plus
+        the hatched count of the country in the domain) and `total` (the count of
+        the country in all domains). The countries come with the largest total
+        first and, for one total, in name order; the lines of a country come
+        together.
     """
-    by_country = (counts["solid"] + counts["hatched"]).groupby(counts["code"]).sum()
-    rows = [
-        GridRow(
-            domain=None,
-            name=gettext("All domains"),
-            countries=list(countries),
-            texts=[f"{by_country[code]:,}" for code in countries],
-            hovers=[
-                ngettext(
-                    "All domains<br>%(country)s: %(number)s incident",
-                    "All domains<br>%(country)s: %(number)s incidents",
-                    int(by_country[code]),
-                    country=country_name(code),
-                    number=f"{by_country[code]:,}",
-                )
-                for code in countries
-            ],
-        )
-    ]
-    for domain in [d for d in domains if d in set(counts["domain"])]:
-        own = counts[counts["domain"] == domain].set_index("code")
-        solids = own["solid"].astype(int).to_dict()
-        hatcheds = own["hatched"].astype(int).to_dict()
-        cells, texts, hovers = [], [], []
-        for code in countries:
-            if code not in solids:
-                continue
-            cells.append(code)
-            solid, hatched = solids[code], hatcheds[code]
-            texts.append(f"{solid + hatched:,}")
-            hovers.append(domain_hover(domain, country_name(code), solid, hatched))
-        rows.append(
-            GridRow(
-                domain=domain, name=domain, countries=cells, texts=texts, hovers=hovers
-            )
-        )
-    return rows
+    bars = counts.assign(
+        country=counts["code"].map(country_name),
+        count=counts["solid"] + counts["hatched"],
+    )
+    bars["total"] = bars.groupby("code")["count"].transform("sum")
+    bars = bars.sort_values(
+        ["total", "country", "domain"], ascending=[False, True, True], kind="stable"
+    )
+    kept = bars["code"].drop_duplicates()
+    if limit is not None:
+        kept = kept.head(limit)
+    return bars[bars["code"].isin(kept)].reset_index(drop=True)
+
+
+def bars_table(bars: pd.DataFrame, domains: Sequence[str]) -> pd.DataFrame:
+    """The table of the counts of the bars: one row for each bar, in the same order.
+
+    Args:
+        bars: The result of `country_bars`.
+        domains: The domains in the order of the legend. A domain with no line in
+            `bars` has no column.
+
+    Returns:
+        The columns Country and All domains, then one for each domain of `bars`.
+        A country with no incident in a domain has a missing cell.
+    """
+    rows = bars.drop_duplicates("code")
+    by_domain = bars.pivot(index="code", columns="domain", values="count").reindex(
+        rows["code"]
+    )
+    table = pd.DataFrame(
+        {
+            gettext("Country"): rows["country"].to_numpy(),
+            gettext("All domains"): rows["total"].to_numpy(),
+        }
+    )
+    for domain in domains:
+        if domain in by_domain:
+            table[domain] = by_domain[domain].astype("Int64").to_numpy()
+    return table
 
 
 def source_date(value: Any) -> str:
@@ -1316,43 +1296,6 @@ def last_fetch(quality: pd.DataFrame | None) -> str:
     fetched = pd.to_datetime(newest["last_fetch_at"], utc=True, errors="coerce")
     latest = fetched.max()
     return "" if pd.isna(latest) else source_date(latest)
-
-
-def bars_min_width(countries: int, largest: int = 0) -> int:
-    """The least width, in pixels, of the bars of the incidents in a country only.
-
-    It gives each country room for its name turned 90 degrees and for its
-    largest number in the grid. With counts of up to 3 digits, the 43 states of
-    the European list need 798 px, less than the 820 px of the main block at
-    1280 px wide with the sidebar open, so a desktop shows them all with no
-    sideways scroll. A count of 4 digits widens the columns.
-
-    Args:
-        countries: The number of countries on the horizontal axis.
-        largest: The largest number of the grid.
-    """
-    column = max(16, 4 * len(f"{largest:,}") + 3)
-    return column * countries + 110
-
-
-def name_px(name: str) -> int:
-    """The room in pixels for a country name turned 90 degrees at size 12.
-
-    It is an estimate of the drawn length from the width of each kind of
-    letter, fitted to the 43 European names, plus a pad for the tick and for the
-    error of the fit, so that the name keeps at least 8 px to the grid under it.
-
-    Args:
-        name: The country name on the horizontal axis of the bars.
-    """
-    width = sum(
-        next(
-            (px for letters, px in NAME_LETTER_PX if char in letters),
-            NAME_OTHER_LETTER_PX,
-        )
-        for char in name
-    )
-    return round(width) + BARS_NAME_PAD_PX
 
 
 LINE_FIELDS = [

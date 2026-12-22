@@ -26,32 +26,15 @@ from tracker.display.texts import (
     split_line,
 )
 from tracker.display.views import (
+    BARS_SHOWN,
     Place,
     Shown,
-    bars_min_width,
+    bars_table,
+    country_bars,
     has_point,
 )
 
-BARS_SCROLL_KEY = "country_only_scroll"
-BARS_CHART_KEY = "country_only_bars"
-
-
-def bars_scroll_css(scroll_key: str, chart_key: str, min_width: int) -> str:
-    """The style that lets the bars scroll sideways, and the page not.
-
-    Streamlit never makes a chart wider than its parent, so the chart gets a
-    minimum width and its keyed container scrolls. Drag and zoom stay off, so a
-    swipe up or down over the chart still scrolls the page.
-
-    Args:
-        scroll_key: The key of the container around the chart.
-        chart_key: The key of the chart.
-        min_width: The least width of the chart, in pixels.
-    """
-    return (
-        f"<style>.st-key-{scroll_key} {{ overflow-x: auto; }} "
-        f".st-key-{chart_key} {{ min-width: {min_width}px; }}</style>"
-    )
+BARS_ALL_KEY = "country_only_all"
 
 
 def render_where(
@@ -107,31 +90,59 @@ def render_where(
             )
     if not located.empty:
         render_places(located, shown, key, theme)
+    shown_bars = None
     if split.countries_only:
         with chart_card(count_title(split.countries_only, "country_only"), level=3):
             if not bars.counts.empty:
-                largest_bar = int(
-                    (bars.counts["solid"] + bars.counts["hatched"])
-                    .groupby(bars.counts["code"])
-                    .sum()
-                    .max()
+                shown_bars = bars_shown(bars.counts["code"].nunique())
+                st.plotly_chart(
+                    cache.country_only_chart(
+                        bars.counts, theme, shown_bars, session_language()
+                    ),
+                    config=CHART_CONFIG,
                 )
-                with st.container(key=BARS_SCROLL_KEY):
-                    st.html(
-                        bars_scroll_css(
-                            BARS_SCROLL_KEY,
-                            BARS_CHART_KEY,
-                            bars_min_width(bars.counts["code"].nunique(), largest_bar),
-                        )
-                    )
-                    st.plotly_chart(
-                        cache.country_only_chart(
-                            bars.counts, theme, session_language()
-                        ),
-                        config=CHART_CONFIG,
-                        key=BARS_CHART_KEY,
-                    )
-            st.markdown(country_only_caption(split.countries_only, bars, countries))
+            st.markdown(
+                country_only_caption(split.countries_only, bars, countries, shown_bars)
+            )
+    if shown_bars is not None:
+        draw_bars_table(country_bars(bars.counts, shown_bars), list(theme.colors))
+
+
+def bars_shown(countries: int) -> int:
+    """The number of bars to draw, with the toggle "Show all" when some are left out.
+
+    The toggle shows only above `BARS_SHOWN` countries. Its label holds the
+    count, so it has a fixed key.
+
+    Args:
+        countries: The number of countries that have an incident in a country only.
+    """
+    if countries <= BARS_SHOWN:
+        return countries
+    everything = st.toggle(
+        gettext("Show all %(count)s countries", count=countries), key=BARS_ALL_KEY
+    )
+    return countries if everything else BARS_SHOWN
+
+
+def draw_bars_table(bars: pd.DataFrame, domains: list[str]) -> None:
+    """Draw the table of the counts under the card of the bars.
+
+    Args:
+        bars: The result of `country_bars`.
+        domains: The domains in the order of the legend.
+    """
+    table = bars_table(bars, domains)
+    country, *numbers = table.columns
+    st.dataframe(
+        table,
+        hide_index=True,
+        placeholder="",
+        column_config={
+            country: st.column_config.TextColumn(pinned=True),
+            **{name: st.column_config.NumberColumn(format="%,d") for name in numbers},
+        },
+    )
 
 
 def place_labels(found: list[Place]) -> list[str]:
