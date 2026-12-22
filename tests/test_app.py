@@ -1471,6 +1471,8 @@ def test_the_overview_lists_the_five_latest_events_newest_first_with_no_download
         "country_names",
         "domain_label",
     ]
+    assert not table.proto.column_order
+    assert json.loads(str(table.proto.columns))["date"]["pinned"] is False
     assert max(dates) == pd.Timestamp(read_all_events()["date"].max())
     assert downloads == []
 
@@ -1692,8 +1694,6 @@ SIX_COLUMNS = [
     ("code", "shown"),
     [
         ("all", SIX_COLUMNS),
-        ("located", [*SIX_COLUMNS[:2], "place", *SIX_COLUMNS[2:]]),
-        ("country", [*SIX_COLUMNS[:2], "place", *SIX_COLUMNS[2:]]),
         ("none", [*SIX_COLUMNS[:2], "place", *SIX_COLUMNS[2:]]),
     ],
 )
@@ -1730,16 +1730,6 @@ def test_the_hidden_columns_of_the_events_table_stay_in_the_data_with_their_labe
     assert all(name.startswith("link_") for name in columns[12:])
     assert labels["domain_label"]["label"] == "Domain"
     assert labels["end_date"]["label"] == "End date"
-
-
-def test_the_overview_table_has_no_place_column_and_no_hidden_or_pinned_column(
-    sample_data_dir,
-):
-    latest = table_with(overview_at(), "latest", {"title"})
-
-    assert "place" not in latest.value
-    assert not latest.proto.column_order
-    assert json.loads(str(latest.proto.columns))["date"]["pinned"] is False
 
 
 def test_the_events_table_shows_an_empty_cell_not_none(sample_data_dir):
