@@ -8,6 +8,7 @@ from collections.abc import Mapping
 import pandas as pd
 
 from tracker.display.labels import DOMAIN_LABELS, country_name, translated
+from tracker.display.views import sort_by_name
 from tracker.schema import EUROPEAN_STATES
 
 MIN_POPULATION = 100_000
@@ -89,8 +90,8 @@ def country_ranking(
             ),
         }
     )
-    table = table.sort_values(
-        ["events", "country"], ascending=[False, True], kind="stable"
+    table = sort_by_name(
+        table, ["events", "country"], ascending=[False, True]
     ).reset_index(drop=True)
     table["rank"] = table["events"].rank(method="min", ascending=False).astype(int)
     enough = table["population"].fillna(0) >= MIN_POPULATION

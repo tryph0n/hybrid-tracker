@@ -17,6 +17,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
 
+from tracker.display import formats
 from tracker.display.country_map import FEATURE_KEY, Box, read_table, union
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
@@ -34,6 +35,7 @@ from tracker.display.views import (
     country_bars,
     domain_hover,
     places,
+    sort_by_name,
 )
 
 # Single-hue ramps for magnitudes, from few to many incidents.
@@ -417,7 +419,7 @@ def country_domain_chart(
     order = (
         by_country.rename(columns={"events": "total"})
         .assign(country=lambda t: t["code"].map(country_name))
-        .sort_values(["total", "country"], ascending=[False, True], kind="stable")
+        .pipe(sort_by_name, ["total", "country"], ascending=[False, True])
         .head(top)
     )
     fig = go.Figure()
@@ -533,8 +535,11 @@ def place_hover(place: Place) -> str:
     if place.count == 1:
         return incident_hover(place.incidents.iloc[0], list(place.domain_counts))
     lines = [
-        f"<b>{gettext('%(count)s incidents here', count=f'{place.count:,}')}</b>",
-        *(wrapped(f"{label}: {n:,}") for label, n in place.domain_counts.items()),
+        f"<b>{gettext('%(count)s incidents here', count=formats.number(place.count))}</b>",
+        *(
+            wrapped(f"{label}: {formats.number(n)}")
+            for label, n in place.domain_counts.items()
+        ),
         "",
     ]
     points = translated(POINT_SOURCES)
@@ -880,7 +885,7 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme, limit: int) -> go.Fig
         x=[0] * len(names),
         y=names,
         orientation="h",
-        text=[f"{total:,}" for total in rows["total"]],
+        text=[formats.number(total) for total in rows["total"]],
         textposition="outside",
         textfont={"color": theme.ink},
         cliponaxis=False,
@@ -916,7 +921,7 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme, limit: int) -> go.Fig
     )
     set_layout(
         fig,
-        right=BAR_TOTAL_DIGIT_PX * len(f"{largest:,}") + 8,
+        right=BAR_TOTAL_DIGIT_PX * len(formats.number(largest)) + 8,
         top=BARS_TOP_PX,
         legend_y=1.02,
     )

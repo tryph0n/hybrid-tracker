@@ -13,6 +13,7 @@ from app import cache, language
 from app.filter_query import view_query
 from app.language import session_language
 from app.state import TOKEN_PARAM, next_link_token, view_state
+from tracker.display import formats, i18n
 from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
 from tracker.display.charts import Theme
@@ -38,8 +39,37 @@ About 80 characters or fewer per line, the limit of WCAG 2.2 1.4.8 (AAA). Stream
 caps a width in pixels at the width of its parent, so a narrow window is unchanged.
 """
 
-CHART_CONFIG = {"scrollZoom": False}
-"""The Plotly config of each chart of the page."""
+
+def chart_config() -> dict[str, Any]:
+    """Return the Plotly config of each chart, in the language of the page.
+
+    An English page gets no locale. Another language gets the month and day names
+    and the number marks of `tracker.display.formats`, as the `locales` setting of
+    plotly.js. Plotly takes the default `separators` of a figure from the marks, so
+    no figure sets them. The config goes in the call, not in the cached figure,
+    because the cache gives one figure to the sessions of every language.
+
+    Returns:
+        A new dict for the `config` of `st.plotly_chart`.
+    """
+    config: dict[str, Any] = {"scrollZoom": False}
+    code = i18n.current_language()
+    if code != i18n.DEFAULT_LANGUAGE:
+        config["locale"] = code
+        config["locales"] = {
+            code: {
+                "format": {
+                    "months": formats.month_names(),
+                    "shortMonths": formats.month_names(abbreviated=True),
+                    "days": formats.day_names(),
+                    "shortDays": formats.day_names(abbreviated=True),
+                    "decimal": formats.decimal_mark(),
+                    "thousands": formats.group_separator(),
+                }
+            }
+        }
+    return config
+
 
 WHERE_KEY = "where"
 """The address parameter and the widget key of the filter by place of the Events page."""
@@ -408,7 +438,7 @@ def count_tiles(
         [
             Tile(
                 part.label,
-                f"{part.incidents:,}",
+                formats.number(part.incidents),
                 help=part.help,
                 link=events_link(part.label, events_page, params, part.code),
             )
@@ -644,7 +674,7 @@ def domain_mix_card(
     with chart_card(heading, level=level):
         st.plotly_chart(
             cache.domain_mix_chart(in_domain, theme, session_language()),
-            config=CHART_CONFIG,
+            config=chart_config(),
         )
         st.caption(
             gettext(

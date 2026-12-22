@@ -18,6 +18,7 @@ from tracker.display.labels import (
     DOMAIN_LABELS,
     EVENT_STATUS_LABELS,
     country_name,
+    country_sort_key,
 )
 from tracker.display.views import Filters
 from tracker.schema import ATTRIBUTIONS, DOMAINS, EVENT_STATUSES
@@ -188,7 +189,7 @@ def render(
     )
     actor_options = sorted(
         {code for codes in all_events["actor_codes"] for code in codes},
-        key=country_name,
+        key=country_sort_key,
     )
     start_from_link("actors", actor_options, defaults["actors"], from_address=new)
     start_from_link(
@@ -197,7 +198,7 @@ def render(
     start_from_link("statuses", EVENT_STATUSES, defaults["statuses"], from_address=new)
     country_options = sorted(
         {code for codes in all_events["country_codes"] for code in codes if code},
-        key=country_name,
+        key=country_sort_key,
     )
     start_from_link(
         "countries", country_options, defaults["countries"], from_address=new

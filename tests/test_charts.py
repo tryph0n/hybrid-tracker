@@ -838,3 +838,15 @@ def test_the_hover_is_built_once_for_each_place_not_for_each_point(monkeypatch):
 
     assert len(trace.hovertext) == 4
     assert len(built) == 2
+
+
+def test_on_a_french_page_the_countries_of_one_total_are_in_french_name_order(language):
+    language("fr")
+    theme = theme_of(False)
+    air = next(iter(theme.colors))
+
+    fig = charts.country_domain_chart(
+        *country_counts(("CH", air, 1), ("SE", air, 1), ("VA", air, 1)), theme, top=3
+    )
+
+    assert list(fig.data[0].y) == ["État de la Cité du Vatican", "Suède", "Suisse"]

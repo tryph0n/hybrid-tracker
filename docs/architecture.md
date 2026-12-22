@@ -246,6 +246,7 @@ flowchart TB
   module_tracker_display_countries["tracker.display.countries"]
   module_tracker_display_country_map["tracker.display.country_map"]
   module_tracker_display_credits["tracker.display.credits"]
+  module_tracker_display_formats["tracker.display.formats"]
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
@@ -287,6 +288,7 @@ flowchart TB
   module_cut_country_map_py["cut_country_map.py"]
   module_fetch_population_py["fetch_population.py"]
   module_make_basemap_styles_py["make_basemap_styles.py"]
+  module_make_formats_py["make_formats.py"]
   module_make_logo_py["make_logo.py"]
   module_measure_load_py["measure_load.py"]
   module_app_blocks --> module_app_cache
@@ -296,6 +298,7 @@ flowchart TB
   module_app_blocks --> module_tracker_display_actors
   module_app_blocks --> module_tracker_display_basemap
   module_app_blocks --> module_tracker_display_charts
+  module_app_blocks --> module_tracker_display_formats
   module_app_blocks --> module_tracker_display_i18n
   module_app_blocks --> module_tracker_display_labels
   module_app_blocks --> module_tracker_display_texts
@@ -340,6 +343,7 @@ flowchart TB
   module_app_overview --> module_app_language
   module_app_overview --> module_tracker_display_charts
   module_app_overview --> module_tracker_display_countries
+  module_app_overview --> module_tracker_display_formats
   module_app_overview --> module_tracker_display_i18n
   module_app_overview --> module_tracker_display_labels
   module_app_overview --> module_tracker_display_texts
@@ -372,6 +376,7 @@ flowchart TB
   module_app_page_countries --> module_app_state
   module_app_page_countries --> module_tracker_display_charts
   module_app_page_countries --> module_tracker_display_countries
+  module_app_page_countries --> module_tracker_display_formats
   module_app_page_countries --> module_tracker_display_i18n
   module_app_page_countries --> module_tracker_display_labels
   module_app_page_countries --> module_tracker_display_texts
@@ -445,6 +450,7 @@ flowchart TB
   module_app_where --> module_app_language
   module_app_where --> module_tracker_display_basemap
   module_app_where --> module_tracker_display_charts
+  module_app_where --> module_tracker_display_formats
   module_app_where --> module_tracker_display_i18n
   module_app_where --> module_tracker_display_texts
   module_app_where --> module_tracker_display_views
@@ -474,24 +480,30 @@ flowchart TB
   module_tracker_display_basemap --> module_tracker_display_basemap_files
   module_tracker_display_basemap --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_country_map
+  module_tracker_display_charts --> module_tracker_display_formats
   module_tracker_display_charts --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_labels
   module_tracker_display_charts --> module_tracker_display_views
   module_tracker_display_countries --> module_tracker_display_labels
+  module_tracker_display_countries --> module_tracker_display_views
   module_tracker_display_countries --> module_tracker_schema
   module_tracker_display_credits --> module_tracker_display_i18n
   module_tracker_display_credits --> module_tracker_display_views
   module_tracker_display_credits --> module_tracker_sources
+  module_tracker_display_formats --> module_tracker_countries
+  module_tracker_display_formats --> module_tracker_display_i18n
   module_tracker_display_hub --> module_tracker_errors
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
   module_tracker_display_hub --> module_tracker_store
-  module_tracker_display_labels --> module_tracker_countries
+  module_tracker_display_labels --> module_tracker_display_formats
   module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_static_files --> module_tracker_errors
+  module_tracker_display_texts --> module_tracker_display_formats
   module_tracker_display_texts --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_views
+  module_tracker_display_views --> module_tracker_display_formats
   module_tracker_display_views --> module_tracker_display_i18n
   module_tracker_display_views --> module_tracker_display_labels
   module_tracker_display_views --> module_tracker_schema
@@ -645,6 +657,10 @@ flowchart TB
   module_make_basemap_styles_py --> module_tracker_display_static_files
   module_make_basemap_styles_py --> module_tracker_http
   module_make_basemap_styles_py --> module_tracker_paths
+  module_make_formats_py --> module_app_language
+  module_make_formats_py --> module_tracker_countries
+  module_make_formats_py --> module_tracker_display_i18n
+  module_make_formats_py --> module_tracker_paths
   module_measure_load_py --> module_tracker_paths
 ```
 
@@ -683,6 +699,7 @@ flowchart TB
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with the rate per million. | pandas |
 | `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
+| `tracker.display.formats` | `src/tracker/display/formats.py` | Numbers, dates and country names in the language of the page. |  |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours and country names of the dashboard. |  |
@@ -724,5 +741,6 @@ flowchart TB
 | `cut_country_map.py` | `scripts/cut_country_map.py` | Cut the Natural Earth admin-0 countries file for the countries map. |  |
 | `fetch_population.py` | `scripts/fetch_population.py` | Write the population of the states of the European list for one year. |  |
 | `make_basemap_styles.py` | `scripts/make_basemap_styles.py` | Make the basemap style files of the points map. |  |
+| `make_formats.py` | `scripts/make_formats.py` | Write the language files of the app from the Babel locale data. | babel, pycountry |
 | `make_logo.py` | `scripts/make_logo.py` | Draw the wordmark of the site as letter paths and write \`src/static/logo.svg\`. | fontTools |
 | `measure_load.py` | `scripts/measure_load.py` | Measure the load and interaction times of the dashboard in a limited process. | playwright |

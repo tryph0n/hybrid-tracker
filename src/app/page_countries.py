@@ -22,14 +22,14 @@ from app.blocks import (
 )
 from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
 from app.state import view_state
-from tracker.display import charts
+from tracker.display import charts, formats
 from tracker.display.countries import (
     MIN_POPULATION,
     RATE_FORMAT,
     country_ranking,
 )
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.labels import country_name
+from tracker.display.labels import country_name, country_sort_key
 from tracker.display.texts import last_30_note, tile_helps
 from tracker.display.views import Filters, Shown, SourceStop
 from tracker.reference.population import Population, load_population
@@ -249,7 +249,7 @@ def tiles(shown: Shown, events_page: st.Page, code: str) -> None:
         [
             Tile(
                 gettext("Incidents"),
-                incidents,
+                formats.number(incidents),
                 help=gettext("The incidents of this country that pass the filters."),
                 link=incidents_link(events_page, code),
             ),
@@ -260,7 +260,7 @@ def tiles(shown: Shown, events_page: st.Page, code: str) -> None:
             ),
             Tile(
                 str(overview.TILE_LABELS["Officially attributed"]),
-                f"{shown.official_count / incidents:.1%}",
+                formats.share(shown.official_count / incidents),
                 help=helps["Officially attributed"],
                 link=overview.official_link(shown, events_page, countries=[code]),
             ),
@@ -335,7 +335,7 @@ def ranking_table(
         gettext(
             "A state of fewer than %(minimum)s people shows no rate: one "
             "incident there would give a rate that reads as high.",
-            minimum=f"{MIN_POPULATION:,}",
+            minimum=formats.number(MIN_POPULATION),
         )
     )
     st.caption(
@@ -343,9 +343,9 @@ def ranking_table(
             "No rate is shown for %(countries)s: the World Bank gives no "
             "population figure.",
             countries=", ".join(
-                sorted(
-                    country_name(code)
-                    for code in EUROPEAN_STATES - population.values.keys()
+                country_name(code)
+                for code in sorted(
+                    EUROPEAN_STATES - population.values.keys(), key=country_sort_key
                 )
             ),
         )

@@ -1,0 +1,119 @@
+"""Numbers, dates and country names in the language of the page.
+
+The marks come from the generated files `locales/<code>/formats.json` (see
+`scripts/make_formats.py`), not from Babel, which the image does not hold. The
+language is the one that `tracker.display.i18n` uses, so a cached body under
+`cache.in_language` gets the language of its argument. A language with no file
+gets the English marks. An English page keeps the country names of
+`tracker.countries.country_name`, because the data run matches these names in the
+texts of the sources.
+"""
+
+import datetime
+import functools
+import json
+import unicodedata
+from typing import Any
+
+from tracker import countries
+from tracker.display import i18n
+
+_PERCENT_NUMBER = "#,##0"
+
+# Read at import, so that a test that points `i18n.LOCALES` at a folder of catalogs
+# keeps the format files.
+_LOCALES = i18n.LOCALES
+
+
+@functools.cache
+def _file(language: str) -> dict[str, Any]:
+    path = _LOCALES / language / "formats.json"
+    if not path.is_file():
+        path = _LOCALES / i18n.DEFAULT_LANGUAGE / "formats.json"
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return data
+
+
+def _formats() -> dict[str, Any]:
+    return _file(i18n.current_language())
+
+
+def group_separator() -> str:
+    """The mark between the thousands of a whole number in the page language."""
+    return str(_formats()["group"])
+
+
+def decimal_mark() -> str:
+    """The mark before the decimals of a number in the page language."""
+    return str(_formats()["decimal"])
+
+
+def month_names(abbreviated: bool = False) -> list[str]:
+    """The twelve month names of the page language, January first."""
+    return list(_formats()["months"]["abbreviated" if abbreviated else "wide"])
+
+
+def day_names(abbreviated: bool = False) -> list[str]:
+    """The seven day names of the page language, Sunday first."""
+    return list(_formats()["days"]["abbreviated" if abbreviated else "wide"])
+
+
+def number(value: int) -> str:
+    """Writes a whole number with the group separator of the page language.
+
+    Args:
+        value: The number.
+
+    Returns:
+        For example `1,009` in English and `1 009` (U+202F) in French.
+    """
+    return f"{value:,}".replace(",", group_separator())
+
+
+def share(fraction: float) -> str:
+    """Writes a share with one decimal and the percent sign of the page language.
+
+    Args:
+        fraction: The share as a fraction of one, such as `0.123`.
+
+    Returns:
+        For example `12.3%` in English and `12,3 %` (U+00A0) in French.
+    """
+    digits = f"{fraction:.1%}".removesuffix("%").replace(".", decimal_mark())
+    return str(_formats()["percent_pattern"]).replace(_PERCENT_NUMBER, digits)
+
+
+def month_year(day: datetime.date) -> str:
+    """Writes a month and a year, such as `March 2025` or `mars 2025`."""
+    return f"{_formats()['months']['wide'][day.month - 1]} {day.year}"
+
+
+def day_month_year(day: datetime.date) -> str:
+    """Writes a day, a month and a year, such as `3 March 2025` or `3 mars 2025`."""
+    return f"{day.day} {month_year(day)}"
+
+
+def country_name(code: str) -> str:
+    """Names a country in the page language.
+
+    Args:
+        code: An alpha-2 code that `tracker.countries.country_name` names.
+
+    Returns:
+        The English name of `tracker.countries.country_name` on an English page,
+        else the name of the language file, or the English name if the file has
+        none.
+    """
+    names = _formats().get("countries", {})
+    return str(names[code]) if code in names else countries.country_name(code)
+
+
+def sort_key(name: str) -> str:
+    """Gives a key that orders names by letter, ignoring accents and case.
+
+    The key is the name in NFKD form without combining marks, then `casefold`.
+    A plain sort puts "Égypte" after "Zambie", and the image has no French
+    system locale for a locale sort.
+    """
+    decomposed = unicodedata.normalize("NFKD", name)
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()

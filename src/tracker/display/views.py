@@ -18,6 +18,7 @@ from typing import Any, Literal, cast, get_args
 
 import pandas as pd
 
+from tracker.display import formats
 from tracker.display.i18n import gettext, ngettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
@@ -790,14 +791,32 @@ def domain_hover(domain: str, country: str, solid: int, hatched: int) -> str:
         "%(hatched)s also name other countries",
         total,
         domain=domain,
-        total=f"{total:,}",
-        solid=f"{solid:,}",
+        total=formats.number(total),
+        solid=formats.number(solid),
         country=country,
-        hatched=f"{hatched:,}",
+        hatched=formats.number(hatched),
     )
 
 
 BARS_SHOWN = 15
+
+
+def sort_by_name(
+    frame: pd.DataFrame, by: list[str], ascending: list[bool]
+) -> pd.DataFrame:
+    """Sort a frame by columns, putting the text columns in name order.
+
+    A text column is compared by `formats.sort_key`, so that accents and case do
+    not move a name ("Estonie", "\u00c9tat de la Cit\u00e9 du Vatican", "Finlande"). A
+    number column keeps its order, and equal rows keep the order they had.
+    """
+
+    def key(column: pd.Series) -> pd.Series:
+        if pd.api.types.is_numeric_dtype(column):
+            return column
+        return column.map(formats.sort_key)
+
+    return frame.sort_values(by, ascending=ascending, kind="stable", key=key)
 
 
 def country_bars(counts: pd.DataFrame, limit: int | None = None) -> pd.DataFrame:
@@ -823,8 +842,8 @@ def country_bars(counts: pd.DataFrame, limit: int | None = None) -> pd.DataFrame
         count=counts["solid"] + counts["hatched"],
     )
     bars["total"] = bars.groupby("code")["count"].transform("sum")
-    bars = bars.sort_values(
-        ["total", "country", "domain"], ascending=[False, True, True], kind="stable"
+    bars = sort_by_name(
+        bars, ["total", "country", "domain"], ascending=[False, True, True]
     )
     kept = bars["code"].drop_duplicates()
     if limit is not None:

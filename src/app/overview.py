@@ -10,12 +10,12 @@ from app import cache
 from app.blocks import (
     ATTRIBUTION_KEY,
     AUTHORITY_LABEL,
-    CHART_CONFIG,
     WHERE_ALL,
     Tile,
     TileLink,
     chart_blocks,
     chart_card,
+    chart_config,
     count_tiles,
     draw_link,
     filter_link,
@@ -29,6 +29,7 @@ from app.blocks import (
     where_parts,
 )
 from app.language import session_language
+from tracker.display import formats
 from tracker.display.charts import Theme
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
@@ -182,7 +183,7 @@ def headline_figures(
         [
             Tile(
                 str(TILE_LABELS["Incidents"]),
-                f"{incidents:,}",
+                formats.number(incidents),
                 help=tile_help["Incidents"],
                 link=list_all_link(events_page, params),
             ),
@@ -197,7 +198,7 @@ def headline_figures(
             ),
             Tile(
                 str(TILE_LABELS["Officially attributed"]),
-                f"{shown.official_count / incidents:.1%}",
+                formats.share(shown.official_count / incidents),
                 help=tile_help["Officially attributed"],
                 link=official_link(shown, events_page),
             ),
@@ -275,7 +276,7 @@ def timeline(
             timeline_figure(
                 shown, stops, filters, theme, data_date, session_language()
             ),
-            config=CHART_CONFIG,
+            config=chart_config(),
         )
         st.markdown(timeline_text.visible)
         chart_blocks(timeline_text)

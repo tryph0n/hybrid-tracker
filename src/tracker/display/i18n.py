@@ -61,8 +61,13 @@ def _translations(language: str, localedir: Path) -> _gettext.NullTranslations:
     return _gettext.translation(DOMAIN, localedir, languages=[language], fallback=True)
 
 
+def current_language() -> str:
+    """Returns the language code of the block or of the session."""
+    return _language.get() or _provider()
+
+
 def _current() -> _gettext.NullTranslations:
-    return _translations(_language.get() or _provider(), LOCALES)
+    return _translations(current_language(), LOCALES)
 
 
 def gettext(message: str, **params: object) -> str:

@@ -13,6 +13,7 @@ from typing import Literal
 
 import pandas as pd
 
+from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
 from tracker.display.views import (
     CountryOnly,
@@ -22,6 +23,7 @@ from tracker.display.views import (
     count_by_country,
     country_bars,
     last_fetch,
+    sort_by_name,
 )
 
 SITE_NAME = lazy_gettext("Europe Hybrid Incidents Tracker")
@@ -65,71 +67,77 @@ def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
         return ""
     precisions = frozenset(incidents["line_precision"])
     years = incidents["line_date"].dt.year.value_counts().sort_index()
-    per_year = ", ".join(f"{year}: {count}" for year, count in years.items())
+    per_year = ", ".join(f"{year}: {formats.number(n)}" for year, n in years.items())
     count = len(incidents)
     if precisions == {"year"} and weekly:
         return ngettext(
-            "%(count)d incident of this selection is left out of the bars, "
+            "%(number)s incident of this selection is left out of the bars, "
             "because the date is known to the year only and the bars are weekly "
             "(%(years)s). They still count in the totals.",
-            "%(count)d incidents of this selection are left out of the bars, "
+            "%(number)s incidents of this selection are left out of the bars, "
             "because the date is known to the year only and the bars are weekly "
             "(%(years)s). They still count in the totals.",
             count,
+            number=formats.number(count),
             years=per_year,
         )
     if precisions == {"year"}:
         return ngettext(
-            "%(count)d incident of this selection is left out of the bars, "
+            "%(number)s incident of this selection is left out of the bars, "
             "because the date is known to the year only and the bars are monthly "
             "(%(years)s). They still count in the totals.",
-            "%(count)d incidents of this selection are left out of the bars, "
+            "%(number)s incidents of this selection are left out of the bars, "
             "because the date is known to the year only and the bars are monthly "
             "(%(years)s). They still count in the totals.",
             count,
+            number=formats.number(count),
             years=per_year,
         )
     if precisions == {"month"} and weekly:
         return ngettext(
-            "%(count)d incident of this selection is left out of the bars, "
+            "%(number)s incident of this selection is left out of the bars, "
             "because the date is known to the month only and the bars are weekly "
             "(%(years)s). They still count in the totals.",
-            "%(count)d incidents of this selection are left out of the bars, "
+            "%(number)s incidents of this selection are left out of the bars, "
             "because the date is known to the month only and the bars are weekly "
             "(%(years)s). They still count in the totals.",
             count,
+            number=formats.number(count),
             years=per_year,
         )
     if precisions == {"month"}:
         return ngettext(
-            "%(count)d incident of this selection is left out of the bars, "
+            "%(number)s incident of this selection is left out of the bars, "
             "because the date is known to the month only and the bars are monthly "
             "(%(years)s). They still count in the totals.",
-            "%(count)d incidents of this selection are left out of the bars, "
+            "%(number)s incidents of this selection are left out of the bars, "
             "because the date is known to the month only and the bars are monthly "
             "(%(years)s). They still count in the totals.",
             count,
+            number=formats.number(count),
             years=per_year,
         )
     if weekly:
         return ngettext(
-            "%(count)d incident of this selection is left out of the bars, "
+            "%(number)s incident of this selection is left out of the bars, "
             "because the date is known to the month or the year only and the bars "
             "are weekly (%(years)s). They still count in the totals.",
-            "%(count)d incidents of this selection are left out of the bars, "
+            "%(number)s incidents of this selection are left out of the bars, "
             "because the date is known to the month or the year only and the bars "
             "are weekly (%(years)s). They still count in the totals.",
             count,
+            number=formats.number(count),
             years=per_year,
         )
     return ngettext(
-        "%(count)d incident of this selection is left out of the bars, "
+        "%(number)s incident of this selection is left out of the bars, "
         "because the date is known to the month or the year only and the bars "
         "are monthly (%(years)s). They still count in the totals.",
-        "%(count)d incidents of this selection are left out of the bars, "
+        "%(number)s incidents of this selection are left out of the bars, "
         "because the date is known to the month or the year only and the bars "
         "are monthly (%(years)s). They still count in the totals.",
         count,
+        number=formats.number(count),
         years=per_year,
     )
 
@@ -217,9 +225,11 @@ def tile_helps(
             "%(count)s of %(total)s incidents have an official attribution: a "
             "public authority attributed them to a state, by state: %(states)s. "
             "An attribution is a statement of its author, not a fact.",
-            count=f"{official_count:,}",
-            total=f"{total:,}",
-            states=", ".join(f"{name} {n:,}" for name, n in official.items()),
+            count=formats.number(official_count),
+            total=formats.number(total),
+            states=", ".join(
+                f"{name} {formats.number(n)}" for name, n in official.items()
+            ),
         )
     else:
         attributed = gettext(
@@ -245,21 +255,22 @@ def split_line(split: WhereSplit, *, with_bars: bool = True) -> str:
             when nothing shows them.
     """
     located = (
-        gettext("%(count)s at a place (map)", count=f"{split.located:,}")
+        gettext("%(count)s at a place (map)", count=formats.number(split.located))
         if split.located
-        else gettext("%(count)s at a place", count=f"{split.located:,}")
+        else gettext("%(count)s at a place", count=formats.number(split.located))
     )
     if not split.countries_only:
         countries = gettext("%(count)s in a country only", count="0")
     elif with_bars:
         countries = gettext(
-            "%(count)s in a country only (bars)", count=f"{split.countries_only:,}"
+            "%(count)s in a country only (bars)",
+            count=formats.number(split.countries_only),
         )
     else:
         countries = gettext(
-            "%(count)s in a country only", count=f"{split.countries_only:,}"
+            "%(count)s in a country only", count=formats.number(split.countries_only)
         )
-    no_country = f"{split.no_country:,}"
+    no_country = formats.number(split.no_country)
     if not split.no_country:
         last = (
             gettext("%(count)s at sea only", count="0")
@@ -274,7 +285,7 @@ def split_line(split: WhereSplit, *, with_bars: bool = True) -> str:
         "%(total)s incident: %(located)s, %(countries)s, %(last)s",
         "%(total)s incidents: %(located)s, %(countries)s, %(last)s",
         split.total,
-        total=f"{split.total:,}",
+        total=formats.number(split.total),
         located=located,
         countries=countries,
         last=last,
@@ -417,13 +428,13 @@ def count_title(count: int, where: Literal["located", "country_only"]) -> str:
             "%(number)s incident at a place",
             "%(number)s incidents at a place",
             count,
-            number=f"{count:,}",
+            number=formats.number(count),
         )
     return ngettext(
         "%(number)s incident in a country only (no point on the map)",
         "%(number)s incidents in a country only (no point on the map)",
         count,
-        number=f"{count:,}",
+        number=formats.number(count),
     )
 
 
@@ -437,7 +448,7 @@ def selection_size(count: int) -> str:
         "%(number)s incident in the selection.",
         "%(number)s incidents in the selection.",
         count,
-        number=f"{count:,}",
+        number=formats.number(count),
     )
 
 
@@ -453,8 +464,8 @@ def filter_line(unfiltered: bool, shown: int, total: int) -> str:
         return gettext("No filter: all incidents")
     return gettext(
         "Filters on: %(shown)s of %(total)s incidents",
-        shown=f"{shown:,}",
-        total=f"{total:,}",
+        shown=formats.number(shown),
+        total=formats.number(total),
     )
 
 
@@ -479,7 +490,7 @@ def state_incidents_label(state: str, count: int) -> str:
         "%(state)s: %(number)s incidents",
         count,
         state=state,
-        number=f"{count:,}",
+        number=formats.number(count),
     )
 
 
@@ -493,7 +504,7 @@ def no_state_named_label(count: int) -> str:
         "No state named: %(number)s incident",
         "No state named: %(number)s incidents",
         count,
-        number=f"{count:,}",
+        number=formats.number(count),
     )
 
 
@@ -507,7 +518,7 @@ def level_incidents(count: int) -> str:
         "%(number)s incident",
         "%(number)s incidents",
         count,
-        number=f"{count:,}",
+        number=formats.number(count),
     )
 
 
@@ -613,9 +624,9 @@ def stop_text(stop: SourceStop, name: str, reason: str) -> str:
     """Say where a frozen source stops, why, and what the bars do after that."""
     last = stop.last_day
     when = {
-        "day": f"{last.day} {last:%B %Y}",
-        "month": f"{last:%B %Y}",
-        "year": f"{last:%Y}",
+        "day": formats.day_month_year(last),
+        "month": formats.month_year(last),
+        "year": str(last.year),
     }[stop.covers]
     return gettext(
         "%(name)s covers events up to %(when)s. %(reason)s After that date the "
@@ -640,13 +651,14 @@ def outside_note(
     Returns:
         The sentence, or "" when the incidents name no such state.
     """
-    counts = count_by_country(outside).sort_values(
-        ["events", "country"], ascending=[False, True], kind="stable"
+    counts = sort_by_name(
+        count_by_country(outside), ["events", "country"], ascending=[False, True]
     )
     if counts.empty:
         return ""
     named = ", ".join(
-        f"{name} ({n:,})" for name, n in zip(counts["country"], counts["events"])
+        f"{name} ({formats.number(n)})"
+        for name, n in zip(counts["country"], counts["events"])
     )
     if selected and on_list_empty:
         return gettext(
@@ -705,8 +717,8 @@ def country_only_caption(
         sentences.append(
             gettext(
                 "The bars add up to %(added)s, more than the %(total)s incidents.",
-                added=f"{added:,}",
-                total=f"{total:,}",
+                added=formats.number(added),
+                total=formats.number(total),
             )
         )
     if bars.several:
@@ -714,8 +726,8 @@ def country_only_caption(
             gettext(
                 "%(several)s of these %(total)s incidents name several countries: "
                 "their parts are hatched.",
-                several=f"{bars.several:,}",
-                total=f"{total:,}",
+                several=formats.number(bars.several),
+                total=formats.number(total),
             )
         )
     if not bars.counts.empty:

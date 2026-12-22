@@ -59,6 +59,7 @@ DASHBOARD_MODULES = (
     "tracker.display.charts",
     "tracker.display.countries",
     "tracker.display.credits",
+    "tracker.display.formats",
     "tracker.display.hub",
     "tracker.display.i18n",
     "tracker.display.labels",

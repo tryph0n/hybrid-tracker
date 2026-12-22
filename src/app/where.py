@@ -5,9 +5,9 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
-    CHART_CONFIG,
     chart_blocks,
     chart_card,
+    chart_config,
     count_tiles,
     draw_link,
     incident_table,
@@ -16,7 +16,7 @@ from app.blocks import (
     where_parts,
 )
 from app.language import session_language
-from tracker.display import charts
+from tracker.display import charts, formats
 from tracker.display.basemap import basemap
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext
@@ -97,7 +97,7 @@ def render_where(
                     base.number_font,
                     session_language(),
                 ),
-                config=CHART_CONFIG,
+                config=chart_config(),
             )
             map_credit(base.credit)
             chart_blocks(
@@ -117,7 +117,7 @@ def render_where(
                     cache.country_only_chart(
                         bars.counts, theme, shown_bars, session_language()
                     ),
-                    config=CHART_CONFIG,
+                    config=chart_config(),
                 )
             st.markdown(
                 country_only_caption(split.countries_only, bars, countries, shown_bars)
@@ -174,7 +174,7 @@ def place_labels(found: list[Place]) -> list[str]:
     for place in found:
         names = place.incidents["place"].dropna()
         name = str(names.iloc[0]) if len(names) else f"{place.lat}, {place.lon}"
-        labels.append(f"{name} ({place.count:,})")
+        labels.append(f"{name} ({formats.number(place.count)})")
     return [
         f"{label}, {place.lat}, {place.lon}" if labels.count(label) > 1 else label
         for label, place in zip(labels, found, strict=True)
@@ -228,7 +228,7 @@ def render_countries(
     with chart_card(gettext("Incidents per country"), level=2):
         st.plotly_chart(
             cache.countries_map(by_country, theme, url, session_language()),
-            config=CHART_CONFIG,
+            config=chart_config(),
         )
         st.markdown(
             gettext(

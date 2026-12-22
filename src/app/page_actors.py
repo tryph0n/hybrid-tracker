@@ -10,8 +10,8 @@ from app import cache
 from app.blocks import (
     ACTORS_KEY,
     ATTRIBUTION_KEY,
-    CHART_CONFIG,
     EVENTS_PATH,
+    chart_config,
     draw_link,
     filter_link,
     page_lines,
@@ -320,13 +320,13 @@ def charts_of(
         cache.timeline_chart(
             counts.in_domain, theme, weekly, (), data_date, lang, bins
         ),
-        config=CHART_CONFIG,
+        config=chart_config(),
         key=f"{key}_timeline",
     )
     st.caption(gettext("Incidents per domain"))
     st.plotly_chart(
         cache.domain_mix_chart(counts.in_domain, theme, lang),
-        config=CHART_CONFIG,
+        config=chart_config(),
         key=f"{key}_domains",
     )
     st.caption(gettext("Incidents per country affected"))
@@ -337,7 +337,7 @@ def charts_of(
         cache.country_domain_chart(
             counts.by_country_domain, counts.by_country, theme, TOP_COUNTRIES, lang
         ),
-        config=CHART_CONFIG,
+        config=chart_config(),
         key=f"{key}_countries",
     )
     st.caption(
