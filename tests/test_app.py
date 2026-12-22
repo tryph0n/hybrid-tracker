@@ -94,6 +94,13 @@ def run_map(lang: str | None = None) -> AppTest:
     return open_page(at, "map")
 
 
+def page_column(at: AppTest):
+    """The block of the centred column that holds the language switch, the page and the footer."""
+    (outer,) = at.main.children.values()
+    (column,) = outer.children.values()
+    return column
+
+
 def open_page(at: AppTest, url_path: str) -> AppTest:
     """Open the page with this address path in a session that has run, as a browser.
 
@@ -924,6 +931,22 @@ def test_footer_gives_the_revision_and_its_date(sample_data_dir):
     assert "snapshot" not in footer.value
 
 
+@pytest.mark.parametrize("path", ["overview", "about"])
+def test_the_page_and_the_footer_draw_in_one_centred_column_of_1440_px(
+    sample_data_dir, path
+):
+    at = open_page(run_app(), path)
+
+    (outer,) = at.main.children.values()
+    assert outer.proto.flex_container.align == Block.FlexContainer.ALIGN_CENTER
+    (column,) = outer.children.values()
+    assert column.proto.width_config.pixel_width == 1440
+    assert column.proto.id.endswith("-page")
+    drawn = [element.type for element in column.children.values()]
+    assert "title" in drawn
+    assert drawn[-3:] == ["divider", "flex_container", "caption"]
+
+
 @pytest.mark.parametrize(
     "path",
     ["overview", "map", "countries", "actors", "events", "data", "credits", "about"],
@@ -933,7 +956,7 @@ def test_every_page_ends_with_the_one_divider_and_the_footer_links_with_no_query
 ):
     at = open_page(run_app(), path)
 
-    assert [element.type for element in at.main.children.values()][-3:] == [
+    assert [element.type for element in page_column(at).children.values()][-3:] == [
         "divider",
         "flex_container",
         "caption",
@@ -4627,7 +4650,7 @@ def before_the_footer(elements: list) -> list:
 
 def top_of_page(at: AppTest) -> list:
     """The elements of the main area that the page draws, before the footer."""
-    return before_the_footer(list(at.main.children.values()))
+    return before_the_footer(list(page_column(at).children.values()))
 
 
 def page_nodes(at: AppTest) -> list:
