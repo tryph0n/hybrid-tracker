@@ -3,6 +3,24 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #709 (Part 0) makes each link that changes a filter a page
+link, so a reader can open its list in a new tab; this replaces the rule of the
+note of 2026-12-21 that such a link is a button. An open session ignores the
+filters of the address, so a link that changes a filter carries a one-time
+token, the parameter `go`. The sidebar applies the filters of the address on a
+run whose address holds a token that the session has not used yet, then counts
+the token as used: a filter that the address does not name takes its default, a
+value that is not an option is dropped and an empty parameter empties a list,
+as for a new session. A click on the menu clears the parameters, so it carries
+no token and the filters of the session stay; back and forward bring the address
+of an old entry, whose token is used, so the filters of the session win, as
+before. A new tab is a new session and reads its filters from the address. Only
+a link that changes a filter carries a token: the links that keep the filters of
+the view change nothing on a click and keep their address. The token stays in
+the address, because a write of the address on the first run would add a
+history entry. It decides only whether the public filters of an address apply,
+so it has no security effect. The decision does not change.
+
 2026-12-21: issue #621 gives each headline figure of the Overview one link at
 the bottom of its tile and renames the links of the count tiles, because a list
 of the links of a page, as a screen reader gives it, said "List them" several
@@ -16,10 +34,8 @@ only" when the tile reads "At sea only"), "List the incidents of the last 30
 days", "List the incidents with an official attribution" and "Rank the
 countries". One icon marks one kind of target on the whole site: `:material/list:`
 for a list of incidents, `:material/leaderboard:` for the Countries affected
-page. A link that only opens a page with the filters of the view is a page link;
-a link that changes a filter is a button that writes the filter into the session
-and then opens the page, because the address of an open session does not set a
-filter. A "List ..." link opens as many incidents as its figure or tile counts,
+page. Every card link is a page link (`st.page_link`), also a link that changes a
+filter (note of 2026-12-22 below). A "List ..." link opens as many incidents as its figure or tile counts,
 because a reader checks a figure by its list, and a link to a list that is
 empty is left out, because it shows only a message. Each link to the Events page
 carries `where`, because without it the Events page keeps the place and the
@@ -86,9 +102,9 @@ the figures of one country. The page now reads: title and caption, the ranking
 of the states (with the sort of issue #601), then the heading "One country" with
 the selector and the panels of the chosen country. The Incidents and Incidents
 per million columns of the ranking become bars that end at the largest value of
-the column, and a button under "Latest incidents" opens the Events page on that
+the column, and a link under "Latest incidents" opens the Events page on that
 country (the Countries filter on that country alone, `where=all`); the Actors
-button to the incidents with no attribution uses the same code and also carries
+link to the incidents with no attribution uses the same code and also carries
 `where=all`. The reason: the ranking is the comparison that the page name
 promises, it was the last block of a page of about 3,400 px, its rows showed
 only numbers, and the reader had to filter the Events page by hand. The decision
@@ -103,7 +119,7 @@ closed. Before, "No state named" was always last and the expander of Russia was
 open when the selection had Russian incidents. The reason: most incidents name
 no state, so the largest group of the page sat under states with a few
 incidents. The caption on the count of the Events page moves into that
-expander, under its button, because it explains the count of that list. The
+expander, under its link, because it explains the count of that list. The
 decision does not change.
 
 2026-12-18: issue #633 changes two dark domain colours: espionage goes from
@@ -363,7 +379,7 @@ its ticket states them.
   page opens on a ranking table that shows events per million inhabitants
   beside the raw count, with bars, and the main domain of each state. Under
   the heading "One country": figures, timeline, domain mix and latest events of
-  the chosen country, with a button to its incidents on the Events page. The
+  the chosen country, with a link to its incidents on the Events page. The
   filter is a country selector, driven by the URL.
 - Events ([#68](https://github.com/tryph0n/hybrid-tracker/issues/68)): how to
   reach the events behind a figure, check the source and take the selection

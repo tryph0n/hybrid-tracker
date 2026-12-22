@@ -65,11 +65,11 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the bottom of its tile, in its frame: Incidents has "List all the incidents"
   and Countries affected "Rank the countries", two `st.page_link` that carry the
   filters of the view (`blocks.list_all_link` with `where=all`, and
-  `blocks.rank_countries_link`); Last 30 days has the button "List the
-  incidents of the last 30 days" and Officially attributed the button "List the
-  incidents with an official attribution" (`blocks.FilterLink`, drawn by
-  `blocks.events_button`), because a link that changes a filter must write it
-  into the session first. The first sets the Period to the last 30 days and the
+  `blocks.rank_countries_link`); Last 30 days has the page link "List the
+  incidents of the last 30 days" and Officially attributed the page link "List
+  the incidents with an official attribution" (`blocks.filter_link`): a link that
+  changes a filter carries a one-time token, so a plain click sets the filters
+  (see "Every view has a shareable link"). The first sets the Period to the last 30 days and the
   Sources to `Shown.no_delay_sources`, the selected sources that publish with
   no delay, which are the sources of the figure (the figure and its change are
   counted on the rows of these sources alone, each incident dated by its first
@@ -138,16 +138,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   sentences of the site write a number with a comma, and `localized` follows the
   language of the browser) and `%.1f`, and the Population column has `%,d`. The
   table keeps its default height and its own scroll. Under "Latest incidents" a
-  button "List the incidents of <country>" (`blocks.events_button`) sets the
+  page link "List the incidents of <country>" (`blocks.filter_link`) sets the
   Countries filter to that country alone and opens the Events page with the
-  filters of the view and `where=all`; a country with no incident has no button.
-  The Actors button to the incidents with no attribution uses the same helper
-  (the click of `blocks.events_button` writes the filters into the session and
-  notes its page; the entry point calls `blocks.open_requested_events_page`
-  after the sidebar, and a note of another page is dropped, so a click that the
-  browser merges with a move to another page does not open Events later; the
-  filters of that click stay set). A filter that is a string in the session,
-  as the Period, takes a string.
+  filters of the view and `where=all`; a country with no incident has no link.
+  The Actors link to the incidents with no attribution uses the same function.
   The population is `tracker.reference.population`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
@@ -232,7 +226,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   option is dropped, a list with no valid value keeps its default, and a
   repeated value counts once. Only the keys of the filters are set or deleted, so
   other parameters stay in the address. The button "Reset filters" (under the
-  header "Filters") sets the eight filters back to `sidebar.filter_defaults`,
+  header "Filters") sets the eight filters back to `filter_query.filter_defaults`,
   and the controls of two pages with them: the search and the place of the
   Events page, and the chosen country of the Countries affected page
   (`page_controls.py`). Its callback writes the defaults into the session and
@@ -248,8 +242,22 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   option (the `format_func` text), which changes with the language. The address of
   the browser is the shareable link: the page shows no other copy of it. A new
   filter adds its entry to the `values` of `sidebar.render`, to
-  `sidebar.filter_defaults` (the one place of the defaults: the start values,
+  `filter_query.filter_defaults` (the one place of the defaults: the start values,
   the address and the reset read it) and one `start_from_link` call.
+  A link that changes a filter is a page link (`blocks.filter_link`), so a
+  middle click opens it in a new tab. Its address holds the filters of the view
+  with the changes in the form of `filter_query.share_query`, `where=all` and a
+  one-time token, the parameter `go`. `sidebar.render` reads the token once
+  (`state.use_link_token`): a token that is a number above the highest one the
+  session has used is new. On a new token the eight `start_from_link` calls set
+  their filters from the address also when the session has them, in the fixed
+  order of the calls (the options and the default of Categories depend on
+  Domains), and a filter that the address does not name takes its default. With
+  no token (a click on the menu), a used one (back and forward) or a value that
+  is not a number above the counter, the filters of the session stay. Each run
+  that draws a filter link gives it `state.next_link_token`. The token stays in
+  the address, which equals the query string of the link, so the page does not
+  write the address on its first run.
 - Only `src/streamlit_app.py`, `src/start.py` (the entry of the image) and
   `src/app/` import Streamlit. Keep it so: the front end must stay easy to replace
   later. `tests/test_layers.py` fails for any other file of `src/`.
