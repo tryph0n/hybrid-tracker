@@ -1181,6 +1181,56 @@ fields, so also look at the map in both themes. If the file is missing or not
 served, the map area stays empty and only the browser console gives the error;
 the Docker build check of CI fetches the file from the started image.
 
+## Basemap style files
+
+The points map draws vector tiles of OpenFreeMap. A style says which layers to
+draw and how, and the stock styles write each place name in two scripts (for
+example "Bulgaria България"). The app therefore serves its own copy of the
+`bright` style (light theme) and of the `dark` style (dark theme) from
+`/app/static/`, one file for each theme and each language of the page
+(`LANGUAGES` in `src/app/language.py`). In each file, every name label reads the
+name in the language of the file, then the Latin name, then the local name; the
+labels of the road numbers still read `ref`. The script also removes the icon
+`circle-11` (the icon file holds `circle_11`, so the browser asked a CDN for it
+and got a 404) and the source `ne2_shaded`, which no layer uses. What the repository
+holds:
+
+- `src/static/basemap-<theme>-<language>-<hash>.json`, where `<hash>` is the first
+  12 hex digits of the SHA-256 of the content, so a new style has a new URL and no
+  browser uses an old copy;
+- `src/tracker/reference/basemap.json`, with the name of each file for each theme
+  and language;
+- `src/static/licences/`, the licence copies of the two styles and of the changes
+  of OpenFreeMap to them, and `src/static/NOTICE.txt`, which gives the source, the
+  date of the copy, the change and the licences. The hooks of pre-commit skip the
+  licence copies (they have spaces at the end of lines).
+
+To make the files again, run `uv run python scripts/make_basemap_styles.py`. The
+files do not follow OpenFreeMap by themselves: a style that changes with no review
+could break the contrast of the group numbers, and the addresses of the fonts and
+icons in a style can change. The script needs network access to
+`tiles.openfreemap.org` and `raw.githubusercontent.com`. It stops with an error and
+changes no file when a download fails, when a style has no name label, when a text
+field reads neither a name nor `ref`, or when a layer reads `ne2_shaded`. Commit
+the files, the table and the notice together, and run `uv run pytest`: the tests
+check that each theme and language has a file, that the name matches the content,
+that the folder holds no file that the table does not name, and that no layer asks
+for `circle-11`. The Docker job of CI fetches each file from the started image: a
+missing or not served file shows no point on the map, because plotly.js adds the
+points only after the style has loaded, and only the browser console gives the
+error.
+
+When OpenFreeMap refuses or fails to answer, the map shows the points, the group
+numbers and the legend on a plain colour, with no land, border or name (trial run
+of 2026-12-21, tile server blocked in the browser). The credit under the map is a
+text of the app, so it stays. When OpenFreeMap is slow, the points wait for the end
+of its request.
+
+To use another provider, change `STYLE_URL`, `STYLE_OF_THEME` and the licence
+addresses in `scripts/make_basemap_styles.py`, the notice text of the script, and
+the module of the app that names the provider (credit links and font of the
+numbers), then run the script and commit what it writes.
+
 ## Settings
 
 In the GitHub repository settings, Secrets and variables, Actions:
