@@ -400,7 +400,6 @@ flowchart TB
   module_app_page_map --> module_app_language
   module_app_page_map --> module_app_page_countries
   module_app_page_map --> module_app_page_events
-  module_app_page_map --> module_app_sidebar
   module_app_page_map --> module_app_state
   module_app_page_map --> module_app_where
   module_app_page_map --> module_tracker_display_charts
@@ -645,7 +644,7 @@ flowchart TB
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
 | `app.page_data` | `src/app/page_data.py` | The Data and method page: the sources, the definitions and the known limits. | pandas, streamlit |
 | `app.page_events` | `src/app/page_events.py` | The Events page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |
-| `app.page_map` | `src/app/page_map.py` | The Geography page: the points map and the countries, with a period slider. | streamlit |
+| `app.page_map` | `src/app/page_map.py` | The Geography page: the points map and the countries. | streamlit |
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
 | `app.state` | `src/app/state.py` | The view state: the one object that holds the page, the filters and the language. | streamlit |
