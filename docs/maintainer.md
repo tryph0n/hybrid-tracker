@@ -206,7 +206,15 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   (`page_data.py`, address path `data`) draws the Sources section: the table of
   the sources, the notes on the context sources and the link to Credits, and
   under "Published datasets" a link to the About page, which gives the datasets
-  and their licences; every
+  and their licences; the freshness section ends with the link "Open source
+  alerts" (`st.link_button`, drawn by `alerts_link`, also when the quality table
+  is missing) to the open issues with the label `source-alert`, whose address
+  and label are `SOURCE_ALERTS_URL` and `SOURCE_ALERT_LABEL` in
+  `tracker/sources/__init__.py`, which the alert job reads too; the "Short name"
+  column of the Sources table and of the freshness table is pinned (`pinned=True`,
+  with no width: Streamlit drops the pins when they take more than 60 % of the
+  width of the table), so the short name stays in view when a table scrolls
+  sideways; every
   figure of the page is about the whole published data and ignores the filters.
   Geography (`page_map.py`, address path `map`) draws the period slider, which
   shares `st.session_state["period"]` with the sidebar Period (the slider has
