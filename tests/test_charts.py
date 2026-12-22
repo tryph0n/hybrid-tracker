@@ -125,6 +125,9 @@ def test_the_bars_run_across_with_the_largest_total_at_the_top_and_its_total_at_
     assert totals.legendgroup is None
     assert totals.cliponaxis is False
     assert totals.textfont.color == theme_of(False).ink
+    assert totals.hoverinfo == "skip"
+    assert fig.layout.barmode == "stack"
+    assert fig.data[-1] is totals
 
 
 def test_the_chart_draws_only_the_countries_up_to_the_limit_and_grows_with_them():
