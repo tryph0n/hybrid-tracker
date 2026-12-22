@@ -218,7 +218,7 @@ def field_labels() -> dict[str, str]:
         "date": gettext("Date"),
         "end_date": gettext("End date"),
         "date_precision": gettext("Date precision"),
-        "countries": gettext("Country codes"),
+        "countries": gettext("Country"),
         "place": gettext("Place"),
         "lat": gettext("Latitude"),
         "lon": gettext("Longitude"),
@@ -229,7 +229,7 @@ def field_labels() -> dict[str, str]:
         "title": gettext("What"),
         "event_status": gettext("Status"),
         "drone_presence": gettext("Drone presence"),
-        "actors": gettext("Actor codes"),
+        "actors": gettext("Actors"),
         "actor_name": gettext("Threat actor"),
         "attribution": gettext("Attribution"),
         "attributed_by": gettext("Attributed by"),
@@ -255,14 +255,15 @@ def draw_panel(panel: Panel) -> None:
         )
     )
     labels = field_labels()
-    for row in panel.rows:
+    for row, words in zip(panel.rows, panel.words, strict=True):
+        shown = row | words | {"source": cache.SOURCE_NAMES[row["source"]]}
         with st.container(border=True):
             st.markdown(f"**{cache.SOURCE_NAMES[row['source']]}**")
             st.table(
                 pd.DataFrame(
                     {
-                        "field": [labels[column] for column in row],
-                        "value": list(row.values()),
+                        "field": [labels[column] for column in shown],
+                        "value": list(shown.values()),
                     }
                 ).set_index("field"),
                 hide_header=True,
@@ -273,3 +274,11 @@ def draw_panel(panel: Panel) -> None:
                     row["url"],
                     icon=":material/open_in_new:",
                 )
+    with st.expander(gettext("All fields")):
+        st.table(
+            pd.DataFrame(
+                [[row[column] for row in panel.rows] for column in PUBLISHED_COLUMNS],
+                index=[f"`{column}`" for column in PUBLISHED_COLUMNS],
+                columns=[cache.SOURCE_NAMES[row["source"]] for row in panel.rows],
+            )
+        )

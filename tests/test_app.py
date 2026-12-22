@@ -4060,13 +4060,29 @@ def test_a_chosen_line_shows_the_panel_with_the_count_and_the_row_of_each_source
         "Sources in this cluster: 2 (also counts the sources outside the filters)"
     ]
     assert [i.value for i in at.info] == [CHOICE_HINT]
-    blocks = [t.value for t in at.table]
+    blocks = [t.value for t in at.table if "Source" in t.value.index]
     assert len(blocks) == 2
-    assert [b.loc["Source", "value"] for b in blocks] == ["eodi", "leiden"]
+    assert [b.loc["Source", "value"] for b in blocks] == [
+        cache.SOURCE_NAMES["eodi"],
+        cache.SOURCE_NAMES["leiden"],
+    ]
     assert blocks[0].loc["What", "value"] == BROGEL_TITLE
     assert blocks[1].loc["What", "value"] == LEIDEN_ONLY["leiden:K"]
-    assert blocks[1].loc["Country codes", "value"] == "BE;SE"
-    assert blocks[0].loc["Country codes", "value"] == "BE"
+    assert blocks[1].loc["Country", "value"] == "Belgium, Sweden"
+    assert blocks[0].loc["Country", "value"] == "Belgium"
+    assert blocks[1].loc["Status", "value"] == "Confirmed"
+    assert "Country codes" not in blocks[0].index
+
+    (expander,) = [e for e in at.expander if e.label == "All fields"]
+    assert not expander.proto.expanded
+    stored = next(t.value for t in at.table if "`event_status`" in t.value.index)
+    assert list(stored.index) == [f"`{c}`" for c in PUBLISHED_COLUMNS]
+    assert list(stored.columns) == [
+        cache.SOURCE_NAMES["eodi"],
+        cache.SOURCE_NAMES["leiden"],
+    ]
+    assert stored.loc["`event_status`", cache.SOURCE_NAMES["leiden"]] == "confirmed"
+    assert stored.loc["`countries`", cache.SOURCE_NAMES["leiden"]] == "BE;SE"
 
 
 def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
@@ -4083,7 +4099,9 @@ def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
     assert panel_texts(at) == [
         "Sources in this cluster: 2 (also counts the sources outside the filters)"
     ]
-    assert [t.value.loc["Source", "value"] for t in at.table] == ["leiden"]
+    assert [
+        t.value.loc["Source", "value"] for t in at.table if "Source" in t.value.index
+    ] == [cache.SOURCE_NAMES["leiden"]]
 
 
 def map_at(**address: str) -> AppTest:

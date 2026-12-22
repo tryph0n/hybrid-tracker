@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-22 16:04+0100\n"
+"POT-Creation-Date: 2026-12-22 16:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -64,7 +64,7 @@ msgid "End date"
 msgstr ""
 
 #: src/app/blocks.py:530 src/app/overview.py:400 src/app/page_countries.py:151
-#: src/app/page_countries.py:304
+#: src/app/page_countries.py:304 src/app/page_events.py:221
 msgid "Country"
 msgstr ""
 
@@ -75,7 +75,7 @@ msgstr ""
 
 #: src/app/blocks.py:532 src/app/page_countries.py:204
 #: src/app/page_events.py:226 src/app/sidebar.py:241
-#: src/tracker/display/charts.py:543 src/tracker/display/views.py:1212
+#: src/tracker/display/charts.py:543 src/tracker/display/views.py:1230
 msgid "Domain"
 msgstr ""
 
@@ -99,12 +99,12 @@ msgid "Drone presence"
 msgstr ""
 
 #: src/app/blocks.py:537 src/app/page_events.py:234 src/app/sidebar.py:265
-#: src/tracker/display/charts.py:537 src/tracker/display/views.py:1214
+#: src/tracker/display/charts.py:537 src/tracker/display/views.py:1232
 msgid "Attribution"
 msgstr ""
 
 #: src/app/blocks.py:538 src/app/page_actors.py:27 src/app/page_actors.py:62
-#: src/tracker/display/charts.py:539
+#: src/app/page_events.py:232 src/tracker/display/charts.py:539
 msgid "Actors"
 msgstr ""
 
@@ -1039,10 +1039,6 @@ msgstr ""
 msgid "Date precision"
 msgstr ""
 
-#: src/app/page_events.py:221
-msgid "Country codes"
-msgstr ""
-
 #: src/app/page_events.py:223
 msgid "Latitude"
 msgstr ""
@@ -1057,10 +1053,6 @@ msgstr ""
 
 #: src/app/page_events.py:228
 msgid "Subcategory"
-msgstr ""
-
-#: src/app/page_events.py:232
-msgid "Actor codes"
 msgstr ""
 
 #: src/app/page_events.py:233
@@ -1090,8 +1082,12 @@ msgid ""
 "filters)"
 msgstr ""
 
-#: src/app/page_events.py:272
+#: src/app/page_events.py:273
 msgid "Open the source page"
+msgstr ""
+
+#: src/app/page_events.py:277
+msgid "All fields"
 msgstr ""
 
 #: src/app/page_map.py:14 src/app/page_map.py:34
@@ -1162,7 +1158,7 @@ msgstr ""
 msgid "Who links the event to the actor. Every level is shown by default."
 msgstr ""
 
-#: src/app/sidebar.py:274 src/tracker/display/views.py:1220
+#: src/app/sidebar.py:274 src/tracker/display/views.py:1238
 msgid "Event status"
 msgstr ""
 
@@ -1878,7 +1874,7 @@ msgid_plural "Last refreshed %(time)s. Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/views.py:752
+#: src/tracker/display/views.py:770
 #, python-format
 msgid ""
 "%(domain)s<br>%(total)s incident: %(solid)s name only %(country)s, "
@@ -1889,26 +1885,26 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/views.py:802
+#: src/tracker/display/views.py:820
 msgid "All domains"
 msgstr ""
 
-#: src/tracker/display/views.py:807
+#: src/tracker/display/views.py:825
 #, python-format
 msgid "All domains<br>%(country)s: %(number)s incident"
 msgid_plural "All domains<br>%(country)s: %(number)s incidents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/views.py:1105
+#: src/tracker/display/views.py:1123
 msgid "Daily refresh"
 msgstr ""
 
-#: src/tracker/display/views.py:1107
+#: src/tracker/display/views.py:1125
 msgid "Frozen snapshot"
 msgstr ""
 
-#: src/tracker/display/views.py:1204
+#: src/tracker/display/views.py:1222
 #, python-format
 msgid "Categories: %(names)s."
 msgstr ""
