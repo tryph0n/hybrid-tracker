@@ -128,7 +128,7 @@ def open_address(at: AppTest, page_hash: str, query: str) -> AppTest:
 
 def link_with_label(at: AppTest, label: str):
     """The one page link of the page with this label."""
-    (link,) = [i for i in at.get("page_link") if i.proto.label == label]
+    (link,) = [i for i in page_links(at) if i.proto.label == label]
     return link
 
 
@@ -526,6 +526,8 @@ def test_empty_selection_stops_with_a_message(sample_data_dir):
     assert not at.metric
     assert not at.expander
     assert not page_links(at)
+    assert footer_links(at) == FOOTER_LINKS
+    assert f"revision {REVISION[:7]} of {REVISION_DATE}" in footer_line(at)
 
 
 def test_country_filter_restricts_kpi_and_bar(sample_data_dir):
@@ -926,12 +928,18 @@ def test_footer_gives_the_revision_and_its_date(sample_data_dir):
     "path",
     ["overview", "map", "countries", "actors", "events", "data", "credits", "about"],
 )
-def test_every_page_ends_with_the_footer_links_with_no_query(sample_data_dir, path):
-    at = run_app() if path == "overview" else open_page(run_app(), path)
+def test_every_page_ends_with_the_one_divider_and_the_footer_links_with_no_query(
+    sample_data_dir, path
+):
+    at = open_page(run_app(), path)
 
-    assert footer_links(at) == [
-        (label, target, icon) for label, target, icon in FOOTER_LINKS
+    assert [element.type for element in at.main.children.values()][-3:] == [
+        "divider",
+        "flex_container",
+        "caption",
     ]
+    assert len(at.divider) == 1
+    assert footer_links(at) == FOOTER_LINKS
     pages = [leaf for leaf in footer_leaves(at) if leaf.type == "page_link"]
     assert [leaf.query_string for leaf in pages[:3]] == ["", "", ""]
 
@@ -954,15 +962,6 @@ def test_the_overview_footer_leaves_out_the_refresh_line_that_its_figures_show(
 
     assert "Refresh time" not in footer_line(at)
     assert sum("Refresh time" in c.value for c in at.caption) == 1
-
-
-def test_the_footer_shows_when_no_incident_matches_the_filters(sample_data_dir):
-    at = run_app()
-    at.multiselect(key="sources").set_value([]).run()
-
-    assert drawn_after_the_message(at) == []
-    assert len(footer_links(at)) == len(FOOTER_LINKS)
-    assert f"revision {REVISION[:7]} of {REVISION_DATE}" in footer_line(at)
 
 
 def test_the_revision_variable_gives_the_revision_read(
@@ -2830,17 +2829,11 @@ def ancestors_of(at: AppTest, kind: str) -> list[list[str]]:
         ("data", 1, 2, "border"),
     ],
 )
-def test_each_chart_sits_in_a_card_no_table_does_and_no_page_draws_a_divider(
+def test_each_chart_sits_in_a_card_and_no_table_does(
     sample_data_dir, path, charts, tables_expected, frame
 ):
     at = open_page(run_app(), path)
     assert not at.exception
-    assert [element.type for element in at.main.children.values()][-3:] == [
-        "divider",
-        "flex_container",
-        "caption",
-    ]
-    assert len(at.divider) == 1
     assert not any(bordered_blocks(card) for card in bordered_blocks(at.main))
     drawn = ancestors_of(at, "plotly_chart")
     assert len(drawn) >= charts
@@ -4516,28 +4509,25 @@ def main_leaves(at: AppTest) -> list:
     return leaves
 
 
-def top_of_page(at: AppTest) -> list:
-    """The elements of the main area that the page draws, before the footer.
+def before_the_footer(elements: list) -> list:
+    """The elements up to the divider that starts the footer, the one of the site."""
+    divider = next((n for n, el in enumerate(elements) if el.type == "divider"), None)
+    return elements if divider is None else elements[:divider]
 
-    The footer starts with the one divider of the site.
-    """
-    top = list(at.main.children.values())
-    divider = next((n for n, el in enumerate(top) if el.type == "divider"), len(top))
-    return top[:divider]
+
+def top_of_page(at: AppTest) -> list:
+    """The elements of the main area that the page draws, before the footer."""
+    return before_the_footer(list(at.main.children.values()))
 
 
 def page_nodes(at: AppTest) -> list:
     """The main area and each element and container in it, in page order, before the footer."""
-    nodes = list(at.main)
-    divider = next((n for n, el in enumerate(nodes) if el.type == "divider"), None)
-    return nodes if divider is None else nodes[:divider]
+    return before_the_footer(list(at.main))
 
 
 def page_leaves(at: AppTest) -> list:
     """Every element that the page draws, containers opened, before the footer."""
-    leaves = main_leaves(at)
-    divider = next((n for n, el in enumerate(leaves) if el.type == "divider"), None)
-    return leaves if divider is None else leaves[:divider]
+    return before_the_footer(main_leaves(at))
 
 
 def page_links(at: AppTest) -> list:
@@ -4546,7 +4536,7 @@ def page_links(at: AppTest) -> list:
 
 
 def drawn_after_the_message(at: AppTest) -> list[str]:
-    """The type of each element that the page draws after its last message."""
+    """The type of each element that the page draws after its first message."""
     leaves = page_leaves(at)
-    last = max(i for i, leaf in enumerate(leaves) if leaf.type == "info")
-    return [leaf.type for leaf in leaves[last + 1 :]]
+    first = next(i for i, leaf in enumerate(leaves) if leaf.type == "info")
+    return [leaf.type for leaf in leaves[first + 1 :]]
