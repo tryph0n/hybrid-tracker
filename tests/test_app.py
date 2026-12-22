@@ -1381,7 +1381,7 @@ def events_with(at: AppTest, sources: list[str]) -> AppTest:
 
 
 def credit_captions(at: AppTest) -> list[str]:
-    return [c.value for c in at.caption if c.value.startswith("Credits of this file:")]
+    return [c.value for c in at.caption if c.value.startswith("Credits of the CC BY")]
 
 
 def test_the_two_downloads_hold_the_rows_of_their_licence(
@@ -1425,6 +1425,8 @@ def test_the_credits_under_each_button_name_the_sources_of_its_file_only(
     at = events_with(run_app(), ["eodi", "eurepoc"])
 
     by, by_nc = credit_captions(at)
+    assert by.startswith("Credits of the CC BY file:")
+    assert by_nc.startswith("Credits of the CC BY-NC file:")
     for text in (by, by_nc):
         for reference in REFERENCES.values():
             assert reference.citation in text
@@ -4043,7 +4045,7 @@ def test_a_chosen_line_shows_the_panel_with_the_count_and_the_row_of_each_source
 ):
     link_incidents()
     at = open_page(run_app(), "events")
-    assert [c.value for c in at.caption if c.value == CHOICE_HINT]
+    assert [i.value for i in at.info] == [CHOICE_HINT]
     assert not panel_texts(at)
     position = list(event_table(at)["title"]).index(BROGEL_TITLE)
 
@@ -4052,7 +4054,7 @@ def test_a_chosen_line_shows_the_panel_with_the_count_and_the_row_of_each_source
     assert panel_texts(at) == [
         "Sources in this cluster: 2 (also counts the sources outside the filters)"
     ]
-    assert not [c.value for c in at.caption if c.value == CHOICE_HINT]
+    assert [i.value for i in at.info] == [CHOICE_HINT]
     blocks = [t.value for t in at.table]
     assert len(blocks) == 2
     assert [b.loc["Source", "value"] for b in blocks] == ["eodi", "leiden"]
@@ -4805,3 +4807,41 @@ def drawn_after_the_message(at: AppTest) -> list[str]:
     leaves = page_leaves(at)
     first = next(i for i, leaf in enumerate(leaves) if leaf.type == "info")
     return [leaf.type for leaf in leaves[first + 1 :]]
+
+
+def column_blocks(root) -> list:
+    """Every block under a block, outermost first."""
+    found = []
+    for child in root.children.values():
+        if hasattr(child, "children"):
+            found.append(child)
+            found.extend(column_blocks(child))
+    return found
+
+
+def test_the_hint_stands_above_the_table_and_the_downloads_on_one_row_before_the_credits(
+    sample_data_dir, downloads
+):
+    at = events_at()
+    page = next(
+        block
+        for block in column_blocks(at.main)
+        if "dataframe" in [c.type for c in block.children.values()]
+    )
+    kinds = [
+        (c.type, c.proto.flex_container.direction)
+        if c.type == "flex_container"
+        else c.type
+        for c in page.children.values()
+    ]
+    start = kinds.index("info")
+
+    assert kinds[start : start + 5] == [
+        "info",
+        "dataframe",
+        ("flex_container", Block.FlexContainer.HORIZONTAL),
+        "caption",
+        "caption",
+    ]
+    assert downloads.latest(CC_BY_FILE) is not None
+    assert downloads.latest(CC_BY_NC_FILE) is not None
