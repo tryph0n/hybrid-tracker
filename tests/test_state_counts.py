@@ -14,6 +14,7 @@ from tracker.display.actors import (
     state_level,
     state_panels,
     top_states,
+    with_no_state_row,
 )
 from tracker.display.views import passing_rows, scope_rows
 
@@ -257,3 +258,63 @@ def test_the_top_states_of_rows_that_name_no_state_are_empty_with_a_column_for_e
 
     assert top.empty
     assert set(LEVELS) <= set(top.columns)
+
+
+@pytest.mark.parametrize(
+    ("none", "limit", "shown"),
+    [
+        pytest.param(7, 5, ["RU", "", "CN", "UA"], id="between the states"),
+        pytest.param(
+            9, 3, ["", "RU", "CN"], id="tie: before the state; the last leaves"
+        ),
+        pytest.param(20, 3, ["", "RU", "CN"], id="first; the last state leaves"),
+        pytest.param(0, 5, ["RU", "CN", "UA", ""], id="0 incidents: last"),
+        pytest.param(0, 3, ["RU", "CN", "UA"], id="place after the limit: no row"),
+        pytest.param(
+            1, 3, ["RU", "", "CN"], id="tie with the last states: before them"
+        ),
+    ],
+)
+def test_the_no_state_row_takes_its_place_among_the_first_states_and_the_last_one_leaves(
+    none, limit, shown
+):
+    rows = rows_of(
+        *[row(f"r{i}", "official", "RU") for i in range(9)],
+        row("c", "claimed", "CN"),
+        row("u", "assessed", "UA"),
+    )
+    top = top_states(rows, state_panels(rows), limit)
+
+    result = with_no_state_row(top, none, limit, "No state named")
+
+    assert result["code"].tolist() == shown
+    assert len(result) <= limit
+    if "" in shown:
+        line = result[result["code"] == ""].iloc[0]
+        assert line["state"] == "No state named"
+        assert line["incidents"] == none
+        assert line[list(LEVELS)].isna().all()
+    assert result[result["code"] != ""][list(LEVELS)].notna().all().all()
+
+
+def test_with_no_state_in_the_rows_the_no_state_row_is_the_only_row_and_the_top_is_not_changed():
+    rows = rows_of(row("a", "none"))
+    top = top_states(rows, state_panels(rows), 5)
+    before = top.copy()
+
+    result = with_no_state_row(top, 4, 5, "No state named")
+
+    assert result[["state", "incidents"]].values.tolist() == [["No state named", 4]]
+    assert result[list(LEVELS)].isna().all().all()
+    pd.testing.assert_frame_equal(top, before)
+
+
+def test_the_no_state_row_keeps_the_level_counts_of_the_states_as_integers():
+    rows = rows_of(row("a", "official", "RU"), row("b", "claimed", "RU"))
+    top = top_states(rows, state_panels(rows), 5)
+
+    result = with_no_state_row(top, 1, 5, "No state named")
+
+    assert result[result["code"] == "RU"][list(LEVELS)].to_dict("records") == [
+        {"official": 1, "assessed": 0, "claimed": 1}
+    ]
