@@ -216,6 +216,7 @@ flowchart TB
   module_app_cache["app.cache"]
   module_app_data_limits["app.data_limits"]
   module_app_filter_query["app.filter_query"]
+  module_app_footer["app.footer"]
   module_app_language["app.language"]
   module_app_navigation["app.navigation"]
   module_app_overview["app.overview"]
@@ -302,6 +303,17 @@ flowchart TB
   module_app_data_limits --> module_tracker_display_i18n
   module_app_data_limits --> module_tracker_sources
   module_app_filter_query --> module_tracker_schema
+  module_app_footer --> module_app_cache
+  module_app_footer --> module_app_navigation
+  module_app_footer --> module_app_page_about
+  module_app_footer --> module_app_page_credits
+  module_app_footer --> module_app_page_data
+  module_app_footer --> module_tracker
+  module_app_footer --> module_tracker_display_hub
+  module_app_footer --> module_tracker_display_i18n
+  module_app_footer --> module_tracker_display_texts
+  module_app_footer --> module_tracker_display_views
+  module_app_footer --> module_tracker_sources
   module_app_language --> module_app_state
   module_app_language --> module_tracker_display_i18n
   module_app_navigation --> module_app_cache
@@ -397,9 +409,7 @@ flowchart TB
   module_app_page_overview --> module_app_page_map
   module_app_page_overview --> module_app_state
   module_app_page_overview --> module_tracker_display_charts
-  module_app_page_overview --> module_tracker_display_hub
   module_app_page_overview --> module_tracker_display_i18n
-  module_app_page_overview --> module_tracker_display_texts
   module_app_sidebar --> module_app_cache
   module_app_sidebar --> module_app_filter_query
   module_app_sidebar --> module_app_page_controls
@@ -425,6 +435,7 @@ flowchart TB
   module_app_where --> module_tracker_display_views
   module_start_py --> module_app_warmup
   module_streamlit_app_py --> module_app_cache
+  module_streamlit_app_py --> module_app_footer
   module_streamlit_app_py --> module_app_language
   module_streamlit_app_py --> module_app_navigation
   module_streamlit_app_py --> module_app_sidebar
@@ -462,7 +473,6 @@ flowchart TB
   module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_views
-  module_tracker_display_texts --> module_tracker_sources
   module_tracker_display_views --> module_tracker_display_i18n
   module_tracker_display_views --> module_tracker_display_labels
   module_tracker_display_views --> module_tracker_schema
@@ -617,6 +627,7 @@ flowchart TB
 | `app.cache` | `src/app/cache.py` | Cached functions of the page: one definition, so each page reads the same cache. | pandas, plotly, streamlit |
 | `app.data_limits` | `src/app/data_limits.py` | The measured counts of the Data and method page, under the known limits. | pandas, streamlit |
 | `app.filter_query` | `src/app/filter_query.py` | The query string of the filters of the sidebar: which values the address carries. |  |
+| `app.footer` | `src/app/footer.py` | The footer that the entry point draws after every page. | streamlit |
 | `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
 | `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named. | pandas, plotly, streamlit |
