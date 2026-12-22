@@ -221,7 +221,7 @@ def test_the_top_states_keep_the_panel_order_and_each_level_count_is_the_one_of_
     )
     panels = state_panels(rows)
 
-    top = top_states(rows, panels, 10)
+    top = top_states(rows, panels)
 
     assert top["code"].tolist() == panels["code"].tolist() == ["RU", "BY", "UA"]
     assert top["incidents"].tolist() == panels["incidents"].tolist()
@@ -237,7 +237,7 @@ def test_the_top_states_keep_the_panel_order_and_each_level_count_is_the_one_of_
     ]
 
 
-def test_the_top_states_cut_the_panel_list_after_the_limit_with_ties_by_state_name():
+def test_the_top_states_keep_every_state_with_ties_by_state_name():
     rows = rows_of(
         row("a", "official", "UA"),
         row("b", "official", "CN"),
@@ -246,15 +246,15 @@ def test_the_top_states_cut_the_panel_list_after_the_limit_with_ties_by_state_na
         row("e", "official", "RU"),
     )
 
-    top = top_states(rows, state_panels(rows), 3)
+    top = top_states(rows, state_panels(rows))
 
-    assert top["code"].tolist() == ["RU", "BY", "CN"]
+    assert top["code"].tolist() == ["RU", "BY", "CN", "UA"]
 
 
 def test_the_top_states_of_rows_that_name_no_state_are_empty_with_a_column_for_each_level():
     rows = rows_of(row("a", "none"))
 
-    top = top_states(rows, state_panels(rows), 5)
+    top = top_states(rows, state_panels(rows))
 
     assert top.empty
     assert set(LEVELS) <= set(top.columns)
@@ -288,7 +288,7 @@ def test_the_no_state_row_takes_its_place_among_the_first_states_and_the_last_on
         row("c", "claimed", "CN"),
         row("u", "assessed", "UA"),
     )
-    top = top_states(rows, state_panels(rows), limit)
+    top = top_states(rows, state_panels(rows))
 
     result = with_no_state_row(top, none, limit, "No state named")
 
@@ -302,7 +302,7 @@ def test_the_no_state_row_takes_its_place_among_the_first_states_and_the_last_on
 
 def test_with_no_state_in_the_rows_the_no_state_row_is_the_only_row_and_the_top_is_not_changed():
     rows = rows_of(row("a", "none"))
-    top = top_states(rows, state_panels(rows), 5)
+    top = top_states(rows, state_panels(rows))
     before = top.copy()
 
     result = with_no_state_row(top, 4, 5, "No state named")
@@ -314,7 +314,7 @@ def test_with_no_state_in_the_rows_the_no_state_row_is_the_only_row_and_the_top_
 
 def test_the_no_state_row_keeps_the_level_counts_of_the_states_as_integers():
     rows = rows_of(row("a", "official", "RU"), row("b", "claimed", "RU"))
-    top = top_states(rows, state_panels(rows), 5)
+    top = top_states(rows, state_panels(rows))
 
     result = with_no_state_row(top, 1, 5, "No state named")
 

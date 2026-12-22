@@ -13,6 +13,7 @@ from app import cache, language
 from app.filter_query import view_query
 from app.language import session_language
 from app.state import TOKEN_PARAM, next_link_token, view_state
+from tracker.display.actors import with_no_state_row
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS
@@ -215,8 +216,9 @@ def filter_link(
 def incidents_bar(incidents: int, theme: Theme) -> "ColumnConfig":
     """Configure a column of counts as text and a bar.
 
-    Both tables of the Overview share the scale of the bars: a count over the
-    incidents of the selection, in the text colour of the theme.
+    The count tables of the Overview and of the Actors page share the scale of
+    the bars: a count over the incidents of the selection, in the text colour of
+    the theme.
 
     Args:
         incidents: The incidents of the selection, the end of the scale.
@@ -231,6 +233,29 @@ def incidents_bar(incidents: int, theme: Theme) -> "ColumnConfig":
         min_value=0,
         max_value=max(incidents, 1),
         color=theme.ink,
+    )
+
+
+def state_rows(shown: Shown, key: cache.StateKey, limit: int | None) -> pd.DataFrame:
+    """Return the rows of the table of the states named: the states and "No state named".
+
+    The Overview and the Actors page both call it, so the two tables read the
+    same. The states come from `cache.top_states_of`, which holds every state
+    for each filter state, whatever the limit.
+
+    Args:
+        shown: The tables of the filter state.
+        key: The key of the filter state, from `cache.state_key`.
+        limit: The most rows, or None for every state and the row.
+
+    Returns:
+        A new frame, from `with_no_state_row`.
+    """
+    return with_no_state_row(
+        cache.top_states_of(shown.rows, key),
+        cache.no_state_named_of(shown.rows, key).incidents,
+        limit,
+        gettext("No state named"),
     )
 
 

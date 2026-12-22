@@ -2984,7 +2984,7 @@ def ancestors_of(at: AppTest, kind: str) -> list[list[str]]:
         ("overview", 2, 3, "border"),
         ("map", 3, 0, "border"),
         ("countries", 2, 2, "border"),
-        ("actors", 3, 0, "expander"),
+        ("actors", 3, 1, "expander"),
         ("data", 1, 2, "border"),
     ],
 )

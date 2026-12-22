@@ -15,12 +15,13 @@ from app.blocks import (
     filter_link,
     page_lines,
     shown_or_message,
+    state_rows,
     states_table,
 )
 from app.language import session_language
 from app.state import view_state
 from tracker.display import charts, texts
-from tracker.display.actors import LEVELS, Counts, no_state_place, with_no_state_row
+from tracker.display.actors import LEVELS, Counts, no_state_place
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS
 from tracker.display.views import is_weekly
@@ -93,16 +94,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
     none = cache.no_state_named_of(shown.rows, key)
     st.header(gettext("States named by the sources"))
-    states_table(
-        with_no_state_row(
-            cache.top_states_of(shown.rows, key, None),
-            none.incidents,
-            None,
-            gettext("No state named"),
-        ),
-        len(shown.lines),
-        theme,
-    )
+    states_table(state_rows(shown, key, None), len(shown.lines), theme)
     place = no_state_place(panels, none.incidents)
     for index, (code, state, incidents) in enumerate(panels.itertuples(index=False)):
         if index == place:

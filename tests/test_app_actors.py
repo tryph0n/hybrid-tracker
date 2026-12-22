@@ -268,7 +268,11 @@ def test_the_link_of_an_open_state_lists_the_incidents_that_its_expander_counts(
         "List the incidents of Russian Federation",
         "List the incidents of China",
     ]
-    assert {l.proto.icon for l in page_links(at)} >= {":material/list:"}
+    assert {
+        l.proto.icon
+        for l in page_links(at)
+        if l.proto.label.startswith("List the incidents of")
+    } == {":material/list:"}
 
     follow_link(at, "List the incidents of China")
 

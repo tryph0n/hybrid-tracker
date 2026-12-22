@@ -23,12 +23,12 @@ from app.blocks import (
     incidents_bar,
     list_all_link,
     rank_countries_link,
+    state_rows,
     states_table,
     tile_row,
     where_parts,
 )
 from app.language import session_language
-from tracker.display.actors import with_no_state_row
 from tracker.display.charts import Theme
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
@@ -390,8 +390,7 @@ def states_block(
 ) -> None:
     """Draw the states named by the sources: the first entries of the Actors list and a link.
 
-    The entries are the first of the Actors page (`with_no_state_row` on
-    `cache.top_states_of`): the states with the count of each level, and the row
+    The entries are the first of the Actors page (`blocks.state_rows`): the states with the count of each level, and the row
     "No state named" at the place of its expander, with no level count. It is
     not here when its place is after the fifth entry. With no state named, it is
     the one row.
@@ -403,12 +402,7 @@ def states_block(
         actors_page: The Actors page, which the link opens.
         params: The query parameters of the link, as `link_params` gives them.
     """
-    top = with_no_state_row(
-        cache.top_states_of(shown.rows, key, TOP_ROWS),
-        cache.no_state_named_of(shown.rows, key).incidents,
-        TOP_ROWS,
-        gettext("No state named"),
-    )
+    top = state_rows(shown, key, TOP_ROWS)
     st.header(gettext("States named by the sources: top %(count)d", count=len(top)))
     states_table(top, len(shown.lines), theme)
     st.page_link(
