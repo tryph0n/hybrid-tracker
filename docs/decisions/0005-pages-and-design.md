@@ -557,8 +557,8 @@ its ticket states them.
   the page loads. Reason: a compact expander has no frame, so it does not draw
   a frame in the card. An expander that holds a table keeps the default type.
 - The content of every page sits in the one column that the entry point draws,
-  centred and at most 1440 px wide (`container(width=1440, key="page")`). A
-  page does not set its own page width. Reason: on a wide screen a table or a
+  centred and at most 1440 px wide (`width=CONTENT_WIDTH`, 1440 px,
+  `src/streamlit_app.py`). A page does not set its own page width. Reason: on a wide screen a table or a
   chart then ends at the edge of the column on every page, and a new page
   follows with no extra work.
 - A text page (About, Credits, Data and method) passes `width=TEXT_WIDTH`

@@ -46,12 +46,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   and then draws the common footer (`src/app/footer.py`). The language switch,
   the page and the footer draw inside one column, centred and at most 1440 px
   wide (`st.container(horizontal_alignment="center")` around
-  `container(width=1440, key="page")`), so that a wide screen does not stretch
-  the content; a new page gets the column and the footer with no extra work.
-  The column is the one child of the main area, so a test reads the elements of
-  a page from `page_column(at)` and not from `at.main.children`. The top menu
-  and the sidebar are outside the column. A new page gets the
-  footer with no extra work, so no page draws its own. The footer starts with
+  `container(width=CONTENT_WIDTH, key="page")`, 1440 px, `src/streamlit_app.py`),
+  so that a wide screen does not stretch the content. The column is the one
+  child of the main area, so a test reads the elements of a page from
+  `page_column(at)` and not from `at.main.children`. The top menu and the
+  sidebar are outside the column. A new page gets the column and the footer
+  with no extra work, so no page draws its own. The footer starts with
   the one divider of the site, then a row of six links with their icons (Data
   and method, Credits, About, Report an error, Source code, Documentation) and
   the data line: the revision of the data and its date (or the notice of a
