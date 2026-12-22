@@ -482,6 +482,7 @@ flowchart TB
   module_tracker_display_views --> module_tracker_schema
   module_tracker_http --> module_tracker_errors
   module_tracker_pipeline_alerts --> module_tracker_errors
+  module_tracker_pipeline_alerts --> module_tracker_sources
   module_tracker_pipeline_build --> module_tracker_errors
   module_tracker_pipeline_build --> module_tracker_layout
   module_tracker_pipeline_build --> module_tracker_paths

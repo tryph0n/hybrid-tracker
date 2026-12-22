@@ -206,7 +206,19 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   (`page_data.py`, address path `data`) draws the Sources section: the table of
   the sources, the notes on the context sources and the link to Credits, and
   under "Published datasets" a link to the About page, which gives the datasets
-  and their licences; every
+  and their licences. Under the caption, a list of links opens each of the eight
+  sections: the table `SECTIONS` holds the fixed anchor of each (the slug of the
+  English heading, which the French page keeps), and `blocks.chart_card` takes an
+  optional `anchor` for the section that is a card. Each number column of the
+  page has the format `"%,d"`. The freshness section ends with the link "Open source
+  alerts" (`st.link_button`, drawn by `alerts_link`, also when the quality table
+  is missing) to the open issues with the label `source-alert`, whose address
+  and label are `SOURCE_ALERTS_URL` and `SOURCE_ALERT_LABEL` in
+  `tracker/sources/__init__.py`, which the alert job reads too; the "Short name"
+  column of the Sources table and of the freshness table is pinned (`pinned=True`,
+  with no width: Streamlit drops the pins when they take more than 60 % of the
+  width of the table), so the short name stays in view when a table scrolls
+  sideways; every
   figure of the page is about the whole published data and ignores the filters.
   Geography (`page_map.py`, address path `map`) draws the period slider, which
   shares `st.session_state["period"]` with the sidebar Period (the slider has
@@ -263,7 +275,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   width; `test_each_text_call_of_the_three_text_pages_has_the_one_text_width`
   fails for a call with no width. A new page adds its module and one
   `st.Page` in `navigation.py`; its `url_path` is unique, has no `/` and is the
-  same in every language. To link to a page, take its `Page` with
+  same in every language. Known limit: the addresses `map`, `countries` and
+  `data` do not follow the menu labels (Geography, Countries affected, Data and
+  method), and `/overview` finds no page, because the Overview is the default
+  page and Streamlit serves it at the root whatever its `url_path`. They stay:
+  a changed address breaks the links that readers saved or shared (W3C, "Cool
+  URIs don't change", https://www.w3.org/Provider/Style/URI). To link to a page, take its `Page` with
   `navigation.page_of(loaded, url_path)` and give it to `st.page_link` or
   `st.switch_page`: Streamlit accepts only a `Page` for a page built from a
   function. `navigation.pages` passes `partial(page_of, loaded)` to a page that
