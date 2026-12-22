@@ -43,6 +43,7 @@ from streamlit.elements.lib import policies
 from streamlit.proto.Block_pb2 import Block
 from streamlit.proto.Metric_pb2 import Metric as MetricProto
 from streamlit.testing.v1 import AppTest
+from streamlit.testing.v1.element_tree import Block as TreeBlock
 from streamlit.util import calc_hash
 
 from app import cache, filter_query, language, sidebar, where
@@ -520,6 +521,7 @@ def test_empty_selection_stops_with_a_message(sample_data_dir):
     at.multiselect(key="sources").set_value([]).run()
     assert not at.exception
     assert at.info[0].value == "No event matches these filters."
+    assert drawn_after_the_message(at) == []
     assert not at.metric
     assert not at.expander
     assert not at.get("page_link")
@@ -1318,6 +1320,7 @@ def test_a_search_that_matches_nothing_shows_no_table_and_no_download(
 
     assert not at.exception
     assert at.info[0].value == "No event matches this search and this place."
+    assert drawn_after_the_message(at) == []
     assert not at.dataframe
     assert len(downloads) == built
     at.text_input(key="search").set_value("").run()
@@ -1512,6 +1515,7 @@ def test_the_events_page_says_that_no_event_matches_the_filters_and_stops(
     assert [title.value for title in at.title] == ["Events"]
 
     assert at.info[0].value == STOPPED
+    assert drawn_after_the_message(at) == []
     assert not at.dataframe
     assert not at.text_input
     assert downloads == []
@@ -2861,6 +2865,7 @@ def test_the_note_names_the_stop_when_no_event_is_left_in_the_period(
     at.selectbox(key="period").set_value("12m").run()
     assert not at.exception
     assert at.info[0].value == "No event matches these filters."
+    assert drawn_after_the_message(at) == ["markdown"]
     assert not at.get("plotly_chart")
     assert not at.expander
     (note,) = [text for text in body_notes(at) if "covers events up to" in text]
@@ -3954,6 +3959,7 @@ def test_the_map_page_says_that_no_event_matches_the_filters_and_stops(
     assert [title.value for title in at.title] == ["Geography"]
     assert at.select_slider(key="period_slider").value == "all"
     assert at.info[0].value == STOPPED
+    assert drawn_after_the_message(at) == []
     assert not at.get("plotly_chart")
     assert not at.get("page_link")
 
@@ -4409,3 +4415,26 @@ def test_no_module_of_the_app_ends_the_run():
     sources = [*(ROOT / "src").rglob("*.py")]
     assert sources
     assert [path for path in sources if "st.stop(" in path.read_text("utf-8")] == []
+
+
+def main_leaves(at: AppTest) -> list:
+    """Every element of the main area, in the order drawn, containers opened."""
+    leaves = []
+
+    def walk(block) -> None:
+        for index in sorted(block.children):
+            child = block.children[index]
+            if isinstance(child, TreeBlock):
+                walk(child)
+            else:
+                leaves.append(child)
+
+    walk(at.main)
+    return leaves
+
+
+def drawn_after_the_message(at: AppTest) -> list[str]:
+    """The type of each element of the main area that follows the last message."""
+    leaves = main_leaves(at)
+    last = max(i for i, leaf in enumerate(leaves) if leaf.type == "info")
+    return [leaf.type for leaf in leaves[last + 1 :]]
