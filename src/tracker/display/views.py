@@ -244,6 +244,34 @@ def search_incidents(rows: pd.DataFrame, text: str) -> set[str]:
     return set(rows.loc[found, "cluster_id"])
 
 
+def search_groups(groups: pd.DataFrame, text: str) -> pd.DataFrame:
+    """Keep the groups that have the typed text in their name or in one alias.
+
+    The text is matched as plain text with no regard to case, as
+    `search_incidents` does. Each alias is matched alone, so a text that runs
+    from the end of one alias into the next matches nothing. A text of spaces
+    only keeps every group, as an empty text does.
+
+    Args:
+        groups: The groups, with `group` and, when the table of the groups was
+            read, `aliases`, a list for each group. With no `aliases` column
+            only the names match.
+        text: The text that the reader typed.
+
+    Returns:
+        The matching rows of `groups`, in their order.
+    """
+    needle = text.strip()
+    if not needle:
+        return groups
+    found = groups["group"].str.contains(needle, case=False, regex=False, na=False)
+    if "aliases" in groups.columns:
+        aliases = groups["aliases"].explode().dropna()
+        hit = aliases[aliases.str.contains(needle, case=False, regex=False)].index
+        found = found | groups.index.isin(hit)
+    return groups[found]
+
+
 def cc_by_rows(
     listed: pd.DataFrame, events: pd.DataFrame, open_sources: Collection[str]
 ) -> pd.DataFrame:

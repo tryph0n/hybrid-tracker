@@ -288,8 +288,10 @@ flowchart TB
   module_app_blocks --> module_app_filter_query
   module_app_blocks --> module_app_language
   module_app_blocks --> module_app_state
+  module_app_blocks --> module_tracker_display_actors
   module_app_blocks --> module_tracker_display_charts
   module_app_blocks --> module_tracker_display_i18n
+  module_app_blocks --> module_tracker_display_labels
   module_app_blocks --> module_tracker_display_texts
   module_app_blocks --> module_tracker_display_views
   module_app_blocks --> module_tracker_sources
@@ -330,7 +332,6 @@ flowchart TB
   module_app_overview --> module_app_blocks
   module_app_overview --> module_app_cache
   module_app_overview --> module_app_language
-  module_app_overview --> module_tracker_display_actors
   module_app_overview --> module_tracker_display_charts
   module_app_overview --> module_tracker_display_countries
   module_app_overview --> module_tracker_display_i18n
@@ -352,6 +353,8 @@ flowchart TB
   module_app_page_actors --> module_tracker_display_labels
   module_app_page_actors --> module_tracker_display_texts
   module_app_page_actors --> module_tracker_display_views
+  module_app_page_actors --> module_tracker_reference_actors
+  module_app_page_actors --> module_tracker_sources
   module_app_page_controls --> module_app_blocks
   module_app_page_controls --> module_tracker_display_views
   module_app_page_controls --> module_tracker_schema
@@ -459,6 +462,8 @@ flowchart TB
   module_tracker_cli --> module_tracker_summary
   module_tracker_display_actors --> module_tracker_display_labels
   module_tracker_display_actors --> module_tracker_display_views
+  module_tracker_display_actors --> module_tracker_schema
+  module_tracker_display_actors --> module_tracker_sources
   module_tracker_display_charts --> module_tracker_display_country_map
   module_tracker_display_charts --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_labels
@@ -541,6 +546,7 @@ flowchart TB
   module_tracker_reference_actors --> module_tracker_countries
   module_tracker_reference_actors --> module_tracker_errors
   module_tracker_reference_actors --> module_tracker_http
+  module_tracker_reference_actors --> module_tracker_schema
   module_tracker_reference_actors --> module_tracker_store
   module_tracker_reference_geonames --> module_tracker_errors
   module_tracker_reference_geonames --> module_tracker_http
@@ -637,7 +643,7 @@ flowchart TB
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
 | `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named. | pandas, plotly, streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
-| `app.page_actors` | `src/app/page_actors.py` | The Actors page: the incidents linked to each state, by attribution level. | pandas, streamlit |
+| `app.page_actors` | `src/app/page_actors.py` | The Actors page: the incidents linked to each state, and the groups that the sources name. | pandas, streamlit |
 | `app.page_controls` | `src/app/page_controls.py` | The controls of the Events and Countries affected pages that the Reset filters button sets back. | streamlit |
 | `app.page_countries` | `src/app/page_countries.py` | The Countries affected page: a ranking of the 43 states, then the figures of one country. | pandas, streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |

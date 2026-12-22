@@ -79,6 +79,28 @@ CLUSTER_SQL_TYPES = {
 }
 """SQL type of each cluster column: a family with no row must still write them."""
 
+ACTOR_COLUMNS = [
+    "actor",
+    "uuid",
+    "aliases",
+    "country",
+    "state_sponsor",
+    "country_source",
+    "country_url",
+    "country_publisher",
+    "country_quote",
+    "stance_url",
+    "stance_publisher",
+    "stance_quote",
+]
+"""Columns of the `threat_actors` table, one row per group."""
+
+COUNTRY_FROM_CLUSTER = "misp-galaxy"
+"""`country_source` of a country that the MISP galaxy cluster gives."""
+
+COUNTRY_FROM_CURATION = "curation"
+"""`country_source` of a country that `curation/actors.csv` gives."""
+
 # Columns of the sources table, in file order; `source` is the registry key.
 SOURCE_COLUMNS = ["source", "title", "kind", "homepage", "licence", "citation"]
 
@@ -235,6 +257,25 @@ def code_list(cell: object) -> list[str]:
     if not isinstance(cell, str):
         return []
     return [code for code in cell.split(";") if code]
+
+
+ACTOR_NAME_SEPARATOR = "; "
+"""What joins the group names of one `actor_name` cell."""
+
+
+def name_list(cell: object) -> list[str]:
+    """Read the group names of one `actor_name` cell, in their order.
+
+    Args:
+        cell: A cell such as "APT28; Sandworm". An empty cell of pandas (`NaN`,
+            `None`) is not a string.
+
+    Returns:
+        The names with no empty name; [] when the cell is not a string.
+    """
+    if not isinstance(cell, str):
+        return []
+    return [name for name in cell.split(ACTOR_NAME_SEPARATOR) if name]
 
 
 ALLOWED_VALUES = {

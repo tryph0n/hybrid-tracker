@@ -172,8 +172,9 @@ def read_hub(revision: str) -> Published:
 
     Returns:
         The raw events, the revision read and its date, the quality table, the
-        first and the newest day of each context source, and whether the bundled
-        snapshot was used and why (see `tracker.display.hub.Published`).
+        table of the threat groups, the first and the newest day of each context
+        source, and whether the bundled snapshot was used and why (see
+        `tracker.display.hub.Published`).
     """
     held = last_good_read()
     published = load_published(revision, snapshot_dir(), held.of(revision))
@@ -374,13 +375,13 @@ def state_panels_of(_rows: pd.DataFrame, key: StateKey) -> pd.DataFrame:
 
 @st.cache_resource(max_entries=STATE_VALUE_CACHE_ENTRIES, show_spinner=False)
 @in_language
-def top_states_of(_rows: pd.DataFrame, key: StateKey, limit: int) -> pd.DataFrame:
-    """Cache `top_states` for each filter state and limit, read only.
+def top_states_of(_rows: pd.DataFrame, key: StateKey) -> pd.DataFrame:
+    """Cache `top_states` for each filter state, read only.
 
     The panels come from `state_panels_of`, so the Actors page and the Overview
     share them.
     """
-    return top_states(_rows, state_panels_of(_rows, key), limit)
+    return top_states(_rows, state_panels_of(_rows, key))
 
 
 @st.cache_resource(max_entries=NO_STATE_CACHE_ENTRIES, show_spinner=False)
@@ -443,6 +444,7 @@ class Loaded(NamedTuple):
     hub_failure: str
     from_snapshot: bool
     quality: pd.DataFrame | None
+    actors: pd.DataFrame | None
     context: dict[str, tuple[date, date] | None]
     published: list[str]
     listed_sources: list[str]
@@ -466,6 +468,7 @@ def load_in(language: str) -> Loaded:
         hub_failure=published.failure,
         from_snapshot=published.from_snapshot,
         quality=published.quality,
+        actors=published.actors,
         context=published.context,
         published=published_sources(events, list(SOURCES)),
         listed_sources=published_sources(events, list(SOURCES), published.context),

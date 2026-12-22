@@ -3,7 +3,7 @@
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Literal, NamedTuple
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 from urllib.parse import parse_qs
 
 import pandas as pd
@@ -13,8 +13,10 @@ from app import cache, language
 from app.filter_query import view_query
 from app.language import session_language
 from app.state import TOKEN_PARAM, next_link_token, view_state
+from tracker.display.actors import with_no_state_row
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.labels import ATTRIBUTION_LABELS
 from tracker.display.texts import (
     ChartNotes,
     data_line,
@@ -24,6 +26,9 @@ from tracker.display.texts import (
 )
 from tracker.display.views import Shown, SourceStop, Tables, WhereSplit
 from tracker.sources import SOURCES
+
+if TYPE_CHECKING:
+    from streamlit.elements.lib.column_types import ColumnConfig
 
 TEXT_WIDTH = 680
 """The width in pixels of each line of text on the pages of prose.
@@ -43,6 +48,9 @@ WHERE_ALL = "all"
 
 ATTRIBUTION_KEY = "attributions"
 """The key of the Attribution filter of the sidebar, also its name in the address."""
+
+ACTORS_KEY = "actors"
+"""The key of the Actor filter of the sidebar, also its name in the address."""
 
 LIST_ICON = ":material/list:"
 """The icon of a link that opens a list of incidents."""
@@ -203,6 +211,88 @@ def filter_link(
     )
     params[TOKEN_PARAM] = [next_link_token()]
     return events_link(label, events_page, params, WHERE_ALL)
+
+
+def incidents_bar(incidents: int, theme: Theme) -> "ColumnConfig":
+    """Configure a column of counts as text and a bar.
+
+    The count tables of the Overview and of the Actors page share the scale of
+    the bars: a count over the incidents of the selection, in the text colour of
+    the theme.
+
+    Args:
+        incidents: The incidents of the selection, the end of the scale.
+        theme: The theme of the session.
+
+    Returns:
+        The column configuration for `st.dataframe`.
+    """
+    return st.column_config.ProgressColumn(
+        gettext("Incidents"),
+        format="%,d",
+        min_value=0,
+        max_value=max(incidents, 1),
+        color=theme.ink,
+    )
+
+
+def state_rows(shown: Shown, key: cache.StateKey, limit: int | None) -> pd.DataFrame:
+    """Return the rows of the table of the states named: the states and "No state named".
+
+    The Overview and the Actors page both call it, so the two tables read the
+    same. The states come from `cache.top_states_of`, which holds every state
+    for each filter state, whatever the limit.
+
+    Args:
+        shown: The tables of the filter state.
+        key: The key of the filter state, from `cache.state_key`.
+        limit: The most rows, or None for every state and the row.
+
+    Returns:
+        A new frame, from `with_no_state_row`.
+    """
+    return with_no_state_row(
+        cache.top_states_of(shown.rows, key),
+        cache.no_state_named_of(shown.rows, key).incidents,
+        limit,
+        gettext("No state named"),
+    )
+
+
+def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
+    """Draw the table of the states named by the sources, the same on every page that has it.
+
+    The Overview and the Actors page call it, so the two tables have the same
+    columns, bars and formats. Each page draws its own heading.
+
+    Args:
+        top: The rows, from `with_no_state_row`: the columns `state`,
+            `incidents` and one for each of `LEVELS`.
+        incidents: The incidents of the selection, the end of the scale of the bars.
+        theme: The theme of the session.
+    """
+    levels = {
+        "official": gettext("Official"),
+        "assessed": gettext("Assessed"),
+        "claimed": gettext("Claimed"),
+    }
+    st.dataframe(
+        top[["state", "incidents", *levels]],
+        hide_index=True,
+        placeholder="",
+        column_config={
+            "state": st.column_config.TextColumn(
+                gettext("State"), width="medium", pinned=True
+            ),
+            "incidents": incidents_bar(incidents, theme),
+            **{
+                level: st.column_config.NumberColumn(
+                    label, help=str(ATTRIBUTION_LABELS[level]), format="%,d"
+                )
+                for level, label in levels.items()
+            },
+        },
+    )
 
 
 def list_all_link(events_page: st.Page, params: dict[str, list[str]]) -> TileLink:

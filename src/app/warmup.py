@@ -27,7 +27,7 @@ def fill_default_page() -> None:
         if shown is None:
             continue
         cache.where_split_of(shown.lines, key)
-        cache.top_states_of(shown.rows, key, overview.TOP_ROWS)
+        cache.top_states_of(shown.rows, key)
         cache.no_state_named_of(shown.rows, key)
         with i18n.language_of(code):
             for dark in (False, True):

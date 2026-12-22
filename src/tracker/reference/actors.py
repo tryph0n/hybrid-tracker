@@ -27,6 +27,10 @@ import pandas as pd
 from tracker import http
 from tracker.countries import is_country_code
 from tracker.errors import UserError
+from tracker.schema import ACTOR_COLUMNS as COLUMNS
+from tracker.schema import ACTOR_NAME_SEPARATOR
+from tracker.schema import COUNTRY_FROM_CLUSTER as FROM_CLUSTER
+from tracker.schema import COUNTRY_FROM_CURATION as FROM_CURATION
 from tracker.store import Payload
 
 logger = logging.getLogger(__name__)
@@ -43,22 +47,6 @@ SHA256 = "5bffee604295db1dbf811f00628d0a668b11797cd0e123d720011a477ed050ad"
 """Digest of the file at `COMMIT`. A download with another digest is rejected."""
 
 
-COLUMNS = [
-    "actor",
-    "uuid",
-    "aliases",
-    "country",
-    "state_sponsor",
-    "country_source",
-    "country_url",
-    "country_publisher",
-    "country_quote",
-    "stance_url",
-    "stance_publisher",
-    "stance_quote",
-]
-"""Columns of the `threat_actors` table."""
-
 CURATION_FILE = "actors.csv"
 """The name of the curation file of the actors, in the curation folder."""
 
@@ -74,9 +62,6 @@ CURATION_COLUMNS = [
 ]
 """Columns of `curation/actors.csv`. The six last ones are all filled for a
 curated country and all empty for a group with no country."""
-
-FROM_CLUSTER = "misp-galaxy"
-FROM_CURATION = "curation"
 
 SPONSOR_COUNTRIES = {
     "Unknown": None,
@@ -331,7 +316,7 @@ class Lookup:
             }
             if len(groups) == 1:
                 found |= groups
-        return "; ".join(sorted(found))
+        return ACTOR_NAME_SEPARATOR.join(sorted(found))
 
     def resolve(self, name: str) -> str | None:
         """The canonical name of the group, or None.

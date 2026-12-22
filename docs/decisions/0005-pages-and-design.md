@@ -3,6 +3,29 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #597 adds the block "Groups named by the sources" (h2) at the
+end of the Actors page, after the last expander, with a caption, a field "Name
+or alias" and a table of the groups that the passing rows name: aliases, the
+sources that name each group, the country of origin, who gives it and the
+publisher's words. The search matches the name or any alias, alone and with no
+regard to case. The aliases and the countries come from `threat_actors.parquet`;
+with no table the block keeps the group, the incidents and the sources, and
+says that the search covers the names only. Reason: a reader finds a group by
+any of its names, and a group stays a statement of a source: the block links no
+group to a state and changes no count of a state.
+
+2026-12-22: issue #626 puts a table at the top of the Actors page, under the
+captions and before the expanders, with the heading "States named by the
+sources" (h2). It has every state of the selection and the row "No state named"
+at the place of its expander: the rows of the Overview block of the same name
+with no limit, drawn by one function (`blocks.states_table`) that both pages
+call. The end of each open expander of a state gets the link "List the
+incidents of <state>", which opens the Events page with the Actor filter on that
+state alone. Reason: the reader had to open each expander to compare the states,
+and to set the Actor filter by hand to list the incidents of one. The expanders
+and their charts stay, because the charts of a state and a level need a full
+row.
+
 2026-12-22: issue #629 draws the bars of the incidents in a country only as
 horizontal stacked bars, one for each country, the largest total at the top,
 with the total of all domains at the end of each bar, and a fixed height for
@@ -534,7 +557,13 @@ its ticket states them.
   with a timeline, the domain mix and the countries affected, split by
   attribution level, and one panel for the incidents with no state named. The
   panels are ranked by incidents, "No state named" among them, and the first
-  one is open. The panels follow the filters of the entry point.
+  one is open. A table of every state, with the count of each level, and of "No
+  state named" stands at the top, in the order of the panels, and each open
+  panel of a state ends with a link to the incidents of that state on the Events
+  page. The panels follow the filters of the entry point. The page ends with
+  the block "Groups named by the sources": the threat groups that the passing
+  rows name, each with its incidents, its sources, its aliases and its country
+  of origin as a publisher gives it, and a search on the names and aliases.
 - Countries affected ([#67](https://github.com/tryph0n/hybrid-tracker/issues/67), named
   Countries until issue #577): how
   does one country compare with the others. A country counts the incidents that

@@ -148,7 +148,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   named" (`actors.with_no_state_row`) is at the place of its expander on the
   Actors page (`actors.no_state_place`); its level cells are empty, not 0,
   because no state is named. It is not in the table when its place is after
-  the fifth row, and with no state named it is the one row. The State column
+  the fifth row, and with no state named it is the one row. The Actors page
+  draws the same table with no limit under its own heading
+  (`blocks.states_table`, called by both pages). The State column
   is pinned with a medium width. The bars run from 0 to the incidents of the
   selection, in the ink colour of the theme. The block of countries with no
   row draws its heading with no count, its reason (`texts.no_country_note`)
@@ -192,8 +194,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   attributed ("By an authority") have the links of the Overview figures
   (`overview.last_30_link`, `overview.official_link`) with the Countries filter
   on the country, and a tile of 0 has no link. The change of the figure Last 30
-  days reads "vs. prior 30 days" on both pages. The Actors link to the
-  incidents with no attribution also uses `blocks.filter_link`.
+  days reads "vs. prior 30 days" on both pages. The Actors links to the
+  incidents with no attribution and to the incidents of each state also use
+  `blocks.filter_link`.
   The population is `tracker.reference.population`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
@@ -1109,7 +1112,10 @@ page](architecture.md#pipeline) show which jobs and steps run on a branch.
 The dashboard reads `events.parquet` of `sam-bot/europe-hybrid-incidents-nc`
 (`tracker.display.hub`), which holds the rows of both licence families. It
 resolves the revision to a commit, downloads the file at that commit (Hugging
-Face disk cache), and keeps the result for one hour, once for all the languages
+Face disk cache). At the same commit it also reads `quality.parquet` and
+`threat_actors.parquet` (the aliases and the countries of the groups); a file
+that cannot be read is logged as a warning and gives no table, and the events
+still load. The app keeps the result for one hour, once for all the languages
 (`read_hub`, `st.cache_resource(ttl="1h", refresh_mode="background")` in
 `src/app/cache.py`). After the hour, the app shows the data that it has while it
 reads the Hub again in a background thread. A read that fails does not raise,
@@ -1125,16 +1131,21 @@ the date of that commit.
   NonCommercial dataset tags (for example `v2.1.0`).
 - When the Hub cannot be read (no answer, an unknown revision or an unreadable
   file) and the process holds a good read of the configured revision, the app
-  keeps the data of that read (events, commit, date, quality table and days of
-  the context sources, with no copy of the events). The footer of every page
-  gives the cause, says that the page shows the data of the last successful read
-  and gives its revision and date. A failed read never replaces the last good
-  read, and the next good read replaces it and removes the notice. The process
-  holds this read in `last_good_read` (`src/app/cache.py`), with no age limit.
+  keeps the data of that read (events, commit, date, quality table, table of
+  the threat groups and days of the context sources, with no copy of the
+  events). The footer of every page gives the cause, says that the page shows
+  the data of the last successful read and gives its revision and date. A
+  failed read never replaces the last good read, and the next good read
+  replaces it and removes the notice. The process holds this read in
+  `last_good_read` (`src/app/cache.py`), with no age limit.
 - When the process has no good read of the configured revision (for example it
   starts with no Hub), the app reads the snapshot that the image build bundles
   in `data/snapshot/` (`events.parquet` and `snapshot.json`) and says so in the
-  footer. `HYBRID_TRACKER_SNAPSHOT_DIR` changes the folder.
+  footer. `HYBRID_TRACKER_SNAPSHOT_DIR` changes the folder. The snapshot has
+  no `threat_actors.parquet`, so on the snapshot, and at a revision before the
+  table existed, the app has no table of the groups: the block "Groups named by
+  the sources" of the Actors page shows the groups without aliases and
+  countries, says so, and searches the group names only.
 - The Docker image job pins the head of `main` of the dataset, passes it to the
   build (`SNAPSHOT_REVISION`, `SNAPSHOT_DATE`) and hashes it in the image tag.
   A local `docker build` with no argument bundles the head of `main`, and the

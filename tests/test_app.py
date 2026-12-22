@@ -34,6 +34,7 @@ from conftest import (
     ROOT,
     events_path,
     geonames_archive,
+    missing_actors_table,
     missing_quality_table,
     read_all_events,
     read_events,
@@ -168,6 +169,7 @@ def default_page(tmp_path_factory):
             hub, "fetch", lambda revision: (published, REVISION, REVISION_DATE)
         )
         patch.setattr(hub, "fetch_quality", missing_quality_table)
+        patch.setattr(hub, "fetch_actors", missing_actors_table)
         patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
         st.cache_resource.clear()
         return run_app()
@@ -188,6 +190,7 @@ def map_page(tmp_path_factory):
             hub, "fetch", lambda revision: (published, REVISION, REVISION_DATE)
         )
         patch.setattr(hub, "fetch_quality", missing_quality_table)
+        patch.setattr(hub, "fetch_actors", missing_actors_table)
         patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
         st.cache_resource.clear()
         return run_map()
@@ -3058,7 +3061,7 @@ def ancestors_of(at: AppTest, kind: str) -> list[list[str]]:
         ("overview", 2, 3, "border"),
         ("map", 3, 0, "border"),
         ("countries", 2, 2, "border"),
-        ("actors", 3, 0, "expander"),
+        ("actors", 3, 1, "expander"),
         ("data", 1, 2, "border"),
     ],
 )

@@ -210,8 +210,10 @@ def test_with_no_state_named_the_states_block_has_the_one_row_no_state_named(
 
 @pytest.mark.usefixtures("nine_states")
 def test_the_states_block_shows_the_first_five_entries_of_the_actors_page_with_no_state_named_at_its_place():
-    entries = [label.split(":")[0] for label in labels(actors_at())]
+    actors = actors_at()
+    entries = list(states_table(actors).value["state"])
     assert len(entries) == 10
+    assert entries == [label.split(":")[0] for label in labels(actors)]
 
     at = overview_at()
 

@@ -9,14 +9,18 @@ import pytest
 
 from tracker.display.actors import (
     LEVELS,
+    group_rows,
     no_state_named,
     no_state_place,
+    sources_naming_groups,
     state_level,
     state_panels,
     top_states,
     with_no_state_row,
 )
 from tracker.display.views import passing_rows, scope_rows
+from tracker.schema import ACTOR_COLUMNS
+from tracker.sources import SOURCES
 
 ALL = {
     "domains": ["air", "cyber"],
@@ -221,7 +225,7 @@ def test_the_top_states_keep_the_panel_order_and_each_level_count_is_the_one_of_
     )
     panels = state_panels(rows)
 
-    top = top_states(rows, panels, 10)
+    top = top_states(rows, panels)
 
     assert top["code"].tolist() == panels["code"].tolist() == ["RU", "BY", "UA"]
     assert top["incidents"].tolist() == panels["incidents"].tolist()
@@ -237,7 +241,7 @@ def test_the_top_states_keep_the_panel_order_and_each_level_count_is_the_one_of_
     ]
 
 
-def test_the_top_states_cut_the_panel_list_after_the_limit_with_ties_by_state_name():
+def test_the_top_states_keep_every_state_with_ties_by_state_name():
     rows = rows_of(
         row("a", "official", "UA"),
         row("b", "official", "CN"),
@@ -246,15 +250,15 @@ def test_the_top_states_cut_the_panel_list_after_the_limit_with_ties_by_state_na
         row("e", "official", "RU"),
     )
 
-    top = top_states(rows, state_panels(rows), 3)
+    top = top_states(rows, state_panels(rows))
 
-    assert top["code"].tolist() == ["RU", "BY", "CN"]
+    assert top["code"].tolist() == ["RU", "BY", "CN", "UA"]
 
 
 def test_the_top_states_of_rows_that_name_no_state_are_empty_with_a_column_for_each_level():
     rows = rows_of(row("a", "none"))
 
-    top = top_states(rows, state_panels(rows), 5)
+    top = top_states(rows, state_panels(rows))
 
     assert top.empty
     assert set(LEVELS) <= set(top.columns)
@@ -269,6 +273,9 @@ def test_the_top_states_of_rows_that_name_no_state_are_empty_with_a_column_for_e
         ),
         pytest.param(0, 5, ["RU", "CN", "UA", ""], id="0 incidents: last"),
         pytest.param(0, 3, ["RU", "CN", "UA"], id="place after the limit: no row"),
+        pytest.param(
+            9, None, ["", "RU", "CN", "UA"], id="no limit: every state and the row"
+        ),
         pytest.param(
             1,
             2,
@@ -285,7 +292,7 @@ def test_the_no_state_row_takes_its_place_among_the_first_states_and_the_last_on
         row("c", "claimed", "CN"),
         row("u", "assessed", "UA"),
     )
-    top = top_states(rows, state_panels(rows), limit)
+    top = top_states(rows, state_panels(rows))
 
     result = with_no_state_row(top, none, limit, "No state named")
 
@@ -299,7 +306,7 @@ def test_the_no_state_row_takes_its_place_among_the_first_states_and_the_last_on
 
 def test_with_no_state_in_the_rows_the_no_state_row_is_the_only_row_and_the_top_is_not_changed():
     rows = rows_of(row("a", "none"))
-    top = top_states(rows, state_panels(rows), 5)
+    top = top_states(rows, state_panels(rows))
     before = top.copy()
 
     result = with_no_state_row(top, 4, 5, "No state named")
@@ -311,7 +318,7 @@ def test_with_no_state_in_the_rows_the_no_state_row_is_the_only_row_and_the_top_
 
 def test_the_no_state_row_keeps_the_level_counts_of_the_states_as_integers():
     rows = rows_of(row("a", "official", "RU"), row("b", "claimed", "RU"))
-    top = top_states(rows, state_panels(rows), 5)
+    top = top_states(rows, state_panels(rows))
 
     result = with_no_state_row(top, 1, 5, "No state named")
 
@@ -319,3 +326,154 @@ def test_the_no_state_row_keeps_the_level_counts_of_the_states_as_integers():
         {"official": 1, "assessed": 0, "claimed": 1}
     ]
     assert result[list(LEVELS)].dtypes.tolist() == ["Int64"] * 3
+
+
+def named_rows(*cells):
+    """Passing rows from (cluster, source, actor_name) cells, in the order given."""
+    rows = rows_of(*(row(cluster, "assessed", "RU") for cluster, _, _ in cells))
+    rows["source"] = [source for _, source, _ in cells]
+    rows["actor_name"] = [name for _, _, name in cells]
+    return rows
+
+
+def threat_table(*groups):
+    """A `threat_actors` table from (actor, aliases, country, source, publisher, quote)."""
+    table = pd.DataFrame(
+        [
+            dict.fromkeys(ACTOR_COLUMNS)
+            | {
+                "actor": actor,
+                "aliases": aliases,
+                "country": country,
+                "country_source": by,
+                "country_publisher": publisher,
+                "country_quote": quote,
+            }
+            for actor, aliases, country, by, publisher, quote in groups
+        ],
+        columns=ACTOR_COLUMNS,
+    )
+    return table
+
+
+def test_a_group_counts_each_incident_once_with_its_sources_in_registry_order():
+    first, second = list(SOURCES)[:2]
+    rows = named_rows(
+        ("a", second, "APT28"),
+        ("a", first, "APT28"),
+        ("b", first, "APT28; Sandworm"),
+        ("c", first, "Sandworm"),
+        ("d", first, None),
+        ("e", first, ""),
+    )
+
+    result = group_rows(rows, None, "MISP galaxy")
+
+    assert result.to_dict("records") == [
+        {
+            "group": "APT28",
+            "incidents": 2,
+            "sources": f"{SOURCES[first].short_name}, {SOURCES[second].short_name}",
+        },
+        {"group": "Sandworm", "incidents": 2, "sources": SOURCES[first].short_name},
+    ]
+
+
+def test_the_groups_are_ranked_by_incidents_then_by_name():
+    rows = named_rows(
+        ("a", "cedb", "APT1"),
+        ("b", "cedb", "Sandworm"),
+        ("c", "cedb", "Sandworm"),
+        ("d", "cedb", "APT28"),
+        ("e", "cedb", "APT28"),
+    )
+
+    assert group_rows(rows, None, "MISP galaxy")["group"].tolist() == [
+        "APT28",
+        "Sandworm",
+        "APT1",
+    ]
+
+
+def test_the_values_of_the_table_are_shown_as_recorded():
+    rows = named_rows(
+        ("a", "cedb", "Killnet"),
+        ("b", "cedb", "APT28"),
+        ("b2", "cedb", "APT28"),
+        ("c", "cedb", "Anonymous Sudan"),
+        ("d", "cedb", "NoName057(16)"),
+        ("e", "cedb", "Unlisted"),
+    )
+    table = threat_table(
+        ("APT28", ["Sofacy", "FANCY BEAR"], "RU", "misp-galaxy", None, None),
+        ("Killnet", [], "RU", "curation", "Flashpoint", "pro-Russian"),
+        ("Anonymous Sudan", ["Storm-1359"], None, None, None, None),
+        ("NoName057(16)", ["NoName"], "RU", "curation", "Eurojust", "likely based"),
+    )
+
+    result = group_rows(rows, table, "MISP galaxy").set_index("group")
+
+    assert result.loc[
+        "APT28", ["aliases", "country", "country_by", "words"]
+    ].tolist() == [
+        ["Sofacy", "FANCY BEAR"],
+        "Russian Federation",
+        "MISP galaxy",
+        "",
+    ]
+    assert result.loc["Killnet", ["aliases", "country_by", "words"]].tolist() == [
+        [],
+        "Flashpoint",
+        "pro-Russian",
+    ]
+    assert result.loc["NoName057(16)", ["country_by", "words"]].tolist() == [
+        "Eurojust",
+        "likely based",
+    ]
+    assert result.loc[
+        "Anonymous Sudan", ["aliases", "country", "country_by", "words"]
+    ].tolist() == [
+        ["Storm-1359"],
+        "",
+        "",
+        "",
+    ]
+    assert result.loc[
+        "Unlisted", ["aliases", "country", "country_by", "words"]
+    ].tolist() == [
+        [],
+        "",
+        "",
+        "",
+    ]
+    assert list(result.columns) == [
+        "incidents",
+        "sources",
+        "aliases",
+        "country",
+        "country_by",
+        "words",
+    ]
+
+
+def test_rows_that_name_no_group_give_no_row():
+    rows = named_rows(("a", "cedb", None))
+
+    assert group_rows(rows, None, "MISP galaxy").empty
+    assert group_rows(rows, threat_table(), "MISP galaxy").empty
+
+
+def test_the_sources_that_name_a_group_are_those_of_the_rows_with_a_group_in_registry_order():
+    first, second, third = list(SOURCES)[:3]
+    events = named_rows(
+        ("a", third, ""),
+        ("b", second, "APT28"),
+        ("c", first, "Sandworm"),
+        ("d", second, None),
+    )
+
+    assert sources_naming_groups(events) == [
+        SOURCES[first].short_name,
+        SOURCES[second].short_name,
+    ]
+    assert sources_naming_groups(events.iloc[[0, 3]]) == []

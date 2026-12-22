@@ -1,9 +1,10 @@
 """The counts of the Actors page and of the block of states on the Overview.
 
 Plain functions on the passing rows (`Shown.rows`), with no Streamlit code: the
-incidents by state and attribution level, and the first states with the count of
-each level. The row that names a state is the statement of its source (record
-0002, State link), so each count reads the row, never the incident as a whole.
+incidents by state and attribution level, the first states with the count of
+each level, and the rows of the threat groups that the sources name. The row
+that names a state is the statement of its source (record 0002, State link), so
+each count reads the row, never the incident as a whole.
 """
 
 from dataclasses import dataclass
@@ -16,7 +17,10 @@ from tracker.display.views import (
     count_by_country_domain,
     member,
     memberships,
+    published_sources,
 )
+from tracker.schema import COUNTRY_FROM_CLUSTER, name_list
+from tracker.sources import SOURCES
 
 LEVELS = ("official", "assessed", "claimed")
 """The attribution levels that a state panel splits, strongest first.
@@ -89,8 +93,8 @@ def state_panels(rows: pd.DataFrame) -> pd.DataFrame:
     return table.reset_index(drop=True)[["code", "state", "incidents"]]
 
 
-def top_states(rows: pd.DataFrame, panels: pd.DataFrame, limit: int) -> pd.DataFrame:
-    """List the first states of the Actors page with the incidents of each level.
+def top_states(rows: pd.DataFrame, panels: pd.DataFrame) -> pd.DataFrame:
+    """List the states of the Actors page with the incidents of each level.
 
     The states, their order and their `incidents` are those of `panels`. Each
     level column is the count that `state_level` gives for the state and the
@@ -100,13 +104,12 @@ def top_states(rows: pd.DataFrame, panels: pd.DataFrame, limit: int) -> pd.DataF
     Args:
         rows: The passing rows, from `Shown.rows`.
         panels: The states, from `state_panels`.
-        limit: The most states to list.
 
     Returns:
-        The first `limit` rows of `panels`, with a column for each of `LEVELS`.
-        Empty when `panels` is.
+        The rows of `panels`, with a column for each of `LEVELS`. Empty when
+        `panels` is.
     """
-    top = panels.head(limit).copy()
+    top = panels.copy()
     for level in LEVELS:
         found = memberships(rows[rows["attribution"] == level], "actor_codes")
         top[level] = (
@@ -133,20 +136,21 @@ def no_state_place(panels: pd.DataFrame, none_incidents: int) -> int:
 
 
 def with_no_state_row(
-    top: pd.DataFrame, none_incidents: int, limit: int, label: str
+    top: pd.DataFrame, none_incidents: int, limit: int | None, label: str
 ) -> pd.DataFrame:
     """Put the row "No state named" among the first states, at its place.
 
-    The place is `no_state_place` on the rows of `top`: it is the place on the
-    list of all the states whenever it is under `limit`, and the row then leaves
-    the last state out. At `limit` or more it is not in the first `limit` rows,
-    and the list is `top` as it is. The row has no state, so its level cells are
-    empty (`<NA>`), not 0: no level applies to it. `top` is not changed.
+    The place is `no_state_place` on the rows of `top`, the same as the place of
+    its expander on the Actors page. The list is cut after `limit` rows: when
+    the place is under `limit`, the row takes it and the last state leaves; at
+    `limit` or more the row is cut. With no limit the list keeps every state and
+    the row. The row has no state, so its level cells are empty (`<NA>`), not 0:
+    no level applies to it. `top` is not changed.
 
     Args:
-        top: The first states, from `top_states`, at most `limit` rows.
+        top: The states, from `top_states`.
         none_incidents: The incidents with no state, from `no_state_named`.
-        limit: The most rows to list.
+        limit: The most rows to list, or None for no limit: every state and the row.
         label: The text of the row in the `state` column.
 
     Returns:
@@ -162,7 +166,7 @@ def with_no_state_row(
     ).astype(states.dtypes.to_dict())
     return pd.concat(
         [states.iloc[:place], row, states.iloc[place:]], ignore_index=True
-    ).head(limit)
+    ).iloc[:limit]
 
 
 def state_level(rows: pd.DataFrame, code: str, level: str) -> StateLevel:
@@ -197,3 +201,97 @@ def no_state_named(rows: pd.DataFrame) -> Counts:
     """
     named = set(memberships(rows, "actor_codes")["cluster_id"])
     return counts_of(rows[~member(rows["cluster_id"], named)])
+
+
+def group_names(events: pd.DataFrame) -> pd.Series:
+    """Split the `actor_name` cells into lists of group names.
+
+    An empty or missing cell gives an empty list.
+    """
+    return events["actor_name"].map(name_list)
+
+
+def source_names_of(events: pd.DataFrame) -> list[str]:
+    """Give the short names of the sources of `events`, in the order of the sources."""
+    keys = published_sources(events, list(SOURCES))
+    return [SOURCES[key].short_name for key in keys]
+
+
+def sources_naming_groups(events: pd.DataFrame) -> list[str]:
+    """List the sources that have at least one row with a group.
+
+    Args:
+        events: The published rows, all of them and not the selection.
+
+    Returns:
+        The short names of these sources, in the order of the sources. Empty
+        when no row names a group.
+    """
+    named = events[group_names(events).map(bool)]
+    return source_names_of(named)
+
+
+def group_rows(
+    rows: pd.DataFrame, table: pd.DataFrame | None, galaxy: str
+) -> pd.DataFrame:
+    """List the threat groups that the passing rows name, with their incidents.
+
+    An incident that names two groups counts once under each, and an incident
+    that two sources name with one group counts once, so the counts can add up
+    to more than the incidents with a group. Each value is as the table holds
+    it: an empty value stays empty.
+
+    Args:
+        rows: The passing rows, from `Shown.rows`, with `actor_name` and
+            `source`.
+        table: The `threat_actors` table, or None when it could not be read.
+        galaxy: The text that gives a country of the MISP galaxy as its source.
+
+    Returns:
+        One row for each group, the largest count first and, for one count, in
+        group name order, with `group`, `incidents` and `sources` (the short
+        names joined by ", "). With a table, also `aliases` (a list, empty when
+        the group has none or no row), `country` (the name of the country),
+        `country_by` (`galaxy` or the publisher) and `words` (the words of the
+        publisher), each empty when the table gives none. Empty when no row
+        names a group.
+    """
+    named = rows.assign(group_list=group_names(rows))
+    incidents = (
+        memberships(named, "group_list")["value"]
+        .value_counts()
+        .rename_axis("group")
+        .reset_index(name="incidents")
+    )
+    pairs = named[["group_list", "source"]].explode("group_list").dropna()
+    sources = {
+        name: ", ".join(source_names_of(own))
+        for name, own in pairs.groupby("group_list")
+    }
+    incidents["sources"] = incidents["group"].map(sources)
+    if table is not None:
+        incidents = incidents.join(_group_table(incidents["group"], table, galaxy))
+    incidents = incidents.sort_values(
+        ["incidents", "group"], ascending=[False, True], kind="stable"
+    )
+    return incidents.reset_index(drop=True)
+
+
+def _group_table(groups: pd.Series, table: pd.DataFrame, galaxy: str) -> pd.DataFrame:
+    """Give the aliases and the country of each group, in the order of `groups`."""
+    own = table.set_index("actor").reindex(groups)
+    own.index = groups.index
+    country = own["country"].fillna("")
+    from_galaxy = own["country_source"] == COUNTRY_FROM_CLUSTER
+    publisher = own["country_publisher"].fillna("")
+    quote = own["country_quote"].fillna("")
+    return pd.DataFrame(
+        {
+            "aliases": own["aliases"].map(
+                lambda cell: list(cell) if pd.api.types.is_list_like(cell) else []
+            ),
+            "country": country.map(lambda code: country_name(code) if code else ""),
+            "country_by": publisher.mask(from_galaxy, galaxy),
+            "words": quote,
+        }
+    )

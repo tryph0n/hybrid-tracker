@@ -56,6 +56,7 @@ from tracker.display.views import (
     published_sources,
     recent_counts,
     scope_rows,
+    search_groups,
     search_incidents,
     shown_name,
     source_date,
@@ -1828,6 +1829,43 @@ def test_the_search_keeps_the_incidents_with_the_text_in_a_title_or_a_place(
     scope = scope_of(events)
 
     assert search_incidents(scope, text) == found
+
+
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [
+        ("fancy bear", ["APT28"]),
+        ("057(", ["NoName057(16)"]),
+        ("   ", ["APT28", "APT29", "NoName057(16)", "Killnet"]),
+        ("sofacy fancy", []),
+        ("[", []),
+        ("killnet", ["Killnet"]),
+    ],
+    ids=[
+        "alias-in-another-case",
+        "paren-is-plain-text",
+        "spaces-only",
+        "text-spanning-two-aliases",
+        "bracket-of-an-array-text",
+        "name-of-a-group-with-no-alias",
+    ],
+)
+def test_the_group_search_matches_a_name_or_one_alias_alone(text, found):
+    groups = pd.DataFrame(
+        {
+            "group": ["APT28", "APT29", "NoName057(16)", "Killnet"],
+            "aliases": [["Sofacy", "FANCY BEAR"], ["Nobelium", "aptitude"], [], []],
+        }
+    )
+
+    assert list(search_groups(groups, text)["group"]) == found
+
+
+def test_the_group_search_without_aliases_matches_the_names_only():
+    groups = pd.DataFrame({"group": ["APT28", "Killnet"]})
+
+    assert list(search_groups(groups, "fancy")["group"]) == []
+    assert list(search_groups(groups, "KILL")["group"]) == ["Killnet"]
 
 
 def test_the_cc_by_rows_are_the_open_rows_with_the_count_of_open_sources_of_the_loaded_data():
