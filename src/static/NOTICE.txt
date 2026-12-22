@@ -14,3 +14,12 @@ fonts/AtkinsonHyperlegibleMono-wght.woff2: Atkinson Hyperlegible Mono, unchanged
 Source: https://github.com/googlefonts/atkinson-hyperlegible-next-mono/blob/154d50362016cc3e873eb21d242cd0772384c8f9/fonts/webfonts/AtkinsonHyperlegibleMono%5Bwght%5D.woff2
 Version: 2.001
 Licence: SIL Open Font License 1.1, no Reserved Font Name. Copy: fonts/OFL-AtkinsonHyperlegibleMono.txt
+
+logo.svg: the name of the site "Europe Hybrid Incidents Tracker" on two lines, as letter paths in one colour (#606AD6) on a transparent background. The letters are outlines of Atkinson Hyperlegible Next at weight 600; the file has no text element, because Streamlit draws the logo as an image, which loads no font.
+Source: made for this project from fonts/AtkinsonHyperlegibleNext-wght.woff2.
+Licence: Apache 2.0, the licence of the code. The OFL of the font does not cover a document made with it (OFL-AtkinsonHyperlegibleNext.txt, clause 5).
+Made again with: uv run scripts/make_logo.py
+
+favicon.svg: the initials "EH" in white letter paths on a #606AD6 square with round corners and a thin white inset outline, drawn by hand for this project.
+Source: made for this project.
+Licence: Apache 2.0, the licence of the code.

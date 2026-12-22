@@ -282,6 +282,7 @@ flowchart TB
   module_check_translations_py["check_translations.py"]
   module_cut_country_map_py["cut_country_map.py"]
   module_fetch_population_py["fetch_population.py"]
+  module_make_logo_py["make_logo.py"]
   module_measure_load_py["measure_load.py"]
   module_app_blocks --> module_app_cache
   module_app_blocks --> module_app_filter_query
@@ -693,4 +694,5 @@ flowchart TB
 | `check_translations.py` | `scripts/check_translations.py` | Fail when a French version of a docs page does not follow its English page. | babel |
 | `cut_country_map.py` | `scripts/cut_country_map.py` | Cut the Natural Earth admin-0 countries file for the countries map. |  |
 | `fetch_population.py` | `scripts/fetch_population.py` | Write the population of the states of the European list for one year. |  |
+| `make_logo.py` | `scripts/make_logo.py` | Draw the wordmark of the site as letter paths and write \`src/static/logo.svg\`. | fontTools |
 | `measure_load.py` | `scripts/measure_load.py` | Measure the load and interaction times of the dashboard in a limited process. | playwright |
