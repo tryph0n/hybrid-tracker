@@ -23,6 +23,7 @@ from app.blocks import (
 from app.state import view_state
 from tracker.display import charts
 from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.texts import SITE_NAME
 
 URL_PATH = "overview"
 TITLE = lazy_gettext("Overview")
@@ -46,7 +47,7 @@ def render(
     assert view.filters is not None, "the entry point draws the sidebar first"
     theme = charts.theme_of(st.context.theme.type == "dark")
 
-    st.title(gettext("Europe Hybrid Incidents Tracker"))
+    st.title(str(SITE_NAME))
     page_lines(loaded, with_date=False)
     st.markdown(
         gettext(

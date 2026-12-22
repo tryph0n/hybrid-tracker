@@ -324,6 +324,7 @@ flowchart TB
   module_app_navigation --> module_app_page_events
   module_app_navigation --> module_app_page_map
   module_app_navigation --> module_app_page_overview
+  module_app_navigation --> module_tracker_display_texts
   module_app_overview --> module_app_blocks
   module_app_overview --> module_app_cache
   module_app_overview --> module_app_language
@@ -409,6 +410,7 @@ flowchart TB
   module_app_page_overview --> module_app_state
   module_app_page_overview --> module_tracker_display_charts
   module_app_page_overview --> module_tracker_display_i18n
+  module_app_page_overview --> module_tracker_display_texts
   module_app_sidebar --> module_app_cache
   module_app_sidebar --> module_app_filter_query
   module_app_sidebar --> module_app_page_controls
@@ -439,7 +441,6 @@ flowchart TB
   module_streamlit_app_py --> module_app_navigation
   module_streamlit_app_py --> module_app_sidebar
   module_streamlit_app_py --> module_app_state
-  module_streamlit_app_py --> module_tracker_display_i18n
   module_streamlit_app_py --> module_tracker_display_texts
   module_tracker_cli --> module_tracker_errors
   module_tracker_cli --> module_tracker_layout

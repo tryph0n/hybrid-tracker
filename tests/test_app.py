@@ -4438,6 +4438,74 @@ def test_the_navigation_menu_is_in_the_top_header(sample_data_dir, monkeypatch):
     assert positions == ["top"]
 
 
+def spy_on_the_pages(monkeypatch):
+    """Record the options of each `st.Page` and each `st.set_page_config` of the app.
+
+    Returns:
+        The options of the pages by address path, and the list of the options of
+        the page configurations, in the order of the calls.
+    """
+    pages, configs = {}, []
+    real_page, real_config = st.Page, st.set_page_config
+
+    def page(*args, **options):
+        pages[options["url_path"]] = options
+        return real_page(*args, **options)
+
+    def config(**options):
+        configs.append(options)
+        return real_config(**options)
+
+    monkeypatch.setattr(st, "Page", page)
+    monkeypatch.setattr(st, "set_page_config", config)
+    return pages, configs
+
+
+def test_the_menu_has_six_entries_and_the_credits_and_about_pages_open_from_their_address(
+    sample_data_dir, monkeypatch
+):
+    pages, _ = spy_on_the_pages(monkeypatch)
+    at = run_app()
+
+    hidden = {
+        path for path, options in pages.items() if options.get("visibility") == "hidden"
+    }
+    assert hidden == {"credits", "about"}
+    assert set(pages) - hidden == {
+        "overview",
+        "map",
+        "countries",
+        "actors",
+        "events",
+        "data",
+    }
+    for path in hidden:
+        assert open_page(at, path).title[0].value == str(pages[path]["title"])
+
+
+@pytest.mark.parametrize("lang", [None, "fr"])
+def test_the_document_title_is_the_page_title_then_the_site_name_and_the_overview_has_the_site_name_alone(
+    sample_data_dir, monkeypatch, lang
+):
+    pages, configs = spy_on_the_pages(monkeypatch)
+    at = run_app(lang)
+    if lang:
+        i18n.set_language_provider(lambda: lang)
+
+    titles = {}
+    for path in pages:
+        configs.clear()
+        open_page(at, "" if pages[path].get("default") else path)
+        titles[path] = configs[-1]["page_title"]
+
+    site = titles["overview"]
+    assert {path: title for path, title in titles.items() if path != "overview"} == {
+        path: f"{options['title']} - {site}"
+        for path, options in pages.items()
+        if path != "overview"
+    }
+
+
 def fetch_dated(monkeypatch, day: str) -> None:
     """Serve the sample data as the revision of this date."""
     real = hub.fetch

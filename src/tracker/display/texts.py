@@ -22,6 +22,9 @@ from tracker.display.views import (
     last_fetch,
 )
 
+SITE_NAME = lazy_gettext("Europe Hybrid Incidents Tracker")
+"""The name of the site: the heading of the Overview and the end of each document title."""
+
 COUNTRIES_HELP = lazy_gettext(
     "States of the European list of the data scope (43 states) that the "
     "selected incidents name."

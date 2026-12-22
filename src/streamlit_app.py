@@ -9,17 +9,16 @@ import streamlit as st
 
 from app import cache, footer, language, navigation, sidebar
 from app.state import view_state
-from tracker.display.i18n import gettext
 from tracker.display.texts import month_note
 
 st.set_page_config(layout="wide")
 
 view = view_state()
 language.render()
-st.set_page_config(page_title=gettext("Europe Hybrid Incidents Tracker"))
 loaded = cache.load()
 
 page = st.navigation(navigation.pages(loaded), position="top")
+st.set_page_config(page_title=navigation.document_title(page))
 view.page = page.url_path
 
 selection = sidebar.render(loaded.events, loaded.published)
