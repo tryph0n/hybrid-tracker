@@ -20,6 +20,7 @@ from tracker.display.views import (
     SourceStop,
     WhereSplit,
     count_by_country,
+    country_bars,
     last_fetch,
 )
 
@@ -682,7 +683,7 @@ def no_country_note(outside: pd.DataFrame, selected: Collection[str]) -> str:
 
 
 def country_only_caption(
-    total: int, bars: CountryOnly, selected: Collection[str]
+    total: int, bars: CountryOnly, selected: Collection[str], limit: int | None = None
 ) -> str:
     """The caption of the bars: its limit, then the sentences that apply.
 
@@ -690,6 +691,7 @@ def country_only_caption(
         total: The incidents with a country and no point.
         bars: The counts from `country_only`.
         selected: The codes of the Countries filter.
+        limit: The number of countries that the chart draws, None for all.
     """
     sentences = [
         gettext(
@@ -698,7 +700,7 @@ def country_only_caption(
             "domain that its sources give it for that country."
         )
     ]
-    added = int((bars.counts["solid"] + bars.counts["hatched"]).sum())
+    added = int(country_bars(bars.counts, limit)["count"].sum())
     if added > total:
         sentences.append(
             gettext(
@@ -720,10 +722,10 @@ def country_only_caption(
         sentences.append(
             gettext(
                 "The bars use a linear scale, so small parts can be too thin to "
-                "see: the grid under them gives every count. The first row counts "
-                "all domains and keeps that count when a domain is hidden. A click "
-                "on a domain in the legend hides its bars and its row; a "
-                "double-click shows it alone, with the scale fitted to it."
+                "see: the table under the chart gives every count. The number at "
+                "the end of a bar counts all domains and keeps that count when a "
+                "domain is hidden. A click on a domain in the legend hides its "
+                "bars; a double-click shows it alone, with the scale fitted to it."
             )
         )
     note = outside_note(bars.outside, selected, bars.counts.empty)

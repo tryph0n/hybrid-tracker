@@ -85,12 +85,12 @@ def test_the_solid_and_the_hatched_parts_of_each_country_add_up_to_its_total():
         ("FR", "Air", 0, 2),
     )
 
-    fig = country_only_chart(counts, theme_of(False))
+    fig = country_only_chart(counts, theme_of(False), 15)
 
     drawn = {}
     for trace in fig.data:
         if trace.type == "bar" and trace.x != (None,):
-            for country, count in zip(trace.x, trace.y):
+            for count, country in zip(trace.x, trace.y):
                 drawn[country] = drawn.get(country, 0) + count
     assert drawn == {"Germany": 6, "France": 2}
 
@@ -99,13 +99,47 @@ def test_a_domain_of_the_counts_with_no_colour_stops_the_bars_with_a_key_error()
     counts = bars_counts(("DE", "Air", 1, 0), ("DE", "Unlisted", 1, 0))
 
     with pytest.raises(KeyError, match="Unlisted"):
-        country_only_chart(counts, theme_of(False))
+        country_only_chart(counts, theme_of(False), 15)
+
+
+def test_the_bars_run_across_with_the_largest_total_at_the_top_and_its_total_at_the_end():
+    counts = bars_counts(
+        ("FR", "Air", 1, 0),
+        ("DE", "Air", 1000, 234),
+        ("DE", "Cyber", 2, 0),
+        ("AT", "Air", 1, 0),
+    )
+
+    fig = country_only_chart(counts, theme_of(False), 15)
+
+    assert fig.layout.yaxis.autorange == "reversed"
+    assert list(fig.layout.yaxis.categoryarray) == ["Germany", "Austria", "France"]
+    (totals,) = [trace for trace in fig.data if trace.type == "scatter"]
+    assert (list(totals.y), list(totals.x), list(totals.text)) == (
+        ["Germany", "Austria", "France"],
+        [1236, 1, 1],
+        ["1,236", "1", "1"],
+    )
+    assert totals.legendgroup is None
+    assert totals.cliponaxis is False
+    assert totals.textfont.color == theme_of(False).ink
+
+
+def test_the_chart_draws_only_the_countries_up_to_the_limit_and_grows_with_them():
+    counts = bars_counts(("DE", "Air", 3, 0), ("FR", "Air", 2, 0), ("AT", "Air", 1, 0))
+
+    some = country_only_chart(counts, theme_of(False), 2)
+    every = country_only_chart(counts, theme_of(False), 3)
+
+    assert list(some.layout.yaxis.categoryarray) == ["Germany", "France"]
+    assert list(every.layout.yaxis.categoryarray) == ["Germany", "France", "Austria"]
+    assert every.layout.height - some.layout.height == 28
 
 
 def test_the_bars_follow_the_order_of_the_domain_labels_not_the_counts():
     counts = bars_counts(("DE", "Cyber", 1, 0), ("DE", "Air", 1, 0))
 
-    fig = country_only_chart(counts, theme_of(False))
+    fig = country_only_chart(counts, theme_of(False), 15)
 
     bars = [
         trace.name for trace in fig.data if trace.type == "bar" and trace.showlegend
@@ -113,18 +147,18 @@ def test_the_bars_follow_the_order_of_the_domain_labels_not_the_counts():
     assert bars == ["Air", "Cyber"]
 
 
-def test_a_point_with_no_incident_has_no_hover_in_the_bars_and_in_the_grid():
+def test_a_part_with_no_incident_has_no_hover_in_the_bars():
     counts = bars_counts(
         ("DE", "Air", 3, 1),
         ("DE", "Cyber", 2, 0),
         ("FR", "Air", 0, 2),
     )
 
-    fig = country_only_chart(counts, theme_of(False))
+    fig = country_only_chart(counts, theme_of(False), 15)
 
     bars = {
         (trace.name, bool(trace.marker.pattern.shape)): dict(
-            zip(trace.x, trace.customdata)
+            zip(trace.y, trace.customdata)
         )
         for trace in fig.data
         if trace.type == "bar" and trace.x != (None,)
@@ -141,31 +175,6 @@ def test_a_point_with_no_incident_has_no_hover_in_the_bars_and_in_the_grid():
         ("Cyber", False): {
             "Germany": "Cyber<br>2 incidents: 2 name only Germany, 0 also name other countries"
         },
-    }
-    grid = {
-        trace.name: (list(trace.x), list(trace.customdata))
-        for trace in fig.data
-        if trace.type == "scatter"
-    }
-    assert grid == {
-        "All domains, counts": (
-            ["Germany", "France"],
-            [
-                "All domains<br>Germany: 6 incidents",
-                "All domains<br>France: 2 incidents",
-            ],
-        ),
-        "Air, counts": (
-            ["Germany", "France"],
-            [
-                "Air<br>4 incidents: 3 name only Germany, 1 also name other countries",
-                "Air<br>2 incidents: 0 name only France, 2 also name other countries",
-            ],
-        ),
-        "Cyber, counts": (
-            ["Germany"],
-            ["Cyber<br>2 incidents: 2 name only Germany, 0 also name other countries"],
-        ),
     }
 
 
@@ -186,8 +195,8 @@ def bars_frame():
             id="timeline",
         ),
         pytest.param(
-            lambda: country_only_chart(bars_frame(), theme_of(False)),
-            4,
+            lambda: country_only_chart(bars_frame(), theme_of(False), 15),
+            2,
             id="bars",
         ),
     ],

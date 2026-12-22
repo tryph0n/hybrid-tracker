@@ -29,11 +29,10 @@ from tracker.display.labels import (
 )
 from tracker.display.views import (
     Place,
-    bars_grid,
     bin_start,
     bin_starts,
+    country_bars,
     domain_hover,
-    name_px,
     places,
 )
 
@@ -153,13 +152,10 @@ STOP_LABEL_STEP = 0.08
 OPEN_BIN_OPACITY = 0.5
 BAR_FILL = 0.8
 DOMAIN_BARGAP = 0.45
-BAR_RIGHT_PX = 30
-COUNTRY_ONLY_HEIGHT = 700
 BARS_TOP_PX = 60
-BARS_BOTTOM_PX = 37
-BARS_TICK_SIZE = 12
-GRID_ROW_PX = 19
-GRID_TEXT_SIZE = 9
+BARS_BOTTOM_PX = 70
+BAR_ROW_PX = 28
+BAR_TOTAL_DIGIT_PX = 8
 
 
 @dataclass(frozen=True)
@@ -816,19 +812,18 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
     return fig
 
 
-def country_only_chart(counts: pd.DataFrame, theme: Theme) -> go.Figure:
-    """Stacked bars by domain for each country, with a grid of the counts below.
+def country_only_chart(counts: pd.DataFrame, theme: Theme, limit: int) -> go.Figure:
+    """Horizontal stacked bars by domain, one for each country, with its total at the end.
 
-    The countries run left to right, the largest total first. The height is
-    fixed, so the number of countries changes only the width of each bar, and
-    the rows of the grid take their share of it from the bars. Each domain row
-    of the grid is in the legend group of its domain; the row "All domains" is
-    in none, so it stays when a domain is hidden. The hatch key has its own
-    legend, which ignores clicks.
+    The largest total is at the top. Each bar has a fixed height, so the chart
+    grows with the number of countries. The total at the end of a bar counts all
+    domains and is in no legend group, so it stays when a domain is hidden. The
+    hatch key has its own legend, which ignores clicks.
 
     Args:
         counts: `CountryOnly.counts`, with at least one line.
         theme: The colours of the page.
+        limit: The number of countries to draw, the ones with the most incidents.
 
     Returns:
         The figure.
@@ -838,29 +833,16 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme) -> go.Figure:
     """
     colors = theme.colors
     surface = theme.surface
-    ink = theme.ink
-    counts = counts.assign(
-        country=counts["code"].map(country_name),
-        total=counts["solid"] + counts["hatched"],
-    )
-    order = (
-        counts.groupby("country")["total"]
-        .sum()
-        .reset_index()
-        .sort_values(["total", "country"], ascending=[False, True], kind="stable")
-    )
-    names = list(order["country"])
-    codes = dict(zip(counts["country"], counts["code"]))
-    present = set(counts["domain"])
+    bars = country_bars(counts, limit)
+    rows = bars.drop_duplicates("code")
+    names = list(rows["country"])
+    present = set(bars["domain"])
     missing = sorted(present - set(colors))
     if missing:
         raise KeyError(f"No colour for the domains {missing}")
-    domains = [d for d in colors if d in present]
-    grid = bars_grid(counts, domains, [codes[name] for name in names])
-    fig = go.Figure().set_subplots(rows=2, cols=1, vertical_spacing=0)
-    for domain in domains:
-        own = counts[counts["domain"] == domain].set_index("country")
-        own = own[["solid", "hatched", "total"]].reindex(order["country"]).fillna(0)
+    fig = go.Figure()
+    for domain in [d for d in colors if d in present]:
+        own = bars[bars["domain"] == domain].set_index("country")
         for part, hatched in (("solid", False), ("hatched", True)):
             drawn = own[own[part] > 0]
             texts = [
@@ -878,82 +860,52 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme) -> go.Figure:
                     "fgcolor": surface,
                 }
             fig.add_bar(
-                x=list(drawn.index),
-                y=drawn[part].astype(int).tolist(),
+                x=drawn[part].astype(int).tolist(),
+                y=list(drawn.index),
+                orientation="h",
                 name=domain,
                 legendgroup=domain,
                 showlegend=not hatched,
                 marker=marker,
                 customdata=texts,
                 hovertemplate="%{customdata}<extra></extra>",
-                row=1,
-                col=1,
             )
     fig.add_bar(
         x=[None],
         y=[None],
+        orientation="h",
         name=gettext("Hatched: also names other countries"),
         legend="legend2",
         marker={
             "color": NEUTRAL,
             "pattern": {"shape": "/", "bgcolor": NEUTRAL, "fgcolor": surface},
         },
-        row=1,
-        col=1,
     )
-    labels = []
-    for row in grid:
-        label = row.name
-        if row.domain is not None:
-            label = f'<span style="color:{colors[row.domain]}">\u25a0</span> {label}'
-        labels.append(label)
-        fig.add_scatter(
-            x=[country_name(code) for code in row.countries],
-            y=[label] * len(row.countries),
-            mode="text",
-            text=row.texts,
-            textfont={"size": GRID_TEXT_SIZE, "color": ink},
-            name=gettext("%(name)s, counts", name=row.name),
-            legendgroup=row.domain,
-            showlegend=False,
-            customdata=row.hovers,
-            hovertemplate="%{customdata}<extra></extra>",
-            row=2,
-            col=1,
-        )
-    avail = COUNTRY_ONLY_HEIGHT - BARS_TOP_PX - BARS_BOTTOM_PX
-    grid_px = GRID_ROW_PX * len(grid)
-    gap_px = max(name_px(name) for name in names)
+    fig.add_scatter(
+        x=rows["total"].tolist(),
+        y=names,
+        mode="text",
+        text=[f"{total:,}" for total in rows["total"]],
+        textposition="middle right",
+        textfont={"color": theme.ink},
+        cliponaxis=False,
+        showlegend=False,
+        hoverinfo="skip",
+    )
+    largest = int(rows["total"].max())
     fig.update_layout(
         barmode="stack",
         barcornerradius=3,
+        height=BARS_TOP_PX + BARS_BOTTOM_PX + BAR_ROW_PX * len(names),
         xaxis={
-            "categoryorder": "array",
-            "categoryarray": names,
-            "title": "",
-            "tickangle": -90,
-            "tickfont": {"size": BARS_TICK_SIZE},
-            "domain": [0, 1],
+            "title": gettext("Incidents"),
+            "rangemode": "tozero",
+            **count_ticks(largest),
         },
         yaxis={
-            "type": "linear",
-            "rangemode": "tozero",
-            "title": gettext("Incidents"),
-            "domain": [(grid_px + gap_px) / avail, 1],
-        },
-        xaxis2={
             "categoryorder": "array",
             "categoryarray": names,
-            "matches": "x",
-            "showticklabels": False,
-        },
-        yaxis2={
-            "categoryorder": "array",
-            "categoryarray": labels,
             "autorange": "reversed",
-            "tickfont": {"size": GRID_TEXT_SIZE + 2, "color": ink},
-            "domain": [0, grid_px / avail],
-            "showgrid": False,
             "automargin": True,
         },
         legend2={
@@ -966,11 +918,13 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme) -> go.Figure:
             "itemclick": False,
             "itemdoubleclick": False,
         },
-        height=COUNTRY_ONLY_HEIGHT,
-        # The grid has no point on an empty cell, so the default distance of 20 px
-        # would show the label of the next cell, about 10 px away.
-        hoverdistance=5,
     )
-    set_layout(fig, right=BAR_RIGHT_PX, top=BARS_TOP_PX, legend_y=1.02)
+    set_layout(
+        fig,
+        right=BAR_TOTAL_DIGIT_PX * len(f"{largest:,}") + 8,
+        top=BARS_TOP_PX,
+        legend_y=1.02,
+    )
+    fig.update_layout(margin_b=BARS_BOTTOM_PX)
     lock_zoom(fig)
     return fig

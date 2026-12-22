@@ -30,12 +30,12 @@ from tracker.display.views import (
     Filters,
     SourceStop,
     WhereSplit,
-    bars_grid,
-    bars_min_width,
+    bars_table,
     bin_start,
     build_tables,
     cc_by_rows,
     coordinate_coverage,
+    country_bars,
     country_only,
     coverage_bars,
     definitions_table,
@@ -47,7 +47,6 @@ from tracker.display.views import (
     latest_dates,
     memberships,
     month_dated_in_windows,
-    name_px,
     official_by_actor,
     open_bin_date,
     passing_rows,
@@ -738,44 +737,60 @@ def country_only_of(counts):
     )
 
 
-GRID_DOMAINS = ["Air", "Cyber", "Information"]
+def test_the_bars_come_with_the_largest_total_first_and_ties_in_name_order():
+    counts = grid_counts(
+        ("FR", "Air", 1, 0),
+        ("DE", "Air", 1, 0),
+        ("DE", "Cyber", 0, 1),
+        ("AT", "Air", 1, 0),
+    )
+
+    bars = country_bars(counts)
+
+    assert list(bars.drop_duplicates("code")["country"]) == [
+        "Germany",
+        "Austria",
+        "France",
+    ]
+    assert bars[["code", "count", "total"]].values.tolist() == [
+        ["DE", 1, 2],
+        ["DE", 1, 2],
+        ["AT", 1, 1],
+        ["FR", 1, 1],
+    ]
 
 
-def test_the_grid_starts_with_all_domains_then_one_row_per_domain_with_a_count():
+@pytest.mark.parametrize(
+    ("limit", "kept"),
+    [
+        pytest.param(None, ["DE", "AT", "FR"], id="no-limit"),
+        pytest.param(3, ["DE", "AT", "FR"], id="limit-equal-to-the-countries"),
+        pytest.param(2, ["DE", "AT"], id="the-cut-falls-on-a-tie-of-the-name-order"),
+    ],
+)
+def test_the_limit_keeps_the_countries_with_the_most_incidents(limit, kept):
+    counts = grid_counts(("FR", "Air", 1, 0), ("DE", "Air", 3, 1), ("AT", "Air", 0, 1))
+
+    bars = country_bars(counts, limit)
+
+    assert list(bars["code"]) == kept
+
+
+def test_a_domain_count_is_the_solid_plus_the_hatched_count_and_a_missing_one_is_empty():
     counts = grid_counts(
         ("DE", "Information", 1, 2),
-        ("DE", "Air", 4, 0),
+        ("DE", "Air", 1000, 234),
         ("FR", "Information", 0, 1),
     )
 
-    rows = bars_grid(counts, GRID_DOMAINS, ["DE", "FR"])
+    table = bars_table(country_bars(counts), ["Air", "Cyber", "Information"])
 
-    assert [(row.domain, row.countries, row.texts) for row in rows] == [
-        (None, ["DE", "FR"], ["7", "1"]),
-        ("Air", ["DE"], ["4"]),
-        ("Information", ["DE", "FR"], ["3", "1"]),
-    ]
-
-
-def test_the_grid_writes_a_count_above_999_with_the_thousands_separator():
-    rows = bars_grid(grid_counts(("DE", "Air", 1000, 234)), GRID_DOMAINS, ["DE"])
-
-    assert [row.texts for row in rows] == [["1,234"], ["1,234"]]
-
-
-def test_the_hover_of_a_grid_cell_names_its_row_country_and_split():
-    counts = grid_counts(("DE", "Air", 4, 1), ("FR", "Air", 1, 0))
-
-    rows = bars_grid(counts, GRID_DOMAINS, ["DE", "FR"])
-
-    assert rows[0].hovers == [
-        "All domains<br>Germany: 5 incidents",
-        "All domains<br>France: 1 incident",
-    ]
-    assert rows[1].hovers == [
-        "Air<br>5 incidents: 4 name only Germany, 1 also name other countries",
-        "Air<br>1 incident: 1 name only France, 0 also name other countries",
-    ]
+    assert list(table.columns) == ["Country", "All domains", "Air", "Information"]
+    assert table["Country"].tolist() == ["Germany", "France"]
+    assert table["All domains"].tolist() == [1237, 1]
+    assert table["Air"].tolist()[0] == 1234
+    assert table["Air"].isna().tolist() == [False, True]
+    assert table["Information"].tolist() == [3, 1]
 
 
 @pytest.mark.parametrize(
@@ -786,16 +801,27 @@ def test_the_hover_of_a_grid_cell_names_its_row_country_and_split():
     ],
     ids=["bars-shown", "no-bars"],
 )
-def test_the_bars_caption_explains_the_grid_only_when_the_bars_show(
+def test_the_bars_caption_explains_the_table_only_when_the_bars_show(
     counts, grid_sentence
 ):
     bars = country_only_of(counts)
 
     text = country_only_caption(1, bars, [])
 
-    assert ("the grid under them gives every count" in text) is grid_sentence
+    assert ("the table under the chart gives every count" in text) is grid_sentence
     assert ("linear scale" in text) is grid_sentence
     assert "hatched key" not in text
+
+
+def test_the_bars_caption_sums_the_bars_that_the_chart_draws():
+    bars = country_only_of(grid_counts(("DE", "Air", 2, 0), ("FR", "Air", 1, 0)))
+
+    assert "The bars add up to 3, more than the 1 incidents." in country_only_caption(
+        1, bars, []
+    )
+    assert "The bars add up to 2, more than the 1 incidents." in country_only_caption(
+        1, bars, [], limit=1
+    )
 
 
 @pytest.mark.parametrize(
@@ -1446,36 +1472,6 @@ def test_shown_name_puts_the_short_name_first_without_repeating_it(
     short_name, title, expected
 ):
     assert shown_name(short_name, title) == expected
-
-
-def test_the_bars_need_more_than_a_phone_but_fit_the_main_block_for_all_43_states():
-    assert 358 < bars_min_width(43, 999) <= 820
-    assert bars_min_width(2) > bars_min_width(1)
-
-
-def test_the_bars_get_wider_columns_for_a_count_of_4_digits():
-    assert bars_min_width(43, 9999) - bars_min_width(43, 999) >= 43 * 5
-
-
-@pytest.mark.parametrize(
-    ("name", "drawn"),
-    [
-        pytest.param("Spain", 28, id="short"),
-        pytest.param("Germany", 46, id="plain"),
-        pytest.param("Netherlands", 62, id="tightest-of-the-43-names"),
-        pytest.param("United Kingdom", 82, id="capitals-and-a-space"),
-        pytest.param("North Macedonia", 86, id="wide-letters"),
-        pytest.param("Holy See (Vatican City State)", 140, id="brackets-longest"),
-    ],
-)
-def test_a_name_keeps_8_px_to_the_grid_but_the_pad_does_not_grow_past_30_px(
-    name, drawn
-):
-    """Drawn lengths are the heights that Chromium gave for the name at size 12.
-
-    The tick takes up to 12 px between the axis and the name.
-    """
-    assert drawn + 12 + 8 <= name_px(name) <= drawn + 30
 
 
 def test_prepare_events_keeps_an_unknown_actor_code_and_names_no_actor_for_an_empty_cell():
