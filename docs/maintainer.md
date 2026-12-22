@@ -43,8 +43,15 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   a script, not part of the package. On each rerun it loads the cached data,
   calls `st.navigation` with `position="top"`, draws the shared filters of the
   sidebar, writes them to the view state, runs the page that the visitor chose
-  and then draws the common footer (`src/app/footer.py`). A new page gets the
-  footer with no extra work, so no page draws its own. The footer starts with
+  and then draws the common footer (`src/app/footer.py`). The language switch,
+  the page and the footer draw inside one column, centred and at most 1440 px
+  wide (`st.container(horizontal_alignment="center")` around
+  `container(width=CONTENT_WIDTH, key="page")`, 1440 px, `src/streamlit_app.py`),
+  so that a wide screen does not stretch the content. The column is the one
+  child of the main area, so a test reads the elements of a page from
+  `page_column(at)` and not from `at.main.children`. The top menu and the
+  sidebar are outside the column. A new page gets the column and the footer
+  with no extra work, so no page draws its own. The footer starts with
   the one divider of the site, then a row of six links with their icons (Data
   and method, Credits, About, Report an error, Source code, Documentation) and
   the data line: the revision of the data and its date (or the notice of a
@@ -246,7 +253,15 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   Credits (`page_credits.py`) draws one entry for each
   listed source and each reference dataset, from the plain function `credits_of`
   in `tracker/display/credits.py`. About (`page_about.py`) names the maintainer,
-  the licences and how to contribute. A new page adds its module and one
+  the licences and how to contribute. These three text pages (with
+  `data_limits.py`, which Data and method draws) pass `width=TEXT_WIDTH`
+  (680 px, from `app/blocks.py`) on each `st.markdown` and `st.caption` call,
+  as an argument and not by a swap of `st.markdown` for a whole page, because
+  the `st` module is shared by every session. Reason: a line of 680 px comes
+  closer to the 80 characters of WCAG 2.2 1.4.8 than the 940 px of the
+  default. Tables, the coverage chart, expanders and links keep the full
+  width; `test_each_text_call_of_the_three_text_pages_has_the_one_text_width`
+  fails for a call with no width. A new page adds its module and one
   `st.Page` in `navigation.py`; its `url_path` is unique, has no `/` and is the
   same in every language. To link to a page, take its `Page` with
   `navigation.page_of(loaded, url_path)` and give it to `st.page_link` or

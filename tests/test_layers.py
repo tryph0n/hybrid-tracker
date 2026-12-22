@@ -369,3 +369,66 @@ def test_each_link_and_button_of_the_app_has_a_known_material_icon():
 )
 def test_the_icon_check_finds_a_missing_none_or_unknown_icon(source, expected):
     assert icon_problems(source) == expected
+
+
+TEXT_CALLS = {"markdown", "caption"}
+TEXT_PAGES = ["page_about.py", "page_credits.py", "page_data.py", "data_limits.py"]
+
+
+def text_width_problems(source: str) -> list[str]:
+    """Describe each `markdown` or `caption` call of a source whose width is not `TEXT_WIDTH`.
+
+    A call is matched by the name of the attribute, so `st.markdown` and
+    `box.markdown` count the same.
+    """
+    problems = []
+    for node in ast.walk(ast.parse(source)):
+        if not (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in TEXT_CALLS
+        ):
+            continue
+        widths = [kw.value for kw in node.keywords if kw.arg == "width"]
+        where = f"line {node.lineno}: {node.func.attr}"
+        if not widths:
+            problems.append(f"{where} has no width")
+        elif not (isinstance(widths[0], ast.Name) and widths[0].id == "TEXT_WIDTH"):
+            problems.append(f"{where} has a width other than TEXT_WIDTH")
+    return problems
+
+
+def test_each_text_call_of_the_three_text_pages_has_the_one_text_width():
+    problems = [
+        f"{name} {problem}"
+        for name in TEXT_PAGES
+        for problem in text_width_problems(
+            (SRC / "app" / name).read_text(encoding="utf-8")
+        )
+    ]
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param("st.markdown('a', width=TEXT_WIDTH)", [], id="with-width"),
+        pytest.param("st.caption('a')", ["line 1: caption has no width"], id="on-st"),
+        pytest.param(
+            "box.markdown('a')", ["line 1: markdown has no width"], id="on-a-container"
+        ),
+        pytest.param(
+            "st.markdown('a', width=700)",
+            ["line 1: markdown has a width other than TEXT_WIDTH"],
+            id="other-value",
+        ),
+        pytest.param(
+            "box.caption('a', width=OTHER_WIDTH)",
+            ["line 1: caption has a width other than TEXT_WIDTH"],
+            id="other-name",
+        ),
+        pytest.param("st.info('a')", [], id="other-call"),
+    ],
+)
+def test_the_width_check_finds_a_missing_or_other_width(source, expected):
+    assert text_width_problems(source) == expected

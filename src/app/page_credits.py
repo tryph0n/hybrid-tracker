@@ -3,6 +3,7 @@
 import streamlit as st
 
 from app import cache
+from app.blocks import TEXT_WIDTH
 from tracker.display.credits import Credit, credits_of
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.sources import APP_DATASETS, REFERENCES, SOURCES
@@ -39,7 +40,8 @@ def render(loaded: cache.Loaded) -> None:
         gettext(
             "The data on this site comes from the teams below. The project "
             "thanks them for their work and for the right to reuse it."
-        )
+        ),
+        width=TEXT_WIDTH,
     )
     for credit in credits_of(loaded.listed_sources, SOURCES, REFERENCES, APP_DATASETS):
-        st.markdown(entry_text(credit))
+        st.markdown(entry_text(credit), width=TEXT_WIDTH)

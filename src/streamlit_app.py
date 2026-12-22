@@ -14,13 +14,20 @@ from app.state import view_state
 from tracker.display.texts import month_note
 
 STATIC = Path(__file__).resolve().parent / "static"
+# The widest the content of a page gets, in pixels. A bare string here would be
+# drawn by Streamlit as text, so this is a comment and not a docstring.
+CONTENT_WIDTH = 1440
 
 st.set_page_config(layout="wide", page_icon=STATIC / "favicon.svg")
 st.logo(STATIC / "logo.svg", size="large", icon_image=STATIC / "favicon.svg")
 
 view = view_state()
-language.render()
-loaded = cache.load()
+column = st.container(horizontal_alignment="center").container(
+    width=CONTENT_WIDTH, key="page"
+)
+with column:
+    language.render()
+    loaded = cache.load()
 
 page = st.navigation(navigation.pages(loaded), position="top")
 st.set_page_config(page_title=navigation.document_title(page))
@@ -40,5 +47,6 @@ view.month_note = note
 if note:
     selection.period_note.caption(note)
 
-page.run()
-footer.render(loaded, page.url_path)
+with column:
+    page.run()
+    footer.render(loaded, page.url_path)

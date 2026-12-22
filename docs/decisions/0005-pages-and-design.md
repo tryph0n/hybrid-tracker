@@ -3,6 +3,22 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #598 (Part A) sets the width of a line of text to 680 px on
+the About, Credits and Data and method pages: each `st.markdown` and
+`st.caption` call of these pages passes `width=TEXT_WIDTH` (`app/blocks.py`).
+Reason: a line of 940 px holds more than 100 characters, and 680 px comes
+closer to the 80 of WCAG 2.2 1.4.8. Streamlit caps a width in pixels at the
+width of its parent, so a narrow window is unchanged. Tables and charts keep
+the full width.
+Part B draws the language switch, the page and the common footer in one column,
+centred in the main area and at most 1440 px wide (the content width of the
+approved page designs), in the entry point so that every page, also a later
+one, gets it. Reason: on a 2560 px screen the timeline and the tables stretched
+over about 2100 px; a window of 1400 px or 390 px is unchanged, because
+Streamlit caps a width in pixels at the width of its parent. The top menu of
+pages stays across the header, because no parameter sets its width and the CSS
+rule allows a selector only on a `.st-key-<key>` class.
+
 2026-12-22: issue #69 (Part 4) gives the site a mark. The logo is the name of
 the site on two lines as letter paths of Atkinson Hyperlegible Next in one
 colour, #606AD6 (at least 3:1 on the page and the sidebar of both themes), and
@@ -540,6 +556,16 @@ its ticket states them.
 - The help blocks of a chart are compact expanders, closed when
   the page loads. Reason: a compact expander has no frame, so it does not draw
   a frame in the card. An expander that holds a table keeps the default type.
+- The content of every page sits in the one column that the entry point draws,
+  centred and at most 1440 px wide (`width=CONTENT_WIDTH`, 1440 px,
+  `src/streamlit_app.py`). A page does not set its own page width. Reason: on a wide screen a table or a
+  chart then ends at the edge of the column on every page, and a new page
+  follows with no extra work.
+- A text page (About, Credits, Data and method) passes `width=TEXT_WIDTH`
+  (680 px) on each `st.markdown` and `st.caption` call, as an argument and
+  never by a replacement of `st.markdown`, which every session shares. Reason:
+  a line of prose should stay near 80 characters (WCAG 2.2 1.4.8); tables,
+  charts and links are data, not prose, and keep the full width.
 - No page draws a divider between its sections. Reason: the cards and the
   headings mark the sections, and each divider adds about 110 px of empty space
   at 1400 px. Only a line that marks the end of every page, such as the top

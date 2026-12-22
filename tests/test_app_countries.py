@@ -21,6 +21,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     metrics,
     official_count,
     open_page,
+    page_column,
     read_events,
     run_app,
     set_today,
@@ -293,7 +294,7 @@ def test_the_page_draws_the_title_and_its_caption_then_the_ranking_then_one_coun
 ):
     at = countries_at()
 
-    order = [child.type for child in at.main.children.values()][1:]
+    order = [child.type for child in page_column(at).children.values()][1:]
     assert order[:15] == [
         "title",
         "caption",
