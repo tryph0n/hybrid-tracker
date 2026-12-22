@@ -61,18 +61,24 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   session, and the site name alone on the Overview, whose heading is the site
   name. `[client] showErrorDetails = "type"` in `.streamlit/config.toml` makes a
   visitor see the type of an error of a page and not its message or its stack.
-  The menu of pages is in the top header on a wide screen (checked at 1400 px), and the sidebar
-  holds the filters only. On a narrow screen (checked at 390 px, Streamlit
-  1.68) Streamlit does not draw the menu in the header. The header shows only
-  the button that opens the sidebar, and the menu of pages is at the top of the
-  sidebar, which the button of the header opens. The app keeps this behaviour
-  and draws no menu of its own.
+  The menu of pages is in the top header on a wide screen (checked at 1400 px),
+  and the sidebar holds the filters only. On a narrow screen (checked at 390 px,
+  Streamlit 1.68) Streamlit does not draw the menu in the header. The header
+  shows only the button that opens the sidebar, and the menu of pages is at the
+  top of the sidebar, which the button of the header opens. The app keeps this
+  behaviour and draws no menu of its own. The entry point also draws the logo
+  (`st.logo`, `src/static/logo.svg`: the name of the site on two lines, as
+  letter paths of the font of the app in one colour, made by
+  `scripts/make_logo.py`) and gives `st.set_page_config` the favicon
+  `src/static/favicon.svg`. Streamlit shows the logo at the top of the sidebar,
+  and in the header only when the sidebar is closed. Both files are made for
+  this project and have an entry in `src/static/NOTICE.txt`.
 - `src/app/` holds the modules of the front end. The pages are listed in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
   there are eight pages, six of them in the menu. Overview (`page_overview.py`)
-  runs the section module `overview.py`. The Overview sums up the other pages and links to the
-  Geography, Events, Countries affected and Actors pages:
+  runs the section module `overview.py`. The Overview sums up the other pages
+  and links to the Geography, Events, Countries affected and Actors pages:
   under the title and the intro come the four headline figures (one row of
   tiles, `blocks.tile_row`: a grid of at most four columns, none narrower than
   160 px, each tile a bordered cell that holds one container with no border,

@@ -3,6 +3,16 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #69 (Part 4) gives the site a mark. The logo is the name of
+the site on two lines as letter paths of Atkinson Hyperlegible Next in one
+colour, #606AD6 (at least 3:1 on the page and the sidebar of both themes), and
+the favicon is the initials "EH" in white on a square of the same colour. Both
+are SVG files of `src/static/`, made for this project under the licence of the
+code, with an entry in `NOTICE.txt`. The logo is a set of paths because
+Streamlit draws it as an image, which loads no font. It shows at the top of the
+sidebar and, with the sidebar closed, in the header. The decision does not
+change.
+
 2026-12-22: issue #69 (Part 3) keeps the menu to six entries: Credits and About
 get `visibility="hidden"`, so they leave the menu but stay pages that open from
 their address and that the footer, Data and method and the About page link to.
