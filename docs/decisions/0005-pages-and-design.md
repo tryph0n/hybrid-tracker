@@ -3,6 +3,18 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #629 draws the bars of the incidents in a country only as
+horizontal stacked bars, one for each country, the largest total at the top,
+with the total of all domains at the end of each bar, and a fixed height for
+each bar. The chart draws the 15 countries with the most incidents; above 15
+countries, a toggle "Show all <n> countries" in the card shows them all. A table
+under the card gives the same countries in the same order, with the count of each
+domain. The upright bars, their sideways scroll and the grid of counts under them
+go, with the only custom CSS of the app. Reason: about 40 countries made the chart
+wider than a phone, its least width rested on estimates of the width of digits
+and letters, and thin parts of a bar cannot show a count, which a table gives in a
+form that a screen reader reads.
+
 2026-12-22: issue #624 draws every filter of the sidebar and "Reset filters"
 disabled, with the caption "This page does not use the filters" under the
 heading, on the pages that use none (Data and method, Credits, About), and
@@ -508,10 +520,10 @@ its ticket states them.
   Map until #566): where did the incidents happen, at each level of place
   precision: at a point, in a country, or with no country. Every chart one below the other, each with its detail
   blocks or its note under it: the points map, the bars of the incidents in a
-  country only (the countries on the horizontal axis, scrolled sideways on a
-  narrow screen, with a grid of their counts under the bars in the same figure:
-  its number rows show the domain series again, so they are not more series
-  under the rule "At most eight series per chart"), the countries map, with a
+  country only (horizontal stacked bars, one for each country, the largest total
+  at the top and its total at the end of the bar; the 15 countries with the most
+  incidents, or all of them with a toggle; a table of the same countries under
+  the card), the countries map, with a
   link under its note to the ranking of the Countries affected page; under the split
   line, count tiles that open the Events page on all the incidents, on the
   incidents at a place, in a country only and with no country, each only when
@@ -620,9 +632,8 @@ its ticket states them.
 This rule covers the CSS that the app sends to the page. It does not cover a
 script that `st.html` runs and that sets no style (today only the script that
 sets the language of the page, in `src/app/language.py`). It does not cover the
-markup inside a chart figure either (the coloured square in a label of the
-counts grid): Plotly draws it inside the chart, with the colours that the chart
-functions take for the current theme.
+markup inside a chart figure either: Plotly draws it inside the chart, with the
+colours that the chart functions take for the current theme.
 
 The facts below were checked on Streamlit 1.68.0, the version in `uv.lock`.
 Point 6 checks them again at each upgrade.
