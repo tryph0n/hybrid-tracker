@@ -156,8 +156,8 @@ def headline_figures(
     that set the filters of their list on a click (`blocks.filter_link`). A link
     to a list of incidents has as many incidents behind it as its figure counts,
     and a figure of 0 has no link. Under the row come the note on the last 30
-    days when it shows, the block "What these numbers mean" and the refresh
-    line.
+    days when it shows and the refresh line. The help of a figure is only in its
+    help icon.
 
     Args:
         shown: The tables of the filter state.
@@ -207,9 +207,6 @@ def headline_figures(
     )
     if shown.last_30_month_dated:
         st.caption(last_30_note())
-    with st.expander(gettext("What these numbers mean"), type="compact"):
-        for code, text in tile_help.items():
-            st.markdown(f"**{TILE_LABELS[code]}:** {text}")
     st.caption(
         refresh_line(last_fetch(quality), sources, has_table=quality is not None)
     )

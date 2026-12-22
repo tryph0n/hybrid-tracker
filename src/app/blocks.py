@@ -15,7 +15,13 @@ from app.language import session_language
 from app.state import TOKEN_PARAM, next_link_token, view_state
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.texts import ChartNotes, data_line, filter_line, stop_text
+from tracker.display.texts import (
+    ChartNotes,
+    data_line,
+    filter_line,
+    place_help,
+    stop_text,
+)
 from tracker.display.views import Shown, SourceStop, Tables, WhereSplit
 from tracker.sources import SOURCES
 
@@ -86,12 +92,15 @@ class WherePart(NamedTuple):
     label: str
     """The label of the tile and of its link, in the words of the split line."""
 
+    help: str
+    """The help of the tile, the same on every page that draws the part."""
+
     incidents: int
     """The incidents of the part."""
 
 
 def where_parts(split: WhereSplit) -> list[WherePart]:
-    """Return the code, the label and the count of each part of the split.
+    """Return the code, the label, the help and the count of each part of the split.
 
     The order is the one of the split line and of the place filter of the Events
     page: all, at a place, in a country only, with no country. A part with no
@@ -105,12 +114,25 @@ def where_parts(split: WhereSplit) -> list[WherePart]:
         split: The counts from `where_split`.
     """
     parts = [
-        WherePart(WHERE_ALL, str(LIST_ALL_LABEL), split.total),
-        WherePart("located", gettext("At a place"), split.located),
-        WherePart("country", gettext("In a country only"), split.countries_only),
+        WherePart(
+            WHERE_ALL, str(LIST_ALL_LABEL), place_help("all", False), split.total
+        ),
+        WherePart(
+            "located",
+            gettext("At a place"),
+            place_help("located", False),
+            split.located,
+        ),
+        WherePart(
+            "country",
+            gettext("In a country only"),
+            place_help("country", False),
+            split.countries_only,
+        ),
         WherePart(
             "none",
             gettext("At sea only") if split.at_sea else gettext("With no country"),
+            place_help("none", split.at_sea),
             split.no_country,
         ),
     ]
@@ -214,8 +236,8 @@ class Tile:
     value: str | int
     """The figure, as the tile shows it."""
 
-    help: str | None = None
-    """The help text of the figure, shown on its help icon."""
+    help: str
+    """The help text of the figure, shown on its help icon: every tile has one."""
 
     change: int | None = None
     """The change of the figure, shown under it.
@@ -298,6 +320,7 @@ def count_tiles(
             Tile(
                 part.label,
                 f"{part.incidents:,}",
+                help=part.help,
                 link=events_link(part.label, events_page, params, part.code),
             )
             for part in tiles

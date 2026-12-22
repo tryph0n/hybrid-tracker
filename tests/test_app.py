@@ -2686,7 +2686,20 @@ def test_each_row_of_tiles_is_a_bordered_grid_with_one_cell_for_each_figure(
             assert len(kinds) <= 2
             figures.append(card.children[0])
         assert [figure.label for figure in figures] == labels
+        assert all(figure.help for figure in figures)
         assert not any(figure.proto.show_border for figure in figures)
+
+
+def test_a_place_tile_has_the_same_help_on_the_overview_and_the_geography_page(
+    default_page, map_page
+):
+    def helps(at):
+        return {metric.label: metric.help for metric in at.metric}
+
+    overview, geography = helps(default_page), helps(map_page)
+    place = ["At a place", "In a country only", "At sea only"]
+    assert [overview[label] for label in place] == [geography[label] for label in place]
+    assert geography["All incidents"] == overview["Incidents"]
 
 
 def card_children(cell) -> list:
@@ -2909,19 +2922,7 @@ def test_a_year_dated_incident_counts_and_shows_on_the_map_but_in_no_bar(
     assert not before["notes"]
 
 
-def test_the_block_under_the_tiles_repeats_the_help_icons(default_page):
-    at = default_page
-    block = at.expander[0]
-    assert block.label == "What these numbers mean"
-    headline = [metric for metric in at.metric if metric.help]
-    assert len(headline) == len(block.markdown) == 4
-    assert [line.value for line in block.markdown] == [
-        f"**{metric.label}:** {metric.help}" for metric in headline
-    ]
-
-
 BLOCKS_UNDER_OVERVIEW_CHARTS = [
-    "What these numbers mean",
     "How to read the counts",
     "Where each source stops",
 ]
@@ -4007,7 +4008,7 @@ def test_the_overview_caption_of_the_last_30_days_shows_for_a_month_dated_event(
         n for n, element in enumerate(top) if element.type == "grid_container"
     )
     assert "counts in a window only if that date falls" in top[figures + 1].value
-    assert top[figures + 2].type == "expander"
+    assert top[figures + 2].value.startswith(("Last refreshed", "Refresh time"))
 
 
 def test_the_overview_refresh_line_gives_the_time_and_the_number_of_sources(
@@ -4098,7 +4099,6 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
     )
     assert [element.type for element in top[figures:]] == [
         "grid_container",
-        "expander",
         "caption",
         "header",
         "grid_container",
@@ -4113,28 +4113,27 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
         "caption",
         "caption",
     ]
-    assert top[figures + 1].label == "What these numbers mean"
-    assert top[figures + 2].value.startswith(("Last refreshed", "Refresh time"))
-    assert top[figures + 3].value == "Place given by the sources"
-    assert top[figures + 5].proto.label == "See them on the map (Geography)"
-    assert top[figures + 6].value == "Latest events"
-    card = top[figures + 10]
+    assert top[figures + 1].value.startswith(("Last refreshed", "Refresh time"))
+    assert top[figures + 2].value == "Place given by the sources"
+    assert top[figures + 4].proto.label == "See them on the map (Geography)"
+    assert top[figures + 5].value == "Latest events"
+    card = top[figures + 9]
     assert card.proto.flex_container.border
     assert card.children[0].value == "Events per month"
-    domains = top[figures + 11]
+    domains = top[figures + 10]
     assert domains.proto.flex_container.border
     assert domains.children[0].value == "Incidents per domain"
-    assert [child.type for child in top[figures + 12].children.values()] == [
+    assert [child.type for child in top[figures + 11].children.values()] == [
         "column",
         "column",
     ]
-    left, right = top[figures + 12].children.values()
+    left, right = top[figures + 11].children.values()
     assert next(iter(left.children.values())).value.startswith("Countries affected")
     assert next(iter(right.children.values())).value.startswith(
         "States named by the sources"
     )
-    assert top[figures + 13].value.startswith("Each bar is the share")
-    assert top[figures + 14].value.startswith("Data:")
+    assert top[figures + 12].value.startswith("Each bar is the share")
+    assert top[figures + 13].value.startswith("Data:")
     assert [tile[0] for tile in tiles_of(at)] == ["At a place", "In a country only"]
     assert len(at.get("plotly_chart")) == 2
     assert "Where" not in [header.value for header in at.header]
@@ -4335,6 +4334,7 @@ def test_the_tile_of_the_incidents_with_no_country_says_no_country_when_not_all_
         "sources=leiden&where=none",
     )
     assert tile_link_labels(at)[-1] == "With no country"
+    assert [m.help for m in at.metric if m.label == "With no country"] != [""]
 
 
 def test_the_navigation_menu_is_in_the_top_header(sample_data_dir, monkeypatch):
