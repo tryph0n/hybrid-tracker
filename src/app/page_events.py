@@ -28,6 +28,7 @@ from tracker.display.views import (
     Panel,
     cc_by_rows,
     incident_panel,
+    member,
     search_incidents,
     where_part,
 )
@@ -95,12 +96,12 @@ def render(loaded: cache.Loaded) -> None:
     elif SEARCH_KEY in st.query_params:
         del st.query_params[SEARCH_KEY]
     found = search_incidents(shown.listed, text)
-    kept = shown.lines["cluster_id"].isin(found)
+    kept = member(shown.lines["cluster_id"], found)
     if where != WHERE_ALL:
         kept &= where_part(shown.lines) == where
     lines = shown.lines[kept]
     show_filter_line(line, loaded, len(lines))
-    listed = shown.listed[shown.listed["cluster_id"].isin(lines["cluster_id"])]
+    listed = shown.listed[member(shown.listed["cluster_id"], lines["cluster_id"])]
     if lines.empty:
         st.info(gettext("No event matches this search and this place."))
         st.stop()
