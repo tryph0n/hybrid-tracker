@@ -54,6 +54,7 @@ from tracker.clock import utc_today
 from tracker.display import charts, formats, hub, i18n
 from tracker.display.basemap_files import read_files
 from tracker.display.charts import theme_of
+from tracker.display.texts import SITE_NAME
 from tracker.pipeline import build, ingest, quality
 from tracker.reference import actors, geonames
 from tracker.schema import (
@@ -3938,7 +3939,9 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     english = run_app("en")
     i18n.set_language_provider(lambda: "en")
 
-    assert [text for text in page_texts(french) if "[fr]" not in text] == []
+    assert [
+        text for text in page_texts(french) if "[fr]" not in text and text != SITE_NAME
+    ] == []
     assert not any("[fr]" in text for text in page_texts(english))
     assert any("[fr] The dataset covers 2022 to 2025." in n for n in body_notes(french))
     i18n.set_language_provider(lambda: "fr")
@@ -4774,8 +4777,8 @@ def test_the_document_title_is_in_the_language_of_the_session(
 
     titles = document_titles(at, pages, configs, lambda: "fr")
 
-    assert titles["overview"] == "[fr] Europe Hybrid Incidents Tracker"
-    assert titles["map"] == "[fr] Geography - [fr] Europe Hybrid Incidents Tracker"
+    assert titles["overview"] == "Europe Hybrid Incidents Tracker"
+    assert titles["map"] == "[fr] Geography - Europe Hybrid Incidents Tracker"
 
 
 def test_each_run_draws_the_logo_and_sets_the_favicon_from_files_of_the_static_folder(

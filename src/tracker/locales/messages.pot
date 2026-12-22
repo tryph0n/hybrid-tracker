@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-22 23:33+0100\n"
+"POT-Creation-Date: 2026-12-23 00:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,131 +18,131 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: src/app/blocks.py:63
+#: src/app/blocks.py:92
 msgid "All incidents"
 msgstr ""
 
-#: src/app/blocks.py:66
+#: src/app/blocks.py:95
 msgid "By an authority"
 msgstr ""
 
-#: src/app/blocks.py:130 src/app/page_events.py:197
+#: src/app/blocks.py:159 src/app/page_events.py:197
 msgid "At a place"
 msgstr ""
 
-#: src/app/blocks.py:136 src/app/page_events.py:198
+#: src/app/blocks.py:165 src/app/page_events.py:198
 msgid "In a country only"
 msgstr ""
 
-#: src/app/blocks.py:142
+#: src/app/blocks.py:171
 msgid "At sea only"
 msgstr ""
 
-#: src/app/blocks.py:142 src/app/page_events.py:199
+#: src/app/blocks.py:171 src/app/page_events.py:199
 msgid "With no country"
 msgstr ""
 
-#: src/app/blocks.py:224 src/app/overview.py:58 src/app/page_actors.py:195
+#: src/app/blocks.py:253 src/app/overview.py:58 src/app/page_actors.py:195
 #: src/app/page_actors.py:293 src/app/page_countries.py:251
-#: src/app/page_countries.py:306 src/tracker/display/charts.py:389
-#: src/tracker/display/charts.py:446 src/tracker/display/charts.py:776
-#: src/tracker/display/charts.py:781 src/tracker/display/charts.py:900
+#: src/app/page_countries.py:306 src/tracker/display/charts.py:390
+#: src/tracker/display/charts.py:447 src/tracker/display/charts.py:777
+#: src/tracker/display/charts.py:782 src/tracker/display/charts.py:901
 msgid "Incidents"
 msgstr ""
 
-#: src/app/blocks.py:251
+#: src/app/blocks.py:280
 msgid "No state named"
 msgstr ""
 
-#: src/app/blocks.py:268
+#: src/app/blocks.py:297
 msgid "Official"
 msgstr ""
 
-#: src/app/blocks.py:269
+#: src/app/blocks.py:298
 msgid "Assessed"
 msgstr ""
 
-#: src/app/blocks.py:270
+#: src/app/blocks.py:299
 msgid "Claimed"
 msgstr ""
 
-#: src/app/blocks.py:278
+#: src/app/blocks.py:307
 msgid "State"
 msgstr ""
 
-#: src/app/blocks.py:300
+#: src/app/blocks.py:329
 msgid "Rank the countries"
 msgstr ""
 
-#: src/app/blocks.py:499
+#: src/app/blocks.py:528
 msgid "No event matches these filters."
 msgstr ""
 
-#: src/app/blocks.py:599 src/app/page_countries.py:202
-#: src/app/page_events.py:219 src/tracker/display/charts.py:515
+#: src/app/blocks.py:628 src/app/page_countries.py:202
+#: src/app/page_events.py:219 src/tracker/display/charts.py:516
 msgid "Date"
 msgstr ""
 
-#: src/app/blocks.py:602 src/app/page_events.py:220
+#: src/app/blocks.py:631 src/app/page_events.py:220
 msgid "End date"
 msgstr ""
 
-#: src/app/blocks.py:604 src/app/overview.py:378 src/app/page_countries.py:151
+#: src/app/blocks.py:633 src/app/overview.py:378 src/app/page_countries.py:151
 #: src/app/page_countries.py:304 src/app/page_events.py:222
-#: src/tracker/display/views.py:854
+#: src/tracker/display/views.py:872
 msgid "Country"
 msgstr ""
 
-#: src/app/blocks.py:605 src/app/page_events.py:108 src/app/page_events.py:223
-#: src/tracker/display/charts.py:516
+#: src/app/blocks.py:634 src/app/page_events.py:108 src/app/page_events.py:223
+#: src/tracker/display/charts.py:517
 msgid "Place"
 msgstr ""
 
-#: src/app/blocks.py:606 src/app/page_countries.py:204
-#: src/app/page_events.py:227 src/app/sidebar.py:230
-#: src/tracker/display/charts.py:525 src/tracker/display/views.py:1239
+#: src/app/blocks.py:635 src/app/page_countries.py:204
+#: src/app/page_events.py:227 src/app/sidebar.py:231
+#: src/tracker/display/charts.py:526 src/tracker/display/views.py:1257
 msgid "Domain"
 msgstr ""
 
-#: src/app/blocks.py:607 src/app/page_events.py:228 src/app/sidebar.py:238
-#: src/tracker/display/charts.py:517
+#: src/app/blocks.py:636 src/app/page_events.py:228 src/app/sidebar.py:239
+#: src/tracker/display/charts.py:518
 msgid "Category"
 msgstr ""
 
-#: src/app/blocks.py:608 src/app/page_countries.py:203
+#: src/app/blocks.py:637 src/app/page_countries.py:203
 #: src/app/page_events.py:230
 msgid "What"
 msgstr ""
 
-#: src/app/blocks.py:609 src/app/page_events.py:231
+#: src/app/blocks.py:638 src/app/page_events.py:231
 msgid "Status"
 msgstr ""
 
-#: src/app/blocks.py:610 src/app/page_events.py:232
-#: src/tracker/display/charts.py:518
+#: src/app/blocks.py:639 src/app/page_events.py:232
+#: src/tracker/display/charts.py:519
 msgid "Drone presence"
 msgstr ""
 
-#: src/app/blocks.py:611 src/app/page_events.py:235 src/app/sidebar.py:257
-#: src/tracker/display/charts.py:519 src/tracker/display/views.py:1241
+#: src/app/blocks.py:640 src/app/page_events.py:235 src/app/sidebar.py:258
+#: src/tracker/display/charts.py:520 src/tracker/display/views.py:1259
 msgid "Attribution"
 msgstr ""
 
-#: src/app/blocks.py:612 src/app/page_actors.py:39 src/app/page_actors.py:86
-#: src/app/page_events.py:233 src/tracker/display/charts.py:521
+#: src/app/blocks.py:641 src/app/page_actors.py:39 src/app/page_actors.py:86
+#: src/app/page_events.py:233 src/tracker/display/charts.py:522
 msgid "Actors"
 msgstr ""
 
-#: src/app/blocks.py:613 src/app/page_actors.py:291 src/app/page_events.py:236
-#: src/tracker/display/charts.py:520
+#: src/app/blocks.py:642 src/app/page_actors.py:291 src/app/page_events.py:236
+#: src/tracker/display/charts.py:521
 msgid "Attributed by"
 msgstr ""
 
-#: src/app/blocks.py:616
+#: src/app/blocks.py:645
 msgid "Open"
 msgstr ""
 
-#: src/app/blocks.py:652
+#: src/app/blocks.py:681
 msgid ""
 "An incident in two domains counts in both, so the bars can add up to more"
 " than the incidents."
@@ -451,7 +451,7 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: src/app/overview.py:59 src/app/sidebar.py:32
+#: src/app/overview.py:59 src/app/sidebar.py:33
 msgid "Last 30 days"
 msgstr ""
 
@@ -823,7 +823,7 @@ msgid ""
 "is not."
 msgstr ""
 
-#: src/app/page_data.py:28 src/app/sidebar.py:219
+#: src/app/page_data.py:28 src/app/sidebar.py:220
 msgid "Sources"
 msgstr ""
 
@@ -866,7 +866,7 @@ msgid "Update"
 msgstr ""
 
 #: src/app/page_data.py:114 src/app/page_events.py:40 src/app/page_events.py:87
-#: src/tracker/display/charts.py:296
+#: src/tracker/display/charts.py:297
 msgid "Events"
 msgstr ""
 
@@ -1184,73 +1184,73 @@ msgid ""
 "each event, not an established fact: use the filters."
 msgstr ""
 
-#: src/app/sidebar.py:29
+#: src/app/sidebar.py:30
 msgid "All time"
 msgstr ""
 
-#: src/app/sidebar.py:30
+#: src/app/sidebar.py:31
 msgid "Last 12 months"
 msgstr ""
 
-#: src/app/sidebar.py:31
+#: src/app/sidebar.py:32
 msgid "Last 90 days"
 msgstr ""
 
-#: src/app/sidebar.py:206
+#: src/app/sidebar.py:207
 msgid "Filters"
 msgstr ""
 
-#: src/app/sidebar.py:208
+#: src/app/sidebar.py:209
 msgid "This page does not use the filters"
 msgstr ""
 
-#: src/app/sidebar.py:211
+#: src/app/sidebar.py:212
 msgid "Period"
 msgstr ""
 
-#: src/app/sidebar.py:223
+#: src/app/sidebar.py:224
 msgid ""
 "The full names are in the column Short name of the Sources table on the "
 "Data and method page."
 msgstr ""
 
-#: src/app/sidebar.py:245
+#: src/app/sidebar.py:246
 msgid "Actor"
 msgstr ""
 
-#: src/app/sidebar.py:248
+#: src/app/sidebar.py:249
 msgid "All events"
 msgstr ""
 
-#: src/app/sidebar.py:250
+#: src/app/sidebar.py:251
 msgid ""
 "A state that a source links to the event. Empty keeps every event, also "
 "those with no state named."
 msgstr ""
 
-#: src/app/sidebar.py:261
+#: src/app/sidebar.py:262
 msgid "Who links the event to the actor. Every level is shown by default."
 msgstr ""
 
-#: src/app/sidebar.py:267 src/tracker/display/views.py:1247
+#: src/app/sidebar.py:268 src/tracker/display/views.py:1265
 msgid "Event status"
 msgstr ""
 
-#: src/app/sidebar.py:271
+#: src/app/sidebar.py:272
 msgid ""
 "Dismissed events (a source or an authority denies that the incident "
 "happened) are hidden by default."
 msgstr ""
 
-#: src/app/sidebar.py:278
+#: src/app/sidebar.py:279
 msgid "Countries"
 msgstr ""
 
-#: src/app/sidebar.py:281
+#: src/app/sidebar.py:282
 msgid "All countries"
 msgstr ""
 
-#: src/app/sidebar.py:310
+#: src/app/sidebar.py:311
 msgid "Reset filters"
 msgstr ""
 
@@ -1292,43 +1292,43 @@ msgstr ""
 msgid "© OpenStreetMap contributors"
 msgstr ""
 
-#: src/tracker/display/charts.py:132
+#: src/tracker/display/charts.py:133
 msgid "Coordinates from the source"
 msgstr ""
 
-#: src/tracker/display/charts.py:133
+#: src/tracker/display/charts.py:134
 msgid "Town centre (GeoNames) of the place that the source names"
 msgstr ""
 
-#: src/tracker/display/charts.py:327
+#: src/tracker/display/charts.py:328
 #, python-format
 msgid "%(name)s ends"
 msgstr ""
 
-#: src/tracker/display/charts.py:348
+#: src/tracker/display/charts.py:349
 #, python-format
 msgid "Counts up to %(date)s; the period is not over."
 msgstr ""
 
-#: src/tracker/display/charts.py:522 src/tracker/display/charts.py:549
+#: src/tracker/display/charts.py:523 src/tracker/display/charts.py:550
 msgid "Point"
 msgstr ""
 
-#: src/tracker/display/charts.py:537
+#: src/tracker/display/charts.py:538
 #, python-format
 msgid "%(count)s incidents here"
 msgstr ""
 
-#: src/tracker/display/charts.py:551
+#: src/tracker/display/charts.py:552
 #, python-format
 msgid "+%(count)s more"
 msgstr ""
 
-#: src/tracker/display/charts.py:584
+#: src/tracker/display/charts.py:585
 msgid "Several domains"
 msgstr ""
 
-#: src/tracker/display/charts.py:876
+#: src/tracker/display/charts.py:877
 msgid "Hatched: also names other countries"
 msgstr ""
 
@@ -1502,17 +1502,13 @@ msgid ""
 "only."
 msgstr ""
 
-#: src/tracker/display/texts.py:28
-msgid "Europe Hybrid Incidents Tracker"
-msgstr ""
-
-#: src/tracker/display/texts.py:32
+#: src/tracker/display/texts.py:33
 msgid ""
 "States of the European list of the data scope (43 states) that the "
 "selected incidents name."
 msgstr ""
 
-#: src/tracker/display/texts.py:73
+#: src/tracker/display/texts.py:74
 #, python-format
 msgid ""
 "%(number)s incident of this selection is left out of the bars, because "
@@ -1525,7 +1521,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:85
+#: src/tracker/display/texts.py:86
 #, python-format
 msgid ""
 "%(number)s incident of this selection is left out of the bars, because "
@@ -1538,7 +1534,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:97
+#: src/tracker/display/texts.py:98
 #, python-format
 msgid ""
 "%(number)s incident of this selection is left out of the bars, because "
@@ -1551,7 +1547,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:109
+#: src/tracker/display/texts.py:110
 #, python-format
 msgid ""
 "%(number)s incident of this selection is left out of the bars, because "
@@ -1564,7 +1560,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:121
+#: src/tracker/display/texts.py:122
 #, python-format
 msgid ""
 "%(number)s incident of this selection is left out of the bars, because "
@@ -1577,7 +1573,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:132
+#: src/tracker/display/texts.py:133
 #, python-format
 msgid ""
 "%(number)s incident of this selection is left out of the bars, because "
@@ -1590,33 +1586,33 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:147
+#: src/tracker/display/texts.py:148
 msgid ""
 "The incidents that pass the filters. An incident that several sources "
 "report counts once."
 msgstr ""
 
-#: src/tracker/display/texts.py:171
+#: src/tracker/display/texts.py:172
 msgid ""
 "The incidents with no point on the map whose source names only a sea and "
 "no country."
 msgstr ""
 
-#: src/tracker/display/texts.py:175
+#: src/tracker/display/texts.py:176
 msgid "The incidents with no point on the map and no country."
 msgstr ""
 
-#: src/tracker/display/texts.py:179
+#: src/tracker/display/texts.py:180
 msgid ""
 "The incidents with a point on the map: coordinates from the source, or "
 "the town centre (GeoNames) of the place that the source names."
 msgstr ""
 
-#: src/tracker/display/texts.py:183
+#: src/tracker/display/texts.py:184
 msgid "The incidents with a country and no point on the map."
 msgstr ""
 
-#: src/tracker/display/texts.py:213
+#: src/tracker/display/texts.py:214
 #, python-format
 msgid ""
 "Compared with the 30 days before. Ignores the period filter. Leaves out "
@@ -1624,11 +1620,11 @@ msgid ""
 " fewer events in the last 30 days."
 msgstr ""
 
-#: src/tracker/display/texts.py:220
+#: src/tracker/display/texts.py:221
 msgid "Compared with the 30 days before. Ignores the period filter."
 msgstr ""
 
-#: src/tracker/display/texts.py:224
+#: src/tracker/display/texts.py:225
 #, python-format
 msgid ""
 "%(count)s of %(total)s incidents have an official attribution: a public "
@@ -1636,91 +1632,91 @@ msgid ""
 "attribution is a statement of its author, not a fact."
 msgstr ""
 
-#: src/tracker/display/texts.py:235
+#: src/tracker/display/texts.py:236
 msgid ""
 "No event of this selection has an official attribution. An attribution is"
 " a statement of its author, not a fact."
 msgstr ""
 
-#: src/tracker/display/texts.py:257
+#: src/tracker/display/texts.py:258
 #, python-format
 msgid "%(count)s at a place (map)"
 msgstr ""
 
-#: src/tracker/display/texts.py:259
+#: src/tracker/display/texts.py:260
 #, python-format
 msgid "%(count)s at a place"
 msgstr ""
 
-#: src/tracker/display/texts.py:262 src/tracker/display/texts.py:270
+#: src/tracker/display/texts.py:263 src/tracker/display/texts.py:271
 #, python-format
 msgid "%(count)s in a country only"
 msgstr ""
 
-#: src/tracker/display/texts.py:265
+#: src/tracker/display/texts.py:266
 #, python-format
 msgid "%(count)s in a country only (bars)"
 msgstr ""
 
-#: src/tracker/display/texts.py:275 src/tracker/display/texts.py:280
+#: src/tracker/display/texts.py:276 src/tracker/display/texts.py:281
 #, python-format
 msgid "%(count)s at sea only"
 msgstr ""
 
-#: src/tracker/display/texts.py:277 src/tracker/display/texts.py:282
+#: src/tracker/display/texts.py:278 src/tracker/display/texts.py:283
 #, python-format
 msgid "%(count)s with no country"
 msgstr ""
 
-#: src/tracker/display/texts.py:284
+#: src/tracker/display/texts.py:285
 #, python-format
 msgid "%(total)s incident: %(located)s, %(countries)s, %(last)s"
 msgid_plural "%(total)s incidents: %(located)s, %(countries)s, %(last)s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:324
+#: src/tracker/display/texts.py:325
 msgid ""
 "Counts follow source coverage, not only reality: each source covers its "
 "own period (see the Sources table on the Data and method page)."
 msgstr ""
 
-#: src/tracker/display/texts.py:329
+#: src/tracker/display/texts.py:330
 msgid "A lower bar after a source stops does not mean fewer incidents."
 msgstr ""
 
-#: src/tracker/display/texts.py:333
+#: src/tracker/display/texts.py:334
 msgid ""
 "An incident counts in each domain that one of its sources gives it, so "
 "the counts by domain can add up to more than the number of incidents."
 msgstr ""
 
-#: src/tracker/display/texts.py:341
+#: src/tracker/display/texts.py:342
 #, python-format
 msgid ""
 "The lighter last bar counts the incidents up to %(date)s, the date of the"
 " data: its period is not over."
 msgstr ""
 
-#: src/tracker/display/texts.py:348
+#: src/tracker/display/texts.py:349
 msgid "How to read the counts"
 msgstr ""
 
-#: src/tracker/display/texts.py:350
+#: src/tracker/display/texts.py:351
 msgid "Where each source stops"
 msgstr ""
 
-#: src/tracker/display/texts.py:364
+#: src/tracker/display/texts.py:365
 #, python-format
 msgid "Sources with coordinates: %(names)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:369
+#: src/tracker/display/texts.py:370
 #, python-format
 msgid "Sources with no coordinates: %(names)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:389
+#: src/tracker/display/texts.py:390
 msgid ""
 "Each incident is one point. The map groups the close points of one colour"
 " into a disc with their number, and a group splits when you zoom in. A "
@@ -1729,113 +1725,113 @@ msgid ""
 "number, and hovering over it gives the count."
 msgstr ""
 
-#: src/tracker/display/texts.py:397
+#: src/tracker/display/texts.py:398
 msgid ""
 "A place whose incidents are all in one domain has the colour of that "
 "domain. A place with several domains has the colour \"Several domains\"; "
 "an incident in two domains counts in both."
 msgstr ""
 
-#: src/tracker/display/texts.py:402
+#: src/tracker/display/texts.py:403
 msgid ""
 "The legend lists only the colours on the map: the domain of each place of"
 " one domain, and \"Several domains\". It is not the Domain filter."
 msgstr ""
 
-#: src/tracker/display/texts.py:411
+#: src/tracker/display/texts.py:412
 msgid "Markers and legend"
 msgstr ""
 
-#: src/tracker/display/texts.py:412
+#: src/tracker/display/texts.py:413
 msgid "Sources with and without coordinates"
 msgstr ""
 
-#: src/tracker/display/texts.py:427
+#: src/tracker/display/texts.py:428
 #, python-format
 msgid "%(number)s incident at a place"
 msgid_plural "%(number)s incidents at a place"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:433
+#: src/tracker/display/texts.py:434
 #, python-format
 msgid "%(number)s incident in a country only (no point on the map)"
 msgid_plural "%(number)s incidents in a country only (no point on the map)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:447
+#: src/tracker/display/texts.py:448
 #, python-format
 msgid "%(number)s incident in the selection."
 msgid_plural "%(number)s incidents in the selection."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:463
+#: src/tracker/display/texts.py:464
 msgid "No filter: all incidents"
 msgstr ""
 
-#: src/tracker/display/texts.py:465
+#: src/tracker/display/texts.py:466
 #, python-format
 msgid "Filters on: %(shown)s of %(total)s incidents"
 msgstr ""
 
-#: src/tracker/display/texts.py:477
+#: src/tracker/display/texts.py:478
 #, python-format
 msgid "Data of %(date)s"
 msgstr ""
 
-#: src/tracker/display/texts.py:488
+#: src/tracker/display/texts.py:489
 #, python-format
 msgid "%(state)s: %(number)s incident"
 msgid_plural "%(state)s: %(number)s incidents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:503
+#: src/tracker/display/texts.py:504
 #, python-format
 msgid "No state named: %(number)s incident"
 msgid_plural "No state named: %(number)s incidents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:517
+#: src/tracker/display/texts.py:518
 #, python-format
 msgid "%(number)s incident"
 msgid_plural "%(number)s incidents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:554
+#: src/tracker/display/texts.py:555
 #, python-format
 msgid "revision %(revision)s of %(date)s"
 msgstr ""
 
-#: src/tracker/display/texts.py:559
+#: src/tracker/display/texts.py:560
 #, python-format
 msgid "revision %(revision)s"
 msgstr ""
 
-#: src/tracker/display/texts.py:563
+#: src/tracker/display/texts.py:564
 #, python-format
 msgid "Data: %(repo)s on Hugging Face, %(note)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:572
+#: src/tracker/display/texts.py:573
 #, python-format
 msgid ""
 "The Hub could not be reached: showing the snapshot bundled with the app "
 "(%(note)s). The data may be older than the published tables."
 msgstr ""
 
-#: src/tracker/display/texts.py:579
+#: src/tracker/display/texts.py:580
 #, python-format
 msgid ""
 "The Hub could not be reached: showing the data of the last successful "
 "read (%(note)s). The data may be older than the published tables."
 msgstr ""
 
-#: src/tracker/display/texts.py:587
+#: src/tracker/display/texts.py:588
 #, python-format
 msgid ""
 "The data could not be read at revision %(configured)s: showing the "
@@ -1843,7 +1839,7 @@ msgid ""
 "published tables."
 msgstr ""
 
-#: src/tracker/display/texts.py:595
+#: src/tracker/display/texts.py:596
 #, python-format
 msgid ""
 "The data could not be read at revision %(configured)s: showing the data "
@@ -1851,16 +1847,16 @@ msgid ""
 "published tables."
 msgstr ""
 
-#: src/tracker/display/texts.py:617
+#: src/tracker/display/texts.py:618
 #, python-format
 msgid "Version %(version)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:618
+#: src/tracker/display/texts.py:619
 msgid "Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0."
 msgstr ""
 
-#: src/tracker/display/texts.py:631
+#: src/tracker/display/texts.py:632
 #, python-format
 msgid ""
 "%(name)s covers events up to %(when)s. %(reason)s After that date the "
@@ -1868,44 +1864,44 @@ msgid ""
 "incidents."
 msgstr ""
 
-#: src/tracker/display/texts.py:664
+#: src/tracker/display/texts.py:665
 #, python-format
 msgid ""
 "The Countries filter selects states outside the list, not counted here: "
 "%(states)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:669
+#: src/tracker/display/texts.py:670
 #, python-format
 msgid ""
 "The incidents also name states outside the list, not counted here: "
 "%(states)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:677
+#: src/tracker/display/texts.py:678
 msgid "No country named."
 msgstr ""
 
-#: src/tracker/display/texts.py:709
+#: src/tracker/display/texts.py:710
 msgid ""
 "Incidents with a country and no point on the map, states of the European "
 "list only. An incident counts once in each country, in each domain that "
 "its sources give it for that country."
 msgstr ""
 
-#: src/tracker/display/texts.py:718
+#: src/tracker/display/texts.py:719
 #, python-format
 msgid "The bars add up to %(added)s, more than the %(total)s incidents."
 msgstr ""
 
-#: src/tracker/display/texts.py:726
+#: src/tracker/display/texts.py:727
 #, python-format
 msgid ""
 "%(several)s of these %(total)s incidents name several countries: their "
 "parts are hatched."
 msgstr ""
 
-#: src/tracker/display/texts.py:735
+#: src/tracker/display/texts.py:736
 msgid ""
 "The bars use a linear scale, so small parts can be too thin to see: the "
 "table under the chart gives every count. The number at the end of a bar "
@@ -1914,7 +1910,7 @@ msgid ""
 "with the scale fitted to it."
 msgstr ""
 
-#: src/tracker/display/texts.py:768
+#: src/tracker/display/texts.py:769
 #, python-format
 msgid ""
 "Some dates are known to the month or year only (%(names)s): the event is "
@@ -1924,28 +1920,28 @@ msgid ""
 " left out."
 msgstr ""
 
-#: src/tracker/display/texts.py:780
+#: src/tracker/display/texts.py:781
 msgid ""
 "An event with a date known to the month or year only is dated the 1st of "
 "the month or 1 January, and counts in a window only if that date falls "
 "inside it."
 msgstr ""
 
-#: src/tracker/display/texts.py:798
+#: src/tracker/display/texts.py:799
 #, python-format
 msgid "Refresh time unknown. Data from %(sources)d source."
 msgid_plural "Refresh time unknown. Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:805
+#: src/tracker/display/texts.py:806
 #, python-format
 msgid "Refresh time unknown (no quality table). Data from %(sources)d source."
 msgid_plural "Refresh time unknown (no quality table). Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:811
+#: src/tracker/display/texts.py:812
 #, python-format
 msgid "Last refreshed %(time)s. Data from %(sources)d source."
 msgid_plural "Last refreshed %(time)s. Data from %(sources)d sources."
@@ -1963,19 +1959,19 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/views.py:855
+#: src/tracker/display/views.py:873
 msgid "All domains"
 msgstr ""
 
-#: src/tracker/display/views.py:1132
+#: src/tracker/display/views.py:1150
 msgid "Daily refresh"
 msgstr ""
 
-#: src/tracker/display/views.py:1134
+#: src/tracker/display/views.py:1152
 msgid "Frozen snapshot"
 msgstr ""
 
-#: src/tracker/display/views.py:1231
+#: src/tracker/display/views.py:1249
 #, python-format
 msgid "Categories: %(names)s."
 msgstr ""

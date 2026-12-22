@@ -68,9 +68,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   method page link to them, and they open from their address. After
   `st.navigation` returns the page, the entry point calls `st.set_page_config` a
   second time with the document title (`navigation.document_title`): the page
-  title, then " - " and the site name (`texts.SITE_NAME`), in the language of
-  the session, and the site name alone on the Overview, whose heading is the site
-  name. `[client] showErrorDetails = "type"` in `.streamlit/config.toml` makes a
+  title, then " - " and the site name (`texts.SITE_NAME`), and the site name
+  alone on the Overview, whose heading is the site name. The site name is a
+  plain string, not a catalogue entry: it is a proper name and stays English on
+  a French page. `[client] showErrorDetails = "type"` in `.streamlit/config.toml` makes a
   visitor see the type of an error of a page and not its message or its stack.
   The menu of pages is in the top header on a wide screen (checked at 1400 px),
   and the sidebar holds the filters only. On a narrow screen (checked at 390 px,
@@ -961,7 +962,6 @@ CI runs `uv run python scripts/check_translations.py app` before the tests. It
 fails when the template differs from a new extract (the header, the locations
 and the order are left out), and when a catalogue has a missing or a fuzzy entry,
 an entry that the template no longer has, or a plural entry with an empty form.
-Run it after step 1, and
 It also checks each French text, because `pybabel compile` lets these through:
 the placeholder names of each plural form are those of the English entry (the
 first French form follows the English singular, the others the English plural);
@@ -969,6 +969,7 @@ a `%` of a plural entry, or of an entry with a placeholder, is written `%%`
 (a lone `%` compiles, then raises `ValueError` when the page shows the text);
 and no plain space comes before `:` `;` `!` `?`, after `«` or before `»` (write
 a no-break space U+00A0, so that the mark does not wrap to the next line).
+Run it after step 1, and
 after step 3 for each language. CI then compiles the catalogues, and skips the
 step while the folder holds no `.po` file.
 

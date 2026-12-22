@@ -47,7 +47,7 @@ def render(
     assert view.filters is not None, "the entry point draws the sidebar first"
     theme = charts.theme_of(st.context.theme.type == "dark")
 
-    st.title(str(SITE_NAME))
+    st.title(SITE_NAME)
     page_lines(loaded, with_date=False)
     st.markdown(
         gettext(
