@@ -2,13 +2,13 @@
 
 import re
 from datetime import date
-from pathlib import Path
 
 import pandas as pd
 import pytest
-from colour_helpers import DARK_LAND, LIGHT_LAND, blend, contrast
+from colour_helpers import blend, contrast, land_colour
 
 from tracker.display import charts
+from tracker.display.basemap import NUMBER_FONT, basemap
 from tracker.display.charts import (
     COUNTRY_BOXES,
     countries_map,
@@ -21,6 +21,8 @@ from tracker.display.charts import (
     timeline_chart,
 )
 from tracker.schema import EUROPEAN_STATES
+
+STYLE_URL = "/app/static/style.json"
 
 
 def test_a_figure_text_and_the_domain_legend_follow_the_language_of_the_session(
@@ -415,7 +417,7 @@ def map_frames(extra_titles=(), single_title="c"):
 def test_the_markers_take_the_domain_colour_or_the_ink():
     theme = theme_of(False)
 
-    fig = points_map(*map_frames(), theme)
+    fig = points_map(*map_frames(), theme, STYLE_URL, NUMBER_FONT)
 
     traces = {trace.name: trace for trace in fig.data}
     assert list(traces) == ["Air", "Several domains"]
@@ -430,7 +432,9 @@ def test_a_place_of_three_incidents_draws_three_points_and_a_place_of_one_draws_
     located["lon"] = 8.0
     in_domain = pd.DataFrame({"cluster_id": ["a", "b", "c", "d"], "value": ["Air"] * 4})
 
-    (trace,) = points_map(located, in_domain, theme_of(False)).data
+    (trace,) = points_map(
+        located, in_domain, theme_of(False), STYLE_URL, NUMBER_FONT
+    ).data
 
     assert list(trace.lat) == [50.0, 50.0, 50.0, 50.0045]
     assert list(trace.marker.size) == [20, 20, 20, 9]
@@ -447,7 +451,7 @@ def test_the_group_discs_have_the_colour_of_their_trace_and_a_radius_of_half_the
 ):
     theme = theme_of(dark)
 
-    fig = points_map(*every_colour_frames(theme), theme)
+    fig = points_map(*every_colour_frames(theme), theme, STYLE_URL, NUMBER_FONT)
 
     for trace in fig.data:
         assert trace.cluster.color == trace.marker.color
@@ -460,11 +464,12 @@ def test_the_group_discs_have_the_colour_of_their_trace_and_a_radius_of_half_the
         assert len(step) == len(size) - 1
 
 
-@pytest.mark.parametrize(("dark", "land"), [(False, LIGHT_LAND), (True, DARK_LAND)])
-def test_the_black_number_of_a_group_keeps_4_5_to_1_on_each_colour(dark, land):
+@pytest.mark.parametrize("dark", [False, True])
+def test_the_black_number_of_a_group_keeps_4_5_to_1_on_the_land_of_each_style(dark):
     theme = theme_of(dark)
+    land = land_colour(basemap(dark, "en").style_file)
 
-    fig = points_map(*every_colour_frames(theme), theme)
+    fig = points_map(*every_colour_frames(theme), theme, STYLE_URL, NUMBER_FONT)
 
     assert len(fig.data) == 9
     for trace in fig.data:
@@ -505,13 +510,15 @@ def test_a_map_of_one_colour_still_has_its_legend_entry():
     located, in_domain = map_frames()
     in_domain = in_domain[in_domain["value"] == "Air"]
 
-    fig = points_map(located, in_domain, theme_of(False))
+    fig = points_map(located, in_domain, theme_of(False), STYLE_URL, NUMBER_FONT)
 
     assert [(t.name, t.showlegend) for t in fig.data] == [("Air", True)]
 
 
 def test_the_title_of_a_place_with_one_incident_wraps_at_forty_characters():
-    fig = points_map(*map_frames(single_title=LONG_TITLE), theme_of(False))
+    fig = points_map(
+        *map_frames(single_title=LONG_TITLE), theme_of(False), STYLE_URL, NUMBER_FONT
+    )
 
     (air,) = [trace for trace in fig.data if trace.name == "Air"]
     lines = air.hovertext[0].split("<br>")
@@ -522,24 +529,20 @@ def test_the_title_of_a_place_with_one_incident_wraps_at_forty_characters():
     assert all(len(line) <= 40 or " " not in line for line in lines)
 
 
-def test_the_group_numbers_of_the_dark_map_use_a_font_that_its_glyph_server_serves():
-    dark = points_map(*map_frames(), theme_of(True))
-    light = points_map(*map_frames(), theme_of(False))
+@pytest.mark.parametrize("dark", [False, True])
+def test_the_points_map_holds_the_style_url_and_the_number_font_that_it_gets(dark):
+    fig = points_map(*map_frames(), theme_of(dark), "/b/app/static/s.json", "Some Font")
 
-    comment = re.search(
-        r'DARK_MAP_STYLE = .*?\n"""(.*?)"""',
-        Path(charts.__file__).read_text(),
-        re.DOTALL,
-    )[1].replace("\n", " ")
-    for trace in dark.data:
-        assert f"`{trace.textfont.family}`" in comment
-    assert all(trace.textfont.family is None for trace in light.data)
+    assert fig.layout.map.style == "/b/app/static/s.json"
+    assert [trace.textfont.family for trace in fig.data] == ["Some Font"] * len(
+        fig.data
+    )
 
 
 def test_the_hover_of_a_place_gives_the_count_of_each_domain_five_incidents_and_the_rest():
     located, in_domain = map_frames([f"{LONG_TITLE} {n}" for n in range(7)])
 
-    fig = points_map(located, in_domain, theme_of(False))
+    fig = points_map(located, in_domain, theme_of(False), STYLE_URL, NUMBER_FONT)
 
     (violence,) = [trace for trace in fig.data if trace.name == "Violence"]
     lines = violence.hovertext[0].split("<br>")
@@ -552,7 +555,7 @@ def test_the_hover_of_a_place_gives_the_count_of_each_domain_five_incidents_and_
 
 
 def test_the_hover_of_the_place_with_two_domains_counts_an_incident_in_both():
-    fig = points_map(*map_frames(), theme_of(False))
+    fig = points_map(*map_frames(), theme_of(False), STYLE_URL, NUMBER_FONT)
 
     several = fig.data[1].hovertext[0]
     assert several.split("<br>")[:3] == [
@@ -829,7 +832,9 @@ def test_the_hover_is_built_once_for_each_place_not_for_each_point(monkeypatch):
     real = charts.place_hover
     monkeypatch.setattr(charts, "place_hover", lambda p: built.append(p) or real(p))
 
-    (trace,) = points_map(located, in_domain, theme_of(False)).data
+    (trace,) = points_map(
+        located, in_domain, theme_of(False), STYLE_URL, NUMBER_FONT
+    ).data
 
     assert len(trace.hovertext) == 4
     assert len(built) == 2

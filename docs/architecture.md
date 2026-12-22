@@ -240,6 +240,7 @@ flowchart TB
   module_tracker_clock["tracker.clock"]
   module_tracker_countries["tracker.countries"]
   module_tracker_display_actors["tracker.display.actors"]
+  module_tracker_display_basemap["tracker.display.basemap"]
   module_tracker_display_basemap_files["tracker.display.basemap_files"]
   module_tracker_display_charts["tracker.display.charts"]
   module_tracker_display_countries["tracker.display.countries"]
@@ -293,6 +294,7 @@ flowchart TB
   module_app_blocks --> module_app_language
   module_app_blocks --> module_app_state
   module_app_blocks --> module_tracker_display_actors
+  module_app_blocks --> module_tracker_display_basemap
   module_app_blocks --> module_tracker_display_charts
   module_app_blocks --> module_tracker_display_i18n
   module_app_blocks --> module_tracker_display_labels
@@ -441,6 +443,7 @@ flowchart TB
   module_app_where --> module_app_blocks
   module_app_where --> module_app_cache
   module_app_where --> module_app_language
+  module_app_where --> module_tracker_display_basemap
   module_app_where --> module_tracker_display_charts
   module_app_where --> module_tracker_display_i18n
   module_app_where --> module_tracker_display_texts
@@ -468,6 +471,8 @@ flowchart TB
   module_tracker_display_actors --> module_tracker_display_views
   module_tracker_display_actors --> module_tracker_schema
   module_tracker_display_actors --> module_tracker_sources
+  module_tracker_display_basemap --> module_tracker_display_basemap_files
+  module_tracker_display_basemap --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_country_map
   module_tracker_display_charts --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_labels
@@ -672,6 +677,7 @@ flowchart TB
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
 | `tracker.countries` | `src/tracker/countries.py` | The country rule of the tracker: which text is a country code, and the name of each. | pycountry |
 | `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page and of the block of states on the Overview. | pandas |
+| `tracker.display.basemap` | `src/tracker/display/basemap.py` | What the points map takes from its tile provider: the style file, the font and the credit. |  |
 | `tracker.display.basemap_files` | `src/tracker/display/basemap_files.py` | The contract between the script that makes the basemap style files and the map. |  |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with the rate per million. | pandas |

@@ -98,21 +98,6 @@ def class_colorscale(ramp: list[str]) -> list[list[Any]]:
 
 EUROPE_CENTER = {"lat": 53, "lon": 14}
 
-DARK_MAP_STYLE = "https://tiles.openfreemap.org/styles/dark"
-"""The dark basemap of the points map: a style URL that needs no key.
-
-Give the URL, not the built-in names `dark` or `carto-darkmatter`, which load a
-style that the CARTO terms do not allow with no key. The glyph server of this style
-serves `Noto Sans Regular` and `Noto Sans Bold`, not the fonts of the plotly.js
-list: a trace that draws text on this map, such as the numbers of its groups,
-sets `textfont.family` to one of them, else the browser draws the text in a local
-font. The light map keeps a font of the plotly.js list, because its glyph server
-does not serve these two.
-"""
-
-DARK_NUMBER_FONT = "Noto Sans Bold"
-"""The glyph font of the numbers on the dark map: one that its comment names."""
-
 MARKER_OPACITY = 0.85
 CLUSTER_MAX_ZOOM = 5
 """The last zoom at which close points of one colour join into a numbered disc."""
@@ -571,6 +556,8 @@ def points_map(
     located: pd.DataFrame,
     in_domain: pd.DataFrame,
     theme: Theme,
+    style_url: str,
+    number_font: str,
 ) -> go.Figure:
     """One point for each incident, grouped on the map when places are close.
 
@@ -580,8 +567,15 @@ def points_map(
     one entry for each colour on the map. Each incident is one point with the hover
     and the marker size of its place; the browser joins the close points of one
     trace into a disc with their number up to zoom `CLUSTER_MAX_ZOOM`, and a group
-    has no hover. The tiles follow the theme: the dark theme draws the dark
-    basemap.
+    has no hover.
+
+    Args:
+        located: The incidents with a point.
+        in_domain: The domain of each incident.
+        theme: The theme of the chart.
+        style_url: The URL of the style file of the basemap, from `static_url`.
+        number_font: The glyph font of the group numbers, one that the glyph server
+            of the style serves.
     """
     several = gettext("Several domains")
     colors = theme.colors | {several: theme.ink}
@@ -606,7 +600,7 @@ def points_map(
                 lat=[place.lat for place in points],
                 lon=[place.lon for place in points],
                 mode="markers",
-                textfont={"family": DARK_NUMBER_FONT} if theme.dark else None,
+                textfont={"family": number_font},
                 hovertext=[
                     hover
                     for hover, place in zip(hovers, group, strict=True)
@@ -636,7 +630,7 @@ def points_map(
         )
     fig.update_layout(
         map={
-            "style": DARK_MAP_STYLE if theme.dark else "open-street-map",
+            "style": style_url,
             "zoom": 2.7,
             "center": EUROPE_CENTER,
         },

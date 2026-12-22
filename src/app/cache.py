@@ -264,10 +264,12 @@ def points_map(
     located: pd.DataFrame,
     in_domain: pd.DataFrame,
     theme: charts.Theme,
+    style_url: str,
+    number_font: str,
     language: str,
 ) -> go.Figure:
-    """Cache `charts.points_map` for each theme and language."""
-    return charts.points_map(located, in_domain, theme)
+    """Cache `charts.points_map` for each theme, style URL and language."""
+    return charts.points_map(located, in_domain, theme, style_url, number_font)
 
 
 @figure_cache
