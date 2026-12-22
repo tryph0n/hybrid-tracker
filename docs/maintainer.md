@@ -239,7 +239,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   colour and no CSS, and wrap onto more rows on a narrow screen. Events
   (`page_events.py`) draws the search box, the filter by
   place, the table of incidents (one line chosen shows the panel
-  `incident_panel` gives: the rows of its cluster) and the two CSV downloads;
+  `incident_panel` gives: the rows of its cluster, with the words of the table
+  for the coded fields, the countries and the actors, and the short name of the
+  source; the expander "All fields" holds the stored values of the 24 published
+  columns, one column for each source) and the two CSV downloads;
   an information box with the hint to choose a line stands right above the
   table and stays when a line is chosen, and is not drawn when no line matches.
   The two download buttons (CC BY first) stand in one horizontal container, and

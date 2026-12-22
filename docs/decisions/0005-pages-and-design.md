@@ -3,6 +3,14 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #594 gives the detail of an Events line the words of the
+table: the label of each code (Domain, Category, Status, Drone presence,
+Attribution), the country and actor names, and the short name of the source.
+The stored values stay one click away in the expander "All fields", one row
+for each published column and one column for each source. Reason: the table
+and its detail spoke two vocabularies for one incident, so the reader had to
+open the definitions to join them.
+
 2026-12-22: issue #628 puts the hint of the Events page, "Choose a line of the
 table to see what each source records.", in an information box right above the
 table, drawn once the list is not empty and kept when a line is chosen. Reason:
