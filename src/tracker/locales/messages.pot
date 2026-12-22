@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-22 11:12+0100\n"
+"POT-Creation-Date: 2026-12-22 11:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -67,7 +67,7 @@ msgstr ""
 msgid "End date"
 msgstr ""
 
-#: src/app/blocks.py:485 src/app/overview.py:405 src/app/page_countries.py:151
+#: src/app/blocks.py:485 src/app/overview.py:406 src/app/page_countries.py:151
 #: src/app/page_countries.py:304
 msgid "Country"
 msgstr ""
@@ -404,7 +404,7 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: src/app/overview.py:59 src/app/overview.py:365 src/app/page_actors.py:203
+#: src/app/overview.py:59 src/app/overview.py:366 src/app/page_actors.py:203
 #: src/app/page_countries.py:251 src/app/page_countries.py:306
 #: src/tracker/display/charts.py:407 src/tracker/display/charts.py:464
 #: src/tracker/display/charts.py:782 src/tracker/display/charts.py:787
@@ -416,7 +416,7 @@ msgstr ""
 msgid "Last 30 days"
 msgstr ""
 
-#: src/app/overview.py:61 src/app/overview.py:396 src/app/page_countries.py:40
+#: src/app/overview.py:61 src/app/overview.py:397 src/app/page_countries.py:40
 #: src/app/page_countries.py:67
 msgid "Countries affected"
 msgstr ""
@@ -425,35 +425,35 @@ msgstr ""
 msgid "Officially attributed"
 msgstr ""
 
-#: src/app/overview.py:93
+#: src/app/overview.py:94
 msgid "vs. prior 30 days"
 msgstr ""
 
-#: src/app/overview.py:209
+#: src/app/overview.py:210
 msgid "What these numbers mean"
 msgstr ""
 
-#: src/app/overview.py:277 src/app/page_actors.py:228
+#: src/app/overview.py:278 src/app/page_actors.py:228
 msgid "Events per week"
 msgstr ""
 
-#: src/app/overview.py:277 src/app/page_actors.py:228
+#: src/app/overview.py:278 src/app/page_actors.py:228
 msgid "Events per month"
 msgstr ""
 
-#: src/app/overview.py:311
+#: src/app/overview.py:312
 msgid "Place given by the sources"
 msgstr ""
 
-#: src/app/overview.py:316
+#: src/app/overview.py:317
 msgid "See them on the map (Geography)"
 msgstr ""
 
-#: src/app/overview.py:336
+#: src/app/overview.py:337
 msgid "Latest events"
 msgstr ""
 
-#: src/app/overview.py:340
+#: src/app/overview.py:341
 #, python-format
 msgid ""
 "The event with the newest date. An event with a date known to the month "
@@ -465,41 +465,41 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app/overview.py:399
+#: src/app/overview.py:400
 #, python-format
 msgid "Countries affected: top %(count)d"
 msgstr ""
 
-#: src/app/overview.py:434
-msgid "States named by the sources"
+#: src/app/overview.py:439
+msgid "No state named"
 msgstr ""
 
-#: src/app/overview.py:436
+#: src/app/overview.py:441
 #, python-format
 msgid "States named by the sources: top %(count)d"
 msgstr ""
 
-#: src/app/overview.py:438
+#: src/app/overview.py:443
 msgid "Official"
 msgstr ""
 
-#: src/app/overview.py:439
+#: src/app/overview.py:444
 msgid "Assessed"
 msgstr ""
 
-#: src/app/overview.py:440
+#: src/app/overview.py:445
 msgid "Claimed"
 msgstr ""
 
-#: src/app/overview.py:448
+#: src/app/overview.py:453
 msgid "State"
 msgstr ""
 
-#: src/app/overview.py:464
+#: src/app/overview.py:466
 msgid "See all states named (Actors)"
 msgstr ""
 
-#: src/app/overview.py:500
+#: src/app/overview.py:502
 msgid ""
 "Each bar is the share of the incidents of the selection. An incident can "
 "count in several countries, several states and several levels. A state "

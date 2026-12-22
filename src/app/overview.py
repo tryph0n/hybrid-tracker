@@ -26,6 +26,7 @@ from app.blocks import (
     where_parts,
 )
 from app.language import session_language
+from tracker.display.actors import with_no_state_row
 from tracker.display.charts import Theme
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
@@ -35,7 +36,6 @@ from tracker.display.texts import (
     last_30_note,
     left_out_note,
     no_country_note,
-    no_state_named_label,
     outside_note,
     refresh_line,
     tile_helps,
@@ -417,11 +417,13 @@ def states_block(
     actors_page: st.Page,
     params: dict[str, list[str]],
 ) -> None:
-    """Draw the states named by the sources: the first states, the line with no state and a link.
+    """Draw the states named by the sources: the first entries of the Actors list and a link.
 
-    The states, their order and the count of each level are those of the Actors
-    page (`cache.top_states_of`), and the line is the label of its expander
-    "No state named". The line stays when no state is named.
+    The entries are the first of the Actors page (`with_no_state_row` on
+    `cache.top_states_of`): the states with the count of each level, and the row
+    "No state named" at the place of its expander, with no level count. It is
+    not here when its place is after the fifth entry. With no state named, it is
+    the one row.
 
     Args:
         shown: The tables of the filter state.
@@ -430,35 +432,34 @@ def states_block(
         actors_page: The Actors page, which the link opens.
         params: The query parameters of the link, as `link_params` gives them.
     """
-    top = cache.top_states_of(shown.rows, key, TOP_ROWS)
-    if top.empty:
-        st.header(gettext("States named by the sources"))
-    else:
-        st.header(gettext("States named by the sources: top %(count)d", count=len(top)))
-        levels = {
-            "official": gettext("Official"),
-            "assessed": gettext("Assessed"),
-            "claimed": gettext("Claimed"),
-        }
-        st.dataframe(
-            top[["state", "incidents", *levels]],
-            hide_index=True,
-            placeholder="",
-            column_config={
-                "state": st.column_config.TextColumn(
-                    gettext("State"), width="medium", pinned=True
-                ),
-                "incidents": incidents_bar(len(shown.lines), theme),
-                **{
-                    level: st.column_config.NumberColumn(
-                        label, help=str(ATTRIBUTION_LABELS[level]), format="%,d"
-                    )
-                    for level, label in levels.items()
-                },
+    top = with_no_state_row(
+        cache.top_states_of(shown.rows, key, TOP_ROWS),
+        cache.no_state_named_of(shown.rows, key).incidents,
+        TOP_ROWS,
+        gettext("No state named"),
+    )
+    st.header(gettext("States named by the sources: top %(count)d", count=len(top)))
+    levels = {
+        "official": gettext("Official"),
+        "assessed": gettext("Assessed"),
+        "claimed": gettext("Claimed"),
+    }
+    st.dataframe(
+        top[["state", "incidents", *levels]],
+        hide_index=True,
+        placeholder="",
+        column_config={
+            "state": st.column_config.TextColumn(
+                gettext("State"), width="medium", pinned=True
+            ),
+            "incidents": incidents_bar(len(shown.lines), theme),
+            **{
+                level: st.column_config.NumberColumn(
+                    label, help=str(ATTRIBUTION_LABELS[level]), format="%,d"
+                )
+                for level, label in levels.items()
             },
-        )
-    st.markdown(
-        no_state_named_label(cache.no_state_named_of(shown.rows, key).incidents)
+        },
     )
     st.page_link(
         actors_page,

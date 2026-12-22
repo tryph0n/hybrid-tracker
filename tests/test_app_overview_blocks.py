@@ -57,7 +57,9 @@ def markdown_of(block) -> list[str]:
 
 
 def rows_of(table, *columns: str) -> list[tuple]:
-    return list(table.value[list(columns)].itertuples(index=False, name=None))
+    """The rows of the table; an empty cell is None."""
+    cells = table.value[list(columns)].astype(object)
+    return list(cells.where(cells.notna(), None).itertuples(index=False, name=None))
 
 
 @pytest.fixture
@@ -149,12 +151,6 @@ def test_the_countries_block_follows_the_countries_filter_and_its_heading_counts
             "here: United States (1).",
             id="only-a-state-outside-the-list",
         ),
-        pytest.param(
-            {"attributions": "none"},
-            "States named by the sources",
-            "No state named: 9 incidents",
-            id="no-state-named",
-        ),
     ],
 )
 def test_a_block_with_no_row_draws_no_table_and_a_heading_with_no_count_and_says_why(
@@ -169,7 +165,7 @@ def test_a_block_with_no_row_draws_no_table_and_a_heading_with_no_count_and_says
 
 
 @pytest.mark.usefixtures("two_more_states")
-def test_the_states_block_lists_the_states_with_the_incidents_of_each_level_and_the_line_of_the_actors_page():
+def test_the_states_block_lists_the_states_and_the_row_no_state_named_with_the_incidents_of_each_level():
     at = overview_at()
 
     table = states_table(at)
@@ -182,27 +178,44 @@ def test_the_states_block_lists_the_states_with_the_incidents_of_each_level_and_
     ]
     assert rows_of(table, "state", "incidents", "official", "assessed", "claimed") == [
         ("Russian Federation", 9, 1, 8, 0),
+        ("No state named", 7, None, None, None),
         ("China", 1, 0, 0, 1),
         ("Ukraine", 1, 0, 1, 0),
     ]
-    assert "States named by the sources: top 3" in [h.value for h in at.header]
-    line = "No state named: 7 incidents"
-    assert line in markdown_of(block_of(at, "States named"))
-    assert line in labels(actors_at())
+    assert "States named by the sources: top 4" in [h.value for h in at.header]
+    assert "No state named: 7 incidents" in labels(actors_at())
+    assert not [
+        line
+        for line in markdown_of(block_of(at, "States named"))
+        if line.startswith("No state named")
+    ]
+
+
+def test_with_no_state_named_the_states_block_has_the_one_row_no_state_named(
+    sample_data_dir,
+):
+    at = overview_at(attributions="none")
+
+    table = states_table(at)
+    assert rows_of(table, "state", "incidents", "official", "assessed", "claimed") == [
+        ("No state named", 9, None, None, None)
+    ]
+    assert "States named by the sources: top 1" in [h.value for h in at.header]
+    assert not [
+        line
+        for line in markdown_of(block_of(at, "States named"))
+        if line.startswith("No state named")
+    ]
 
 
 @pytest.mark.usefixtures("nine_states")
-def test_the_states_block_shows_five_states_in_the_order_of_the_actors_page():
-    actors = [
-        label.split(":")[0]
-        for label in labels(actors_at())
-        if not label.startswith("No state named")
-    ]
-    assert len(actors) == 9
+def test_the_states_block_shows_the_first_five_entries_of_the_actors_page_with_no_state_named_at_its_place():
+    entries = [label.split(":")[0] for label in labels(actors_at())]
+    assert len(entries) == 10
 
     at = overview_at()
 
-    assert list(states_table(at).value["state"]) == actors[:5]
+    assert list(states_table(at).value["state"]) == entries[:5]
     assert "States named by the sources: top 5" in [h.value for h in at.header]
 
 
