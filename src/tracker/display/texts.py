@@ -19,6 +19,7 @@ from tracker.display.views import (
     SourceStop,
     WhereSplit,
     count_by_country,
+    last_fetch,
 )
 
 COUNTRIES_HELP = lazy_gettext(
@@ -744,16 +745,16 @@ def last_30_note() -> str:
     )
 
 
-def refresh_line(fetched: str, sources: int, *, has_table: bool) -> str:
+def refresh_of(quality: pd.DataFrame | None, sources: int) -> str:
     """The line on when the data was last refreshed and from how many sources.
 
     Args:
-        fetched: The time of the newest successful fetch, from `last_fetch`, or
-            an empty text when there is none.
+        quality: The quality table of the data, or None when it could not be
+            read. It tells a missing table from a table that holds no fetch time.
         sources: The number of sources that have rows in the data.
-        has_table: Whether the quality table could be read. It tells a missing
-            table from a table that holds no fetch time.
     """
+    fetched = last_fetch(quality)
+    has_table = quality is not None
     if not fetched and has_table:
         return ngettext(
             "Refresh time unknown. Data from %(sources)d source.",

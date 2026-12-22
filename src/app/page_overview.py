@@ -36,7 +36,7 @@ def render(
     loaded: cache.Loaded,
     page_of: Callable[[str], st.Page],
 ) -> None:
-    """Draw the title, the sections and the footer for the filters of the view.
+    """Draw the title and the sections for the filters of the view.
 
     Args:
         loaded: The published data, from `cache.load`.

@@ -6,8 +6,7 @@ from app import cache, navigation, page_about, page_credits, page_data
 from tracker import __version__
 from tracker.display.hub import REPO_ID, UNREACHABLE
 from tracker.display.i18n import gettext
-from tracker.display.texts import footer_line, footer_text, refresh_line
-from tracker.display.views import last_fetch
+from tracker.display.texts import footer_line, footer_text, refresh_of
 from tracker.sources import (
     DOCUMENTATION_URL,
     ERROR_FORM_URL,
@@ -55,11 +54,7 @@ def render(loaded: cache.Loaded, url_path: str) -> None:
     )
     refresh = None
     if url_path:
-        refresh = refresh_line(
-            last_fetch(loaded.quality),
-            len(loaded.published),
-            has_table=loaded.quality is not None,
-        )
+        refresh = refresh_of(loaded.quality, len(loaded.published))
     line = footer_line(note, refresh, __version__)
     if failed:
         st.markdown(line)

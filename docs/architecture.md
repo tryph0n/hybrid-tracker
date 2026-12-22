@@ -312,7 +312,6 @@ flowchart TB
   module_app_footer --> module_tracker_display_hub
   module_app_footer --> module_tracker_display_i18n
   module_app_footer --> module_tracker_display_texts
-  module_app_footer --> module_tracker_display_views
   module_app_footer --> module_tracker_sources
   module_app_language --> module_app_state
   module_app_language --> module_tracker_display_i18n
