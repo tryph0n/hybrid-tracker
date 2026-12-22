@@ -4528,10 +4528,12 @@ def test_each_run_draws_the_logo_and_sets_the_favicon_from_files_of_the_static_f
 ):
     _, configs = spy_on_the_pages(monkeypatch)
     logos = []
+    header_icons = []
     real_logo = st.logo
 
     def logo(image, **options):
         logos.append(image)
+        header_icons.append(options["icon_image"])
         return real_logo(image, **options)
 
     monkeypatch.setattr(st, "logo", logo)
@@ -4543,6 +4545,7 @@ def test_each_run_draws_the_logo_and_sets_the_favicon_from_files_of_the_static_f
     assert [path.name for path in icons] == ["favicon.svg"]
     assert logos[0].is_absolute() and logos[0].is_file()
     assert icons[0].is_absolute() and icons[0].is_file()
+    assert header_icons == icons
 
 
 def fetch_dated(monkeypatch, day: str) -> None:

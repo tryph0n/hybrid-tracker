@@ -16,7 +16,7 @@ from tracker.display.texts import month_note
 STATIC = Path(__file__).resolve().parent / "static"
 
 st.set_page_config(layout="wide", page_icon=STATIC / "favicon.svg")
-st.logo(STATIC / "logo.svg", size="large")
+st.logo(STATIC / "logo.svg", size="large", icon_image=STATIC / "favicon.svg")
 
 view = view_state()
 language.render()
