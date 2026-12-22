@@ -39,6 +39,19 @@ def share_query(
     return urlencode(pairs)
 
 
+def view_query(values: dict[str, str | list[str]], published: list[str]) -> str:
+    """Return the query string of the filters of a view, as the address of the page holds it.
+
+    The default of the Category depends on the chosen domains, so the defaults
+    are read for the domains of `values`.
+
+    Args:
+        values: The value of each filter, by its key.
+        published: The sources that the data holds, in the source order.
+    """
+    return share_query(values, filter_defaults(published, list(values["domains"])))
+
+
 def categories_of(domains: list[str]) -> list[str]:
     """Return every category of the chosen domains, in the order of the schema."""
     return [c for c in CATEGORIES if CATEGORY_DOMAINS[c] in domains]

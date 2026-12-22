@@ -27,8 +27,10 @@ class ViewState:
         filters: The values of the sidebar filters, None before the sidebar is drawn.
         countries: The countries picked in the Countries filter, as picked.
         query: The query string that restores the filters, as `share_query` gives it.
-        values: The value of each sidebar filter by its key, None before the
+        values: The value of each sidebar filter by its key, empty before the
             sidebar is drawn.
+        published: The sources that the data holds, in the source order, empty
+            before the sidebar is drawn.
         unfiltered: True when no filter is on: the state in which the button
             "Reset filters" is disabled.
         default_filters: The filters of the sidebar at their defaults.
@@ -42,6 +44,7 @@ class ViewState:
     countries: list[str] = field(default_factory=list)
     query: str = ""
     values: dict[str, str | list[str]] = field(default_factory=dict)
+    published: list[str] = field(default_factory=list)
     unfiltered: bool = True
     default_filters: Filters | None = None
     month_note: str = ""
@@ -66,6 +69,16 @@ def next_link_token() -> str:
     return str(st.session_state.get(TOKEN_COUNTER_KEY, 0) + 1)
 
 
+def token_is_new(raw: str, highest: int) -> bool:
+    """Tell whether the value of the token parameter is a number above the highest token used.
+
+    Args:
+        raw: The value of the parameter, empty when the address has none.
+        highest: The highest token that the session has used, 0 for none.
+    """
+    return raw.isascii() and raw.isdigit() and int(raw) > highest
+
+
 def use_link_token() -> bool:
     """Tell whether the address holds a token that this session has not used, and count it as used.
 
@@ -76,10 +89,7 @@ def use_link_token() -> bool:
     sidebar calls it once for each run, before it draws its filters.
     """
     raw = st.query_params.get(TOKEN_PARAM, "")
-    if not (raw.isascii() and raw.isdigit()):
+    if not token_is_new(raw, st.session_state.get(TOKEN_COUNTER_KEY, 0)):
         return False
-    token = int(raw)
-    if token <= st.session_state.get(TOKEN_COUNTER_KEY, 0):
-        return False
-    st.session_state[TOKEN_COUNTER_KEY] = token
+    st.session_state[TOKEN_COUNTER_KEY] = int(raw)
     return True

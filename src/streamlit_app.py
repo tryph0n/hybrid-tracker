@@ -27,6 +27,7 @@ view.filters = selection.filters
 view.countries = selection.countries
 view.query = selection.query
 view.values = selection.values
+view.published = loaded.published
 view.unfiltered = selection.unfiltered
 view.default_filters = sidebar.default_filters(loaded.published)
 tables = cache.tables_of(loaded, selection.filters)

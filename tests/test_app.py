@@ -776,10 +776,6 @@ def test_the_month_note_reads_the_rows_of_the_selected_sources_only(
     assert month_notes(at) == []
 
 
-def categories_of(domains):
-    return [c for c, d in CATEGORY_DOMAINS.items() if d in domains]
-
-
 @pytest.mark.parametrize("domain", ["espionage", "air"])
 def test_adding_a_domain_back_selects_its_categories_again(
     sample_data_dir, domain, caplog
@@ -790,7 +786,7 @@ def test_adding_a_domain_back_selects_its_categories_again(
     before = incident_count(at)
     at.multiselect(key="domains").set_value([d for d in DOMAINS if d != domain]).run()
     assert not at.exception
-    assert at.multiselect(key="categories").value == categories_of(
+    assert at.multiselect(key="categories").value == filter_query.categories_of(
         [d for d in DOMAINS if d != domain]
     )
     at.multiselect(key="domains").set_value(DOMAINS).run()
@@ -811,7 +807,7 @@ def test_two_domain_changes_select_the_categories_of_the_chosen_domains(
     at.multiselect(key="domains").set_value(["air", "sabotage"]).run()
     assert not at.exception
     categories = at.multiselect(key="categories")
-    assert categories.value == categories_of(["air", "sabotage"])
+    assert categories.value == filter_query.categories_of(["air", "sabotage"])
     assert len(categories.options) == 6
 
 
@@ -1424,9 +1420,7 @@ def test_the_address_wins_over_the_place_of_the_last_visit(sample_data_dir):
     at = events_at(where="country")
     at.text_input(key="search").set_value("Moldova").run()
     open_page(at, "overview")
-    at.query_params["where"] = "located"
-    at._page_hash = calc_hash("events")
-    at.run()
+    open_address(at, calc_hash("events"), "where=located")
 
     assert at.segmented_control(key="where").value == "located"
     assert at.text_input(key="search").value == ""
@@ -1441,11 +1435,7 @@ def test_the_all_tile_of_the_map_opens_the_full_list_after_a_visit_with_a_search
     open_page(at, "map")
     (_, _, query_string) = tiles_of(at)[0]
     assert query_string == "where=all"
-    at.query_params.clear()
-    for key, values in parse_qs(query_string).items():
-        at.query_params[key] = values
-    at._page_hash = calc_hash("events")
-    at.run()
+    open_address(at, calc_hash("events"), query_string)
 
     assert at.segmented_control(key="where").value == "all"
     assert at.text_input(key="search").value == ""
@@ -2679,7 +2669,7 @@ def test_each_row_of_tiles_is_a_bordered_grid_with_one_cell_for_each_figure(
         for cell in cells:
             kinds = [child.type for child in cell.children.values()]
             assert kinds[0] == "metric"
-            assert set(kinds[1:]) <= {"page_link", "button"}
+            assert set(kinds[1:]) <= {"page_link"}
             assert len(kinds) <= 2
 
 
@@ -3012,6 +3002,21 @@ def test_the_share_query_holds_only_the_filters_that_are_not_at_their_default(
 ):
     defaults = {"period": "all", "sources": ["a", "b"]}
     assert filter_query.share_query(values, defaults) == expected
+
+
+def test_the_view_query_reads_the_default_categories_of_the_chosen_domains():
+    values = {
+        "period": "all",
+        "sources": ["a", "b"],
+        "domains": ["air"],
+        "categories": filter_query.categories_of(["air"]),
+        "actors": [],
+        "attributions": ATTRIBUTIONS,
+        "statuses": filter_query.DEFAULT_STATUSES,
+        "countries": [],
+    }
+
+    assert filter_query.view_query(values, ["b", "a"]) == "domains=air"
 
 
 @pytest.mark.parametrize(

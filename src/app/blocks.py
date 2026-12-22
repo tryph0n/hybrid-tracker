@@ -10,7 +10,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, language
-from app.filter_query import filter_defaults, share_query
+from app.filter_query import view_query
 from app.language import session_language
 from app.state import TOKEN_PARAM, next_link_token, view_state
 from tracker.display.charts import Theme
@@ -32,7 +32,7 @@ ATTRIBUTION_KEY = "attributions"
 """The key of the Attribution filter of the sidebar, also its name in the address."""
 
 LIST_ICON = ":material/list:"
-"""The icon of a link or button that opens a list of incidents."""
+"""The icon of a link that opens a list of incidents."""
 
 RANK_ICON = ":material/leaderboard:"
 """The icon of a link that opens the Countries affected page."""
@@ -181,13 +181,8 @@ def filter_link(
             that it does not name keeps the value of the view.
     """
     view = view_state()
-    assert view.default_filters is not None, "the entry point draws the sidebar first"
-    values = {**view.values, **changes}
-    defaults = filter_defaults(
-        list(view.default_filters.sources), list(values["domains"])
-    )
     params = link_params(
-        share_query(values, defaults),
+        view_query({**view.values, **changes}, view.published),
         view.language,
         language.PARAM in st.query_params,
     )

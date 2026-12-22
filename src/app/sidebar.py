@@ -9,7 +9,7 @@ from streamlit.delta_generator import DeltaGenerator
 
 from app import page_controls
 from app.cache import SHOWN_NAMES
-from app.filter_query import categories_of, filter_defaults, share_query
+from app.filter_query import categories_of, filter_defaults, view_query
 from app.state import set_filters, use_link_token, view_state
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
@@ -307,7 +307,7 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
         "statuses": statuses,
         "countries": countries,
     }
-    query = share_query(values, defaults)
+    query = view_query(values, published)
     show_in_address(query, list(values))
     unfiltered = is_unfiltered(query, view_state().page)
     with reset_slot:
