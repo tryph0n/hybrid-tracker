@@ -1227,9 +1227,12 @@ text of the app, so it stays. When OpenFreeMap is slow, the points wait for the 
 of its request.
 
 To use another provider, change `STYLE_URL`, `STYLE_OF_THEME` and the licence
-addresses in `scripts/make_basemap_styles.py`, the notice text of the script, and
-the module of the app that names the provider (credit links and font of the
-numbers), then run the script and commit what it writes.
+addresses in `scripts/make_basemap_styles.py`, the notice text of the script,
+and `name_expression` and `label_kind` when the tiles of the new provider do not
+follow the OpenMapTiles schema (`name:<language>`, `name:latin`), and
+`src/tracker/display/basemap.py`, the module of the app that names the provider
+(credit links and font of the numbers), then run the script and commit what it
+writes.
 
 ## Settings
 
