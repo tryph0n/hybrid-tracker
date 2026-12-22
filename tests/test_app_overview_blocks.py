@@ -153,7 +153,7 @@ def test_the_countries_block_follows_the_countries_filter_and_its_heading_counts
         ),
     ],
 )
-def test_a_block_with_no_row_draws_no_table_and_a_heading_with_no_count_and_says_why(
+def test_the_countries_block_with_no_row_draws_no_table_and_a_heading_with_no_count_and_says_why(
     sample_data_dir, address, heading, line
 ):
     at = overview_at(**address)
