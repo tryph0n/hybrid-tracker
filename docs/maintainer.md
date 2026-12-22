@@ -246,7 +246,15 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   Credits (`page_credits.py`) draws one entry for each
   listed source and each reference dataset, from the plain function `credits_of`
   in `tracker/display/credits.py`. About (`page_about.py`) names the maintainer,
-  the licences and how to contribute. A new page adds its module and one
+  the licences and how to contribute. These three text pages (with
+  `data_limits.py`, which Data and method draws) pass `width=TEXT_WIDTH`
+  (680 px, from `app/blocks.py`) on each `st.markdown` and `st.caption` call,
+  as an argument and not by a swap of `st.markdown` for a whole page, because
+  the `st` module is shared by every session. Reason: a line of 680 px comes
+  closer to the 80 characters of WCAG 2.2 1.4.8 than the 940 px of the
+  default. Tables, the coverage chart, expanders and links keep the full
+  width; `test_each_text_call_of_the_three_text_pages_has_the_one_text_width`
+  fails for a call with no width. A new page adds its module and one
   `st.Page` in `navigation.py`; its `url_path` is unique, has no `/` and is the
   same in every language. To link to a page, take its `Page` with
   `navigation.page_of(loaded, url_path)` and give it to `st.page_link` or
