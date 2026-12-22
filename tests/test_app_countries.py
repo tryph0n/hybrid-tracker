@@ -1,7 +1,6 @@
 """The Countries affected page run headless with AppTest, on the sample data."""
 
 import json
-import re
 
 import pandas as pd
 import pytest
@@ -20,7 +19,9 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     follow_page_link,
     link_incidents,
     metrics,
+    official_count,
     open_page,
+    read_events,
     run_app,
     set_today,
 )
@@ -409,23 +410,19 @@ def tile_links(at: AppTest) -> list:
     return [card[1] if len(card) > 1 else None for card in cards]
 
 
-def official_incidents(at: AppTest) -> int:
-    """The incidents with an official attribution, from the help of the figure."""
-    figure = next(m for m in at.metric if m.label == "Officially attributed")
-    return int(re.match(r"([\d,]+) of ", figure.help).group(1).replace(",", ""))
-
-
 @pytest.fixture
-def belgium_with_official_incident(sample_data_dir, monkeypatch):
-    """Belgium with one incident in the last 30 days, attributed by an authority."""
+def belgium_with_an_older_incident(sample_data_dir, monkeypatch):
+    """Belgium with an incident in the last 30 days attributed by an authority, and an older one with no attribution."""
     set_today(monkeypatch, "2026-12-02")
+    older = read_events("eodi")["event_id"].iloc[0]
     link_incidents(
         **{
             BROGEL_EODI: {
                 "date": "2026-11-27",
                 "attribution": "official",
                 "actors": "RU",
-            }
+            },
+            older: {"date": "2026-10-20", "countries": "BE", "attribution": "none"},
         }
     )
 
@@ -433,17 +430,16 @@ def belgium_with_official_incident(sample_data_dir, monkeypatch):
 @pytest.mark.parametrize(
     ("tile", "count"),
     [
-        pytest.param(0, lambda at: int(metrics(at)["Incidents"]), id="incidents"),
         pytest.param(1, lambda at: int(metrics(at)["Last 30 days"]), id="last-30"),
-        pytest.param(2, official_incidents, id="official"),
+        pytest.param(2, official_count, id="official"),
     ],
 )
 def test_following_a_tile_link_opens_the_events_page_on_the_country_alone_with_as_many_incidents_as_its_tile(
-    belgium_with_official_incident, tile, count
+    belgium_with_an_older_incident, tile, count
 ):
     at = countries_at(country="BE", countries=["FR", "BE"])
     expected = count(at)
-    assert expected > 0
+    assert 0 < expected < int(metrics(at)["Incidents"])
 
     follow_page_link(at, tile_links(at)[tile])
 

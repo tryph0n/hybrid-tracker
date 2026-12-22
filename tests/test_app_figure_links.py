@@ -7,7 +7,6 @@ change filters set them on a same-tab click and open the Events page, and a
 figure of 0 has no link.
 """
 
-import re
 from urllib.parse import parse_qs
 
 import pytest
@@ -22,6 +21,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     incident_count,
     link_incidents,
     link_with_label,
+    official_count,
     open_page,
     overview_at,
     read_events,
@@ -56,12 +56,6 @@ def figure_cells(at):
     """The children of each tile of the row of the four headline figures."""
     grid = next(grid for grid in at.grid if grid.get("metric"))
     return [card_children(cell) for cell in grid.children.values()]
-
-
-def official_count(at) -> int:
-    """The incidents with an official attribution, from the help of the figure."""
-    figure = next(m for m in at.metric if m.label == "Officially attributed")
-    return int(re.match(r"([\d,]+) of ", figure.help).group(1).replace(",", ""))
 
 
 def test_each_figure_has_its_link_at_the_bottom_of_its_tile_with_its_label_icon_and_page(

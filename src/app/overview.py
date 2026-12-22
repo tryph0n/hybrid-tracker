@@ -74,13 +74,14 @@ LATEST_COLUMNS = ("date", "title", "country_names", "domain_label")
 that the start of each title shows on a narrow screen."""
 
 
-def last_30_tile(shown: Shown, help_text: str, link: TileLink | None = None) -> Tile:
+def last_30_tile(shown: Shown, help_text: str, link: TileLink | None) -> Tile:
     """The tile of the figure "Last 30 days": the count and its change.
 
     Args:
         shown: The tables of the filter state.
         help_text: The help text of the figure, from `tile_helps`.
-        link: The link under the figure, None for a page that gives none.
+        link: The link under the figure, from `last_30_link`: None when the
+            figure is 0.
 
     Returns:
         The tile, with the change against the 30 days before and its base period.
@@ -98,7 +99,7 @@ def last_30_tile(shown: Shown, help_text: str, link: TileLink | None = None) -> 
 def last_30_link(
     shown: Shown, events_page: st.Page, **changes: list[str]
 ) -> TileLink | None:
-    """Return the link that lists the figure "Last 30 days", None when the figure is 0.
+    """Return the link that lists the incidents of the figure "Last 30 days", None when the figure is 0.
 
     Args:
         shown: The tables of the filter state.

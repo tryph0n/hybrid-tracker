@@ -187,6 +187,12 @@ def metrics(at: AppTest) -> dict[str, str]:
     return {metric.label: metric.value for metric in at.metric}
 
 
+def official_count(at: AppTest) -> int:
+    """The incidents with an official attribution, from the help of the figure."""
+    figure = next(m for m in at.metric if m.label == "Officially attributed")
+    return int(re.match(r"([\d,]+) of ", figure.help).group(1).replace(",", ""))
+
+
 def incident_count(at: AppTest) -> int:
     """The incidents of the selection, from the figure "Incidents"."""
     (total,) = [metric.value for metric in at.metric if metric.label == "Incidents"]
