@@ -1111,7 +1111,10 @@ page](architecture.md#pipeline) show which jobs and steps run on a branch.
 The dashboard reads `events.parquet` of `sam-bot/europe-hybrid-incidents-nc`
 (`tracker.display.hub`), which holds the rows of both licence families. It
 resolves the revision to a commit, downloads the file at that commit (Hugging
-Face disk cache), and keeps the result for one hour, once for all the languages
+Face disk cache). At the same commit it also reads `quality.parquet` and
+`threat_actors.parquet` (the aliases and the countries of the groups); a file
+that cannot be read is logged as a warning and gives no table, and the events
+still load. The app keeps the result for one hour, once for all the languages
 (`read_hub`, `st.cache_resource(ttl="1h", refresh_mode="background")` in
 `src/app/cache.py`). After the hour, the app shows the data that it has while it
 reads the Hub again in a background thread. A read that fails does not raise,
@@ -1127,16 +1130,18 @@ the date of that commit.
   NonCommercial dataset tags (for example `v2.1.0`).
 - When the Hub cannot be read (no answer, an unknown revision or an unreadable
   file) and the process holds a good read of the configured revision, the app
-  keeps the data of that read (events, commit, date, quality table and days of
-  the context sources, with no copy of the events). The footer of every page
-  gives the cause, says that the page shows the data of the last successful read
+  keeps the data of that read (events, commit, date, quality table, table of
+  the threat groups and days of the context sources, with no copy of the
+  events). The footer of every page gives the cause, says that the page shows the data of the last successful read
   and gives its revision and date. A failed read never replaces the last good
   read, and the next good read replaces it and removes the notice. The process
   holds this read in `last_good_read` (`src/app/cache.py`), with no age limit.
 - When the process has no good read of the configured revision (for example it
   starts with no Hub), the app reads the snapshot that the image build bundles
   in `data/snapshot/` (`events.parquet` and `snapshot.json`) and says so in the
-  footer. `HYBRID_TRACKER_SNAPSHOT_DIR` changes the folder.
+  footer. `HYBRID_TRACKER_SNAPSHOT_DIR` changes the folder. The snapshot has
+  no `threat_actors.parquet`, so on the snapshot, and at a revision before the
+  table existed, the app has no table of the groups.
 - The Docker image job pins the head of `main` of the dataset, passes it to the
   build (`SNAPSHOT_REVISION`, `SNAPSHOT_DATE`) and hashes it in the image tag.
   A local `docker build` with no argument bundles the head of `main`, and the
