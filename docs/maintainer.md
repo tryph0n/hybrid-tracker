@@ -42,8 +42,16 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - `src/streamlit_app.py` is the entry point and the frame of every page. It is
   a script, not part of the package. On each rerun it loads the cached data,
   calls `st.navigation` with `position="top"`, draws the shared filters of the
-  sidebar, writes them to the view state, opens the Events page when a click
-  asked for it, and runs the page that the visitor chose. The menu of pages is
+  sidebar, writes them to the view state, runs the page that the visitor chose
+  and then draws the common footer (`src/app/footer.py`). A new page gets the
+  footer with no extra work, so no page draws its own. The footer starts with
+  the one divider of the site, then a row of six links with their icons (Data
+  and method, Credits, About, Report an error, Source code, Documentation) and
+  the data line: the revision of the data and its date (or the notice of a failed
+  read, as a paragraph), the refresh line, the version of the app and the
+  licences. The links to pages carry no query parameter, so the filters of the
+  session stay. The Overview leaves out the refresh line, because it shows it
+  under its figures. The menu of pages is
   in the top header on a wide screen (checked at 1400 px), and the sidebar
   holds the filters only. On a narrow screen (checked at 390 px, Streamlit
   1.68) Streamlit does not draw the menu in the header. The header shows only
@@ -116,8 +124,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   is pinned with a medium width. The bars run from 0 to the incidents of the
   selection, in the ink colour of the theme. The block of countries with no
   row draws its heading with no count, its reason (`texts.no_country_note`)
-  and no table; the block of states always has a row. The footer ends with
-  the links "Source code" and "Documentation".
+  and no table; the block of states always has a row.
   Countries affected (`page_countries.py`, address path `countries`) draws the
   ranking of the 43 states first, then the figures of one country (Incidents,
   Last 30 days, Officially attributed: one row of `blocks.tile_row`) under the
@@ -169,8 +176,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   filters" when it is disabled (`sidebar.is_unfiltered`, kept in
   `ViewState.unfiltered`), so the line and the button agree. A second caption
   "Data of YYYY-MM-DD" (UTC date of the revision) follows on every page but
-  the Overview, whose footer gives it; it is left out when the revision has no
-  date.
+  the Overview, whose footer gives it as `YYYY-MM-DD` in its data line; it is left
+  out when the revision has no date.
   Data and method
   (`page_data.py`, address path `data`) draws the Sources section: the table of
   the sources, the notes on the context sources and the link to Credits, and
@@ -1048,8 +1055,8 @@ reads the Hub again in a background thread. A read that fails does not raise,
 because Streamlit would drop the old data at twice the ttl: see the next list.
 The raw events of that read are shared and never changed. Each language
 then prepares its own label columns once for each commit (`prepared_events`),
-from a copy of the raw events. The footer gives the revision and the date of
-that commit.
+from a copy of the raw events. The footer of every page gives the revision and
+the date of that commit.
 
 - `HYBRID_TRACKER_REVISION` sets the revision: a branch, a tag or a commit. The
   default is `main`. Set it as an environment variable of the Render service.
@@ -1058,7 +1065,7 @@ that commit.
 - When the Hub cannot be read (no answer, an unknown revision or an unreadable
   file) and the process holds a good read of the configured revision, the app
   keeps the data of that read (events, commit, date, quality table and days of
-  the context sources, with no copy of the events). The footer of the Overview
+  the context sources, with no copy of the events). The footer of every page
   gives the cause, says that the page shows the data of the last successful read
   and gives its revision and date. A failed read never replaces the last good
   read, and the next good read replaces it and removes the notice. The process
