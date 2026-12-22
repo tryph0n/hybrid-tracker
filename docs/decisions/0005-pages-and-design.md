@@ -22,8 +22,8 @@ of its tile ("At a place", "In a country only", "With no country" or "At sea
 only"). The link functions of `blocks.py` build the data of a card link
 (`TileLink`) and `draw_link` draws it, so a later Streamlit that frames a page
 link, fixes Ctrl+click or tells a history run from a click changes these
-functions, not each page. This
-replaces the labels "List ..." of the note of 2026-12-21 below, which wrapped.
+functions, not each page. This replaces the labels "List ..." of the note of
+2026-12-21 below, which wrapped.
 The three tiles of the Countries affected page take the same form and the labels
 of the Overview figures ("All incidents", "Last 30 days", "By an authority"),
 with the Countries filter on the chosen country, because a country name does not

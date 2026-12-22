@@ -70,8 +70,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `blocks.rank_countries_link`); Last 30 days has the page link "Last 30 days"
   and Officially attributed the page link "By an authority"
   (`overview.last_30_link` and `overview.official_link`, which call
-  `blocks.filter_link`): a link that changes a filter carries a one-time token, so a plain click sets the filters
-  (see "Every view has a shareable link"). The first sets the Period to the last
+  `blocks.filter_link`): a link that changes a filter carries a one-time
+  token, so a plain click sets the filters (see "Every view has a shareable
+  link"). The first sets the Period to the last
   30 days and the
   Sources to `Shown.no_delay_sources`, the selected sources that publish with
   no delay, which are the sources of the figure (the figure and its change are
@@ -140,16 +141,17 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   start gives an error cell in each row); their formats are `%,d` (the count
   sentences of the site write a number with a comma, and `localized` follows the
   language of the browser) and `%.1f`, and the Population column has `%,d`. The
-  table keeps its default height and its own scroll. Under "Latest incidents" a
-  page link "List the incidents of <country>" (`blocks.filter_link`) sets the
-  Countries filter to that country alone and opens the Events page with the
-  filters of the view and `where=all`; a country with no incident has no link.
-  It is the link of the tile Incidents (`page_countries.incidents_link`), which
-  opens the same list; the tiles Last 30 days ("Last 30 days") and Officially
-  attributed ("By an authority") have the links of the Overview figures with the
-  Countries filter on the country, and a tile of 0 has no link. The change of
-  the figure Last 30 days reads "vs. prior 30 days" on both pages.
-  The Actors link to the incidents with no attribution uses the same function.
+  table keeps its default height and its own scroll. Under "Latest incidents" the
+  page link "All incidents" (`page_countries.incidents_link`, which calls
+  `blocks.filter_link`) sets the Countries filter to that country alone and
+  opens the Events page with the filters of the view and `where=all`; a country
+  with no incident has no link. It is the link of the tile Incidents, which
+  opens the same list. The tiles Last 30 days ("Last 30 days") and Officially
+  attributed ("By an authority") have the links of the Overview figures
+  (`overview.last_30_link`, `overview.official_link`) with the Countries filter
+  on the country, and a tile of 0 has no link. The change of the figure Last 30
+  days reads "vs. prior 30 days" on both pages. The Actors link to the
+  incidents with no attribution also uses `blocks.filter_link`.
   The population is `tracker.reference.population`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
