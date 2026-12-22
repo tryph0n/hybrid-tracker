@@ -58,16 +58,18 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   Geography, Events, Countries affected and Actors pages:
   under the title and the intro come the four headline figures (one row of
   tiles, `blocks.tile_row`: a grid of at most four columns, none narrower than
-  160 px, each tile a bordered cell, so the tiles get one width and one height
-  and the row wraps one column at a time on a narrow screen): Incidents (the
+  160 px, each tile a bordered cell that holds one container with no border,
+  as high as the cell, that spreads its elements, so the tiles get one width and
+  one height, the figure sits at the top and its link at the bottom, and the
+  row wraps one column at a time on a narrow screen): Incidents (the
   total of the view, with a thousands separator), Last 30 days, Countries
   affected and Officially attributed. Each figure has one link, full width, at
-  the bottom of its tile, in its frame: Incidents has "List all the incidents"
+  the bottom of its tile, in its frame: Incidents has "All incidents"
   and Countries affected "Rank the countries", two `st.page_link` that carry the
   filters of the view (`blocks.list_all_link` with `where=all`, and
-  `blocks.rank_countries_link`); Last 30 days has the page link "List the
-  incidents of the last 30 days" and Officially attributed the page link "List
-  the incidents with an official attribution" (`blocks.filter_link`): a link that
+  `blocks.rank_countries_link`); Last 30 days has the page link "Last 30 days"
+  and Officially attributed the page link "By an authority"
+  (`blocks.filter_link`): a link that
   changes a filter carries a one-time token, so a plain click sets the filters
   (see "Every view has a shareable link"). The first sets the Period to the last
   30 days and the
@@ -76,7 +78,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   counted on the rows of these sources alone, each incident dated by its first
   row among them, as the Events page dates it with this Sources filter; the
   Countries affected page shares the count); the second sets the Attribution to
-  `official` only. A "List ..." link opens as many incidents as its figure
+  `official` only. Each of these links opens as many incidents as its figure
   counts, so a figure of 0 has no link; the page links are always drawn. A link
   label names its list, and one list has one label on every page; the icon
   `:material/list:` marks a list of incidents and `:material/leaderboard:` the
@@ -89,7 +91,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the total; then the link "See them on the map (Geography)"), the table of the
   five latest events (Date, What, Country and Domain: What comes second so that
   the start of each title shows on a narrow screen) and the timeline. Under the
-  table of the latest events the link "List all the incidents" opens the
+  table of the latest events the link "All incidents" opens the
   Events page with the filters of the view in its query, `where=all` and `lang`
   only when the address holds it (`blocks.link_params`), because the table is a
   preview and the Events page lists every incident. The Overview draws no map: a map stays only if it adds
@@ -169,10 +171,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the split, in the order of the split line and of the filter by place: all, at
   a place, in a country only, with no country (labelled "at sea only" when
   every incident with no country is at sea). A tile shows the count, the label
-  and one link that names its list ("List all the incidents", "List the
-  incidents at a place", "List the incidents in a country only", "List the
-  incidents with no country", or "List the incidents at sea only" when the tile
-  reads "At sea only"; `blocks.where_parts`) and opens the Events page with the
+  and one link that has the label of its tile ("All incidents", "At a place",
+  "In a country only", "With no country" or "At sea only"; `blocks.where_parts`) and opens the Events page with the
   filters of the view, `lang` when the address holds it, and `where` set to
   `all`, `located`, `country` or `none`. A part with no incident has no tile, and the Overview
   draws the same tiles without the tile "All incidents" (its figure Incidents is

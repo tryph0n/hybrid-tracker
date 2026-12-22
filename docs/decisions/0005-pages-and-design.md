@@ -3,6 +3,28 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #709 (Part 1) gives every card of the Overview and the
+Geography page one form and short labels, because the links of a row of cards
+were not at one level (a change line under a figure pushed its link down, a
+long label wrapped onto two or three lines) and not all looked the same. One
+card is one cell of `blocks.tile_row` that holds one container with no border,
+as high as the cell (`height="stretch"`), that spreads its elements
+(`vertical_alignment="distribute"`): the figure first, its link last, full
+width and with no frame. The links of a row then sit at one level, with no CSS,
+because a Streamlit parameter does the job. A card with no link keeps its
+figure at the top. One list has one label on every page (WCAG 2.2, 3.2.4
+Consistent Identification), and a short label does not wrap: "All incidents"
+(the figure Incidents, the tile "All incidents" of the Geography page and the
+link under "Latest events"), "Last 30 days", "By an authority", "Rank the
+countries" (the figure Countries affected and the links under the countries
+notes of the Overview and the Geography page) and, for a place tile, the label
+of its tile ("At a place", "In a country only", "With no country" or "At sea
+only"). One function of `blocks.py` builds the data of a card link and one
+draws it, so a later Streamlit that frames a page link, fixes Ctrl+click or
+tells a history run from a click changes these functions, not each page. This
+replaces the labels "List ..." of the note of 2026-12-21 below, which wrapped.
+The decision does not change.
+
 2026-12-22: issue #709 (Part 0) makes each link that changes a filter a page
 link, so a reader can open its list in a new tab; this replaces the rule of the
 note of 2026-12-21 that such a link is a button. An open session ignores the
@@ -426,7 +448,9 @@ its ticket states them.
   stays h2, because a level that goes down skips no level.
 - Every row of figures or count tiles is drawn by one function,
   `blocks.tile_row`: a grid (`st.grid`) of at most four columns, none narrower
-  than 160 px, with a border on each cell. A page gives it the data of its
+  than 160 px, with a border on each cell that holds one container with no
+  border, as high as the cell, that spreads the figure at the top and its link
+  at the bottom (note of 2026-12-22, Part 1). A page gives it the data of its
   tiles, not widgets. Reasons: a tile then has one width and one height on every
   page, and a row of three keeps the column width of a row of four; the border
   is the border of the cell, so a link sits in the frame of its figure and a
