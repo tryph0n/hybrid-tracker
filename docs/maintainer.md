@@ -45,8 +45,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   sidebar (disabled, with a caption, on the pages that `NO_FILTER_PAGES` in
   `navigation.py` lists: Data and method, Credits and About; the entry point
   gives `navigation.uses_filters(view.page)` to `sidebar.render`, which does
-  not import `navigation`, because that module imports every page), writes them to the view state, runs the page that the visitor chose
-  and then draws the common footer (`src/app/footer.py`). The language switch,
+  not import `navigation`, because that module imports every page), writes
+  them to the view state, runs the page that the visitor chose and then draws
+  the common footer (`src/app/footer.py`). The language switch,
   the page and the footer draw inside one column, centred and at most 1440 px
   wide (`st.container(horizontal_alignment="center")` around
   `container(width=CONTENT_WIDTH, key="page")`, 1440 px, `src/streamlit_app.py`),
