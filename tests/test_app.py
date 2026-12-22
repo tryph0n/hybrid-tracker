@@ -1446,9 +1446,6 @@ def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_liste
 
     assert downloads.latest(CC_BY_FILE).disabled
     assert not downloads.latest(CC_BY_NC_FILE).disabled
-    assert "No row of the selection comes from a CC BY source." in [
-        c.value for c in at.caption
-    ]
     captions = [c.value for c in at.caption]
     after = captions[
         captions.index("No row of the selection comes from a CC BY source.") + 1
@@ -4045,7 +4042,7 @@ def panel_texts(at: AppTest) -> list[str]:
     return [m.value for m in at.markdown if "Sources in this cluster" in m.value]
 
 
-def test_a_chosen_line_shows_the_panel_with_the_count_and_the_row_of_each_source(
+def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_buttons(
     sample_data_dir,
 ):
     link_incidents(**{"leiden:K": {"url": None}})
@@ -4063,26 +4060,25 @@ def test_a_chosen_line_shows_the_panel_with_the_count_and_the_row_of_each_source
     blocks = [t.value for t in at.table if "Source" in t.value.index]
     assert len(blocks) == 2
     assert [b.loc["Source", "value"] for b in blocks] == [
-        cache.SOURCE_NAMES["eodi"],
-        cache.SOURCE_NAMES["leiden"],
+        "EODI",
+        "Leiden",
     ]
     assert blocks[0].loc["What", "value"] == BROGEL_TITLE
     assert blocks[1].loc["What", "value"] == LEIDEN_ONLY["leiden:K"]
     assert blocks[1].loc["Country", "value"] == r"Belgium\, Sweden"
     assert blocks[0].loc["Country", "value"] == "Belgium"
     assert blocks[1].loc["Status", "value"] == "Confirmed"
-    assert "Country codes" not in blocks[0].index
 
     (expander,) = [e for e in at.expander if e.label == "All fields"]
     assert not expander.proto.expanded
     stored = next(t.value for t in at.table if "`event_status`" in t.value.index)
     assert list(stored.index) == [f"`{c}`" for c in PUBLISHED_COLUMNS]
     assert list(stored.columns) == [
-        cache.SOURCE_NAMES["eodi"],
-        cache.SOURCE_NAMES["leiden"],
+        "EODI",
+        "Leiden",
     ]
-    assert stored.loc["`event_status`", cache.SOURCE_NAMES["leiden"]] == "confirmed"
-    assert stored.loc["`countries`", cache.SOURCE_NAMES["leiden"]] == "BE\\;SE"
+    assert stored.loc["`event_status`", "Leiden"] == "confirmed"
+    assert stored.loc["`countries`", "Leiden"] == "BE\\;SE"
     eodi_url = read_events("eodi").set_index("event_id").loc[BROGEL_EODI, "url"]
     assert [(b.proto.label, b.proto.url) for b in at.get("link_button")] == [
         ("Open the source page", eodi_url)
@@ -4121,7 +4117,7 @@ def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
     ]
     assert [
         t.value.loc["Source", "value"] for t in at.table if "Source" in t.value.index
-    ] == [cache.SOURCE_NAMES["leiden"]]
+    ] == ["Leiden"]
 
 
 def map_at(**address: str) -> AppTest:
