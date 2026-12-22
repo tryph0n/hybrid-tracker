@@ -10,9 +10,9 @@ row has the "?" on each tile, so the place tiles of the Overview and of
 Geography have one too, with the same words on both pages (`texts.place_help`;
 the tile "All incidents" has the help of the figure Incidents). The "?" opens on
 hover, on keyboard focus and on a touch tap, so the help stays reachable with
-no mouse. In the order of the blocks of the note of issue #620, "What these
-numbers mean" no longer stands between the note on the last 30 days and the
-refresh line. The compact expanders stay for the help blocks of charts only
+no mouse. In the order of the blocks of the note of issue #620 below, "What
+these numbers mean" is gone: the refresh line follows the note on the last 30
+days. The compact expanders stay for the help blocks of charts only
 ("How to read the counts", "Where each source stops").
 
 2026-12-22: issue #710 (Part 1) puts "No state named" in the table of "States
@@ -134,7 +134,9 @@ object. The link to the Data and method page leaves the top of the page, because
 it stood between the figures and their explanation and it tells where the data
 comes from, which is footer content; the page stays in the menu. The blocks come
 in this order: title and intro, the four figures, the note on the last 30 days,
-the refresh line (it stays under the figures, because
+"What these numbers mean" (since issue #710 the help of each figure is only in
+its "?", see the note at the top), the refresh line (it stays under the figures,
+because
 the common footer of issue #69 will not repeat it on the Overview), the place
 block, "Latest events", the timeline. The reasons for the order: the block that
 explains the figures sits right under them; the place tiles split the first
