@@ -3,6 +3,19 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #710 (Part 1) puts "No state named" in the table of "States
+named by the sources" as a row, ranked by its incidents among the states, and
+the line under the table goes. The rows are the first five entries of the
+Actors list, "No state named" at the place of its expander (after the states
+with more incidents, before a state with the same count, last with 0
+incidents), so a reader who opens the page sees the same first rows. Its
+Official, Assessed and Claimed cells are empty, not 0, because no state is
+named, so no level applies. When its place is after the fifth entry it is not
+in the table. With no state named it is the one row, under "top 1", so the link
+of the block sits at the level of the link of "Countries affected". The heading
+counts every row. This replaces the rule that the line stays in the block, in
+the note of 2026-11-26 below.
+
 2026-12-22: issue #709 (Part 1) gives every card of the Overview and the
 Geography page one form and short labels, because the links of a row of cards
 were not at one level (a change line under a figure pushed its link down, a
@@ -91,10 +104,10 @@ the theme and not the primary blue, which is close to the blue of the Air domain
 so a bar under the domain chart would read as Air. The counts use the format
 "%,d" and not "localized", because a browser set to French would show "1 821" in
 a table next to "1,821" in a sentence. The two tables are in no card, because a
-table draws its own frame. The line "No state named" stays in the block, as on
-the Actors page, so that the count of the states is read with the incidents
-that no source attributes. The note of issue #620 below is true for the top of
-the page; the decision does not change.
+table draws its own frame. "No state named" was a line under the
+table (since issue #710 it is a row of the table, see the note at the top). The
+note of issue #620 below is true for the top of the page; the decision does not
+change.
 
 2026-12-21: issue #620 changes the top of the Overview. The four headline
 figures are now Incidents, Last 30 days, Countries affected and Officially

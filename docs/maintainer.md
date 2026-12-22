@@ -104,12 +104,15 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   with a bar for the incidents and the link "Rank the countries".
   "States named by the sources" (right) lists the five first states of the
   Actors page (`actors.top_states`, from `state_panels`), with a bar for the
-  incidents and the count of each level (Official, Assessed, Claimed), the
-  line "No state named" (`texts.no_state_named_label`) and the link "See all
-  states named (Actors)". The State column is pinned with a medium width. The
+  incidents and the count of each level (Official, Assessed, Claimed), and the
+  link "See all states named (Actors)". The row "No state named"
+  (`actors.with_no_state_row`) is one of the five rows, at the place of its
+  expander on the Actors page (`actors.no_state_place`); its level cells are
+  empty, not 0, because no state is named. It is not in the table when its
+  place is after the fifth row, and with no state named it is the one row. The State column is pinned with a medium width. The
   bars run from 0 to the incidents of the selection, in the ink colour of
-  the theme. A block with no row draws its heading with no count, its reason
-  (`texts.no_country_note`, the Actors line) and no table. The footer ends with the links "Source code" and
+  the theme. The block of countries with no row draws its heading with no count, its reason
+  (`texts.no_country_note`) and no table; the block of states always has a row. The footer ends with the links "Source code" and
   "Documentation".
   Countries affected (`page_countries.py`, address path `countries`) draws the
   ranking of the 43 states first, then the figures of one country (Incidents,

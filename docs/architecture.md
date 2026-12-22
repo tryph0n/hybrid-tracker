@@ -316,6 +316,7 @@ flowchart TB
   module_app_overview --> module_app_blocks
   module_app_overview --> module_app_cache
   module_app_overview --> module_app_language
+  module_app_overview --> module_tracker_display_actors
   module_app_overview --> module_tracker_display_charts
   module_app_overview --> module_tracker_display_countries
   module_app_overview --> module_tracker_display_i18n
