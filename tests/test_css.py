@@ -8,8 +8,6 @@ from pathlib import Path
 import pytest
 from conftest import ROOT
 
-from app.where import BARS_CHART_KEY, BARS_SCROLL_KEY, bars_scroll_css
-
 SRC = ROOT / "src"
 STREAMLIT_DIR = ROOT / ".streamlit"
 
@@ -52,10 +50,8 @@ LAYOUT_PROPERTIES = {
     "place-items",
     "place-self",
 }
-CSS_FUNCTIONS = {"src/app/where.py::bars_scroll_css"}
-MARKUP_USES = Counter(
-    {"src/app/language.py::render": 1, "src/app/where.py::render_where": 1}
-)
+CSS_FUNCTIONS: set[str] = set()
+MARKUP_USES = Counter({"src/app/language.py::render": 1})
 
 
 def css_problems(css: str) -> list[str]:
@@ -89,15 +85,6 @@ def css_problems(css: str) -> list[str]:
                 if name not in LAYOUT_PROPERTIES:
                     problems.append(f"property is not a layout property: {name!r}")
     return problems
-
-
-def selectors_of(css: str) -> set[str]:
-    return {
-        selector.strip()
-        for body in STYLE_BLOCK.findall(css)
-        for rule in RULE.findall(body)
-        for selector in rule.partition("{")[0].split(",")
-    }
 
 
 def style_literals(node: ast.AST, function: str | None = None) -> list[str | None]:
@@ -277,15 +264,6 @@ def test_the_check_accepts_flat_layout_rules_on_key_classes():
         "</style>\n<style>.st-key-c { gap: 1px; }</style>"
     )
     assert css_problems(css) == []
-
-
-def test_the_css_of_the_bars_has_no_problem_and_names_its_two_keys():
-    css = bars_scroll_css(BARS_SCROLL_KEY, BARS_CHART_KEY, 800)
-    assert css_problems(css) == []
-    assert selectors_of(css) == {
-        f".st-key-{BARS_SCROLL_KEY}",
-        f".st-key-{BARS_CHART_KEY}",
-    }
 
 
 def test_each_css_function_of_the_app_is_on_the_list():

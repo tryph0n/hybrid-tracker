@@ -366,9 +366,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `tests/test_layers.py` fails for a call with no `icon` (or `icon=None`) and for
   a literal icon name that Streamlit does not know.
 - The CSS of the app follows record 0005, "Custom CSS". `tests/test_css.py`
-  checks it: `test_the_css_of_the_bars_has_no_problem_and_names_its_two_keys`
-  runs the check on the output of `bars_scroll_css`;
-  `test_each_css_function_of_the_app_is_on_the_list` scans `src/` for each
+  checks it: `test_each_css_function_of_the_app_is_on_the_list` scans `src/` for each
   function that holds a `<style` literal;
   `test_no_file_of_the_app_can_send_css_outside_a_checked_function` fails for
   `unsafe_allow_html` in a file under `src/`, for a `.css` file under `src/` or

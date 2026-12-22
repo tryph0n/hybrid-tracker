@@ -772,22 +772,6 @@ def test_the_card_of_the_points_map_holds_its_heading_and_the_message_when_no_ev
     assert "None of the selected events has coordinates" in card.children[1].value
 
 
-def test_the_bars_keep_their_scroll_container_inside_their_card(sample_data_dir):
-    at = run_map()
-    card = next(
-        block
-        for block in bordered_blocks(at.main)
-        if block.children[0].value.endswith(BARS_TITLE)
-    )
-    scroll = [
-        item
-        for item in card.children.values()
-        if item.type == "flex_container" and where.BARS_SCROLL_KEY in item.proto.id
-    ]
-    assert len(scroll) == 1
-    assert [item.type for item in scroll[0].children.values()][-1] == "plotly_chart"
-
-
 def test_the_selector_names_a_place_by_its_newest_place_text_and_adds_the_point_to_a_repeat():
     def place(lat, titles_places):
         frame = pd.DataFrame(
@@ -2177,6 +2161,8 @@ BARS_LIMIT = (
     "its sources give it for that country."
 )
 BAR_DOMAINS = ["Air", "Sabotage", "Violence", "Information"]
+SHOWN_BAR_DOMAINS = ["Air", "Sabotage", "Information"]
+"""The domains of the 15 countries that the bars draw by default: Violence is in the other four."""
 
 
 def bars_chart(at: AppTest):
@@ -2193,35 +2179,27 @@ def bar_segments(fig) -> dict[tuple[str, str], tuple[int, int]]:
     for trace in fig.data:
         if trace.name not in BAR_DOMAINS or not trace.x:
             continue
-        for country, count in zip(trace.x, trace.y):
+        for count, country in zip(trace.x, trace.y):
             if count:
                 pair = found.setdefault((country, trace.name), [0, 0])
                 pair[1 if trace.marker.pattern.shape else 0] += int(count)
     return {key: (solid, hatched) for key, (solid, hatched) in found.items()}
 
 
-def grid_rows(fig) -> dict[str, dict[str, str]]:
-    """The text of each country cell of the grid under the bars, by row name."""
-    return {
-        trace.name.removesuffix(", counts"): dict(zip(trace.x, trace.text))
-        for trace in fig.data
-        if trace.type == "scatter"
-    }
+def bar_totals(fig) -> dict[str, str]:
+    """The text at the end of each bar, by country."""
+    (trace,) = [t for t in fig.data if t.text is not None]
+    return dict(zip(trace.y, trace.text))
 
 
-def grid_groups(fig) -> dict[str, tuple[str | None, bool]]:
-    """The legend group and the legend entry flag of each row of the grid."""
-    return {
-        trace.name.removesuffix(", counts"): (trace.legendgroup, trace.showlegend)
-        for trace in fig.data
-        if trace.type == "scatter"
-    }
+def bars_table(at: AppTest) -> pd.DataFrame:
+    """The table under the card of the bars."""
+    (table,) = at.dataframe
+    return table.value
 
 
-def grid_text_colours(fig) -> set[str]:
-    """The colours of the numbers and of the row names of the grid."""
-    colours = {t.textfont.color for t in fig.data if t.type == "scatter"}
-    return colours | {fig.layout.yaxis2.tickfont.color}
+def bars_toggles(at: AppTest):
+    return [t for t in at.toggle if t.key == where.BARS_ALL_KEY]
 
 
 def bars_title(at: AppTest) -> list[str]:
@@ -2239,26 +2217,26 @@ def test_the_bars_count_the_incidents_in_a_country_only(map_page):
     assert bars_title(at) == [f"9 {BARS_TITLE}"]
     text = captions(at)
     assert BARS_LIMIT in text
-    assert "The bars add up to 24, more than the 9 incidents." in text
+    assert "The bars add up to 20, more than the 9 incidents." in text
     assert "not counted here: Ukraine (1), United States (1)." in text
     germany = next(
-        trace.customdata[list(trace.x).index("Germany")]
+        trace.customdata[list(trace.y).index("Germany")]
         for trace in fig.data
         if trace.name == "Information" and trace.marker.pattern.shape
     )
     assert "3 incidents: 0 name only Germany, 3 also name other countries" in germany
     assert "4 of these 9 incidents name several countries" in text
-    assert fig.layout.yaxis.type == "linear"
-    assert fig.layout.yaxis.rangemode == "tozero"
-    assert fig.layout.yaxis.title.text == "Incidents"
-    assert list(fig.layout.xaxis.categoryarray[:5]) == [
+    assert fig.layout.xaxis.type != "log"
+    assert fig.layout.xaxis.rangemode == "tozero"
+    assert fig.layout.xaxis.title.text == "Incidents"
+    assert list(fig.layout.yaxis.categoryarray[:5]) == [
         "Germany",
         "Bulgaria",
         "Latvia",
         "Poland",
         "Austria",
     ]
-    assert fig.layout.xaxis.autorange != "reversed"
+    assert fig.layout.yaxis.autorange == "reversed"
 
 
 def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
@@ -2297,9 +2275,10 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         "markdown",
         "flex_container",
         "subheader",
-        "flex_container",
+        "toggle",
         "plotly_chart",
         "markdown",
+        "dataframe",
         "flex_container",
         "header",
         "plotly_chart",
@@ -2309,7 +2288,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
     assert section[19].value == "8 incidents at a place"
     assert section[30].value == f"9 {BARS_TITLE}"
     assert section[33].value.startswith(BARS_LIMIT)
-    assert section[35].value == "Incidents per country"
+    assert section[36].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 3
     assert section[21].value == (
@@ -2319,7 +2298,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
     assert pio.from_json(section[32].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
-    assert pio.from_json(section[36].proto.spec).data[0].type == "choropleth"
+    assert pio.from_json(section[37].proto.spec).data[0].type == "choropleth"
 
 
 def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
@@ -2339,17 +2318,18 @@ def test_the_bars_legend_has_one_entry_for_each_domain_and_the_hatch_key_ignores
     fig = bars_chart(map_page)
     bars = [trace for trace in fig.data if trace.type == "bar"]
     entries = [trace.name for trace in bars if trace.showlegend is not False]
-    assert entries == [*BAR_DOMAINS, HATCH_KEY]
+    assert entries == [*SHOWN_BAR_DOMAINS, HATCH_KEY]
     traces = {
         domain: [
             (trace.showlegend, bool(trace.marker.pattern.shape), trace.legendgroup)
             for trace in bars
             if trace.name == domain
         ]
-        for domain in BAR_DOMAINS
+        for domain in SHOWN_BAR_DOMAINS
     }
     assert traces == {
-        domain: [(True, False, domain), (False, True, domain)] for domain in BAR_DOMAINS
+        domain: [(True, False, domain), (False, True, domain)]
+        for domain in SHOWN_BAR_DOMAINS
     }
     key = next(trace for trace in bars if trace.name == HATCH_KEY)
     assert key.legend == "legend2"
@@ -2359,47 +2339,64 @@ def test_the_bars_legend_has_one_entry_for_each_domain_and_the_hatch_key_ignores
     assert fig.layout.legend.itemclick is None
 
 
-def test_the_grid_has_all_domains_then_each_domain_in_the_order_of_the_bars(
-    map_page,
-):
-    fig = bars_chart(map_page)
-    rows = grid_rows(fig)
-    assert list(rows) == ["All domains", *BAR_DOMAINS]
-    assert list(rows["All domains"]) == list(fig.layout.xaxis.categoryarray)
-    assert (rows["All domains"]["Germany"], rows["Information"]["Germany"]) == (
-        "3",
-        "3",
-    )
-    assert "Germany" not in rows["Air"]
-    assert "Germany" not in rows["Sabotage"]
-    assert (rows["All domains"]["Bulgaria"], rows["Sabotage"]["Bulgaria"]) == ("2", "1")
-    assert fig.layout.height == 700
-
-
-def test_the_grid_rows_add_no_legend_entry_and_only_domain_rows_have_a_legend_group(
-    map_page,
-):
-    groups = grid_groups(bars_chart(map_page))
-    assert groups == {
-        "All domains": (None, False),
-        "Air": ("Air", False),
-        "Sabotage": ("Sabotage", False),
-        "Violence": ("Violence", False),
-        "Information": ("Information", False),
-    }
-
-
 @pytest.mark.parametrize(("theme", "page"), [("light", "#ffffff"), ("dark", "#171614")])
-def test_the_grid_text_and_row_names_keep_4_5_to_1_on_the_page(
+def test_the_totals_at_the_end_of_the_bars_keep_4_5_to_1_on_the_page(
     sample_data_dir, theme, page
 ):
     at = AppTest.from_file(str(APP), default_timeout=30)
     at.context["theme"] = theme
     at.run()
     open_page(at, "map")
-    colours = grid_text_colours(bars_chart(at))
-    assert len(colours) == 1
-    assert contrast(next(iter(colours)), page) >= 4.5
+    (totals,) = [t for t in bars_chart(at).data if t.text is not None]
+    assert totals.textfont.color == theme_of(theme == "dark").ink
+    assert contrast(totals.textfont.color, page) >= 4.5
+
+
+def test_the_table_under_the_bars_lists_the_bars_in_their_order_with_the_same_counts(
+    map_page,
+):
+    fig = bars_chart(map_page)
+    table = bars_table(map_page)
+    countries = list(fig.layout.yaxis.categoryarray)
+    assert list(table["Country"]) == countries
+    assert [str(n) for n in table["All domains"]] == [
+        bar_totals(fig)[c] for c in countries
+    ]
+    germany = table[table["Country"] == "Germany"].iloc[0]
+    assert (germany["All domains"], germany["Information"]) == (3, 3)
+    assert pd.isna(germany["Air"])
+    assert list(table.columns) == ["Country", "All domains", *SHOWN_BAR_DOMAINS]
+    (shown,) = map_page.dataframe
+    assert shown.proto.HasField("placeholder") and shown.proto.placeholder == ""
+    config = json.loads(shown.proto.columns)
+    assert config["Country"]["pinned"] is True
+    assert {config[name]["type_config"]["format"] for name in table.columns[1:]} == {
+        "%,d"
+    }
+
+
+def test_the_toggle_shows_every_country_in_the_chart_and_the_table_and_back(
+    sample_data_dir,
+):
+    at = run_map()
+    (toggle,) = bars_toggles(at)
+    assert toggle.label == "Show all 19 countries"
+    assert toggle.value is False
+    top = list(bars_chart(at).layout.yaxis.categoryarray)
+    before = (bar_totals(bars_chart(at)), bars_table(at))
+    assert len(top) == 15
+    assert list(before[1]["Country"]) == top
+    toggle.set_value(True).run()
+    assert not at.exception
+    everything = list(bars_chart(at).layout.yaxis.categoryarray)
+    assert len(everything) == 19
+    assert everything[:15] == top
+    assert list(bars_table(at)["Country"]) == everything
+    assert "The bars add up to 24, more than the 9 incidents." in captions(at)
+    bars_toggles(at)[0].set_value(False).run()
+    assert bar_totals(bars_chart(at)) == before[0]
+    assert bars_table(at).equals(before[1])
+    assert "The bars add up to 20, more than the 9 incidents." in captions(at)
 
 
 def test_each_segment_has_the_colour_of_its_domain_in_each_theme(sample_data_dir):
@@ -2409,17 +2406,17 @@ def test_each_segment_has_the_colour_of_its_domain_in_each_theme(sample_data_dir
         at.context["theme"] = theme
         at.run()
         open_page(at, "map")
-        traces = [t for t in bars_chart(at).data if t.name in BAR_DOMAINS]
-        assert len(traces) == 2 * len(BAR_DOMAINS)
+        traces = [t for t in bars_chart(at).data if t.name in SHOWN_BAR_DOMAINS]
+        assert len(traces) == 2 * len(SHOWN_BAR_DOMAINS)
         colours[theme] = {t.name: t.marker.color for t in traces}
-        assert len(set(colours[theme].values())) == len(BAR_DOMAINS)
+        assert len(set(colours[theme].values())) == len(SHOWN_BAR_DOMAINS)
         assert len({t.marker.line.color for t in traces}) == 1
         for trace in traces:
             assert trace.marker.color == colours[theme][trace.name]
             if trace.marker.pattern.shape:
                 assert trace.marker.pattern.bgcolor == trace.marker.color
                 assert trace.marker.pattern.fgcolor == trace.marker.line.color
-    for domain in BAR_DOMAINS:
+    for domain in SHOWN_BAR_DOMAINS:
         assert colours["light"][domain] != colours["dark"][domain]
 
 
@@ -2491,11 +2488,9 @@ def test_the_bars_follow_the_countries_filter(sample_data_dir):
     at.multiselect(key="countries").set_value(["DE"]).run()
     assert not at.exception
     assert bar_segments(bars_chart(at)) == {("Germany", "Information"): (0, 3)}
-    assert grid_rows(bars_chart(at)) == {
-        "All domains": {"Germany": "3"},
-        "Information": {"Germany": "3"},
-    }
-    assert bars_chart(at).layout.height == default_height
+    assert bar_totals(bars_chart(at)) == {"Germany": "3"}
+    assert list(bars_table(at)["Country"]) == ["Germany"]
+    assert bars_chart(at).layout.height < default_height
     assert "The bars add up" not in captions(at)
     assert (
         "4 incidents: 1 at a place (map), 3 in a country only (bars), "
@@ -2508,6 +2503,8 @@ def test_the_bars_follow_the_countries_filter(sample_data_dir):
     assert "1 incident: 0 at a place, 1 in a country only, 0 at sea only" in text
     assert bars_title(at) == [f"1 {BARS_TITLE.replace('incidents', 'incident')}"]
     assert bars_chart(at) is None
+    assert not at.dataframe
+    assert not bars_toggles(at)
     assert BARS_LIMIT in text
     assert "United States (1)" in text
     assert "Ukraine" not in text
@@ -2526,6 +2523,8 @@ def test_with_no_incident_in_a_country_only_the_page_has_no_bars_and_no_column(
     assert "on no map" not in at.info[0].value
     assert not bars_title(at)
     assert bars_chart(at) is None
+    assert not at.dataframe
+    assert not bars_toggles(at)
     assert BARS_LIMIT not in captions(at)
     assert len(at.get("plotly_chart")) == 1
     assert not at.columns
@@ -2563,7 +2562,7 @@ def test_the_events_page_lists_the_incidents_with_no_country_that_the_map_page_n
     on_map = run_map()
     on_events = events_at(where="none")
 
-    assert not on_map.dataframe
+    assert not [t for t in on_map.dataframe if "place" in t.value.columns]
     assert not [m for m in on_map.markdown if "no point on the map, no bar" in m.value]
     listed = events_table(on_events).value
     assert list(listed["date"].astype(str).str[:10]) == [
