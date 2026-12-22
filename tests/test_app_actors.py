@@ -9,11 +9,13 @@ from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
     drawn_after_the_message,
+    events_table,
     fake_hub,
     fetch_dated,
     follow_link,
     main_leaves,
     open_page,
+    page_leaves,
     page_links,
     page_texts,
     run_app,
@@ -57,6 +59,12 @@ def actors_at(**params: str | list[str]) -> AppTest:
     at.run()
     assert not at.exception, [error.value for error in at.exception]
     return at
+
+
+def states_rows(at: AppTest) -> list[list]:
+    """The rows of the table of the states: state, incidents and the three levels."""
+    (table,) = [t for t in at.dataframe if "official" in t.value.columns]
+    return table.value.astype(object).where(table.value.notna(), None).values.tolist()
 
 
 def labels(at: AppTest) -> list[str]:
@@ -199,12 +207,35 @@ def test_with_one_state_in_the_selection_the_page_names_it(two_more_states):
     ]
 
 
+def test_the_table_of_the_states_follows_the_captions_and_lists_every_state_and_no_state_named(
+    two_more_states,
+):
+    at = actors_at()
+
+    assert [h.value for h in at.main.header] == ["States named by the sources"]
+    assert states_rows(at) == [
+        ["Russian Federation", 9, 1, 8, 0],
+        ["No state named", 7, None, None, None],
+        ["China", 1, 0, 0, 1],
+        ["Ukraine", 1, 0, 1, 0],
+    ]
+    leaves = page_leaves(at)
+    kinds = [leaf.type for leaf in leaves]
+    each_count = next(
+        i
+        for i, leaf in enumerate(leaves)
+        if leaf.type == "caption" and leaf.value.startswith("Each count is")
+    )
+    assert kinds[each_count + 1 : each_count + 3] == ["header", "dataframe"]
+
+
 def test_with_no_state_in_the_selection_the_page_draws_only_the_no_state_expander(
     sample_data_dir,
 ):
     at = actors_at(attributions=["none"])
 
     assert labels(at) == ["No state named: 9 incidents"]
+    assert states_rows(at) == [["No state named", 9, None, None, None]]
     assert not [c for c in at.caption if c.value.startswith("Only one state")]
 
 
@@ -222,6 +253,29 @@ def test_the_no_state_link_opens_the_events_page_on_the_incidents_with_no_attrib
     assert at.multiselect(key="attributions").value == ["none"]
     assert at.query_params["attributions"] == "none"
     assert at.query_params["where"] == "all"
+
+
+def test_the_link_of_an_open_state_lists_the_incidents_that_its_expander_counts(
+    two_more_states,
+):
+    at = actors_at()
+    toggle(at, "actor_CN", True)
+    assert [
+        l.proto.label
+        for l in page_links(at)
+        if l.proto.label.startswith("List the incidents of")
+    ] == [
+        "List the incidents of Russian Federation",
+        "List the incidents of China",
+    ]
+    assert {l.proto.icon for l in page_links(at)} >= {":material/list:"}
+
+    follow_link(at, "List the incidents of China")
+
+    assert [t.value for t in at.title] == ["Events"]
+    assert at.multiselect(key="actors").value == ["CN"]
+    assert at.query_params["where"] == "all"
+    assert len(events_table(at).value) == 1
 
 
 def test_every_text_of_the_page_is_french_with_the_french_catalogue(
@@ -315,6 +369,7 @@ def test_an_expander_runs_the_counts_of_its_state_only_on_its_first_opening_and_
     ]
     assert len(derived_runs["state_panels"]) == 1
     assert len(derived_runs["no_state_named"]) == 1
+    assert len(derived_runs["top_states"]) == 1
 
     toggle(at, "actor_CN", True)
     assert derived_runs["state_level"][3:] == [
@@ -327,11 +382,13 @@ def test_an_expander_runs_the_counts_of_its_state_only_on_its_first_opening_and_
     assert len(derived_runs["state_level"]) == 6
     assert len(derived_runs["state_panels"]) == 1
     assert len(derived_runs["no_state_named"]) == 1
+    assert len(derived_runs["top_states"]) == 1
 
     at.multiselect(key="domains").set_value(["espionage", "air"]).run()
     assert not at.exception, [error.value for error in at.exception]
     assert len(derived_runs["state_panels"]) == 2
     assert len(derived_runs["no_state_named"]) == 2
+    assert len(derived_runs["top_states"]) == 2
     assert derived_runs["state_level"][6:] == [
         ("CN", "official"),
         ("CN", "assessed"),

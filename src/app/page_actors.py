@@ -7,6 +7,7 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
+    ACTORS_KEY,
     ATTRIBUTION_KEY,
     CHART_CONFIG,
     EVENTS_PATH,
@@ -14,11 +15,12 @@ from app.blocks import (
     filter_link,
     page_lines,
     shown_or_message,
+    states_table,
 )
 from app.language import session_language
 from app.state import view_state
 from tracker.display import charts, texts
-from tracker.display.actors import LEVELS, Counts, no_state_place
+from tracker.display.actors import LEVELS, Counts, no_state_place, with_no_state_row
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS
 from tracker.display.views import is_weekly
@@ -43,8 +45,12 @@ def expander_key(code: str) -> str:
 
 
 def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
-    """Draw the title, the number of incidents and one expander for each state and for no state.
+    """Draw the title, the number of incidents, the table of the states and one expander for each.
 
+    The table "States named by the sources" comes first: every state with the
+    count of each level, and the row "No state named" at its place, the rows of
+    the Overview table with no limit (`blocks.states_table`). The expanders
+    follow it, and each state ends with a link to its incidents on the Events page.
     The expanders form one list, ranked by incidents: the states in the order of
     `cache.state_panels_of`, with "No state named" after the states that have more
     incidents than it. The first expander is open on load and the others are
@@ -86,6 +92,17 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     )
 
     none = cache.no_state_named_of(shown.rows, key)
+    st.header(gettext("States named by the sources"))
+    states_table(
+        with_no_state_row(
+            cache.top_states_of(shown.rows, key, None),
+            none.incidents,
+            None,
+            gettext("No state named"),
+        ),
+        len(shown.lines),
+        theme,
+    )
     place = no_state_place(panels, none.incidents)
     for index, (code, state, incidents) in enumerate(panels.itertuples(index=False)):
         if index == place:
@@ -112,6 +129,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
                         loaded.revision_date,
                         bins,
                     )
+                state_link(state, page_of(EVENTS_PATH), code)
     if place == len(panels):
         none_expander(
             none, place == 0, theme, weekly, loaded, bins, page_of(EVENTS_PATH)
@@ -256,6 +274,26 @@ def charts_of(
             "The %(count)d countries with the most incidents. An incident in "
             "two countries or two domains counts in both.",
             count=TOP_COUNTRIES,
+        )
+    )
+
+
+def state_link(state: str, events_page: st.Page, code: str) -> None:
+    """Draw the link that opens the Events page on the incidents of one state.
+
+    The Actor filter is that state alone, so the list holds the incidents that
+    the expander counts: those with a passing row that names the state.
+
+    Args:
+        state: The name of the state, for the label.
+        events_page: The Events page.
+        code: The state, a two-letter code.
+    """
+    draw_link(
+        filter_link(
+            gettext("List the incidents of %(state)s", state=state),
+            events_page,
+            {ACTORS_KEY: [code]},
         )
     )
 

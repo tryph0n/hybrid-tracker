@@ -1,6 +1,6 @@
 """The blocks of the Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named."""
 
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -20,8 +20,10 @@ from app.blocks import (
     draw_link,
     filter_link,
     incident_table,
+    incidents_bar,
     list_all_link,
     rank_countries_link,
+    states_table,
     tile_row,
     where_parts,
 )
@@ -30,7 +32,7 @@ from tracker.display.actors import with_no_state_row
 from tracker.display.charts import Theme
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
-from tracker.display.labels import ATTRIBUTION_LABELS, country_name
+from tracker.display.labels import country_name
 from tracker.display.texts import (
     COUNTRIES_HELP,
     last_30_note,
@@ -50,9 +52,6 @@ from tracker.display.views import (
     stop_mark,
 )
 from tracker.sources import SOURCES
-
-if TYPE_CHECKING:
-    from streamlit.elements.lib.column_types import ColumnConfig
 
 TILE_LABELS = {
     "Incidents": lazy_gettext("Incidents"),
@@ -343,28 +342,6 @@ def latest_events(
     draw_link(list_all_link(events_page, events_params))
 
 
-def incidents_bar(incidents: int, theme: Theme) -> "ColumnConfig":
-    """Configure a column of counts as text and a bar.
-
-    Both tables of the Overview share the scale of the bars: a count over the
-    incidents of the selection, in the text colour of the theme.
-
-    Args:
-        incidents: The incidents of the selection, the end of the scale.
-        theme: The theme of the session.
-
-    Returns:
-        The column configuration for `st.dataframe`.
-    """
-    return st.column_config.ProgressColumn(
-        gettext("Incidents"),
-        format="%,d",
-        min_value=0,
-        max_value=max(incidents, 1),
-        color=theme.ink,
-    )
-
-
 def countries_block(
     shown: Shown,
     filters: Filters,
@@ -433,28 +410,7 @@ def states_block(
         gettext("No state named"),
     )
     st.header(gettext("States named by the sources: top %(count)d", count=len(top)))
-    levels = {
-        "official": gettext("Official"),
-        "assessed": gettext("Assessed"),
-        "claimed": gettext("Claimed"),
-    }
-    st.dataframe(
-        top[["state", "incidents", *levels]],
-        hide_index=True,
-        placeholder="",
-        column_config={
-            "state": st.column_config.TextColumn(
-                gettext("State"), width="medium", pinned=True
-            ),
-            "incidents": incidents_bar(len(shown.lines), theme),
-            **{
-                level: st.column_config.NumberColumn(
-                    label, help=str(ATTRIBUTION_LABELS[level]), format="%,d"
-                )
-                for level, label in levels.items()
-            },
-        },
-    )
+    states_table(top, len(shown.lines), theme)
     st.page_link(
         actors_page,
         label=gettext("See all states named (Actors)"),
