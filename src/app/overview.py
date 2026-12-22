@@ -9,14 +9,16 @@ import streamlit as st
 from app import cache
 from app.blocks import (
     ATTRIBUTION_KEY,
+    AUTHORITY_LABEL,
     CHART_CONFIG,
     WHERE_ALL,
-    FilterLink,
     Tile,
+    TileLink,
     chart_blocks,
     chart_card,
     count_tiles,
     draw_link,
+    filter_link,
     incident_table,
     list_all_link,
     rank_countries_link,
@@ -24,6 +26,7 @@ from app.blocks import (
     where_parts,
 )
 from app.language import session_language
+from tracker.display.actors import with_no_state_row
 from tracker.display.charts import Theme
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
@@ -33,7 +36,6 @@ from tracker.display.texts import (
     last_30_note,
     left_out_note,
     no_country_note,
-    no_state_named_label,
     outside_note,
     refresh_line,
     tile_helps,
@@ -72,13 +74,14 @@ LATEST_COLUMNS = ("date", "title", "country_names", "domain_label")
 that the start of each title shows on a narrow screen."""
 
 
-def last_30_tile(shown: Shown, help_text: str, link: FilterLink | None = None) -> Tile:
+def last_30_tile(shown: Shown, help_text: str, link: TileLink | None) -> Tile:
     """The tile of the figure "Last 30 days": the count and its change.
 
     Args:
         shown: The tables of the filter state.
         help_text: The help text of the figure, from `tile_helps`.
-        link: The link under the figure, None for a page that gives none.
+        link: The link under the figure, from `last_30_link`: None when the
+            figure is 0.
 
     Returns:
         The tile, with the change against the 30 days before and its base period.
@@ -88,8 +91,48 @@ def last_30_tile(shown: Shown, help_text: str, link: FilterLink | None = None) -
         int(shown.last_30),
         help=help_text,
         change=int(shown.last_30 - shown.previous_30),
-        change_description=gettext("vs. the 30 days before"),
+        change_description=gettext("vs. prior 30 days"),
         link=link,
+    )
+
+
+def last_30_link(
+    shown: Shown, events_page: st.Page, **changes: list[str]
+) -> TileLink | None:
+    """Return the link that lists the incidents of the figure "Last 30 days", None when the figure is 0.
+
+    Args:
+        shown: The tables of the filter state.
+        events_page: The Events page.
+        **changes: More filters to set, by the key of their widget, for example
+            `countries=["FR"]`.
+    """
+    if not shown.last_30:
+        return None
+    return filter_link(
+        str(TILE_LABELS["Last 30 days"]),
+        events_page,
+        {"period": "30d", "sources": shown.no_delay_sources, **changes},
+    )
+
+
+def official_link(
+    shown: Shown, events_page: st.Page, **changes: list[str]
+) -> TileLink | None:
+    """Return the link that lists the incidents attributed by an authority, None when there are none.
+
+    Args:
+        shown: The tables of the filter state.
+        events_page: The Events page.
+        **changes: More filters to set, by the key of their widget, for example
+            `countries=["FR"]`.
+    """
+    if not shown.official_count:
+        return None
+    return filter_link(
+        str(AUTHORITY_LABEL),
+        events_page,
+        {ATTRIBUTION_KEY: ["official"], **changes},
     )
 
 
@@ -109,12 +152,12 @@ def headline_figures(
     one width and one height, and the row wraps on a narrow screen. Each has one
     link at the bottom of its tile, the door to its list: Incidents opens the
     Events page and Countries affected the Countries affected page, with the
-    filters of the view; Last 30 days and Officially attributed are buttons that
-    set the filters of their list first (`blocks.events_button`). A "List ..."
-    link has as many incidents behind it as its figure counts, and a figure of 0
-    has no link. Under the row
-    come the note on the last 30 days when it shows, the block "What these
-    numbers mean" and the refresh line.
+    filters of the view; Last 30 days and Officially attributed are page links
+    that set the filters of their list on a click (`blocks.filter_link`). A link
+    to a list of incidents has as many incidents behind it as its figure counts,
+    and a figure of 0 has no link. Under the row come the note on the last 30
+    days when it shows and the refresh line. The help of a figure is only in its
+    help icon.
 
     Args:
         shown: The tables of the filter state.
@@ -146,14 +189,7 @@ def headline_figures(
                 link=list_all_link(events_page, params),
             ),
             last_30_tile(
-                shown,
-                tile_help["Last 30 days"],
-                FilterLink(
-                    gettext("List the incidents of the last 30 days"),
-                    {"period": "30d", "sources": shown.no_delay_sources},
-                )
-                if shown.last_30
-                else None,
+                shown, tile_help["Last 30 days"], last_30_link(shown, events_page)
             ),
             Tile(
                 str(TILE_LABELS["Countries"]),
@@ -165,20 +201,12 @@ def headline_figures(
                 str(TILE_LABELS["Officially attributed"]),
                 f"{shown.official_count / incidents:.1%}",
                 help=tile_help["Officially attributed"],
-                link=FilterLink(
-                    gettext("List the incidents with an official attribution"),
-                    {ATTRIBUTION_KEY: ["official"]},
-                )
-                if shown.official_count
-                else None,
+                link=official_link(shown, events_page),
             ),
         ]
     )
     if shown.last_30_month_dated:
         st.caption(last_30_note())
-    with st.expander(gettext("What these numbers mean"), type="compact"):
-        for code, text in tile_help.items():
-            st.markdown(f"**{TILE_LABELS[code]}:** {text}")
     st.caption(
         refresh_line(last_fetch(quality), sources, has_table=quality is not None)
     )
@@ -294,7 +322,7 @@ def latest_events(
 ) -> None:
     """Draw the table of the latest events, newest first, its caption and a link.
 
-    The link "List all the incidents" opens the Events page, which lists every
+    The link "All incidents" opens the Events page, which lists every
     incident, as the link of the figure Incidents does.
 
     Args:
@@ -386,11 +414,13 @@ def states_block(
     actors_page: st.Page,
     params: dict[str, list[str]],
 ) -> None:
-    """Draw the states named by the sources: the first states, the line with no state and a link.
+    """Draw the states named by the sources: the first entries of the Actors list and a link.
 
-    The states, their order and the count of each level are those of the Actors
-    page (`cache.top_states_of`), and the line is the label of its expander
-    "No state named". The line stays when no state is named.
+    The entries are the first of the Actors page (`with_no_state_row` on
+    `cache.top_states_of`): the states with the count of each level, and the row
+    "No state named" at the place of its expander, with no level count. It is
+    not here when its place is after the fifth entry. With no state named, it is
+    the one row.
 
     Args:
         shown: The tables of the filter state.
@@ -399,35 +429,34 @@ def states_block(
         actors_page: The Actors page, which the link opens.
         params: The query parameters of the link, as `link_params` gives them.
     """
-    top = cache.top_states_of(shown.rows, key, TOP_ROWS)
-    if top.empty:
-        st.header(gettext("States named by the sources"))
-    else:
-        st.header(gettext("States named by the sources: top %(count)d", count=len(top)))
-        levels = {
-            "official": gettext("Official"),
-            "assessed": gettext("Assessed"),
-            "claimed": gettext("Claimed"),
-        }
-        st.dataframe(
-            top[["state", "incidents", *levels]],
-            hide_index=True,
-            placeholder="",
-            column_config={
-                "state": st.column_config.TextColumn(
-                    gettext("State"), width="medium", pinned=True
-                ),
-                "incidents": incidents_bar(len(shown.lines), theme),
-                **{
-                    level: st.column_config.NumberColumn(
-                        label, help=str(ATTRIBUTION_LABELS[level]), format="%,d"
-                    )
-                    for level, label in levels.items()
-                },
+    top = with_no_state_row(
+        cache.top_states_of(shown.rows, key, TOP_ROWS),
+        cache.no_state_named_of(shown.rows, key).incidents,
+        TOP_ROWS,
+        gettext("No state named"),
+    )
+    st.header(gettext("States named by the sources: top %(count)d", count=len(top)))
+    levels = {
+        "official": gettext("Official"),
+        "assessed": gettext("Assessed"),
+        "claimed": gettext("Claimed"),
+    }
+    st.dataframe(
+        top[["state", "incidents", *levels]],
+        hide_index=True,
+        placeholder="",
+        column_config={
+            "state": st.column_config.TextColumn(
+                gettext("State"), width="medium", pinned=True
+            ),
+            "incidents": incidents_bar(len(shown.lines), theme),
+            **{
+                level: st.column_config.NumberColumn(
+                    label, help=str(ATTRIBUTION_LABELS[level]), format="%,d"
+                )
+                for level, label in levels.items()
             },
-        )
-    st.markdown(
-        no_state_named_label(cache.no_state_named_of(shown.rows, key).incidents)
+        },
     )
     st.page_link(
         actors_page,

@@ -15,6 +15,7 @@ import pandas as pd
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
 from tracker.display.views import (
     CountryOnly,
+    PlaceCode,
     SourceStop,
     WhereSplit,
     count_by_country,
@@ -108,6 +109,49 @@ def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
     )
 
 
+def incidents_help() -> str:
+    """Give the help of the figure Incidents, also the help of the tile "All incidents"."""
+    return gettext(
+        "The incidents that pass the filters. An incident that several "
+        "sources report counts once."
+    )
+
+
+def place_help(code: PlaceCode, at_sea: bool) -> str:
+    """Give the help of one place tile, the same on every page that draws it.
+
+    The words come from the texts that define each part: a point on the map
+    (`views.has_point`), a country with no point, and no point and no country.
+
+    Args:
+        code: The code of the part.
+        at_sea: True when every incident with no country is at sea, as
+            `WhereSplit.at_sea` says.
+
+    Returns:
+        The help text of the tile.
+    """
+    if code == "all":
+        return incidents_help()
+    if code == "none":
+        return (
+            gettext(
+                "The incidents with no point on the map whose source names only "
+                "a sea and no country."
+            )
+            if at_sea
+            else gettext("The incidents with no point on the map and no country.")
+        )
+    return {
+        "located": gettext(
+            "The incidents with a point on the map: coordinates from the "
+            "source, or the town centre (GeoNames) of the place that the "
+            "source names."
+        ),
+        "country": gettext("The incidents with a country and no point on the map."),
+    }[code]
+
+
 def tile_helps(
     countries_help: str,
     delayed_names: Sequence[str],
@@ -115,10 +159,9 @@ def tile_helps(
     official_count: int = 0,
     total: int = 0,
 ) -> dict[str, str]:
-    """Build the help text of each headline figure, in the order of the figures.
+    """Build the help text of each headline figure.
 
-    One value feeds the help icon of a tile and its entry in the block that
-    explains the tiles, so the two cannot differ.
+    The help of a tile is only in its help icon: no block repeats it.
 
     Args:
         countries_help: The help text of the Countries tile.
@@ -129,8 +172,7 @@ def tile_helps(
         total: The incidents of the selection.
 
     Returns:
-        The help text by tile, in the order of the tiles. The keys are the
-        English tile labels, used as codes: the page looks a text up by its key
+        The help text by tile. The keys are the English tile labels, used as codes: the page looks a text up by its key
         and translates the label where it shows it.
     """
     if delayed_names:
@@ -159,10 +201,7 @@ def tile_helps(
             "An attribution is a statement of its author, not a fact."
         )
     return {
-        "Incidents": gettext(
-            "The incidents that pass the filters. An incident that several "
-            "sources report counts once."
-        ),
+        "Incidents": incidents_help(),
         "Last 30 days": last_30,
         "Countries": countries_help,
         "Officially attributed": attributed,

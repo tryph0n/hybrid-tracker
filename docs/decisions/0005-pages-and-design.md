@@ -3,6 +3,79 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #710 (Part 2) puts the help of a tile only in its "?" (the
+`help` of `st.metric`). The block "What these numbers mean" under the Overview
+figures goes, because it repeated the four helps word for word, and every tile
+row has the "?" on each tile, so the place tiles of the Overview and of
+Geography have one too, with the same words on both pages (`texts.place_help`;
+the tile "All incidents" has the help of the figure Incidents). The "?" opens on
+hover, on keyboard focus and on a touch tap, so the help stays reachable with
+no mouse. In the order of the blocks of the note of issue #620 below, "What
+these numbers mean" is gone: the refresh line follows the note on the last 30
+days. The compact expanders stay for the help blocks of charts only
+("How to read the counts", "Where each source stops").
+
+2026-12-22: issue #710 (Part 1) puts "No state named" in the table of "States
+named by the sources" as a row, ranked by its incidents among the states, and
+the line under the table goes. The rows are the first five entries of the
+Actors list, "No state named" at the place of its expander (after the states
+with more incidents, before a state with the same count, last with 0
+incidents), so a reader who opens the page sees the same first rows. Its
+Official, Assessed and Claimed cells are empty, not 0, because no state is
+named, so no level applies. When its place is after the fifth entry it is not
+in the table. With no state named it is the one row, under "top 1", so the link
+of the block sits at the level of the link of "Countries affected". The heading
+counts every row. This replaces the rule that the line stays in the block, in
+the note of 2026-11-26 below.
+
+2026-12-22: issue #709 (Part 1) gives every card of the Overview and the
+Geography page one form and short labels, because the links of a row of cards
+were not at one level (a change line under a figure pushed its link down, a
+long label wrapped onto two or three lines) and not all looked the same. One
+card is one cell of `blocks.tile_row` that holds one container with no border,
+as high as the cell (`height="stretch"`), that spreads its elements
+(`vertical_alignment="distribute"`): the figure first, its link last, full
+width and with no frame. The links of a row then sit at one level, with no CSS,
+because a Streamlit parameter does the job. A card with no link keeps its
+figure at the top. One list has one label on every page (WCAG 2.2, 3.2.4
+Consistent Identification), and a short label does not wrap: "All incidents"
+(the figure Incidents, the tile "All incidents" of the Geography page and the
+link under "Latest events"), "Last 30 days", "By an authority", "Rank the
+countries" (the figure Countries affected and the links under the countries
+notes of the Overview and the Geography page) and, for a place tile, the label
+of its tile ("At a place", "In a country only", "With no country" or "At sea
+only"). The link functions of `blocks.py` build the data of a card link
+(`TileLink`) and `draw_link` draws it, so a later Streamlit that frames a page
+link, fixes Ctrl+click or tells a history run from a click changes these
+functions, not each page. This replaces the labels "List ..." of the note of
+2026-12-21 below, which wrapped.
+The three tiles of the Countries affected page take the same form and the labels
+of the Overview figures ("All incidents", "Last 30 days", "By an authority"),
+with the Countries filter on the chosen country, because a country name does not
+fit in a short label and the selector above names it; the link under "Latest
+incidents" is the link of the tile Incidents. A tile of 0 has no link. The
+change of "Last 30 days" reads "vs. prior 30 days" on both pages, because the
+figure itself counts the last 30 days.
+The decision does not change.
+
+2026-12-22: issue #709 (Part 0) makes each link that changes a filter a page
+link, so a reader can open its list in a new tab; this replaces the rule of the
+note of 2026-12-21 that such a link is a button. An open session ignores the
+filters of the address, so a link that changes a filter carries a one-time
+token, the parameter `go`. The sidebar applies the filters of the address on a
+run whose address holds a token that the session has not used yet, then counts
+the token as used: a filter that the address does not name takes its default, a
+value that is not an option is dropped and an empty parameter empties a list,
+as for a new session. A click on the menu clears the parameters, so it carries
+no token and the filters of the session stay; back and forward bring the address
+of an old entry, whose token is used, so the filters of the session win, as
+before. A new tab is a new session and reads its filters from the address. Only
+a link that changes a filter carries a token: the links that keep the filters of
+the view change nothing on a click and keep their address. The token stays in
+the address, because a write of the address on the first run would add a
+history entry. It decides only whether the public filters of an address apply,
+so it has no security effect. The decision does not change.
+
 2026-12-21: issue #621 gives each headline figure of the Overview one link at
 the bottom of its tile and renames the links of the count tiles, because a list
 of the links of a page, as a screen reader gives it, said "List them" several
@@ -16,11 +89,9 @@ only" when the tile reads "At sea only"), "List the incidents of the last 30
 days", "List the incidents with an official attribution" and "Rank the
 countries". One icon marks one kind of target on the whole site: `:material/list:`
 for a list of incidents, `:material/leaderboard:` for the Countries affected
-page. A link that only opens a page with the filters of the view is a page link;
-a link that changes a filter is a button that writes the filter into the session
-and then opens the page, because the address of an open session does not set a
-filter. A "List ..." link opens as many incidents as its figure or tile counts,
-because a reader checks a figure by its list, and a link to a list that is
+page. Every card link is a page link (`st.page_link`), also a link that changes a
+filter (note of 2026-12-22 above). A "List ..." link opens as many incidents as
+its figure or tile counts, because a reader checks a figure by its list, and a link to a list that is
 empty is left out, because it shows only a message. Each link to the Events page
 carries `where`, because without it the Events page keeps the place and the
 search of the last visit. The figure "Last 30 days" counts the incidents of the
@@ -45,10 +116,10 @@ the theme and not the primary blue, which is close to the blue of the Air domain
 so a bar under the domain chart would read as Air. The counts use the format
 "%,d" and not "localized", because a browser set to French would show "1 821" in
 a table next to "1,821" in a sentence. The two tables are in no card, because a
-table draws its own frame. The line "No state named" stays in the block, as on
-the Actors page, so that the count of the states is read with the incidents
-that no source attributes. The note of issue #620 below is true for the top of
-the page; the decision does not change.
+table draws its own frame. "No state named" was a line under the
+table (since issue #710 it is a row of the table, see the note at the top). The
+note of issue #620 below is true for the top of the page; the decision does not
+change.
 
 2026-12-21: issue #620 changes the top of the Overview. The four headline
 figures are now Incidents, Last 30 days, Countries affected and Officially
@@ -63,7 +134,9 @@ object. The link to the Data and method page leaves the top of the page, because
 it stood between the figures and their explanation and it tells where the data
 comes from, which is footer content; the page stays in the menu. The blocks come
 in this order: title and intro, the four figures, the note on the last 30 days,
-"What these numbers mean", the refresh line (it stays under the figures, because
+"What these numbers mean" (since issue #710 the help of each figure is only in
+its "?", see the note at the top), the refresh line (it stays under the figures,
+because
 the common footer of issue #69 will not repeat it on the Overview), the place
 block, "Latest events", the timeline. The reasons for the order: the block that
 explains the figures sits right under them; the place tiles split the first
@@ -86,9 +159,9 @@ the figures of one country. The page now reads: title and caption, the ranking
 of the states (with the sort of issue #601), then the heading "One country" with
 the selector and the panels of the chosen country. The Incidents and Incidents
 per million columns of the ranking become bars that end at the largest value of
-the column, and a button under "Latest incidents" opens the Events page on that
+the column, and a link under "Latest incidents" opens the Events page on that
 country (the Countries filter on that country alone, `where=all`); the Actors
-button to the incidents with no attribution uses the same code and also carries
+link to the incidents with no attribution uses the same code and also carries
 `where=all`. The reason: the ranking is the comparison that the page name
 promises, it was the last block of a page of about 3,400 px, its rows showed
 only numbers, and the reader had to filter the Events page by hand. The decision
@@ -103,7 +176,7 @@ closed. Before, "No state named" was always last and the expander of Russia was
 open when the selection had Russian incidents. The reason: most incidents name
 no state, so the largest group of the page sat under states with a few
 incidents. The caption on the count of the Events page moves into that
-expander, under its button, because it explains the count of that list. The
+expander, under its link, because it explains the count of that list. The
 decision does not change.
 
 2026-12-18: issue #633 changes two dark domain colours: espionage goes from
@@ -363,7 +436,7 @@ its ticket states them.
   page opens on a ranking table that shows events per million inhabitants
   beside the raw count, with bars, and the main domain of each state. Under
   the heading "One country": figures, timeline, domain mix and latest events of
-  the chosen country, with a button to its incidents on the Events page. The
+  the chosen country, with a link to its incidents on the Events page. The
   filter is a country selector, driven by the URL.
 - Events ([#68](https://github.com/tryph0n/hybrid-tracker/issues/68)): how to
   reach the events behind a figure, check the source and take the selection
@@ -410,7 +483,9 @@ its ticket states them.
   stays h2, because a level that goes down skips no level.
 - Every row of figures or count tiles is drawn by one function,
   `blocks.tile_row`: a grid (`st.grid`) of at most four columns, none narrower
-  than 160 px, with a border on each cell. A page gives it the data of its
+  than 160 px, with a border on each cell that holds one container with no
+  border, as high as the cell, that spreads the figure at the top and its link
+  at the bottom (note of 2026-12-22, Part 1). A page gives it the data of its
   tiles, not widgets. Reasons: a tile then has one width and one height on every
   page, and a row of three keeps the column width of a row of four; the border
   is the border of the cell, so a link sits in the frame of its figure and a
@@ -428,7 +503,7 @@ its ticket states them.
 - A table is never in a card. Reason: a table draws its own frame, and a card
   around it draws two frames. A selector and its table sit under the card of
   their chart.
-- The help blocks of a chart or of figures are compact expanders, closed when
+- The help blocks of a chart are compact expanders, closed when
   the page loads. Reason: a compact expander has no frame, so it does not draw
   a frame in the card. An expander that holds a table keeps the default type.
 - No page draws a divider between its sections. Reason: the cards and the

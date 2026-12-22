@@ -1,5 +1,6 @@
 """The Countries affected page: a ranking of the 43 states, then the figures of one country."""
 
+from collections.abc import Callable
 from dataclasses import replace
 
 import pandas as pd
@@ -7,10 +8,14 @@ import streamlit as st
 
 from app import cache, overview, sidebar
 from app.blocks import (
+    EVENTS_PATH,
+    LIST_ALL_LABEL,
     Tile,
+    TileLink,
     chart_note,
     domain_mix_card,
-    events_button,
+    draw_link,
+    filter_link,
     page_lines,
     stop_texts,
     tile_row,
@@ -47,11 +52,12 @@ CHOSEN = COUNTRY_CHOSEN_KEY
 """The session key of the chosen country: no widget owns it, so it outlasts a page switch."""
 
 
-def render(loaded: cache.Loaded) -> None:
+def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     """Draw the title, the ranking of the states, then the country selector and its panels.
 
     Args:
         loaded: The published data, from `cache.load`.
+        page_of: Gives the page of an address path, for the link to the Events page.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
@@ -104,6 +110,7 @@ def render(loaded: cache.Loaded) -> None:
             theme,
             loaded.revision_date,
             code,
+            page_of(EVENTS_PATH),
         )
 
 
@@ -168,6 +175,7 @@ def country_panels(
     theme: charts.Theme,
     data_date: str,
     code: str,
+    events_page: st.Page,
 ) -> None:
     """Draw the tiles, the timeline, the domain mix and the latest incidents of one country.
 
@@ -177,9 +185,10 @@ def country_panels(
         stops: The sources that stop before the end of the period.
         theme: The theme of the charts.
         data_date: The date of the data, `Loaded.revision_date`.
-        code: The country, a two-letter code, for the button to its incidents.
+        code: The country, a two-letter code, for the link to its incidents.
+        events_page: The Events page.
     """
-    tiles(shown)
+    tiles(shown, events_page, code)
     overview.timeline(
         shown, stops, filters, theme, stop_texts(stops), data_date, level=3
     )
@@ -201,17 +210,32 @@ def country_panels(
             count=LATEST,
         )
     )
-    events_button(
-        gettext("List the incidents of %(country)s", country=country_name(code)),
-        {"countries": [code]},
-    )
+    draw_link(incidents_link(events_page, code))
 
 
-def tiles(shown: Shown) -> None:
+def incidents_link(events_page: st.Page, code: str) -> TileLink:
+    """Return the link that lists all the incidents of one country.
+
+    The tile Incidents and the link under "Latest incidents" both use it, because
+    they open the same list.
+
+    Args:
+        events_page: The Events page.
+        code: The country, a two-letter code.
+    """
+    return filter_link(str(LIST_ALL_LABEL), events_page, {"countries": [code]})
+
+
+def tiles(shown: Shown, events_page: st.Page, code: str) -> None:
     """Draw the tiles of the Overview that apply to one country.
+
+    Each tile has a link that lists its incidents on the Events page with the
+    Countries filter on this country. A tile of 0 has no link.
 
     Args:
         shown: The tables of the filters with the Countries filter on this country.
+        events_page: The Events page.
+        code: The country, a two-letter code.
     """
     incidents = len(shown.lines)
     helps = tile_helps(
@@ -227,12 +251,18 @@ def tiles(shown: Shown) -> None:
                 gettext("Incidents"),
                 incidents,
                 help=gettext("The incidents of this country that pass the filters."),
+                link=incidents_link(events_page, code),
             ),
-            overview.last_30_tile(shown, helps["Last 30 days"]),
+            overview.last_30_tile(
+                shown,
+                helps["Last 30 days"],
+                overview.last_30_link(shown, events_page, countries=[code]),
+            ),
             Tile(
                 str(overview.TILE_LABELS["Officially attributed"]),
                 f"{shown.official_count / incidents:.1%}",
                 help=helps["Officially attributed"],
+                link=overview.official_link(shown, events_page, countries=[code]),
             ),
         ]
     )

@@ -132,6 +132,39 @@ def no_state_place(panels: pd.DataFrame, none_incidents: int) -> int:
     return int((panels["incidents"] > none_incidents).sum())
 
 
+def with_no_state_row(
+    top: pd.DataFrame, none_incidents: int, limit: int, label: str
+) -> pd.DataFrame:
+    """Put the row "No state named" among the first states, at its place.
+
+    The place is `no_state_place` on the rows of `top`: it is the place on the
+    list of all the states whenever it is under `limit`, and the row then leaves
+    the last state out. At `limit` or more it is not in the first `limit` rows,
+    and the list is `top` as it is. The row has no state, so its level cells are
+    empty (`<NA>`), not 0: no level applies to it. `top` is not changed.
+
+    Args:
+        top: The first states, from `top_states`, at most `limit` rows.
+        none_incidents: The incidents with no state, from `no_state_named`.
+        limit: The most rows to list.
+        label: The text of the row in the `state` column.
+
+    Returns:
+        A new frame with the columns of `top`, at most `limit` rows, and the
+        level columns as nullable integers. The row "No state named" has the
+        code "".
+    """
+    states = top.astype({level: "Int64" for level in LEVELS})
+    place = no_state_place(states, none_incidents)
+    row = pd.DataFrame(
+        [{"code": "", "state": label, "incidents": none_incidents}],
+        columns=list(states.columns),
+    ).astype(states.dtypes.to_dict())
+    return pd.concat(
+        [states.iloc[:place], row, states.iloc[place:]], ignore_index=True
+    ).head(limit)
+
+
 def state_level(rows: pd.DataFrame, code: str, level: str) -> StateLevel:
     """Give the incidents with a row that names a state at one level.
 

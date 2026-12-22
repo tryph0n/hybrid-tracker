@@ -7,6 +7,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
     events_at,
     fake_hub,
+    open_address,
     open_page,
     run_app,
 )
@@ -168,10 +169,7 @@ def test_a_place_link_followed_after_a_reset_on_the_overview_opens_its_own_place
     open_page(at, "overview")
     button(at).click().run()
 
-    at.query_params.clear()
-    at.query_params["where"] = "none"
-    at._page_hash = calc_hash("events")
-    at.run()
+    open_address(at, calc_hash("events"), "where=none")
 
     assert at.segmented_control(key="where").value == "none"
 

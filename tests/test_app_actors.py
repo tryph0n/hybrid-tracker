@@ -10,6 +10,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
     fake_hub,
     fetch_dated,
+    follow_link,
     open_page,
     page_texts,
     run_app,
@@ -204,21 +205,16 @@ def test_with_no_state_in_the_selection_the_page_draws_only_the_no_state_expande
     assert not [c for c in at.caption if c.value.startswith("Only one state")]
 
 
-def test_the_no_state_button_opens_the_events_page_even_when_the_click_closes_the_expander(
+def test_the_no_state_link_opens_the_events_page_on_the_incidents_with_no_attribution(
     two_more_states,
 ):
     at = actors_at()
     i18n.set_language_provider(lambda: "fr")
     toggle(at, "actor_none", True)
-    assert charts_in(box_of(at, "actor_none")) == CHART_COUNT_OF_A_LEVEL
+    assert not at.main.button
 
-    (button,) = at.main.button
-    button.click()
-    # The click changes the label of the expander, so the browser closes it.
-    at.session_state["actor_none"] = False
-    at.run()
+    follow_link(at, "List the incidents with no attribution on the Events page")
 
-    assert not at.exception, [error.value for error in at.exception]
     assert [t.value for t in at.title] == ["Events"]
     assert at.multiselect(key="attributions").value == ["none"]
     assert at.query_params["attributions"] == "none"

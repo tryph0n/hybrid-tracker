@@ -58,29 +58,36 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   Geography, Events, Countries affected and Actors pages:
   under the title and the intro come the four headline figures (one row of
   tiles, `blocks.tile_row`: a grid of at most four columns, none narrower than
-  160 px, each tile a bordered cell, so the tiles get one width and one height
-  and the row wraps one column at a time on a narrow screen): Incidents (the
+  160 px, each tile a bordered cell that holds one container with no border,
+  as high as the cell, that spreads its elements, so the tiles get one width and
+  one height, the figure sits at the top and its link at the bottom, and the
+  row wraps one column at a time on a narrow screen): Incidents (the
   total of the view, with a thousands separator), Last 30 days, Countries
   affected and Officially attributed. Each figure has one link, full width, at
-  the bottom of its tile, in its frame: Incidents has "List all the incidents"
+  the bottom of its tile, in its frame: Incidents has "All incidents"
   and Countries affected "Rank the countries", two `st.page_link` that carry the
   filters of the view (`blocks.list_all_link` with `where=all`, and
-  `blocks.rank_countries_link`); Last 30 days has the button "List the
-  incidents of the last 30 days" and Officially attributed the button "List the
-  incidents with an official attribution" (`blocks.FilterLink`, drawn by
-  `blocks.events_button`), because a link that changes a filter must write it
-  into the session first. The first sets the Period to the last 30 days and the
+  `blocks.rank_countries_link`); Last 30 days has the page link "Last 30 days"
+  and Officially attributed the page link "By an authority"
+  (`overview.last_30_link` and `overview.official_link`, which call
+  `blocks.filter_link`): a link that changes a filter carries a one-time
+  token, so a plain click sets the filters (see "Every view has a shareable
+  link"). The first sets the Period to the last
+  30 days and the
   Sources to `Shown.no_delay_sources`, the selected sources that publish with
   no delay, which are the sources of the figure (the figure and its change are
   counted on the rows of these sources alone, each incident dated by its first
   row among them, as the Events page dates it with this Sources filter; the
   Countries affected page shares the count); the second sets the Attribution to
-  `official` only. A "List ..." link opens as many incidents as its figure
+  `official` only. Each of these links opens as many incidents as its figure
   counts, so a figure of 0 has no link; the page links are always drawn. A link
   label names its list, and one list has one label on every page; the icon
   `:material/list:` marks a list of incidents and `:material/leaderboard:` the
   Countries affected page. Under them come the note on the last 30
-  days when it shows, the block "What these numbers mean" and the refresh line.
+  days when it shows and the refresh line. The help of a tile is only in its
+  "?" (the `help` of `st.metric`): every tile of every row has one. The helps of
+  the four figures come from `texts.tile_helps`, and the helps of the place
+  tiles from `texts.place_help`, the same on the Overview and on Geography.
   The Overview has no link to the Data and method page: the page stays in the
   menu. Then come the block "Place given by the sources" (its heading, one tile
   for each part of the split that has incidents: at a place, in a country only,
@@ -88,7 +95,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the total; then the link "See them on the map (Geography)"), the table of the
   five latest events (Date, What, Country and Domain: What comes second so that
   the start of each title shows on a narrow screen) and the timeline. Under the
-  table of the latest events the link "List all the incidents" opens the
+  table of the latest events the link "All incidents" opens the
   Events page with the filters of the view in its query, `where=all` and `lang`
   only when the address holds it (`blocks.link_params`), because the table is a
   preview and the Events page lists every incident. The Overview draws no map: a map stays only if it adds
@@ -98,15 +105,19 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   (left) lists the five first countries of the ranking of the Countries
   affected page (`countries.top_countries`, which calls `country_ranking`),
   with a bar for the incidents and the link "Rank the countries".
-  "States named by the sources" (right) lists the five first states of the
-  Actors page (`actors.top_states`, from `state_panels`), with a bar for the
-  incidents and the count of each level (Official, Assessed, Claimed), the
-  line "No state named" (`texts.no_state_named_label`) and the link "See all
-  states named (Actors)". The State column is pinned with a medium width. The
-  bars run from 0 to the incidents of the selection, in the ink colour of
-  the theme. A block with no row draws its heading with no count, its reason
-  (`texts.no_country_note`, the Actors line) and no table. The footer ends with the links "Source code" and
-  "Documentation".
+  "States named by the sources" (right) lists the first five entries of the
+  Actors page, with a bar for the incidents, and the link "See all states
+  named (Actors)". The states (`actors.top_states`, from `state_panels`) have
+  the count of each level (Official, Assessed, Claimed). The row "No state
+  named" (`actors.with_no_state_row`) is at the place of its expander on the
+  Actors page (`actors.no_state_place`); its level cells are empty, not 0,
+  because no state is named. It is not in the table when its place is after
+  the fifth row, and with no state named it is the one row. The State column
+  is pinned with a medium width. The bars run from 0 to the incidents of the
+  selection, in the ink colour of the theme. The block of countries with no
+  row draws its heading with no count, its reason (`texts.no_country_note`)
+  and no table; the block of states always has a row. The footer ends with
+  the links "Source code" and "Documentation".
   Countries affected (`page_countries.py`, address path `countries`) draws the
   ranking of the 43 states first, then the figures of one country (Incidents,
   Last 30 days, Officially attributed: one row of `blocks.tile_row`) under the
@@ -137,17 +148,17 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   start gives an error cell in each row); their formats are `%,d` (the count
   sentences of the site write a number with a comma, and `localized` follows the
   language of the browser) and `%.1f`, and the Population column has `%,d`. The
-  table keeps its default height and its own scroll. Under "Latest incidents" a
-  button "List the incidents of <country>" (`blocks.events_button`) sets the
-  Countries filter to that country alone and opens the Events page with the
-  filters of the view and `where=all`; a country with no incident has no button.
-  The Actors button to the incidents with no attribution uses the same helper
-  (the click of `blocks.events_button` writes the filters into the session and
-  notes its page; the entry point calls `blocks.open_requested_events_page`
-  after the sidebar, and a note of another page is dropped, so a click that the
-  browser merges with a move to another page does not open Events later; the
-  filters of that click stay set). A filter that is a string in the session,
-  as the Period, takes a string.
+  table keeps its default height and its own scroll. Under "Latest incidents" the
+  page link "All incidents" (`page_countries.incidents_link`, which calls
+  `blocks.filter_link`) sets the Countries filter to that country alone and
+  opens the Events page with the filters of the view and `where=all`; a country
+  with no incident has no link. It is the link of the tile Incidents, which
+  opens the same list. The tiles Last 30 days ("Last 30 days") and Officially
+  attributed ("By an authority") have the links of the Overview figures
+  (`overview.last_30_link`, `overview.official_link`) with the Countries filter
+  on the country, and a tile of 0 has no link. The change of the figure Last 30
+  days reads "vs. prior 30 days" on both pages. The Actors link to the
+  incidents with no attribution also uses `blocks.filter_link`.
   The population is `tracker.reference.population`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
@@ -174,10 +185,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the split, in the order of the split line and of the filter by place: all, at
   a place, in a country only, with no country (labelled "at sea only" when
   every incident with no country is at sea). A tile shows the count, the label
-  and one link that names its list ("List all the incidents", "List the
-  incidents at a place", "List the incidents in a country only", "List the
-  incidents with no country", or "List the incidents at sea only" when the tile
-  reads "At sea only"; `blocks.where_parts`) and opens the Events page with the
+  and one link that has the label of its tile ("All incidents", "At a place",
+  "In a country only", "With no country" or "At sea only";
+  `blocks.where_parts`, which also gives the help of the tile, from
+  `texts.place_help`) and opens the Events page with the
   filters of the view, `lang` when the address holds it, and `where` set to
   `all`, `located`, `country` or `none`. A part with no incident has no tile, and the Overview
   draws the same tiles without the tile "All incidents" (its figure Incidents is
@@ -232,7 +243,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   option is dropped, a list with no valid value keeps its default, and a
   repeated value counts once. Only the keys of the filters are set or deleted, so
   other parameters stay in the address. The button "Reset filters" (under the
-  header "Filters") sets the eight filters back to `sidebar.filter_defaults`,
+  header "Filters") sets the eight filters back to `filter_query.filter_defaults`,
   and the controls of two pages with them: the search and the place of the
   Events page, and the chosen country of the Countries affected page
   (`page_controls.py`). Its callback writes the defaults into the session and
@@ -248,8 +259,22 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   option (the `format_func` text), which changes with the language. The address of
   the browser is the shareable link: the page shows no other copy of it. A new
   filter adds its entry to the `values` of `sidebar.render`, to
-  `sidebar.filter_defaults` (the one place of the defaults: the start values,
+  `filter_query.filter_defaults` (the one place of the defaults: the start values,
   the address and the reset read it) and one `start_from_link` call.
+  A link that changes a filter is a page link (`blocks.filter_link`), so a
+  middle click opens it in a new tab. Its address holds the filters of the view
+  with the changes in the form of `filter_query.share_query`, `where=all` and a
+  one-time token, the parameter `go`. `sidebar.render` reads the token once
+  (`state.use_link_token`): a token that is a number above the highest one the
+  session has used is new. On a new token the eight `start_from_link` calls set
+  their filters from the address also when the session has them, in the fixed
+  order of the calls (the options and the default of Categories depend on
+  Domains), and a filter that the address does not name takes its default. With
+  no token (a click on the menu), a used one (back and forward) or a value that
+  is not a number above the counter, the filters of the session stay. Each run
+  that draws a filter link gives it `state.next_link_token`. The token stays in
+  the address, which equals the query string of the link, so the page does not
+  write the address on its first run.
 - Only `src/streamlit_app.py`, `src/start.py` (the entry of the image) and
   `src/app/` import Streamlit. Keep it so: the front end must stay easy to replace
   later. `tests/test_layers.py` fails for any other file of `src/`.

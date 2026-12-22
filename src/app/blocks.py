@@ -1,6 +1,6 @@
 """The blocks that the chart sections share."""
 
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Literal, NamedTuple
@@ -10,11 +10,18 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, language
+from app.filter_query import view_query
 from app.language import session_language
-from app.state import set_filters, view_state
+from app.state import TOKEN_PARAM, next_link_token, view_state
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.texts import ChartNotes, data_line, filter_line, stop_text
+from tracker.display.texts import (
+    ChartNotes,
+    data_line,
+    filter_line,
+    place_help,
+    stop_text,
+)
 from tracker.display.views import Shown, SourceStop, Tables, WhereSplit
 from tracker.sources import SOURCES
 
@@ -31,19 +38,19 @@ ATTRIBUTION_KEY = "attributions"
 """The key of the Attribution filter of the sidebar, also its name in the address."""
 
 LIST_ICON = ":material/list:"
-"""The icon of a link or button that opens a list of incidents."""
+"""The icon of a link that opens a list of incidents."""
 
 RANK_ICON = ":material/leaderboard:"
 """The icon of a link that opens the Countries affected page."""
 
-LIST_ALL_LABEL = lazy_gettext("List all the incidents")
+LIST_ALL_LABEL = lazy_gettext("All incidents")
 """The label of every link that opens the list of all the incidents."""
+
+AUTHORITY_LABEL = lazy_gettext("By an authority")
+"""The label of every link that opens the incidents attributed by an authority."""
 
 EVENTS_PATH = "events"
 """The address path of the Events page."""
-
-EVENTS_REQUEST_KEY = "events_requested_from"
-"""The session key that holds the page of a click that asks for the Events page."""
 
 OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 """The copyright page of OpenStreetMap, the same link in every language."""
@@ -76,128 +83,57 @@ def link_params(
     return params
 
 
-def request_events_page(filters: Mapping[str, str | list[str]]) -> None:
-    """Write the filters into the session and note the page of the click: runs on the click.
-
-    A click must write the filters before the next run draws the sidebar,
-    because Streamlit refuses a write to the key of a widget that the run has
-    already drawn. The page is the one of the last run, which drew the button.
-
-    Args:
-        filters: The value of each filter to set, by the key of its widget: a
-            list for a multiselect, a string for the Period.
-    """
-    set_filters(filters)
-    st.session_state[EVENTS_REQUEST_KEY] = view_state().page
-
-
-def events_button(
-    label: str,
-    filters: Mapping[str, str | list[str]],
-    *,
-    key: str | None = None,
-    stretch: bool = False,
-) -> None:
-    """Draw a button that opens the Events page with these filters set.
-
-    The click calls `request_events_page`, and the entry point calls
-    `open_requested_events_page` on the next run.
-
-    Args:
-        label: The text of the button.
-        filters: The filters to set, by the key of their widget in the sidebar,
-            for example `{"countries": ["FR"]}` or `{"period": "30d"}`.
-        key: The key of the button, when two buttons of a page share a label.
-        stretch: True to give the button the width of its container.
-    """
-    st.button(
-        label,
-        on_click=request_events_page,
-        args=(filters,),
-        icon=LIST_ICON,
-        key=key,
-        width="stretch" if stretch else "content",
-    )
-
-
-def open_requested_events_page(page_of: Callable[[str], st.Page]) -> None:
-    """Open the Events page when the click of a button on this page asked for it.
-
-    The address of an open session does not set a filter, so the click writes
-    the filters into the session, then this run opens the page with the address
-    of the view, which holds them, and `where=all` (a link from another page
-    carries `where`, so the Events page opens the whole list and not the place
-    chosen on an earlier visit). The entry point calls it after the sidebar is
-    drawn, before the page runs, so the switch does not wait for the button to
-    be drawn again: the click can change what the page shows, and the browser
-    then drops the button. A request is read once. It counts only when the page
-    that runs is the page of the click: the browser can merge a click with a
-    move to another page, and the request must not outlive that run.
-
-    Args:
-        page_of: Gives the page of an address path.
-    """
-    requested_from = st.session_state.pop(EVENTS_REQUEST_KEY, None)
-    view = view_state()
-    if requested_from is None or requested_from != view.page:
-        return
-    params = link_params(view.query, view.language, language.PARAM in st.query_params)
-    params[WHERE_KEY] = [WHERE_ALL]
-    st.switch_page(page_of(EVENTS_PATH), query_params=params)
-
-
 class WherePart(NamedTuple):
-    """One part of the split: its tile and the link under it."""
+    """One part of the split: its tile, whose label is also the label of its link."""
 
     code: str
     """The code of the place filter of the Events page."""
 
     label: str
-    """The label of the tile, in the words of the split line."""
+    """The label of the tile and of its link, in the words of the split line."""
+
+    help: str
+    """The help of the tile, the same on every page that draws the part."""
 
     incidents: int
     """The incidents of the part."""
 
-    link: str
-    """The label of the link that lists the part: one label for each list."""
-
 
 def where_parts(split: WhereSplit) -> list[WherePart]:
-    """Return the code, the label, the count and the link label of each part of the split.
+    """Return the code, the label, the help and the count of each part of the split.
 
     The order is the one of the split line and of the place filter of the Events
     page: all, at a place, in a country only, with no country. A part with no
     incident is left out, because a link to an empty list shows only a message.
     The "all" part stays: a page stops before its sections when no incident is
     left. A label uses the words of the split line, so "at sea only" when every
-    incident with no country is at sea; the link label follows it.
+    incident with no country is at sea. The link of a tile has the label of its
+    tile.
 
     Args:
         split: The counts from `where_split`.
     """
     parts = [
         WherePart(
-            WHERE_ALL, gettext("All incidents"), split.total, str(LIST_ALL_LABEL)
+            WHERE_ALL, str(LIST_ALL_LABEL), place_help("all", False), split.total
         ),
         WherePart(
             "located",
             gettext("At a place"),
+            place_help("located", False),
             split.located,
-            gettext("List the incidents at a place"),
         ),
         WherePart(
             "country",
             gettext("In a country only"),
+            place_help("country", False),
             split.countries_only,
-            gettext("List the incidents in a country only"),
         ),
         WherePart(
             "none",
             gettext("At sea only") if split.at_sea else gettext("With no country"),
+            place_help("none", split.at_sea),
             split.no_country,
-            gettext("List the incidents at sea only")
-            if split.at_sea
-            else gettext("List the incidents with no country"),
         ),
     ]
     return [part for part in parts if part.code == WHERE_ALL or part.incidents]
@@ -205,7 +141,7 @@ def where_parts(split: WhereSplit) -> list[WherePart]:
 
 @dataclass(frozen=True)
 class TileLink:
-    """The link of a tile that only opens a page: a `st.page_link`."""
+    """The link of a tile or block: a `st.page_link`, with or without filters to set."""
 
     page: st.Page
     """The page that the link opens."""
@@ -218,17 +154,6 @@ class TileLink:
 
     params: dict[str, list[str]]
     """The query parameters of the link."""
-
-
-@dataclass(frozen=True)
-class FilterLink:
-    """The link of a tile that sets filters and opens the Events page: an `events_button`."""
-
-    label: str
-    """The text of the button."""
-
-    filters: dict[str, str | list[str]]
-    """The filters to set, by the key of their widget in the sidebar."""
 
 
 def events_link(
@@ -245,8 +170,36 @@ def events_link(
     return TileLink(events_page, label, LIST_ICON, {**params, WHERE_KEY: [code]})
 
 
+def filter_link(
+    label: str, events_page: st.Page, changes: Mapping[str, str | list[str]]
+) -> TileLink:
+    """Return the link that opens the Events page with the filters of the view and these changes.
+
+    The address holds the filters in the form that the sidebar writes back
+    (`share_query`), `where=all` and a token that this session has not used, so
+    a plain click sets the filters (`state.use_link_token`) and the page does not
+    change the address on its first run. A link that opens in a new tab starts a
+    session that sets the same filters from the address.
+
+    Args:
+        label: The label of the list, one for each list.
+        events_page: The Events page.
+        changes: The filters to set, by the key of their widget in the sidebar,
+            for example `{"countries": ["FR"]}` or `{"period": "30d"}`. A filter
+            that it does not name keeps the value of the view.
+    """
+    view = view_state()
+    params = link_params(
+        view_query({**view.values, **changes}, view.published),
+        view.language,
+        language.PARAM in st.query_params,
+    )
+    params[TOKEN_PARAM] = [next_link_token()]
+    return events_link(label, events_page, params, WHERE_ALL)
+
+
 def list_all_link(events_page: st.Page, params: dict[str, list[str]]) -> TileLink:
-    """Return the link "List all the incidents", the same on every page that has it."""
+    """Return the link "All incidents", the same on every page that has it."""
     return events_link(str(LIST_ALL_LABEL), events_page, params, WHERE_ALL)
 
 
@@ -257,23 +210,20 @@ def rank_countries_link(
     return TileLink(countries_page, gettext("Rank the countries"), RANK_ICON, params)
 
 
-def draw_link(link: TileLink | FilterLink, *, stretch: bool = False) -> None:
-    """Draw a tile or block link: a page link, or an Events button that sets filters.
+def draw_link(link: TileLink, *, stretch: bool = False) -> None:
+    """Draw a tile or block link: a page link.
 
     Args:
-        link: A page link, or a button that sets filters first.
+        link: The link to draw.
         stretch: True to give the link the width of its container.
     """
-    if isinstance(link, FilterLink):
-        events_button(link.label, link.filters, stretch=stretch)
-    else:
-        st.page_link(
-            link.page,
-            label=link.label,
-            icon=link.icon,
-            width="stretch" if stretch else "content",
-            query_params=link.params,
-        )
+    st.page_link(
+        link.page,
+        label=link.label,
+        icon=link.icon,
+        width="stretch" if stretch else "content",
+        query_params=link.params,
+    )
 
 
 @dataclass(frozen=True)
@@ -286,8 +236,8 @@ class Tile:
     value: str | int
     """The figure, as the tile shows it."""
 
-    help: str | None = None
-    """The help text of the figure, shown on its help icon."""
+    help: str
+    """The help text of the figure, shown on its help icon: every tile has one."""
 
     change: int | None = None
     """The change of the figure, shown under it.
@@ -299,8 +249,8 @@ class Tile:
     change_description: str | None = None
     """The base period of the change, shown next to its number."""
 
-    link: TileLink | FilterLink | None = None
-    """The link under the figure: a page link, or a button that sets filters."""
+    link: TileLink | None = None
+    """The link under the figure."""
 
 
 TILE_COLUMNS = 4
@@ -317,17 +267,26 @@ def tile_row(tiles: Sequence[Tile]) -> None:
     The row is a grid of at most four columns, none narrower than 160 px, so it
     wraps one column at a time on a narrow screen. A row of fewer than four tiles
     keeps the column width of a row of four. Each tile is one bordered cell that
-    holds the figure and its link, so the tiles of a row have one height and the
-    link sits in the frame of its figure. The figure has no border of its own,
-    because a frame in a cell draws two borders. The tiles set no colour, so the
-    theme colours apply, and every change is grey, whatever its sign.
+    holds one container with no border, as high as the cell, that spreads its
+    elements: the figure at the top and its link at the bottom. The links of a
+    row then sit at one level, whatever the change line under a figure or the
+    length of a label. A tile with no link keeps its figure at the top, because
+    a single element of a spread container sits at the top. The figure has no
+    border of its own, because a frame in a cell draws two borders. The tiles
+    set no colour, so the theme colours apply, and every change is grey,
+    whatever its sign.
 
     Args:
         tiles: The tiles of the row, in order.
     """
     grid = st.grid(TILE_COLUMNS, min_column_width=TILE_MIN_WIDTH, border=True)
     for tile in tiles:
-        with grid.cell():
+        with (
+            grid.cell(),
+            st.container(
+                border=False, height="stretch", vertical_alignment="distribute"
+            ),
+        ):
             st.metric(
                 tile.label,
                 tile.value,
@@ -348,8 +307,8 @@ def count_tiles(
     """Draw a row of count tiles, each with the link that opens its list.
 
     A tile is a cell of the tile row (`tile_row`) with the count, a label and the
-    link that names its list (`WherePart.link`). The row wraps onto more rows on
-    a narrow screen. The count is written as the split line writes it.
+    link that names its list with the label of the tile. The row wraps onto more
+    rows on a narrow screen. The count is written as the split line writes it.
 
     Args:
         events_page: The Events page.
@@ -361,7 +320,8 @@ def count_tiles(
             Tile(
                 part.label,
                 f"{part.incidents:,}",
-                link=events_link(part.link, events_page, params, part.code),
+                help=part.help,
+                link=events_link(part.label, events_page, params, part.code),
             )
             for part in tiles
         ]

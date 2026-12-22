@@ -44,7 +44,7 @@ from streamlit.proto.Metric_pb2 import Metric as MetricProto
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 
-from app import cache, language, sidebar, where
+from app import cache, filter_query, language, sidebar, where
 from tracker import clock
 from tracker.clock import utc_today
 from tracker.display import charts, hub, i18n
@@ -108,6 +108,41 @@ def open_page(at: AppTest, url_path: str) -> AppTest:
     return at
 
 
+def open_address(at: AppTest, page_hash: str, query: str) -> AppTest:
+    """Open the page with this hash with this query string in a session that has run.
+
+    The browser sends the query string of a link with the click on it: the
+    session keeps its state and the address is the one of the link.
+    """
+    at.query_params.clear()
+    for key, values in parse_qs(query, keep_blank_values=True).items():
+        at.query_params[key] = values
+    at._page_hash = page_hash
+    at.run()
+    assert not at.exception, [error.value for error in at.exception]
+    return at
+
+
+def link_with_label(at: AppTest, label: str):
+    """The one page link of the page with this label."""
+    (link,) = [i for i in at.get("page_link") if i.proto.label == label]
+    return link
+
+
+def follow_link(at: AppTest, label: str) -> AppTest:
+    """Follow the page link with this label with a plain click, in the same session.
+
+    `PageLink` is read-only in AppTest, so the test reads the page and the query
+    string of the link and opens that address, as the browser does on a click.
+    """
+    return follow_page_link(at, link_with_label(at, label))
+
+
+def follow_page_link(at: AppTest, link) -> AppTest:
+    """Follow this page link with a plain click, as `follow_link` does."""
+    return open_address(at, link.proto.page_script_hash, link.proto.query_string)
+
+
 @pytest.fixture(scope="module")
 def default_page(tmp_path_factory):
     """The page with the default filters and the fixture data, run once.
@@ -150,6 +185,12 @@ def map_page(tmp_path_factory):
 
 def metrics(at: AppTest) -> dict[str, str]:
     return {metric.label: metric.value for metric in at.metric}
+
+
+def official_count(at: AppTest) -> int:
+    """The incidents with an official attribution, from the help of the figure."""
+    figure = next(m for m in at.metric if m.label == "Officially attributed")
+    return int(re.match(r"([\d,]+) of ", figure.help).group(1).replace(",", ""))
 
 
 def incident_count(at: AppTest) -> int:
@@ -745,10 +786,6 @@ def test_the_month_note_reads_the_rows_of_the_selected_sources_only(
     assert month_notes(at) == []
 
 
-def categories_of(domains):
-    return [c for c, d in CATEGORY_DOMAINS.items() if d in domains]
-
-
 @pytest.mark.parametrize("domain", ["espionage", "air"])
 def test_adding_a_domain_back_selects_its_categories_again(
     sample_data_dir, domain, caplog
@@ -759,7 +796,7 @@ def test_adding_a_domain_back_selects_its_categories_again(
     before = incident_count(at)
     at.multiselect(key="domains").set_value([d for d in DOMAINS if d != domain]).run()
     assert not at.exception
-    assert at.multiselect(key="categories").value == categories_of(
+    assert at.multiselect(key="categories").value == filter_query.categories_of(
         [d for d in DOMAINS if d != domain]
     )
     at.multiselect(key="domains").set_value(DOMAINS).run()
@@ -780,7 +817,7 @@ def test_two_domain_changes_select_the_categories_of_the_chosen_domains(
     at.multiselect(key="domains").set_value(["air", "sabotage"]).run()
     assert not at.exception
     categories = at.multiselect(key="categories")
-    assert categories.value == categories_of(["air", "sabotage"])
+    assert categories.value == filter_query.categories_of(["air", "sabotage"])
     assert len(categories.options) == 6
 
 
@@ -1393,9 +1430,7 @@ def test_the_address_wins_over_the_place_of_the_last_visit(sample_data_dir):
     at = events_at(where="country")
     at.text_input(key="search").set_value("Moldova").run()
     open_page(at, "overview")
-    at.query_params["where"] = "located"
-    at._page_hash = calc_hash("events")
-    at.run()
+    open_address(at, calc_hash("events"), "where=located")
 
     assert at.segmented_control(key="where").value == "located"
     assert at.text_input(key="search").value == ""
@@ -1410,11 +1445,7 @@ def test_the_all_tile_of_the_map_opens_the_full_list_after_a_visit_with_a_search
     open_page(at, "map")
     (_, _, query_string) = tiles_of(at)[0]
     assert query_string == "where=all"
-    at.query_params.clear()
-    for key, values in parse_qs(query_string).items():
-        at.query_params[key] = values
-    at._page_hash = calc_hash("events")
-    at.run()
+    open_address(at, calc_hash("events"), query_string)
 
     assert at.segmented_control(key="where").value == "all"
     assert at.text_input(key="search").value == ""
@@ -1954,20 +1985,20 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         "markdown",
         "page_link",
     ]
-    assert section[15].value == "8 incidents at a place"
-    assert section[26].value == f"9 {BARS_TITLE}"
-    assert section[29].value.startswith(BARS_LIMIT)
-    assert section[31].value == "Incidents per country"
+    assert section[19].value == "8 incidents at a place"
+    assert section[30].value == f"9 {BARS_TITLE}"
+    assert section[33].value.startswith(BARS_LIMIT)
+    assert section[35].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 3
-    assert section[17].value == (
+    assert section[21].value == (
         "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
     )
-    map_figure = pio.from_json(section[16].proto.spec)
-    assert pio.from_json(section[28].proto.spec) == bars_chart(at)
+    map_figure = pio.from_json(section[20].proto.spec)
+    assert pio.from_json(section[32].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
-    assert pio.from_json(section[32].proto.spec).data[0].type == "choropleth"
+    assert pio.from_json(section[36].proto.spec).data[0].type == "choropleth"
 
 
 def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
@@ -2642,14 +2673,40 @@ def test_each_row_of_tiles_is_a_bordered_grid_with_one_cell_for_each_figure(
         assert grid.proto.wrap
         assert grid.border
         cells = list(grid.children.values())
-        figures = [cell.children[0] for cell in cells]
-        assert [figure.label for figure in figures] == labels
-        assert not any(figure.proto.show_border for figure in figures)
+        figures = []
         for cell in cells:
-            kinds = [child.type for child in cell.children.values()]
+            (card,) = cell.children.values()
+            flex = card.proto.flex_container
+            assert not flex.border
+            assert card.proto.height_config.use_stretch
+            assert flex.justify == Block.FlexContainer.Justify.SPACE_BETWEEN
+            kinds = [child.type for child in card.children.values()]
             assert kinds[0] == "metric"
-            assert set(kinds[1:]) <= {"page_link", "button"}
+            assert set(kinds[1:]) <= {"page_link"}
             assert len(kinds) <= 2
+            figures.append(card.children[0])
+        assert [figure.label for figure in figures] == labels
+        assert all(figure.help for figure in figures)
+        assert not any(figure.proto.show_border for figure in figures)
+
+
+def test_a_place_tile_has_the_same_help_on_the_overview_and_the_geography_page(
+    default_page, map_page
+):
+    def helps(at):
+        return {metric.label: metric.help for metric in at.metric}
+
+    overview, geography = helps(default_page), helps(map_page)
+    place = ["At a place", "In a country only", "At sea only"]
+    assert [overview[label] for label in place] == [geography[label] for label in place]
+    assert geography["All incidents"] == overview["Incidents"]
+    assert "only a sea and no country" in overview["At sea only"]
+
+
+def card_children(cell) -> list:
+    """The elements of a tile of a tile row: the children of its one container."""
+    (card,) = cell.children.values()
+    return list(card.children.values())
 
 
 def ancestors_of(at: AppTest, kind: str) -> list[list[str]]:
@@ -2866,19 +2923,7 @@ def test_a_year_dated_incident_counts_and_shows_on_the_map_but_in_no_bar(
     assert not before["notes"]
 
 
-def test_the_block_under_the_tiles_repeats_the_help_icons(default_page):
-    at = default_page
-    block = at.expander[0]
-    assert block.label == "What these numbers mean"
-    headline = [metric for metric in at.metric if metric.help]
-    assert len(headline) == len(block.markdown) == 4
-    assert [line.value for line in block.markdown] == [
-        f"**{metric.label}:** {metric.help}" for metric in headline
-    ]
-
-
 BLOCKS_UNDER_OVERVIEW_CHARTS = [
-    "What these numbers mean",
     "How to read the counts",
     "Where each source stops",
 ]
@@ -2954,6 +2999,7 @@ def test_the_view_state_follows_the_filters_and_returns_to_its_start_after_an_un
         filters=dataclasses.replace(start.filters, countries=("AT", "BE")),
         countries=["BE", "AT"],
         query="countries=BE&countries=AT",
+        values={**start.values, "countries": ["BE", "AT"]},
         unfiltered=False,
     )
     at.multiselect(key="countries").set_value([]).run()
@@ -2979,7 +3025,22 @@ def test_the_share_query_holds_only_the_filters_that_are_not_at_their_default(
     values, expected
 ):
     defaults = {"period": "all", "sources": ["a", "b"]}
-    assert sidebar.share_query(values, defaults) == expected
+    assert filter_query.share_query(values, defaults) == expected
+
+
+def test_the_view_query_reads_the_default_categories_of_the_chosen_domains():
+    values = {
+        "period": "all",
+        "sources": ["a", "b"],
+        "domains": ["air"],
+        "categories": filter_query.categories_of(["air"]),
+        "actors": [],
+        "attributions": ATTRIBUTIONS,
+        "statuses": filter_query.DEFAULT_STATUSES,
+        "countries": [],
+    }
+
+    assert filter_query.view_query(values, ["b", "a"]) == "domains=air"
 
 
 @pytest.mark.parametrize(
@@ -3865,7 +3926,7 @@ def test_the_countries_link_under_the_countries_note_opens_the_countries_page_wi
     countries_hash = calc_hash("countries")
     without_lang = map_at(sources="eodi")
     link = without_lang.get("page_link")[-1].proto
-    assert link.label == "Rank the countries on the Countries affected page"
+    assert link.label == "Rank the countries"
     assert (link.page_script_hash, link.query_string) == (
         countries_hash,
         "sources=eodi",
@@ -3928,7 +3989,7 @@ def test_the_overview_figures_count_each_window_and_show_the_change(
     tiles = {tile.label: tile for tile in at.metric}
     assert (tiles["Last 30 days"].value, tiles["Last 30 days"].delta) == ("1", "-1")
     assert tiles["Last 30 days"].proto.color == MetricProto.MetricColor.GRAY
-    assert tiles["Last 30 days"].proto.delta_description == "vs. the 30 days before"
+    assert tiles["Last 30 days"].proto.delta_description == "vs. prior 30 days"
     assert tiles["Incidents"].value == "18"
     assert "Compared with the 30 days before" in tiles["Last 30 days"].help
     assert "counts in a window only if that date falls" not in captions(at)
@@ -3948,7 +4009,7 @@ def test_the_overview_caption_of_the_last_30_days_shows_for_a_month_dated_event(
         n for n, element in enumerate(top) if element.type == "grid_container"
     )
     assert "counts in a window only if that date falls" in top[figures + 1].value
-    assert top[figures + 2].type == "expander"
+    assert top[figures + 2].value.startswith(("Last refreshed", "Refresh time"))
 
 
 def test_the_overview_refresh_line_gives_the_time_and_the_number_of_sources(
@@ -3976,7 +4037,10 @@ def test_the_overview_says_that_the_refresh_time_is_unknown_without_a_quality_ta
     )
 
 
-WHERE_TILE_KINDS = ["grid_container", *["flex_container", "metric", "page_link"] * 4]
+WHERE_TILE_KINDS = [
+    "grid_container",
+    *["flex_container", "flex_container", "metric", "page_link"] * 4,
+]
 """The elements of the row of the four tiles of the Where section of the Geography page."""
 
 
@@ -4028,7 +4092,7 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
     assert sorted(item.page_script_hash for item in overview_links(at)) == sorted(
         [calc_hash("map"), calc_hash("countries"), calc_hash("actors")]
         + [calc_hash("countries")]
-        + [calc_hash("events")] * (len(tiles_of(at)) + 2)
+        + [calc_hash("events")] * (len(tiles_of(at)) + 3)
     )
     top = list(at.main.children.values())
     figures = next(
@@ -4036,7 +4100,6 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
     )
     assert [element.type for element in top[figures:]] == [
         "grid_container",
-        "expander",
         "caption",
         "header",
         "grid_container",
@@ -4051,28 +4114,27 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
         "caption",
         "caption",
     ]
-    assert top[figures + 1].label == "What these numbers mean"
-    assert top[figures + 2].value.startswith(("Last refreshed", "Refresh time"))
-    assert top[figures + 3].value == "Place given by the sources"
-    assert top[figures + 5].proto.label == "See them on the map (Geography)"
-    assert top[figures + 6].value == "Latest events"
-    card = top[figures + 10]
+    assert top[figures + 1].value.startswith(("Last refreshed", "Refresh time"))
+    assert top[figures + 2].value == "Place given by the sources"
+    assert top[figures + 4].proto.label == "See them on the map (Geography)"
+    assert top[figures + 5].value == "Latest events"
+    card = top[figures + 9]
     assert card.proto.flex_container.border
     assert card.children[0].value == "Events per month"
-    domains = top[figures + 11]
+    domains = top[figures + 10]
     assert domains.proto.flex_container.border
     assert domains.children[0].value == "Incidents per domain"
-    assert [child.type for child in top[figures + 12].children.values()] == [
+    assert [child.type for child in top[figures + 11].children.values()] == [
         "column",
         "column",
     ]
-    left, right = top[figures + 12].children.values()
+    left, right = top[figures + 11].children.values()
     assert next(iter(left.children.values())).value.startswith("Countries affected")
     assert next(iter(right.children.values())).value.startswith(
         "States named by the sources"
     )
-    assert top[figures + 13].value.startswith("Each bar is the share")
-    assert top[figures + 14].value.startswith("Data:")
+    assert top[figures + 12].value.startswith("Each bar is the share")
+    assert top[figures + 13].value.startswith("Data:")
     assert [tile[0] for tile in tiles_of(at)] == ["At a place", "In a country only"]
     assert len(at.get("plotly_chart")) == 2
     assert "Where" not in [header.value for header in at.header]
@@ -4114,7 +4176,7 @@ def test_the_overview_without_coordinates_draws_no_notice_and_still_the_tiles(
 
 
 def events_link_of(at: AppTest):
-    """The link "List all the incidents" under the latest events.
+    """The link "All incidents" under the latest events.
 
     The figure Incidents has the same link, so it is the last of the two.
     """
@@ -4122,7 +4184,7 @@ def events_link_of(at: AppTest):
         item
         for item in overview_links(at)
         if item.page_script_hash == calc_hash("events")
-        and item.label == "List all the incidents"
+        and item.label == "All incidents"
     ]
     assert len(links) == 2
     assert links[0] == links[1]
@@ -4135,7 +4197,7 @@ def test_the_latest_events_end_with_one_events_link_that_opens_the_full_list_wit
     without_lang = overview_at(sources="eodi")
     link = events_link_of(without_lang)
     assert (link.label, link.icon, link.query_string) == (
-        "List all the incidents",
+        "All incidents",
         ":material/list:",
         "sources=eodi&where=all",
     )
@@ -4207,10 +4269,10 @@ def test_the_where_tiles_come_in_the_order_of_the_split_line_each_with_its_count
     assert [link.label for link in links] == without_the_total(
         page,
         [
-            "List all the incidents",
-            "List the incidents at a place",
-            "List the incidents in a country only",
-            "List the incidents at sea only",
+            "All incidents",
+            "At a place",
+            "In a country only",
+            "At sea only",
         ],
     )
     assert {link.icon for link in links} == {":material/list:"}
@@ -4272,7 +4334,10 @@ def test_the_tile_of_the_incidents_with_no_country_says_no_country_when_not_all_
         "3",
         "sources=leiden&where=none",
     )
-    assert tile_link_labels(at)[-1] == "List the incidents with no country"
+    assert tile_link_labels(at)[-1] == "With no country"
+    assert "no point on the map and no country" in next(
+        m.help for m in at.metric if m.label == "With no country"
+    )
 
 
 def test_the_navigation_menu_is_in_the_top_header(sample_data_dir, monkeypatch):

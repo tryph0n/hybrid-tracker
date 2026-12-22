@@ -5,11 +5,9 @@ This file is the entry point: it draws what every page shares (the navigation
 and the filters), then runs the page that the visitor chose.
 """
 
-from functools import partial
-
 import streamlit as st
 
-from app import blocks, cache, language, navigation, sidebar
+from app import cache, language, navigation, sidebar
 from app.state import view_state
 from tracker.display.i18n import gettext
 from tracker.display.texts import month_note
@@ -28,6 +26,8 @@ selection = sidebar.render(loaded.events, loaded.published)
 view.filters = selection.filters
 view.countries = selection.countries
 view.query = selection.query
+view.values = selection.values
+view.published = loaded.published
 view.unfiltered = selection.unfiltered
 view.default_filters = sidebar.default_filters(loaded.published)
 tables = cache.tables_of(loaded, selection.filters)
@@ -36,5 +36,4 @@ view.month_note = note
 if note:
     selection.period_note.caption(note)
 
-blocks.open_requested_events_page(partial(navigation.page_of, loaded))
 page.run()
