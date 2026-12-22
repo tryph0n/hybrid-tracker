@@ -962,6 +962,13 @@ fails when the template differs from a new extract (the header, the locations
 and the order are left out), and when a catalogue has a missing or a fuzzy entry,
 an entry that the template no longer has, or a plural entry with an empty form.
 Run it after step 1, and
+It also checks each French text, because `pybabel compile` lets these through:
+the placeholder names of each plural form are those of the English entry (the
+first French form follows the English singular, the others the English plural);
+a `%` of a plural entry, or of an entry with a placeholder, is written `%%`
+(a lone `%` compiles, then raises `ValueError` when the page shows the text);
+and no plain space comes before `:` `;` `!` `?`, after `«` or before `»` (write
+a no-break space U+00A0, so that the mark does not wrap to the next line).
 after step 3 for each language. CI then compiles the catalogues, and skips the
 step while the folder holds no `.po` file.
 
