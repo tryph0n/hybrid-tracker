@@ -23,6 +23,7 @@ from tracker.display.views import (
     count_by_country,
     country_bars,
     last_fetch,
+    sort_by_name,
 )
 
 SITE_NAME = lazy_gettext("Europe Hybrid Incidents Tracker")
@@ -650,8 +651,8 @@ def outside_note(
     Returns:
         The sentence, or "" when the incidents name no such state.
     """
-    counts = count_by_country(outside).sort_values(
-        ["events", "country"], ascending=[False, True], kind="stable"
+    counts = sort_by_name(
+        count_by_country(outside), ["events", "country"], ascending=[False, True]
     )
     if counts.empty:
         return ""

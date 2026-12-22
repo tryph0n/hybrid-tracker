@@ -2168,3 +2168,16 @@ def test_as_written_escapes_each_ascii_punctuation_mark_and_keeps_other_text(
     text, expected
 ):
     assert as_written(text) == expected
+
+
+def test_on_a_french_page_the_bars_and_the_outside_note_break_a_tie_in_french_order(
+    language,
+):
+    language("fr")
+    bars = country_bars(grid_counts(("CH", "Air", 1, 0), ("SE", "Air", 1, 0)))
+    outside = pd.DataFrame({"value": ["UA", "US", "BR", "US"]})
+
+    assert list(bars["country"]) == ["Suède", "Suisse"]
+    assert outside_note(outside, (), on_list_empty=True).endswith(
+        "États-Unis (2), Brésil (1), Ukraine (1)."
+    )

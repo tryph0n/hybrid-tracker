@@ -6,7 +6,7 @@ A label is a lazy string, so it follows the language of the session; `translated
 turns a map into texts.
 """
 
-from tracker import countries
+from tracker.display import formats
 from tracker.display.i18n import LazyString, lazy_gettext
 
 DOMAIN_LABELS = {
@@ -118,4 +118,6 @@ def translated(labels: dict[str, LazyString]) -> dict[str, str]:
     return {code: str(label) for code, label in labels.items()}
 
 
-country_name = countries.country_name
+def country_name(code: str) -> str:
+    """The name of a country in the language of the current session."""
+    return formats.country_name(code)

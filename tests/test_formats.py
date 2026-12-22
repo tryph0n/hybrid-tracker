@@ -5,6 +5,7 @@ import datetime
 import pytest
 
 from tracker.display import formats, i18n
+from tracker.display.labels import country_name
 
 NNBSP = "\u202f"
 NBSP = "\u00a0"
@@ -83,3 +84,18 @@ def test_the_sort_key_ignores_accents_and_case():
         "Suisse",
         "Zambie",
     ]
+
+
+@pytest.mark.parametrize(
+    ("lang", "names"),
+    [
+        pytest.param(
+            "en", ["Czechia", "Russian Federation", "United Kingdom"], id="en"
+        ),
+        pytest.param("fr", ["Tchéquie", "Russie", "Royaume-Uni"], id="fr"),
+    ],
+)
+def test_the_label_of_a_country_is_its_name_in_the_page_language(language, lang, names):
+    language(lang)
+
+    assert [country_name(code) for code in ("CZ", "RU", "GB")] == names

@@ -11,6 +11,7 @@ from app import page_controls
 from app.cache import SOURCE_NAMES
 from app.filter_query import categories_of, filter_defaults, view_query
 from app.state import set_filters, use_link_token, view_state
+from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
@@ -21,6 +22,12 @@ from tracker.display.labels import (
 )
 from tracker.display.views import Filters
 from tracker.schema import ATTRIBUTIONS, DOMAINS, EVENT_STATUSES
+
+
+def country_sort_key(code: str) -> str:
+    """Order country codes by their name in the page language, accents ignored."""
+    return formats.sort_key(country_name(code))
+
 
 PERIODS = {"all": None, "12m": 365, "90d": 90, "30d": 30}
 """The days of each period, by the code that the link carries."""
@@ -188,7 +195,7 @@ def render(
     )
     actor_options = sorted(
         {code for codes in all_events["actor_codes"] for code in codes},
-        key=country_name,
+        key=country_sort_key,
     )
     start_from_link("actors", actor_options, defaults["actors"], from_address=new)
     start_from_link(
@@ -197,7 +204,7 @@ def render(
     start_from_link("statuses", EVENT_STATUSES, defaults["statuses"], from_address=new)
     country_options = sorted(
         {code for codes in all_events["country_codes"] for code in codes if code},
-        key=country_name,
+        key=country_sort_key,
     )
     start_from_link(
         "countries", country_options, defaults["countries"], from_address=new

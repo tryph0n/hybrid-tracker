@@ -477,3 +477,14 @@ def test_the_sources_that_name_a_group_are_those_of_the_rows_with_a_group_in_reg
         SOURCES[second].short_name,
     ]
     assert sources_naming_groups(events.iloc[[0, 3]]) == []
+
+
+def test_on_a_french_page_the_states_of_one_count_come_in_french_name_order(language):
+    language("fr")
+    rows = rows_of(
+        ("c1", "official", "US", "", "air", "x", "confirmed"),
+        ("c2", "official", "UA", "", "air", "x", "confirmed"),
+        ("c3", "official", "BR", "", "air", "x", "confirmed"),
+    )
+
+    assert state_panels(rows)["state"].tolist() == ["Brésil", "États-Unis", "Ukraine"]

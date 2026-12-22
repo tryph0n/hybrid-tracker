@@ -35,6 +35,7 @@ from tracker.display.views import (
     country_bars,
     domain_hover,
     places,
+    sort_by_name,
 )
 
 # Single-hue ramps for magnitudes, from few to many incidents.
@@ -418,7 +419,7 @@ def country_domain_chart(
     order = (
         by_country.rename(columns={"events": "total"})
         .assign(country=lambda t: t["code"].map(country_name))
-        .sort_values(["total", "country"], ascending=[False, True], kind="stable")
+        .pipe(sort_by_name, ["total", "country"], ascending=[False, True])
         .head(top)
     )
     fig = go.Figure()

@@ -156,3 +156,19 @@ def test_the_top_countries_hold_no_state_without_an_incident_and_none_outside_th
 
     assert top["code"].tolist() == ["FR"]
     assert top_countries(counts(), 5).empty
+
+
+def test_on_a_french_page_equal_counts_are_in_french_name_order_with_accents_ignored(
+    language,
+):
+    language("fr")
+
+    table = country_ranking(counts(CH=1, VA=1, SE=1, FI=1, EE=1), POPULATION, NO_DOMAIN)
+
+    assert table["country"].head(5).tolist() == [
+        "Estonie",
+        "État de la Cité du Vatican",
+        "Finlande",
+        "Suède",
+        "Suisse",
+    ]

@@ -433,6 +433,7 @@ flowchart TB
   module_app_sidebar --> module_app_filter_query
   module_app_sidebar --> module_app_page_controls
   module_app_sidebar --> module_app_state
+  module_app_sidebar --> module_tracker_display_formats
   module_app_sidebar --> module_tracker_display_i18n
   module_app_sidebar --> module_tracker_display_labels
   module_app_sidebar --> module_tracker_display_views
@@ -485,6 +486,7 @@ flowchart TB
   module_tracker_display_charts --> module_tracker_display_labels
   module_tracker_display_charts --> module_tracker_display_views
   module_tracker_display_countries --> module_tracker_display_labels
+  module_tracker_display_countries --> module_tracker_display_views
   module_tracker_display_countries --> module_tracker_schema
   module_tracker_display_credits --> module_tracker_display_i18n
   module_tracker_display_credits --> module_tracker_display_views
@@ -496,7 +498,7 @@ flowchart TB
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
   module_tracker_display_hub --> module_tracker_store
-  module_tracker_display_labels --> module_tracker_countries
+  module_tracker_display_labels --> module_tracker_display_formats
   module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_static_files --> module_tracker_errors
   module_tracker_display_texts --> module_tracker_display_formats

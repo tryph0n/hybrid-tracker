@@ -51,7 +51,7 @@ import tracker
 from app import cache, filter_query, language, sidebar, where
 from tracker import clock
 from tracker.clock import utc_today
-from tracker.display import charts, hub, i18n
+from tracker.display import charts, formats, hub, i18n
 from tracker.display.basemap_files import read_files
 from tracker.display.charts import theme_of
 from tracker.pipeline import build, ingest, quality
@@ -4933,3 +4933,15 @@ def test_the_hint_stands_under_the_place_filter_and_the_downloads_on_one_row_bef
         "Download selection, CC BY (CSV)",
         "Download selection, CC BY-NC (CSV)",
     ]
+
+
+def test_on_a_french_page_the_country_options_are_french_names_in_french_order(
+    sample_data_dir,
+    marked_french_catalogue,
+):
+    at = run_app("fr")
+    options = list(at.multiselect(key="countries").options)
+
+    assert "États-Unis" in options
+    assert options.index("États-Unis") < options.index("Ukraine")
+    assert options == sorted(options, key=formats.sort_key)

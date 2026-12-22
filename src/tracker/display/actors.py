@@ -18,6 +18,7 @@ from tracker.display.views import (
     member,
     memberships,
     published_sources,
+    sort_by_name,
 )
 from tracker.schema import COUNTRY_FROM_CLUSTER, name_list
 from tracker.sources import SOURCES
@@ -87,9 +88,7 @@ def state_panels(rows: pd.DataFrame) -> pd.DataFrame:
         found["value"].value_counts().rename_axis("code").reset_index(name="incidents")
     )
     table["state"] = table["code"].map(country_name)
-    table = table.sort_values(
-        ["incidents", "state"], ascending=[False, True], kind="stable"
-    )
+    table = sort_by_name(table, ["incidents", "state"], ascending=[False, True])
     return table.reset_index(drop=True)[["code", "state", "incidents"]]
 
 
