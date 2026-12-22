@@ -51,18 +51,17 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   read, as a paragraph), the refresh line, the version of the app and the
   licences. The links to pages carry no query parameter, so the filters of the
   session stay. The Overview leaves out the refresh line, because it shows it
-  under its figures. The menu has six entries: Overview, Geography, Events,
-  Countries affected, Actors and Data and method. Credits and About are pages
-  with `visibility="hidden"`: they are not in the menu, the footer and the Data
-  and method page link to them, and they open from their address. After
-  `st.navigation` returns the page, the entry point calls `st.set_page_config`
-  a second time with the document title (`navigation.document_title`): the page
+  under its figures. The menu has six entries: Overview, Geography, Countries
+  affected, Actors, Events and Data and method. Credits and About are pages with
+  `visibility="hidden"`: they are not in the menu, the footer and the Data and
+  method page link to them, and they open from their address. After
+  `st.navigation` returns the page, the entry point calls `st.set_page_config` a
+  second time with the document title (`navigation.document_title`): the page
   title, then " - " and the site name (`texts.SITE_NAME`), in the language of the
   session, and the site name alone on the Overview, whose heading is the site
   name. `[client] showErrorDetails = "type"` in `.streamlit/config.toml` makes a
   visitor see the type of an error of a page and not its message or its stack.
-  The menu of pages is
-  in the top header on a wide screen (checked at 1400 px), and the sidebar
+  The menu of pages is in the top header on a wide screen (checked at 1400 px), and the sidebar
   holds the filters only. On a narrow screen (checked at 390 px, Streamlit
   1.68) Streamlit does not draw the menu in the header. The header shows only
   the button that opens the sidebar, and the menu of pages is at the top of the
@@ -71,8 +70,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - `src/app/` holds the modules of the front end. The pages are listed in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
-  there are eight pages, six of them in the menu. Overview (`page_overview.py`) runs the section
-  module `overview.py`. The Overview sums up the other pages and links to the
+  there are eight pages, six of them in the menu. Overview (`page_overview.py`)
+  runs the section module `overview.py`. The Overview sums up the other pages and links to the
   Geography, Events, Countries affected and Actors pages:
   under the title and the intro come the four headline figures (one row of
   tiles, `blocks.tile_row`: a grid of at most four columns, none narrower than
