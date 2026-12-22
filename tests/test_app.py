@@ -558,6 +558,80 @@ def assert_alerts_link(at: AppTest) -> None:
     assert link.proto.icon == ":material/open_in_new:"
 
 
+def section_anchors(at: AppTest) -> list[tuple[str, str]]:
+    """The heading text and the anchor of each level 2 heading of the page, in order."""
+    return [(h.proto.body, h.proto.anchor) for h in at.main.get("header")]
+
+
+SECTION_ANCHORS = [
+    "sources",
+    "period-covered-by-each-source",
+    "freshness-of-each-source",
+    "definitions",
+    "what-the-data-includes",
+    "known-limits",
+    "report-an-error",
+    "published-datasets",
+]
+
+
+@pytest.mark.parametrize("lang", ["en", "fr"])
+def test_the_data_page_lists_a_link_to_each_section_with_its_fixed_anchor(
+    sample_data_dir, marked_french_catalogue, language, lang
+):
+    at = run_app(lang)
+    i18n.set_language_provider(lambda: lang)
+    at = open_page(at, "data")
+    i18n.set_language_provider(lambda: "en")
+
+    sections = section_anchors(at)
+    assert [anchor for _, anchor in sections] == SECTION_ANCHORS
+    assert ("[fr] " in sections[0][0]) == (lang == "fr")
+    (listing,) = [m.value for m in at.markdown if "(#sources)" in m.value]
+    assert listing.splitlines() == [
+        f"- [{text}](#{anchor})" for text, anchor in sections
+    ]
+
+
+def test_the_number_columns_of_the_data_page_have_a_thousands_separator(
+    sample_data_dir, monkeypatch
+):
+    quality = pd.DataFrame(
+        [("2026-11-26T03:00:00+00:00", "eodi", 10382980, 3, 1, "2026-11-24")],
+        columns=[
+            "run_at",
+            "source",
+            "rows",
+            "rows_added",
+            "rows_removed",
+            "latest_event_date",
+        ],
+    ).assign(last_fetch_at="2026-11-26T02:00:00+00:00")
+    monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
+
+    at = open_page(run_app(), "data")
+
+    formats = {
+        (name, column): json.loads(table.proto.columns)[column]["type_config"]["format"]
+        for name, table, columns in [
+            ("Sources", sources_table(at), ["Events"]),
+            (
+                "Freshness",
+                table_with(at, "Freshness", {"Newest event"}),
+                ["Rows", "Added", "Removed"],
+            ),
+            (
+                "Filters",
+                table_with(at, "Filters", {"Rows left"}),
+                ["Rows left"],
+            ),
+        ]
+        for column in columns
+    }
+    assert set(formats.values()) == {"%,d"}
+    assert len(formats) == 5
+
+
 def test_the_overview_timeline_note_names_the_data_and_method_page(default_page):
     assert "(see the Sources table on the Data and method page)" in captions(
         default_page

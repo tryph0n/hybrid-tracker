@@ -24,6 +24,36 @@ DESCRIPTION = lazy_gettext(
     "Where the data comes from, how fresh it is, and what is counted and what is not."
 )
 
+SECTIONS = {
+    "sources": lazy_gettext("Sources"),
+    "period-covered-by-each-source": lazy_gettext("Period covered by each source"),
+    "freshness-of-each-source": lazy_gettext("Freshness of each source"),
+    "definitions": lazy_gettext("Definitions"),
+    "what-the-data-includes": lazy_gettext("What the data includes"),
+    "known-limits": lazy_gettext("Known limits"),
+    "report-an-error": lazy_gettext("Report an error"),
+    "published-datasets": lazy_gettext("Published datasets"),
+}
+"""The sections of the page in page order: the fixed anchor and the heading of each.
+
+The anchor is the slug of the English heading, so the French page has the same
+addresses as the English one. Each heading call of the page and the list of
+links read this table.
+"""
+
+
+def section_header(anchor: str) -> None:
+    """Draw the heading of a section of the page with its fixed anchor."""
+    st.header(str(SECTIONS[anchor]), anchor=anchor)
+
+
+def sections_list() -> None:
+    """Draw the list of links to the sections of the page."""
+    st.markdown(
+        "\n".join(f"- [{heading}](#{anchor})" for anchor, heading in SECTIONS.items()),
+        width=TEXT_WIDTH,
+    )
+
 
 def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     """Draw the title, the scope sentence, then each section of the page.
@@ -43,6 +73,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         ),
         width=TEXT_WIDTH,
     )
+    sections_list()
     table = sources_table(
         loaded.events, loaded.quality, loaded.listed_sources, loaded.context, SOURCES
     )
@@ -66,7 +97,7 @@ def sources_section(
         listed_sources: The sources of the table, context sources included.
         credits_page: The Credits page, which holds the citation of each source.
     """
-    st.header(gettext("Sources"))
+    section_header("sources")
     st.dataframe(
         table,
         # A missing value shows as a blank cell, not "None", and Events stays a
@@ -81,6 +112,7 @@ def sources_section(
             "Update": gettext("Update"),
             "Events": st.column_config.NumberColumn(
                 gettext("Events"),
+                format="%,d",
                 help=gettext(
                     "The rows of the source in the published data, whatever the "
                     "filters. One incident can have rows from several sources, so "
@@ -127,7 +159,11 @@ def coverage_section(table: pd.DataFrame) -> None:
         table: The Sources table from `sources_table`.
     """
     bars, undated = coverage_bars(table)
-    with chart_card(gettext("Period covered by each source"), level=2):
+    with chart_card(
+        str(SECTIONS["period-covered-by-each-source"]),
+        level=2,
+        anchor="period-covered-by-each-source",
+    ):
         if not bars.empty:
             st.plotly_chart(cache.coverage_chart(bars), config=CHART_CONFIG)
         st.caption(
@@ -155,7 +191,7 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
         quality: The quality table of the download, or None.
         listed_sources: The sources of the Sources table.
     """
-    st.header(gettext("Freshness of each source"))
+    section_header("freshness-of-each-source")
     table = freshness_table(quality, listed_sources, SOURCES)
     if table is None:
         st.info(gettext("The freshness figures are missing: no quality table."))
@@ -168,9 +204,9 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
             "Short name": st.column_config.TextColumn(
                 gettext("Short name"), pinned=True
             ),
-            "Rows": st.column_config.NumberColumn(gettext("Rows")),
-            "Added": st.column_config.NumberColumn(gettext("Added")),
-            "Removed": st.column_config.NumberColumn(gettext("Removed")),
+            "Rows": st.column_config.NumberColumn(gettext("Rows"), format="%,d"),
+            "Added": st.column_config.NumberColumn(gettext("Added"), format="%,d"),
+            "Removed": st.column_config.NumberColumn(gettext("Removed"), format="%,d"),
             "Newest event": gettext("Newest event"),
             "Last fetch": gettext("Last fetch"),
         },
@@ -196,7 +232,7 @@ def alerts_link() -> None:
 
 def definitions_section() -> None:
     """Draw the table of the meaning of each domain, attribution and event status."""
-    st.header(gettext("Definitions"))
+    section_header("definitions")
     st.dataframe(
         definitions_table(),
         hide_index=True,
@@ -218,7 +254,7 @@ def inclusion_section(listed_sources: list[str]) -> None:
     Args:
         listed_sources: The sources of the Sources table, context sources included.
     """
-    st.header(gettext("What the data includes"))
+    section_header("what-the-data-includes")
     st.markdown(
         gettext(
             "Every event of a category in scope that a source of the register "
@@ -265,7 +301,7 @@ def limits_section(listed_sources: list[str]) -> None:
     Args:
         listed_sources: The sources of the Sources table, context sources included.
     """
-    st.header(gettext("Known limits"))
+    section_header("known-limits")
     st.markdown(
         gettext("Counts are de-duplicated across sources only, not inside one source."),
         width=TEXT_WIDTH,
@@ -295,7 +331,7 @@ def limits_section(listed_sources: list[str]) -> None:
 
 def errors_section() -> None:
     """Draw the link to the "Data error" form and where an error in a source goes."""
-    st.header(gettext("Report an error"))
+    section_header("report-an-error")
     st.markdown(
         gettext(
             "To report an error in the data, [open a Data error issue](%(url)s): "
@@ -320,7 +356,7 @@ def datasets_section(about_page: st.Page) -> None:
     Args:
         about_page: The About page, which gives the datasets and their licences.
     """
-    st.header(gettext("Published datasets"))
+    section_header("published-datasets")
     st.markdown(
         gettext("The About page gives the published datasets and their licences."),
         width=TEXT_WIDTH,

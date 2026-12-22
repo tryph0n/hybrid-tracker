@@ -356,7 +356,9 @@ def map_credit(dark: bool) -> None:
 
 
 @contextmanager
-def chart_card(heading: str, level: Literal[2, 3]) -> Iterator[None]:
+def chart_card(
+    heading: str, level: Literal[2, 3], anchor: str | None = None
+) -> Iterator[None]:
     """Open the card of a chart: one bordered block that holds the heading first.
 
     Draw inside it, in this order: the toggle, the chart, its credit, its note,
@@ -368,12 +370,14 @@ def chart_card(heading: str, level: Literal[2, 3]) -> Iterator[None]:
         heading: The heading of the chart.
         level: 2 when the chart is a section of the page (`st.header`), 3 when it
             is a sub-section of a section (`st.subheader`).
+        anchor: A fixed anchor for the heading, or None for the anchor that
+            Streamlit makes from the text.
     """
     with st.container(border=True):
         if level == 2:
-            st.header(heading)
+            st.header(heading, anchor=anchor)
         else:
-            st.subheader(heading)
+            st.subheader(heading, anchor=anchor)
         yield
 
 

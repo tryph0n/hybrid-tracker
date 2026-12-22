@@ -379,7 +379,7 @@ def measured_section(listed_sources: list[str]) -> None:
                     "Source": gettext("Source"),
                     "Step": gettext("Step"),
                     "Rows left": st.column_config.NumberColumn(
-                        gettext("Rows left"), format="localized"
+                        gettext("Rows left"), format="%,d"
                     ),
                 },
             )
