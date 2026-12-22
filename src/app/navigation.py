@@ -123,7 +123,10 @@ def page_of(loaded: cache.Loaded, url_path: str) -> st.Page:
     Raises:
         KeyError: No page has this address path.
     """
+    wanted_overview = url_path == page_overview.URL_PATH
     for page in pages(loaded):
-        if page.url_path == url_path:
+        if page.url_path == url_path or (
+            wanted_overview and is_overview(page.url_path)
+        ):
             return page
     raise KeyError(url_path)
