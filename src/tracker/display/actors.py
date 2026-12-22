@@ -14,6 +14,7 @@ from tracker.display.labels import country_name
 from tracker.display.views import (
     count_by_country,
     count_by_country_domain,
+    member,
     memberships,
 )
 
@@ -162,4 +163,4 @@ def no_state_named(rows: pd.DataFrame) -> Counts:
     the incidents.
     """
     named = set(memberships(rows, "actor_codes")["cluster_id"])
-    return counts_of(rows[~rows["cluster_id"].isin(named)])
+    return counts_of(rows[~member(rows["cluster_id"], named)])
