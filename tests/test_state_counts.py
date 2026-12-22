@@ -9,14 +9,18 @@ import pytest
 
 from tracker.display.actors import (
     LEVELS,
+    group_rows,
     no_state_named,
     no_state_place,
+    sources_naming_groups,
     state_level,
     state_panels,
     top_states,
     with_no_state_row,
 )
 from tracker.display.views import passing_rows, scope_rows
+from tracker.schema import ACTOR_COLUMNS
+from tracker.sources import SOURCES
 
 ALL = {
     "domains": ["air", "cyber"],
@@ -322,3 +326,144 @@ def test_the_no_state_row_keeps_the_level_counts_of_the_states_as_integers():
         {"official": 1, "assessed": 0, "claimed": 1}
     ]
     assert result[list(LEVELS)].dtypes.tolist() == ["Int64"] * 3
+
+
+def named_rows(*cells):
+    """Passing rows from (cluster, source, actor_name) cells, in the order given."""
+    rows = rows_of(*(row(cluster, "assessed", "RU") for cluster, _, _ in cells))
+    rows["source"] = [source for _, source, _ in cells]
+    rows["actor_name"] = [name for _, _, name in cells]
+    return rows
+
+
+def threat_table(*groups):
+    """A `threat_actors` table from (actor, aliases, country, source, publisher, quote)."""
+    table = pd.DataFrame(
+        [
+            dict.fromkeys(ACTOR_COLUMNS)
+            | {
+                "actor": actor,
+                "aliases": aliases,
+                "country": country,
+                "country_source": by,
+                "country_publisher": publisher,
+                "country_quote": quote,
+            }
+            for actor, aliases, country, by, publisher, quote in groups
+        ],
+        columns=ACTOR_COLUMNS,
+    )
+    return table
+
+
+def test_a_group_counts_each_incident_once_with_its_sources_in_registry_order():
+    first, second = list(SOURCES)[:2]
+    rows = named_rows(
+        ("a", second, "APT28"),
+        ("a", first, "APT28"),
+        ("b", first, "APT28; Sandworm"),
+        ("c", first, "Sandworm"),
+        ("d", first, None),
+        ("e", first, ""),
+    )
+
+    result = group_rows(rows, None, "MISP galaxy")
+
+    assert result.to_dict("records") == [
+        {
+            "group": "APT28",
+            "incidents": 2,
+            "sources": f"{SOURCES[first].short_name}, {SOURCES[second].short_name}",
+        },
+        {"group": "Sandworm", "incidents": 2, "sources": SOURCES[first].short_name},
+    ]
+
+
+def test_a_row_that_does_not_pass_the_filters_counts_nowhere():
+    rows = rows_of(
+        row("a", "assessed", "RU", status="confirmed"),
+        row("b", "assessed", "RU", status="dismissed"),
+        statuses=["confirmed"],
+    )
+    rows["source"] = "eurepoc"
+    rows["actor_name"] = "APT28"
+
+    assert group_rows(rows, None, "MISP galaxy")["incidents"].tolist() == [1]
+
+
+def test_the_values_of_the_table_are_shown_as_recorded():
+    rows = named_rows(
+        ("a", "cedb", "Killnet"),
+        ("b", "cedb", "APT28"),
+        ("b2", "cedb", "APT28"),
+        ("c", "cedb", "Anonymous Sudan"),
+        ("d", "cedb", "NoName057(16)"),
+        ("e", "cedb", "Unlisted"),
+    )
+    table = threat_table(
+        ("APT28", ["Sofacy", "FANCY BEAR"], "RU", "misp-galaxy", None, None),
+        ("Killnet", [], "RU", "curation", "Flashpoint", "pro-Russian"),
+        ("Anonymous Sudan", ["Storm-1359"], None, None, None, None),
+        ("NoName057(16)", ["NoName"], "RU", "curation", "Eurojust", "likely based"),
+    )
+
+    result = group_rows(rows, table, "MISP galaxy").set_index("group")
+
+    assert result.loc["APT28", ["aliases", "country", "country_by", "words"]].tolist() == [
+        ["Sofacy", "FANCY BEAR"],
+        "Russian Federation",
+        "MISP galaxy",
+        "",
+    ]
+    assert result.loc["Killnet", ["aliases", "country_by", "words"]].tolist() == [
+        [],
+        "Flashpoint",
+        "pro-Russian",
+    ]
+    assert result.loc["NoName057(16)", ["country_by", "words"]].tolist() == [
+        "Eurojust",
+        "likely based",
+    ]
+    assert result.loc["Anonymous Sudan", ["aliases", "country", "country_by", "words"]].tolist() == [
+        ["Storm-1359"],
+        "",
+        "",
+        "",
+    ]
+    assert result.loc["Unlisted", ["aliases", "country", "country_by", "words"]].tolist() == [
+        [],
+        "",
+        "",
+        "",
+    ]
+    assert list(result.columns) == [
+        "incidents",
+        "sources",
+        "aliases",
+        "country",
+        "country_by",
+        "words",
+    ]
+
+
+def test_rows_that_name_no_group_give_no_row():
+    rows = named_rows(("a", "cedb", None))
+
+    assert group_rows(rows, None, "MISP galaxy").empty
+    assert group_rows(rows, threat_table(), "MISP galaxy").empty
+
+
+def test_the_sources_that_name_a_group_are_those_of_the_rows_with_a_group_in_registry_order():
+    first, second, third = list(SOURCES)[:3]
+    events = named_rows(
+        ("a", third, ""),
+        ("b", second, "APT28"),
+        ("c", first, "Sandworm"),
+        ("d", second, None),
+    )
+
+    assert sources_naming_groups(events) == [
+        SOURCES[first].short_name,
+        SOURCES[second].short_name,
+    ]
+    assert sources_naming_groups(events.iloc[[0, 3]]) == []

@@ -1,13 +1,14 @@
 """The counts of the Actors page and of the block of states on the Overview.
 
 Plain functions on the passing rows (`Shown.rows`), with no Streamlit code: the
-incidents by state and attribution level, and the first states with the count of
-each level. The row that names a state is the statement of its source (record
+incidents by state and attribution level, the first states with the count of
+each level, and the rows of the threat groups that the sources name. The row that names a state is the statement of its source (record
 0002, State link), so each count reads the row, never the incident as a whole.
 """
 
 from dataclasses import dataclass
 
+import numpy as np
 import pandas as pd
 
 from tracker.display.labels import country_name
@@ -17,6 +18,8 @@ from tracker.display.views import (
     member,
     memberships,
 )
+from tracker.schema import COUNTRY_FROM_CLUSTER
+from tracker.sources import SOURCES
 
 LEVELS = ("official", "assessed", "claimed")
 """The attribution levels that a state panel splits, strongest first.
@@ -197,3 +200,100 @@ def no_state_named(rows: pd.DataFrame) -> Counts:
     """
     named = set(memberships(rows, "actor_codes")["cluster_id"])
     return counts_of(rows[~member(rows["cluster_id"], named)])
+
+
+def group_names(events: pd.DataFrame) -> pd.Series:
+    """Split the `actor_name` cells, names joined by "; ", into lists of names.
+
+    An empty or missing cell gives an empty list.
+    """
+    return events["actor_name"].map(
+        lambda cell: [] if pd.isna(cell) else [n for n in cell.split("; ") if n]
+    )
+
+
+def sources_in_order(keys: set[str] | pd.Series) -> list[str]:
+    """Give the short names of the sources `keys`, in the order of the registry."""
+    present = set(keys)
+    return [source.short_name for key, source in SOURCES.items() if key in present]
+
+
+def sources_naming_groups(events: pd.DataFrame) -> list[str]:
+    """List the sources that have at least one row with a group.
+
+    Args:
+        events: The published rows, all of them and not the selection.
+
+    Returns:
+        The short names of these sources, in the order of the sources. Empty
+        when no row names a group.
+    """
+    named = events[group_names(events).map(bool)]
+    return sources_in_order(set(named["source"]))
+
+
+def group_rows(
+    rows: pd.DataFrame, table: pd.DataFrame | None, galaxy: str
+) -> pd.DataFrame:
+    """List the threat groups that the passing rows name, with their incidents.
+
+    An incident that names two groups counts once under each, and an incident
+    that two sources name with one group counts once, so the counts can add up
+    to more than the incidents with a group. Each value is as the table holds
+    it: an empty value stays empty.
+
+    Args:
+        rows: The passing rows, from `Shown.rows`, with `actor_name` and
+            `source`.
+        table: The `threat_actors` table, or None when it could not be read.
+        galaxy: The text that gives a country of the MISP galaxy as its source.
+
+    Returns:
+        One row for each group, the largest count first and, for one count, in
+        group name order, with `group`, `incidents` and `sources` (the short
+        names joined by ", "). With a table, also `aliases` (a list, empty when
+        the group has none or no row), `country` (the name of the country),
+        `country_by` (`galaxy` or the publisher) and `words` (the words of the
+        publisher), each empty when the table gives none. Empty when no row
+        names a group.
+    """
+    named = rows.assign(group_list=group_names(rows))
+    incidents = (
+        memberships(named, "group_list")["value"]
+        .value_counts()
+        .rename_axis("group")
+        .reset_index(name="incidents")
+    )
+    pairs = named[["group_list", "source"]].explode("group_list").dropna()
+    sources = pairs.groupby("group_list")["source"].agg(
+        lambda keys: ", ".join(sources_in_order(set(keys)))
+    )
+    incidents["sources"] = incidents["group"].map(sources)
+    if table is not None:
+        incidents = incidents.join(_group_table(incidents["group"], table, galaxy))
+    incidents = incidents.sort_values(
+        ["incidents", "group"], ascending=[False, True], kind="stable"
+    )
+    return incidents.reset_index(drop=True)
+
+
+def _group_table(
+    groups: pd.Series, table: pd.DataFrame, galaxy: str
+) -> pd.DataFrame:
+    """Give the aliases and the country of each group, in the order of `groups`."""
+    own = table.set_index("actor").reindex(groups)
+    own.index = groups.index
+    country = own["country"].fillna("")
+    from_galaxy = own["country_source"] == COUNTRY_FROM_CLUSTER
+    publisher = own["country_publisher"].fillna("")
+    quote = own["country_quote"].fillna("")
+    return pd.DataFrame(
+        {
+            "aliases": own["aliases"].map(
+                lambda cell: list(cell) if isinstance(cell, (list, np.ndarray)) else []
+            ),
+            "country": country.map(lambda code: country_name(code) if code else ""),
+            "country_by": publisher.mask(from_galaxy, galaxy).where(country != "", ""),
+            "words": quote.mask(from_galaxy, "").where(country != "", ""),
+        }
+    )
