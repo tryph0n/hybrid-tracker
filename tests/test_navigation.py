@@ -40,3 +40,30 @@ def test_the_empty_address_path_is_still_the_overview():
     from app import page_overview
 
     assert found("")[1] == str(page_overview.TITLE)
+
+
+def filter_use_of_every_page():
+    """Run `uses_filters` on the address path of each page that `pages` builds."""
+    import streamlit as st
+
+    from app import navigation
+
+    st.session_state["use"] = {
+        page.url_path: navigation.uses_filters(page.url_path)
+        for page in navigation.pages(None)  # type: ignore[arg-type]
+    }
+
+
+def test_only_data_credits_and_about_use_no_filter():
+    from app import page_about, page_credits, page_data
+
+    at = AppTest.from_function(filter_use_of_every_page).run()
+    assert not at.exception
+
+    use = at.session_state["use"]
+
+    assert {path for path, uses in use.items() if not uses} == {
+        page_data.URL_PATH,
+        page_credits.URL_PATH,
+        page_about.URL_PATH,
+    }

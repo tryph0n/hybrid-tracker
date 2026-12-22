@@ -42,8 +42,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - `src/streamlit_app.py` is the entry point and the frame of every page. It is
   a script, not part of the package. On each rerun it loads the cached data,
   calls `st.navigation` with `position="top"`, draws the shared filters of the
-  sidebar, writes them to the view state, runs the page that the visitor chose
-  and then draws the common footer (`src/app/footer.py`). The language switch,
+  sidebar (disabled, with a caption, on the pages that `NO_FILTER_PAGES` in
+  `navigation.py` lists: Data and method, Credits and About; the entry point
+  gives `navigation.uses_filters(view.page)` to `sidebar.render`, which does
+  not import `navigation`, because that module imports every page), writes
+  them to the view state, runs the page that the visitor chose and then draws
+  the common footer (`src/app/footer.py`). The language switch,
   the page and the footer draw inside one column, centred and at most 1440 px
   wide (`st.container(horizontal_alignment="center")` around
   `container(width=CONTENT_WIDTH, key="page")`, 1440 px, `src/streamlit_app.py`),
@@ -220,10 +224,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   width of the table), so the short name stays in view when a table scrolls
   sideways; every
   figure of the page is about the whole published data and ignores the filters.
-  Geography (`page_map.py`, address path `map`) draws the period slider, which
-  shares `st.session_state["period"]` with the sidebar Period (the slider has
-  its own key and copies the value, `sidebar.period_slider`), then the sections
-  of `where.py` (the Where section and the countries section); under its split
+  Geography (`page_map.py`, address path `map`) draws the sections of
+  `where.py` (the Where section and the countries section); under its split
   line, `blocks.count_tiles` draws one tile of the tile row for each part of
   the split, in the order of the split line and of the filter by place: all, at
   a place, in a country only, with no country (labelled "at sea only" when
@@ -285,7 +287,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   default. Tables, the coverage chart, expanders and links keep the full
   width; `test_each_text_call_of_the_three_text_pages_has_the_one_text_width`
   fails for a call with no width. A new page adds its module and one
-  `st.Page` in `navigation.py`; its `url_path` is unique, has no `/` and is the
+  `st.Page` in `navigation.py`, and is added to `NO_FILTER_PAGES` there when it
+  uses none of the filters; its `url_path` is unique, has no `/` and is the
   same in every language. Known limit: the addresses `map`, `countries` and
   `data` do not follow the menu labels (Geography, Countries affected, Data and
   method), and `/overview` finds no page, because the Overview is the default

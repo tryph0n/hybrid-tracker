@@ -33,7 +33,9 @@ page = st.navigation(navigation.pages(loaded), position="top")
 st.set_page_config(page_title=navigation.document_title(page))
 view.page = page.url_path
 
-selection = sidebar.render(loaded.events, loaded.published)
+selection = sidebar.render(
+    loaded.events, loaded.published, uses_filters=navigation.uses_filters(view.page)
+)
 view.filters = selection.filters
 view.countries = selection.countries
 view.query = selection.query
@@ -43,8 +45,7 @@ view.unfiltered = selection.unfiltered
 view.default_filters = sidebar.default_filters(loaded.published)
 tables = cache.tables_of(loaded, selection.filters)
 note = month_note(tables.month_sources, selection.filters.days, cache.SHOWN_NAMES)
-view.month_note = note
-if note:
+if note and navigation.uses_filters(view.page):
     selection.period_note.caption(note)
 
 with column:
