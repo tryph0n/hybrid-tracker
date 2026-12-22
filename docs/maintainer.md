@@ -47,8 +47,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   footer with no extra work, so no page draws its own. The footer starts with
   the one divider of the site, then a row of six links with their icons (Data
   and method, Credits, About, Report an error, Source code, Documentation) and
-  the data line: the revision of the data and its date (or the notice of a failed
-  read, as a paragraph), the refresh line, the version of the app and the
+  the data line: the revision of the data and its date (or the notice of a
+  failed read, as a paragraph), the refresh line, the version of the app and the
   licences. The links to pages carry no query parameter, so the filters of the
   session stay. The Overview leaves out the refresh line, because it shows it
   under its figures. The menu has six entries: Overview, Geography, Countries
@@ -57,8 +57,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   method page link to them, and they open from their address. After
   `st.navigation` returns the page, the entry point calls `st.set_page_config` a
   second time with the document title (`navigation.document_title`): the page
-  title, then " - " and the site name (`texts.SITE_NAME`), in the language of the
-  session, and the site name alone on the Overview, whose heading is the site
+  title, then " - " and the site name (`texts.SITE_NAME`), in the language of
+  the session, and the site name alone on the Overview, whose heading is the site
   name. `[client] showErrorDetails = "type"` in `.streamlit/config.toml` makes a
   visitor see the type of an error of a page and not its message or its stack.
   The menu of pages is in the top header on a wide screen (checked at 1400 px),
