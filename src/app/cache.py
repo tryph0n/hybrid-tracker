@@ -129,6 +129,11 @@ class LastGoodRead:
     def __init__(self) -> None:
         self.read: tuple[str, Published] | None = None
 
+    def keep(self, revision: str, published: Published) -> None:
+        """Hold a read as the last good one, unless it is a failed read."""
+        if not published.failure:
+            self.read = (revision, published)
+
     def of(self, revision: str) -> Published | None:
         """Return the last good read of `revision`, or None."""
         read = self.read
@@ -172,8 +177,7 @@ def read_hub(revision: str) -> Published:
     """
     held = last_good_read()
     published = load_published(revision, snapshot_dir(), held.of(revision))
-    if not published.from_snapshot and not published.failure:
-        held.read = (revision, published)
+    held.keep(revision, published)
     return published
 
 

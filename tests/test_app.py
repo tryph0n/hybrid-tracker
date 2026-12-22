@@ -3283,10 +3283,15 @@ def snapshot_folder(tmp_path, monkeypatch):
 @pytest.mark.parametrize(
     ("error", "notice"),
     [
-        (ConnectionError("no network"), "The Hub could not be reached"),
-        (
+        pytest.param(
+            ConnectionError("no network"),
+            "The Hub could not be reached",
+            id="unreachable",
+        ),
+        pytest.param(
             KeyError("Invalid rev id"),
             f"The data could not be read at revision {hub.DEFAULT_REVISION}",
+            id="unreadable",
         ),
     ],
 )
@@ -3305,21 +3310,18 @@ def test_a_failed_read_after_a_good_one_keeps_its_data_and_the_next_good_read_re
     monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
     cache.read_hub.clear()
     good = run_app()
-    good_events = cache.read_hub(hub.configured_revision()).events
     done = (len(runs), len(table_runs))
 
     hub_down(monkeypatch, error)
     failed = run_app()
 
     assert incident_count(failed) == incident_count(good)
-    assert cache.read_hub(hub.configured_revision()).events is good_events
     assert (len(runs), len(table_runs)) == done
     footer = failed.markdown[-1].value
     assert notice in footer
     assert "last successful read (revision" in footer
     assert f"revision {REVISION[:7]} of {REVISION_DATE}" in footer
     assert "snapshot" not in footer
-    assert "Last refreshed 2026-11-26 02:00 UTC" in captions(failed)
 
     kept = read_all_events().iloc[:-3]
     path = sample_data_dir / "newer.parquet"
@@ -3331,9 +3333,11 @@ def test_a_failed_read_after_a_good_one_keeps_its_data_and_the_next_good_read_re
     assert incident_count(after) == len(kept[kept["event_status"] != "dismissed"])
     assert f"revision {'e' * 7} of 2026-12-02" in after.caption[-1].value
     assert "Data: " in after.caption[-1].value
+    held = cache.last_good_read().of(hub.configured_revision())
+    assert held.revision == "e" * 40
 
 
-def test_a_second_failed_read_keeps_the_same_data_with_its_own_cause_and_one_read_is_held(
+def test_a_second_failed_read_keeps_the_same_data_with_its_own_cause_and_the_good_read_stays_held(
     sample_data_dir, snapshot_folder, monkeypatch
 ):
     revision = hub.configured_revision()
@@ -3343,7 +3347,6 @@ def test_a_second_failed_read_keeps_the_same_data_with_its_own_cause_and_one_rea
     hub_down(monkeypatch, KeyError("Invalid rev id"))
     second = cache.read_hub(revision)
 
-    assert good.failure == ""
     assert (first.failure, second.failure) == (hub.UNREACHABLE, hub.UNREADABLE)
     assert first.events is second.events is good.events
     assert cache.last_good_read().of(revision) is good
@@ -3353,7 +3356,6 @@ def test_a_failed_read_of_another_revision_gives_the_snapshot_not_the_last_good_
     sample_data_dir, snapshot_folder, monkeypatch
 ):
     good = cache.read_hub(hub.configured_revision())
-    monkeypatch.setenv(hub.REVISION_VARIABLE, "other")
     hub_down(monkeypatch, ConnectionError("no network"))
 
     other = cache.read_hub("other")

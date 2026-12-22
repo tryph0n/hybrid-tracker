@@ -5,10 +5,12 @@ the rows of both licence families, and its `quality.parquet` for the dates of
 each source (blank when that file cannot be read). For a context source
 (`Source.table`), it reads the first and the newest day from the Parquet
 statistics of the oldest and the newest month file, not the rows (blank when
-those files cannot be read). When the Hub cannot be reached, it reads a
-snapshot of the same file that the image build bundles in a folder, with the
-revision and the date of that snapshot in `snapshot.json`; the snapshot has no
-month file, so the days of each context source are blank.
+those files cannot be read). When the Hub cannot be read, it gives the data of
+the last good read of the same revision when the caller passes one
+(`load_published`), else it reads a snapshot of the same file that the image
+build bundles in a folder, with the revision and the date of that snapshot in
+`snapshot.json`; the snapshot has no month file, so the days of each context
+source are blank.
 
 This module has no Streamlit code: the app adds the cache.
 """
