@@ -72,18 +72,18 @@ def test_each_font_face_is_a_file_of_the_static_font_folder():
         assert (FONTS / face["url"].removeprefix("app/static/fonts/")).is_file()
 
 
-def test_the_logo_is_letter_paths_in_one_colour_that_reads_on_each_background(palette):
+def test_the_logo_is_letter_paths_in_the_colour_of_the_favicon_that_reads_on_each_background(
+    palette,
+):
     colours, sidebar = palette
+    svg = "{http://www.w3.org/2000/svg}"
     logo = ET.parse(STATIC / "logo.svg").getroot()
-    tags = {
-        element.tag.removeprefix("{http://www.w3.org/2000/svg}")
-        for element in logo.iter()
-    }
-    fills = {element.get("fill") for element in logo.iter() if element.get("fill")}
+    square = ET.parse(STATIC / "favicon.svg").getroot().find(f"{svg}rect")
+    fill = square.get("fill")
 
-    assert tags == {"svg", "path"}
-    assert len(fills) == 1
-    (fill,) = fills
+    assert {element.tag for element in logo.iter()} == {f"{svg}svg", f"{svg}path"}
+    assert {path.get("fill") for path in logo.iter(f"{svg}path")} == {fill}
+    assert not any(element.get("style") for element in logo.iter())
     assert (
         min(
             contrast(fill, colours["backgroundColor"]),
