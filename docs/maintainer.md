@@ -84,7 +84,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   label names its list, and one list has one label on every page; the icon
   `:material/list:` marks a list of incidents and `:material/leaderboard:` the
   Countries affected page. Under them come the note on the last 30
-  days when it shows, the block "What these numbers mean" and the refresh line.
+  days when it shows and the refresh line. The help of a tile is only in its
+  "?" (the `help` of `st.metric`): every tile of every row has one. The helps of
+  the four figures come from `texts.tile_helps`, and the helps of the place
+  tiles from `texts.place_help`, the same on the Overview and on Geography.
   The Overview has no link to the Data and method page: the page stays in the
   menu. Then come the block "Place given by the sources" (its heading, one tile
   for each part of the split that has incidents: at a place, in a country only,
@@ -184,7 +187,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   every incident with no country is at sea). A tile shows the count, the label
   and one link that has the label of its tile ("All incidents", "At a place",
   "In a country only", "With no country" or "At sea only";
-  `blocks.where_parts`) and opens the Events page with the
+  `blocks.where_parts`, which also gives the help of the tile, from
+  `texts.place_help`) and opens the Events page with the
   filters of the view, `lang` when the address holds it, and `where` set to
   `all`, `located`, `country` or `none`. A part with no incident has no tile, and the Overview
   draws the same tiles without the tile "All incidents" (its figure Incidents is
