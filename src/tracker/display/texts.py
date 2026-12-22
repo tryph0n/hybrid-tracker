@@ -20,7 +20,6 @@ from tracker.display.views import (
     WhereSplit,
     count_by_country,
 )
-from tracker.sources import DOCUMENTATION_URL, REPOSITORY_URL
 
 COUNTRIES_HELP = lazy_gettext(
     "States of the European list of the data scope (43 states) that the "
@@ -510,37 +509,9 @@ def footer_text(
             the first case.
 
     Returns:
-        The text, which ends with the links to the source code and to the
-        documentation, and whether it is a failure notice (shown as a paragraph)
+        The text, and whether it is a failure notice (shown as a paragraph)
         rather than a plain caption.
     """
-    text, failed = _footer_body(
-        repo_id=repo_id,
-        revision=revision,
-        revision_date=revision_date,
-        configured=configured,
-        hub_failure=hub_failure,
-        unreachable=unreachable,
-        from_snapshot=from_snapshot,
-    )
-    links = (
-        f"[{gettext('Source code')}]({REPOSITORY_URL}) "
-        f"[{gettext('Documentation')}]({DOCUMENTATION_URL})"
-    )
-    return f"{text} {links}", failed
-
-
-def _footer_body(
-    *,
-    repo_id: str,
-    revision: str,
-    revision_date: str | None,
-    configured: str,
-    hub_failure: str | None,
-    unreachable: str,
-    from_snapshot: bool,
-) -> tuple[str, bool]:
-    """Build the footer text with no links: see `footer_text` for the arguments."""
     if revision_date:
         revision_note = gettext(
             "revision %(revision)s of %(date)s",
@@ -591,6 +562,24 @@ def _footer_body(
             note=revision_note,
         )
     return text, True
+
+
+def footer_line(note: str, refresh: str | None, version: str) -> str:
+    """Build the data line of the footer.
+
+    Args:
+        note: The revision of the data, or the notice of a failed read, from
+            `footer_text`.
+        refresh: The refresh line, or None on the Overview, which shows it under
+            its figures.
+        version: The version of the app.
+    """
+    parts = [note]
+    if refresh:
+        parts.append(refresh)
+    parts.append(gettext("Version %(version)s.", version=version))
+    parts.append(gettext("Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0."))
+    return " ".join(parts)
 
 
 def stop_text(stop: SourceStop, name: str, reason: str) -> str:

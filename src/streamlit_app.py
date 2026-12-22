@@ -7,7 +7,7 @@ and the filters), then runs the page that the visitor chose.
 
 import streamlit as st
 
-from app import cache, language, navigation, sidebar
+from app import cache, footer, language, navigation, sidebar
 from app.state import view_state
 from tracker.display.i18n import gettext
 from tracker.display.texts import month_note
@@ -37,3 +37,4 @@ if note:
     selection.period_note.caption(note)
 
 page.run()
+footer.render(loaded, page.url_path)

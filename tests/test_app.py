@@ -46,6 +46,7 @@ from streamlit.testing.v1 import AppTest
 from streamlit.testing.v1.element_tree import Block as TreeBlock
 from streamlit.util import calc_hash
 
+import tracker
 from app import cache, filter_query, language, sidebar, where
 from tracker import clock
 from tracker.clock import utc_today
@@ -399,7 +400,7 @@ def test_the_data_page_sends_to_the_about_page_for_the_datasets_with_no_query(
     texts = [md.value for md in at.markdown]
     assert "The About page gives the published datasets and their licences." in texts
     assert "on the Hub as" not in " ".join(texts)
-    (link,) = [i for i in at.get("page_link") if i.proto.label == "About"]
+    (link,) = [i for i in page_links(at) if i.proto.label == "About"]
     assert link.proto.page == "about"
     assert link.query_string == ""
     assert open_page(at, "about").title[0].value == "About"
@@ -524,7 +525,7 @@ def test_empty_selection_stops_with_a_message(sample_data_dir):
     assert drawn_after_the_message(at) == []
     assert not at.metric
     assert not at.expander
-    assert not at.get("page_link")
+    assert not page_links(at)
 
 
 def test_country_filter_restricts_kpi_and_bar(sample_data_dir):
@@ -869,20 +870,99 @@ def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
     assert bar_segments(bars_chart(at)) == {("Bulgaria", "Sabotage"): (1, 0)}
 
 
-FOOTER_LINKS = (
-    "[Source code](https://github.com/tryph0n/hybrid-tracker) "
-    "[Documentation](https://hybrid-tracker.readthedocs.io)"
-)
-"""The end of the footer, in its caption and in its notices."""
+FOOTER_LINKS = [
+    ("Data and method", "data", ":material/dataset:"),
+    ("Credits", "credits", ":material/copyright:"),
+    ("About", "about", ":material/info:"),
+    (
+        "Report an error",
+        "https://github.com/tryph0n/hybrid-tracker/issues/new?template=data-error.yml",
+        ":material/flag:",
+    ),
+    (
+        "Source code",
+        "https://github.com/tryph0n/hybrid-tracker",
+        ":material/code:",
+    ),
+    (
+        "Documentation",
+        "https://hybrid-tracker.readthedocs.io",
+        ":material/description:",
+    ),
+]
+"""The links of the footer in order: label, target and icon."""
+
+
+def footer_leaves(at: AppTest) -> list:
+    """The elements of the footer: the divider and what follows it."""
+    leaves = main_leaves(at)
+    return leaves[len(page_leaves(at)) :]
+
+
+def footer_links(at: AppTest) -> list[tuple[str, str, str]]:
+    """The label, the target and the icon of each link of the footer."""
+    return [
+        (leaf.proto.label, leaf.proto.page, leaf.proto.icon)
+        for leaf in footer_leaves(at)
+        if leaf.type == "page_link"
+    ]
+
+
+def footer_line(at: AppTest) -> str:
+    """The data line of the footer, a caption or, for a notice, a paragraph."""
+    return footer_leaves(at)[-1].value
 
 
 def test_footer_gives_the_revision_and_its_date(sample_data_dir):
     at = run_app()
-    footer = at.caption[-1].value
-    assert hub.REPO_ID in footer
-    assert f"revision {REVISION[:7]} of {REVISION_DATE}" in footer
-    assert "snapshot" not in footer
-    assert footer.endswith(FOOTER_LINKS)
+    footer = footer_leaves(at)[-1]
+    assert footer.type == "caption"
+    assert hub.REPO_ID in footer.value
+    assert f"revision {REVISION[:7]} of {REVISION_DATE}" in footer.value
+    assert "snapshot" not in footer.value
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["overview", "map", "countries", "actors", "events", "data", "credits", "about"],
+)
+def test_every_page_ends_with_the_footer_links_with_no_query(sample_data_dir, path):
+    at = run_app() if path == "overview" else open_page(run_app(), path)
+
+    assert footer_links(at) == [
+        (label, target, icon) for label, target, icon in FOOTER_LINKS
+    ]
+    pages = [leaf for leaf in footer_leaves(at) if leaf.type == "page_link"]
+    assert [leaf.query_string for leaf in pages[:3]] == ["", "", ""]
+
+
+def test_the_footer_data_line_gives_the_refresh_the_version_and_the_licences(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "map")
+
+    line = footer_line(at)
+    assert "Refresh time unknown" in line
+    assert f"Version {tracker.__version__}." in line
+    assert line.endswith("Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0.")
+
+
+def test_the_overview_footer_leaves_out_the_refresh_line_that_its_figures_show(
+    sample_data_dir,
+):
+    at = run_app()
+
+    assert "Refresh time" not in footer_line(at)
+    assert sum("Refresh time" in c.value for c in at.caption) == 1
+
+
+def test_the_footer_shows_when_no_incident_matches_the_filters(sample_data_dir):
+    at = run_app()
+    at.multiselect(key="sources").set_value([]).run()
+
+    assert drawn_after_the_message(at) == []
+    assert len(footer_links(at)) == len(FOOTER_LINKS)
+    assert f"revision {REVISION[:7]} of {REVISION_DATE}" in footer_line(at)
 
 
 def test_the_revision_variable_gives_the_revision_read(
@@ -1947,7 +2027,7 @@ def test_the_bars_count_the_incidents_in_a_country_only(map_page):
 
 def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
     at = map_page
-    elements = list(at.main)
+    elements = page_nodes(at)
     where = next(
         n
         for n, element in enumerate(elements)
@@ -1961,7 +2041,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
     assert not at.columns
     events_links = [
         item
-        for item in at.get("page_link")
+        for item in page_links(at)
         if item.proto.page_script_hash == calc_hash("events")
     ]
     assert len(events_links) == 4
@@ -2755,7 +2835,12 @@ def test_each_chart_sits_in_a_card_no_table_does_and_no_page_draws_a_divider(
 ):
     at = open_page(run_app(), path)
     assert not at.exception
-    assert not at.divider
+    assert [element.type for element in at.main.children.values()][-3:] == [
+        "divider",
+        "flex_container",
+        "caption",
+    ]
+    assert len(at.divider) == 1
     assert not any(bordered_blocks(card) for card in bordered_blocks(at.main))
     drawn = ancestors_of(at, "plotly_chart")
     assert len(drawn) >= charts
@@ -3749,7 +3834,7 @@ def test_an_address_with_no_lang_gets_none_after_a_switch(
 def test_a_link_under_the_sources_table_opens_the_credits_page(sample_data_dir):
     at = open_page(run_app(), "data")
 
-    (link,) = [i for i in at.get("page_link") if i.proto.label == "Credits"]
+    (link,) = [i for i in page_links(at) if i.proto.label == "Credits"]
     assert link.proto.page == "credits"
     assert not any(s.citation in captions(at) for s in SOURCES.values())
     assert [title.value for title in at.title] == ["Data and method"]
@@ -3779,7 +3864,7 @@ def test_the_about_page_links_the_datasets_from_datasets_and_the_credits_page(
     assert "Pull requests are not accepted" in text
     assert "(https://github.com/tryph0n/hybrid-tracker/issues/new/choose)" in text
     assert "(https://github.com/tryph0n/hybrid-tracker/blob/main/SECURITY.md)" in text
-    (link,) = at.get("page_link")
+    (link,) = page_links(at)
     assert link.proto.label == "Credits"
     assert link.proto.page == "credits"
 
@@ -3931,18 +4016,18 @@ def test_the_countries_link_under_the_countries_note_opens_the_countries_page_wi
 ):
     countries_hash = calc_hash("countries")
     without_lang = map_at(sources="eodi")
-    link = without_lang.get("page_link")[-1].proto
+    link = page_links(without_lang)[-1].proto
     assert link.label == "Rank the countries"
     assert (link.page_script_hash, link.query_string) == (
         countries_hash,
         "sources=eodi",
     )
-    elements = list(without_lang.main)
+    elements = page_nodes(without_lang)
     assert elements[-1].type == "page_link"
     assert elements[-2].value.startswith("Incidents per country, states of the Euro")
 
     with_lang = map_at(sources="eodi", lang="en")
-    link = with_lang.get("page_link")[-1].proto
+    link = page_links(with_lang)[-1].proto
     assert (link.page_script_hash, link.query_string) == (
         countries_hash,
         "sources=eodi&lang=en",
@@ -3961,7 +4046,7 @@ def test_the_map_page_says_that_no_event_matches_the_filters_and_stops(
     assert at.info[0].value == STOPPED
     assert drawn_after_the_message(at) == []
     assert not at.get("plotly_chart")
-    assert not at.get("page_link")
+    assert not page_links(at)
 
 
 def overview_at(theme: str = "light", **address: str) -> AppTest:
@@ -4011,7 +4096,7 @@ def test_the_overview_caption_of_the_last_30_days_shows_for_a_month_dated_event(
     at = run_app()
 
     assert "counts in a window only if that date falls" in captions(at)
-    top = list(at.main.children.values())
+    top = top_of_page(at)
     figures = next(
         n for n, element in enumerate(top) if element.type == "grid_container"
     )
@@ -4087,7 +4172,7 @@ def tile_link_labels(at: AppTest) -> list[str]:
 
 def overview_links(at: AppTest) -> list:
     """The page links of a page in page order, as their messages."""
-    return [item.proto for item in at.get("page_link")]
+    return [item.proto for item in page_links(at)]
 
 
 def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
@@ -4101,7 +4186,7 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
         + [calc_hash("countries")]
         + [calc_hash("events")] * (len(tiles_of(at)) + 3)
     )
-    top = list(at.main.children.values())
+    top = top_of_page(at)
     figures = next(
         n for n, element in enumerate(top) if element.type == "grid_container"
     )
@@ -4118,7 +4203,6 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
         "flex_container",
         "flex_container",
         "flex_container",
-        "caption",
         "caption",
     ]
     assert top[figures + 1].value.startswith(("Last refreshed", "Refresh time"))
@@ -4141,7 +4225,6 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
         "States named by the sources"
     )
     assert top[figures + 12].value.startswith("Each bar is the share")
-    assert top[figures + 13].value.startswith("Data:")
     assert [tile[0] for tile in tiles_of(at)] == ["At a place", "In a country only"]
     assert len(at.get("plotly_chart")) == 2
     assert "Where" not in [header.value for header in at.header]
@@ -4433,8 +4516,37 @@ def main_leaves(at: AppTest) -> list:
     return leaves
 
 
-def drawn_after_the_message(at: AppTest) -> list[str]:
-    """The type of each element of the main area that follows the last message."""
+def top_of_page(at: AppTest) -> list:
+    """The elements of the main area that the page draws, before the footer.
+
+    The footer starts with the one divider of the site.
+    """
+    top = list(at.main.children.values())
+    divider = next((n for n, el in enumerate(top) if el.type == "divider"), len(top))
+    return top[:divider]
+
+
+def page_nodes(at: AppTest) -> list:
+    """The main area and each element and container in it, in page order, before the footer."""
+    nodes = list(at.main)
+    divider = next((n for n, el in enumerate(nodes) if el.type == "divider"), None)
+    return nodes if divider is None else nodes[:divider]
+
+
+def page_leaves(at: AppTest) -> list:
+    """Every element that the page draws, containers opened, before the footer."""
     leaves = main_leaves(at)
+    divider = next((n for n, el in enumerate(leaves) if el.type == "divider"), None)
+    return leaves if divider is None else leaves[:divider]
+
+
+def page_links(at: AppTest) -> list:
+    """The page links that the page draws, not those of the footer."""
+    return [leaf for leaf in page_leaves(at) if leaf.type == "page_link"]
+
+
+def drawn_after_the_message(at: AppTest) -> list[str]:
+    """The type of each element that the page draws after its last message."""
+    leaves = page_leaves(at)
     last = max(i for i, leaf in enumerate(leaves) if leaf.type == "info")
     return [leaf.type for leaf in leaves[last + 1 :]]

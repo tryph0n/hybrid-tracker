@@ -22,9 +22,7 @@ from app.blocks import (
 )
 from app.state import view_state
 from tracker.display import charts
-from tracker.display.hub import REPO_ID, UNREACHABLE
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.texts import footer_text
 
 URL_PATH = "overview"
 TITLE = lazy_gettext("Overview")
@@ -108,17 +106,3 @@ def render(
         page_of(page_actors.URL_PATH),
         params,
     )
-
-    footer, failed = footer_text(
-        repo_id=REPO_ID,
-        revision=loaded.revision,
-        revision_date=loaded.revision_date,
-        configured=loaded.configured,
-        hub_failure=loaded.hub_failure,
-        unreachable=UNREACHABLE,
-        from_snapshot=loaded.from_snapshot,
-    )
-    if failed:
-        st.markdown(footer)
-    else:
-        st.caption(footer)

@@ -14,6 +14,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     follow_link,
     main_leaves,
     open_page,
+    page_links,
     page_texts,
     run_app,
 )
@@ -389,4 +390,4 @@ def test_with_no_match_the_title_comes_before_the_message_and_nothing_follows(
     assert at.info[0].value == "No event matches these filters."
     assert not at.expander
     assert not at.get("plotly_chart")
-    assert not at.get("page_link")
+    assert not page_links(at)
