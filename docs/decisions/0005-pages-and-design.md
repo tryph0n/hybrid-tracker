@@ -3,6 +3,14 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #602 cuts the Events table to six columns: Date, Country,
+What, Status, Attribution and Attributed by, with Date pinned, and Place after
+Country only when the place choice is not "All". The other columns are hidden
+with `column_order`, so the data keeps them and the column menu lists them.
+Reason: 16 columns with the four sources need a long sideways scroll on a
+phone. The latest events of the Overview and the table of a place on the
+Geography page are unchanged.
+
 2026-12-22: issue #598 (Part A) sets the width of a line of text to 680 px on
 the About, Credits and Data and method pages: each `st.markdown` and
 `st.caption` call of these pages passes `width=TEXT_WIDTH` (`app/blocks.py`).

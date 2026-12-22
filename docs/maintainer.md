@@ -248,8 +248,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   which are the same in every language; the page writes it on each run, "all"
   included, and an unknown value opens "all". The code of each line is
   `where_part` in `tracker/display/views.py`, which `where_split` counts, so
-  that the filter and the split line cannot differ. The Events table has a
-  Place column after the Country column. The search and the place stay after a
+  that the filter and the split line cannot differ. The Events table shows
+  six columns in this order: Date, Country, What, Status, Attribution and
+  Attributed by. Date is pinned. Place shows after Country when the place choice
+  is not "All". The other columns (End date, Domain, Category, Drone presence,
+  Actors and the links) are hidden with `column_order`: the data of the table
+  keeps them and its column menu lists them. The search and the place stay after a
   switch to another page and back: Streamlit deletes the value of a widget that
   a run does not draw, so the page keeps both under keys of the session that no
   widget owns. A box and a filter with no value take the address when it holds
