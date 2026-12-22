@@ -2475,7 +2475,9 @@ def test_the_points_map_gets_the_style_file_of_its_theme_and_language(
 
 
 def test_a_static_file_url_takes_the_base_path_of_the_server(monkeypatch):
-    monkeypatch.setattr(st, "get_option", lambda name: "/tracker/")
+    monkeypatch.setattr(
+        st, "get_option", {"server.baseUrlPath": "/tracker/"}.__getitem__
+    )
 
     assert where.static_file_url("f.json") == "/tracker/app/static/f.json"
 
