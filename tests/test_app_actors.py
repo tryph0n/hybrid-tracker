@@ -1,9 +1,11 @@
 """The Actors page run headless with AppTest, on the sample data with two more states."""
 
+import json
+
 import pandas as pd
 import plotly.io as pio
 import pytest
-from conftest import APP, events_path, read_events
+from conftest import APP, events_path, missing_actors_table, read_events
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
@@ -15,13 +17,14 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     follow_link,
     main_leaves,
     open_page,
+    page_column,
     page_leaves,
     page_links,
     page_texts,
     run_app,
 )
 
-from tracker.display import i18n, texts
+from tracker.display import hub, i18n, texts
 
 CHART_COUNT_OF_A_LEVEL = 3
 """The timeline, the domain mix and the countries of one level."""
@@ -129,6 +132,10 @@ def test_the_open_russia_expander_has_one_row_for_each_level_and_a_line_for_an_e
         ["Leiden University dataset (B. Schuurman)"],
     ]
     assert [list(t["incidents"]) for t in tables] == [[1], [8]]
+    assert [
+        json.loads(d.proto.columns)["incidents"]["type_config"]["format"]
+        for d in box.dataframe
+    ] == ["%,d", "%,d"]
 
 
 def test_opening_an_expander_draws_its_rows_and_closing_it_restores_the_page(
@@ -212,7 +219,10 @@ def test_the_table_of_the_states_follows_the_captions_and_lists_every_state_and_
 ):
     at = actors_at()
 
-    assert [h.value for h in at.main.header] == ["States named by the sources"]
+    assert [h.value for h in at.main.header] == [
+        "States named by the sources",
+        "Groups named by the sources",
+    ]
     assert states_rows(at) == [
         ["Russian Federation", 9, 1, 8, 0],
         ["No state named", 7, None, None, None],
@@ -283,7 +293,7 @@ def test_the_link_of_an_open_state_lists_the_incidents_that_its_expander_counts(
 
 
 def test_every_text_of_the_page_is_french_with_the_french_catalogue(
-    two_more_states, marked_french_catalogue, language
+    two_more_states, named_groups, marked_french_catalogue, language
 ):
     at = run_app("fr")
     i18n.set_language_provider(lambda: "fr")
@@ -452,3 +462,144 @@ def test_with_no_match_the_title_comes_before_the_message_and_nothing_follows(
     assert not at.expander
     assert not at.get("plotly_chart")
     assert not page_links(at)
+
+
+@pytest.fixture
+def named_groups(sample_data_dir, monkeypatch):
+    """Name groups in four EODI rows and serve a small `threat_actors` table.
+
+    The rows name APT28 and Sandworm, APT28, Killnet, and no group. Sandworm has
+    no row in the table, and Killnet has no alias and a curated country.
+    """
+    eodi = read_events("eodi")
+    ids = eodi["event_id"].tolist()[:4]
+    names = dict(zip(ids, ["APT28; Sandworm", "APT28", "Killnet", None], strict=True))
+    eodi["actor_name"] = eodi["event_id"].map(names)
+    eodi.to_csv(events_path("eodi"), index=False)
+    table = pd.DataFrame(
+        {
+            "actor": ["APT28", "Killnet"],
+            "aliases": [["FANCY BEAR", "Sofacy"], []],
+            "country": ["RU", "RU"],
+            "country_source": ["misp-galaxy", "curation"],
+            "country_publisher": [None, "Flashpoint"],
+            "country_quote": [None, "likely based in Russia"],
+        }
+    )
+    monkeypatch.setattr(hub, "fetch_actors", lambda commit: table)
+
+
+def groups_table(at: AppTest):
+    (table,) = [t for t in at.dataframe if "group" in t.value.columns]
+    return table
+
+
+def type_in_search(at: AppTest, text: str) -> AppTest:
+    at.text_input(key="actor_group_search").set_value(text).run()
+    assert not at.exception, [error.value for error in at.exception]
+    return at
+
+
+def test_the_groups_block_ends_the_page_after_the_last_expander(named_groups):
+    at = actors_at()
+
+    kinds = [child.type for child in page_column(at).children.values()]
+    last_expander = max(i for i, kind in enumerate(kinds) if kind == "expander")
+    assert kinds[last_expander + 1] == "header"
+    assert [h.value for h in at.main.header][-1] == "Groups named by the sources"
+    assert [h.proto.tag for h in at.main.header][-1] == "h2"
+    captions = [c.value for c in at.caption]
+    assert (
+        "The country of a group is its country of origin, not proof that a state "
+        "directs it." in captions
+    )
+    assert "Sources that name groups: EODI." in captions
+    assert [t.label for t in at.text_input] == ["Name or alias"]
+
+
+def test_the_groups_table_has_the_columns_in_order_and_the_values_of_the_rows(
+    named_groups,
+):
+    table = groups_table(actors_at())
+
+    columns = json.loads(table.proto.columns)
+    assert list(table.proto.column_order) == [
+        "group",
+        "aliases",
+        "incidents",
+        "sources",
+        "country",
+        "country_by",
+        "words",
+    ]
+    assert columns["group"]["pinned"] is True
+    assert "width" not in columns["group"]
+    assert columns["incidents"]["type_config"]["format"] == "%,d"
+    rows = table.value.set_index("group")
+    assert list(rows.index) == ["APT28", "Killnet", "Sandworm"]
+    assert rows["incidents"].tolist() == [2, 1, 1]
+    assert list(rows.loc["APT28", "aliases"]) == ["FANCY BEAR", "Sofacy"]
+    assert rows.loc["APT28", "country_by"] == "MISP galaxy"
+    assert rows.loc["Killnet", "country_by"] == "Flashpoint"
+    assert rows.loc["Killnet", "words"] == "likely based in Russia"
+    assert rows.loc["Sandworm", "country"] == ""
+
+
+def test_a_text_narrows_the_groups_and_clearing_it_restores_the_table(named_groups):
+    at = actors_at()
+    before = groups_table(at).value.copy()
+
+    type_in_search(at, "fancy bear")
+    assert groups_table(at).value["group"].tolist() == ["APT28"]
+    assert not at.info
+
+    type_in_search(at, "")
+    pd.testing.assert_frame_equal(groups_table(at).value, before)
+
+
+def test_a_text_that_matches_no_group_shows_the_line_and_keeps_the_field(named_groups):
+    at = type_in_search(actors_at(), "zzzz")
+
+    assert [i.value for i in at.info] == ["No group matches this name or alias."]
+    assert not [t for t in at.dataframe if "group" in t.value.columns]
+    assert at.text_input(key="actor_group_search").value == "zzzz"
+
+
+def test_with_no_group_in_the_selection_the_block_gives_the_line_and_no_field(
+    named_groups,
+):
+    at = actors_at(sources=["leiden"])
+
+    captions = [c.value for c in at.caption]
+    assert "No source names a group in the selection." in captions
+    assert "Sources that name groups: EODI." in captions
+    assert not at.text_input
+    assert not [t for t in at.dataframe if "group" in t.value.columns]
+
+
+def test_with_no_group_in_the_published_data_the_caption_has_no_sources_sentence(
+    two_more_states,
+):
+    captions = [c.value for c in actors_at().caption]
+
+    assert not [c for c in captions if c.startswith("Sources that name groups")]
+    assert "No source names a group in the selection." in captions
+
+
+def test_when_the_table_cannot_be_read_the_block_has_three_columns_and_the_note(
+    named_groups, monkeypatch
+):
+    monkeypatch.setattr(hub, "fetch_actors", missing_actors_table)
+    at = actors_at()
+
+    assert list(groups_table(at).proto.column_order) == [
+        "group",
+        "incidents",
+        "sources",
+    ]
+    assert (
+        "The aliases and the countries of the groups could not be read, so the "
+        "search covers the group names only."
+    ) in [c.value for c in at.caption]
+    type_in_search(at, "fancy")
+    assert [i.value for i in at.info] == ["No group matches this name or alias."]

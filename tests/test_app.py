@@ -3791,15 +3791,6 @@ def test_a_key_in_another_language_than_the_session_holds_the_text_of_its_key(
     assert "Aerien" in set(tables.shown.rows["domain_label"])
 
 
-def test_the_loaded_data_holds_the_table_of_the_groups_of_the_read(
-    sample_data_dir, monkeypatch
-):
-    actors = pd.DataFrame({"actor": ["APT28"]})
-    monkeypatch.setattr(hub, "fetch_actors", lambda commit: actors)
-
-    assert cache.load_in("en").actors is actors
-
-
 def test_two_sessions_in_two_languages_each_list_the_incidents_of_a_place_in_their_own(
     sample_data_dir, labels_catalogue, language
 ):
