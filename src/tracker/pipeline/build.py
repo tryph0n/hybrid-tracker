@@ -58,6 +58,7 @@ from tracker.paths import CURATION_DIR, SQL_DIR
 from tracker.pipeline import dedup
 from tracker.reference import actors, geonames
 from tracker.schema import (
+    ACTOR_COLUMNS,
     CLUSTER_COLUMNS,
     CLUSTER_SQL_TYPES,
     CLUSTER_TYPES,
@@ -249,7 +250,7 @@ def check_actors(folder: Path, table: pd.DataFrame) -> None:
         UserError: The columns or the row count differ.
     """
     written = pd.read_parquet(folder / ACTORS_FILE)
-    if list(written.columns) != actors.COLUMNS or len(written) != len(table):
+    if list(written.columns) != ACTOR_COLUMNS or len(written) != len(table):
         raise UserError(f"{ACTORS_FILE} breaks its schema: {list(written.columns)}")
 
 

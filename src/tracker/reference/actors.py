@@ -46,7 +46,6 @@ SHA256 = "5bffee604295db1dbf811f00628d0a668b11797cd0e123d720011a477ed050ad"
 """Digest of the file at `COMMIT`. A download with another digest is rejected."""
 
 
-
 CURATION_FILE = "actors.csv"
 """The name of the curation file of the actors, in the curation folder."""
 
