@@ -239,8 +239,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   colour and no CSS, and wrap onto more rows on a narrow screen. Events
   (`page_events.py`) draws the search box, the filter by
   place, the table of incidents (one line chosen shows the panel
-  `incident_panel` gives: the rows of its cluster) and the two CSV downloads
-  (CC BY and CC BY-NC, each with its credits); the search text is in the
+  `incident_panel` gives: the rows of its cluster) and the two CSV downloads;
+  an information box with the hint to choose a line stands right above the
+  table and stays when a line is chosen, and is not drawn when no line matches.
+  The two download buttons (CC BY first) stand in one horizontal container, and
+  the credits of each file follow under the row, "Credits of the CC BY file:"
+  then "Credits of the CC BY-NC file:"; the search text is in the
   address as `search`, and the match is `search_incidents` in
   `tracker/display/views.py`. The filter by place (`st.segmented_control`, four
   choices: all, at a place, in a country only, with no country) is in the

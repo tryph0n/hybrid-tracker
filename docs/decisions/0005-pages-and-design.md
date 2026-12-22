@@ -3,6 +3,16 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #628 puts the hint of the Events page, "Choose a line of the
+table to see what each source records.", in an information box right above the
+table, drawn once the list is not empty and kept when a line is chosen. Reason:
+a grey caption under a table that fills the screen is not seen before the
+reader scrolls, and a box that comes and goes would move the table under the
+cursor. The two download buttons stand in one horizontal container, CC BY
+first, and the credits of each file follow under the row with the headings
+"Credits of the CC BY file:" and "Credits of the CC BY-NC file:", because with
+the buttons side by side no credit line is just under its button.
+
 2026-12-22: issue #602 cuts the Events table to six columns: Date, Country,
 What, Status, Attribution and Attributed by, with Date pinned, and Place after
 Country only when the place choice is not "All". The other columns are hidden
