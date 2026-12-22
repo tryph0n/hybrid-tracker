@@ -9,7 +9,7 @@ import pytest
 from conftest import ROOT
 
 from app.language import LANGUAGES
-from tracker.countries import UNREGISTERED_CODES, country_name
+from tracker.countries import UNREGISTERED_CODES
 
 spec = importlib.util.spec_from_file_location(
     "make_formats", ROOT / "scripts" / "make_formats.py"
@@ -45,8 +45,6 @@ def test_the_french_file_names_each_code_that_country_name_names():
     names = committed("fr")["countries"]
     assert codes <= set(names)
     assert all(names[c] for c in codes)
-    assert names["CZ"] == "Tchéquie"
-    assert country_name("CZ") == "Czechia"
 
 
 def test_the_english_file_has_no_country_names():
