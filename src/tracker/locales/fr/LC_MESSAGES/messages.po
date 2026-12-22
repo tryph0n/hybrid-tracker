@@ -154,79 +154,87 @@ msgstr ""
 
 #: src/app/data_limits.py:18
 msgid "14 December 2026"
-msgstr ""
+msgstr "14 décembre 2026"
 
 #: src/app/data_limits.py:52
 msgid "Rows that the source serves"
-msgstr ""
+msgstr "Lignes que la source sert"
 
 #: src/app/data_limits.py:53
 msgid "A target country, or the European Union"
-msgstr ""
+msgstr "Un pays cible, ou l'Union européenne"
 
 #: src/app/data_limits.py:56
 msgid "Target on the European list of 43 states, or the European Union"
-msgstr ""
+msgstr "Cible sur la liste européenne de 43 États, ou l'Union européenne"
 
 #: src/app/data_limits.py:59 src/app/data_limits.py:72
 msgid "Start on or after 1 January 2022"
-msgstr ""
+msgstr "Début le 1er janvier 2022 ou après"
 
 #: src/app/data_limits.py:62
 msgid "Actor type not `Criminal`, `Terrorist` or `Hobbyist`"
-msgstr ""
+msgstr "Type d'acteur autre que `Criminal`, `Terrorist` ou `Hobbyist`"
 
 #: src/app/data_limits.py:67
 msgid "An event type other than `Undetermined`: published"
-msgstr ""
+msgstr "Un type d'événement autre que `Undetermined` : publié"
 
 #: src/app/data_limits.py:70
 msgid "Incidents that the source serves"
-msgstr ""
+msgstr "Incidents que la source sert"
 
 #: src/app/data_limits.py:71
 msgid "A start date"
-msgstr ""
+msgstr "Une date de début"
 
 #: src/app/data_limits.py:75
 msgid "A receiver on the European list, or a European region code"
-msgstr ""
+msgstr "Un destinataire de la liste européenne, ou un code de région européenne"
 
 #: src/app/data_limits.py:81
 msgid ""
 "At least one initiator that is not a criminal, a terrorist, an individual"
 " hacker or a hacker for hire with no state link"
 msgstr ""
+"Au moins un initiateur qui n'est ni un criminel, ni un terroriste, ni un "
+"pirate individuel, ni un pirate à gages sans lien avec un État"
 
 #: src/app/data_limits.py:88
 msgid "An incident type other than \"Not available\": published"
-msgstr ""
+msgstr "Un type d'incident autre que « Not available » : publié"
 
 #: src/app/data_limits.py:91
 msgid "Rows that the source serves, all published"
-msgstr ""
+msgstr "Lignes que la source sert, toutes publiées"
 
 #: src/app/data_limits.py:92
 msgid "Rows of the `EventData` sheet"
-msgstr ""
+msgstr "Lignes de la feuille `EventData`"
 
 #: src/app/data_limits.py:96
 msgid ""
 "Rows with an incident year (19 blank rows and 4 notes of the author left "
 "out): published"
 msgstr ""
+"Lignes avec une année d'incident (19 lignes vides et 4 notes de l'auteur "
+"écartées) : publié"
 
 #: src/app/data_limits.py:104
 msgid ""
 "The steps are in the order in which the tracker applies them, so a row "
 "that fails two filters counts at the first one."
 msgstr ""
+"Les étapes suivent l'ordre dans lequel le tracker les applique : une "
+"ligne qui échoue à deux filtres est donc comptée au premier."
 
 #: src/app/data_limits.py:111
 msgid ""
 "The four published counts add up to the 1,832 rows of the NonCommercial "
 "dataset, which form 1,821 incidents."
 msgstr ""
+"Les quatre comptes publiés font la somme des 1 832 lignes du jeu de "
+"données NonCommercial, qui forment 1 821 incidents."
 
 #: src/app/data_limits.py:120
 msgid ""
@@ -235,12 +243,19 @@ msgid ""
 " of 11 January 2025 on Italian institutional and company sites. 159 CEDB "
 "rows share their title with another CEDB row (47 titles)."
 msgstr ""
+"CEDB peut enregistrer une vague d'attaques en plusieurs lignes, une par "
+"organisation touchée : 12 lignes de CEDB enregistrent les attaques DDoS "
+"de NoName057(16) du 11 janvier 2025 contre des sites d'institutions et "
+"d'entreprises italiennes. 159 lignes de CEDB partagent leur titre avec "
+"une autre ligne de CEDB (47 titres)."
 
 #: src/app/data_limits.py:129
 msgid ""
 "EuRepoC records one row for each incident or campaign. No two EuRepoC "
 "rows have the same title."
 msgstr ""
+"EuRepoC enregistre une ligne par incident ou par campagne. Deux lignes "
+"d'EuRepoC n'ont jamais le même titre."
 
 #: src/app/data_limits.py:136
 msgid ""
@@ -248,10 +263,16 @@ msgid ""
 " rows share their title with another Leiden row (10 titles), for example "
 "Operation Doppelganger (4 rows, May 2022 to January 2025)."
 msgstr ""
+"Leiden peut enregistrer une longue activité en une ligne par période : 24"
+" lignes de Leiden partagent leur titre avec une autre ligne de Leiden (10"
+" titres), par exemple l'opération Doppelganger (4 lignes, de mai 2022 à "
+"janvier 2025)."
 
 #: src/app/data_limits.py:145
 msgid "EODI: 6 rows share their title with another EODI row (3 titles)."
 msgstr ""
+"EODI : 6 lignes partagent leur titre avec une autre ligne d'EODI (3 "
+"titres)."
 
 #: src/app/data_limits.py:151
 #, python-format
@@ -260,16 +281,24 @@ msgid ""
 "Duplicates in one source](%(url)s)), so each of these rows counts as one "
 "incident."
 msgstr ""
+"Le tracker garde à part les lignes d'une même source ([note de décision "
+"0004, Doublons dans une source](%(url)s)), si bien que chacune de ces "
+"lignes compte pour un incident."
 
 #: src/app/data_limits.py:163
 msgid "The de-duplication joins rows of EODI and Leiden only: 11 incidents."
 msgstr ""
+"La déduplication ne réunit que des lignes d'EODI et de Leiden : 11 "
+"incidents."
 
 #: src/app/data_limits.py:169
 msgid ""
 "A pair matches only when both rows have coordinates, or when the place of"
 " one row, below the country, is close to the title of the other."
 msgstr ""
+"Une paire correspond seulement quand les deux lignes ont des coordonnées,"
+" ou quand le lieu d'une ligne, en dessous du pays, est proche du titre de"
+" l'autre."
 
 #: src/app/data_limits.py:177
 #, python-format
@@ -278,6 +307,10 @@ msgid ""
 "EuRepoC, CEDB or Leiden row can join only an EODI row ([decision record "
 "0004, Match rule](%(url)s))."
 msgstr ""
+"Seules les lignes d'EODI ont des coordonnées ou un lieu en dessous du "
+"pays : une ligne d'EuRepoC, de CEDB ou de Leiden ne peut donc rejoindre "
+"qu'une ligne d'EODI ([note de décision 0004, Règle de "
+"correspondance](%(url)s))."
 
 #: src/app/data_limits.py:186
 msgid ""
@@ -285,6 +318,10 @@ msgid ""
 " (3.4% to 3.8%) that are a second or third record of a cyber incident "
 "that EuRepoC, CEDB or Leiden also records."
 msgstr ""
+"Un contrôle des données publiées a trouvé environ 62 à 69 des 1 821 "
+"incidents (3,4 % à 3,8 %) qui sont un deuxième ou un troisième "
+"enregistrement d'un incident cyber que EuRepoC, CEDB ou Leiden "
+"enregistrent aussi."
 
 #: src/app/data_limits.py:197
 msgid ""
@@ -294,6 +331,11 @@ msgid ""
 "that the source records. 25 of the `Criminal` rows give the motive "
 "Protest (13), Political-Espionage (8) or Sabotage (4)."
 msgstr ""
+"Selon le codage de la source : parmi les lignes de CEDB de 2022 ou après "
+"avec une cible européenne, CEDB code 1 221 `Criminal` et 11 `Hobbyist`. "
+"Le tracker les écarte comme criminalité de droit commun, car il prend le "
+"type d'acteur que la source enregistre. 25 des lignes `Criminal` donnent "
+"le motif Protest (13), Political-Espionage (8) ou Sabotage (4)."
 
 #: src/app/data_limits.py:210
 msgid ""
@@ -301,12 +343,18 @@ msgid ""
 "with the incident type \"Not available\": the tracker has no category for"
 " them."
 msgstr ""
+"9 lignes de CEDB avec le type d'événement `Undetermined` et 1 incident "
+"d'EuRepoC avec le type d'incident « Not available » : le tracker n'a pas "
+"de catégorie pour eux."
 
 #: src/app/data_limits.py:218
 msgid ""
 "23 EuRepoC incidents with a European receiver, a kept initiator and an "
 "incident type, and no start date: the tracker cannot place them in time."
 msgstr ""
+"23 incidents d'EuRepoC avec un destinataire européen, un initiateur "
+"retenu et un type d'incident, mais sans date de début : le tracker ne "
+"peut pas les situer dans le temps."
 
 #: src/app/data_limits.py:226
 msgid ""
@@ -314,24 +362,34 @@ msgid ""
 " into 2022: about 5, for example EuRepoC 1502, the disruption of Albanian"
 " government services in July 2022, which starts on 1 May 2021."
 msgstr ""
+"Les incidents d'EuRepoC qui débutent avant 2022 sont écartés, même s'ils "
+"se prolongent en 2022 : environ 5, par exemple EuRepoC 1502, la "
+"perturbation de services du gouvernement albanais en juillet 2022, qui "
+"débute le 1er mai 2021."
 
 #: src/app/data_limits.py:235
 msgid ""
 "About 16 CEDB rows with no target country whose text names a European "
 "target (Europe, the EU, NATO in Europe, the Baltic states)."
 msgstr ""
+"Environ 16 lignes de CEDB sans pays cible dont le texte nomme une cible "
+"européenne (Europe, UE, OTAN en Europe, États baltes)."
 
 #: src/app/data_limits.py:243
 msgid ""
 "2 CEDB rows of 2026 on Greenland, which is not on the European list of 43"
 " states."
 msgstr ""
+"2 lignes de CEDB de 2026 sur le Groenland, qui n'est pas sur la liste "
+"européenne de 43 États."
 
 #: src/app/data_limits.py:252
 msgid ""
 "In all, about 81 rows of CEDB and EuRepoC (25 + 9 + 1 + 23 + 5 + 16 + 2 ="
 " 81), against 1,248 published rows of these two sources."
 msgstr ""
+"En tout, environ 81 lignes de CEDB et d'EuRepoC (25 + 9 + 1 + 23 + 5 + 16"
+" + 2 = 81), contre 1 248 lignes publiées de ces deux sources."
 
 #: src/app/data_limits.py:261
 msgid ""
@@ -342,6 +400,12 @@ msgid ""
 "source records, and the author does not record these as events of the "
 "dataset."
 msgstr ""
+"Le jeu de données de Leiden liste dans une feuille séparée 78 incidents "
+"de 2022 à 2025 que son auteur laisse hors du jeu de données ; les raisons"
+" que donne la feuille incluent l'absence de lien clair avec la Russie. Le"
+" tracker ne prend que les lignes du jeu de données, parce que la règle "
+"d'inclusion retient les événements qu'une source enregistre, et que "
+"l'auteur n'enregistre pas ceux-ci comme des événements du jeu de données."
 
 #: src/app/data_limits.py:275
 msgid ""
@@ -351,6 +415,11 @@ msgid ""
 "aircraft. A day with no row has no measure; it does not show that no "
 "interference took place."
 msgstr ""
+"Le tableau des brouillages GNSS n'a aucune ligne pour 6 jours : les 8 et "
+"10 octobre 2022, le 31 octobre 2024, le 24 décembre 2025, le 17 février "
+"2026 et le 9 mai 2026. Le 31 octobre 2024, chaque ligne du fichier que la"
+" source a servi compte 0 aéronef. Un jour sans ligne n'a pas de mesure ; "
+"cela ne montre pas qu'aucun brouillage n'a eu lieu."
 
 #: src/app/data_limits.py:288
 #, python-format
@@ -363,11 +432,18 @@ msgid ""
 "from that date (checked on %(date)s). The part gives no cause for the "
 "change of August 2025, because no source states one."
 msgstr ""
+"Les cas par mois dans le tracker : 77 à 199 de janvier 2022 à mai 2024, "
+"29 en juin 2024, 127 à 207 de juillet 2024 à juillet 2025, 10 à 57 d'août"
+" 2025 à novembre 2026. De mai 2025 à novembre 2026, chaque compte par "
+"mois égale celui que donne le serveur d'EUvsDisinfo avec son filtre de "
+"date, et les 6 500 cas depuis janvier 2022 égalent son total à partir de "
+"cette date (vérifié le %(date)s). Cette partie n'avance aucune cause pour"
+" le changement d'août 2025, parce qu'aucune source n'en donne."
 
 #: src/app/data_limits.py:359
 #, python-format
 msgid "Measured counts, %(date)s"
-msgstr ""
+msgstr "Comptes mesurés, %(date)s"
 
 #: src/app/data_limits.py:362
 #, python-format
@@ -379,10 +455,17 @@ msgid ""
 "the rows that the sources served and that the filters leave out. They do "
 "not follow the filters of the app."
 msgstr ""
+"Les comptes de cette partie sont des valeurs fixes mesurées le %(date)s. "
+"Les lignes que les filtres écartent ne sont pas dans les données "
+"publiées, donc l'app ne peut pas les compter. Cette partie fait exception"
+" à la règle de la page selon laquelle chaque chiffre porte sur l'ensemble"
+" des données publiées : ses comptes couvrent aussi les lignes que les "
+"sources ont servies et que les filtres écartent. Ils ne suivent pas les "
+"filtres de l'app."
 
 #: src/app/data_limits.py:374
 msgid "Filters of the event sources"
-msgstr ""
+msgstr "Filtres des sources d'événements"
 
 #: src/app/data_limits.py:379 src/app/page_data.py:111
 #: src/app/page_events.py:218
@@ -391,39 +474,39 @@ msgstr "Source"
 
 #: src/app/data_limits.py:380
 msgid "Step"
-msgstr ""
+msgstr "Étape"
 
 #: src/app/data_limits.py:382
 msgid "Rows left"
-msgstr ""
+msgstr "Lignes restantes"
 
 #: src/app/data_limits.py:390
 msgid "What one row is in each source"
-msgstr ""
+msgstr "Ce qu'est une ligne dans chaque source"
 
 #: src/app/data_limits.py:394
 msgid "Cyber incidents counted twice"
-msgstr ""
+msgstr "Incidents cyber comptés deux fois"
 
 #: src/app/data_limits.py:399
 msgid "Leiden `Excluded` sheet"
-msgstr ""
+msgstr "Feuille `Excluded` de Leiden"
 
 #: src/app/data_limits.py:400
 msgid "Stanford days with no row"
-msgstr ""
+msgstr "Jours sans ligne chez Stanford"
 
 #: src/app/data_limits.py:401
 msgid "EUvsDisinfo cases per month"
-msgstr ""
+msgstr "Cas d'EUvsDisinfo par mois"
 
 #: src/app/data_limits.py:420
 msgid "Rows that the filters leave out and that the inclusion rule can take"
-msgstr ""
+msgstr "Lignes que les filtres écartent et que la règle d'inclusion peut retenir"
 
 #: src/app/data_limits.py:424
 msgid "By a filter of the tracker:"
-msgstr ""
+msgstr "Par un filtre du tracker :"
 
 #: src/app/footer.py:35 src/app/page_data.py:22 src/app/page_data.py:68
 msgid "Data and method"
@@ -544,51 +627,55 @@ msgstr ""
 
 #: src/app/page_about.py:21
 msgid "Who maintains the project, the licences and how to contribute."
-msgstr ""
+msgstr "Qui maintient le projet, les licences et comment contribuer."
 
 #: src/app/page_about.py:37
 #, python-brace-format
 msgid "Maintainer: {name}"
-msgstr ""
+msgstr "Mainteneur : {name}"
 
 #: src/app/page_about.py:39
 msgid "Licences"
-msgstr ""
+msgstr "Licences"
 
 #: src/app/page_about.py:41
 #, python-brace-format
 msgid "Code: [Apache License 2.0]({url})"
-msgstr ""
+msgstr "Code : [Apache License 2.0]({url})"
 
 #: src/app/page_about.py:45
 #, python-brace-format
 msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
-msgstr ""
+msgstr "Jeu de données ouvert : CC BY 4.0, sur le Hub sous le nom {dataset}"
 
 #: src/app/page_about.py:51
 #, python-brace-format
 msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""
+"Jeu de données NonCommercial : CC BY-NC 4.0, sur le Hub sous le nom "
+"{dataset}"
 
 #: src/app/page_about.py:62
 msgid "Contribute"
-msgstr ""
+msgstr "Contribuer"
 
 #: src/app/page_about.py:65
 msgid ""
 "Issues are welcome. Pull requests are not accepted: each change starts "
 "from an issue that the maintainer decides."
 msgstr ""
+"Les issues sont bienvenues. Les pull requests ne sont pas acceptées : "
+"chaque changement part d'une issue que le mainteneur décide."
 
 #: src/app/page_about.py:71
 #, python-brace-format
 msgid "[Open an issue]({url}) with the form that fits."
-msgstr ""
+msgstr "[Ouvrir une issue]({url}) avec le formulaire qui convient."
 
 #: src/app/page_about.py:77
 #, python-brace-format
 msgid "To report a vulnerability, read the [security policy]({url})."
-msgstr ""
+msgstr "Pour signaler une vulnérabilité, lisez la [politique de sécurité]({url})."
 
 #: src/app/page_actors.py:41
 msgid ""
@@ -863,27 +950,31 @@ msgstr ""
 
 #: src/app/page_credits.py:14
 msgid "Who makes each dataset, where it comes from and how to credit it."
-msgstr ""
+msgstr "Qui produit chaque jeu de données, d'où il vient et comment le citer."
 
 #: src/app/page_credits.py:27 src/app/page_data.py:137
 msgid "Licence"
-msgstr ""
+msgstr "Licence"
 
 #: src/app/page_credits.py:28
 msgid "Citation"
-msgstr ""
+msgstr "Citation"
 
 #: src/app/page_credits.py:41
 msgid ""
 "The data on this site comes from the teams below. The project thanks them"
 " for their work and for the right to reuse it."
 msgstr ""
+"Les données de ce site viennent des équipes ci-dessous. Le projet les "
+"remercie de leur travail et du droit de les réutiliser."
 
 #: src/app/page_data.py:24
 msgid ""
 "Where the data comes from, how fresh it is, and what is counted and what "
 "is not."
 msgstr ""
+"D'où viennent les données, leur fraîcheur, ce qui est compté et ce qui ne"
+" l'est pas."
 
 #: src/app/page_data.py:28 src/app/sidebar.py:220
 msgid "Sources"
@@ -891,41 +982,43 @@ msgstr "Sources"
 
 #: src/app/page_data.py:29
 msgid "Period covered by each source"
-msgstr ""
+msgstr "Période couverte par chaque source"
 
 #: src/app/page_data.py:30
 msgid "Freshness of each source"
-msgstr ""
+msgstr "Fraîcheur de chaque source"
 
 #: src/app/page_data.py:31
 msgid "Definitions"
-msgstr ""
+msgstr "Définitions"
 
 #: src/app/page_data.py:32
 msgid "What the data includes"
-msgstr ""
+msgstr "Ce que les données incluent"
 
 #: src/app/page_data.py:33
 msgid "Known limits"
-msgstr ""
+msgstr "Limites connues"
 
 #: src/app/page_data.py:35
 msgid "Published datasets"
-msgstr ""
+msgstr "Jeux de données publiés"
 
 #: src/app/page_data.py:71
 msgid ""
 "Every figure on this page is about the whole published data and ignores "
 "the filters."
 msgstr ""
+"Chaque chiffre de cette page porte sur l'ensemble des données publiées et"
+" ignore les filtres."
 
 #: src/app/page_data.py:109 src/app/page_data.py:205
 msgid "Short name"
-msgstr ""
+msgstr "Nom court"
 
 #: src/app/page_data.py:112
 msgid "Update"
-msgstr ""
+msgstr "Mise à jour"
 
 #: src/app/page_data.py:114 src/app/page_events.py:40 src/app/page_events.py:87
 #: src/tracker/display/charts.py:297
@@ -939,32 +1032,38 @@ msgid ""
 "counts incidents, shows other numbers. Blank: the source holds no "
 "incidents (see the note below)."
 msgstr ""
+"Les lignes de la source dans les données publiées, quels que soient les "
+"filtres. Un incident peut avoir des lignes de plusieurs sources, donc la "
+"page Événements, qui compte des incidents, montre d'autres nombres. Vide "
+": la source ne contient aucun incident (voir la note ci-dessous)."
 
 #: src/app/page_data.py:124
 msgid "Downloaded"
-msgstr ""
+msgstr "Téléchargé"
 
 #: src/app/page_data.py:125
 msgid "Time of the download whose data this table shows."
-msgstr ""
+msgstr "Heure du téléchargement dont ce tableau montre les données."
 
 #: src/app/page_data.py:128
 msgid "Updated by source"
-msgstr ""
+msgstr "Mise à jour par la source"
 
 #: src/app/page_data.py:130
 msgid ""
 "Date of the last change that the source gives. Blank: the source gives no"
 " date. The To column gives the newest day of its data."
 msgstr ""
+"Date du dernier changement que donne la source. Vide : la source ne donne"
+" aucune date. La colonne Au donne le jour le plus récent de ses données."
 
 #: src/app/page_data.py:135
 msgid "From"
-msgstr ""
+msgstr "Du"
 
 #: src/app/page_data.py:136
 msgid "To"
-msgstr ""
+msgstr "Au"
 
 #: src/app/page_data.py:138 src/app/page_events.py:237
 msgid "Link"
@@ -974,67 +1073,77 @@ msgstr "Lien"
 #, python-format
 msgid "%(name)s holds %(holds)s, no incidents: its Events cell is blank."
 msgstr ""
+"%(name)s contient %(holds)s, aucun incident : sa cellule Événements est "
+"vide."
 
 #: src/app/page_data.py:171
 msgid ""
 "Each bar runs from the first to the newest event day of a source. A rise "
 "in counts can follow a new source and not a real change."
 msgstr ""
+"Chaque barre va du premier au dernier jour d'événement d'une source. Une "
+"hausse des comptes peut suivre une nouvelle source et non un vrai "
+"changement."
 
 #: src/app/page_data.py:179
 #, python-format
 msgid "No bar for %(names)s: the source gives no dates that the page can read."
 msgstr ""
+"Pas de barre pour %(names)s : la source ne donne aucune date que la page "
+"puisse lire."
 
 #: src/app/page_data.py:197
 msgid "The freshness figures are missing: no quality table."
-msgstr ""
+msgstr "Les chiffres de fraîcheur manquent : pas de tableau de qualité."
 
 #: src/app/page_data.py:207
 msgid "Rows"
-msgstr ""
+msgstr "Lignes"
 
 #: src/app/page_data.py:208
 msgid "Added"
-msgstr ""
+msgstr "Ajoutées"
 
 #: src/app/page_data.py:209
 msgid "Removed"
-msgstr ""
+msgstr "Retirées"
 
 #: src/app/page_data.py:210
 msgid "Newest event"
-msgstr ""
+msgstr "Événement le plus récent"
 
 #: src/app/page_data.py:211
 msgid "Last fetch"
-msgstr ""
+msgstr "Dernière récupération"
 
 #: src/app/page_data.py:216
 msgid ""
 "Figures of the newest run of the quality table. Added and Removed count "
 "the rows that this run added to and removed from the source."
 msgstr ""
+"Chiffres de la dernière exécution du tableau de qualité. Ajoutées et "
+"Retirées comptent les lignes que cette exécution a ajoutées à la source "
+"et retirées de la source."
 
 #: src/app/page_data.py:227
 msgid "Open source alerts"
-msgstr ""
+msgstr "Alertes ouvertes sur les sources"
 
 #: src/app/page_data.py:240
 msgid "Kind"
-msgstr ""
+msgstr "Type"
 
 #: src/app/page_data.py:241
 msgid "Code"
-msgstr ""
+msgstr "Code"
 
 #: src/app/page_data.py:242
 msgid "Label"
-msgstr ""
+msgstr "Libellé"
 
 #: src/app/page_data.py:243
 msgid "Meaning"
-msgstr ""
+msgstr "Signification"
 
 #: src/app/page_data.py:260
 msgid ""
@@ -1043,6 +1152,11 @@ msgid ""
 "no state is named, or only suspicion, and then `actors` is empty. "
 "Terrorism and common crime with no state link stay out."
 msgstr ""
+"Chaque événement d'une catégorie dans le périmètre qu'enregistre une "
+"source du registre est dans les données, quelle que soit son attribution."
+" L'attribution `none` signifie qu'aucun État n'est nommé, ou seulement un"
+" soupçon, et alors `actors` est vide. Le terrorisme et la criminalité de "
+"droit commun sans lien avec un État restent exclus."
 
 #: src/app/page_data.py:269
 msgid ""
@@ -1051,6 +1165,10 @@ msgid ""
 " state for an event, the event takes that state as the source gives it, "
 "and `attributed_by` says who gives it."
 msgstr ""
+"Un lien avec un État est une déclaration d'une source. Le projet ne "
+"déduit jamais un État de la nationalité ou de l'origine d'un auteur. "
+"Quand une source enregistre un État pour un événement, l'événement prend "
+"cet État tel que la source le donne, et `attributed_by` dit qui le donne."
 
 #: src/app/page_data.py:279
 #, python-format
@@ -1064,20 +1182,34 @@ msgid ""
 " of the source, not an inference of the project: the project reads it "
 "from a field of the source and does not derive it from the group."
 msgstr ""
+"Certaines sources enregistrent comme État le pays d'origine du groupe "
+"qu'elles nomment : CEDB pour les types d'acteur `Hacktivist` et "
+"`Undetermined`, EuRepoC pour les catégories d'initiateur `Non-state-"
+"group`, `Unknown` et `Other` et les sous-catégories `Hacktivist(s)`, "
+"`Ethnic actors` et `Religious actors`. L'événement prend aussi cet État, "
+"et son `attributed_by` contient les mots « %(note)s ». Un tel État est "
+"une déclaration de la source, non une déduction du projet : le projet le "
+"lit dans un champ de la source et ne le déduit pas du groupe."
 
 #: src/app/page_data.py:306
 msgid "Counts are de-duplicated across sources only, not inside one source."
 msgstr ""
+"Les comptes sont dédupliqués entre les sources seulement, pas à "
+"l'intérieur d'une source."
 
 #: src/app/page_data.py:311
 msgid "A CEDB row and the EuRepoC row of one incident count twice."
 msgstr ""
+"Une ligne de CEDB et la ligne d'EuRepoC d'un même incident comptent deux "
+"fois."
 
 #: src/app/page_data.py:316
 msgid ""
 "Counts over time follow the coverage of each source, shown in the chart "
 "above."
 msgstr ""
+"Les comptes dans le temps suivent la couverture de chaque source, montrée"
+" dans le graphique ci-dessus."
 
 #: src/app/page_data.py:323
 msgid ""
@@ -1085,6 +1217,9 @@ msgid ""
 "of the month that the source gives, or 1 January when the source gives "
 "the year only."
 msgstr ""
+"Certaines dates sont données au mois ou à l'année seulement : l'événement"
+" est daté du 1er du mois que donne la source, ou du 1er janvier quand la "
+"source donne l'année seule."
 
 #: src/app/page_data.py:337
 #, python-format
@@ -1092,6 +1227,9 @@ msgid ""
 "To report an error in the data, [open a Data error issue](%(url)s): the "
 "form asks for the fields that a fix needs."
 msgstr ""
+"Pour signaler une erreur dans les données, [ouvrez une issue Data "
+"error](%(url)s) : le formulaire demande les champs qu'une correction "
+"exige."
 
 #: src/app/page_data.py:345
 msgid ""
@@ -1099,10 +1237,14 @@ msgid ""
 "the next refresh brings the fix. A frozen snapshot changes only with a "
 "new version of the source."
 msgstr ""
+"Signalez une erreur dans les données d'origine à la source concernée. "
+"Pour une source quotidienne, la prochaine actualisation apporte la "
+"correction. Un instantané figé ne change qu'avec une nouvelle version de "
+"la source."
 
 #: src/app/page_data.py:361
 msgid "The About page gives the published datasets and their licences."
-msgstr ""
+msgstr "La page À propos donne les jeux de données publiés et leurs licences."
 
 #: src/app/page_events.py:42
 msgid ""
