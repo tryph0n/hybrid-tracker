@@ -59,16 +59,20 @@ def refuse(revision):
     raise ConnectionError("no network")
 
 
+def refuse_table(commit):
+    raise ConnectionError("no network")
+
+
 @pytest.fixture(autouse=True)
 def no_quality(monkeypatch):
     """No test reads the quality table from the Hub unless it sets one."""
-    monkeypatch.setattr(hub, "fetch_quality", refuse)
+    monkeypatch.setattr(hub, "fetch_quality", refuse_table)
 
 
 @pytest.fixture(autouse=True)
 def no_actors(monkeypatch):
     """No test reads the table of the groups from the Hub unless it sets one."""
-    monkeypatch.setattr(hub, "fetch_actors", refuse)
+    monkeypatch.setattr(hub, "fetch_actors", refuse_table)
 
 
 @pytest.fixture
@@ -204,58 +208,62 @@ def test_the_snapshot_folder_follows_its_variable(monkeypatch, tmp_path):
     assert hub.snapshot_dir() == tmp_path
 
 
-def test_a_good_read_carries_the_quality_table(
-    tmp_path, monkeypatch, snapshot, no_months
+TABLES = [
+    pytest.param("quality", "fetch_quality", "quality.parquet", id="quality"),
+    pytest.param("actors", "fetch_actors", "threat_actors.parquet", id="groups"),
+]
+REAL_FETCHES = {"fetch_quality": hub.fetch_quality, "fetch_actors": hub.fetch_actors}
+
+
+@pytest.mark.parametrize(("field", "fetcher", "file"), TABLES)
+def test_a_good_read_carries_each_table_read_at_the_commit_of_the_events(
+    tmp_path, monkeypatch, snapshot, no_months, field, fetcher, file
 ):
     path = tmp_path / "events.parquet"
     pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)
-    quality = pd.DataFrame({"source": ["eodi"]})
-    monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
-    monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
-    assert hub.load_published("main", snapshot).quality is quality
-
-
-def test_a_missing_quality_table_does_not_fail_the_read(
-    tmp_path, monkeypatch, snapshot, no_months
-):
-    path = tmp_path / "events.parquet"
-    pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)
-    monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
-    monkeypatch.setattr(hub, "fetch_quality", refuse)
-    published = hub.load_published("main", snapshot)
-    assert published.quality is None
-    assert not published.from_snapshot
-
-
-def test_a_good_read_carries_the_table_of_the_groups_at_the_commit_of_the_events(
-    tmp_path, monkeypatch, snapshot, no_months
-):
-    path = tmp_path / "events.parquet"
-    pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)
-    actors = pd.DataFrame({"actor": ["APT28"]})
+    table = pd.DataFrame({"source": ["eodi"]})
     asked = []
 
-    def fetch_actors(commit):
+    def fetch_table(commit):
         asked.append(commit)
-        return actors
+        return table
 
     monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
-    monkeypatch.setattr(hub, "fetch_actors", fetch_actors)
-    assert hub.load_published("main", snapshot).actors is actors
+    monkeypatch.setattr(hub, fetcher, fetch_table)
+    assert getattr(hub.load_published("main", snapshot), field) is table
     assert asked == [SHA]
 
 
-def test_a_missing_table_of_the_groups_logs_a_warning_and_does_not_fail_the_read(
-    tmp_path, monkeypatch, snapshot, no_months, caplog
+@pytest.mark.parametrize(("field", "fetcher", "file"), TABLES)
+def test_a_missing_table_logs_a_warning_and_does_not_fail_the_read(
+    tmp_path, monkeypatch, snapshot, no_months, caplog, field, fetcher, file
 ):
     path = tmp_path / "events.parquet"
     pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)
     monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
-    monkeypatch.setattr(hub, "fetch_actors", refuse)
+    monkeypatch.setattr(hub, fetcher, refuse_table)
     published = hub.load_published("main", snapshot)
-    assert published.actors is None
+    assert getattr(published, field) is None
     assert not published.from_snapshot
-    assert "Could not read threat_actors.parquet" in caplog.text
+    assert f"Could not read {file}" in caplog.text
+
+
+@pytest.mark.parametrize(("field", "fetcher", "file"), TABLES)
+def test_a_table_is_downloaded_from_its_file_at_the_commit(
+    monkeypatch, tmp_path, field, fetcher, file
+):
+    path = tmp_path / "table.parquet"
+    pd.DataFrame({"source": ["eodi"]}).to_parquet(path)
+    calls = []
+
+    def download(repo_id, filename, repo_type, revision):
+        calls.append((repo_id, filename, repo_type, revision))
+        return path
+
+    monkeypatch.setattr("huggingface_hub.hf_hub_download", download)
+    table = REAL_FETCHES[fetcher](SHA)
+    assert calls == [(hub.REPO_ID, file, "dataset", SHA)]
+    assert table["source"].tolist() == ["eodi"]
 
 
 def write_month(path, days, **options):
