@@ -35,8 +35,8 @@ days", "List the incidents with an official attribution" and "Rank the
 countries". One icon marks one kind of target on the whole site: `:material/list:`
 for a list of incidents, `:material/leaderboard:` for the Countries affected
 page. Every card link is a page link (`st.page_link`), also a link that changes a
-filter (note of 2026-12-22 below). A "List ..." link opens as many incidents as its figure or tile counts,
-because a reader checks a figure by its list, and a link to a list that is
+filter (note of 2026-12-22 above). A "List ..." link opens as many incidents as
+its figure or tile counts, because a reader checks a figure by its list, and a link to a list that is
 empty is left out, because it shows only a message. Each link to the Events page
 carries `where`, because without it the Events page keeps the place and the
 search of the last visit. The figure "Last 30 days" counts the incidents of the

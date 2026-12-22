@@ -69,7 +69,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   incidents of the last 30 days" and Officially attributed the page link "List
   the incidents with an official attribution" (`blocks.filter_link`): a link that
   changes a filter carries a one-time token, so a plain click sets the filters
-  (see "Every view has a shareable link"). The first sets the Period to the last 30 days and the
+  (see "Every view has a shareable link"). The first sets the Period to the last
+  30 days and the
   Sources to `Shown.no_delay_sources`, the selected sources that publish with
   no delay, which are the sources of the figure (the figure and its change are
   counted on the rows of these sources alone, each incident dated by its first
