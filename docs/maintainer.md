@@ -70,8 +70,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   (`st.logo`, `src/static/logo.svg`: the name of the site on two lines, as
   letter paths of the font of the app in one colour, made by
   `scripts/make_logo.py`) and gives `st.set_page_config` the favicon
-  `src/static/favicon.svg`. Streamlit shows the logo at the top of the sidebar,
-  and in the header only when the sidebar is closed. Both files are made for
+  `src/static/favicon.svg`. Streamlit shows the logo at the top of the sidebar
+  and, with the sidebar closed, in the header. The header shows the favicon
+  (`icon_image` of `st.logo`) and not the wordmark, because the wordmark folded
+  one entry of the menu into a "more" item at 960 px. Both files are made for
   this project and have an entry in `src/static/NOTICE.txt`.
 - `src/app/` holds the modules of the front end. The pages are listed in
   `navigation.py`, one `st.Page` each, and a page has one module

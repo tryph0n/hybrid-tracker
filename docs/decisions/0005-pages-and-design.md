@@ -10,7 +10,9 @@ the favicon is the initials "EH" in white on a square of the same colour. Both
 are SVG files of `src/static/`, made for this project under the licence of the
 code, with an entry in `NOTICE.txt`. The logo is a set of paths because
 Streamlit draws it as an image, which loads no font. It shows at the top of the
-sidebar and, with the sidebar closed, in the header. The decision does not
+sidebar. With the sidebar closed, the header shows the favicon (`icon_image`
+of `st.logo`) and not the wordmark, because the wordmark folded one entry of
+the menu into a "more" item at 960 px (owner check). The decision does not
 change.
 
 2026-12-22: issue #69 (Part 3) keeps the menu to six entries: Credits and About
