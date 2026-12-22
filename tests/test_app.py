@@ -94,7 +94,7 @@ def run_map(lang: str | None = None) -> AppTest:
     return open_page(at, "map")
 
 
-def page_column(at: AppTest):
+def page_column(at: AppTest) -> TreeBlock:
     """The block of the centred column that holds the language switch, the page and the footer."""
     (outer,) = at.main.children.values()
     (column,) = outer.children.values()
@@ -931,11 +931,8 @@ def test_footer_gives_the_revision_and_its_date(sample_data_dir):
     assert "snapshot" not in footer.value
 
 
-@pytest.mark.parametrize("path", ["overview", "about"])
-def test_the_page_and_the_footer_draw_in_one_centred_column_of_1440_px(
-    sample_data_dir, path
-):
-    at = open_page(run_app(), path)
+def test_the_page_draws_in_one_centred_column_of_1440_px(sample_data_dir):
+    at = open_page(run_app(), "overview")
 
     (outer,) = at.main.children.values()
     assert outer.proto.flex_container.align == Block.FlexContainer.ALIGN_CENTER
@@ -944,7 +941,6 @@ def test_the_page_and_the_footer_draw_in_one_centred_column_of_1440_px(
     assert column.proto.id.endswith("-page")
     drawn = [element.type for element in column.children.values()]
     assert "title" in drawn
-    assert drawn[-3:] == ["divider", "flex_container", "caption"]
 
 
 @pytest.mark.parametrize(

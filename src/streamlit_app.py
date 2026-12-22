@@ -27,7 +27,7 @@ column = st.container(horizontal_alignment="center").container(
 )
 with column:
     language.render()
-loaded = cache.load()
+    loaded = cache.load()
 
 page = st.navigation(navigation.pages(loaded), position="top")
 st.set_page_config(page_title=navigation.document_title(page))
