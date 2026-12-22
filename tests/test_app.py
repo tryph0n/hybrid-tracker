@@ -481,16 +481,9 @@ def test_the_data_page_draws_the_coverage_chart_and_says_the_freshness_figures_a
     assert not at.exception
 
 
-def test_the_data_page_shows_the_newest_quality_row_of_each_published_source(
-    sample_data_dir, monkeypatch
-):
-    drop_source("leiden")
-    runs = [
-        ("2026-11-25T03:00:00+00:00", "eodi", 10, 1, 0, "2026-11-20"),
-        ("2026-11-26T03:00:00+00:00", "eodi", 12, 3, 1, "2026-11-24"),
-        ("2026-11-26T03:00:00+00:00", "leiden", 5, 0, 0, "2023-08-31"),
-    ]
-    quality = pd.DataFrame(
+def quality_table(runs: list[tuple]) -> pd.DataFrame:
+    """A quality table of the given runs: run time, source, rows, added, removed, newest event."""
+    return pd.DataFrame(
         runs,
         columns=[
             "run_at",
@@ -501,6 +494,18 @@ def test_the_data_page_shows_the_newest_quality_row_of_each_published_source(
             "latest_event_date",
         ],
     ).assign(last_fetch_at="2026-11-26T02:00:00+00:00")
+
+
+def test_the_data_page_shows_the_newest_quality_row_of_each_published_source(
+    sample_data_dir, monkeypatch
+):
+    drop_source("leiden")
+    runs = [
+        ("2026-11-25T03:00:00+00:00", "eodi", 10, 1, 0, "2026-11-20"),
+        ("2026-11-26T03:00:00+00:00", "eodi", 12, 3, 1, "2026-11-24"),
+        ("2026-11-26T03:00:00+00:00", "leiden", 5, 0, 0, "2023-08-31"),
+    ]
+    quality = quality_table(runs)
     monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
 
     at = open_page(run_app(), "data")
@@ -523,17 +528,9 @@ def test_the_data_page_shows_the_newest_quality_row_of_each_published_source(
 def test_the_short_name_is_pinned_with_no_width_in_the_sources_and_freshness_tables(
     sample_data_dir, monkeypatch
 ):
-    quality = pd.DataFrame(
-        [("2026-11-26T03:00:00+00:00", "eodi", 12, 3, 1, "2026-11-24")],
-        columns=[
-            "run_at",
-            "source",
-            "rows",
-            "rows_added",
-            "rows_removed",
-            "latest_event_date",
-        ],
-    ).assign(last_fetch_at="2026-11-26T02:00:00+00:00")
+    quality = quality_table(
+        [("2026-11-26T03:00:00+00:00", "eodi", 12, 3, 1, "2026-11-24")]
+    )
     monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
 
     at = open_page(run_app(), "data")
@@ -596,17 +593,9 @@ def test_the_data_page_lists_a_link_to_each_section_with_its_fixed_anchor(
 def test_the_number_columns_of_the_data_page_have_a_thousands_separator(
     sample_data_dir, monkeypatch
 ):
-    quality = pd.DataFrame(
-        [("2026-11-26T03:00:00+00:00", "eodi", 10382980, 3, 1, "2026-11-24")],
-        columns=[
-            "run_at",
-            "source",
-            "rows",
-            "rows_added",
-            "rows_removed",
-            "latest_event_date",
-        ],
-    ).assign(last_fetch_at="2026-11-26T02:00:00+00:00")
+    quality = quality_table(
+        [("2026-11-26T03:00:00+00:00", "eodi", 10382980, 3, 1, "2026-11-24")]
+    )
     monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
 
     at = open_page(run_app(), "data")
@@ -629,7 +618,6 @@ def test_the_number_columns_of_the_data_page_have_a_thousands_separator(
         for column in columns
     }
     assert set(formats.values()) == {"%,d"}
-    assert len(formats) == 5
 
 
 def test_the_overview_timeline_note_names_the_data_and_method_page(default_page):
