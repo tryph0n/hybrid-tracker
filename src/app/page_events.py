@@ -43,6 +43,27 @@ DESCRIPTION = lazy_gettext(
 TABLE_KEY = "events_table"
 
 
+def events_columns(where: str) -> list[str]:
+    """The columns that the Events table shows, in this order.
+
+    Args:
+        where: The code of the place filter.
+
+    Returns:
+        Six columns, and Place after Country unless the place filter is "all":
+        the other columns stay in the data for the detail panel.
+    """
+    return [
+        "date",
+        "country_names",
+        *([] if where == WHERE_ALL else ["place"]),
+        "title",
+        "status_label",
+        "attribution_label",
+        "attributed_by_label",
+    ]
+
+
 def render(loaded: cache.Loaded) -> None:
     """Draw the title, the search box, the table of incidents, the detail panel and the downloads.
 
@@ -112,6 +133,8 @@ def render(loaded: cache.Loaded) -> None:
         lines,
         link_sources,
         with_place=True,
+        column_order=events_columns(where),
+        pin_date=True,
         key=TABLE_KEY,
         on_select="rerun",
         selection_mode="single-row",

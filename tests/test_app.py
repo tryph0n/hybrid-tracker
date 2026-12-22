@@ -713,6 +713,9 @@ def test_the_selector_lists_the_place_of_three_incidents_once_and_shows_its_inci
     table = table_with(at, "chosen place", {"status_label"}).value
     assert sorted(table["title"]) == sorted(first_three["title"])
     assert len(table) == 3
+    chosen = table_with(at, "chosen place", {"status_label"}).proto
+    assert not chosen.column_order
+    assert not json.loads(str(chosen.columns))["date"].get("pinned")
 
 
 def bordered_blocks(root) -> list:
@@ -1675,11 +1678,41 @@ def test_a_search_and_a_place_that_leave_no_incident_show_a_message_with_no_tabl
     assert not at.dataframe
 
 
-def test_the_events_table_has_a_place_column_after_the_country_column_and_the_overview_has_none(
+SIX_COLUMNS = [
+    "date",
+    "country_names",
+    "title",
+    "status_label",
+    "attribution_label",
+    "attributed_by_label",
+]
+
+
+@pytest.mark.parametrize(
+    ("code", "shown"),
+    [
+        ("all", SIX_COLUMNS),
+        ("located", [*SIX_COLUMNS[:2], "place", *SIX_COLUMNS[2:]]),
+        ("country", [*SIX_COLUMNS[:2], "place", *SIX_COLUMNS[2:]]),
+        ("none", [*SIX_COLUMNS[:2], "place", *SIX_COLUMNS[2:]]),
+    ],
+)
+def test_the_events_table_shows_six_columns_and_place_after_country_with_a_place_choice(
+    sample_data_dir, code, shown
+):
+    table = events_table(events_at(where=code))
+
+    assert list(table.proto.column_order) == shown
+    assert json.loads(str(table.proto.columns))["date"]["pinned"] is True
+
+
+def test_the_hidden_columns_of_the_events_table_stay_in_the_data_with_their_labels(
     sample_data_dir,
 ):
-    at = events_at()
-    columns = list(events_table(at).value.columns)
+    table = events_table(events_at())
+    columns = list(table.value.columns)
+    labels = json.loads(str(table.proto.columns))
+
     assert columns[:12] == [
         "date",
         "end_date",
@@ -1695,7 +1728,18 @@ def test_the_events_table_has_a_place_column_after_the_country_column_and_the_ov
         "attributed_by_label",
     ]
     assert all(name.startswith("link_") for name in columns[12:])
-    assert "place" not in table_with(overview_at(), "latest", {"title"}).value
+    assert labels["domain_label"]["label"] == "Domain"
+    assert labels["end_date"]["label"] == "End date"
+
+
+def test_the_overview_table_has_no_place_column_and_no_hidden_or_pinned_column(
+    sample_data_dir,
+):
+    latest = table_with(overview_at(), "latest", {"title"})
+
+    assert "place" not in latest.value
+    assert not latest.proto.column_order
+    assert json.loads(str(latest.proto.columns))["date"]["pinned"] is False
 
 
 def test_the_events_table_shows_an_empty_cell_not_none(sample_data_dir):
