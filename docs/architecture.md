@@ -9,7 +9,7 @@
 3. `tracker build` writes the published tables from the clean tables, and
    `tracker publish` sends them to two public Hugging Face datasets.
 4. The Streamlit page `src/streamlit_app.py` reads the published events from
-   the public dataset, and falls back to a snapshot bundled in the image.
+   the public dataset, and falls back to its last good read or to a snapshot bundled in the image.
 5. The pipeline refreshes the live sources every day and publishes the
    datasets and the app.
 

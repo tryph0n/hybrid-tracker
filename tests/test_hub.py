@@ -105,6 +105,30 @@ def test_a_failed_read_gives_the_snapshot(monkeypatch, snapshot, caplog):
     assert "Could not read" in caplog.text
 
 
+def test_a_failed_read_with_a_last_good_read_keeps_its_data_and_gives_the_cause(
+    tmp_path, monkeypatch, snapshot, no_months, caplog
+):
+    path = tmp_path / "events.parquet"
+    pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
+    quality = pd.DataFrame({"source": ["eodi"]})
+    context = {"stanford": (datetime.date(2025, 1, 1), datetime.date(2025, 6, 1))}
+    monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
+    monkeypatch.setattr(hub, "read_context", lambda commit: context)
+    good = hub.load_published("main", snapshot)
+
+    monkeypatch.setattr(hub, "fetch", refuse)
+    first = hub.load_published("main", snapshot, good)
+
+    assert first.events is good.events
+    assert (first.revision, first.date) == (SHA, "2026-11-26")
+    assert first.quality is quality
+    assert first.context is good.context
+    assert not first.from_snapshot
+    assert first.failure == hub.UNREACHABLE
+    assert "keeping the last good read" in caplog.text
+
+
 class RevisionNotFound(Exception):
     """Stands for the Hub answer "Invalid rev id"."""
 

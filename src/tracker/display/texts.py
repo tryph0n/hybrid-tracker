@@ -454,8 +454,9 @@ def footer_text(
     configured: str,
     hub_failure: str | None,
     unreachable: str,
+    from_snapshot: bool,
 ) -> tuple[str, bool]:
-    """Build the footer: the revision of the data, or why the snapshot is shown.
+    """Build the footer: the revision of the data, or why it may be out of date.
 
     Args:
         repo_id: The Hub dataset that the data comes from.
@@ -464,6 +465,10 @@ def footer_text(
         configured: The revision that the app is set to read.
         hub_failure: Why the Hub was not used, or None when it was.
         unreachable: The value of `hub_failure` when the Hub gave no answer.
+        from_snapshot: True when the page shows the bundled snapshot, False when
+            it shows the data of a read of the Hub (also the last good read that
+            a failed read left in place). The notice names the snapshot only in
+            the first case.
 
     Returns:
         The text, which ends with the links to the source code and to the
@@ -477,6 +482,7 @@ def footer_text(
         configured=configured,
         hub_failure=hub_failure,
         unreachable=unreachable,
+        from_snapshot=from_snapshot,
     )
     links = (
         f"[{gettext('Source code')}]({REPOSITORY_URL}) "
@@ -493,6 +499,7 @@ def _footer_body(
     configured: str,
     hub_failure: str | None,
     unreachable: str,
+    from_snapshot: bool,
 ) -> tuple[str, bool]:
     """Build the footer text with no links: see `footer_text` for the arguments."""
     if revision_date:
@@ -513,25 +520,38 @@ def _footer_body(
             False,
         )
     if hub_failure == unreachable:
-        return (
-            gettext(
+        if from_snapshot:
+            text = gettext(
                 "The Hub could not be reached: showing the snapshot bundled with "
                 "the app (%(note)s). The data may be older than the published "
                 "tables.",
                 note=revision_note,
-            ),
-            True,
-        )
-    return (
-        gettext(
+            )
+        else:
+            text = gettext(
+                "The Hub could not be reached: showing the data of the last "
+                "successful read (%(note)s). The data may be older than the "
+                "published tables.",
+                note=revision_note,
+            )
+        return text, True
+    if from_snapshot:
+        text = gettext(
             "The data could not be read at revision %(configured)s: showing the "
             "snapshot bundled with the app (%(note)s). The data may be older than "
             "the published tables.",
             configured=configured,
             note=revision_note,
-        ),
-        True,
-    )
+        )
+    else:
+        text = gettext(
+            "The data could not be read at revision %(configured)s: showing the "
+            "data of the last successful read (%(note)s). The data may be older "
+            "than the published tables.",
+            configured=configured,
+            note=revision_note,
+        )
+    return text, True
 
 
 def stop_text(stop: SourceStop, name: str, reason: str) -> str:

@@ -123,15 +123,45 @@ def in_language[**P, R](func: Callable[P, R]) -> Callable[P, R]:
     return run
 
 
+class LastGoodRead:
+    """The last good read of the Hub of this process, with its revision."""
+
+    def __init__(self) -> None:
+        self.read: tuple[str, Published] | None = None
+
+    def keep(self, revision: str, published: Published) -> None:
+        """Hold a read as the last good one, unless it is a failed read."""
+        if not published.failure:
+            self.read = (revision, published)
+
+    def of(self, revision: str) -> Published | None:
+        """Return the last good read of `revision`, or None."""
+        read = self.read
+        return read[1] if read is not None and read[0] == revision else None
+
+
+@st.cache_resource(max_entries=1)
+def last_good_read() -> LastGoodRead:
+    """Hold the one good read of the process, outside the hourly entry of `read_hub`.
+
+    The entry of `read_hub` is replaced by a failed read, and Streamlit drops it
+    at twice its ttl, so the last good read lives here: no ttl, one entry, shared
+    by the refresh thread (which has no session) and the sessions.
+    """
+    return LastGoodRead()
+
+
 @st.cache_resource(ttl="1h", max_entries=READ_CACHE_ENTRIES, refresh_mode="background")
 def read_hub(revision: str) -> Published:
     """Read the published data at a revision: the Hub is read once an hour.
 
     After the hour, a session gets the data that the process has at once, and a
-    thread reads the Hub again and replaces it in the same entry. Streamlit
-    hard-expires that entry at twice the ttl, and a read that raises keeps the old
-    data until then. A read that fails on the Hub does not raise: it gives the
-    bundled snapshot with its notice. The refresh runs in a thread with no
+    thread reads the Hub again and replaces it in the same entry. A read that
+    fails on the Hub does not raise, because Streamlit would hard-expire the old
+    entry at twice the ttl. It gives the data of the last good read of this
+    revision (the same events object, with the cause of the failure), else the
+    bundled snapshot, with its notice. A failed read never replaces the last good
+    read; the next good read does. The refresh runs in a thread with no
     session, so the read holds no text in a language and takes nothing from the
     session: all the languages share it. The value is shared by the sessions and by the
     preparation of every language: nothing may change it, and `prepared_events`
@@ -145,7 +175,10 @@ def read_hub(revision: str) -> Published:
         first and the newest day of each context source, and whether the bundled
         snapshot was used and why (see `tracker.display.hub.Published`).
     """
-    return load_published(revision, snapshot_dir())
+    held = last_good_read()
+    published = load_published(revision, snapshot_dir(), held.of(revision))
+    held.keep(revision, published)
+    return published
 
 
 @st.cache_resource(max_entries=PREPARED_CACHE_ENTRIES)
@@ -408,6 +441,7 @@ class Loaded(NamedTuple):
     revision_date: str
     configured: str
     hub_failure: str
+    from_snapshot: bool
     quality: pd.DataFrame | None
     context: dict[str, tuple[date, date] | None]
     published: list[str]
@@ -430,6 +464,7 @@ def load_in(language: str) -> Loaded:
         revision_date=published.date,
         configured=configured,
         hub_failure=published.failure,
+        from_snapshot=published.from_snapshot,
         quality=published.quality,
         context=published.context,
         published=published_sources(events, list(SOURCES)),

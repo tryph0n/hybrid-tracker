@@ -63,7 +63,7 @@ def test_the_lifespan_yields_before_the_warm_up_ends_and_runs_it_once(monkeypatc
 
 
 def test_a_warm_up_that_raises_logs_one_warning_and_no_end(monkeypatch, caplog):
-    def failing_load(revision, fallback):
+    def failing_load(revision, fallback, last=None):
         raise FileNotFoundError("no snapshot")
 
     monkeypatch.setattr(cache, "load_published", failing_load)
@@ -86,9 +86,9 @@ def test_the_warm_up_loads_the_configured_revision_and_logs_its_end(
     seen = []
     load_published = hub.load_published
 
-    def recording_load(revision, fallback):
+    def recording_load(revision, fallback, last=None):
         seen.append((revision, fallback))
-        return load_published(revision, fallback)
+        return load_published(revision, fallback, last)
 
     monkeypatch.setattr(cache, "load_published", recording_load)
     with caplog.at_level(logging.INFO, logger="start"):
