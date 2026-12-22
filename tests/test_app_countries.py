@@ -27,6 +27,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     set_today,
 )
 
+from tracker.display import formats
 from tracker.reference.population import load_population
 
 MOST_INCIDENTS = "DE"
@@ -493,3 +494,13 @@ def test_the_latest_incidents_end_with_the_link_of_the_incidents_tile_that_opens
     assert at.query_params["sources"] == "leiden"
     assert f"Filters on: {tile} of" in next(c.value for c in at.caption)
     assert "lang" not in at.query_params
+
+
+def test_the_incidents_tile_of_a_country_takes_its_number_from_the_format_module(
+    sample_data_dir, monkeypatch
+):
+    monkeypatch.setattr(formats, "number", lambda value: f"<{value}>")
+
+    at = countries_at(country="BE")
+
+    assert metrics(at)["Incidents"] == "<1>"

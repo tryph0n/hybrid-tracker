@@ -13,6 +13,7 @@ from app import cache, language
 from app.filter_query import view_query
 from app.language import session_language
 from app.state import TOKEN_PARAM, next_link_token, view_state
+from tracker.display import formats
 from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
 from tracker.display.charts import Theme
@@ -408,7 +409,7 @@ def count_tiles(
         [
             Tile(
                 part.label,
-                f"{part.incidents:,}",
+                formats.number(part.incidents),
                 help=part.help,
                 link=events_link(part.label, events_page, params, part.code),
             )

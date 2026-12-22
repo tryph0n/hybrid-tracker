@@ -16,7 +16,7 @@ from app.blocks import (
     where_parts,
 )
 from app.language import session_language
-from tracker.display import charts
+from tracker.display import charts, formats
 from tracker.display.basemap import basemap
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext
@@ -174,7 +174,7 @@ def place_labels(found: list[Place]) -> list[str]:
     for place in found:
         names = place.incidents["place"].dropna()
         name = str(names.iloc[0]) if len(names) else f"{place.lat}, {place.lon}"
-        labels.append(f"{name} ({place.count:,})")
+        labels.append(f"{name} ({formats.number(place.count)})")
     return [
         f"{label}, {place.lat}, {place.lon}" if labels.count(label) > 1 else label
         for label, place in zip(labels, found, strict=True)

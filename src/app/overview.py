@@ -29,6 +29,7 @@ from app.blocks import (
     where_parts,
 )
 from app.language import session_language
+from tracker.display import formats
 from tracker.display.charts import Theme
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
@@ -182,7 +183,7 @@ def headline_figures(
         [
             Tile(
                 str(TILE_LABELS["Incidents"]),
-                f"{incidents:,}",
+                formats.number(incidents),
                 help=tile_help["Incidents"],
                 link=list_all_link(events_page, params),
             ),
@@ -197,7 +198,7 @@ def headline_figures(
             ),
             Tile(
                 str(TILE_LABELS["Officially attributed"]),
-                f"{shown.official_count / incidents:.1%}",
+                formats.share(shown.official_count / incidents),
                 help=tile_help["Officially attributed"],
                 link=official_link(shown, events_page),
             ),
