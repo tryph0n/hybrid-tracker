@@ -28,7 +28,6 @@ from tracker.sources import SOURCE_ALERT_LABEL
 
 logger = logging.getLogger(__name__)
 
-LABEL = SOURCE_ALERT_LABEL
 TITLE_PREFIX = "Source alert: "
 
 Gh = Callable[[Sequence[str]], str]
@@ -173,11 +172,20 @@ def sync(alerts_path: Path, run_url: str, gh: Gh) -> list[Action]:
         ) from None
     alerts = json.loads(text)
     gh(
-        ["label", "create", LABEL, "--force", "--color", "D93F0B"]
+        ["label", "create", SOURCE_ALERT_LABEL, "--force", "--color", "D93F0B"]
         + ["--description", "A source has a cause that needs a look"]
     )
     listed = gh(
-        ["issue", "list", "--label", LABEL, "--state", "open", "--limit", "200"]
+        [
+            "issue",
+            "list",
+            "--label",
+            SOURCE_ALERT_LABEL,
+            "--state",
+            "open",
+            "--limit",
+            "200",
+        ]
         + ["--json", "number,title"]
     )
     actions = plan(alerts, json.loads(listed))
@@ -185,7 +193,14 @@ def sync(alerts_path: Path, run_url: str, gh: Gh) -> list[Action]:
         text = body(action, run_url)
         if action.kind == "open":
             gh(
-                ["issue", "create", "--label", LABEL, "--title", title(action.source)]
+                [
+                    "issue",
+                    "create",
+                    "--label",
+                    SOURCE_ALERT_LABEL,
+                    "--title",
+                    title(action.source),
+                ]
                 + ["--body", text]
             )
         elif action.kind == "comment":

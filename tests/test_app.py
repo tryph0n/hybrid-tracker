@@ -539,7 +539,7 @@ def test_the_short_name_is_pinned_with_no_width_in_the_sources_and_freshness_tab
     at = open_page(run_app(), "data")
 
     for table in (
-        table_with(at, "Sources", {"Licence"}),
+        sources_table(at),
         table_with(at, "Freshness", {"Newest event"}),
     ):
         column = json.loads(table.proto.columns)["Short name"]
@@ -548,7 +548,7 @@ def test_the_short_name_is_pinned_with_no_width_in_the_sources_and_freshness_tab
 
 
 def assert_alerts_link(at: AppTest) -> None:
-    """The freshness section ends with the one link to the open source alerts."""
+    """The page has one link_button: the link to the open source alerts."""
     (link,) = at.get("link_button")
     assert link.proto.label == "Open source alerts"
     assert link.proto.url == (

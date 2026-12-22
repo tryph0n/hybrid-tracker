@@ -9,7 +9,7 @@ from conftest import ROOT
 
 from tracker.errors import UserError
 from tracker.pipeline import alerts
-from tracker.sources import SOURCE_ALERTS_URL
+from tracker.sources import SOURCE_ALERT_LABEL
 
 RUN = "https://example.org/run/1"
 
@@ -81,7 +81,7 @@ def test_the_alert_stays_open_while_a_cause_remains_and_closes_with_the_last(
     tmp_path, runs, remaining
 ):
     gh = FakeGh()
-    gh.labels.add(alerts.LABEL)
+    gh.labels.add(SOURCE_ALERT_LABEL)
 
     steps = [
         (run_once(tmp_path, gh, {"eodi": entry(causes)}), gh.open_titles())
@@ -176,7 +176,7 @@ def test_the_text_of_each_action_lists_the_causes_then_the_failed_download(
 
 def test_a_download_error_with_no_cause_opens_no_issue(tmp_path):
     gh = FakeGh()
-    gh.labels.add(alerts.LABEL)
+    gh.labels.add(SOURCE_ALERT_LABEL)
 
     kinds = run_once(tmp_path, gh, {"eodi": entry([], DOWNLOAD)})
 
@@ -190,7 +190,7 @@ def test_the_first_sync_creates_the_label_before_the_issue_that_carries_it(tmp_p
 
     assert run_once(tmp_path, gh, found) == ["open"]
     assert gh.calls.index(["label", "create"]) < gh.calls.index(["issue", "create"])
-    assert gh.issues[1]["labels"] == {alerts.LABEL}
+    assert gh.issues[1]["labels"] == {SOURCE_ALERT_LABEL}
 
     assert run_once(tmp_path, gh, found) == ["comment"]
     assert len(gh.issues) == 1
@@ -219,12 +219,24 @@ def test_a_second_open_issue_of_a_source_closes_and_names_the_lowest_number(
 ):
     gh = FakeGh()
     gh.issues = {
-        7: {"title": "Source alert: eodi", "open": True, "labels": {alerts.LABEL}},
-        3: {"title": "Source alert: eodi", "open": True, "labels": {alerts.LABEL}},
-        5: {"title": "Another issue", "open": True, "labels": {alerts.LABEL}},
-        9: {"title": "Source alert: leiden", "open": True, "labels": {alerts.LABEL}},
+        7: {
+            "title": "Source alert: eodi",
+            "open": True,
+            "labels": {SOURCE_ALERT_LABEL},
+        },
+        3: {
+            "title": "Source alert: eodi",
+            "open": True,
+            "labels": {SOURCE_ALERT_LABEL},
+        },
+        5: {"title": "Another issue", "open": True, "labels": {SOURCE_ALERT_LABEL}},
+        9: {
+            "title": "Source alert: leiden",
+            "open": True,
+            "labels": {SOURCE_ALERT_LABEL},
+        },
     }
-    gh.labels.add(alerts.LABEL)
+    gh.labels.add(SOURCE_ALERT_LABEL)
     gh.comments = {number: [] for number in gh.issues}
 
     kinds = run_once(tmp_path, gh, {"eodi": entry(found), "leiden": entry([NO_ROW])})
@@ -275,10 +287,6 @@ def test_run_gh_raises_with_the_gh_message(tmp_path, monkeypatch, script, messag
     assert str(error.value) == f"gh issue create failed: {message}"
 
 
-def test_the_label_of_the_alert_job_is_the_one_in_the_link_to_the_open_alerts():
-    assert SOURCE_ALERTS_URL.endswith(f"label%3A{alerts.LABEL}")
-
-
 def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():
     workflow = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
@@ -286,7 +294,7 @@ def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():
     assert workflow["source-alerts"]["permissions"]["issues"] == "write"
     closing = yaml.dump(workflow["close-failure"]["steps"])
     assert "pipeline-failure" in closing
-    assert alerts.LABEL not in closing
+    assert SOURCE_ALERT_LABEL not in closing
 
 
 def test_the_heartbeat_job_waits_for_the_source_alerts_job_and_not_for_history():

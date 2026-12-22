@@ -149,7 +149,7 @@ def coverage_section(table: pd.DataFrame) -> None:
 
 
 def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -> None:
-    """Draw the freshness table, or say that its figures are missing.
+    """Draw the freshness table, or say that its figures are missing, then the link to the open source alerts.
 
     Args:
         quality: The quality table of the download, or None.
