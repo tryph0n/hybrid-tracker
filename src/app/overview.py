@@ -9,6 +9,7 @@ import streamlit as st
 from app import cache
 from app.blocks import (
     ATTRIBUTION_KEY,
+    AUTHORITY_LABEL,
     CHART_CONFIG,
     WHERE_ALL,
     Tile,
@@ -89,8 +90,48 @@ def last_30_tile(shown: Shown, help_text: str, link: TileLink | None = None) -> 
         int(shown.last_30),
         help=help_text,
         change=int(shown.last_30 - shown.previous_30),
-        change_description=gettext("vs. the 30 days before"),
+        change_description=gettext("vs. prior 30 days"),
         link=link,
+    )
+
+
+def last_30_link(
+    shown: Shown, events_page: st.Page, **changes: list[str]
+) -> TileLink | None:
+    """Return the link that lists the figure "Last 30 days", None when the figure is 0.
+
+    Args:
+        shown: The tables of the filter state.
+        events_page: The Events page.
+        **changes: More filters to set, by the key of their widget, for example
+            `countries=["FR"]`.
+    """
+    if not shown.last_30:
+        return None
+    return filter_link(
+        str(TILE_LABELS["Last 30 days"]),
+        events_page,
+        {"period": "30d", "sources": shown.no_delay_sources, **changes},
+    )
+
+
+def official_link(
+    shown: Shown, events_page: st.Page, **changes: list[str]
+) -> TileLink | None:
+    """Return the link that lists the incidents attributed by an authority, None when there are none.
+
+    Args:
+        shown: The tables of the filter state.
+        events_page: The Events page.
+        **changes: More filters to set, by the key of their widget, for example
+            `countries=["FR"]`.
+    """
+    if not shown.official_count:
+        return None
+    return filter_link(
+        str(AUTHORITY_LABEL),
+        events_page,
+        {ATTRIBUTION_KEY: ["official"], **changes},
     )
 
 
@@ -111,11 +152,11 @@ def headline_figures(
     link at the bottom of its tile, the door to its list: Incidents opens the
     Events page and Countries affected the Countries affected page, with the
     filters of the view; Last 30 days and Officially attributed are page links
-    that set the filters of their list on a click (`blocks.filter_link`). A "List ..."
-    link has as many incidents behind it as its figure counts, and a figure of 0
-    has no link. Under the row
-    come the note on the last 30 days when it shows, the block "What these
-    numbers mean" and the refresh line.
+    that set the filters of their list on a click (`blocks.filter_link`). A link
+    to a list of incidents has as many incidents behind it as its figure counts,
+    and a figure of 0 has no link. Under the row come the note on the last 30
+    days when it shows, the block "What these numbers mean" and the refresh
+    line.
 
     Args:
         shown: The tables of the filter state.
@@ -147,15 +188,7 @@ def headline_figures(
                 link=list_all_link(events_page, params),
             ),
             last_30_tile(
-                shown,
-                tile_help["Last 30 days"],
-                filter_link(
-                    str(TILE_LABELS["Last 30 days"]),
-                    events_page,
-                    {"period": "30d", "sources": shown.no_delay_sources},
-                )
-                if shown.last_30
-                else None,
+                shown, tile_help["Last 30 days"], last_30_link(shown, events_page)
             ),
             Tile(
                 str(TILE_LABELS["Countries"]),
@@ -167,13 +200,7 @@ def headline_figures(
                 str(TILE_LABELS["Officially attributed"]),
                 f"{shown.official_count / incidents:.1%}",
                 help=tile_help["Officially attributed"],
-                link=filter_link(
-                    gettext("By an authority"),
-                    events_page,
-                    {ATTRIBUTION_KEY: ["official"]},
-                )
-                if shown.official_count
-                else None,
+                link=official_link(shown, events_page),
             ),
         ]
     )

@@ -40,6 +40,9 @@ RANK_ICON = ":material/leaderboard:"
 LIST_ALL_LABEL = lazy_gettext("All incidents")
 """The label of every link that opens the list of all the incidents."""
 
+AUTHORITY_LABEL = lazy_gettext("By an authority")
+"""The label of every link that opens the incidents attributed by an authority."""
+
 EVENTS_PATH = "events"
 """The address path of the Events page."""
 
@@ -95,7 +98,8 @@ def where_parts(split: WhereSplit) -> list[WherePart]:
     incident is left out, because a link to an empty list shows only a message.
     The "all" part stays: a page stops before its sections when no incident is
     left. A label uses the words of the split line, so "at sea only" when every
-    incident with no country is at sea. The link of a tile has the label of its tile.
+    incident with no country is at sea. The link of a tile has the label of its
+    tile.
 
     Args:
         split: The counts from `where_split`.
@@ -246,8 +250,9 @@ def tile_row(tiles: Sequence[Tile]) -> None:
     row then sit at one level, whatever the change line under a figure or the
     length of a label. A tile with no link keeps its figure at the top, because
     a single element of a spread container sits at the top. The figure has no
-    border of its own, because a frame in a cell draws two borders. The tiles set no colour, so the
-    theme colours apply, and every change is grey, whatever its sign.
+    border of its own, because a frame in a cell draws two borders. The tiles
+    set no colour, so the theme colours apply, and every change is grey,
+    whatever its sign.
 
     Args:
         tiles: The tiles of the row, in order.
@@ -280,8 +285,8 @@ def count_tiles(
     """Draw a row of count tiles, each with the link that opens its list.
 
     A tile is a cell of the tile row (`tile_row`) with the count, a label and the
-    link that names its list with the label of the tile. The row wraps onto more rows on
-    a narrow screen. The count is written as the split line writes it.
+    link that names its list with the label of the tile. The row wraps onto more
+    rows on a narrow screen. The count is written as the split line writes it.
 
     Args:
         events_page: The Events page.

@@ -9,7 +9,9 @@ import streamlit as st
 from app import cache, overview, sidebar
 from app.blocks import (
     EVENTS_PATH,
+    LIST_ALL_LABEL,
     Tile,
+    TileLink,
     chart_note,
     domain_mix_card,
     draw_link,
@@ -186,7 +188,7 @@ def country_panels(
         code: The country, a two-letter code, for the link to its incidents.
         events_page: The Events page.
     """
-    tiles(shown)
+    tiles(shown, events_page, code)
     overview.timeline(
         shown, stops, filters, theme, stop_texts(stops), data_date, level=3
     )
@@ -208,20 +210,32 @@ def country_panels(
             count=LATEST,
         )
     )
-    draw_link(
-        filter_link(
-            gettext("List the incidents of %(country)s", country=country_name(code)),
-            events_page,
-            {"countries": [code]},
-        )
-    )
+    draw_link(incidents_link(events_page, code))
 
 
-def tiles(shown: Shown) -> None:
+def incidents_link(events_page: st.Page, code: str) -> TileLink:
+    """Return the link that lists all the incidents of one country.
+
+    The tile Incidents and the link under "Latest incidents" both use it, because
+    they open the same list.
+
+    Args:
+        events_page: The Events page.
+        code: The country, a two-letter code.
+    """
+    return filter_link(str(LIST_ALL_LABEL), events_page, {"countries": [code]})
+
+
+def tiles(shown: Shown, events_page: st.Page, code: str) -> None:
     """Draw the tiles of the Overview that apply to one country.
+
+    Each tile has a link that lists its incidents on the Events page with the
+    Countries filter on this country. A tile of 0 has no link.
 
     Args:
         shown: The tables of the filters with the Countries filter on this country.
+        events_page: The Events page.
+        code: The country, a two-letter code.
     """
     incidents = len(shown.lines)
     helps = tile_helps(
@@ -237,12 +251,18 @@ def tiles(shown: Shown) -> None:
                 gettext("Incidents"),
                 incidents,
                 help=gettext("The incidents of this country that pass the filters."),
+                link=incidents_link(events_page, code),
             ),
-            overview.last_30_tile(shown, helps["Last 30 days"]),
+            overview.last_30_tile(
+                shown,
+                helps["Last 30 days"],
+                overview.last_30_link(shown, events_page, countries=[code]),
+            ),
             Tile(
                 str(overview.TILE_LABELS["Officially attributed"]),
                 f"{shown.official_count / incidents:.1%}",
                 help=helps["Officially attributed"],
+                link=overview.official_link(shown, events_page, countries=[code]),
             ),
         ]
     )

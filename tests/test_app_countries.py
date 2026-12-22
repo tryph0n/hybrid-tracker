@@ -1,6 +1,7 @@
 """The Countries affected page run headless with AppTest, on the sample data."""
 
 import json
+import re
 
 import pandas as pd
 import pytest
@@ -11,12 +12,13 @@ from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     BROGEL_EODI,
     body_notes,
+    card_children,
     clear_streamlit_cache,
+    event_table,
     fake_hub,
     fetch_dated,
-    follow_link,
+    follow_page_link,
     link_incidents,
-    link_with_label,
     metrics,
     open_page,
     run_app,
@@ -102,10 +104,7 @@ def test_the_three_tiles_are_one_row_of_the_tile_row_and_the_change_is_grey_with
     at = countries_at(country="BE")
 
     (grid,) = at.grid
-    assert [
-        next(iter(cell.children.values())).children[0].label
-        for cell in grid.children.values()
-    ] == [
+    assert [card_children(cell)[0].label for cell in grid.children.values()] == [
         "Incidents",
         "Last 30 days",
         "Officially attributed",
@@ -113,7 +112,7 @@ def test_the_three_tiles_are_one_row_of_the_tile_row_and_the_change_is_grey_with
     last_30 = next(m for m in at.metric if m.label == "Last 30 days")
     assert (last_30.value, last_30.delta) == ("1", "1")
     assert last_30.proto.color == MetricProto.MetricColor.GRAY
-    assert last_30.proto.delta_description == "vs. the 30 days before"
+    assert last_30.proto.delta_description == "vs. prior 30 days"
 
 
 @pytest.mark.parametrize(
@@ -403,19 +402,91 @@ def test_the_bars_of_the_ranking_end_at_the_largest_value_of_their_column(
         )
 
 
-def test_the_latest_incidents_end_with_a_link_that_opens_the_events_page_on_that_country_alone(
+def tile_links(at: AppTest) -> list:
+    """The link of each tile of the row, in order, None for a tile with no link."""
+    (grid,) = at.grid
+    cards = [card_children(cell) for cell in grid.children.values()]
+    return [card[1] if len(card) > 1 else None for card in cards]
+
+
+def official_incidents(at: AppTest) -> int:
+    """The incidents with an official attribution, from the help of the figure."""
+    figure = next(m for m in at.metric if m.label == "Officially attributed")
+    return int(re.match(r"([\d,]+) of ", figure.help).group(1).replace(",", ""))
+
+
+@pytest.fixture
+def belgium_with_official_incident(sample_data_dir, monkeypatch):
+    """Belgium with one incident in the last 30 days, attributed by an authority."""
+    set_today(monkeypatch, "2026-12-02")
+    link_incidents(
+        **{
+            BROGEL_EODI: {
+                "date": "2026-11-27",
+                "attribution": "official",
+                "actors": "RU",
+            }
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("tile", "count"),
+    [
+        pytest.param(0, lambda at: int(metrics(at)["Incidents"]), id="incidents"),
+        pytest.param(1, lambda at: int(metrics(at)["Last 30 days"]), id="last-30"),
+        pytest.param(2, official_incidents, id="official"),
+    ],
+)
+def test_following_a_tile_link_opens_the_events_page_on_the_country_alone_with_as_many_incidents_as_its_tile(
+    belgium_with_official_incident, tile, count
+):
+    at = countries_at(country="BE", countries=["FR", "BE"])
+    expected = count(at)
+    assert expected > 0
+
+    follow_page_link(at, tile_links(at)[tile])
+
+    assert [t.value for t in at.title] == ["Events"]
+    assert at.query_params["where"] == "all"
+    assert at.multiselect(key="countries").value == ["BE"]
+    assert len(event_table(at)) == expected
+
+
+@pytest.mark.parametrize(
+    ("country", "has_link"),
+    [
+        pytest.param("DE", [True, False, False], id="last-30-and-official-are-zero"),
+        pytest.param("PL", [True, False, True], id="only-last-30-is-zero"),
+    ],
+)
+def test_a_tile_of_zero_has_no_link_and_the_other_tiles_keep_theirs(
+    sample_data_dir, country, has_link
+):
+    at = countries_at(country=country)
+
+    assert [link is not None for link in tile_links(at)] == has_link
+
+
+def test_the_latest_incidents_end_with_the_link_of_the_incidents_tile_that_opens_the_events_page_on_that_country_alone(
     sample_data_dir,
 ):
     at = countries_at(country="PL", countries=["FR", "PL"], sources=["leiden"])
     assert not at.main.button
-    link = link_with_label(at, "List the incidents of Poland")
-    assert link.proto.icon == ":material/list:"
+    tile_link, latest = [
+        link for link in at.get("page_link") if link.proto.label == "All incidents"
+    ]
+    assert latest.proto.icon == ":material/list:"
+    assert (latest.proto.page_script_hash, latest.proto.query_string) == (
+        tile_link.proto.page_script_hash,
+        tile_link.proto.query_string,
+    )
     assert "Up to 10 incidents of this country, the newest first." in [
         c.value for c in at.caption
     ]
     tile = metrics(at)["Incidents"]
 
-    follow_link(at, "List the incidents of Poland")
+    follow_page_link(at, latest)
 
     assert [t.value for t in at.title] == ["Events"]
     assert at.multiselect(key="countries").value == ["PL"]

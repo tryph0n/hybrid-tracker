@@ -135,7 +135,11 @@ def follow_link(at: AppTest, label: str) -> AppTest:
     `PageLink` is read-only in AppTest, so the test reads the page and the query
     string of the link and opens that address, as the browser does on a click.
     """
-    link = link_with_label(at, label)
+    return follow_page_link(at, link_with_label(at, label))
+
+
+def follow_page_link(at: AppTest, link) -> AppTest:
+    """Follow this page link with a plain click, as `follow_link` does."""
     return open_address(at, link.proto.page_script_hash, link.proto.query_string)
 
 
@@ -2663,6 +2667,7 @@ def test_each_row_of_tiles_is_a_bordered_grid_with_one_cell_for_each_figure(
         assert grid.proto.wrap
         assert grid.border
         cells = list(grid.children.values())
+        figures = []
         for cell in cells:
             (card,) = cell.children.values()
             flex = card.proto.flex_container
@@ -2673,9 +2678,15 @@ def test_each_row_of_tiles_is_a_bordered_grid_with_one_cell_for_each_figure(
             assert kinds[0] == "metric"
             assert set(kinds[1:]) <= {"page_link"}
             assert len(kinds) <= 2
-        figures = [next(iter(cell.children.values())).children[0] for cell in cells]
+            figures.append(card.children[0])
         assert [figure.label for figure in figures] == labels
         assert not any(figure.proto.show_border for figure in figures)
+
+
+def card_children(cell) -> list:
+    """The elements of a tile of a tile row: the children of its one container."""
+    (card,) = cell.children.values()
+    return list(card.children.values())
 
 
 def ancestors_of(at: AppTest, kind: str) -> list[list[str]]:
@@ -3970,7 +3981,7 @@ def test_the_overview_figures_count_each_window_and_show_the_change(
     tiles = {tile.label: tile for tile in at.metric}
     assert (tiles["Last 30 days"].value, tiles["Last 30 days"].delta) == ("1", "-1")
     assert tiles["Last 30 days"].proto.color == MetricProto.MetricColor.GRAY
-    assert tiles["Last 30 days"].proto.delta_description == "vs. the 30 days before"
+    assert tiles["Last 30 days"].proto.delta_description == "vs. prior 30 days"
     assert tiles["Incidents"].value == "18"
     assert "Compared with the 30 days before" in tiles["Last 30 days"].help
     assert "counts in a window only if that date falls" not in captions(at)

@@ -14,6 +14,7 @@ import pytest
 from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     BROGEL_EODI,
+    card_children,
     clear_streamlit_cache,
     event_table,
     fake_hub,
@@ -54,10 +55,7 @@ def recent_incidents(sample_data_dir, monkeypatch):
 def figure_cells(at):
     """The children of each tile of the row of the four headline figures."""
     grid = next(grid for grid in at.grid if grid.get("metric"))
-    return [
-        list(next(iter(cell.children.values())).children.values())
-        for cell in grid.children.values()
-    ]
+    return [card_children(cell) for cell in grid.children.values()]
 
 
 def official_count(at) -> int:
