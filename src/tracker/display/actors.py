@@ -211,7 +211,7 @@ def group_names(events: pd.DataFrame) -> pd.Series:
     return events["actor_name"].map(name_list)
 
 
-def short_names(events: pd.DataFrame) -> list[str]:
+def source_names_of(events: pd.DataFrame) -> list[str]:
     """Give the short names of the sources of `events`, in the order of the sources."""
     keys = published_sources(events, list(SOURCES))
     return [SOURCES[key].short_name for key in keys]
@@ -228,7 +228,7 @@ def sources_naming_groups(events: pd.DataFrame) -> list[str]:
         when no row names a group.
     """
     named = events[group_names(events).map(bool)]
-    return short_names(named)
+    return source_names_of(named)
 
 
 def group_rows(
@@ -265,7 +265,8 @@ def group_rows(
     )
     pairs = named[["group_list", "source"]].explode("group_list").dropna()
     sources = {
-        name: ", ".join(short_names(own)) for name, own in pairs.groupby("group_list")
+        name: ", ".join(source_names_of(own))
+        for name, own in pairs.groupby("group_list")
     }
     incidents["sources"] = incidents["group"].map(sources)
     if table is not None:
