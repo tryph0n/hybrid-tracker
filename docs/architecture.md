@@ -287,6 +287,7 @@ flowchart TB
   module_cut_country_map_py["cut_country_map.py"]
   module_fetch_population_py["fetch_population.py"]
   module_make_basemap_styles_py["make_basemap_styles.py"]
+  module_make_formats_py["make_formats.py"]
   module_make_logo_py["make_logo.py"]
   module_measure_load_py["measure_load.py"]
   module_app_blocks --> module_app_cache
@@ -645,6 +646,10 @@ flowchart TB
   module_make_basemap_styles_py --> module_tracker_display_static_files
   module_make_basemap_styles_py --> module_tracker_http
   module_make_basemap_styles_py --> module_tracker_paths
+  module_make_formats_py --> module_app_language
+  module_make_formats_py --> module_tracker_countries
+  module_make_formats_py --> module_tracker_display_i18n
+  module_make_formats_py --> module_tracker_paths
   module_measure_load_py --> module_tracker_paths
 ```
 
@@ -724,5 +729,6 @@ flowchart TB
 | `cut_country_map.py` | `scripts/cut_country_map.py` | Cut the Natural Earth admin-0 countries file for the countries map. |  |
 | `fetch_population.py` | `scripts/fetch_population.py` | Write the population of the states of the European list for one year. |  |
 | `make_basemap_styles.py` | `scripts/make_basemap_styles.py` | Make the basemap style files of the points map. |  |
+| `make_formats.py` | `scripts/make_formats.py` | Write the language files of the app from the Babel locale data. | babel, pycountry |
 | `make_logo.py` | `scripts/make_logo.py` | Draw the wordmark of the site as letter paths and write \`src/static/logo.svg\`. | fontTools |
 | `measure_load.py` | `scripts/measure_load.py` | Measure the load and interaction times of the dashboard in a limited process. | playwright |
