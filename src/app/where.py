@@ -5,9 +5,9 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
-    CHART_CONFIG,
     chart_blocks,
     chart_card,
+    chart_config,
     count_tiles,
     draw_link,
     incident_table,
@@ -97,7 +97,7 @@ def render_where(
                     base.number_font,
                     session_language(),
                 ),
-                config=CHART_CONFIG,
+                config=chart_config(),
             )
             map_credit(base.credit)
             chart_blocks(
@@ -117,7 +117,7 @@ def render_where(
                     cache.country_only_chart(
                         bars.counts, theme, shown_bars, session_language()
                     ),
-                    config=CHART_CONFIG,
+                    config=chart_config(),
                 )
             st.markdown(
                 country_only_caption(split.countries_only, bars, countries, shown_bars)
@@ -228,7 +228,7 @@ def render_countries(
     with chart_card(gettext("Incidents per country"), level=2):
         st.plotly_chart(
             cache.countries_map(by_country, theme, url, session_language()),
-            config=CHART_CONFIG,
+            config=chart_config(),
         )
         st.markdown(
             gettext(

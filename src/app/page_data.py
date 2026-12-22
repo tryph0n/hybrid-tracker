@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, data_limits, page_about, page_credits
-from app.blocks import CHART_CONFIG, TEXT_WIDTH, chart_card
+from app.blocks import TEXT_WIDTH, chart_card, chart_config
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.views import (
     coverage_bars,
@@ -165,7 +165,7 @@ def coverage_section(table: pd.DataFrame) -> None:
         anchor="period-covered-by-each-source",
     ):
         if not bars.empty:
-            st.plotly_chart(cache.coverage_chart(bars), config=CHART_CONFIG)
+            st.plotly_chart(cache.coverage_chart(bars), config=chart_config())
         st.caption(
             gettext(
                 "Each bar runs from the first to the newest event day of a source. "

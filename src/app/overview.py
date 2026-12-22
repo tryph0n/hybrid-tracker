@@ -10,12 +10,12 @@ from app import cache
 from app.blocks import (
     ATTRIBUTION_KEY,
     AUTHORITY_LABEL,
-    CHART_CONFIG,
     WHERE_ALL,
     Tile,
     TileLink,
     chart_blocks,
     chart_card,
+    chart_config,
     count_tiles,
     draw_link,
     filter_link,
@@ -276,7 +276,7 @@ def timeline(
             timeline_figure(
                 shown, stops, filters, theme, data_date, session_language()
             ),
-            config=CHART_CONFIG,
+            config=chart_config(),
         )
         st.markdown(timeline_text.visible)
         chart_blocks(timeline_text)
