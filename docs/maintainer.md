@@ -1132,10 +1132,11 @@ the date of that commit.
   file) and the process holds a good read of the configured revision, the app
   keeps the data of that read (events, commit, date, quality table, table of
   the threat groups and days of the context sources, with no copy of the
-  events). The footer of every page gives the cause, says that the page shows the data of the last successful read
-  and gives its revision and date. A failed read never replaces the last good
-  read, and the next good read replaces it and removes the notice. The process
-  holds this read in `last_good_read` (`src/app/cache.py`), with no age limit.
+  events). The footer of every page gives the cause, says that the page shows
+  the data of the last successful read and gives its revision and date. A
+  failed read never replaces the last good read, and the next good read
+  replaces it and removes the notice. The process holds this read in
+  `last_good_read` (`src/app/cache.py`), with no age limit.
 - When the process has no good read of the configured revision (for example it
   starts with no Hub), the app reads the snapshot that the image build bundles
   in `data/snapshot/` (`events.parquet` and `snapshot.json`) and says so in the
