@@ -34,8 +34,6 @@ class ViewState:
         unfiltered: True when no filter is on: the state in which the button
             "Reset filters" is disabled.
         default_filters: The filters of the sidebar at their defaults.
-        month_note: The note on the dates known to the month or year only, empty
-            when the period needs none.
         language: The language code of the page.
     """
 
@@ -47,7 +45,6 @@ class ViewState:
     published: list[str] = field(default_factory=list)
     unfiltered: bool = True
     default_filters: Filters | None = None
-    month_note: str = ""
     language: str = i18n.DEFAULT_LANGUAGE
 
 

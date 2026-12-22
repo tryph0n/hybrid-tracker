@@ -1,10 +1,10 @@
-"""The Geography page: the points map and the countries, with a period slider."""
+"""The Geography page: the points map and the countries."""
 
 from collections.abc import Callable
 
 import streamlit as st
 
-from app import cache, language, page_countries, page_events, sidebar, where
+from app import cache, language, page_countries, page_events, where
 from app.blocks import link_params, page_lines, shown_or_message
 from app.state import view_state
 from tracker.display import charts
@@ -18,10 +18,9 @@ DESCRIPTION = lazy_gettext(
 
 
 def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
-    """Draw the title, the period slider and the sections of the map.
+    """Draw the title and the sections of the map.
 
-    The page stops with a message when the filters leave no event, after the
-    slider, so a visitor on a phone can widen the period.
+    The page stops with a message when the filters leave no event.
 
     Args:
         loaded: The published data, from `cache.load`.
@@ -33,9 +32,6 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
     st.title(gettext("Geography"))
     page_lines(loaded)
-    sidebar.period_slider()
-    if view.month_note:
-        st.caption(view.month_note)
     key = cache.state_key(loaded, view.filters)
     shown = shown_or_message(cache.tables_at(loaded, key))
     if shown is None:

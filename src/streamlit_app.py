@@ -43,7 +43,6 @@ view.unfiltered = selection.unfiltered
 view.default_filters = sidebar.default_filters(loaded.published)
 tables = cache.tables_of(loaded, selection.filters)
 note = month_note(tables.month_sources, selection.filters.days, cache.SHOWN_NAMES)
-view.month_note = note
 if note:
     selection.period_note.caption(note)
 

@@ -3877,7 +3877,6 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     english_map = open_page(english, "map")
     assert [text for text in page_texts(french_map) if "[fr]" not in text] == []
     assert not any("[fr]" in text for text in page_texts(english_map))
-    assert [slider.label for slider in french_map.select_slider] == ["[fr] Period"]
     i18n.set_language_provider(lambda: "fr")
     french_page = open_page(french, "credits")
     i18n.set_language_provider(lambda: "en")
@@ -4119,7 +4118,7 @@ def split_line_of(at: AppTest) -> str:
     return next(md.value for md in at.markdown if " incident" in md.value[:20])
 
 
-def test_the_slider_and_the_sidebar_period_move_together_and_the_address_follows(
+def test_the_sidebar_period_changes_the_split_line_of_the_map_and_the_address(
     sample_data_dir, monkeypatch
 ):
     set_today(monkeypatch, "2026-12-02")
@@ -4127,60 +4126,42 @@ def test_the_slider_and_the_sidebar_period_move_together_and_the_address_follows
         **{BROGEL_EODI: {"date": "2026-11-27"}, "leiden:K": {"date": "2026-08-24"}}
     )
     at = run_map()
-    assert at.select_slider(key="period_slider").value == "all"
+    assert at.selectbox(key="period").value == "all"
     all_time = split_line_of(at)
 
-    at.select_slider(key="period_slider").set_value("30d").run()
+    at.selectbox(key="period").set_value("30d").run()
 
     assert not at.exception
-    assert at.selectbox(key="period").value == "30d"
-    assert at.select_slider(key="period_slider").value == "30d"
     assert at.query_params["period"] == "30d"
     assert split_line_of(at).startswith("1 incident:")
     assert split_line_of(at) != all_time
 
     at.selectbox(key="period").set_value("90d").run()
 
-    assert at.select_slider(key="period_slider").value == "90d"
     assert at.query_params["period"] == "90d"
-    at.select_slider(key="period_slider").set_value("all").run()
-    assert at.selectbox(key="period").value == "all"
+    at.selectbox(key="period").set_value("all").run()
     assert "period" not in at.query_params
     assert split_line_of(at) == all_time
 
 
-def test_an_address_with_a_period_opens_the_map_with_slider_and_sidebar_on_it(
-    sample_data_dir,
-):
-    at = map_at(period="12m")
-
-    assert at.select_slider(key="period_slider").value == "12m"
-    assert at.selectbox(key="period").value == "12m"
-
-
-def test_the_month_note_shows_under_the_slider_and_in_the_sidebar_for_a_period(
+def test_an_address_with_a_period_opens_the_map_with_the_sidebar_period_and_one_month_note(
     sample_data_dir, monkeypatch
 ):
     set_today(monkeypatch, "2026-12-02")
     at = map_at(period="30d")
 
-    assert len(month_notes(at)) == 2
-    main_notes = [
-        element.value
-        for element in at.main
-        if element.type == "caption" and MONTH_NOTE in element.value
+    assert at.selectbox(key="period").value == "30d"
+    assert len(month_notes(at)) == 1
+    assert not [
+        leaf
+        for leaf in page_leaves(at)
+        if leaf.type == "caption" and MONTH_NOTE in leaf.value
     ]
-    assert len(main_notes) == 1
-    types = [element.type for element in at.main]
-    slider = types.index("select_slider")
-    assert types[slider - 3 : slider + 2] == [
-        "title",
+    types = [leaf.type for leaf in page_leaves(map_at())]
+    assert types[types.index("title") + 1 : types.index("header")] == [
         "caption",
-        "caption",
-        "select_slider",
         "caption",
     ]
-    assert list(at.main)[slider + 1].value in main_notes
     assert not month_notes(map_at())
 
 
@@ -4215,7 +4196,6 @@ def test_the_map_page_says_that_no_event_matches_the_filters_and_stops(
 
     assert not at.exception
     assert [title.value for title in at.title] == ["Geography"]
-    assert at.select_slider(key="period_slider").value == "all"
     assert at.info[0].value == STOPPED
     assert drawn_after_the_message(at) == []
     assert not at.get("plotly_chart")

@@ -32,8 +32,6 @@ PERIOD_LABELS = {
     "30d": lazy_gettext("Last 30 days"),
 }
 
-PERIOD_SLIDER_KEY = "period_slider"
-
 RESET_KEY = "reset_filters"
 
 
@@ -140,28 +138,6 @@ def show_in_address(query: str, keys: list[str]) -> None:
                 st.query_params[key] = wanted[key]
         elif key in st.query_params:
             del st.query_params[key]
-
-
-def copy_slider_to_period() -> None:
-    """Write the period of the slider to the sidebar Period: runs when it moves."""
-    st.session_state["period"] = st.session_state[PERIOD_SLIDER_KEY]
-
-
-def period_slider() -> None:
-    """Draw the period slider, which shares its value with the sidebar Period.
-
-    A widget key names one widget, so the slider has its own key. It takes the
-    value of `period` before it is drawn, and its callback writes `period`
-    before the script runs, so both controls always show one period.
-    """
-    st.session_state[PERIOD_SLIDER_KEY] = st.session_state["period"]
-    st.select_slider(
-        gettext("Period"),
-        list(PERIODS),
-        format_func=lambda key: str(PERIOD_LABELS[key]),
-        key=PERIOD_SLIDER_KEY,
-        on_change=copy_slider_to_period,
-    )
 
 
 def select_domain_categories() -> None:
