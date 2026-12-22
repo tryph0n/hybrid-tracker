@@ -162,6 +162,18 @@ jobs:
           echo "/app/static/$name answered $code"
           if [ "$code" != 200 ]; then docker logs check; exit 1; fi
           cmp served.geojson "src/static/$name"
+      - name: Check that the container serves the basemap style files
+        run: |
+          # The points map fetches these files in the browser: plotly.js adds the
+          # points only after the style has loaded, so a missing or not served file
+          # shows no point, with the error only in the browser console.
+          names=$(python3 -c "import json; print(*(n for theme in json.load(open('src/tracker/reference/basemap.json'))['files'].values() for n in theme.values()))")
+          for name in $names; do
+            code=$(curl -s -o served.json -w '%{http_code}' "http://127.0.0.1:8501/app/static/$name")
+            echo "/app/static/$name answered $code"
+            if [ "$code" != 200 ]; then docker logs check; exit 1; fi
+            cmp served.json "src/static/$name"
+          done
       - name: Check that the container runs the entry with the warm-up
         run: |
           # src/start.py logs one line when the warm-up ends. It logs "done" or
