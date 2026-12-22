@@ -14,7 +14,9 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
     fake_hub,
     fetch_dated,
+    follow_link,
     link_incidents,
+    link_with_label,
     metrics,
     open_page,
     run_app,
@@ -398,22 +400,20 @@ def test_the_bars_of_the_ranking_end_at_the_largest_value_of_their_column(
         )
 
 
-def test_the_latest_incidents_end_with_a_button_that_opens_the_events_page_on_that_country_alone(
+def test_the_latest_incidents_end_with_a_link_that_opens_the_events_page_on_that_country_alone(
     sample_data_dir,
 ):
     at = countries_at(country="PL", countries=["FR", "PL"], sources=["leiden"])
-    (button,) = at.main.button
-    assert button.label == "List the incidents of Poland"
-    assert button.proto.icon == ":material/list:"
+    assert not at.main.button
+    link = link_with_label(at, "List the incidents of Poland")
+    assert link.proto.icon == ":material/list:"
     assert "Up to 10 incidents of this country, the newest first." in [
         c.value for c in at.caption
     ]
     tile = metrics(at)["Incidents"]
 
-    button.click()
-    at.run()
+    follow_link(at, "List the incidents of Poland")
 
-    assert not at.exception, [error.value for error in at.exception]
     assert [t.value for t in at.title] == ["Events"]
     assert at.multiselect(key="countries").value == ["PL"]
     assert at.query_params["countries"] == "PL"
@@ -421,19 +421,3 @@ def test_the_latest_incidents_end_with_a_button_that_opens_the_events_page_on_th
     assert at.query_params["sources"] == "leiden"
     assert f"Filters on: {tile} of" in next(c.value for c in at.caption)
     assert "lang" not in at.query_params
-
-
-def test_a_click_merged_with_a_move_to_another_page_does_not_open_the_events_page_later(
-    sample_data_dir,
-):
-    at = countries_at(country="PL")
-    at.main.button[0].click()
-    open_page(at, "map")
-    assert [t.value for t in at.title] == ["Geography"]
-    assert at.multiselect(key="countries").value == ["PL"]
-
-    at.multiselect(key="countries").set_value(["DE"]).run()
-    open_page(at, "countries")
-
-    assert [t.value for t in at.title] == ["Countries affected"]
-    assert at.multiselect(key="countries").value == ["DE"]

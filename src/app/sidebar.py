@@ -1,7 +1,7 @@
 """The filters of the sidebar."""
 
 from typing import NamedTuple
-from urllib.parse import parse_qs, urlencode
+from urllib.parse import parse_qs
 
 import pandas as pd
 import streamlit as st
@@ -9,7 +9,8 @@ from streamlit.delta_generator import DeltaGenerator
 
 from app import page_controls
 from app.cache import SHOWN_NAMES
-from app.state import set_filters, view_state
+from app.filter_query import categories_of, filter_defaults, share_query
+from app.state import set_filters, use_link_token, view_state
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
@@ -19,13 +20,7 @@ from tracker.display.labels import (
     country_name,
 )
 from tracker.display.views import Filters
-from tracker.schema import (
-    ATTRIBUTIONS,
-    CATEGORIES,
-    CATEGORY_DOMAINS,
-    DOMAINS,
-    EVENT_STATUSES,
-)
+from tracker.schema import ATTRIBUTIONS, DOMAINS, EVENT_STATUSES
 
 PERIODS = {"all": None, "12m": 365, "90d": 90, "30d": 30}
 """The days of each period, by the code that the link carries."""
@@ -39,8 +34,6 @@ PERIOD_LABELS = {
 
 PERIOD_SLIDER_KEY = "period_slider"
 
-DEFAULT_STATUSES = ["confirmed", "unconfirmed"]
-
 RESET_KEY = "reset_filters"
 
 
@@ -52,66 +45,8 @@ class Selection(NamedTuple):
     period_note: DeltaGenerator
     query: str
     unfiltered: bool
-
-
-def share_query(
-    values: dict[str, str | list[str]], defaults: dict[str, str | list[str]]
-) -> str:
-    """Return the query string that restores the filters, without the defaults.
-
-    A filter at its default has no parameter, as the widget binding removes it
-    from the address. A list emptied by the visitor gives an empty parameter,
-    which clears the widget when the link is opened.
-
-    Args:
-        values: The value of each bound filter, by its key.
-        defaults: The default of each bound filter, by its key.
-
-    Returns:
-        The encoded query string, empty when every filter is at its default.
-    """
-    pairs: list[tuple[str, str]] = []
-    for key, value in values.items():
-        if isinstance(value, list):
-            if set(value) == set(defaults[key]):
-                continue
-            pairs.extend((key, item) for item in value or [""])
-        elif value != defaults[key]:
-            pairs.append((key, value))
-    return urlencode(pairs)
-
-
-def categories_of(domains: list[str]) -> list[str]:
-    """Return every category of the chosen domains, in the order of the schema."""
-    return [c for c in CATEGORIES if CATEGORY_DOMAINS[c] in domains]
-
-
-def filter_defaults(
-    published: list[str], domains: list[str] | None = None
-) -> dict[str, str | list[str]]:
-    """Return the default of each filter, by its key.
-
-    The address binding, the start values and the reset all read these values.
-
-    Args:
-        published: The sources that the data holds, in the source order.
-        domains: The chosen domains, which give the category options. Every
-            domain when None.
-
-    Returns:
-        The default of each filter. The default of the Category is every
-        category of the chosen domains.
-    """
-    return {
-        "period": "all",
-        "sources": published,
-        "domains": DOMAINS,
-        "categories": categories_of(DOMAINS if domains is None else domains),
-        "actors": [],
-        "attributions": ATTRIBUTIONS,
-        "statuses": DEFAULT_STATUSES,
-        "countries": [],
-    }
+    values: dict[str, str | list[str]]
+    """The value of each filter by its key, as `share_query` reads them."""
 
 
 def default_filters(published: list[str]) -> Filters:
@@ -165,8 +100,14 @@ def link_value(
     return wanted if wanted or not any(given) else default
 
 
-def start_from_link(key: str, options: list[str], default: str | list[str]) -> None:
-    """Set the start value of a filter from the address, once for each session.
+def start_from_link(
+    key: str,
+    options: list[str],
+    default: str | list[str],
+    *,
+    from_address: bool = False,
+) -> None:
+    """Set the value of a filter from the address, once for each session or on a new token.
 
     The address carries the codes of the values, not their shown names, so a
     link keeps its meaning in any language.
@@ -175,8 +116,10 @@ def start_from_link(key: str, options: list[str], default: str | list[str]) -> N
         key: The key of the filter, also its name in the address.
         options: The values that the filter accepts.
         default: The value of the filter when the address does not name it.
+        from_address: True to set the value from the address also when the
+            session has one: the run follows a link that changes filters.
     """
-    if key not in st.session_state:
+    if from_address or key not in st.session_state:
         given = st.query_params.get_all(key) if key in st.query_params else None
         st.session_state[key] = link_value(given, options, default)
 
@@ -253,24 +196,31 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
         query string of the view.
     """
     defaults = filter_defaults(published)
-    start_from_link("period", list(PERIODS), defaults["period"])
-    start_from_link("sources", published, defaults["sources"])
-    start_from_link("domains", DOMAINS, defaults["domains"])
+    new = use_link_token()
+    start_from_link("period", list(PERIODS), defaults["period"], from_address=new)
+    start_from_link("sources", published, defaults["sources"], from_address=new)
+    start_from_link("domains", DOMAINS, defaults["domains"], from_address=new)
     category_options = categories_of(st.session_state["domains"])
     defaults = filter_defaults(published, st.session_state["domains"])
-    start_from_link("categories", category_options, defaults["categories"])
+    start_from_link(
+        "categories", category_options, defaults["categories"], from_address=new
+    )
     actor_options = sorted(
         {code for codes in all_events["actor_codes"] for code in codes},
         key=country_name,
     )
-    start_from_link("actors", actor_options, defaults["actors"])
-    start_from_link("attributions", ATTRIBUTIONS, defaults["attributions"])
-    start_from_link("statuses", EVENT_STATUSES, defaults["statuses"])
+    start_from_link("actors", actor_options, defaults["actors"], from_address=new)
+    start_from_link(
+        "attributions", ATTRIBUTIONS, defaults["attributions"], from_address=new
+    )
+    start_from_link("statuses", EVENT_STATUSES, defaults["statuses"], from_address=new)
     country_options = sorted(
         {code for codes in all_events["country_codes"] for code in codes if code},
         key=country_name,
     )
-    start_from_link("countries", country_options, defaults["countries"])
+    start_from_link(
+        "countries", country_options, defaults["countries"], from_address=new
+    )
     with st.sidebar:
         st.header(gettext("Filters"))
         reset_slot = st.container()
@@ -369,4 +319,4 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
             args=(published,),
             disabled=unfiltered,
         )
-    return Selection(filters, countries, period_note, query, unfiltered)
+    return Selection(filters, countries, period_note, query, unfiltered, values)

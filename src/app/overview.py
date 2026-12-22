@@ -11,12 +11,13 @@ from app.blocks import (
     ATTRIBUTION_KEY,
     CHART_CONFIG,
     WHERE_ALL,
-    FilterLink,
     Tile,
+    TileLink,
     chart_blocks,
     chart_card,
     count_tiles,
     draw_link,
+    filter_link,
     incident_table,
     list_all_link,
     rank_countries_link,
@@ -72,7 +73,7 @@ LATEST_COLUMNS = ("date", "title", "country_names", "domain_label")
 that the start of each title shows on a narrow screen."""
 
 
-def last_30_tile(shown: Shown, help_text: str, link: FilterLink | None = None) -> Tile:
+def last_30_tile(shown: Shown, help_text: str, link: TileLink | None = None) -> Tile:
     """The tile of the figure "Last 30 days": the count and its change.
 
     Args:
@@ -109,8 +110,8 @@ def headline_figures(
     one width and one height, and the row wraps on a narrow screen. Each has one
     link at the bottom of its tile, the door to its list: Incidents opens the
     Events page and Countries affected the Countries affected page, with the
-    filters of the view; Last 30 days and Officially attributed are buttons that
-    set the filters of their list first (`blocks.events_button`). A "List ..."
+    filters of the view; Last 30 days and Officially attributed are page links
+    that set the filters of their list on a click (`blocks.filter_link`). A "List ..."
     link has as many incidents behind it as its figure counts, and a figure of 0
     has no link. Under the row
     come the note on the last 30 days when it shows, the block "What these
@@ -148,8 +149,9 @@ def headline_figures(
             last_30_tile(
                 shown,
                 tile_help["Last 30 days"],
-                FilterLink(
+                filter_link(
                     gettext("List the incidents of the last 30 days"),
+                    events_page,
                     {"period": "30d", "sources": shown.no_delay_sources},
                 )
                 if shown.last_30
@@ -165,8 +167,9 @@ def headline_figures(
                 str(TILE_LABELS["Officially attributed"]),
                 f"{shown.official_count / incidents:.1%}",
                 help=tile_help["Officially attributed"],
-                link=FilterLink(
+                link=filter_link(
                     gettext("List the incidents with an official attribution"),
+                    events_page,
                     {ATTRIBUTION_KEY: ["official"]},
                 )
                 if shown.official_count

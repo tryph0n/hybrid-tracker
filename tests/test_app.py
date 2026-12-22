@@ -44,7 +44,7 @@ from streamlit.proto.Metric_pb2 import Metric as MetricProto
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 
-from app import cache, language, sidebar, where
+from app import cache, filter_query, language, sidebar, where
 from tracker import clock
 from tracker.clock import utc_today
 from tracker.display import charts, hub, i18n
@@ -106,6 +106,37 @@ def open_page(at: AppTest, url_path: str) -> AppTest:
     at.run()
     assert not at.exception, [error.value for error in at.exception]
     return at
+
+
+def open_address(at: AppTest, page_hash: str, query: str) -> AppTest:
+    """Open the page with this hash with this query string in a session that has run.
+
+    The browser sends the query string of a link with the click on it: the
+    session keeps its state and the address is the one of the link.
+    """
+    at.query_params.clear()
+    for key, values in parse_qs(query, keep_blank_values=True).items():
+        at.query_params[key] = values
+    at._page_hash = page_hash
+    at.run()
+    assert not at.exception, [error.value for error in at.exception]
+    return at
+
+
+def link_with_label(at: AppTest, label: str):
+    """The one page link of the page with this label."""
+    (link,) = [i for i in at.get("page_link") if i.proto.label == label]
+    return link
+
+
+def follow_link(at: AppTest, label: str) -> AppTest:
+    """Follow the page link with this label with a plain click, in the same session.
+
+    `PageLink` is read-only in AppTest, so the test reads the page and the query
+    string of the link and opens that address, as the browser does on a click.
+    """
+    link = link_with_label(at, label)
+    return open_address(at, link.proto.page_script_hash, link.proto.query_string)
 
 
 @pytest.fixture(scope="module")
@@ -2954,6 +2985,7 @@ def test_the_view_state_follows_the_filters_and_returns_to_its_start_after_an_un
         filters=dataclasses.replace(start.filters, countries=("AT", "BE")),
         countries=["BE", "AT"],
         query="countries=BE&countries=AT",
+        values={**start.values, "countries": ["BE", "AT"]},
         unfiltered=False,
     )
     at.multiselect(key="countries").set_value([]).run()
@@ -2979,7 +3011,7 @@ def test_the_share_query_holds_only_the_filters_that_are_not_at_their_default(
     values, expected
 ):
     defaults = {"period": "all", "sources": ["a", "b"]}
-    assert sidebar.share_query(values, defaults) == expected
+    assert filter_query.share_query(values, defaults) == expected
 
 
 @pytest.mark.parametrize(
@@ -4028,7 +4060,7 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
     assert sorted(item.page_script_hash for item in overview_links(at)) == sorted(
         [calc_hash("map"), calc_hash("countries"), calc_hash("actors")]
         + [calc_hash("countries")]
-        + [calc_hash("events")] * (len(tiles_of(at)) + 2)
+        + [calc_hash("events")] * (len(tiles_of(at)) + 3)
     )
     top = list(at.main.children.values())
     figures = next(

@@ -1,5 +1,7 @@
 """The Actors page: the incidents linked to each state, by attribution level."""
 
+from collections.abc import Callable
+
 import pandas as pd
 import streamlit as st
 
@@ -7,7 +9,9 @@ from app import cache
 from app.blocks import (
     ATTRIBUTION_KEY,
     CHART_CONFIG,
-    events_button,
+    EVENTS_PATH,
+    draw_link,
+    filter_link,
     page_lines,
     shown_or_stop,
 )
@@ -38,7 +42,7 @@ def expander_key(code: str) -> str:
     return f"actor_{code}"
 
 
-def render(loaded: cache.Loaded) -> None:
+def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     """Draw the title, the number of incidents and one expander for each state and for no state.
 
     The expanders form one list, ranked by incidents: the states in the order of
@@ -49,6 +53,7 @@ def render(loaded: cache.Loaded) -> None:
 
     Args:
         loaded: The published data, from `cache.load`.
+        page_of: Gives the page of an address path, for the link to the Events page.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
@@ -83,7 +88,9 @@ def render(loaded: cache.Loaded) -> None:
     place = no_state_place(panels, none.incidents)
     for index, (code, state, incidents) in enumerate(panels.itertuples(index=False)):
         if index == place:
-            none_expander(none, place == 0, theme, weekly, loaded, bins)
+            none_expander(
+                none, place == 0, theme, weekly, loaded, bins, page_of(EVENTS_PATH)
+            )
         position = index + 1 if index >= place else index
         box = st.expander(
             texts.state_incidents_label(state, incidents),
@@ -105,7 +112,9 @@ def render(loaded: cache.Loaded) -> None:
                         bins,
                     )
     if place == len(panels):
-        none_expander(none, place == 0, theme, weekly, loaded, bins)
+        none_expander(
+            none, place == 0, theme, weekly, loaded, bins, page_of(EVENTS_PATH)
+        )
 
 
 def none_expander(
@@ -115,8 +124,9 @@ def none_expander(
     weekly: bool,
     loaded: cache.Loaded,
     bins: tuple[pd.Timestamp, pd.Timestamp] | None,
+    events_page: st.Page,
 ) -> None:
-    """Draw the expander of the incidents with no state named, with its button and its note.
+    """Draw the expander of the incidents with no state named, with its link and its note.
 
     Args:
         none: The incidents with no state, from `cache.no_state_named_of`.
@@ -125,6 +135,7 @@ def none_expander(
         weekly: True for weekly bins in the timeline.
         loaded: The published data, for the date of the data.
         bins: The range of every timeline of the page, from `charts.timeline_bins`.
+        events_page: The Events page.
     """
     box = st.expander(
         texts.no_state_named_label(none.incidents),
@@ -135,7 +146,7 @@ def none_expander(
     if box.open:
         with box:
             charts_of(none, theme, weekly, loaded.revision_date, NONE_KEY, bins)
-            open_events_button()
+            no_attribution_link(events_page)
             st.caption(
                 gettext(
                     "The Events page filtered on no attribution also lists the "
@@ -248,9 +259,16 @@ def charts_of(
     )
 
 
-def open_events_button() -> None:
-    """Draw the button that opens the Events page on the incidents with no attribution."""
-    events_button(
-        gettext("List the incidents with no attribution on the Events page"),
-        {ATTRIBUTION_KEY: ["none"]},
+def no_attribution_link(events_page: st.Page) -> None:
+    """Draw the link that opens the Events page on the incidents with no attribution.
+
+    Args:
+        events_page: The Events page.
+    """
+    draw_link(
+        filter_link(
+            gettext("List the incidents with no attribution on the Events page"),
+            events_page,
+            {ATTRIBUTION_KEY: ["none"]},
+        )
     )

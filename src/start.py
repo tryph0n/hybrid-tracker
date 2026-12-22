@@ -29,6 +29,7 @@ DASHBOARD_MODULES = (
     "app.blocks",
     "app.cache",
     "app.data_limits",
+    "app.filter_query",
     "app.language",
     "app.navigation",
     "app.overview",

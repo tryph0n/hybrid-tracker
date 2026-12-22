@@ -1,5 +1,6 @@
 """The Countries affected page: a ranking of the 43 states, then the figures of one country."""
 
+from collections.abc import Callable
 from dataclasses import replace
 
 import pandas as pd
@@ -7,10 +8,12 @@ import streamlit as st
 
 from app import cache, overview, sidebar
 from app.blocks import (
+    EVENTS_PATH,
     Tile,
     chart_note,
     domain_mix_card,
-    events_button,
+    draw_link,
+    filter_link,
     page_lines,
     stop_texts,
     tile_row,
@@ -47,11 +50,12 @@ CHOSEN = COUNTRY_CHOSEN_KEY
 """The session key of the chosen country: no widget owns it, so it outlasts a page switch."""
 
 
-def render(loaded: cache.Loaded) -> None:
+def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     """Draw the title, the ranking of the states, then the country selector and its panels.
 
     Args:
         loaded: The published data, from `cache.load`.
+        page_of: Gives the page of an address path, for the link to the Events page.
     """
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
@@ -104,6 +108,7 @@ def render(loaded: cache.Loaded) -> None:
             theme,
             loaded.revision_date,
             code,
+            page_of(EVENTS_PATH),
         )
 
 
@@ -168,6 +173,7 @@ def country_panels(
     theme: charts.Theme,
     data_date: str,
     code: str,
+    events_page: st.Page,
 ) -> None:
     """Draw the tiles, the timeline, the domain mix and the latest incidents of one country.
 
@@ -177,7 +183,8 @@ def country_panels(
         stops: The sources that stop before the end of the period.
         theme: The theme of the charts.
         data_date: The date of the data, `Loaded.revision_date`.
-        code: The country, a two-letter code, for the button to its incidents.
+        code: The country, a two-letter code, for the link to its incidents.
+        events_page: The Events page.
     """
     tiles(shown)
     overview.timeline(
@@ -201,9 +208,12 @@ def country_panels(
             count=LATEST,
         )
     )
-    events_button(
-        gettext("List the incidents of %(country)s", country=country_name(code)),
-        {"countries": [code]},
+    draw_link(
+        filter_link(
+            gettext("List the incidents of %(country)s", country=country_name(code)),
+            events_page,
+            {"countries": [code]},
+        )
     )
 
 
