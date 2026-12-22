@@ -1,4 +1,4 @@
-"""The Actors page: the incidents linked to each state, and the groups that name them."""
+"""The Actors page: the incidents linked to each state, and the groups that the sources name."""
 
 from collections.abc import Callable
 from typing import Any
@@ -159,19 +159,20 @@ def groups_block(rows: pd.DataFrame, loaded: cache.Loaded) -> None:
             group, and the table of the groups, None when it could not be read.
     """
     st.header(gettext("Groups named by the sources"))
-    st.caption(
+    sentences = [
         gettext(
             "The country of a group is its country of origin, not proof that "
             "a state directs it."
         )
-    )
+    ]
     sources = sources_naming_groups(loaded.events)
     if sources:
-        st.caption(
+        sentences.append(
             gettext(
                 "Sources that name groups: %(sources)s.", sources=", ".join(sources)
             )
         )
+    st.caption(" ".join(sentences))
     if loaded.actors is None:
         st.caption(
             gettext(

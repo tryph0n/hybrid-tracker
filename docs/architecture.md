@@ -643,7 +643,7 @@ flowchart TB
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
 | `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named. | pandas, plotly, streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
-| `app.page_actors` | `src/app/page_actors.py` | The Actors page: the incidents linked to each state, and the groups that name them. | pandas, streamlit |
+| `app.page_actors` | `src/app/page_actors.py` | The Actors page: the incidents linked to each state, and the groups that the sources name. | pandas, streamlit |
 | `app.page_controls` | `src/app/page_controls.py` | The controls of the Events and Countries affected pages that the Reset filters button sets back. | streamlit |
 | `app.page_countries` | `src/app/page_countries.py` | The Countries affected page: a ranking of the 43 states, then the figures of one country. | pandas, streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |

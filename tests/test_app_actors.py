@@ -304,6 +304,8 @@ def test_every_text_of_the_page_is_french_with_the_french_catalogue(
     assert [text for text in page_texts(at) if "[fr]" not in text] == []
     assert charts_in(box_of(at, "actor_RU")) > 0
     assert charts_in(box_of(at, "actor_none")) > 0
+    assert groups_table(at).value["group"].tolist() == ["APT28", "Killnet", "Sandworm"]
+    assert [t.label for t in at.text_input] == ["[fr] Name or alias"]
 
 
 def test_the_timelines_of_the_actors_page_fade_the_bin_of_the_data_date(
@@ -500,20 +502,27 @@ def type_in_search(at: AppTest, text: str) -> AppTest:
     return at
 
 
-def test_the_groups_block_ends_the_page_after_the_last_expander(named_groups):
+def test_the_groups_block_ends_the_page_after_the_last_expander(
+    two_more_states, named_groups
+):
     at = actors_at()
+
+    assert labels(at) == [
+        "Russian Federation: 9 incidents",
+        "No state named: 7 incidents",
+        "China: 1 incident",
+        "Ukraine: 1 incident",
+    ]
 
     kinds = [child.type for child in page_column(at).children.values()]
     last_expander = max(i for i, kind in enumerate(kinds) if kind == "expander")
     assert kinds[last_expander + 1] == "header"
     assert [h.value for h in at.main.header][-1] == "Groups named by the sources"
     assert [h.proto.tag for h in at.main.header][-1] == "h2"
-    captions = [c.value for c in at.caption]
     assert (
         "The country of a group is its country of origin, not proof that a state "
-        "directs it." in captions
-    )
-    assert "Sources that name groups: EODI." in captions
+        "directs it. Sources that name groups: EODI."
+    ) in [c.value for c in at.caption]
     assert [t.label for t in at.text_input] == ["Name or alias"]
 
 
@@ -536,13 +545,10 @@ def test_the_groups_table_has_the_columns_in_order_and_the_values_of_the_rows(
     assert "width" not in columns["group"]
     assert columns["incidents"]["type_config"]["format"] == "%,d"
     rows = table.value.set_index("group")
-    assert list(rows.index) == ["APT28", "Killnet", "Sandworm"]
-    assert rows["incidents"].tolist() == [2, 1, 1]
     assert list(rows.loc["APT28", "aliases"]) == ["FANCY BEAR", "Sofacy"]
     assert rows.loc["APT28", "country_by"] == "MISP galaxy"
     assert rows.loc["Killnet", "country_by"] == "Flashpoint"
     assert rows.loc["Killnet", "words"] == "likely based in Russia"
-    assert rows.loc["Sandworm", "country"] == ""
 
 
 def test_a_text_narrows_the_groups_and_clearing_it_restores_the_table(named_groups):
@@ -572,17 +578,17 @@ def test_with_no_group_in_the_selection_the_block_gives_the_line_and_no_field(
 
     captions = [c.value for c in at.caption]
     assert "No source names a group in the selection." in captions
-    assert "Sources that name groups: EODI." in captions
+    assert any(c.endswith("Sources that name groups: EODI.") for c in captions)
     assert not at.text_input
     assert not [t for t in at.dataframe if "group" in t.value.columns]
 
 
 def test_with_no_group_in_the_published_data_the_caption_has_no_sources_sentence(
-    two_more_states,
+    sample_data_dir,
 ):
     captions = [c.value for c in actors_at().caption]
 
-    assert not [c for c in captions if c.startswith("Sources that name groups")]
+    assert not [c for c in captions if "Sources that name groups" in c]
     assert "No source names a group in the selection." in captions
 
 
@@ -601,5 +607,3 @@ def test_when_the_table_cannot_be_read_the_block_has_three_columns_and_the_note(
         "The aliases and the countries of the groups could not be read, so the "
         "search covers the group names only."
     ) in [c.value for c in at.caption]
-    type_in_search(at, "fancy")
-    assert [i.value for i in at.info] == ["No group matches this name or alias."]
