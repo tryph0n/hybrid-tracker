@@ -19,10 +19,18 @@ link under "Latest events"), "Last 30 days", "By an authority", "Rank the
 countries" (the figure Countries affected and the links under the countries
 notes of the Overview and the Geography page) and, for a place tile, the label
 of its tile ("At a place", "In a country only", "With no country" or "At sea
-only"). One function of `blocks.py` builds the data of a card link and one
-draws it, so a later Streamlit that frames a page link, fixes Ctrl+click or
-tells a history run from a click changes these functions, not each page. This
+only"). The link functions of `blocks.py` build the data of a card link
+(`TileLink`) and `draw_link` draws it, so a later Streamlit that frames a page
+link, fixes Ctrl+click or tells a history run from a click changes these
+functions, not each page. This
 replaces the labels "List ..." of the note of 2026-12-21 below, which wrapped.
+The three tiles of the Countries affected page take the same form and the labels
+of the Overview figures ("All incidents", "Last 30 days", "By an authority"),
+with the Countries filter on the chosen country, because a country name does not
+fit in a short label and the selector above names it; the link under "Latest
+incidents" is the link of the tile Incidents. A tile of 0 has no link. The
+change of "Last 30 days" reads "vs. prior 30 days" on both pages, because the
+figure itself counts the last 30 days.
 The decision does not change.
 
 2026-12-22: issue #709 (Part 0) makes each link that changes a filter a page
