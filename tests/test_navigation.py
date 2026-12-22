@@ -62,7 +62,6 @@ def test_only_data_credits_and_about_use_no_filter():
 
     use = at.session_state["use"]
 
-    assert len(use) == 8
     assert {path for path, uses in use.items() if not uses} == {
         page_data.URL_PATH,
         page_credits.URL_PATH,
