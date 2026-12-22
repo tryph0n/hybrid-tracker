@@ -379,7 +379,7 @@ def test_a_group_counts_each_incident_once_with_its_sources_in_registry_order():
     ]
 
 
-def test_a_row_that_does_not_pass_the_filters_counts_nowhere():
+def test_a_filtered_out_row_adds_no_incident_to_a_group():
     rows = rows_of(
         row("a", "assessed", "RU", status="confirmed"),
         row("b", "assessed", "RU", status="dismissed"),
@@ -409,7 +409,9 @@ def test_the_values_of_the_table_are_shown_as_recorded():
 
     result = group_rows(rows, table, "MISP galaxy").set_index("group")
 
-    assert result.loc["APT28", ["aliases", "country", "country_by", "words"]].tolist() == [
+    assert result.loc[
+        "APT28", ["aliases", "country", "country_by", "words"]
+    ].tolist() == [
         ["Sofacy", "FANCY BEAR"],
         "Russian Federation",
         "MISP galaxy",
@@ -424,13 +426,17 @@ def test_the_values_of_the_table_are_shown_as_recorded():
         "Eurojust",
         "likely based",
     ]
-    assert result.loc["Anonymous Sudan", ["aliases", "country", "country_by", "words"]].tolist() == [
+    assert result.loc[
+        "Anonymous Sudan", ["aliases", "country", "country_by", "words"]
+    ].tolist() == [
         ["Storm-1359"],
         "",
         "",
         "",
     ]
-    assert result.loc["Unlisted", ["aliases", "country", "country_by", "words"]].tolist() == [
+    assert result.loc[
+        "Unlisted", ["aliases", "country", "country_by", "words"]
+    ].tolist() == [
         [],
         "",
         "",

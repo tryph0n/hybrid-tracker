@@ -277,9 +277,7 @@ def group_rows(
     return incidents.reset_index(drop=True)
 
 
-def _group_table(
-    groups: pd.Series, table: pd.DataFrame, galaxy: str
-) -> pd.DataFrame:
+def _group_table(groups: pd.Series, table: pd.DataFrame, galaxy: str) -> pd.DataFrame:
     """Give the aliases and the country of each group, in the order of `groups`."""
     own = table.set_index("actor").reindex(groups)
     own.index = groups.index
