@@ -20,9 +20,9 @@ repos:
     rev: v6.0.0
     hooks:
       - id: end-of-file-fixer
-        exclude: ^src/static/fonts/OFL-.*\.txt$
+        exclude: ^src/static/(fonts/OFL-.*|licences/.*)\.txt$
       - id: trailing-whitespace
-        exclude: ^src/static/fonts/OFL-.*\.txt$
+        exclude: ^src/static/(fonts/OFL-.*|licences/.*)\.txt$
       - id: check-added-large-files
         args: [--maxkb=1024]
       - id: check-yaml

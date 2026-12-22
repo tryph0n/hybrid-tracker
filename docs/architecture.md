@@ -110,6 +110,7 @@ flowchart LR
 | Docker build check | Check the user and the health check |  | a script |
 | Docker build check | Start the container and wait for the health answer |  | a script |
 | Docker build check | Check that the container serves the country map file |  | a script |
+| Docker build check | Check that the container serves the basemap style files |  | a script |
 | Docker build check | Check that the container runs the entry with the warm-up |  | a script |
 | Docker build check | Check that the warm-up reads the snapshot with no network |  | a script |
 
@@ -239,6 +240,7 @@ flowchart TB
   module_tracker_clock["tracker.clock"]
   module_tracker_countries["tracker.countries"]
   module_tracker_display_actors["tracker.display.actors"]
+  module_tracker_display_basemap_files["tracker.display.basemap_files"]
   module_tracker_display_charts["tracker.display.charts"]
   module_tracker_display_countries["tracker.display.countries"]
   module_tracker_display_country_map["tracker.display.country_map"]
@@ -283,6 +285,7 @@ flowchart TB
   module_check_translations_py["check_translations.py"]
   module_cut_country_map_py["cut_country_map.py"]
   module_fetch_population_py["fetch_population.py"]
+  module_make_basemap_styles_py["make_basemap_styles.py"]
   module_make_logo_py["make_logo.py"]
   module_measure_load_py["measure_load.py"]
   module_app_blocks --> module_app_cache
@@ -632,6 +635,11 @@ flowchart TB
   module_fetch_population_py --> module_tracker_http
   module_fetch_population_py --> module_tracker_reference_population
   module_fetch_population_py --> module_tracker_schema
+  module_make_basemap_styles_py --> module_app_language
+  module_make_basemap_styles_py --> module_tracker_display_basemap_files
+  module_make_basemap_styles_py --> module_tracker_display_static_files
+  module_make_basemap_styles_py --> module_tracker_http
+  module_make_basemap_styles_py --> module_tracker_paths
   module_measure_load_py --> module_tracker_paths
 ```
 
@@ -664,6 +672,7 @@ flowchart TB
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
 | `tracker.countries` | `src/tracker/countries.py` | The country rule of the tracker: which text is a country code, and the name of each. | pycountry |
 | `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page and of the block of states on the Overview. | pandas |
+| `tracker.display.basemap_files` | `src/tracker/display/basemap_files.py` | The contract between the script that makes the basemap style files and the map. |  |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with the rate per million. | pandas |
 | `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |
@@ -708,5 +717,6 @@ flowchart TB
 | `check_translations.py` | `scripts/check_translations.py` | Fail when a French version of a docs page does not follow its English page. | babel |
 | `cut_country_map.py` | `scripts/cut_country_map.py` | Cut the Natural Earth admin-0 countries file for the countries map. |  |
 | `fetch_population.py` | `scripts/fetch_population.py` | Write the population of the states of the European list for one year. |  |
+| `make_basemap_styles.py` | `scripts/make_basemap_styles.py` | Make the basemap style files of the points map. |  |
 | `make_logo.py` | `scripts/make_logo.py` | Draw the wordmark of the site as letter paths and write \`src/static/logo.svg\`. | fontTools |
 | `measure_load.py` | `scripts/measure_load.py` | Measure the load and interaction times of the dashboard in a limited process. | playwright |
