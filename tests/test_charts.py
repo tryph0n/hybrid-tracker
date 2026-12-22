@@ -114,12 +114,14 @@ def test_the_bars_run_across_with_the_largest_total_at_the_top_and_its_total_at_
 
     assert fig.layout.yaxis.autorange == "reversed"
     assert list(fig.layout.yaxis.categoryarray) == ["Germany", "Austria", "France"]
-    (totals,) = [trace for trace in fig.data if trace.type == "scatter"]
+    (totals,) = [trace for trace in fig.data if trace.text is not None]
     assert (list(totals.y), list(totals.x), list(totals.text)) == (
         ["Germany", "Austria", "France"],
-        [1236, 1, 1],
+        [0, 0, 0],
         ["1,236", "1", "1"],
     )
+    assert totals.textposition == "outside"
+    assert totals.showlegend is False
     assert totals.legendgroup is None
     assert totals.cliponaxis is False
     assert totals.textfont.color == theme_of(False).ink
@@ -130,10 +132,15 @@ def test_the_chart_draws_only_the_countries_up_to_the_limit_and_grows_with_them(
 
     some = country_only_chart(counts, theme_of(False), 2)
     every = country_only_chart(counts, theme_of(False), 3)
+    one = country_only_chart(counts, theme_of(False), 1)
 
     assert list(some.layout.yaxis.categoryarray) == ["Germany", "France"]
     assert list(every.layout.yaxis.categoryarray) == ["Germany", "France", "Austria"]
-    assert every.layout.height - some.layout.height == 28
+    assert (
+        every.layout.height - some.layout.height
+        == some.layout.height - one.layout.height
+        > 0
+    )
 
 
 def test_the_bars_follow_the_order_of_the_domain_labels_not_the_counts():
@@ -161,7 +168,7 @@ def test_a_part_with_no_incident_has_no_hover_in_the_bars():
             zip(trace.y, trace.customdata)
         )
         for trace in fig.data
-        if trace.type == "bar" and trace.x != (None,)
+        if trace.type == "bar" and trace.x != (None,) and trace.legendgroup
     }
     assert bars == {
         ("Air", False): {

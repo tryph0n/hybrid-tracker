@@ -2185,7 +2185,7 @@ def bar_segments(fig) -> dict[tuple[str, str], tuple[int, int]]:
 
 def bar_totals(fig) -> dict[str, str]:
     """The text at the end of each bar, by country."""
-    (trace,) = [t for t in fig.data if t.type == "scatter"]
+    (trace,) = [t for t in fig.data if t.text is not None]
     return dict(zip(trace.y, trace.text))
 
 
@@ -2344,21 +2344,9 @@ def test_the_totals_at_the_end_of_the_bars_keep_4_5_to_1_on_the_page(
     at.context["theme"] = theme
     at.run()
     open_page(at, "map")
-    (totals,) = [t for t in bars_chart(at).data if t.type == "scatter"]
+    (totals,) = [t for t in bars_chart(at).data if t.text is not None]
     assert totals.textfont.color == theme_of(theme == "dark").ink
     assert contrast(totals.textfont.color, page) >= 4.5
-
-
-def test_the_totals_end_the_bars_and_stay_when_a_domain_is_hidden_in_the_legend(
-    map_page,
-):
-    fig = bars_chart(map_page)
-    (totals,) = [t for t in fig.data if t.type == "scatter"]
-    assert totals.legendgroup is None
-    assert totals.showlegend is False
-    assert totals.cliponaxis is False
-    assert bar_totals(fig)["Germany"] == "3"
-    assert bar_totals(fig)["Bulgaria"] == "2"
 
 
 def test_the_table_under_the_bars_lists_the_bars_in_their_order_with_the_same_counts(
@@ -2375,6 +2363,13 @@ def test_the_table_under_the_bars_lists_the_bars_in_their_order_with_the_same_co
     assert (germany["All domains"], germany["Information"]) == (3, 3)
     assert pd.isna(germany["Air"])
     assert list(table.columns) == ["Country", "All domains", *SHOWN_BAR_DOMAINS]
+    (shown,) = map_page.dataframe
+    assert shown.proto.HasField("placeholder") and shown.proto.placeholder == ""
+    config = json.loads(shown.proto.columns)
+    assert config["Country"]["pinned"] is True
+    assert {config[name]["type_config"]["format"] for name in table.columns[1:]} == {
+        "%,d"
+    }
 
 
 def test_the_toggle_shows_every_country_in_the_chart_and_the_table_and_back(

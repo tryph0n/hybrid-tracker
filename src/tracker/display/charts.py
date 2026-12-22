@@ -817,8 +817,9 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme, limit: int) -> go.Fig
 
     The largest total is at the top. Each bar has a fixed height, so the chart
     grows with the number of countries. The total at the end of a bar counts all
-    domains and is in no legend group, so it stays when a domain is hidden. The
-    hatch key has its own legend, which ignores clicks.
+    domains and is in no legend group, so it stays when a domain is hidden. It is
+    a bar of length zero at the end of each stack, so it follows the end of the
+    visible bar and adds nothing to the scale. The hatch key has its own legend, which ignores clicks.
 
     Args:
         counts: `CountryOnly.counts`, with at least one line.
@@ -881,12 +882,12 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme, limit: int) -> go.Fig
             "pattern": {"shape": "/", "bgcolor": NEUTRAL, "fgcolor": surface},
         },
     )
-    fig.add_scatter(
-        x=rows["total"].tolist(),
+    fig.add_bar(
+        x=[0] * len(names),
         y=names,
-        mode="text",
+        orientation="h",
         text=[f"{total:,}" for total in rows["total"]],
-        textposition="middle right",
+        textposition="outside",
         textfont={"color": theme.ink},
         cliponaxis=False,
         showlegend=False,
