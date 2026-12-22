@@ -16,6 +16,7 @@ from tracker.display.texts import (
     month_note,
     no_country_note,
     outside_note,
+    place_help,
     refresh_line,
     split_line,
     stop_text,
@@ -2083,3 +2084,26 @@ def test_the_date_of_the_data_is_given_only_when_a_drawn_bar_is_in_its_bin(
     dates = pd.Series(pd.to_datetime(["2026-11-03", "2026-12-02"]))
 
     assert open_bin_date(dates, data_date, False) == expected
+
+
+@pytest.mark.parametrize(
+    ("code", "at_sea", "needle"),
+    [
+        pytest.param("all", False, "that pass the filters", id="all"),
+        pytest.param("located", False, "a point on the map", id="located"),
+        pytest.param("country", False, "a country and no point", id="country"),
+        pytest.param("none", False, "no point on the map and no country", id="none"),
+        pytest.param("none", True, "only a sea and no country", id="none at sea"),
+    ],
+)
+def test_each_place_tile_has_its_own_help(code, at_sea, needle):
+    assert needle in place_help(code, at_sea)
+
+
+def test_the_help_of_the_tile_all_incidents_is_the_help_of_the_figure_incidents():
+    assert place_help("all", False) == tile_helps("", [], {})["Incidents"]
+
+
+def test_a_code_that_is_no_part_of_the_split_has_no_place_help():
+    with pytest.raises(KeyError):
+        place_help("elsewhere", False)
