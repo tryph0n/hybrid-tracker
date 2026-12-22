@@ -9,6 +9,7 @@ from conftest import DATA_DIR, OPEN_SOURCES
 
 from tracker.display import views
 from tracker.display.texts import (
+    as_written,
     count_title,
     country_only_caption,
     left_out_note,
@@ -2116,3 +2117,21 @@ def test_each_place_tile_has_its_own_help(code, at_sea, needle):
 
 def test_the_help_of_the_tile_all_incidents_is_the_help_of_the_figure_incidents():
     assert place_help("all", False) == tile_helps("", [], {})["Incidents"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("a *b* _c_", r"a \*b\* \_c\_"),
+        (":red[x]{index=0}", r"\:red\[x\]\{index\=0\}"),
+        ("costs $5 and $6", r"costs \$5 and \$6"),
+        ("a\\b", "a\\\\b"),
+        ("Plain text 12", "Plain text 12"),
+        ("Zürich — été", "Zürich — été"),
+    ],
+    ids=["emphasis", "directive", "dollar", "backslash", "plain", "non-ascii"],
+)
+def test_as_written_escapes_each_ascii_punctuation_mark_and_keeps_other_text(
+    text, expected
+):
+    assert as_written(text) == expected

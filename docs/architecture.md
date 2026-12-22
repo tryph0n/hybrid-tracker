@@ -390,6 +390,7 @@ flowchart TB
   module_app_page_events --> module_app_page_controls
   module_app_page_events --> module_app_state
   module_app_page_events --> module_tracker_display_i18n
+  module_app_page_events --> module_tracker_display_texts
   module_app_page_events --> module_tracker_display_views
   module_app_page_events --> module_tracker_schema
   module_app_page_events --> module_tracker_sources
