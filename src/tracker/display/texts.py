@@ -6,6 +6,7 @@ read `WhereSplit` and the other counts from that module, which imports nothing
 from this one. This module has no Streamlit code.
 """
 
+import string
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -29,6 +30,26 @@ COUNTRIES_HELP = lazy_gettext(
     "States of the European list of the data scope (43 states) that the "
     "selected incidents name."
 )
+
+_ESCAPES = str.maketrans({mark: f"\\{mark}" for mark in string.punctuation})
+
+
+def as_written(text: str) -> str:
+    """Escape a stored text so that Markdown shows it as written.
+
+    A backslash before an ASCII punctuation mark shows the mark itself (CommonMark).
+    That also stops the emphasis marks, the Streamlit directive colon and `$`.
+
+    Limit: in Streamlit 1.68, some replacements run after the Markdown parse, so a
+    backslash cannot stop them: the space-delimited `--`, `->`, `<-`, `<->`, `>=`,
+    `<=` and `~=` become typographic marks, `:material_<name>:` becomes an icon and
+    `:streamlit:` the logo. No published value holds one. A word joiner would stop
+    them but adds an invisible character to copied text, so it is not used.
+
+    Args:
+        text: A value that a source records.
+    """
+    return text.translate(_ESCAPES)
 
 
 def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:

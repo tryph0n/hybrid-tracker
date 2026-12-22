@@ -23,6 +23,7 @@ from app.page_controls import (
 )
 from app.state import view_state
 from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.texts import as_written
 from tracker.display.views import (
     WHERE_PARTS,
     Panel,
@@ -263,7 +264,7 @@ def draw_panel(panel: Panel) -> None:
                 pd.DataFrame(
                     {
                         "field": [labels[column] for column in shown],
-                        "value": list(shown.values()),
+                        "value": [as_written(value) for value in shown.values()],
                     }
                 ).set_index("field"),
                 hide_header=True,
@@ -277,7 +278,10 @@ def draw_panel(panel: Panel) -> None:
     with st.expander(gettext("All fields")):
         st.table(
             pd.DataFrame(
-                [[row[column] for row in panel.rows] for column in PUBLISHED_COLUMNS],
+                [
+                    [as_written(row[column]) for row in panel.rows]
+                    for column in PUBLISHED_COLUMNS
+                ],
                 index=[f"`{column}`" for column in PUBLISHED_COLUMNS],
                 columns=[cache.SOURCE_NAMES[row["source"]] for row in panel.rows],
             )
