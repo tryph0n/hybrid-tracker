@@ -3,6 +3,7 @@
 import pytest
 from babel.messages.catalog import Catalog
 from babel.messages.mofile import write_mo
+from conftest import REAL_LOCALES, compile_catalogue
 
 from tracker.display import i18n
 
@@ -98,3 +99,34 @@ def test_a_language_set_for_a_block_that_raises_ends_with_the_block(
         raise ValueError("body failed")
 
     assert i18n.gettext("Events") == "Events"
+
+
+def test_a_test_reads_the_template_and_no_french_catalogue_unless_it_asks_for_one():
+    assert i18n.LOCALES != REAL_LOCALES
+    assert (i18n.LOCALES / "messages.pot").exists()
+    assert not (i18n.LOCALES / "fr").exists()
+
+
+def test_the_compile_of_a_catalogue_leaves_out_a_fuzzy_entry(tmp_path, language):
+    po_file = tmp_path / "po" / "fr" / "LC_MESSAGES" / "messages.po"
+    po_file.parent.mkdir(parents=True)
+    po_file.write_text(
+        'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n\n'
+        'msgid "Events"\nmsgstr "Evenements"\n\n'
+        '#, fuzzy\nmsgid "Sources"\nmsgstr "Sources vieilles"\n'
+    )
+    compile_catalogue(po_file, tmp_path / "out")
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(i18n, "LOCALES", tmp_path / "out")
+        language("fr")
+        assert i18n.gettext("Events") == "Evenements"
+        assert i18n.gettext("Sources") == "Sources"
+
+
+def test_the_real_french_catalogue_compiles_for_the_test(
+    real_french_catalogue, language
+):
+    language("fr")
+    assert (real_french_catalogue / "fr" / "LC_MESSAGES" / "messages.mo").exists()
+    assert i18n.gettext("Events") != "Events"
