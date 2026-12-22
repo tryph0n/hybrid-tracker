@@ -3,6 +3,17 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #597 adds the block "Groups named by the sources" (h2) at the
+end of the Actors page, after the last expander, with a caption, a field "Name
+or alias" and a table of the groups that the passing rows name: aliases, the
+sources that name each group, the country of origin, who gives it and the
+publisher's words. The search matches the name or any alias, alone and with no
+regard to case. The aliases and the countries come from `threat_actors.parquet`;
+with no table the block keeps the group, the incidents and the sources, and
+says that the search covers the names only. Reason: a reader finds a group by
+any of its names, and a group stays a statement of a source: the block links no
+group to a state and changes no count of a state.
+
 2026-12-22: issue #626 puts a table at the top of the Actors page, under the
 captions and before the expanders, with the heading "States named by the
 sources" (h2). It has every state of the selection and the row "No state named"
@@ -537,7 +548,10 @@ its ticket states them.
   one is open. A table of every state, with the count of each level, and of "No
   state named" stands at the top, in the order of the panels, and each open
   panel of a state ends with a link to the incidents of that state on the Events
-  page. The panels follow the filters of the entry point.
+  page. The panels follow the filters of the entry point. The page ends with
+  the block "Groups named by the sources": the threat groups that the passing
+  rows name, each with its incidents, its sources, its aliases and its country
+  of origin as a publisher gives it, and a search on the names and aliases.
 - Countries affected ([#67](https://github.com/tryph0n/hybrid-tracker/issues/67), named
   Countries until issue #577): how
   does one country compare with the others. A country counts the incidents that

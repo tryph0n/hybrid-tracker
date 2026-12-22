@@ -1145,7 +1145,9 @@ the date of that commit.
   in `data/snapshot/` (`events.parquet` and `snapshot.json`) and says so in the
   footer. `HYBRID_TRACKER_SNAPSHOT_DIR` changes the folder. The snapshot has
   no `threat_actors.parquet`, so on the snapshot, and at a revision before the
-  table existed, the app has no table of the groups.
+  table existed, the app has no table of the groups: the block "Groups named by
+  the sources" of the Actors page shows the groups without aliases and
+  countries, says so, and searches the group names only.
 - The Docker image job pins the head of `main` of the dataset, passes it to the
   build (`SNAPSHOT_REVISION`, `SNAPSHOT_DATE`) and hashes it in the image tag.
   A local `docker build` with no argument bundles the head of `main`, and the
