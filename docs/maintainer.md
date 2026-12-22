@@ -220,10 +220,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   width of the table), so the short name stays in view when a table scrolls
   sideways; every
   figure of the page is about the whole published data and ignores the filters.
-  Geography (`page_map.py`, address path `map`) draws the period slider, which
-  shares `st.session_state["period"]` with the sidebar Period (the slider has
-  its own key and copies the value, `sidebar.period_slider`), then the sections
-  of `where.py` (the Where section and the countries section); under its split
+  Geography (`page_map.py`, address path `map`) draws the sections of
+  `where.py` (the Where section and the countries section); under its split
   line, `blocks.count_tiles` draws one tile of the tile row for each part of
   the split, in the order of the split line and of the filter by place: all, at
   a place, in a country only, with no country (labelled "at sea only" when

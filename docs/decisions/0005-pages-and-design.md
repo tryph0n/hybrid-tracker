@@ -3,6 +3,12 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #631 removes the period slider of the Geography page. The
+Period filter of the sidebar alone sets the period, as on every other page,
+and the note on dates known to the month or year stays under that filter only.
+Reason: two controls for one value made the reader wonder whether the page and
+the sidebar filter the same data.
+
 2026-12-22: issue #594 gives the detail of an Events line the words of the
 table: the label of each code (Domain, Category, Status, Drone presence,
 Attribution), the country and actor names, and the short name of the source.
@@ -497,7 +503,7 @@ its ticket states them.
   link under its note to the ranking of the Countries affected page; under the split
   line, count tiles that open the Events page on all the incidents, on the
   incidents at a place, in a country only and with no country, each only when
-  it has incidents; and a period slider. Both maps take the filters of the
+  it has incidents. Both maps take the filters of the
   entry point.
 - Actors ([#101](https://github.com/tryph0n/hybrid-tracker/issues/101)): what
   is linked to each state, and who made the link. One panel per state, each
