@@ -13,7 +13,7 @@ from app.blocks import (
     incident_table,
     page_lines,
     show_filter_line,
-    shown_or_stop,
+    shown_or_message,
 )
 from app.page_controls import (
     KEPT_SEARCH_KEY,
@@ -54,7 +54,7 @@ def render(loaded: cache.Loaded) -> None:
     filter with no value in the session (a new session, or a return from another
     page) take the address when it holds `where` or `search` (a missing one
     gives an empty search or "all"), else the values of the last visit. The page
-    stops with a message when the filters, the search or the place leave no
+    draws a message and returns when the filters, the search or the place leave no
     incident.
 
     Args:
@@ -64,7 +64,9 @@ def render(loaded: cache.Loaded) -> None:
     assert view.filters is not None, "the entry point draws the sidebar first"
     st.title(gettext("Events"))
     line = page_lines(loaded)
-    shown = shown_or_stop(cache.tables_of(loaded, view.filters))
+    shown = shown_or_message(cache.tables_of(loaded, view.filters))
+    if shown is None:
+        return
     st.caption(
         gettext(
             "One line for each incident. A value that the sources do not share is "
@@ -104,7 +106,7 @@ def render(loaded: cache.Loaded) -> None:
     listed = shown.listed[member(shown.listed["cluster_id"], lines["cluster_id"])]
     if lines.empty:
         st.info(gettext("No event matches this search and this place."))
-        st.stop()
+        return
     link_sources = shown.link_sources
     chosen = incident_table(
         lines,

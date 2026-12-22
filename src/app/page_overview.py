@@ -17,14 +17,13 @@ from app.blocks import (
     domain_mix_card,
     link_params,
     page_lines,
-    shown_or_stop,
+    shown_or_message,
     stop_texts,
 )
 from app.state import view_state
 from tracker.display import charts
-from tracker.display.hub import REPO_ID, UNREACHABLE
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.texts import footer_text
+from tracker.display.texts import SITE_NAME
 
 URL_PATH = "overview"
 TITLE = lazy_gettext("Overview")
@@ -38,7 +37,7 @@ def render(
     loaded: cache.Loaded,
     page_of: Callable[[str], st.Page],
 ) -> None:
-    """Draw the title, the sections and the footer for the filters of the view.
+    """Draw the title and the sections for the filters of the view.
 
     Args:
         loaded: The published data, from `cache.load`.
@@ -48,7 +47,7 @@ def render(
     assert view.filters is not None, "the entry point draws the sidebar first"
     theme = charts.theme_of(st.context.theme.type == "dark")
 
-    st.title(gettext("Europe Hybrid Incidents Tracker"))
+    st.title(str(SITE_NAME))
     page_lines(loaded, with_date=False)
     st.markdown(
         gettext(
@@ -63,7 +62,9 @@ def render(
 
     key = cache.state_key(loaded, view.filters)
     tables = cache.tables_at(loaded, key)
-    shown = shown_or_stop(tables)
+    shown = shown_or_message(tables)
+    if shown is None:
+        return
 
     params = link_params(view.query, view.language, language.PARAM in st.query_params)
     overview.headline_figures(
@@ -106,17 +107,3 @@ def render(
         page_of(page_actors.URL_PATH),
         params,
     )
-
-    footer, failed = footer_text(
-        repo_id=REPO_ID,
-        revision=loaded.revision,
-        revision_date=loaded.revision_date,
-        configured=loaded.configured,
-        hub_failure=loaded.hub_failure,
-        unreachable=UNREACHABLE,
-        from_snapshot=loaded.from_snapshot,
-    )
-    if failed:
-        st.markdown(footer)
-    else:
-        st.caption(footer)

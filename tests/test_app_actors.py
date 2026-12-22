@@ -8,10 +8,13 @@ from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
+    drawn_after_the_message,
     fake_hub,
     fetch_dated,
     follow_link,
+    main_leaves,
     open_page,
+    page_links,
     page_texts,
     run_app,
 )
@@ -371,3 +374,20 @@ def test_a_second_session_draws_the_same_actors_charts_as_the_first(
 
     assert [c.proto.spec for c in second.get("plotly_chart")] == first_specs
     assert labels(second) == labels(first)
+
+
+def test_with_no_match_the_title_comes_before_the_message_and_nothing_follows(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "actors")
+    at.multiselect(key="sources").set_value([]).run()
+
+    assert not at.exception
+    kinds = [leaf.type for leaf in main_leaves(at)]
+    assert kinds.index("title") < kinds.index("info")
+    assert drawn_after_the_message(at) == []
+    assert [title.value for title in at.title] == ["Actors"]
+    assert at.info[0].value == "No event matches these filters."
+    assert not at.expander
+    assert not at.get("plotly_chart")
+    assert not page_links(at)

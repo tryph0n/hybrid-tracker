@@ -17,7 +17,7 @@ from tracker.display.texts import (
     no_country_note,
     outside_note,
     place_help,
-    refresh_line,
+    refresh_of,
     split_line,
     stop_text,
     tile_helps,
@@ -1596,35 +1596,32 @@ def test_last_fetch_is_the_newest_fetch_of_the_newest_rows_or_empty():
 
 
 @pytest.mark.parametrize(
-    ("fetched", "sources", "has_table", "expected"),
+    ("quality", "sources", "expected"),
     [
         pytest.param(
-            "2026-11-26 02:30 UTC",
+            lambda: quality_runs(),
             5,
-            True,
             "Last refreshed 2026-11-26 02:30 UTC. Data from 5 sources.",
             id="known-time",
         ),
         pytest.param(
-            "",
+            lambda: None,
             1,
-            False,
             "Refresh time unknown (no quality table). Data from 1 source.",
             id="no-quality-table",
         ),
         pytest.param(
-            "",
+            lambda: quality_runs().assign(last_fetch_at=None),
             2,
-            True,
             "Refresh time unknown. Data from 2 sources.",
             id="table-without-a-time",
         ),
     ],
 )
 def test_the_refresh_line_gives_the_time_or_says_it_is_unknown(
-    fetched, sources, has_table, expected
+    quality, sources, expected
 ):
-    assert refresh_line(fetched, sources, has_table=has_table) == expected
+    assert refresh_of(quality(), sources) == expected
 
 
 def fixture_events():

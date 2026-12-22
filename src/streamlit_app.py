@@ -5,21 +5,25 @@ This file is the entry point: it draws what every page shares (the navigation
 and the filters), then runs the page that the visitor chose.
 """
 
+from pathlib import Path
+
 import streamlit as st
 
-from app import cache, language, navigation, sidebar
+from app import cache, footer, language, navigation, sidebar
 from app.state import view_state
-from tracker.display.i18n import gettext
 from tracker.display.texts import month_note
 
-st.set_page_config(layout="wide")
+STATIC = Path(__file__).resolve().parent / "static"
+
+st.set_page_config(layout="wide", page_icon=STATIC / "favicon.svg")
+st.logo(STATIC / "logo.svg", size="large", icon_image=STATIC / "favicon.svg")
 
 view = view_state()
 language.render()
-st.set_page_config(page_title=gettext("Europe Hybrid Incidents Tracker"))
 loaded = cache.load()
 
 page = st.navigation(navigation.pages(loaded), position="top")
+st.set_page_config(page_title=navigation.document_title(page))
 view.page = page.url_path
 
 selection = sidebar.render(loaded.events, loaded.published)
@@ -37,3 +41,4 @@ if note:
     selection.period_note.caption(note)
 
 page.run()
+footer.render(loaded, page.url_path)

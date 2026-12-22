@@ -15,6 +15,7 @@ from app import (
     page_map,
     page_overview,
 )
+from tracker.display.texts import SITE_NAME
 
 
 def pages(loaded: cache.Loaded) -> list[st.Page]:
@@ -74,14 +75,39 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
             title=str(page_credits.TITLE),
             help=str(page_credits.DESCRIPTION),
             url_path=page_credits.URL_PATH,
+            visibility="hidden",
         ),
         st.Page(
             partial(page_about.render, partial(page_of, loaded)),
             title=str(page_about.TITLE),
             help=str(page_about.DESCRIPTION),
             url_path=page_about.URL_PATH,
+            visibility="hidden",
         ),
     ]
+
+
+def is_overview(url_path: str) -> bool:
+    """Say whether this address path is the one of the Overview, the default page.
+
+    Streamlit gives the default page the empty path, not its `url_path` option.
+    """
+    return url_path == ""
+
+
+def document_title(page: st.Page) -> str:
+    """Return the title that the browser shows for a page, in the language of the session.
+
+    A page is named in the tab, the history and by a screen reader through it
+    (WCAG 2.2, 2.4.2). The Overview, the default page, has the site name alone,
+    because its heading is the site name.
+
+    Args:
+        page: The page that the visitor chose, from `st.navigation`.
+    """
+    if is_overview(page.url_path):
+        return str(SITE_NAME)
+    return f"{page.title} - {SITE_NAME}"
 
 
 def page_of(loaded: cache.Loaded, url_path: str) -> st.Page:

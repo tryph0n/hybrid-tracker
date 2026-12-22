@@ -6,7 +6,7 @@ import pytest
 import streamlit as st
 from conftest import APP, read_all_events
 from streamlit.testing.v1 import AppTest
-from test_app import FOOTER_LINKS, incident_count
+from test_app import footer_leaves, footer_line, incident_count, open_page
 
 from tracker.display import hub
 from tracker.layout import EVENTS_FILE
@@ -49,12 +49,12 @@ def test_the_app_starts_on_the_snapshot_and_shows_the_notice(snapshot, monkeypat
     at = AppTest.from_file(str(APP), default_timeout=30)
     at.run()
     assert not at.exception, [error.value for error in at.exception]
-    footer = at.markdown[-1].value
+    footer = footer_line(at)
     assert "The Hub could not be reached" in footer
     assert "could not be read" not in footer
     assert "snapshot" in footer
     assert f"revision {SNAPSHOT_REVISION[:7]} of 2026-11-20" in footer
-    assert footer.endswith(FOOTER_LINKS)
+    assert footer_leaves(at)[-1].type == "markdown"
     shown = snapshot[snapshot["event_status"] != "dismissed"]
     assert incident_count(at) == len(shown)
 
@@ -65,9 +65,23 @@ def test_an_unknown_revision_says_the_data_could_not_be_read(snapshot, monkeypat
     at = AppTest.from_file(str(APP), default_timeout=30)
     at.run()
     assert not at.exception, [error.value for error in at.exception]
-    footer = at.markdown[-1].value
+    footer = footer_line(at)
     assert "The data could not be read at revision nosuchtag" in footer
     assert "could not be reached" not in footer
     assert "snapshot bundled with the app" in footer
     assert f"revision {SNAPSHOT_REVISION[:7]} of 2026-11-20" in footer
-    assert footer.endswith(FOOTER_LINKS)
+    assert footer_leaves(at)[-1].type == "markdown"
+
+
+def test_the_notice_of_the_snapshot_shows_in_the_footer_of_a_page_other_than_the_overview(
+    snapshot, monkeypatch
+):
+    monkeypatch.setattr(hub, "fetch", refuse_connection)
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.run()
+    at = open_page(at, "map")
+    assert not at.exception, [error.value for error in at.exception]
+    leaf = footer_leaves(at)[-1]
+    assert leaf.type == "markdown"
+    assert "The Hub could not be reached" in leaf.value
+    assert f"revision {SNAPSHOT_REVISION[:7]} of 2026-11-20" in leaf.value

@@ -42,20 +42,45 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
 - `src/streamlit_app.py` is the entry point and the frame of every page. It is
   a script, not part of the package. On each rerun it loads the cached data,
   calls `st.navigation` with `position="top"`, draws the shared filters of the
-  sidebar, writes them to the view state, opens the Events page when a click
-  asked for it, and runs the page that the visitor chose. The menu of pages is
-  in the top header on a wide screen (checked at 1400 px), and the sidebar
-  holds the filters only. On a narrow screen (checked at 390 px, Streamlit
-  1.68) Streamlit does not draw the menu in the header. The header shows only
-  the button that opens the sidebar, and the menu of pages is at the top of the
-  sidebar, which the button of the header opens. The app keeps this behaviour
-  and draws no menu of its own.
+  sidebar, writes them to the view state, runs the page that the visitor chose
+  and then draws the common footer (`src/app/footer.py`). A new page gets the
+  footer with no extra work, so no page draws its own. The footer starts with
+  the one divider of the site, then a row of six links with their icons (Data
+  and method, Credits, About, Report an error, Source code, Documentation) and
+  the data line: the revision of the data and its date (or the notice of a
+  failed read, as a paragraph), the refresh line, the version of the app and the
+  licences. The links to pages carry no query parameter, so the filters of the
+  session stay. The Overview leaves out the refresh line, because it shows it
+  under its figures. The menu has six entries: Overview, Geography, Countries
+  affected, Actors, Events and Data and method. Credits and About are pages with
+  `visibility="hidden"`: they are not in the menu, the footer and the Data and
+  method page link to them, and they open from their address. After
+  `st.navigation` returns the page, the entry point calls `st.set_page_config` a
+  second time with the document title (`navigation.document_title`): the page
+  title, then " - " and the site name (`texts.SITE_NAME`), in the language of
+  the session, and the site name alone on the Overview, whose heading is the site
+  name. `[client] showErrorDetails = "type"` in `.streamlit/config.toml` makes a
+  visitor see the type of an error of a page and not its message or its stack.
+  The menu of pages is in the top header on a wide screen (checked at 1400 px),
+  and the sidebar holds the filters only. On a narrow screen (checked at 390 px,
+  Streamlit 1.68) Streamlit does not draw the menu in the header. The header
+  shows only the button that opens the sidebar, and the menu of pages is at the
+  top of the sidebar, which the button of the header opens. The app keeps this
+  behaviour and draws no menu of its own. The entry point also draws the logo
+  (`st.logo`, `src/static/logo.svg`: the name of the site on two lines, as
+  letter paths of the font of the app in one colour, made by
+  `scripts/make_logo.py`) and gives `st.set_page_config` the favicon
+  `src/static/favicon.svg`. Streamlit shows the logo at the top of the sidebar
+  and, with the sidebar closed, in the header. The header shows the favicon
+  (`icon_image` of `st.logo`) and not the wordmark, because the wordmark folded
+  one entry of the menu into a "more" item at 960 px. Both files are made for
+  this project and have an entry in `src/static/NOTICE.txt`.
 - `src/app/` holds the modules of the front end. The pages are listed in
   `navigation.py`, one `st.Page` each, and a page has one module
   `page_<name>.py` that only connects widgets to functions of the core. Today
-  there are eight pages. Overview (`page_overview.py`) runs the section
-  module `overview.py`. The Overview sums up the other pages and links to the
-  Geography, Events, Countries affected and Actors pages:
+  there are eight pages, six of them in the menu. Overview (`page_overview.py`)
+  runs the section module `overview.py`. The Overview sums up the other pages
+  and links to the Geography, Events, Countries affected and Actors pages:
   under the title and the intro come the four headline figures (one row of
   tiles, `blocks.tile_row`: a grid of at most four columns, none narrower than
   160 px, each tile a bordered cell that holds one container with no border,
@@ -116,8 +141,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   is pinned with a medium width. The bars run from 0 to the incidents of the
   selection, in the ink colour of the theme. The block of countries with no
   row draws its heading with no count, its reason (`texts.no_country_note`)
-  and no table; the block of states always has a row. The footer ends with
-  the links "Source code" and "Documentation".
+  and no table; the block of states always has a row.
   Countries affected (`page_countries.py`, address path `countries`) draws the
   ranking of the 43 states first, then the figures of one country (Incidents,
   Last 30 days, Officially attributed: one row of `blocks.tile_row`) under the
@@ -169,8 +193,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   filters" when it is disabled (`sidebar.is_unfiltered`, kept in
   `ViewState.unfiltered`), so the line and the button agree. A second caption
   "Data of YYYY-MM-DD" (UTC date of the revision) follows on every page but
-  the Overview, whose footer gives it; it is left out when the revision has no
-  date.
+  the Overview, whose footer gives it as `YYYY-MM-DD` in its data line; it is left
+  out when the revision has no date.
   Data and method
   (`page_data.py`, address path `data`) draws the Sources section: the table of
   the sources, the notes on the context sources and the link to Credits, and
@@ -214,8 +238,11 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the search and the place back to an empty search and "all". A link from another
   page to the Events page carries `where`, so that it opens the list that its
   tile counts.
-  Overview, Geography and Events stop with one message when the filters leave
-  no event (`blocks.shown_or_stop`).
+  Overview, Geography, Actors and Events draw one message when the filters leave
+  no event (`blocks.shown_or_message`) and then return.
+  No page ends the run (no `st.stop`): the entry
+  point draws the footer after `page.run()`, and a page that ends the run
+  would leave the footer out. A page that has nothing more to draw returns.
   Credits (`page_credits.py`) draws one entry for each
   listed source and each reference dataset, from the plain function `credits_of`
   in `tracker/display/credits.py`. About (`page_about.py`) names the maintainer,
@@ -1045,8 +1072,8 @@ reads the Hub again in a background thread. A read that fails does not raise,
 because Streamlit would drop the old data at twice the ttl: see the next list.
 The raw events of that read are shared and never changed. Each language
 then prepares its own label columns once for each commit (`prepared_events`),
-from a copy of the raw events. The footer gives the revision and the date of
-that commit.
+from a copy of the raw events. The footer of every page gives the revision and
+the date of that commit.
 
 - `HYBRID_TRACKER_REVISION` sets the revision: a branch, a tag or a commit. The
   default is `main`. Set it as an environment variable of the Render service.
@@ -1055,7 +1082,7 @@ that commit.
 - When the Hub cannot be read (no answer, an unknown revision or an unreadable
   file) and the process holds a good read of the configured revision, the app
   keeps the data of that read (events, commit, date, quality table and days of
-  the context sources, with no copy of the events). The footer of the Overview
+  the context sources, with no copy of the events). The footer of every page
   gives the cause, says that the page shows the data of the last successful read
   and gives its revision and date. A failed read never replaces the last good
   read, and the next good read replaces it and removes the notice. The process

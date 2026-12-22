@@ -37,7 +37,7 @@ from tracker.display.texts import (
     left_out_note,
     no_country_note,
     outside_note,
-    refresh_line,
+    refresh_of,
     tile_helps,
     timeline_notes,
 )
@@ -46,7 +46,6 @@ from tracker.display.views import (
     Shown,
     SourceStop,
     is_weekly,
-    last_fetch,
     open_bin_date,
     stop_mark,
 )
@@ -207,9 +206,7 @@ def headline_figures(
     )
     if shown.last_30_month_dated:
         st.caption(last_30_note())
-    st.caption(
-        refresh_line(last_fetch(quality), sources, has_table=quality is not None)
-    )
+    st.caption(refresh_of(quality, sources))
 
 
 def timeline_figure(

@@ -59,6 +59,7 @@ borderColor = "#687385"
 
 [client]
 toolbarMode = "viewer"
+showErrorDetails = "type"
 
 [server]
 enableStaticServing = true

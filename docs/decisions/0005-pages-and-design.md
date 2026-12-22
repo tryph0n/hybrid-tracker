@@ -3,6 +3,40 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #69 (Part 4) gives the site a mark. The logo is the name of
+the site on two lines as letter paths of Atkinson Hyperlegible Next in one
+colour, #606AD6 (at least 3:1 on the page and the sidebar of both themes), and
+the favicon is the initials "EH" in white on a square of the same colour. Both
+are SVG files of `src/static/`, made for this project under the licence of the
+code, with an entry in `NOTICE.txt`. The logo is a set of paths because
+Streamlit draws it as an image, which loads no font. It shows at the top of the
+sidebar. With the sidebar closed, the header shows the favicon (`icon_image`
+of `st.logo`) and not the wordmark, because the wordmark folded one entry of
+the menu into a "more" item at 960 px (owner check). The decision does not
+change.
+
+2026-12-22: issue #69 (Part 3) keeps the menu to six entries: Credits and About
+get `visibility="hidden"`, so they leave the menu but stay pages that open from
+their address and that the footer, Data and method and the About page link to.
+Each page has its own document title, the page title then " - Europe Hybrid
+Incidents Tracker", in the language of the session, set with a second
+`st.set_page_config` after `st.navigation` because the page is known only then.
+The Overview has the site name alone, as its heading. The browser tab, the
+history and a screen reader name a page through this title (WCAG 2.2, 2.4.2).
+`[client] showErrorDetails = "type"` shows a visitor the type of an error and
+not its message or its stack. The decision does not change.
+
+2026-12-22: issue #69 makes the footer common to every page. The entry point
+draws it after the page, so a page added later gets it, and it shows also when no
+incident matches. It starts with the one divider of the site, then a row of six
+links with their icons (Data and method, Credits, About, Report an error, Source
+code, Documentation) and the data line: the revision and its date, the refresh
+line, the version of the app and the licences. The Overview leaves out the refresh
+line, which it shows under its figures. The links to pages carry no query
+parameter, so the filters of the session stay. The notice of the Hub that the
+footer of the Overview gave now shows in the footer of every page. This replaces
+the footer and the links of the note of #579. The decision does not change.
+
 2026-12-22: issue #710 (Part 2) puts the help of a tile only in its "?" (the
 `help` of `st.metric`). The block "What these numbers mean" under the Overview
 figures goes, because it repeated the four helps word for word, and every tile

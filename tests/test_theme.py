@@ -1,6 +1,7 @@
 """The contrast of the colours and the font files of `.streamlit/config.toml`."""
 
 import tomllib
+import xml.etree.ElementTree as ET
 
 import pytest
 from colour_helpers import blend, contrast
@@ -8,7 +9,8 @@ from conftest import ROOT
 
 CONFIG = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text())
 THEME = CONFIG["theme"]
-FONTS = ROOT / "src" / "static" / "fonts"
+STATIC = ROOT / "src" / "static"
+FONTS = STATIC / "fonts"
 
 
 @pytest.fixture(params=["light", "dark"])
@@ -68,3 +70,24 @@ def test_each_font_face_is_a_file_of_the_static_font_folder():
         assert not face["url"].startswith("http")
         assert face["url"].startswith("app/static/fonts/")
         assert (FONTS / face["url"].removeprefix("app/static/fonts/")).is_file()
+
+
+def test_the_logo_is_letter_paths_in_the_colour_of_the_favicon_that_reads_on_each_background(
+    palette,
+):
+    colours, sidebar = palette
+    svg = "{http://www.w3.org/2000/svg}"
+    logo = ET.parse(STATIC / "logo.svg").getroot()
+    square = ET.parse(STATIC / "favicon.svg").getroot().find(f"{svg}rect")
+    fill = square.get("fill")
+
+    assert {element.tag for element in logo.iter()} == {f"{svg}svg", f"{svg}path"}
+    assert {path.get("fill") for path in logo.iter(f"{svg}path")} == {fill}
+    assert not any(element.get("style") for element in logo.iter())
+    assert (
+        min(
+            contrast(fill, colours["backgroundColor"]),
+            contrast(fill, sidebar["backgroundColor"]),
+        )
+        >= 3.0
+    )

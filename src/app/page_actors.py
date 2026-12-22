@@ -13,7 +13,7 @@ from app.blocks import (
     draw_link,
     filter_link,
     page_lines,
-    shown_or_stop,
+    shown_or_message,
 )
 from app.language import session_language
 from app.state import view_state
@@ -59,13 +59,14 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     assert view.filters is not None, "the entry point draws the sidebar first"
     theme = charts.theme_of(st.context.theme.type == "dark")
     key = cache.state_key(loaded, view.filters)
-    shown = shown_or_stop(cache.tables_at(loaded, key))
+    st.title(gettext("Actors"))
+    page_lines(loaded)
+    shown = shown_or_message(cache.tables_at(loaded, key))
+    if shown is None:
+        return
     weekly = is_weekly(view.filters.days)
     panels = cache.state_panels_of(shown.rows, key)
     bins = charts.timeline_bins(shown.rows["line_date"], weekly)
-
-    st.title(gettext("Actors"))
-    page_lines(loaded)
     st.markdown(texts.selection_size(len(shown.lines)))
     if len(panels) == 1:
         st.caption(
