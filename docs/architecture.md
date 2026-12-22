@@ -246,6 +246,7 @@ flowchart TB
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
+  module_tracker_display_static_files["tracker.display.static_files"]
   module_tracker_display_texts["tracker.display.texts"]
   module_tracker_display_views["tracker.display.views"]
   module_tracker_errors["tracker.errors"]
@@ -480,6 +481,7 @@ flowchart TB
   module_tracker_display_hub --> module_tracker_store
   module_tracker_display_labels --> module_tracker_countries
   module_tracker_display_labels --> module_tracker_display_i18n
+  module_tracker_display_static_files --> module_tracker_errors
   module_tracker_display_texts --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_views
   module_tracker_display_views --> module_tracker_display_i18n
@@ -622,6 +624,7 @@ flowchart TB
   module_check_translations_py --> module_tracker_display_i18n
   module_check_translations_py --> module_tracker_paths
   module_cut_country_map_py --> module_tracker_display_country_map
+  module_cut_country_map_py --> module_tracker_display_static_files
   module_cut_country_map_py --> module_tracker_http
   module_cut_country_map_py --> module_tracker_paths
   module_cut_country_map_py --> module_tracker_schema
@@ -668,6 +671,7 @@ flowchart TB
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours and country names of the dashboard. |  |
+| `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash and notice helpers that the scripts of \`src/static/\` files share. |  |
 | `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |

@@ -27,14 +27,13 @@ Usage (from the repository root):
     uv run python scripts/cut_country_map.py
 """
 
-import hashlib
-import json
 import logging
 from pathlib import Path
 from typing import Any
 
 from tracker import http
 from tracker.display.country_map import CODE_FIELD, TABLE_PATH, Box, union
+from tracker.display.static_files import hashed_name, merge_notice, serialize
 from tracker.paths import ROOT
 from tracker.schema import EUROPEAN_STATES
 
@@ -53,7 +52,6 @@ LICENCE = (
 )
 
 DECIMALS = 2
-HASH_LENGTH = 12
 FILE_PREFIX = "countries-"
 
 Point = tuple[float, float]
@@ -202,49 +200,6 @@ def code_boxes(cut: dict[str, Any]) -> dict[str, list[float]]:
     return {code: list(box) for code, box in sorted(boxes.items())}
 
 
-def serialize(value: object) -> bytes:
-    """Compact JSON."""
-    return json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode()
-
-
-def hashed_name(content: bytes) -> str:
-    """The name of the cut file: the first 12 hex digits of the SHA-256."""
-    return f"{FILE_PREFIX}{hashlib.sha256(content).hexdigest()[:HASH_LENGTH]}.geojson"
-
-
-def merge_notice(old: str | None, entry: str) -> str:
-    """Put the entry of the map in the text of `NOTICE.txt`.
-
-    The entries are separated by a blank line. The entry of the map is the one
-    that starts with `FILE_PREFIX`: it is replaced in its place, and every other
-    entry stays as it is. With no such entry, the new one goes at the top.
-
-    Args:
-        old: The text of `NOTICE.txt`, or None when the file does not exist.
-        entry: The new entry of the map, with its final newline.
-
-    Returns:
-        The new text of `NOTICE.txt`.
-
-    Raises:
-        ValueError: When the text holds more than one entry of the map.
-    """
-    if not old:
-        return entry
-    blocks = old.split("\n\n")
-    own = [i for i, block in enumerate(blocks) if block.startswith(FILE_PREFIX)]
-    if len(own) > 1:
-        raise ValueError(
-            f"NOTICE.txt holds {len(own)} entries that start with {FILE_PREFIX!r}; "
-            "keep one and run the script again"
-        )
-    if not own:
-        return f"{entry}\n{old}"
-    block = blocks[own[0]]
-    blocks[own[0]] = entry.rstrip("\n") + block[len(block.rstrip("\n")) :]
-    return "\n\n".join(blocks)
-
-
 def write_cut(collection: dict[str, Any], static_dir: Path, table_path: Path) -> str:
     """Write the cut file, the notice and the table.
 
@@ -254,7 +209,7 @@ def write_cut(collection: dict[str, Any], static_dir: Path, table_path: Path) ->
     cut = cut_collection(collection)
     # The end-of-file hook of pre-commit adds a final newline; the hash must cover it.
     content = serialize(cut) + b"\n"
-    name = hashed_name(content)
+    name = hashed_name(content, FILE_PREFIX, ".geojson")
     notice_path = static_dir / "NOTICE.txt"
     old_notice = notice_path.read_text() if notice_path.exists() else None
     notice = merge_notice(
@@ -265,6 +220,7 @@ def write_cut(collection: dict[str, Any], static_dir: Path, table_path: Path) ->
         f"Version: {VERSION}\n"
         f"Licence: {LICENCE}\n"
         "Made again with: uv run python scripts/cut_country_map.py\n",
+        FILE_PREFIX,
     )
     static_dir.mkdir(parents=True, exist_ok=True)
     for old in static_dir.glob(f"{FILE_PREFIX}*.geojson"):
