@@ -43,7 +43,14 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   a script, not part of the package. On each rerun it loads the cached data,
   calls `st.navigation` with `position="top"`, draws the shared filters of the
   sidebar, writes them to the view state, runs the page that the visitor chose
-  and then draws the common footer (`src/app/footer.py`). A new page gets the
+  and then draws the common footer (`src/app/footer.py`). The language switch,
+  the page and the footer draw inside one column, centred and at most 1440 px
+  wide (`st.container(horizontal_alignment="center")` around
+  `container(width=1440, key="page")`), so that a wide screen does not stretch
+  the content; a new page gets the column and the footer with no extra work.
+  The column is the one child of the main area, so a test reads the elements of
+  a page from `page_column(at)` and not from `at.main.children`. The top menu
+  and the sidebar are outside the column. A new page gets the
   footer with no extra work, so no page draws its own. The footer starts with
   the one divider of the site, then a row of six links with their icons (Data
   and method, Credits, About, Report an error, Source code, Documentation) and
