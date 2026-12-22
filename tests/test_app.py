@@ -4048,7 +4048,7 @@ def panel_texts(at: AppTest) -> list[str]:
 def test_a_chosen_line_shows_the_panel_with_the_count_and_the_row_of_each_source(
     sample_data_dir,
 ):
-    link_incidents()
+    link_incidents(**{"leiden:K": {"url": None}})
     at = open_page(run_app(), "events")
     assert [i.value for i in at.info] == [CHOICE_HINT]
     assert not panel_texts(at)
@@ -4083,6 +4083,10 @@ def test_a_chosen_line_shows_the_panel_with_the_count_and_the_row_of_each_source
     ]
     assert stored.loc["`event_status`", cache.SOURCE_NAMES["leiden"]] == "confirmed"
     assert stored.loc["`countries`", cache.SOURCE_NAMES["leiden"]] == "BE;SE"
+    eodi_url = read_events("eodi").set_index("event_id").loc[BROGEL_EODI, "url"]
+    assert [(b.proto.label, b.proto.url) for b in at.get("link_button")] == [
+        ("Open the source page", eodi_url)
+    ]
 
 
 def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
