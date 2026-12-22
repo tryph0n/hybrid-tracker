@@ -423,9 +423,9 @@ def test_each_text_call_of_the_three_text_pages_has_the_one_text_width():
             id="other-value",
         ),
         pytest.param(
-            "st.caption('a', width='stretch')",
+            "box.caption('a', width=OTHER_WIDTH)",
             ["line 1: caption has a width other than TEXT_WIDTH"],
-            id="stretch",
+            id="other-name",
         ),
         pytest.param("st.info('a')", [], id="other-call"),
     ],
