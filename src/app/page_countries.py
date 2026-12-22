@@ -29,7 +29,7 @@ from tracker.display.countries import (
     country_ranking,
 )
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.labels import country_name
+from tracker.display.labels import country_name, country_sort_key
 from tracker.display.texts import last_30_note, tile_helps
 from tracker.display.views import Filters, Shown, SourceStop
 from tracker.reference.population import Population, load_population
@@ -343,9 +343,9 @@ def ranking_table(
             "No rate is shown for %(countries)s: the World Bank gives no "
             "population figure.",
             countries=", ".join(
-                sorted(
-                    country_name(code)
-                    for code in EUROPEAN_STATES - population.values.keys()
+                country_name(code)
+                for code in sorted(
+                    EUROPEAN_STATES - population.values.keys(), key=country_sort_key
                 )
             ),
         )

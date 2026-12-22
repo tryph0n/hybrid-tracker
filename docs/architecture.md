@@ -433,7 +433,6 @@ flowchart TB
   module_app_sidebar --> module_app_filter_query
   module_app_sidebar --> module_app_page_controls
   module_app_sidebar --> module_app_state
-  module_app_sidebar --> module_tracker_display_formats
   module_app_sidebar --> module_tracker_display_i18n
   module_app_sidebar --> module_tracker_display_labels
   module_app_sidebar --> module_tracker_display_views

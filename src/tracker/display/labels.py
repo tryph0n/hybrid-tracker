@@ -121,3 +121,8 @@ def translated(labels: dict[str, LazyString]) -> dict[str, str]:
 def country_name(code: str) -> str:
     """The name of a country in the language of the current session."""
     return formats.country_name(code)
+
+
+def country_sort_key(code: str) -> str:
+    """Order country codes by their name in the page language, accents ignored."""
+    return formats.sort_key(country_name(code))

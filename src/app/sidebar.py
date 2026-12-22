@@ -11,7 +11,6 @@ from app import page_controls
 from app.cache import SOURCE_NAMES
 from app.filter_query import categories_of, filter_defaults, view_query
 from app.state import set_filters, use_link_token, view_state
-from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
@@ -19,15 +18,10 @@ from tracker.display.labels import (
     DOMAIN_LABELS,
     EVENT_STATUS_LABELS,
     country_name,
+    country_sort_key,
 )
 from tracker.display.views import Filters
 from tracker.schema import ATTRIBUTIONS, DOMAINS, EVENT_STATUSES
-
-
-def country_sort_key(code: str) -> str:
-    """Order country codes by their name in the page language, accents ignored."""
-    return formats.sort_key(country_name(code))
-
 
 PERIODS = {"all": None, "12m": 365, "90d": 90, "30d": 30}
 """The days of each period, by the code that the link carries."""

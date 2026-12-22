@@ -2175,9 +2175,9 @@ def test_on_a_french_page_the_bars_and_the_outside_note_break_a_tie_in_french_or
 ):
     language("fr")
     bars = country_bars(grid_counts(("CH", "Air", 1, 0), ("SE", "Air", 1, 0)))
-    outside = pd.DataFrame({"value": ["UA", "US", "BR", "US"]})
+    outside = pd.DataFrame({"value": ["UA", "US", "BR"]})
 
     assert list(bars["country"]) == ["Suède", "Suisse"]
     assert outside_note(outside, (), on_list_empty=True).endswith(
-        "États-Unis (2), Brésil (1), Ukraine (1)."
+        "Brésil (1), États-Unis (1), Ukraine (1)."
     )
