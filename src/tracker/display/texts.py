@@ -40,6 +40,12 @@ def as_written(text: str) -> str:
     A backslash before an ASCII punctuation mark shows the mark itself (CommonMark).
     That also stops the emphasis marks, the Streamlit directive colon and `$`.
 
+    Limit: in Streamlit 1.68, some replacements run after the Markdown parse, so a
+    backslash cannot stop them: the space-delimited `--`, `->`, `<-`, `<->`, `>=`,
+    `<=` and `~=` become typographic marks, `:material_<name>:` becomes an icon and
+    `:streamlit:` the logo. No published value holds one. A word joiner would stop
+    them but adds an invisible character to copied text, so it is not used.
+
     Args:
         text: A value that a source records.
     """

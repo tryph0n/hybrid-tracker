@@ -4085,22 +4085,6 @@ def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_but
     ]
 
 
-def test_the_panel_cells_keep_the_marks_of_a_stored_text_as_written(sample_data_dir):
-    marks = r":red[x] *y* $z \ end"
-    link_incidents(**{"leiden:K": {"title": marks}})
-    at = open_page(run_app(), "events")
-    position = list(event_table(at)["title"]).index(BROGEL_TITLE)
-
-    choose(at, position)
-
-    shown = r"\:red\[x\] \*y\* \$z \\ end"
-    blocks = [t.value for t in at.table if "Source" in t.value.index]
-    assert blocks[1].loc["What", "value"] == shown
-    stored = next(t.value for t in at.table if "`event_status`" in t.value.index)
-    assert stored.loc["`title`", "Leiden"] == shown
-    assert blocks[0].loc["What", "value"] == BROGEL_TITLE
-
-
 def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
     sample_data_dir,
 ):

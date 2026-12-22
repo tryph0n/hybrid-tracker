@@ -2122,14 +2122,13 @@ def test_the_help_of_the_tile_all_incidents_is_the_help_of_the_figure_incidents(
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("a *b* _c_", r"a \*b\* \_c\_"),
-        (":red[x]{index=0}", r"\:red\[x\]\{index\=0\}"),
-        ("costs $5 and $6", r"costs \$5 and \$6"),
-        ("a\\b", "a\\\\b"),
-        ("Plain text 12", "Plain text 12"),
-        ("Zürich — été", "Zürich — été"),
+        (
+            r":red[x]{i=0} *b* _c_ $5 a\b",
+            r"\:red\[x\]\{i\=0\} \*b\* \_c\_ \$5 a\\b",
+        ),
+        ("Plain text 12 Zürich — été", "Plain text 12 Zürich — été"),
     ],
-    ids=["emphasis", "directive", "dollar", "backslash", "plain", "non-ascii"],
+    ids=["every kind of mark", "kept text"],
 )
 def test_as_written_escapes_each_ascii_punctuation_mark_and_keeps_other_text(
     text, expected

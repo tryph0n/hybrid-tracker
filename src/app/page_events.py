@@ -241,11 +241,6 @@ def field_labels() -> dict[str, str]:
     }
 
 
-def written(value: object) -> object:
-    """A cell of the panel that Markdown shows as written: a text is escaped, a non-text is kept."""
-    return as_written(value) if isinstance(value, str) else value
-
-
 def draw_panel(panel: Panel) -> None:
     """Draw the panel of the chosen incident: the count, then one block for each row.
 
@@ -269,7 +264,7 @@ def draw_panel(panel: Panel) -> None:
                 pd.DataFrame(
                     {
                         "field": [labels[column] for column in shown],
-                        "value": [written(value) for value in shown.values()],
+                        "value": [as_written(value) for value in shown.values()],
                     }
                 ).set_index("field"),
                 hide_header=True,
@@ -284,7 +279,7 @@ def draw_panel(panel: Panel) -> None:
         st.table(
             pd.DataFrame(
                 [
-                    [written(row[column]) for row in panel.rows]
+                    [as_written(row[column]) for row in panel.rows]
                     for column in PUBLISHED_COLUMNS
                 ],
                 index=[f"`{column}`" for column in PUBLISHED_COLUMNS],
