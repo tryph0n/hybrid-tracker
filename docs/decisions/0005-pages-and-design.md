@@ -3,6 +3,17 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #69 (Part 3) keeps the menu to six entries: Credits and About
+get `visibility="hidden"`, so they leave the menu but stay pages that open from
+their address and that the footer, Data and method and the About page link to.
+Each page has its own document title, the page title then " - Europe Hybrid
+Incidents Tracker", in the language of the session, set with a second
+`st.set_page_config` after `st.navigation` because the page is known only then.
+The Overview has the site name alone, as its heading. The browser tab, the
+history and a screen reader name a page through this title (WCAG 2.2, 2.4.2).
+`[client] showErrorDetails = "type"` shows a visitor the type of an error and
+not its message or its stack. The decision does not change.
+
 2026-12-22: issue #69 makes the footer common to every page. The entry point
 draws it after the page, so a page added later gets it, and it shows also when no
 incident matches. It starts with the one divider of the site, then a row of six
