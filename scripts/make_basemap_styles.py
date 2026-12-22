@@ -138,7 +138,7 @@ def notice_entry(names: list[str], copied: str) -> str:
         f"Copied: {copied}\n"
         "Change: each name label reads the name in the language of the file, then "
         "the Latin name, then the local name; the icon circle-11, which the icon "
-        "file does not hold, is removed from three layers of the dark style; the "
+        "file does not hold, is removed from the layers that ask for it; the "
         "unused source ne2_shaded is removed.\n"
         "Licence: the code of the styles is BSD 3-Clause (copies: "
         f"{LICENCE_DIR}/bright.txt, {LICENCE_DIR}/dark.txt); their design is "

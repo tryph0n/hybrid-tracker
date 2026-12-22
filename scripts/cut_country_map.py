@@ -11,7 +11,7 @@ box is clipped to it), rounds the coordinates, and writes:
   cut files of the folder.
 - `src/static/NOTICE.txt`: the source URL, the version and the licence of the
   cut. The script writes only its own entry of this file and keeps the other
-  entries (the fonts) as they are.
+  entries as they are.
 - `src/tracker/reference/country_map.json`: the name of the cut file, the
   lon/lat ranges of the map and, for each code of the cut, the box (west,
   south, east, north) of its parts that lie wholly inside those ranges.
