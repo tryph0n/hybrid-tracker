@@ -79,6 +79,28 @@ CLUSTER_SQL_TYPES = {
 }
 """SQL type of each cluster column: a family with no row must still write them."""
 
+ACTOR_COLUMNS = [
+    "actor",
+    "uuid",
+    "aliases",
+    "country",
+    "state_sponsor",
+    "country_source",
+    "country_url",
+    "country_publisher",
+    "country_quote",
+    "stance_url",
+    "stance_publisher",
+    "stance_quote",
+]
+"""Columns of the `threat_actors` table, one row per group."""
+
+COUNTRY_FROM_CLUSTER = "misp-galaxy"
+"""`country_source` of a country that the MISP galaxy cluster gives."""
+
+COUNTRY_FROM_CURATION = "curation"
+"""`country_source` of a country that `curation/actors.csv` gives."""
+
 # Columns of the sources table, in file order; `source` is the registry key.
 SOURCE_COLUMNS = ["source", "title", "kind", "homepage", "licence", "citation"]
 
