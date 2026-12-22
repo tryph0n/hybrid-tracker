@@ -51,7 +51,7 @@ def events_columns(where: str) -> list[str]:
 
     Returns:
         Six columns, and Place after Country unless the place filter is "all":
-        the other columns stay in the data for the detail panel.
+        the other columns stay in the data and in the column menu.
     """
     return [
         "date",

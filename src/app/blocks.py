@@ -494,8 +494,8 @@ def incident_table(
         columns: The columns to draw, in this order, or None for all of them in
             the order of the Events table. The data of the table holds only these.
         column_order: The columns to show, in this order, among those of the data.
-            The others stay in the data and in the column menu of the table, so
-            the detail panel can still read them; `columns` cuts them instead.
+            The others stay in the data of the table and in its column menu;
+            `columns` cuts them from the data instead.
         pin_date: True to pin the Date column, so it stays in view when the
             table scrolls sideways.
         **options: More arguments of `st.dataframe`, such as `key` or `on_select`.
