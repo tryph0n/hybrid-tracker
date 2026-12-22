@@ -4523,6 +4523,32 @@ def test_the_document_title_is_in_the_language_of_the_session(
     assert titles["map"] == "[fr] Geography - [fr] Europe Hybrid Incidents Tracker"
 
 
+def test_each_run_draws_the_logo_and_sets_the_favicon_from_files_of_the_static_folder(
+    sample_data_dir, monkeypatch
+):
+    logos, configs = [], []
+    real_logo, real_config = st.logo, st.set_page_config
+
+    def logo(image, **options):
+        logos.append(image)
+        return real_logo(image, **options)
+
+    def config(**options):
+        configs.append(options)
+        return real_config(**options)
+
+    monkeypatch.setattr(st, "logo", logo)
+    monkeypatch.setattr(st, "set_page_config", config)
+
+    run_app()
+
+    assert [path.name for path in logos] == ["logo.svg"]
+    assert logos[0].is_file()
+    icons = [options["page_icon"] for options in configs if "page_icon" in options]
+    assert [path.name for path in icons] == ["favicon.svg"]
+    assert icons[0].is_file()
+
+
 def fetch_dated(monkeypatch, day: str) -> None:
     """Serve the sample data as the revision of this date."""
     real = hub.fetch
