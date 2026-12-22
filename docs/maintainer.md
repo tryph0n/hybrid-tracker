@@ -1016,9 +1016,9 @@ resolves the revision to a commit, downloads the file at that commit (Hugging
 Face disk cache), and keeps the result for one hour, once for all the languages
 (`read_hub`, `st.cache_resource(ttl="1h", refresh_mode="background")` in
 `src/app/cache.py`). After the hour, the app shows the data that it has while it
-reads the Hub again in a background thread, for one more hour at most (Streamlit
-drops the data at twice the ttl, and a read that raises keeps the old data until
-then). The raw events of that read are shared and never changed. Each language
+reads the Hub again in a background thread. A read that fails does not raise,
+because Streamlit would drop the old data at twice the ttl: see the next list.
+The raw events of that read are shared and never changed. Each language
 then prepares its own label columns once for each commit (`prepared_events`),
 from a copy of the raw events. The footer gives the revision and the date of
 that commit.
@@ -1027,9 +1027,18 @@ that commit.
   default is `main`. Set it as an environment variable of the Render service.
   The open dataset has no Parquet at its tags `v1.0.0` to `v2.1.0`, so use the
   NonCommercial dataset tags (for example `v2.1.0`).
-- When the Hub cannot be read, the app reads the snapshot that the image build
-  bundles in `data/snapshot/` (`events.parquet` and `snapshot.json`) and says so
-  in the footer. `HYBRID_TRACKER_SNAPSHOT_DIR` changes the folder.
+- When the Hub cannot be read (no answer, an unknown revision or an unreadable
+  file) and the process holds a good read of the configured revision, the app
+  keeps the data of that read (events, commit, date, quality table and days of
+  the context sources, with no copy of the events). The footer of the Overview
+  gives the cause, says that the page shows the data of the last successful read
+  and gives its revision and date. A failed read never replaces the last good
+  read, and the next good read replaces it and removes the notice. The process
+  holds this read in `last_good_read` (`src/app/cache.py`), with no age limit.
+- When the process has no good read of the configured revision (for example it
+  starts with no Hub), the app reads the snapshot that the image build bundles
+  in `data/snapshot/` (`events.parquet` and `snapshot.json`) and says so in the
+  footer. `HYBRID_TRACKER_SNAPSHOT_DIR` changes the folder.
 - The Docker image job pins the head of `main` of the dataset, passes it to the
   build (`SNAPSHOT_REVISION`, `SNAPSHOT_DATE`) and hashes it in the image tag.
   A local `docker build` with no argument bundles the head of `main`, and the

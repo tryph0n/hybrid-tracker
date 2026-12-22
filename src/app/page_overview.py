@@ -114,6 +114,7 @@ def render(
         configured=loaded.configured,
         hub_failure=loaded.hub_failure,
         unreachable=UNREACHABLE,
+        from_snapshot=loaded.from_snapshot,
     )
     if failed:
         st.markdown(footer)

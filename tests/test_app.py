@@ -3263,6 +3263,106 @@ def test_another_commit_of_the_same_revision_shows_its_events_tables_and_footer(
     assert f"revision {REVISION[:7]}" in before.caption[-1].value
 
 
+def hub_down(monkeypatch, error):
+    def refuse(revision):
+        raise error
+
+    monkeypatch.setattr(hub, "fetch", refuse)
+    cache.read_hub.clear()
+
+
+@pytest.fixture
+def snapshot_folder(tmp_path, monkeypatch):
+    """A snapshot of the first rows only, so that it differs from the Hub read."""
+    folder = tmp_path / "snapshot"
+    folder.mkdir()
+    read_all_events().iloc[:3].to_parquet(folder / "events.parquet")
+    monkeypatch.setenv(hub.SNAPSHOT_VARIABLE, str(folder))
+
+
+@pytest.mark.parametrize(
+    ("error", "notice"),
+    [
+        (ConnectionError("no network"), "The Hub could not be reached"),
+        (
+            KeyError("Invalid rev id"),
+            f"The data could not be read at revision {hub.DEFAULT_REVISION}",
+        ),
+    ],
+)
+def test_a_failed_read_after_a_good_one_keeps_its_data_and_the_next_good_read_replaces_them(
+    sample_data_dir, snapshot_folder, monkeypatch, table_runs, error, notice
+):
+    runs = []
+    prepare = cache.prepare_events
+    monkeypatch.setattr(
+        cache, "prepare_events", lambda events: runs.append(1) or prepare(events)
+    )
+    quality = pd.DataFrame(
+        [("2026-11-26T03:00:00+00:00", "eodi", "2026-11-26T02:00:00+00:00")],
+        columns=["run_at", "source", "last_fetch_at"],
+    )
+    monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
+    cache.read_hub.clear()
+    good = run_app()
+    good_events = cache.read_hub(hub.configured_revision()).events
+    done = (len(runs), len(table_runs))
+
+    hub_down(monkeypatch, error)
+    failed = run_app()
+
+    assert incident_count(failed) == incident_count(good)
+    assert cache.read_hub(hub.configured_revision()).events is good_events
+    assert (len(runs), len(table_runs)) == done
+    footer = failed.markdown[-1].value
+    assert notice in footer
+    assert "last successful read (revision" in footer
+    assert f"revision {REVISION[:7]} of {REVISION_DATE}" in footer
+    assert "snapshot" not in footer
+    assert "Last refreshed 2026-11-26 02:00 UTC" in captions(failed)
+
+    kept = read_all_events().iloc[:-3]
+    path = sample_data_dir / "newer.parquet"
+    kept.to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, "e" * 40, "2026-12-02"))
+    cache.read_hub.clear()
+    after = run_app()
+
+    assert incident_count(after) == len(kept[kept["event_status"] != "dismissed"])
+    assert f"revision {'e' * 7} of 2026-12-02" in after.caption[-1].value
+    assert "Data: " in after.caption[-1].value
+
+
+def test_a_second_failed_read_keeps_the_same_data_with_its_own_cause_and_one_read_is_held(
+    sample_data_dir, snapshot_folder, monkeypatch
+):
+    revision = hub.configured_revision()
+    good = cache.read_hub(revision)
+    hub_down(monkeypatch, ConnectionError("no network"))
+    first = cache.read_hub(revision)
+    hub_down(monkeypatch, KeyError("Invalid rev id"))
+    second = cache.read_hub(revision)
+
+    assert good.failure == ""
+    assert (first.failure, second.failure) == (hub.UNREACHABLE, hub.UNREADABLE)
+    assert first.events is second.events is good.events
+    assert cache.last_good_read().of(revision) is good
+
+
+def test_a_failed_read_of_another_revision_gives_the_snapshot_not_the_last_good_read(
+    sample_data_dir, snapshot_folder, monkeypatch
+):
+    good = cache.read_hub(hub.configured_revision())
+    monkeypatch.setenv(hub.REVISION_VARIABLE, "other")
+    hub_down(monkeypatch, ConnectionError("no network"))
+
+    other = cache.read_hub("other")
+
+    assert other.from_snapshot
+    assert len(other.events) == 3 != len(good.events)
+    assert cache.last_good_read().of(hub.DEFAULT_REVISION) is good
+
+
 def test_a_later_read_of_the_same_commit_shows_the_quality_table_that_the_first_lacked(
     sample_data_dir, monkeypatch
 ):

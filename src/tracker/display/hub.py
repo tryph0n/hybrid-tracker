@@ -60,12 +60,16 @@ class Published:
     """Date of that commit, `YYYY-MM-DD` (UTC), or an empty text when unknown."""
 
     from_snapshot: bool
-    """True when the Hub could not be read and the bundled snapshot was used."""
+    """True when the Hub could not be read and the bundled snapshot was used.
+    False for a good read and for the data of the last good read that a failed
+    read left in place (see `load_published`)."""
 
     failure: str = ""
     """Why the Hub was not used: `UNREACHABLE` when it gave no answer,
     `UNREADABLE` when it answered but the data could not be read at the revision
-    (unknown revision, unreadable file). Empty when `from_snapshot` is False."""
+    (unknown revision, unreadable file). Empty after a good read. With
+    `from_snapshot` True it says why the snapshot is used; with `from_snapshot`
+    False it says why the data of the last good read is kept."""
 
     quality: pd.DataFrame | None = None
     """The quality table at the same revision, or None when it cannot be read
@@ -250,17 +254,22 @@ def read_snapshot(folder: Path) -> Published:
     )
 
 
-def load_published(revision: str, fallback: Path) -> Published:
-    """Load the published events at a revision, or the snapshot when the Hub fails.
+def load_published(
+    revision: str, fallback: Path, last: Published | None = None
+) -> Published:
+    """Load the published events at a revision, or the best data left when the Hub fails.
 
     Args:
         revision: A branch, a tag or a commit hash.
         fallback: Folder of the bundled snapshot.
+        last: The last good read of this same revision in this process, or None.
 
     Returns:
-        The events and the revision used. `from_snapshot` is True when the
-        read from the Hub failed, and `failure` says if the Hub gave no answer
-        or the data could not be read at that revision.
+        The events and the revision used. When the read from the Hub failed,
+        `failure` says if the Hub gave no answer or the data could not be read at
+        that revision, and the data is `last` (the same object for the events,
+        `from_snapshot` False) when it is given, else the snapshot
+        (`from_snapshot` True).
 
     Raises:
         FileNotFoundError: The Hub failed and the snapshot folder has no file.
@@ -270,6 +279,16 @@ def load_published(revision: str, fallback: Path) -> Published:
         events = pd.read_parquet(path)
     except Exception as error:
         failure = UNREACHABLE if hub_gave_no_answer(error) else UNREADABLE
+        if last is not None:
+            logger.warning(
+                "Could not read %s at %s from the Hub, keeping the last good read "
+                "(commit %s)",
+                REPO_ID,
+                revision,
+                last.revision,
+                exc_info=True,
+            )
+            return replace(last, failure=failure)
         logger.warning(
             "Could not read %s at %s from the Hub, reading the snapshot in %s",
             REPO_ID,
