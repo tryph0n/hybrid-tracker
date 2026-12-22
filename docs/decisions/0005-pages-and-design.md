@@ -3,6 +3,17 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #69 makes the footer common to every page. The entry point
+draws it after the page, so a page added later gets it, and it shows also when no
+incident matches. It starts with the one divider of the site, then a row of six
+links with their icons (Data and method, Credits, About, Report an error, Source
+code, Documentation) and the data line: the revision and its date, the refresh
+line, the version of the app and the licences. The Overview leaves out the refresh
+line, which it shows under its figures. The links to pages carry no query
+parameter, so the filters of the session stay. The notice of the Hub that the
+footer of the Overview gave now shows in the footer of every page. This replaces
+the footer and the links of the note of #579. The decision does not change.
+
 2026-12-22: issue #710 (Part 2) puts the help of a tile only in its "?" (the
 `help` of `st.metric`). The block "What these numbers mean" under the Overview
 figures goes, because it repeated the four helps word for word, and every tile
@@ -238,17 +249,6 @@ Domain and What, and a link to the Events page replaces its count tile. A link
 to the Data and method page follows the refresh line. The footer ends with the
 links to the source code and to the documentation. The decision does not
 change.
-
-2026-12-22: issue #69 makes the footer common to every page. The entry point
-draws it after the page, so a page added later gets it, and it shows also when no
-incident matches. It starts with the one divider of the site, then a row of six
-links with their icons (Data and method, Credits, About, Report an error, Source
-code, Documentation) and the data line: the revision and its date, the refresh
-line, the version of the app and the licences. The Overview leaves out the refresh
-line, which it shows under its figures. The links to pages carry no query
-parameter, so the filters of the session stay. The notice of the Hub that the
-footer of the Overview gave now shows in the footer of every page. This replaces
-the footer and the links of the note of #579. The decision does not change.
 
 2026-12-15: issue #577 renames the Countries page to the Countries affected
 page, because the Actors page also lists countries, and the name must tell the
