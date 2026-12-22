@@ -25,6 +25,13 @@ from tracker.display.texts import (
 from tracker.display.views import Shown, SourceStop, Tables, WhereSplit
 from tracker.sources import SOURCES
 
+TEXT_WIDTH = 680
+"""The width in pixels of each line of text on the pages of prose.
+
+About 80 characters or fewer per line, the limit of WCAG 2.2 1.4.8 (AAA). Streamlit
+caps a width in pixels at the width of its parent, so a narrow window is unchanged.
+"""
+
 CHART_CONFIG = {"scrollZoom": False}
 """The Plotly config of each chart of the page."""
 

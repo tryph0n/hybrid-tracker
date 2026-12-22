@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, data_limits, page_about, page_credits
-from app.blocks import CHART_CONFIG, chart_card
+from app.blocks import CHART_CONFIG, TEXT_WIDTH, chart_card
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.views import (
     coverage_bars,
@@ -40,7 +40,8 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         gettext(
             "Every figure on this page is about the whole published data and "
             "ignores the filters."
-        )
+        ),
+        width=TEXT_WIDTH,
     )
     table = sources_table(
         loaded.events, loaded.quality, loaded.listed_sources, loaded.context, SOURCES
@@ -113,7 +114,7 @@ def sources_section(
         if isinstance(adapter := SOURCES[name].adapter, ContextSource)
     ]
     if context_notes:
-        st.caption(" ".join(context_notes))
+        st.caption(" ".join(context_notes), width=TEXT_WIDTH)
     st.page_link(credits_page, label=gettext("Credits"), icon=":material/copyright:")
 
 
@@ -131,7 +132,8 @@ def coverage_section(table: pd.DataFrame) -> None:
             gettext(
                 "Each bar runs from the first to the newest event day of a source. "
                 "A rise in counts can follow a new source and not a real change."
-            )
+            ),
+            width=TEXT_WIDTH,
         )
         if undated:
             st.caption(
@@ -139,7 +141,8 @@ def coverage_section(table: pd.DataFrame) -> None:
                     "No bar for %(names)s: the source gives no dates that the page "
                     "can read.",
                     names=", ".join(undated),
-                )
+                ),
+                width=TEXT_WIDTH,
             )
 
 
@@ -171,7 +174,8 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
         gettext(
             "Figures of the newest run of the quality table. Added and Removed "
             "count the rows that this run added to and removed from the source."
-        )
+        ),
+        width=TEXT_WIDTH,
     )
 
 
@@ -206,7 +210,8 @@ def inclusion_section(listed_sources: list[str]) -> None:
             "records is in the data, whatever its attribution. Attribution `none` "
             "means that no state is named, or only suspicion, and then `actors` is "
             "empty. Terrorism and common crime with no state link stay out."
-        )
+        ),
+        width=TEXT_WIDTH,
     )
     st.markdown(
         gettext(
@@ -214,7 +219,8 @@ def inclusion_section(listed_sources: list[str]) -> None:
             "state from the nationality or origin of a perpetrator. When a source "
             "records a state for an event, the event takes that state as the "
             "source gives it, and `attributed_by` says who gives it."
-        )
+        ),
+        width=TEXT_WIDTH,
     )
     if all(name in listed_sources for name in ("cedb", "eurepoc")):
         st.markdown(
@@ -230,7 +236,8 @@ def inclusion_section(listed_sources: list[str]) -> None:
                 "project: the project reads it from a field of the source and does "
                 "not derive it from the group.",
                 note=ORIGIN_NOTE,
-            )
+            ),
+            width=TEXT_WIDTH,
         )
 
 
@@ -245,24 +252,28 @@ def limits_section(listed_sources: list[str]) -> None:
     """
     st.header(gettext("Known limits"))
     st.markdown(
-        gettext("Counts are de-duplicated across sources only, not inside one source.")
+        gettext("Counts are de-duplicated across sources only, not inside one source."),
+        width=TEXT_WIDTH,
     )
     if all(name in listed_sources for name in ("cedb", "eurepoc")):
         st.markdown(
-            gettext("A CEDB row and the EuRepoC row of one incident count twice.")
+            gettext("A CEDB row and the EuRepoC row of one incident count twice."),
+            width=TEXT_WIDTH,
         )
     st.markdown(
         gettext(
             "Counts over time follow the coverage of each source, shown in the "
             "chart above."
-        )
+        ),
+        width=TEXT_WIDTH,
     )
     st.markdown(
         gettext(
             "Some dates are to the month or the year only: the event is dated the "
             "1st of the month that the source gives, or 1 January when the source "
             "gives the year only."
-        )
+        ),
+        width=TEXT_WIDTH,
     )
     data_limits.measured_section(listed_sources)
 
@@ -275,14 +286,16 @@ def errors_section() -> None:
             "To report an error in the data, [open a Data error issue](%(url)s): "
             "the form asks for the fields that a fix needs.",
             url=ERROR_FORM_URL,
-        )
+        ),
+        width=TEXT_WIDTH,
     )
     st.markdown(
         gettext(
             "Report an error in the source data to that source. For a daily "
             "source, the next refresh brings the fix. A frozen snapshot changes "
             "only with a new version of the source."
-        )
+        ),
+        width=TEXT_WIDTH,
     )
 
 
@@ -294,6 +307,7 @@ def datasets_section(about_page: st.Page) -> None:
     """
     st.header(gettext("Published datasets"))
     st.markdown(
-        gettext("The About page gives the published datasets and their licences.")
+        gettext("The About page gives the published datasets and their licences."),
+        width=TEXT_WIDTH,
     )
     st.page_link(about_page, label=gettext("About"), icon=":material/info:")

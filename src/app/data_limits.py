@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import pandas as pd
 import streamlit as st
 
+from app.blocks import TEXT_WIDTH
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.sources import REPOSITORY_URL, SOURCES
 
@@ -341,7 +342,7 @@ def steps_table(listed_sources: list[str]) -> pd.DataFrame:
 
 def heading(title: str) -> None:
     """Draw the title of one part."""
-    st.markdown(f"**{title}**")
+    st.markdown(f"**{title}**", width=TEXT_WIDTH)
 
 
 def measured_section(listed_sources: list[str]) -> None:
@@ -366,7 +367,8 @@ def measured_section(listed_sources: list[str]) -> None:
                 "served and that the filters leave out. They do not follow the "
                 "filters of the app.",
                 date=MEASURE_DATE,
-            )
+            ),
+            width=TEXT_WIDTH,
         )
         if not table.empty:
             heading(gettext("Filters of the event sources"))
@@ -381,17 +383,17 @@ def measured_section(listed_sources: list[str]) -> None:
                     ),
                 },
             )
-            st.markdown(str(FILTERS_NOTE))
+            st.markdown(str(FILTERS_NOTE), width=TEXT_WIDTH)
             for text in shown([FILTERS_TOTAL], listed_sources):
-                st.markdown(text)
+                st.markdown(text, width=TEXT_WIDTH)
         if rows:
             heading(gettext("What one row is in each source"))
-            st.markdown("\n".join(f"- {text}" for text in rows))
-            st.markdown(str(ROWS_CLOSING))
+            st.markdown("\n".join(f"- {text}" for text in rows), width=TEXT_WIDTH)
+            st.markdown(str(ROWS_CLOSING), width=TEXT_WIDTH)
         if twice:
             heading(gettext("Cyber incidents counted twice"))
             for text in twice:
-                st.markdown(text)
+                st.markdown(text, width=TEXT_WIDTH)
         left_out_part(listed_sources)
         for title, items in (
             (lazy_gettext("Leiden `Excluded` sheet"), LEIDEN_ITEMS),
@@ -401,7 +403,7 @@ def measured_section(listed_sources: list[str]) -> None:
             texts = shown(items, listed_sources)
             if texts:
                 heading(str(title))
-                st.markdown(texts[0])
+                st.markdown(texts[0], width=TEXT_WIDTH)
 
 
 def left_out_part(listed_sources: list[str]) -> None:
@@ -421,6 +423,6 @@ def left_out_part(listed_sources: list[str]) -> None:
     if by_filter:
         lines.append(f"- {gettext('By a filter of the tracker:')}")
         lines.extend(f"  - {text}" for text in by_filter)
-    st.markdown("\n".join(lines))
+    st.markdown("\n".join(lines), width=TEXT_WIDTH)
     for text in shown([LEFT_OUT_TOTAL], listed_sources):
-        st.markdown(text)
+        st.markdown(text, width=TEXT_WIDTH)
