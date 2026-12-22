@@ -15,7 +15,7 @@ from tracker.display.views import (
     sources_table,
 )
 from tracker.schema import ORIGIN_NOTE
-from tracker.sources import ERROR_FORM_URL, SOURCES
+from tracker.sources import ERROR_FORM_URL, SOURCE_ALERTS_URL, SOURCES
 from tracker.sources.base import ContextSource
 
 URL_PATH = "data"
@@ -74,7 +74,9 @@ def sources_section(
         placeholder="",
         hide_index=True,
         column_config={
-            "Short name": gettext("Short name"),
+            "Short name": st.column_config.TextColumn(
+                gettext("Short name"), pinned=True
+            ),
             "Source": gettext("Source"),
             "Update": gettext("Update"),
             "Events": st.column_config.NumberColumn(
@@ -157,12 +159,15 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
     table = freshness_table(quality, listed_sources, SOURCES)
     if table is None:
         st.info(gettext("The freshness figures are missing: no quality table."))
+        alerts_link()
         return
     st.dataframe(
         table,
         hide_index=True,
         column_config={
-            "Short name": gettext("Short name"),
+            "Short name": st.column_config.TextColumn(
+                gettext("Short name"), pinned=True
+            ),
             "Rows": st.column_config.NumberColumn(gettext("Rows")),
             "Added": st.column_config.NumberColumn(gettext("Added")),
             "Removed": st.column_config.NumberColumn(gettext("Removed")),
@@ -176,6 +181,16 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
             "count the rows that this run added to and removed from the source."
         ),
         width=TEXT_WIDTH,
+    )
+    alerts_link()
+
+
+def alerts_link() -> None:
+    """Draw the link to the open issues of the source alerts."""
+    st.link_button(
+        gettext("Open source alerts"),
+        SOURCE_ALERTS_URL,
+        icon=":material/open_in_new:",
     )
 
 

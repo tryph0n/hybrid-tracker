@@ -477,6 +477,7 @@ def test_the_data_page_draws_the_coverage_chart_and_says_the_freshness_figures_a
     assert list(drawn.y) == [SOURCES[name].short_name for name in OPEN_SOURCES]
     assert "A rise in counts can follow a new source" in captions(at)
     assert info_texts(at) == ["The freshness figures are missing: no quality table."]
+    assert_alerts_link(at)
     assert not at.exception
 
 
@@ -516,6 +517,45 @@ def test_the_data_page_shows_the_newest_quality_row_of_each_published_source(
         }
     ]
     assert info_texts(at) == []
+    assert_alerts_link(at)
+
+
+def test_the_short_name_is_pinned_with_no_width_in_the_sources_and_freshness_tables(
+    sample_data_dir, monkeypatch
+):
+    quality = pd.DataFrame(
+        [("2026-11-26T03:00:00+00:00", "eodi", 12, 3, 1, "2026-11-24")],
+        columns=[
+            "run_at",
+            "source",
+            "rows",
+            "rows_added",
+            "rows_removed",
+            "latest_event_date",
+        ],
+    ).assign(last_fetch_at="2026-11-26T02:00:00+00:00")
+    monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
+
+    at = open_page(run_app(), "data")
+
+    for table in (
+        table_with(at, "Sources", {"Licence"}),
+        table_with(at, "Freshness", {"Newest event"}),
+    ):
+        column = json.loads(table.proto.columns)["Short name"]
+        assert column["pinned"] is True
+        assert "width" not in column
+
+
+def assert_alerts_link(at: AppTest) -> None:
+    """The freshness section ends with the one link to the open source alerts."""
+    (link,) = at.get("link_button")
+    assert link.proto.label == "Open source alerts"
+    assert link.proto.url == (
+        "https://github.com/tryph0n/hybrid-tracker/issues"
+        "?q=is%3Aissue+is%3Aopen+label%3Asource-alert"
+    )
+    assert link.proto.icon == ":material/open_in_new:"
 
 
 def test_the_overview_timeline_note_names_the_data_and_method_page(default_page):
