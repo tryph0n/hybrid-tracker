@@ -288,12 +288,26 @@ class Panel:
 
     `n_sources` is the number of sources that have a row in the cluster in the
     loaded data, so it also counts the sources outside the filters. Each item of
-    `rows` is one in-scope row of the cluster, in the source order, with a text
-    for each column of `PUBLISHED_COLUMNS`.
+    `rows` is one in-scope row of the cluster, in the source order, with the
+    stored text of each column of `PUBLISHED_COLUMNS`. The item of `words` at
+    the same position gives, for each field that the Events table shows as
+    words (a key of `PANEL_WORDS`), the words of the table.
     """
 
     n_sources: int
     rows: list[dict[str, str]]
+    words: list[dict[str, str]]
+
+
+PANEL_WORDS = {
+    "domain": "domain_label",
+    "category": "category_label",
+    "event_status": "status_label",
+    "drone_presence": "drone_presence_label",
+    "attribution": "attribution_label",
+    "countries": "country_names",
+    "actors": "actor_names",
+}
 
 
 def field_text(value: Any) -> str:
@@ -327,6 +341,10 @@ def incident_panel(
         n_sources=int(rows["n_sources"].iloc[0]),
         rows=[
             {column: field_text(row[column]) for column in PUBLISHED_COLUMNS}
+            for _, row in rows.iterrows()
+        ],
+        words=[
+            {field: field_text(row[label]) for field, label in PANEL_WORDS.items()}
             for _, row in rows.iterrows()
         ],
     )

@@ -713,6 +713,9 @@ def test_the_selector_lists_the_place_of_three_incidents_once_and_shows_its_inci
     table = table_with(at, "chosen place", {"status_label"}).value
     assert sorted(table["title"]) == sorted(first_three["title"])
     assert len(table) == 3
+    chosen = table_with(at, "chosen place", {"status_label"}).proto
+    assert not chosen.column_order
+    assert not json.loads(str(chosen.columns))["date"].get("pinned")
 
 
 def bordered_blocks(root) -> list:
@@ -1378,7 +1381,7 @@ def events_with(at: AppTest, sources: list[str]) -> AppTest:
 
 
 def credit_captions(at: AppTest) -> list[str]:
-    return [c.value for c in at.caption if c.value.startswith("Credits of this file:")]
+    return [c.value for c in at.caption if c.value.startswith("Credits of the CC BY")]
 
 
 def test_the_two_downloads_hold_the_rows_of_their_licence(
@@ -1422,6 +1425,8 @@ def test_the_credits_under_each_button_name_the_sources_of_its_file_only(
     at = events_with(run_app(), ["eodi", "eurepoc"])
 
     by, by_nc = credit_captions(at)
+    assert by.startswith("Credits of the CC BY file:")
+    assert by_nc.startswith("Credits of the CC BY-NC file:")
     for text in (by, by_nc):
         for reference in REFERENCES.values():
             assert reference.citation in text
@@ -1444,6 +1449,11 @@ def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_liste
     assert "No row of the selection comes from a CC BY source." in [
         c.value for c in at.caption
     ]
+    captions = [c.value for c in at.caption]
+    after = captions[
+        captions.index("No row of the selection comes from a CC BY source.") + 1
+    ]
+    assert after.startswith("Credits of the CC BY-NC file:")
     assert len(credit_captions(at)) == 1
     at = events_with(at, ["eodi", "eurepoc"])
     assert not downloads.latest(CC_BY_FILE).disabled
@@ -1468,6 +1478,8 @@ def test_the_overview_lists_the_five_latest_events_newest_first_with_no_download
         "country_names",
         "domain_label",
     ]
+    assert not table.proto.column_order
+    assert json.loads(str(table.proto.columns))["date"]["pinned"] is False
     assert max(dates) == pd.Timestamp(read_all_events()["date"].max())
     assert downloads == []
 
@@ -1675,11 +1687,39 @@ def test_a_search_and_a_place_that_leave_no_incident_show_a_message_with_no_tabl
     assert not at.dataframe
 
 
-def test_the_events_table_has_a_place_column_after_the_country_column_and_the_overview_has_none(
+SIX_COLUMNS = [
+    "date",
+    "country_names",
+    "title",
+    "status_label",
+    "attribution_label",
+    "attributed_by_label",
+]
+
+
+@pytest.mark.parametrize(
+    ("code", "shown"),
+    [
+        ("all", SIX_COLUMNS),
+        ("none", [*SIX_COLUMNS[:2], "place", *SIX_COLUMNS[2:]]),
+    ],
+)
+def test_the_events_table_shows_six_columns_and_place_after_country_with_a_place_choice(
+    sample_data_dir, code, shown
+):
+    table = events_table(events_at(where=code))
+
+    assert list(table.proto.column_order) == shown
+    assert json.loads(str(table.proto.columns))["date"]["pinned"] is True
+
+
+def test_the_hidden_columns_of_the_events_table_stay_in_the_data_with_their_labels(
     sample_data_dir,
 ):
-    at = events_at()
-    columns = list(events_table(at).value.columns)
+    table = events_table(events_at())
+    columns = list(table.value.columns)
+    labels = json.loads(str(table.proto.columns))
+
     assert columns[:12] == [
         "date",
         "end_date",
@@ -1695,7 +1735,8 @@ def test_the_events_table_has_a_place_column_after_the_country_column_and_the_ov
         "attributed_by_label",
     ]
     assert all(name.startswith("link_") for name in columns[12:])
-    assert "place" not in table_with(overview_at(), "latest", {"title"}).value
+    assert labels["domain_label"]["label"] == "Domain"
+    assert labels["end_date"]["label"] == "End date"
 
 
 def test_the_events_table_shows_an_empty_cell_not_none(sample_data_dir):
@@ -4007,9 +4048,9 @@ def panel_texts(at: AppTest) -> list[str]:
 def test_a_chosen_line_shows_the_panel_with_the_count_and_the_row_of_each_source(
     sample_data_dir,
 ):
-    link_incidents()
+    link_incidents(**{"leiden:K": {"url": None}})
     at = open_page(run_app(), "events")
-    assert [c.value for c in at.caption if c.value == CHOICE_HINT]
+    assert [i.value for i in at.info] == [CHOICE_HINT]
     assert not panel_texts(at)
     position = list(event_table(at)["title"]).index(BROGEL_TITLE)
 
@@ -4018,14 +4059,34 @@ def test_a_chosen_line_shows_the_panel_with_the_count_and_the_row_of_each_source
     assert panel_texts(at) == [
         "Sources in this cluster: 2 (also counts the sources outside the filters)"
     ]
-    assert not [c.value for c in at.caption if c.value == CHOICE_HINT]
-    blocks = [t.value for t in at.table]
+    assert [i.value for i in at.info] == [CHOICE_HINT]
+    blocks = [t.value for t in at.table if "Source" in t.value.index]
     assert len(blocks) == 2
-    assert [b.loc["Source", "value"] for b in blocks] == ["eodi", "leiden"]
+    assert [b.loc["Source", "value"] for b in blocks] == [
+        cache.SOURCE_NAMES["eodi"],
+        cache.SOURCE_NAMES["leiden"],
+    ]
     assert blocks[0].loc["What", "value"] == BROGEL_TITLE
     assert blocks[1].loc["What", "value"] == LEIDEN_ONLY["leiden:K"]
-    assert blocks[1].loc["Country codes", "value"] == "BE;SE"
-    assert blocks[0].loc["Country codes", "value"] == "BE"
+    assert blocks[1].loc["Country", "value"] == "Belgium, Sweden"
+    assert blocks[0].loc["Country", "value"] == "Belgium"
+    assert blocks[1].loc["Status", "value"] == "Confirmed"
+    assert "Country codes" not in blocks[0].index
+
+    (expander,) = [e for e in at.expander if e.label == "All fields"]
+    assert not expander.proto.expanded
+    stored = next(t.value for t in at.table if "`event_status`" in t.value.index)
+    assert list(stored.index) == [f"`{c}`" for c in PUBLISHED_COLUMNS]
+    assert list(stored.columns) == [
+        cache.SOURCE_NAMES["eodi"],
+        cache.SOURCE_NAMES["leiden"],
+    ]
+    assert stored.loc["`event_status`", cache.SOURCE_NAMES["leiden"]] == "confirmed"
+    assert stored.loc["`countries`", cache.SOURCE_NAMES["leiden"]] == "BE;SE"
+    eodi_url = read_events("eodi").set_index("event_id").loc[BROGEL_EODI, "url"]
+    assert [(b.proto.label, b.proto.url) for b in at.get("link_button")] == [
+        ("Open the source page", eodi_url)
+    ]
 
 
 def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
@@ -4042,7 +4103,9 @@ def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
     assert panel_texts(at) == [
         "Sources in this cluster: 2 (also counts the sources outside the filters)"
     ]
-    assert [t.value.loc["Source", "value"] for t in at.table] == ["leiden"]
+    assert [
+        t.value.loc["Source", "value"] for t in at.table if "Source" in t.value.index
+    ] == [cache.SOURCE_NAMES["leiden"]]
 
 
 def map_at(**address: str) -> AppTest:
@@ -4771,3 +4834,31 @@ def drawn_after_the_message(at: AppTest) -> list[str]:
     leaves = page_leaves(at)
     first = next(i for i, leaf in enumerate(leaves) if leaf.type == "info")
     return [leaf.type for leaf in leaves[first + 1 :]]
+
+
+def test_the_hint_stands_under_the_place_filter_and_the_downloads_on_one_row_before_the_credits(
+    sample_data_dir,
+):
+    at = events_at()
+    elements = top_of_page(at)
+    kinds = [
+        (e.type, e.proto.flex_container.direction)
+        if e.type == "flex_container"
+        else e.type
+        for e in elements
+    ]
+    start = kinds.index("button_group")
+
+    assert kinds[start:] == [
+        "button_group",
+        "info",
+        "dataframe",
+        ("flex_container", Block.FlexContainer.HORIZONTAL),
+        "caption",
+        "caption",
+    ]
+    row = elements[start + 3]
+    assert [b.proto.label for b in row.children.values()] == [
+        "Download selection, CC BY (CSV)",
+        "Download selection, CC BY-NC (CSV)",
+    ]

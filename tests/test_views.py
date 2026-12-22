@@ -24,6 +24,7 @@ from tracker.display.texts import (
     timeline_notes,
 )
 from tracker.display.views import (
+    PANEL_WORDS,
     CountryOnly,
     Filters,
     SourceStop,
@@ -1857,7 +1858,7 @@ def panel_frames():
     `a` has three sources in the loaded data, of which two are in scope. The EODI
     row of `b` has no end date, no coordinates and no actor name.
     """
-    columns = PUBLISHED_COLUMNS
+    columns = [*PUBLISHED_COLUMNS, *PANEL_WORDS.values()]
     rows = pd.DataFrame(
         [
             {c: f"{c}-a1" for c in columns}
@@ -1891,6 +1892,23 @@ def test_the_panel_gives_the_count_of_the_cluster_and_the_in_scope_rows_of_the_c
     assert [row["event_id"] for row in panel.rows] == ["event_id-a1", "event_id-a2"]
     assert all(list(row) == PUBLISHED_COLUMNS for row in panel.rows)
     assert panel.rows[1]["attributed_by"] == "attributed_by-a2"
+
+
+def test_the_panel_gives_the_words_of_the_table_beside_the_stored_codes():
+    lines, rows = panel_frames()
+
+    panel = incident_panel(lines, rows, [1])
+
+    assert panel.words[1] == {
+        "domain": "domain_label-a2",
+        "category": "category_label-a2",
+        "event_status": "status_label-a2",
+        "drone_presence": "drone_presence_label-a2",
+        "attribution": "attribution_label-a2",
+        "countries": "country_names-a2",
+        "actors": "actor_names-a2",
+    }
+    assert panel.rows[1]["event_status"] == "event_status-a2"
 
 
 def test_the_panel_of_a_row_shows_a_missing_field_as_an_empty_text_and_a_date_as_a_day():

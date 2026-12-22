@@ -239,8 +239,15 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   colour and no CSS, and wrap onto more rows on a narrow screen. Events
   (`page_events.py`) draws the search box, the filter by
   place, the table of incidents (one line chosen shows the panel
-  `incident_panel` gives: the rows of its cluster) and the two CSV downloads
-  (CC BY and CC BY-NC, each with its credits); the search text is in the
+  `incident_panel` gives: the rows of its cluster, with the words of the table
+  for the coded fields, the countries and the actors, and the short name of the
+  source; the expander "All fields" holds the stored values of the 24 published
+  columns, one column for each source) and the two CSV downloads;
+  an information box with the hint to choose a line stands right above the
+  table and stays when a line is chosen, and is not drawn when no line matches.
+  The two download buttons (CC BY first) stand in one horizontal container, and
+  the credits of each file follow under the row, "Credits of the CC BY file:"
+  then "Credits of the CC BY-NC file:"; the search text is in the
   address as `search`, and the match is `search_incidents` in
   `tracker/display/views.py`. The filter by place (`st.segmented_control`, four
   choices: all, at a place, in a country only, with no country) is in the
@@ -248,8 +255,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   which are the same in every language; the page writes it on each run, "all"
   included, and an unknown value opens "all". The code of each line is
   `where_part` in `tracker/display/views.py`, which `where_split` counts, so
-  that the filter and the split line cannot differ. The Events table has a
-  Place column after the Country column. The search and the place stay after a
+  that the filter and the split line cannot differ. The Events table shows
+  six columns in this order: Date, Country, What, Status, Attribution and
+  Attributed by. Date is pinned. Place shows after Country when the place choice
+  is not "All". The other columns (End date, Domain, Category, Drone presence,
+  Actors and the links) are hidden with `column_order`: the data of the table
+  keeps them and its column menu lists them. The search and the place stay after a
   switch to another page and back: Streamlit deletes the value of a widget that
   a run does not draw, so the page keeps both under keys of the session that no
   widget owns. A box and a filter with no value take the address when it holds

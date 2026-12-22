@@ -142,7 +142,9 @@ def test_a_search_that_matches_nothing_enables_the_button_and_one_click_lists_th
 
     assert at.text_input(key="search").value == ""
     assert "search" not in at.query_params
-    assert not at.info
+    assert [i.value for i in at.info] == [
+        "Choose a line of the table to see what each source records."
+    ]
     assert len(at.dataframe[0].value) == 18
     assert button(at).disabled
 

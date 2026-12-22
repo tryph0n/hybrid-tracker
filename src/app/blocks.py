@@ -480,6 +480,8 @@ def incident_table(
     link_sources: list[str],
     with_place: bool = False,
     columns: Sequence[str] | None = None,
+    column_order: Sequence[str] | None = None,
+    pin_date: bool = False,
     **options: Any,
 ) -> Any:
     """Draw a table of incident lines, with the columns of the Events table or some of them.
@@ -490,7 +492,12 @@ def incident_table(
         with_place: True to add the Place column after the Country column. It has
             no effect when `columns` is given.
         columns: The columns to draw, in this order, or None for all of them in
-            the order of the Events table.
+            the order of the Events table. The data of the table holds only these.
+        column_order: The columns to show, in this order, among those of the data.
+            The others stay in the data of the table and in its column menu;
+            `columns` cuts them from the data instead.
+        pin_date: True to pin the Date column, so it stays in view when the
+            table scrolls sideways.
         **options: More arguments of `st.dataframe`, such as `key` or `on_select`.
 
     Returns:
@@ -514,7 +521,9 @@ def incident_table(
     if columns is not None:
         shown = list(columns)
     config: dict[str, Any] = {
-        "date": st.column_config.DateColumn(gettext("Date"), format="YYYY-MM-DD"),
+        "date": st.column_config.DateColumn(
+            gettext("Date"), format="YYYY-MM-DD", pinned=pin_date
+        ),
         "end_date": st.column_config.DateColumn(
             gettext("End date"), format="YYYY-MM-DD"
         ),
@@ -540,6 +549,7 @@ def incident_table(
         hide_index=True,
         placeholder="",
         column_config={name: config[name] for name in shown},
+        column_order=column_order,
         **options,
     )
 

@@ -3,6 +3,32 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #594 gives the detail of an Events line the words of the
+table: the label of each code (Domain, Category, Status, Drone presence,
+Attribution), the country and actor names, and the short name of the source.
+The stored values stay one click away in the expander "All fields", one row
+for each published column and one column for each source. Reason: the table
+and its detail spoke two vocabularies for one incident, so the reader had to
+open the definitions to join them.
+
+2026-12-22: issue #628 puts the hint of the Events page, "Choose a line of the
+table to see what each source records.", in an information box right above the
+table, drawn once the list is not empty and kept when a line is chosen. Reason:
+a grey caption under a table that fills the screen is not seen before the
+reader scrolls, and a box that comes and goes would move the table under the
+cursor. The two download buttons stand in one horizontal container, CC BY
+first, and the credits of each file follow under the row with the headings
+"Credits of the CC BY file:" and "Credits of the CC BY-NC file:", because with
+the buttons side by side no credit line is just under its button.
+
+2026-12-22: issue #602 cuts the Events table to six columns: Date, Country,
+What, Status, Attribution and Attributed by, with Date pinned, and Place after
+Country only when the place choice is not "All". The other columns are hidden
+with `column_order`, so the data keeps them and the column menu lists them.
+Reason: 16 columns with the four sources need a long sideways scroll on a
+phone. The latest events of the Overview and the table of a place on the
+Geography page are unchanged.
+
 2026-12-22: issue #598 (Part A) sets the width of a line of text to 680 px on
 the About, Credits and Data and method pages: each `st.markdown` and
 `st.caption` call of these pages passes `width=TEXT_WIDTH` (`app/blocks.py`).
