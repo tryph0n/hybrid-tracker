@@ -55,6 +55,7 @@ DASHBOARD_MODULES = (
     "tracker.sources",
     "tracker.sources.base",
     "tracker.display.actors",
+    "tracker.display.basemap",
     "tracker.display.charts",
     "tracker.display.countries",
     "tracker.display.credits",
