@@ -949,7 +949,8 @@ docs catalogues above: it has its own folder, one `messages` domain, and
 3. Update the catalogues of the existing languages after a new extract:
    `uv run pybabel update --ignore-obsolete -i src/tracker/locales/messages.pot -d src/tracker/locales`
    A new entry has an empty `msgstr`; a changed one has the flag `#, fuzzy`,
-   which the compiler skips. Translate it and delete the flag.
+   which the compiler skips. Write the French text with the glossary and the
+   typography below, and delete the flag.
 4. Compile the `.mo` files: `uv run pybabel compile -d src/tracker/locales`.
 
 Steps 3 and 4 exit 1 with "no message catalogs found" while the folder holds no
@@ -972,6 +973,56 @@ a no-break space U+00A0, so that the mark does not wrap to the next line).
 Run it after step 1, and
 after step 3 for each language. CI then compiles the catalogues, and skips the
 step while the folder holds no `.po` file.
+
+### French glossary
+
+One French name for each term of the app, in every entry. The check does not
+test the names: the review of the French text does.
+
+| English | French |
+|---|---|
+| incident | incident |
+| event | événement |
+| source | source |
+| domain | domaine (Air: Aérien) |
+| category | catégorie |
+| attribution | attribution |
+| attribution levels | Attribuée par une autorité, Évaluée par les analystes de la source, Revendiquée par un groupe, Aucune attribution dans la source |
+| event status | statut de l'événement |
+| state (a political entity) | État |
+| country | pays |
+| actor | acteur |
+| place | lieu |
+| point (on the map) | point |
+| coordinates | coordonnées |
+| period, filter, legend | période, filtre, légende |
+| hatched | hachuré |
+| refresh | actualisation |
+| snapshot | instantané |
+| revision | révision |
+| Overview | Vue d'ensemble |
+| Geography | Géographie |
+| Countries affected | Pays touchés |
+| Events | Événements |
+| Actors | Acteurs |
+| Data and method | Données et méthode |
+| About | À propos |
+| Credits | Crédits |
+
+A proper name stays as it is: the site name, the names of the sources, GeoNames,
+Hugging Face and the Hub. A new term goes in this table in the commit that uses it.
+
+### French typography
+
+- A no-break space U+00A0 comes before `:` `;` `!` `?`, after `«` and before `»`,
+  so that the mark does not wrap to the next line. The app check
+  (`scripts/check_translations.py app`) fails on a plain space there.
+- The apostrophe is the straight `'`, as in the French docs catalogues.
+- No narrow no-break space U+202F in the catalogue: the numbers and the dates
+  come from the format module of the app (`tracker.display.formats`).
+- A French plural entry has three forms: the first covers 0 and 1 and follows
+  the English singular, the second is for exact millions (`%(number)s d'incidents`),
+  the third is the plural.
 
 ## Run the checks
 
