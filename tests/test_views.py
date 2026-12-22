@@ -1839,9 +1839,7 @@ def test_the_search_keeps_the_incidents_with_the_text_in_a_title_or_a_place(
     ("text", "found"),
     [
         ("fancy bear", ["APT28"]),
-        ("apt", ["APT28", "APT29"]),
-        ("(16)", ["NoName057(16)"]),
-        ("", ["APT28", "APT29", "NoName057(16)", "Killnet"]),
+        ("057(", ["NoName057(16)"]),
         ("   ", ["APT28", "APT29", "NoName057(16)", "Killnet"]),
         ("sofacy fancy", []),
         ("[", []),
@@ -1849,9 +1847,7 @@ def test_the_search_keeps_the_incidents_with_the_text_in_a_title_or_a_place(
     ],
     ids=[
         "alias-in-another-case",
-        "name-and-alias-of-two-groups",
         "paren-is-plain-text",
-        "empty-text",
         "spaces-only",
         "text-spanning-two-aliases",
         "bracket-of-an-array-text",

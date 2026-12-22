@@ -379,16 +379,20 @@ def test_a_group_counts_each_incident_once_with_its_sources_in_registry_order():
     ]
 
 
-def test_a_filtered_out_row_adds_no_incident_to_a_group():
-    rows = rows_of(
-        row("a", "assessed", "RU", status="confirmed"),
-        row("b", "assessed", "RU", status="dismissed"),
-        statuses=["confirmed"],
+def test_the_groups_are_ranked_by_incidents_then_by_name():
+    rows = named_rows(
+        ("a", "cedb", "APT1"),
+        ("b", "cedb", "Sandworm"),
+        ("c", "cedb", "Sandworm"),
+        ("d", "cedb", "APT28"),
+        ("e", "cedb", "APT28"),
     )
-    rows["source"] = "eurepoc"
-    rows["actor_name"] = "APT28"
 
-    assert group_rows(rows, None, "MISP galaxy")["incidents"].tolist() == [1]
+    assert group_rows(rows, None, "MISP galaxy")["group"].tolist() == [
+        "APT28",
+        "Sandworm",
+        "APT1",
+    ]
 
 
 def test_the_values_of_the_table_are_shown_as_recorded():
