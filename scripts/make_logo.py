@@ -15,6 +15,7 @@ Run it with `uv run scripts/make_logo.py`. The script reads the font in
 `src/static/fonts/` and writes only the logo file.
 """
 
+import math
 from pathlib import Path
 
 from fontTools.pens.boundsPen import BoundsPen
@@ -50,6 +51,8 @@ def main() -> None:
             glyphs[name].draw(TransformPen(box, transform))
             x += glyphs[name].width
     left, top, right, bottom = box.bounds
+    left, top = math.floor(left), math.floor(top)
+    right, bottom = math.ceil(right), math.ceil(bottom)
     width, height = right - left, bottom - top
     LOGO.write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" '
