@@ -441,6 +441,11 @@ def missing_quality_table(commit):
     raise FileNotFoundError("quality.parquet")
 
 
+def missing_actors_table(commit):
+    """Fake of `hub.fetch_actors` for a revision with no table of the groups."""
+    raise FileNotFoundError("threat_actors.parquet")
+
+
 @pytest.fixture
 def utc_plus_14():
     """A machine zone of UTC+14, so that a time with no zone is not read as UTC."""
@@ -470,6 +475,7 @@ def hub_fetches(tmp_path, monkeypatch):
 
     monkeypatch.setattr(hub, "fetch", fake_fetch)
     monkeypatch.setattr(hub, "fetch_quality", missing_quality_table)
+    monkeypatch.setattr(hub, "fetch_actors", missing_actors_table)
     monkeypatch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
     return fetches
 

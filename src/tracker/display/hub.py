@@ -2,7 +2,9 @@
 
 The dashboard reads `events.parquet` of the NonCommercial dataset, which holds
 the rows of both licence families, and its `quality.parquet` for the dates of
-each source (blank when that file cannot be read). For a context source
+each source (blank when that file cannot be read), and its
+`threat_actors.parquet` for the aliases and the countries of the groups (none
+when that file cannot be read). For a context source
 (`Source.table`), it reads the first and the newest day from the Parquet
 statistics of the oldest and the newest month file, not the rows (blank when
 those files cannot be read). When the Hub cannot be read, it gives the data of
@@ -20,7 +22,7 @@ import json
 import logging
 import os
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -28,7 +30,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from tracker.errors import UserError
-from tracker.layout import EVENTS_FILE, MONTH_FILE_PATTERN, QUALITY_FILE
+from tracker.layout import ACTORS_FILE, EVENTS_FILE, MONTH_FILE_PATTERN, QUALITY_FILE
 from tracker.paths import SNAPSHOT_DIR
 from tracker.sources import CONTEXT_TABLES, DATASETS
 from tracker.store import hub_gave_no_answer
@@ -76,6 +78,11 @@ class Published:
     quality: pd.DataFrame | None = None
     """The quality table at the same revision, or None when it cannot be read
     (the snapshot, a revision before the table had the date columns)."""
+
+    actors: pd.DataFrame | None = None
+    """The table of the threat groups (`threat_actors.parquet`) at the same
+    revision, or None when it cannot be read (the snapshot, a revision before
+    2.11.0)."""
 
     context: dict[str, tuple[datetime.date, datetime.date] | None] = field(
         default_factory=dict
@@ -126,30 +133,61 @@ def fetch(revision: str) -> tuple[Path, str, str]:
     return Path(path), commit.commit_id, commit.created_at.date().isoformat()
 
 
-def fetch_quality(commit: str) -> pd.DataFrame:
-    """Download `quality.parquet` at a commit hash and read it."""
+def fetch_table(file: str, commit: str) -> pd.DataFrame:
+    """Download a small Parquet table of the dataset at a commit hash and read it."""
     from huggingface_hub import hf_hub_download
 
-    path = hf_hub_download(REPO_ID, QUALITY_FILE, repo_type="dataset", revision=commit)
+    path = hf_hub_download(REPO_ID, file, repo_type="dataset", revision=commit)
     return pd.read_parquet(path)
 
 
-def read_quality(commit: str) -> pd.DataFrame | None:
-    """The quality table at a commit, or None when it cannot be read.
+def fetch_quality(commit: str) -> pd.DataFrame:
+    """Download `quality.parquet` at a commit hash and read it."""
+    return fetch_table(QUALITY_FILE, commit)
 
-    The table is optional for the dashboard, so any error is logged and
-    the dates of the sources stay empty.
+
+def fetch_actors(commit: str) -> pd.DataFrame:
+    """Download `threat_actors.parquet` at a commit hash and read it."""
+    return fetch_table(ACTORS_FILE, commit)
+
+
+def read_optional(
+    fetcher: Callable[[str], pd.DataFrame], file: str, commit: str, effect: str
+) -> pd.DataFrame | None:
+    """A table at a commit, or None when it cannot be read.
+
+    The table is optional for the dashboard, so any error is logged as a warning.
+
+    Args:
+        fetcher: The function that downloads the table.
+        file: The name of the file, for the log.
+        commit: A commit hash.
+        effect: What stays empty without the table, for the log.
     """
     try:
-        return fetch_quality(commit)
+        return fetcher(commit)
     except Exception:
         logger.warning(
-            "Could not read %s at %s, the dates of the sources stay empty",
-            QUALITY_FILE,
-            commit,
-            exc_info=True,
+            "Could not read %s at %s, %s", file, commit, effect, exc_info=True
         )
         return None
+
+
+def read_quality(commit: str) -> pd.DataFrame | None:
+    """The quality table at a commit, or None when it cannot be read."""
+    return read_optional(
+        fetch_quality, QUALITY_FILE, commit, "the dates of the sources stay empty"
+    )
+
+
+def read_actors(commit: str) -> pd.DataFrame | None:
+    """The table of the threat groups at a commit, or None when it cannot be read."""
+    return read_optional(
+        fetch_actors,
+        ACTORS_FILE,
+        commit,
+        "the groups show without aliases and countries",
+    )
 
 
 def fetch_month_ends(commit: str, folder: str) -> dict[str, Path]:
@@ -305,5 +343,6 @@ def load_published(
         committed,
         from_snapshot=False,
         quality=read_quality(commit),
+        actors=read_actors(commit),
         context=read_context(commit),
     )

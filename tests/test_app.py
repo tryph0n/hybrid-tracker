@@ -34,6 +34,7 @@ from conftest import (
     ROOT,
     events_path,
     geonames_archive,
+    missing_actors_table,
     missing_quality_table,
     read_all_events,
     read_events,
@@ -168,6 +169,7 @@ def default_page(tmp_path_factory):
             hub, "fetch", lambda revision: (published, REVISION, REVISION_DATE)
         )
         patch.setattr(hub, "fetch_quality", missing_quality_table)
+        patch.setattr(hub, "fetch_actors", missing_actors_table)
         patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
         st.cache_resource.clear()
         return run_app()
@@ -188,6 +190,7 @@ def map_page(tmp_path_factory):
             hub, "fetch", lambda revision: (published, REVISION, REVISION_DATE)
         )
         patch.setattr(hub, "fetch_quality", missing_quality_table)
+        patch.setattr(hub, "fetch_actors", missing_actors_table)
         patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
         st.cache_resource.clear()
         return run_map()
@@ -3711,6 +3714,22 @@ def test_a_key_in_another_language_than_the_session_holds_the_text_of_its_key(
 
     assert key.language == "fr"
     assert "Aerien" in set(tables.shown.rows["domain_label"])
+
+
+def test_the_loaded_data_holds_the_table_of_the_groups_of_the_read(
+    sample_data_dir, monkeypatch
+):
+    actors = pd.DataFrame({"actor": ["APT28"], "aliases": [["Fancy Bear"]]})
+    monkeypatch.setattr(hub, "fetch_actors", lambda commit: actors)
+    cache.read_hub.clear()
+
+    assert cache.load_in("en").actors is actors
+
+
+def test_the_loaded_data_holds_no_table_of_the_groups_when_the_read_has_none(
+    sample_data_dir,
+):
+    assert cache.load_in("en").actors is None
 
 
 def test_two_sessions_in_two_languages_each_list_the_incidents_of_a_place_in_their_own(

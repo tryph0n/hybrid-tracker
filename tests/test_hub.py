@@ -65,6 +65,12 @@ def no_quality(monkeypatch):
     monkeypatch.setattr(hub, "fetch_quality", refuse)
 
 
+@pytest.fixture(autouse=True)
+def no_actors(monkeypatch):
+    """No test reads the table of the groups from the Hub unless it sets one."""
+    monkeypatch.setattr(hub, "fetch_actors", refuse)
+
+
 @pytest.fixture
 def no_months(monkeypatch):
     """The Hub has no month file at the commit of the read."""
@@ -114,6 +120,8 @@ def test_a_failed_read_with_a_last_good_read_keeps_its_data_and_gives_the_cause(
     quality = pd.DataFrame({"source": ["eodi"]})
     context = {"stanford": (datetime.date(2025, 1, 1), datetime.date(2025, 6, 1))}
     monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
+    actors = pd.DataFrame({"actor": ["APT28"]})
+    monkeypatch.setattr(hub, "fetch_actors", lambda commit: actors)
     monkeypatch.setattr(hub, "read_context", lambda commit: context)
     good = hub.load_published("main", snapshot)
 
@@ -123,6 +131,7 @@ def test_a_failed_read_with_a_last_good_read_keeps_its_data_and_gives_the_cause(
     assert first.events is good.events
     assert (first.revision, first.date) == (SHA, "2026-11-26")
     assert first.quality is quality
+    assert first.actors is actors
     assert first.context is good.context
     assert not first.from_snapshot
     assert first.failure == hub.UNREACHABLE
@@ -159,6 +168,7 @@ def test_a_snapshot_with_no_info_file_has_an_unknown_revision(snapshot):
     published = hub.read_snapshot(snapshot)
     assert (published.revision, published.date) == ("unknown", "")
     assert published.context == {"stanford": None, "euvsdisinfo": None}
+    assert published.actors is None
 
 
 def test_no_snapshot_and_no_hub_raises(tmp_path, monkeypatch):
@@ -215,6 +225,37 @@ def test_a_missing_quality_table_does_not_fail_the_read(
     published = hub.load_published("main", snapshot)
     assert published.quality is None
     assert not published.from_snapshot
+
+
+def test_a_good_read_carries_the_table_of_the_groups_at_the_commit_of_the_events(
+    tmp_path, monkeypatch, snapshot, no_months
+):
+    path = tmp_path / "events.parquet"
+    pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)
+    actors = pd.DataFrame({"actor": ["APT28"]})
+    asked = []
+
+    def fetch_actors(commit):
+        asked.append(commit)
+        return actors
+
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
+    monkeypatch.setattr(hub, "fetch_actors", fetch_actors)
+    assert hub.load_published("main", snapshot).actors is actors
+    assert asked == [SHA]
+
+
+def test_a_missing_table_of_the_groups_logs_a_warning_and_does_not_fail_the_read(
+    tmp_path, monkeypatch, snapshot, no_months, caplog
+):
+    path = tmp_path / "events.parquet"
+    pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
+    monkeypatch.setattr(hub, "fetch_actors", refuse)
+    published = hub.load_published("main", snapshot)
+    assert published.actors is None
+    assert not published.from_snapshot
+    assert "Could not read threat_actors.parquet" in caplog.text
 
 
 def write_month(path, days, **options):

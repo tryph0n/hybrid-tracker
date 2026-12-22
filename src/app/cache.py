@@ -172,8 +172,9 @@ def read_hub(revision: str) -> Published:
 
     Returns:
         The raw events, the revision read and its date, the quality table, the
-        first and the newest day of each context source, and whether the bundled
-        snapshot was used and why (see `tracker.display.hub.Published`).
+        table of the threat groups, the first and the newest day of each context
+        source, and whether the bundled snapshot was used and why (see
+        `tracker.display.hub.Published`).
     """
     held = last_good_read()
     published = load_published(revision, snapshot_dir(), held.of(revision))
@@ -443,6 +444,7 @@ class Loaded(NamedTuple):
     hub_failure: str
     from_snapshot: bool
     quality: pd.DataFrame | None
+    actors: pd.DataFrame | None
     context: dict[str, tuple[date, date] | None]
     published: list[str]
     listed_sources: list[str]
@@ -466,6 +468,7 @@ def load_in(language: str) -> Loaded:
         hub_failure=published.failure,
         from_snapshot=published.from_snapshot,
         quality=published.quality,
+        actors=published.actors,
         context=published.context,
         published=published_sources(events, list(SOURCES)),
         listed_sources=published_sources(events, list(SOURCES), published.context),
