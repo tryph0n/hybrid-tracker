@@ -259,6 +259,25 @@ def code_list(cell: object) -> list[str]:
     return [code for code in cell.split(";") if code]
 
 
+ACTOR_NAME_SEPARATOR = "; "
+"""What joins the group names of one `actor_name` cell."""
+
+
+def name_list(cell: object) -> list[str]:
+    """Read the group names of one `actor_name` cell, in their order.
+
+    Args:
+        cell: A cell such as "APT28; Sandworm". An empty cell of pandas (`NaN`,
+            `None`) is not a string.
+
+    Returns:
+        The names with no empty name; [] when the cell is not a string.
+    """
+    if not isinstance(cell, str):
+        return []
+    return [name for name in cell.split(ACTOR_NAME_SEPARATOR) if name]
+
+
 ALLOWED_VALUES = {
     "date_precision": DATE_PRECISIONS,
     "geo_precision": GEO_PRECISIONS,

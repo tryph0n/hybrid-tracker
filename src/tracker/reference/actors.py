@@ -28,6 +28,7 @@ from tracker import http
 from tracker.countries import is_country_code
 from tracker.errors import UserError
 from tracker.schema import ACTOR_COLUMNS as COLUMNS
+from tracker.schema import ACTOR_NAME_SEPARATOR
 from tracker.schema import COUNTRY_FROM_CLUSTER as FROM_CLUSTER
 from tracker.schema import COUNTRY_FROM_CURATION as FROM_CURATION
 from tracker.store import Payload
@@ -315,7 +316,7 @@ class Lookup:
             }
             if len(groups) == 1:
                 found |= groups
-        return "; ".join(sorted(found))
+        return ACTOR_NAME_SEPARATOR.join(sorted(found))
 
     def resolve(self, name: str) -> str | None:
         """The canonical name of the group, or None.

@@ -2,13 +2,13 @@
 
 Plain functions on the passing rows (`Shown.rows`), with no Streamlit code: the
 incidents by state and attribution level, the first states with the count of
-each level, and the rows of the threat groups that the sources name. The row that names a state is the statement of its source (record
-0002, State link), so each count reads the row, never the incident as a whole.
+each level, and the rows of the threat groups that the sources name. The row
+that names a state is the statement of its source (record 0002, State link), so
+each count reads the row, never the incident as a whole.
 """
 
 from dataclasses import dataclass
 
-import numpy as np
 import pandas as pd
 
 from tracker.display.labels import country_name
@@ -17,8 +17,9 @@ from tracker.display.views import (
     count_by_country_domain,
     member,
     memberships,
+    published_sources,
 )
-from tracker.schema import COUNTRY_FROM_CLUSTER
+from tracker.schema import COUNTRY_FROM_CLUSTER, name_list
 from tracker.sources import SOURCES
 
 LEVELS = ("official", "assessed", "claimed")
@@ -203,19 +204,17 @@ def no_state_named(rows: pd.DataFrame) -> Counts:
 
 
 def group_names(events: pd.DataFrame) -> pd.Series:
-    """Split the `actor_name` cells, names joined by "; ", into lists of names.
+    """Split the `actor_name` cells into lists of group names.
 
     An empty or missing cell gives an empty list.
     """
-    return events["actor_name"].map(
-        lambda cell: [] if pd.isna(cell) else [n for n in cell.split("; ") if n]
-    )
+    return events["actor_name"].map(name_list)
 
 
-def sources_in_order(keys: set[str] | pd.Series) -> list[str]:
-    """Give the short names of the sources `keys`, in the order of the registry."""
-    present = set(keys)
-    return [source.short_name for key, source in SOURCES.items() if key in present]
+def short_names(events: pd.DataFrame) -> list[str]:
+    """Give the short names of the sources of `events`, in the order of the sources."""
+    keys = published_sources(events, list(SOURCES))
+    return [SOURCES[key].short_name for key in keys]
 
 
 def sources_naming_groups(events: pd.DataFrame) -> list[str]:
@@ -229,7 +228,7 @@ def sources_naming_groups(events: pd.DataFrame) -> list[str]:
         when no row names a group.
     """
     named = events[group_names(events).map(bool)]
-    return sources_in_order(set(named["source"]))
+    return short_names(named)
 
 
 def group_rows(
@@ -265,9 +264,9 @@ def group_rows(
         .reset_index(name="incidents")
     )
     pairs = named[["group_list", "source"]].explode("group_list").dropna()
-    sources = pairs.groupby("group_list")["source"].agg(
-        lambda keys: ", ".join(sources_in_order(set(keys)))
-    )
+    sources = {
+        name: ", ".join(short_names(own)) for name, own in pairs.groupby("group_list")
+    }
     incidents["sources"] = incidents["group"].map(sources)
     if table is not None:
         incidents = incidents.join(_group_table(incidents["group"], table, galaxy))
@@ -288,10 +287,10 @@ def _group_table(groups: pd.Series, table: pd.DataFrame, galaxy: str) -> pd.Data
     return pd.DataFrame(
         {
             "aliases": own["aliases"].map(
-                lambda cell: list(cell) if isinstance(cell, (list, np.ndarray)) else []
+                lambda cell: list(cell) if pd.api.types.is_list_like(cell) else []
             ),
             "country": country.map(lambda code: country_name(code) if code else ""),
-            "country_by": publisher.mask(from_galaxy, galaxy).where(country != "", ""),
-            "words": quote.mask(from_galaxy, "").where(country != "", ""),
+            "country_by": publisher.mask(from_galaxy, galaxy),
+            "words": quote,
         }
     )
