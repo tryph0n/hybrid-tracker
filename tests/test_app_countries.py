@@ -102,7 +102,10 @@ def test_the_three_tiles_are_one_row_of_the_tile_row_and_the_change_is_grey_with
     at = countries_at(country="BE")
 
     (grid,) = at.grid
-    assert [cell.children[0].label for cell in grid.children.values()] == [
+    assert [
+        next(iter(cell.children.values())).children[0].label
+        for cell in grid.children.values()
+    ] == [
         "Incidents",
         "Last 30 days",
         "Officially attributed",

@@ -1,7 +1,7 @@
 """The links under the four headline figures of the Overview, run with AppTest.
 
 The rules that give the counts are tested as plain functions (`test_views.py`):
-a "List ..." link opens as many incidents as its figure counts. These tests check
+a link that lists incidents opens as many as its figure counts. These tests check
 the wiring: each figure has its link at the bottom of its tile, the links that
 change filters set them on a same-tab click and open the Events page, and a
 figure of 0 has no link.
@@ -27,9 +27,9 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     set_today,
 )
 
-LIST_ALL = "List all the incidents"
-LAST_30 = "List the incidents of the last 30 days"
-OFFICIAL = "List the incidents with an official attribution"
+LIST_ALL = "All incidents"
+LAST_30 = "Last 30 days"
+OFFICIAL = "By an authority"
 
 
 @pytest.fixture
@@ -54,7 +54,10 @@ def recent_incidents(sample_data_dir, monkeypatch):
 def figure_cells(at):
     """The children of each tile of the row of the four headline figures."""
     grid = next(grid for grid in at.grid if grid.get("metric"))
-    return [list(cell.children.values()) for cell in grid.children.values()]
+    return [
+        list(next(iter(cell.children.values())).children.values())
+        for cell in grid.children.values()
+    ]
 
 
 def official_count(at) -> int:

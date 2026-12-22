@@ -150,7 +150,7 @@ def headline_figures(
                 shown,
                 tile_help["Last 30 days"],
                 filter_link(
-                    gettext("List the incidents of the last 30 days"),
+                    str(TILE_LABELS["Last 30 days"]),
                     events_page,
                     {"period": "30d", "sources": shown.no_delay_sources},
                 )
@@ -168,7 +168,7 @@ def headline_figures(
                 f"{shown.official_count / incidents:.1%}",
                 help=tile_help["Officially attributed"],
                 link=filter_link(
-                    gettext("List the incidents with an official attribution"),
+                    gettext("By an authority"),
                     events_page,
                     {ATTRIBUTION_KEY: ["official"]},
                 )
@@ -297,7 +297,7 @@ def latest_events(
 ) -> None:
     """Draw the table of the latest events, newest first, its caption and a link.
 
-    The link "List all the incidents" opens the Events page, which lists every
+    The link "All incidents" opens the Events page, which lists every
     incident, as the link of the figure Incidents does.
 
     Args:

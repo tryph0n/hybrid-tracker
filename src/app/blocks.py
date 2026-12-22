@@ -37,7 +37,7 @@ LIST_ICON = ":material/list:"
 RANK_ICON = ":material/leaderboard:"
 """The icon of a link that opens the Countries affected page."""
 
-LIST_ALL_LABEL = lazy_gettext("List all the incidents")
+LIST_ALL_LABEL = lazy_gettext("All incidents")
 """The label of every link that opens the list of all the incidents."""
 
 EVENTS_PATH = "events"
@@ -75,57 +75,39 @@ def link_params(
 
 
 class WherePart(NamedTuple):
-    """One part of the split: its tile and the link under it."""
+    """One part of the split: its tile, whose label is also the label of its link."""
 
     code: str
     """The code of the place filter of the Events page."""
 
     label: str
-    """The label of the tile, in the words of the split line."""
+    """The label of the tile and of its link, in the words of the split line."""
 
     incidents: int
     """The incidents of the part."""
 
-    link: str
-    """The label of the link that lists the part: one label for each list."""
-
 
 def where_parts(split: WhereSplit) -> list[WherePart]:
-    """Return the code, the label, the count and the link label of each part of the split.
+    """Return the code, the label and the count of each part of the split.
 
     The order is the one of the split line and of the place filter of the Events
     page: all, at a place, in a country only, with no country. A part with no
     incident is left out, because a link to an empty list shows only a message.
     The "all" part stays: a page stops before its sections when no incident is
     left. A label uses the words of the split line, so "at sea only" when every
-    incident with no country is at sea; the link label follows it.
+    incident with no country is at sea. The link of a tile has the label of its tile.
 
     Args:
         split: The counts from `where_split`.
     """
     parts = [
-        WherePart(
-            WHERE_ALL, gettext("All incidents"), split.total, str(LIST_ALL_LABEL)
-        ),
-        WherePart(
-            "located",
-            gettext("At a place"),
-            split.located,
-            gettext("List the incidents at a place"),
-        ),
-        WherePart(
-            "country",
-            gettext("In a country only"),
-            split.countries_only,
-            gettext("List the incidents in a country only"),
-        ),
+        WherePart(WHERE_ALL, str(LIST_ALL_LABEL), split.total),
+        WherePart("located", gettext("At a place"), split.located),
+        WherePart("country", gettext("In a country only"), split.countries_only),
         WherePart(
             "none",
             gettext("At sea only") if split.at_sea else gettext("With no country"),
             split.no_country,
-            gettext("List the incidents at sea only")
-            if split.at_sea
-            else gettext("List the incidents with no country"),
         ),
     ]
     return [part for part in parts if part.code == WHERE_ALL or part.incidents]
@@ -191,7 +173,7 @@ def filter_link(
 
 
 def list_all_link(events_page: st.Page, params: dict[str, list[str]]) -> TileLink:
-    """Return the link "List all the incidents", the same on every page that has it."""
+    """Return the link "All incidents", the same on every page that has it."""
     return events_link(str(LIST_ALL_LABEL), events_page, params, WHERE_ALL)
 
 
@@ -259,9 +241,12 @@ def tile_row(tiles: Sequence[Tile]) -> None:
     The row is a grid of at most four columns, none narrower than 160 px, so it
     wraps one column at a time on a narrow screen. A row of fewer than four tiles
     keeps the column width of a row of four. Each tile is one bordered cell that
-    holds the figure and its link, so the tiles of a row have one height and the
-    link sits in the frame of its figure. The figure has no border of its own,
-    because a frame in a cell draws two borders. The tiles set no colour, so the
+    holds one container with no border, as high as the cell, that spreads its
+    elements: the figure at the top and its link at the bottom. The links of a
+    row then sit at one level, whatever the change line under a figure or the
+    length of a label. A tile with no link keeps its figure at the top, because
+    a single element of a spread container sits at the top. The figure has no
+    border of its own, because a frame in a cell draws two borders. The tiles set no colour, so the
     theme colours apply, and every change is grey, whatever its sign.
 
     Args:
@@ -269,7 +254,12 @@ def tile_row(tiles: Sequence[Tile]) -> None:
     """
     grid = st.grid(TILE_COLUMNS, min_column_width=TILE_MIN_WIDTH, border=True)
     for tile in tiles:
-        with grid.cell():
+        with (
+            grid.cell(),
+            st.container(
+                border=False, height="stretch", vertical_alignment="distribute"
+            ),
+        ):
             st.metric(
                 tile.label,
                 tile.value,
@@ -290,7 +280,7 @@ def count_tiles(
     """Draw a row of count tiles, each with the link that opens its list.
 
     A tile is a cell of the tile row (`tile_row`) with the count, a label and the
-    link that names its list (`WherePart.link`). The row wraps onto more rows on
+    link that names its list with the label of the tile. The row wraps onto more rows on
     a narrow screen. The count is written as the split line writes it.
 
     Args:
@@ -303,7 +293,7 @@ def count_tiles(
             Tile(
                 part.label,
                 f"{part.incidents:,}",
-                link=events_link(part.link, events_page, params, part.code),
+                link=events_link(part.label, events_page, params, part.code),
             )
             for part in tiles
         ]

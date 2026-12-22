@@ -1975,20 +1975,20 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         "markdown",
         "page_link",
     ]
-    assert section[15].value == "8 incidents at a place"
-    assert section[26].value == f"9 {BARS_TITLE}"
-    assert section[29].value.startswith(BARS_LIMIT)
-    assert section[31].value == "Incidents per country"
+    assert section[19].value == "8 incidents at a place"
+    assert section[30].value == f"9 {BARS_TITLE}"
+    assert section[33].value.startswith(BARS_LIMIT)
+    assert section[35].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 3
-    assert section[17].value == (
+    assert section[21].value == (
         "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
     )
-    map_figure = pio.from_json(section[16].proto.spec)
-    assert pio.from_json(section[28].proto.spec) == bars_chart(at)
+    map_figure = pio.from_json(section[20].proto.spec)
+    assert pio.from_json(section[32].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
-    assert pio.from_json(section[32].proto.spec).data[0].type == "choropleth"
+    assert pio.from_json(section[36].proto.spec).data[0].type == "choropleth"
 
 
 def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
@@ -2663,14 +2663,19 @@ def test_each_row_of_tiles_is_a_bordered_grid_with_one_cell_for_each_figure(
         assert grid.proto.wrap
         assert grid.border
         cells = list(grid.children.values())
-        figures = [cell.children[0] for cell in cells]
-        assert [figure.label for figure in figures] == labels
-        assert not any(figure.proto.show_border for figure in figures)
         for cell in cells:
-            kinds = [child.type for child in cell.children.values()]
+            (card,) = cell.children.values()
+            flex = card.proto.flex_container
+            assert not flex.border
+            assert card.proto.height_config.use_stretch
+            assert flex.justify == Block.FlexContainer.Justify.SPACE_BETWEEN
+            kinds = [child.type for child in card.children.values()]
             assert kinds[0] == "metric"
             assert set(kinds[1:]) <= {"page_link"}
             assert len(kinds) <= 2
+        figures = [next(iter(cell.children.values())).children[0] for cell in cells]
+        assert [figure.label for figure in figures] == labels
+        assert not any(figure.proto.show_border for figure in figures)
 
 
 def ancestors_of(at: AppTest, kind: str) -> list[list[str]]:
@@ -3902,7 +3907,7 @@ def test_the_countries_link_under_the_countries_note_opens_the_countries_page_wi
     countries_hash = calc_hash("countries")
     without_lang = map_at(sources="eodi")
     link = without_lang.get("page_link")[-1].proto
-    assert link.label == "Rank the countries on the Countries affected page"
+    assert link.label == "Rank the countries"
     assert (link.page_script_hash, link.query_string) == (
         countries_hash,
         "sources=eodi",
@@ -4013,7 +4018,10 @@ def test_the_overview_says_that_the_refresh_time_is_unknown_without_a_quality_ta
     )
 
 
-WHERE_TILE_KINDS = ["grid_container", *["flex_container", "metric", "page_link"] * 4]
+WHERE_TILE_KINDS = [
+    "grid_container",
+    *["flex_container", "flex_container", "metric", "page_link"] * 4,
+]
 """The elements of the row of the four tiles of the Where section of the Geography page."""
 
 
@@ -4151,7 +4159,7 @@ def test_the_overview_without_coordinates_draws_no_notice_and_still_the_tiles(
 
 
 def events_link_of(at: AppTest):
-    """The link "List all the incidents" under the latest events.
+    """The link "All incidents" under the latest events.
 
     The figure Incidents has the same link, so it is the last of the two.
     """
@@ -4159,7 +4167,7 @@ def events_link_of(at: AppTest):
         item
         for item in overview_links(at)
         if item.page_script_hash == calc_hash("events")
-        and item.label == "List all the incidents"
+        and item.label == "All incidents"
     ]
     assert len(links) == 2
     assert links[0] == links[1]
@@ -4172,7 +4180,7 @@ def test_the_latest_events_end_with_one_events_link_that_opens_the_full_list_wit
     without_lang = overview_at(sources="eodi")
     link = events_link_of(without_lang)
     assert (link.label, link.icon, link.query_string) == (
-        "List all the incidents",
+        "All incidents",
         ":material/list:",
         "sources=eodi&where=all",
     )
@@ -4244,10 +4252,10 @@ def test_the_where_tiles_come_in_the_order_of_the_split_line_each_with_its_count
     assert [link.label for link in links] == without_the_total(
         page,
         [
-            "List all the incidents",
-            "List the incidents at a place",
-            "List the incidents in a country only",
-            "List the incidents at sea only",
+            "All incidents",
+            "At a place",
+            "In a country only",
+            "At sea only",
         ],
     )
     assert {link.icon for link in links} == {":material/list:"}
@@ -4309,7 +4317,7 @@ def test_the_tile_of_the_incidents_with_no_country_says_no_country_when_not_all_
         "3",
         "sources=leiden&where=none",
     )
-    assert tile_link_labels(at)[-1] == "List the incidents with no country"
+    assert tile_link_labels(at)[-1] == "With no country"
 
 
 def test_the_navigation_menu_is_in_the_top_header(sample_data_dir, monkeypatch):

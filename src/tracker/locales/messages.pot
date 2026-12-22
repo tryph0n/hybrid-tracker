@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-22 10:31+0100\n"
+"POT-Creation-Date: 2026-12-22 10:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -23,121 +23,101 @@ msgid "Europe Hybrid Incidents Tracker"
 msgstr ""
 
 #: src/app/blocks.py:40
-msgid "List all the incidents"
-msgstr ""
-
-#: src/app/blocks.py:108
 msgid "All incidents"
 msgstr ""
 
-#: src/app/blocks.py:112 src/app/page_events.py:173
+#: src/app/blocks.py:105 src/app/page_events.py:173
 msgid "At a place"
 msgstr ""
 
-#: src/app/blocks.py:114
-msgid "List the incidents at a place"
-msgstr ""
-
-#: src/app/blocks.py:118 src/app/page_events.py:174
+#: src/app/blocks.py:106 src/app/page_events.py:174
 msgid "In a country only"
 msgstr ""
 
-#: src/app/blocks.py:120
-msgid "List the incidents in a country only"
-msgstr ""
-
-#: src/app/blocks.py:124
+#: src/app/blocks.py:109
 msgid "At sea only"
 msgstr ""
 
-#: src/app/blocks.py:124 src/app/page_events.py:175
+#: src/app/blocks.py:109 src/app/page_events.py:175
 msgid "With no country"
 msgstr ""
 
-#: src/app/blocks.py:126
-msgid "List the incidents at sea only"
-msgstr ""
-
-#: src/app/blocks.py:128
-msgid "List the incidents with no country"
-msgstr ""
-
-#: src/app/blocks.py:207
+#: src/app/blocks.py:184
 msgid "Rank the countries"
 msgstr ""
 
-#: src/app/blocks.py:328
+#: src/app/blocks.py:313
 msgid "© OpenStreetMap contributors"
 msgstr ""
 
-#: src/app/blocks.py:399
+#: src/app/blocks.py:384
 msgid "No event matches these filters."
 msgstr ""
 
-#: src/app/blocks.py:491 src/app/page_countries.py:200
+#: src/app/blocks.py:476 src/app/page_countries.py:200
 #: src/app/page_events.py:198 src/tracker/display/charts.py:533
 msgid "Date"
 msgstr ""
 
-#: src/app/blocks.py:493 src/app/page_events.py:199
+#: src/app/blocks.py:478 src/app/page_events.py:199
 msgid "End date"
 msgstr ""
 
-#: src/app/blocks.py:495 src/app/overview.py:378 src/app/page_countries.py:149
+#: src/app/blocks.py:480 src/app/overview.py:378 src/app/page_countries.py:149
 #: src/app/page_countries.py:284
 msgid "Country"
 msgstr ""
 
-#: src/app/blocks.py:496 src/app/page_events.py:84 src/app/page_events.py:202
+#: src/app/blocks.py:481 src/app/page_events.py:84 src/app/page_events.py:202
 #: src/tracker/display/charts.py:534
 msgid "Place"
 msgstr ""
 
-#: src/app/blocks.py:497 src/app/page_countries.py:202
+#: src/app/blocks.py:482 src/app/page_countries.py:202
 #: src/app/page_events.py:206 src/app/sidebar.py:241
 #: src/tracker/display/charts.py:543 src/tracker/display/views.py:1206
 msgid "Domain"
 msgstr ""
 
-#: src/app/blocks.py:498 src/app/page_events.py:207 src/app/sidebar.py:248
+#: src/app/blocks.py:483 src/app/page_events.py:207 src/app/sidebar.py:248
 #: src/tracker/display/charts.py:535
 msgid "Category"
 msgstr ""
 
-#: src/app/blocks.py:499 src/app/page_countries.py:201
+#: src/app/blocks.py:484 src/app/page_countries.py:201
 #: src/app/page_events.py:209
 msgid "What"
 msgstr ""
 
-#: src/app/blocks.py:500 src/app/page_events.py:210
+#: src/app/blocks.py:485 src/app/page_events.py:210
 msgid "Status"
 msgstr ""
 
-#: src/app/blocks.py:501 src/app/page_events.py:211
+#: src/app/blocks.py:486 src/app/page_events.py:211
 #: src/tracker/display/charts.py:536
 msgid "Drone presence"
 msgstr ""
 
-#: src/app/blocks.py:502 src/app/page_events.py:214 src/app/sidebar.py:265
+#: src/app/blocks.py:487 src/app/page_events.py:214 src/app/sidebar.py:265
 #: src/tracker/display/charts.py:537 src/tracker/display/views.py:1208
 msgid "Attribution"
 msgstr ""
 
-#: src/app/blocks.py:503 src/app/page_actors.py:27 src/app/page_actors.py:67
+#: src/app/blocks.py:488 src/app/page_actors.py:27 src/app/page_actors.py:67
 #: src/tracker/display/charts.py:539
 msgid "Actors"
 msgstr ""
 
-#: src/app/blocks.py:504 src/app/page_actors.py:201 src/app/page_events.py:215
+#: src/app/blocks.py:489 src/app/page_actors.py:201 src/app/page_events.py:215
 #: src/tracker/display/charts.py:538
 msgid "Attributed by"
 msgstr ""
 
-#: src/app/blocks.py:507
+#: src/app/blocks.py:492
 msgid "Open"
 msgstr ""
 
-#: src/app/blocks.py:542
+#: src/app/blocks.py:527
 msgid ""
 "An incident in two domains counts in both, so the bars can add up to more"
 " than the incidents."
@@ -445,12 +425,8 @@ msgstr ""
 msgid "vs. the 30 days before"
 msgstr ""
 
-#: src/app/overview.py:153
-msgid "List the incidents of the last 30 days"
-msgstr ""
-
 #: src/app/overview.py:171
-msgid "List the incidents with an official attribution"
+msgid "By an authority"
 msgstr ""
 
 #: src/app/overview.py:182
@@ -1204,37 +1180,33 @@ msgstr ""
 msgid "Reset filters"
 msgstr ""
 
-#: src/app/where.py:76
+#: src/app/where.py:77
 msgid "Where"
 msgstr ""
 
-#: src/app/where.py:90
+#: src/app/where.py:91
 #, python-format
 msgid ""
 "None of the selected events has coordinates. Sources with no coordinates:"
 " %(names)s."
 msgstr ""
 
-#: src/app/where.py:173
+#: src/app/where.py:174
 msgid "List the incidents of a place with several incidents"
 msgstr ""
 
-#: src/app/where.py:177
+#: src/app/where.py:178
 msgid "Choose a place"
 msgstr ""
 
-#: src/app/where.py:200
+#: src/app/where.py:201
 msgid "Incidents per country"
 msgstr ""
 
-#: src/app/where.py:207
+#: src/app/where.py:208
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
-msgstr ""
-
-#: src/app/where.py:214
-msgid "Rank the countries on the Countries affected page"
 msgstr ""
 
 #: src/tracker/display/charts.py:147

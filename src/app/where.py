@@ -6,12 +6,13 @@ import streamlit as st
 from app import cache
 from app.blocks import (
     CHART_CONFIG,
-    RANK_ICON,
     chart_blocks,
     chart_card,
     count_tiles,
+    draw_link,
     incident_table,
     map_credit,
+    rank_countries_link,
     where_parts,
 )
 from app.language import session_language
@@ -209,9 +210,4 @@ def render_countries(
                 "gives it."
             )
         )
-        st.page_link(
-            countries_page,
-            label=gettext("Rank the countries on the Countries affected page"),
-            icon=RANK_ICON,
-            query_params=countries_params,
-        )
+        draw_link(rank_countries_link(countries_page, countries_params))
