@@ -24,10 +24,11 @@ from pathlib import Path
 from typing import Any, Literal
 
 from tracker.errors import UserError
+from tracker.sources import SOURCE_ALERT_LABEL
 
 logger = logging.getLogger(__name__)
 
-LABEL = "source-alert"
+LABEL = SOURCE_ALERT_LABEL
 TITLE_PREFIX = "Source alert: "
 
 Gh = Callable[[Sequence[str]], str]

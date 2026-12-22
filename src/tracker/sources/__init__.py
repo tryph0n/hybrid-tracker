@@ -161,6 +161,14 @@ DOCUMENTATION_URL = "https://hybrid-tracker.readthedocs.io"
 ERROR_FORM_URL = f"{REPOSITORY_URL}/issues/new?template=data-error.yml"
 """The form that reports an error in the data."""
 
+SOURCE_ALERT_LABEL = "source-alert"
+"""The label of the issue that the alert job opens for a source with a cause."""
+
+SOURCE_ALERTS_URL = (
+    f"{REPOSITORY_URL}/issues?q=is%3Aissue+is%3Aopen+label%3A{SOURCE_ALERT_LABEL}"
+)
+"""The open issues with the label of the source alerts."""
+
 LICENSE_URL = f"{REPOSITORY_URL}/blob/main/LICENSE"
 """The licence of the code."""
 

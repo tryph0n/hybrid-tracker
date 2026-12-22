@@ -9,6 +9,7 @@ from conftest import ROOT
 
 from tracker.errors import UserError
 from tracker.pipeline import alerts
+from tracker.sources import SOURCE_ALERTS_URL
 
 RUN = "https://example.org/run/1"
 
@@ -272,6 +273,10 @@ def test_run_gh_raises_with_the_gh_message(tmp_path, monkeypatch, script, messag
         alerts.run_gh(["issue", "create", "--body", "ALERT TEXT"])
 
     assert str(error.value) == f"gh issue create failed: {message}"
+
+
+def test_the_label_of_the_alert_job_is_the_one_in_the_link_to_the_open_alerts():
+    assert SOURCE_ALERTS_URL.endswith(f"label%3A{alerts.LABEL}")
 
 
 def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():
