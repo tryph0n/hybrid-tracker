@@ -8,7 +8,7 @@ import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 from app import page_controls
-from app.cache import SHOWN_NAMES
+from app.cache import SOURCE_NAMES
 from app.filter_query import categories_of, filter_defaults, view_query
 from app.state import set_filters, use_link_token, view_state
 from tracker.display.i18n import gettext, lazy_gettext
@@ -158,13 +158,18 @@ def reset_filters(published: list[str]) -> None:
     page_controls.reset()
 
 
-def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
+def render(
+    all_events: pd.DataFrame, published: list[str], *, uses_filters: bool = True
+) -> Selection:
     """Draw the filters and return their values.
 
     Args:
         all_events: The prepared events: they give the options of the Actor and
             Countries filters.
         published: The sources that the data holds, in the source order.
+        uses_filters: Whether the page that runs reads the filters. When it
+            does not, every filter and the reset button are drawn disabled,
+            with a caption that says so. The values stay as they are.
 
     Returns:
         The state of the filters, the countries as picked, the container of
@@ -199,18 +204,26 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
     )
     with st.sidebar:
         st.header(gettext("Filters"))
+        if not uses_filters:
+            st.caption(gettext("This page does not use the filters"))
         reset_slot = st.container()
         period = st.selectbox(
             gettext("Period"),
             list(PERIODS),
             format_func=lambda key: str(PERIOD_LABELS[key]),
+            disabled=not uses_filters,
             key="period",
         )
         period_note = st.container()
         source_names = st.multiselect(
             gettext("Sources"),
             published,
-            format_func=SHOWN_NAMES.__getitem__,
+            format_func=SOURCE_NAMES.__getitem__,
+            help=gettext(
+                "The full names are in the column Short name of the Sources "
+                "table on the Data and method page."
+            ),
+            disabled=not uses_filters,
             key="sources",
         )
         domains = st.multiselect(
@@ -218,12 +231,14 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
             DOMAINS,
             format_func=lambda key: str(DOMAIN_LABELS[key]),
             on_change=select_domain_categories,
+            disabled=not uses_filters,
             key="domains",
         )
         categories = st.multiselect(
             gettext("Category"),
             category_options,
             format_func=lambda key: str(CATEGORY_LABELS[key]),
+            disabled=not uses_filters,
             key="categories",
         )
         actors = st.multiselect(
@@ -235,6 +250,7 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
                 "A state that a source links to the event. Empty keeps every "
                 "event, also those with no state named."
             ),
+            disabled=not uses_filters,
             key="actors",
         )
         attributions = st.multiselect(
@@ -244,6 +260,7 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
             help=gettext(
                 "Who links the event to the actor. Every level is shown by default."
             ),
+            disabled=not uses_filters,
             key="attributions",
         )
         statuses = st.multiselect(
@@ -254,6 +271,7 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
                 "Dismissed events (a source or an authority denies that the "
                 "incident happened) are hidden by default."
             ),
+            disabled=not uses_filters,
             key="statuses",
         )
         countries = st.multiselect(
@@ -261,6 +279,7 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
             country_options,
             format_func=country_name,
             placeholder=gettext("All countries"),
+            disabled=not uses_filters,
             key="countries",
         )
     filters = Filters.of(
@@ -293,6 +312,6 @@ def render(all_events: pd.DataFrame, published: list[str]) -> Selection:
             on_click=reset_filters,
             icon=":material/filter_alt_off:",
             args=(published,),
-            disabled=unfiltered,
+            disabled=unfiltered or not uses_filters,
         )
     return Selection(filters, countries, period_note, query, unfiltered, values)

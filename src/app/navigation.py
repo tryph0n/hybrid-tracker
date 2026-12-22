@@ -87,6 +87,26 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
     ]
 
 
+NO_FILTER_PAGES = frozenset(
+    {page_data.URL_PATH, page_credits.URL_PATH, page_about.URL_PATH}
+)
+"""The address paths of the pages that use none of the filters of the sidebar.
+
+A new page says here whether it reads the filters: it is listed when it does
+not. The entry point reads this and gives the answer to the sidebar, which
+cannot import this module (it imports every page, and a page imports the sidebar).
+"""
+
+
+def uses_filters(url_path: str) -> bool:
+    """Say whether the page with this address path reads the filters.
+
+    Args:
+        url_path: The `url_path` of the page, as `st.Page` gives it.
+    """
+    return url_path not in NO_FILTER_PAGES
+
+
 def is_overview(url_path: str) -> bool:
     """Say whether this address path is the one of the Overview, the default page.
 

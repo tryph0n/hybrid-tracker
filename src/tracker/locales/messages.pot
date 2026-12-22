@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-22 18:22+0100\n"
+"POT-Creation-Date: 2026-12-22 18:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -74,12 +74,12 @@ msgid "Place"
 msgstr ""
 
 #: src/app/blocks.py:532 src/app/page_countries.py:204
-#: src/app/page_events.py:227 src/app/sidebar.py:217
+#: src/app/page_events.py:227 src/app/sidebar.py:230
 #: src/tracker/display/charts.py:543 src/tracker/display/views.py:1230
 msgid "Domain"
 msgstr ""
 
-#: src/app/blocks.py:533 src/app/page_events.py:228 src/app/sidebar.py:224
+#: src/app/blocks.py:533 src/app/page_events.py:228 src/app/sidebar.py:238
 #: src/tracker/display/charts.py:535
 msgid "Category"
 msgstr ""
@@ -98,7 +98,7 @@ msgstr ""
 msgid "Drone presence"
 msgstr ""
 
-#: src/app/blocks.py:537 src/app/page_events.py:235 src/app/sidebar.py:241
+#: src/app/blocks.py:537 src/app/page_events.py:235 src/app/sidebar.py:257
 #: src/tracker/display/charts.py:537 src/tracker/display/views.py:1232
 msgid "Attribution"
 msgstr ""
@@ -759,7 +759,7 @@ msgid ""
 "is not."
 msgstr ""
 
-#: src/app/page_data.py:28 src/app/sidebar.py:211
+#: src/app/page_data.py:28 src/app/sidebar.py:219
 msgid "Sources"
 msgstr ""
 
@@ -1132,51 +1132,61 @@ msgstr ""
 msgid "Last 90 days"
 msgstr ""
 
-#: src/app/sidebar.py:201
+#: src/app/sidebar.py:206
 msgid "Filters"
 msgstr ""
 
-#: src/app/sidebar.py:204
+#: src/app/sidebar.py:208
+msgid "This page does not use the filters"
+msgstr ""
+
+#: src/app/sidebar.py:211
 msgid "Period"
 msgstr ""
 
-#: src/app/sidebar.py:230
+#: src/app/sidebar.py:223
+msgid ""
+"The full names are in the column Short name of the Sources table on the "
+"Data and method page."
+msgstr ""
+
+#: src/app/sidebar.py:245
 msgid "Actor"
 msgstr ""
 
-#: src/app/sidebar.py:233
+#: src/app/sidebar.py:248
 msgid "All events"
 msgstr ""
 
-#: src/app/sidebar.py:235
+#: src/app/sidebar.py:250
 msgid ""
 "A state that a source links to the event. Empty keeps every event, also "
 "those with no state named."
 msgstr ""
 
-#: src/app/sidebar.py:245
+#: src/app/sidebar.py:261
 msgid "Who links the event to the actor. Every level is shown by default."
 msgstr ""
 
-#: src/app/sidebar.py:250 src/tracker/display/views.py:1238
+#: src/app/sidebar.py:267 src/tracker/display/views.py:1238
 msgid "Event status"
 msgstr ""
 
-#: src/app/sidebar.py:254
+#: src/app/sidebar.py:271
 msgid ""
 "Dismissed events (a source or an authority denies that the incident "
 "happened) are hidden by default."
 msgstr ""
 
-#: src/app/sidebar.py:260
+#: src/app/sidebar.py:278
 msgid "Countries"
 msgstr ""
 
-#: src/app/sidebar.py:263
+#: src/app/sidebar.py:281
 msgid "All countries"
 msgstr ""
 
-#: src/app/sidebar.py:291
+#: src/app/sidebar.py:310
 msgid "Reset filters"
 msgstr ""
 

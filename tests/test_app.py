@@ -279,7 +279,7 @@ LEIDEN_SHOWN = "Leiden — Russian Operations Against Europe Dataset, 2022-2025"
 def test_each_filter_starts_with_its_default_selection(sample_data_dir):
     at = run_app()
     sources = at.multiselect(key="sources")
-    assert sources.options == [EODI_SHOWN, LEIDEN_SHOWN]
+    assert sources.options == ["EODI", "Leiden"]
     assert sources.value == list(OPEN_SOURCES)
     domains = at.multiselect(key="domains")
     assert len(domains.options) == len(DOMAINS)
@@ -1622,6 +1622,81 @@ def test_an_unknown_or_empty_place_opens_all_and_the_address_says_so(
     assert len(event_table(at)) == 18
 
 
+FILTER_KEYS = [
+    "period",
+    "sources",
+    "domains",
+    "categories",
+    "actors",
+    "attributions",
+    "statuses",
+    "countries",
+]
+
+
+def sidebar_filters(at: AppTest) -> list:
+    """The eight filter widgets of the sidebar, in the order of FILTER_KEYS."""
+    return [
+        at.selectbox(key="period"),
+        *(at.multiselect(key=key) for key in FILTER_KEYS[1:]),
+    ]
+
+
+def filters_caption(at: AppTest) -> list[str]:
+    return [c.value for c in at.sidebar.caption if "does not use" in c.value]
+
+
+@pytest.mark.parametrize("page", ["data", "credits", "about"])
+def test_a_page_with_no_filter_draws_them_disabled_and_keeps_their_values(
+    sample_data_dir, page
+):
+    at = events_at(sources="eodi", period="12m")
+    on_events = (
+        [widget.value for widget in sidebar_filters(at)],
+        len(event_table(at)),
+    )
+    assert filters_caption(at) == []
+    assert not any(widget.disabled for widget in sidebar_filters(at))
+
+    open_page(at, page)
+
+    assert filters_caption(at) == ["This page does not use the filters"]
+    assert all(widget.disabled for widget in sidebar_filters(at))
+    assert at.button(key="reset_filters").disabled
+    assert [c.value for c in at.sidebar.caption] == [
+        "This page does not use the filters"
+    ]
+
+    open_page(at, "events")
+
+    assert (
+        [widget.value for widget in sidebar_filters(at)],
+        len(event_table(at)),
+    ) == on_events
+    assert filters_caption(at) == []
+    assert not any(widget.disabled for widget in sidebar_filters(at))
+    assert not at.button(key="reset_filters").disabled
+
+
+@pytest.mark.parametrize("page", ["data", "credits", "about"])
+def test_a_page_with_no_filter_does_not_show_the_period_note(
+    sample_data_dir, monkeypatch, page
+):
+    set_today(monkeypatch, "2026-12-02")
+    at = events_at(period="30d")
+    assert len(month_notes(at)) == 1
+
+    assert month_notes(open_page(at, page)) == []
+
+
+def test_the_sources_filter_names_the_short_name_column_in_its_help(
+    sample_data_dir,
+):
+    at = events_at()
+
+    assert "Short name" in at.multiselect(key="sources").help
+
+
 def test_the_place_and_the_search_stay_after_a_switch_to_another_page_and_back(
     sample_data_dir, downloads
 ):
@@ -1990,7 +2065,7 @@ def drop_source(name: str) -> None:
 def test_a_source_with_no_published_row_is_not_named(sample_data_dir):
     drop_source("leiden")
     at = run_app()
-    assert at.multiselect(key="sources").options == [EODI_SHOWN]
+    assert at.multiselect(key="sources").options == ["EODI"]
     assert at.multiselect(key="sources").value == ["eodi"]
     assert list(sources_table(at).value["Source"]) == [SOURCES["eodi"].title]
     assert link_columns(at) == {"link_eodi": "EODI"}
@@ -2586,7 +2661,7 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert pd.isna(table.loc[CONTEXT_TITLE, "Events"])
     assert str(table.loc[CONTEXT_TITLE, "From"]) == "2026-10-30"
     assert str(table.loc[CONTEXT_TITLE, "To"]) == "2026-11-03"
-    assert at.multiselect(key="sources").options == [EODI_SHOWN, LEIDEN_SHOWN]
+    assert at.multiselect(key="sources").options == ["EODI", "Leiden"]
     assert at.multiselect(key="sources").value == ["eodi", "leiden"]
     columns = json.loads(sources_table(at).proto.columns)
     assert "no incidents" in columns["Events"]["help"]
