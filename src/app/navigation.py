@@ -87,6 +87,14 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
     ]
 
 
+def is_overview(url_path: str) -> bool:
+    """Say whether this address path is the one of the Overview, the default page.
+
+    Streamlit gives the default page the empty path, not its `url_path` option.
+    """
+    return url_path == ""
+
+
 def document_title(page: st.Page) -> str:
     """Return the title that the browser shows for a page, in the language of the session.
 
@@ -97,7 +105,7 @@ def document_title(page: st.Page) -> str:
     Args:
         page: The page that the visitor chose, from `st.navigation`.
     """
-    if not page.url_path:
+    if is_overview(page.url_path):
         return str(SITE_NAME)
     return f"{page.title} - {SITE_NAME}"
 

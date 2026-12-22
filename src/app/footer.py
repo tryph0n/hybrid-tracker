@@ -53,7 +53,7 @@ def render(loaded: cache.Loaded, url_path: str) -> None:
         from_snapshot=loaded.from_snapshot,
     )
     refresh = None
-    if url_path:
+    if not navigation.is_overview(url_path):
         refresh = refresh_of(loaded.quality, len(loaded.published))
     line = footer_line(note, refresh, __version__)
     if failed:

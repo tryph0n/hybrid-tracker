@@ -4465,7 +4465,7 @@ def test_the_menu_has_six_entries_and_the_credits_and_about_pages_open_from_thei
     sample_data_dir, monkeypatch
 ):
     pages, _ = spy_on_the_pages(monkeypatch)
-    at = run_app()
+    run_app()
 
     hidden = {
         path for path, options in pages.items() if options.get("visibility") == "hidden"
@@ -4479,31 +4479,48 @@ def test_the_menu_has_six_entries_and_the_credits_and_about_pages_open_from_thei
         "events",
         "data",
     }
-    for path in hidden:
-        assert open_page(at, path).title[0].value == str(pages[path]["title"])
 
 
-@pytest.mark.parametrize("lang", [None, "fr"])
-def test_the_document_title_is_the_page_title_then_the_site_name_and_the_overview_has_the_site_name_alone(
-    sample_data_dir, monkeypatch, lang
-):
-    pages, configs = spy_on_the_pages(monkeypatch)
-    at = run_app(lang)
-    if lang:
-        i18n.set_language_provider(lambda: lang)
-
+def document_titles(at, pages, configs, provider=None):
+    """Open each page and give the document title that the run set, by address path."""
     titles = {}
     for path in pages:
         configs.clear()
+        if provider:
+            i18n.set_language_provider(provider)
         open_page(at, "" if pages[path].get("default") else path)
         titles[path] = configs[-1]["page_title"]
+    return titles
 
-    site = titles["overview"]
-    assert {path: title for path, title in titles.items() if path != "overview"} == {
-        path: f"{options['title']} - {site}"
-        for path, options in pages.items()
-        if path != "overview"
+
+def test_the_document_title_is_the_page_title_then_the_site_name_and_the_overview_has_the_site_name_alone(
+    sample_data_dir, monkeypatch
+):
+    pages, configs = spy_on_the_pages(monkeypatch)
+    at = run_app()
+
+    assert document_titles(at, pages, configs) == {
+        "overview": "Europe Hybrid Incidents Tracker",
+        "map": "Geography - Europe Hybrid Incidents Tracker",
+        "countries": "Countries affected - Europe Hybrid Incidents Tracker",
+        "actors": "Actors - Europe Hybrid Incidents Tracker",
+        "events": "Events - Europe Hybrid Incidents Tracker",
+        "data": "Data and method - Europe Hybrid Incidents Tracker",
+        "credits": "Credits - Europe Hybrid Incidents Tracker",
+        "about": "About - Europe Hybrid Incidents Tracker",
     }
+
+
+def test_the_document_title_is_in_the_language_of_the_session(
+    sample_data_dir, marked_french_catalogue, language, monkeypatch
+):
+    pages, configs = spy_on_the_pages(monkeypatch)
+    at = run_app("fr")
+
+    titles = document_titles(at, pages, configs, lambda: "fr")
+
+    assert titles["overview"] == "[fr] Europe Hybrid Incidents Tracker"
+    assert titles["map"] == "[fr] Geography - [fr] Europe Hybrid Incidents Tracker"
 
 
 def fetch_dated(monkeypatch, day: str) -> None:

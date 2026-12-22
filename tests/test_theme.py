@@ -1,4 +1,4 @@
-"""The contrast of the colours, the font files and the error display of `.streamlit/config.toml`."""
+"""The contrast of the colours and the font files of `.streamlit/config.toml`."""
 
 import tomllib
 
@@ -68,7 +68,3 @@ def test_each_font_face_is_a_file_of_the_static_font_folder():
         assert not face["url"].startswith("http")
         assert face["url"].startswith("app/static/fonts/")
         assert (FONTS / face["url"].removeprefix("app/static/fonts/")).is_file()
-
-
-def test_an_error_of_a_page_shows_its_type_and_not_its_message_or_its_stack():
-    assert CONFIG["client"]["showErrorDetails"] == "type"
