@@ -3,6 +3,18 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-22: issue #626 puts a table at the top of the Actors page, under the
+captions and before the expanders, with the heading "States named by the
+sources" (h2). It has every state of the selection and the row "No state named"
+at the place of its expander: the rows of the Overview block of the same name
+with no limit, drawn by one function (`blocks.states_table`) that both pages
+call. The end of each open expander of a state gets the link "List the
+incidents of <state>", which opens the Events page with the Actor filter on that
+state alone. Reason: the reader had to open each expander to compare the states,
+and to set the Actor filter by hand to list the incidents of one. The expanders
+and their charts stay, because the charts of a state and a level need a full
+row.
+
 2026-12-22: issue #594 gives the detail of an Events line the words of the
 table: the label of each code (Domain, Category, Status, Drone presence,
 Attribution), the country and actor names, and the short name of the source.
@@ -504,7 +516,10 @@ its ticket states them.
   with a timeline, the domain mix and the countries affected, split by
   attribution level, and one panel for the incidents with no state named. The
   panels are ranked by incidents, "No state named" among them, and the first
-  one is open. The panels follow the filters of the entry point.
+  one is open. A table of every state, with the count of each level, and of "No
+  state named" stands at the top, in the order of the panels, and each open
+  panel of a state ends with a link to the incidents of that state on the Events
+  page. The panels follow the filters of the entry point.
 - Countries affected ([#67](https://github.com/tryph0n/hybrid-tracker/issues/67), named
   Countries until issue #577): how
   does one country compare with the others. A country counts the incidents that

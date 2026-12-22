@@ -144,7 +144,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   named" (`actors.with_no_state_row`) is at the place of its expander on the
   Actors page (`actors.no_state_place`); its level cells are empty, not 0,
   because no state is named. It is not in the table when its place is after
-  the fifth row, and with no state named it is the one row. The State column
+  the fifth row, and with no state named it is the one row. The Actors page
+  draws the same table with no limit under its own heading
+  (`blocks.states_table`, called by both pages). The State column
   is pinned with a medium width. The bars run from 0 to the incidents of the
   selection, in the ink colour of the theme. The block of countries with no
   row draws its heading with no count, its reason (`texts.no_country_note`)
@@ -188,8 +190,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   attributed ("By an authority") have the links of the Overview figures
   (`overview.last_30_link`, `overview.official_link`) with the Countries filter
   on the country, and a tile of 0 has no link. The change of the figure Last 30
-  days reads "vs. prior 30 days" on both pages. The Actors link to the
-  incidents with no attribution also uses `blocks.filter_link`.
+  days reads "vs. prior 30 days" on both pages. The Actors links to the
+  incidents with no attribution and to the incidents of each state also use
+  `blocks.filter_link`.
   The population is `tracker.reference.population`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
