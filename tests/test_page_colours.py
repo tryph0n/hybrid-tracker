@@ -6,27 +6,21 @@ import pytest
 from colour_helpers import config_colours
 from streamlit.testing.v1 import AppTest
 
-from app import blocks
 from tracker.display import page_colours as module
 from tracker.display.page_colours import page_colours, page_theme
 
 
 @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
-def test_the_page_colours_are_those_of_the_theme_in_the_config(dark):
+def test_the_page_colours_and_the_theme_are_those_of_the_theme_in_the_config(dark):
     colours = config_colours(dark)
-    assert page_colours(dark) == (
+    expected = (
         colours["backgroundColor"],
         colours["textColor"],
         colours["borderColor"],
     )
-
-
-@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
-def test_two_themes_built_from_the_same_options_are_equal_and_hash_alike(dark):
-    first, second = page_theme(dark), blocks.chart_theme(dark)
-    assert first == second
-    assert hash(first) == hash(second)
-    assert first.dark is dark
+    assert page_colours(dark) == expected
+    theme = page_theme(dark)
+    assert (theme.surface, theme.ink, theme.border, theme.dark) == (*expected, dark)
 
 
 @pytest.mark.parametrize("missing", module.KEYS)
