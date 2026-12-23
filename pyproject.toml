@@ -5,8 +5,8 @@ description = "Maps and charts of drone incidents, sabotage, cyber incidents and
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "httpx2==2.16.2",
-    "huggingface_hub==2.7.0",
+    "httpx2==2.18.1",
+    "huggingface_hub==2.8.0",
     "pandas[parquet]==3.1.2",
     "plotly==7.2.0",
     "pycountry==26.2.16",
@@ -17,15 +17,15 @@ dependencies = [
 dev = [
     "babel==2.19.0",
     "git-cliff==2.14.2",
-    "mypy==2.4.1",
+    "mypy==2.5.0",
     "pandas-stubs==3.1.0.*",
     "pre-commit==4.7.0",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytest-socket==0.8.1",
     "pytest-xdist==3.9.0",
-    "pyyaml==6.0.4",
-    "ruff==0.17.7",
+    "pyyaml==6.0.5",
+    "ruff==0.17.8",
 ]
 pipeline = [
     "brotli==1.2.1",
@@ -36,7 +36,7 @@ pipeline = [
 ]
 docs = [
     "furo==2025.12.19",
-    "myst-parser==5.2.0",
+    "myst-parser==5.2.1",
     "sphinx==9.2.0",
     "sphinx-autoapi==3.9.0",
     "sphinxcontrib-mermaid==2.1.1",
