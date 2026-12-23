@@ -2461,3 +2461,10 @@ def test_the_reading_block_adds_the_lighter_first_bar_sentence_before_the_last_b
             "the data: its period is not over."
         ),
     )
+
+
+def test_a_period_filter_starts_the_first_covered_day_at_the_first_day_that_it_keeps():
+    _, tables = build_fixture_tables(table_filters(days=90, sources=["eodi"]))
+
+    assert tables.shown.first_day == "2026-09-03"
+    assert tables.shown.rows["line_date"].min() > pd.Timestamp("2026-09-02")

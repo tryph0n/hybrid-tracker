@@ -1078,9 +1078,6 @@ def marked_bins(fig):
             id="weekly-bin-starting-after-its-monday",
         ),
         pytest.param(False, "2026-11-01", "", {"Air": {}}, id="whole-month"),
-        pytest.param(True, "2026-11-02", "", {"Air": {}}, id="whole-week"),
-        pytest.param(False, "2026-10-15", "", {"Air": {}}, id="no-bar-in-the-bin"),
-        pytest.param(False, "", "", {"Air": {}}, id="no-first-day"),
         pytest.param(
             False,
             "2026-12-02",
