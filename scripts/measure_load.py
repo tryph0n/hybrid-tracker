@@ -5,17 +5,23 @@ local process limited to 10% of one CPU, which emulates the free host. A new
 browser context (headless Chromium, 1366 x 900) serves each run. A page is done
 when `data-test-script-state` of the app goes from `running` to `notRunning` and
 at least one element container exists. The charts are drawn at the last change of
-the number of drawn charts, once that number has not changed for 4 s.
+the number of drawn charts, once that number has not changed for 4 s. A drawn
+chart is a chart element that holds a Plotly chart with its SVG, as the browser
+tests count it (the probe of `browser_tests/probe.py`, which this script loads
+from its own checkout).
 
-Playwright is not a project dependency. Install the browser once, then run:
+Playwright comes from the locked `browser` group, so the browser tests and this
+script use one Playwright version and one browser build. Install the browser
+once, then run:
 
-    uv run --with playwright playwright install chromium
-    uv run --with playwright python scripts/measure_load.py --runs 5
+    uv run --group browser playwright install chromium
+    uv run --group browser python scripts/measure_load.py --runs 5
 
 Use `--root` to measure another checkout (for example the base commit).
 """
 
 import argparse
+import importlib.util
 import logging
 import os
 import shutil
@@ -41,14 +47,19 @@ RUN_TIMEOUT_SECONDS = 180
 POLL_SECONDS = 0.05
 PERIOD_AFTER = "Last 12 months"
 
-PROBE = """() => {
-    const app = document.querySelector('[data-testid="stApp"]');
-    return {
-        state: app ? app.getAttribute('data-test-script-state') : null,
-        containers: document.querySelectorAll('[data-testid="stElementContainer"]').length,
-        charts: document.querySelectorAll('.js-plotly-plot').length,
-    };
-}"""
+
+def load_probe() -> str:
+    """Return the page probe of the browser tests, read from this checkout."""
+    path = ROOT / "browser_tests" / "probe.py"
+    spec = importlib.util.spec_from_file_location("page_probe", path)
+    if spec is None or spec.loader is None:
+        raise SystemExit(f"Cannot load the page probe from {path}.")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.PROBE
+
+
+PROBE = load_probe()
 
 
 def port_answers(port: int) -> bool:
@@ -150,8 +161,8 @@ def wait_done(page: Page, started: float) -> tuple[float, float]:
             and done is None
         ):
             done = now - started
-        if probe["charts"] != charts:
-            charts = probe["charts"]
+        if probe["drawn"] != charts:
+            charts = probe["drawn"]
             charts_changed = now
         if (
             done is not None
