@@ -40,10 +40,11 @@ from app.language import session_language
 from tracker.display import formats
 from tracker.display.charts import Theme
 from tracker.display.countries import top_countries
-from tracker.display.i18n import gettext, lazy_gettext, ngettext
+from tracker.display.i18n import gettext, ngettext
 from tracker.display.labels import SOURCE_NAMES
 from tracker.display.texts import (
     COUNTRIES_HELP,
+    TILE_LABELS,
     last_30_note,
     left_out_note,
     no_country_note,
@@ -61,14 +62,6 @@ from tracker.display.views import (
     open_bin_date,
     stop_mark,
 )
-
-TILE_LABELS = {
-    "Incidents": lazy_gettext("Incidents"),
-    "Last 30 days": lazy_gettext("Last 30 days"),
-    "Countries": lazy_gettext("Countries affected"),
-    "Officially attributed": lazy_gettext("Officially attributed"),
-}
-"""The shown label of each figure, by the code that `tile_helps` uses as its key."""
 
 TOP_ROWS = 5
 """The most rows of the tables of the countries affected and of the states named."""

@@ -33,6 +33,14 @@ from tracker.schema import COARSE_PRECISIONS, EUROPEAN_STATES
 SITE_NAME = "Europe Hybrid Incidents Tracker"
 """The name of the site, a proper name that stays English on a French page: the heading of the Overview and the end of each document title."""
 
+TILE_LABELS = {
+    "Incidents": lazy_gettext("Incidents"),
+    "Last 30 days": lazy_gettext("Last 30 days"),
+    "Countries": lazy_gettext("Countries affected"),
+    "Officially attributed": lazy_gettext("Officially attributed"),
+}
+"""The shown label of each figure, by the code that `tile_helps` uses as its key."""
+
 COUNTRIES_HELP = lazy_gettext(
     "States of the European list of the data scope (%(count)d states) that the "
     "selected incidents name.",

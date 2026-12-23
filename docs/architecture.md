@@ -240,6 +240,7 @@ flowchart TB
   module_app_where["app.where"]
   module_start_py["start.py"]
   module_streamlit_app_py["streamlit_app.py"]
+  module_tracker_addresses["tracker.addresses"]
   module_tracker_cli["tracker.cli"]
   module_tracker_clock["tracker.clock"]
   module_tracker_countries["tracker.countries"]
@@ -538,6 +539,7 @@ flowchart TB
   module_tracker_pipeline_build --> module_tracker_sources_eurepoc
   module_tracker_pipeline_build --> module_tracker_store
   module_tracker_pipeline_build --> module_tracker_summary
+  module_tracker_pipeline_card --> module_tracker_addresses
   module_tracker_pipeline_card --> module_tracker_errors
   module_tracker_pipeline_card --> module_tracker_layout
   module_tracker_pipeline_card --> module_tracker_paths
@@ -702,6 +704,7 @@ flowchart TB
 | `app.where` | `src/app/where.py` | The Where section and the countries section of the page. | pandas, streamlit |
 | `start.py` | `src/start.py` | Entry of the image: serves the dashboard and warms the process in the background. | streamlit |
 | `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | streamlit |
+| `tracker.addresses` | `src/tracker/addresses.py` | Web addresses that the data run and the display layer both use. |  |
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |
 | `tracker.clock` | `src/tracker/clock.py` | The current day, in UTC like the stored event dates. | pandas |
 | `tracker.countries` | `src/tracker/countries.py` | The country rule of the tracker: which text is a country code, and the name of each. | pycountry |
