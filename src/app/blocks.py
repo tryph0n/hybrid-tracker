@@ -251,7 +251,7 @@ def incidents_bar(incidents: int, theme: Theme) -> "ColumnConfig":
     """
     return st.column_config.ProgressColumn(
         gettext("Incidents"),
-        format="%,d",
+        format=formats.count_format(),
         min_value=0,
         max_value=max(incidents, 1),
         color=theme.ink,
@@ -309,7 +309,9 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
             "incidents": incidents_bar(incidents, theme),
             **{
                 level: st.column_config.NumberColumn(
-                    label, help=str(ATTRIBUTION_LABELS[level]), format="%,d"
+                    label,
+                    help=str(ATTRIBUTION_LABELS[level]),
+                    format=formats.count_format(),
                 )
                 for level, label in levels.items()
             },

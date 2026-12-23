@@ -70,6 +70,33 @@ def number(value: int) -> str:
     return f"{value:,}".replace(",", group_separator())
 
 
+def count_format() -> str:
+    """Gives the column format of a whole number in a Streamlit table.
+
+    The format is a printf text, the only form that a progress column writes. In
+    sprintf-js (Streamlit 1.68) `,` groups the digits with a comma and `'`
+    followed by a character groups them with that character.
+
+    Returns:
+        For example `%,d` in English and `%'` U+202F `,d` in French.
+    """
+    group = group_separator()
+    return "%,d" if group == "," else f"%'{group},d"
+
+
+def decimal_text(text: str) -> str:
+    """Gives a stored number text with the decimal mark of the page language.
+
+    Args:
+        text: A number as the published files write it, with a point, or an
+            empty text.
+
+    Returns:
+        The text, with the point replaced: `50.5` is `50,5` in French.
+    """
+    return text.replace(".", decimal_mark())
+
+
 def share(fraction: float) -> str:
     """Writes a share with one decimal and the percent sign of the page language.
 

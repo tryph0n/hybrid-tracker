@@ -595,34 +595,68 @@ def test_the_data_page_lists_a_link_to_each_section_with_its_fixed_anchor(
     ]
 
 
-def test_the_number_columns_of_the_data_page_have_a_thousands_separator(
-    sample_data_dir, monkeypatch
+COUNT_FORMATS = {"en": "%,d", "fr": "%'\u202f,d"}
+OTHER_NUMBER_FORMATS = {"%d", "%.1f"}
+
+
+def number_formats(at: AppTest) -> list[tuple[str, str]]:
+    """Gives the (column, format) pair of each number or progress column of the page."""
+    return [
+        (name, column["type_config"]["format"])
+        for table in at.dataframe
+        for name, column in json.loads(table.proto.columns).items()
+        if column.get("type_config", {}).get("type") in {"number", "progress"}
+        and "format" in column["type_config"]
+    ]
+
+
+@pytest.mark.parametrize("lang", ["en", "fr"])
+@pytest.mark.parametrize("url_path", ["overview", "countries", "actors", "data", "map"])
+def test_each_count_column_of_a_table_has_the_group_separator_of_the_page_language(
+    sample_data_dir, marked_french_catalogue, language, monkeypatch, url_path, lang
 ):
     quality = quality_table(
         [("2026-11-26T03:00:00+00:00", "eodi", 10382980, 3, 1, "2026-11-24")]
     )
     monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
+    at = run_app(lang)
+    i18n.set_language_provider(lambda: lang)
+    at = open_page(at, url_path)
+    i18n.set_language_provider(lambda: "en")
 
-    at = open_page(run_app(), "data")
+    found = number_formats(at)
 
-    formats = {
-        (name, column): json.loads(table.proto.columns)[column]["type_config"]["format"]
-        for name, table, columns in [
-            ("Sources", sources_table(at), ["Events"]),
+    assert found
+    assert {f for _, f in found} <= {COUNT_FORMATS[lang], *OTHER_NUMBER_FORMATS}
+    assert COUNT_FORMATS[lang] in {f for _, f in found}
+
+
+@pytest.mark.parametrize("lang", ["en", "fr"])
+def test_the_count_columns_of_the_data_page_follow_the_page_language(
+    sample_data_dir, marked_french_catalogue, language, monkeypatch, lang
+):
+    quality = quality_table(
+        [("2026-11-26T03:00:00+00:00", "eodi", 10382980, 3, 1, "2026-11-24")]
+    )
+    monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
+    at = run_app(lang)
+    i18n.set_language_provider(lambda: lang)
+    at = open_page(at, "data")
+    i18n.set_language_provider(lambda: "en")
+
+    formats_of = {
+        column: json.loads(table.proto.columns)[column]["type_config"]["format"]
+        for table, columns in [
+            (table_with(at, "Sources", {"Short name", "Licence"}), ["Events"]),
             (
-                "Freshness",
                 table_with(at, "Freshness", {"Newest event"}),
                 ["Rows", "Added", "Removed"],
             ),
-            (
-                "Filters",
-                table_with(at, "Filters", {"Rows left"}),
-                ["Rows left"],
-            ),
+            (table_with(at, "Filters", {"Rows left"}), ["Rows left"]),
         ]
         for column in columns
     }
-    assert set(formats.values()) == {"%,d"}
+    assert set(formats_of.values()) == {COUNT_FORMATS[lang]}
 
 
 def test_the_overview_timeline_note_names_the_data_and_method_page(default_page):
@@ -4180,6 +4214,49 @@ def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_but
     assert [(b.proto.label, b.proto.url) for b in at.get("link_button")] == [
         ("Open the source page", eodi_url)
     ]
+
+
+def draw_one_panel() -> None:
+    import pandas as pd
+
+    from app import page_events
+    from tracker.display.views import PANEL_WORDS, PUBLISHED_COLUMNS, incident_panel
+
+    columns = [*PUBLISHED_COLUMNS, *PANEL_WORDS.values()]
+    row = {c: f"{c}-x" for c in columns} | {
+        "source": "eodi",
+        "cluster_id": "a",
+        "n_sources": 1,
+        "date": pd.Timestamp("2025-10-04"),
+        "end_date": pd.NaT,
+        "lat": 50.45,
+        "lon": 4.5,
+        "actor_name": None,
+        "is_canonical": True,
+    }
+    page_events.draw_panel(
+        incident_panel(pd.DataFrame({"cluster_id": ["a"]}), pd.DataFrame([row]), [0])
+    )
+
+
+@pytest.mark.parametrize(
+    ("lang", "lat", "lon"), [("en", r"50\.45", r"4\.5"), ("fr", r"50\,45", r"4\,5")]
+)
+def test_the_panel_writes_the_coordinates_in_the_page_language_and_all_fields_as_stored(
+    sample_data_dir, marked_french_catalogue, language, lang, lat, lon
+):
+    language(lang)
+    at = AppTest.from_function(draw_one_panel, default_timeout=30).run()
+
+    assert not at.exception, [error.value for error in at.exception]
+    block, stored = (t.value for t in at.table)
+    words = dict(zip(block.index, block["value"], strict=True))
+    assert [v for k, v in words.items() if k.endswith("atitude")] == [lat]
+    assert [v for k, v in words.items() if k.endswith("ongitude")] == [lon]
+    assert (stored.loc["`lat`"].iloc[0], stored.loc["`lon`"].iloc[0]) == (
+        r"50\.45",
+        r"4\.5",
+    )
 
 
 def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(

@@ -158,7 +158,10 @@ def draw_bars_table(bars: pd.DataFrame, domains: list[str]) -> None:
         placeholder="",
         column_config={
             country: st.column_config.TextColumn(pinned=True),
-            **{name: st.column_config.NumberColumn(format="%,d") for name in numbers},
+            **{
+                name: st.column_config.NumberColumn(format=formats.count_format())
+                for name in numbers
+            },
         },
     )
 

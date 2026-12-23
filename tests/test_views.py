@@ -1942,6 +1942,8 @@ def test_the_panel_gives_the_words_of_the_table_beside_the_stored_codes():
         "attribution": "attribution_label-a2",
         "countries": "country_names-a2",
         "actors": "actor_names-a2",
+        "lat": "lat-a2",
+        "lon": "lon-a2",
     }
     assert panel.rows[1]["event_status"] == "event_status-a2"
 

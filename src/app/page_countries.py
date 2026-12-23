@@ -305,7 +305,7 @@ def ranking_table(
             "events": st.column_config.ProgressColumn(
                 gettext("Incidents"),
                 help=bar_help,
-                format="%,d",
+                format=formats.count_format(),
                 min_value=0,
                 max_value=max(int(ranking["events"].max()), 1),
                 color=theme.ink,
@@ -319,7 +319,7 @@ def ranking_table(
                 ),
             ),
             "population": st.column_config.NumberColumn(
-                gettext("Population"), format="%,d"
+                gettext("Population"), format=formats.count_format()
             ),
             "rate": st.column_config.ProgressColumn(
                 gettext("Incidents per million"),

@@ -309,7 +309,9 @@ class Panel:
     `rows` is one in-scope row of the cluster, in the source order, with the
     stored text of each column of `PUBLISHED_COLUMNS`. The item of `words` at
     the same position gives, for each field that the Events table shows as
-    words (a key of `PANEL_WORDS`), the words of the table.
+    words (a key of `PANEL_WORDS`), the words of the table, and for the
+    latitude and longitude (`PANEL_COORDINATES`), their text with the decimal mark
+    of the page language.
     """
 
     n_sources: int
@@ -326,6 +328,9 @@ PANEL_WORDS = {
     "countries": "country_names",
     "actors": "actor_names",
 }
+
+
+PANEL_COORDINATES = ("lat", "lon")
 
 
 def field_text(value: Any) -> str:
@@ -363,6 +368,10 @@ def incident_panel(
         ],
         words=[
             {field: field_text(row[label]) for field, label in PANEL_WORDS.items()}
+            | {
+                column: formats.decimal_text(field_text(row[column]))
+                for column in PANEL_COORDINATES
+            }
             for _, row in rows.iterrows()
         ],
     )
