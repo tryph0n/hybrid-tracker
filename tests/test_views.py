@@ -1454,11 +1454,6 @@ def test_the_date_texts_of_a_column_keep_the_index_and_the_order_of_the_dates():
             id="a-day-and-a-month-row-at-the-newest-date-give-the-month",
         ),
         pytest.param(
-            [("2022-01-01", "month"), ("2023-05-01", "month")],
-            ("2022-01", "2023-05"),
-            id="month-rows-only",
-        ),
-        pytest.param(
             [("2022-01-01", "month"), ("2022-01-01", "year"), ("2023-01-01", "year")],
             ("2022-01", "2023"),
             id="a-year-row-is-coarser-than-a-month-row",

@@ -1615,11 +1615,12 @@ def test_the_events_table_marks_an_approximate_date_and_its_end_date_and_says_wh
 
     vilnius = line_of(at, VILNIUS_TITLE)
 
-    assert vilnius["date"].endswith("~") and len(vilnius["date"]) == len("2025-10-04~")
+    assert vilnius["date"] == "2025-10-04~"
     assert vilnius["end_date"] == "2025-10-05~"
     columns = json.loads(events_table(at).proto.columns)
     assert "approximate" in columns["date"]["help"]
     assert columns["end_date"]["help"] == columns["date"]["help"]
+    assert "" in events_table(at).value["end_date"].tolist()
     assert "None" not in str(events_table(at).value["end_date"].tolist())
 
 
@@ -2740,18 +2741,13 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert placeholder == ""
     assert table.loc[SOURCES["eodi"].title, "Events"] == len(read_events("eodi"))
     assert pd.isna(table.loc[CONTEXT_TITLE, "Events"])
-    assert str(table.loc[CONTEXT_TITLE, "From"]) == "2026-10-30"
-    assert str(table.loc[CONTEXT_TITLE, "To"]) == "2026-11-03"
-    assert (
-        table.loc[CONTEXT_TITLE, "From text"],
-        table.loc[CONTEXT_TITLE, "To text"],
-    ) == ("2026-10-30", "2026-11-03")
-    shown = json.loads(sources_table(at).proto.columns)
-    assert (
-        shown["From text"]["label"] == "From"
-        and "approximate" in shown["To text"]["help"]
+    assert (table.loc[CONTEXT_TITLE, "From"], table.loc[CONTEXT_TITLE, "To"]) == (
+        "2026-10-30",
+        "2026-11-03",
     )
-    assert "From" not in list(sources_table(at).proto.column_order)
+    shown = json.loads(sources_table(at).proto.columns)
+    assert shown["From"]["label"] == "From" and "approximate" in shown["To"]["help"]
+    assert list(sources_table(at).value.columns).count("From") == 1
     assert at.multiselect(key="sources").options == ["EODI", "Leiden"]
     assert at.multiselect(key="sources").value == ["eodi", "leiden"]
     columns = json.loads(sources_table(at).proto.columns)

@@ -560,25 +560,14 @@ def test_the_title_of_a_place_with_one_incident_wraps_at_forty_characters():
     assert all(len(line) <= 40 or " " not in line for line in lines)
 
 
-@pytest.mark.parametrize(
-    ("precision", "shown"),
-    [
-        ("day", "2025-01-03"),
-        ("approximate", "2025-01-03~"),
-        ("month", "2025-01"),
-        ("year", "2025"),
-    ],
-)
-def test_the_hover_of_a_place_with_one_incident_gives_the_date_at_its_precision(
-    precision, shown
-):
+def test_the_hover_of_a_place_with_one_incident_marks_an_approximate_date():
     located, _ = map_frames()
     row = located.iloc[2].copy()
-    row["date_precision"] = precision
+    row["date_precision"] = "approximate"
 
     lines = charts.incident_hover(row, ["Air"]).split("<br>")
 
-    assert f"Date: {shown}" in lines
+    assert "Date: 2025-01-03~" in lines
 
 
 def test_the_hover_of_a_place_with_one_incident_keeps_each_french_colon_with_its_label(

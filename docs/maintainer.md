@@ -226,8 +226,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   column of the Sources table and of the freshness table is pinned (`pinned=True`,
   with no width: Streamlit drops the pins when they take more than 60 % of the
   width of the table), so the short name stays in view when a table scrolls
-  sideways; the From and To columns of the Sources table show the texts `From text`
-  and `To text` (`span_texts`), and the coverage chart reads the dates `From` and `To`; every
+  sideways; the Sources table shows the texts of `span_texts` under the names From
+  and To (the table has the columns `From text` and `To text`; `sources_section` drops the
+  dates `From` and `To` and renames them), and the coverage chart reads the dates `From` and `To`; every
   figure of the page is about the whole published data and ignores the filters.
   Geography (`page_map.py`, address path `map`) draws the sections of
   `where.py` (the Where section and the countries section); under its split

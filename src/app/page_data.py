@@ -101,12 +101,13 @@ def sources_section(
     """
     section_header("sources")
     st.dataframe(
-        table,
+        table.drop(columns=["From", "To"]).rename(
+            columns={"From text": "From", "To text": "To"}
+        ),
         # A missing value shows as a blank cell, not "None", and Events stays a
         # number column, so it sorts as numbers.
         placeholder="",
         hide_index=True,
-        column_order=[c for c in table.columns if c not in ("From", "To")],
         column_config={
             "Short name": st.column_config.TextColumn(
                 gettext("Short name"), pinned=True
@@ -132,15 +133,13 @@ def sources_section(
                 help=gettext(
                     "Date of the last change that the source gives. "
                     "Blank: the source gives no date. The To column gives the "
-                    "newest day of its data."
+                    "newest date of its data."
                 ),
             ),
-            "From text": st.column_config.TextColumn(
+            "From": st.column_config.TextColumn(
                 gettext("From"), help=approximate_help()
             ),
-            "To text": st.column_config.TextColumn(
-                gettext("To"), help=approximate_help()
-            ),
+            "To": st.column_config.TextColumn(gettext("To"), help=approximate_help()),
             "Licence": gettext("Licence"),
             "Link": st.column_config.LinkColumn(gettext("Link")),
         },
