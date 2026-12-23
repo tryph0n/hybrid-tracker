@@ -8,10 +8,11 @@ Streamlit code and imports nothing from `src/app/`, so it runs where Streamlit i
 not installed. The page shows the state of the last data run, not live data.
 
 The site folder holds `index.html` (a redirect to the English page), `<language>/index.html`,
-the script `plotly.min.js` and the style sheet `site.css` that every page loads, and `static/` with the style
+the script `plotly.min.js`, the preview image `preview.png` and the style sheet `site.css` that every page loads, and `static/` with the style
 file of the basemap, which the map reads from the site.
 """
 
+import hashlib
 import html
 import logging
 import shutil
@@ -67,6 +68,9 @@ STATIC_FOLDER = "static"
 PREVIEW_FILE = "preview.png"
 """The name of the preview image at the root of the site."""
 
+PREVIEW_SOURCE = STATIC_DIR / PREVIEW_FILE
+"""The preview image kept in the repository, 1200 x 630 pixels, under 300 KB."""
+
 OG_LOCALES = {"en": "en_GB", "fr": "fr_FR"}
 """The Open Graph locale of each language of the site, as language_TERRITORY."""
 
@@ -85,8 +89,14 @@ footer{margin-top:2rem;font-size:.875rem}
 
 
 def preview_url() -> str:
-    """The absolute address of the preview image, the `og:image` of each page."""
-    return f"{SITE_URL}{PREVIEW_FILE}"
+    """The absolute address of the preview image, the `og:image` of each page.
+
+    The query string is a short hash of the image, so it changes when the image
+    changes. The services that show a link preview keep each image in a cache by
+    address, and a new address makes them fetch the new image.
+    """
+    version = hashlib.sha256(PREVIEW_SOURCE.read_bytes()).hexdigest()[:8]
+    return f"{SITE_URL}{PREVIEW_FILE}?v={version}"
 
 
 def page_url(code: str) -> str:
@@ -285,6 +295,7 @@ def build_site(source: Path, out: Path) -> None:
     for style in styles:
         shutil.copy(STATIC_DIR / style, out / STATIC_FOLDER / style)
     (out / PLOTLY_FILE).write_text(get_plotlyjs(), encoding="utf-8")
+    shutil.copy(PREVIEW_SOURCE, out / PREVIEW_FILE)
     (out / STYLE_FILE).write_text(STYLE.lstrip(), encoding="utf-8")
     (out / "index.html").write_text(root_page(), encoding="utf-8")
     logger.info("Wrote %d pages to %s", len(i18n.LANGUAGES), out)
