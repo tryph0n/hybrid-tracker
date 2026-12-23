@@ -4019,8 +4019,8 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
         "Non-commercial use, by written permission" in e for e in english_entries
     )
     assert credit_entries(french_page) == [
-        entry.replace("Licence:", "[fr] Licence:")
-        .replace("Citation:", "[fr] Citation:")
+        entry.replace("Licence:", "[fr] Licence\u00a0:")
+        .replace("Citation:", "[fr] Citation\u00a0:")
         .replace("Non-commercial use", "[fr] Non-commercial use")
         for entry in english_entries
     ]

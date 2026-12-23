@@ -54,6 +54,7 @@
  "decimal": ",",
  "group": "\u202f",
  "percent_pattern": "#,##0\u00a0%",
+ "colon": "\u00a0:",
  "countries": {
   "AD": "Andorre",
   "AE": "\u00c9mirats arabes unis",

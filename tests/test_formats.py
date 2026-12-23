@@ -141,3 +141,14 @@ def test_the_table_marks_follow_the_page_language(language, count, decimal):
         assert formats.count_format() == count
         assert formats.decimal_text("50.45") == decimal
         assert formats.decimal_text("") == ""
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [("en", "Date: 2025-03-03"), ("fr", f"Date{NBSP}: 2025-03-03")],
+)
+def test_a_label_and_its_value_are_joined_in_the_form_of_the_page_language(
+    language, expected
+):
+    with i18n.language_of(language):
+        assert formats.join("Date", "2025-03-03") == expected

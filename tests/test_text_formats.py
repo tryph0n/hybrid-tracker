@@ -88,7 +88,7 @@ def test_no_module_of_the_app_or_the_display_writes_a_number_or_a_date_with_a_fo
             f"[fr] 1{NNBSP}234 incidents at a place",
             f"[fr] 1{NNBSP}234 incidents of this selection are left out of the bars, "
             "because the date is known to the year only and the bars are monthly "
-            f"(2022: 1{NNBSP}234). They still count in the totals.",
+            f"(2022\u00a0: 1{NNBSP}234). They still count in the totals.",
             "[fr] Leiden covers events up to 3 mars 2025.",
             id="fr",
         ),

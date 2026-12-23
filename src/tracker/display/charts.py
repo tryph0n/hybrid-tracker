@@ -311,7 +311,8 @@ def timeline_chart(
         marker_line_color=theme.surface,
         marker_line_width=1,
         width=BAR_FILL * bin_ms,
-        hovertemplate="%{x}, %{fullData.name}: %{y}<extra></extra>",
+        hovertemplate=formats.join("%{x}, %{fullData.name}", "%{y}")
+        + "<extra></extra>",
     )
     fig.update_layout(
         barcornerradius=3,
@@ -394,7 +395,7 @@ def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
             text=[formats.number(value) for value in values],
             textposition="outside",
             cliponaxis=False,
-            hovertemplate="%{y}: %{x}<extra></extra>",
+            hovertemplate=formats.join("%{y}", "%{x}") + "<extra></extra>",
         )
     )
     fig.update_layout(
@@ -450,7 +451,8 @@ def country_domain_chart(
             name=domain,
             orientation="h",
             marker_color=color,
-            hovertemplate="%{y}, %{fullData.name}: %{x}<extra></extra>",
+            hovertemplate=formats.join("%{y}, %{fullData.name}", "%{x}")
+            + "<extra></extra>",
         )
     fig.update_layout(
         barmode="stack",
@@ -540,7 +542,7 @@ def incident_hover(row: pd.Series, domains: Collection[str]) -> str:
         fields.insert(3, (gettext("Domain"), ", ".join(domains)))
     return "<br>".join(
         [f"<b>{wrapped(row['title'])}</b>"]
-        + [wrapped(f"{label}: {value}") for label, value in fields]
+        + [wrapped(formats.join(label, value)) for label, value in fields]
     )
 
 
@@ -551,7 +553,7 @@ def place_hover(place: Place) -> str:
     lines = [
         f"<b>{gettext('%(count)s incidents here', count=formats.number(place.count))}</b>",
         *(
-            wrapped(f"{label}: {formats.number(n)}")
+            wrapped(formats.join(label, formats.number(n)))
             for label, n in place.domain_counts.items()
         ),
         "",
@@ -561,7 +563,7 @@ def place_hover(place: Place) -> str:
         lines.append(wrapped(row["title"]))
         source = points.get(row["geo_precision"])
         if source:
-            lines.append(wrapped(f"{gettext('Point')}: {source}"))
+            lines.append(wrapped(formats.join(gettext("Point"), source)))
     if place.count > HOVER_INCIDENTS:
         lines.append(
             gettext(
@@ -792,8 +794,9 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
                 customdata=shown["events"],
                 hovertext=shown["country"],
                 hovertemplate=(
-                    f"%{{hovertext}}<br>{gettext('Incidents')}="
-                    "%{customdata:,}<extra></extra>"
+                    "%{hovertext}<br>"
+                    + formats.join(gettext("Incidents"), "%{customdata:,}")
+                    + "<extra></extra>"
                 ),
                 colorscale=class_colorscale(DARK_RAMP if theme.dark else LIGHT_RAMP),
                 colorbar={

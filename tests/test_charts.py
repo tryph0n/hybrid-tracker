@@ -46,10 +46,11 @@ def test_a_figure_text_and_the_domain_legend_follow_the_language_of_the_session(
 
 
 @pytest.mark.parametrize(
-    ("code", "word"), [("fr", "Signalements"), ("en", "Incidents")]
+    ("code", "word", "colon"),
+    [("fr", "Signalements", "\u00a0:"), ("en", "Incidents", ":")],
 )
 def test_the_scale_of_each_incident_chart_is_titled_incidents_in_the_session_language(
-    labels_catalogue, language, code, word
+    labels_catalogue, language, code, word, colon
 ):
     language(code)
     theme = theme_of(False)
@@ -63,7 +64,32 @@ def test_the_scale_of_each_incident_chart_is_titled_incidents_in_the_session_lan
     assert mix.layout.xaxis.title.text == word
     assert stacked.layout.xaxis.title.text == word
     assert shape.hovertemplate == (
-        f"%{{hovertext}}<br>{word}=%{{customdata:,}}<extra></extra>"
+        f"%{{hovertext}}<br>{word}{colon} %{{customdata:,}}<extra></extra>"
+    )
+
+
+@pytest.mark.parametrize(
+    ("code", "colon"), [("fr", "\u00a0:"), ("en", ":")], ids=["fr", "en"]
+)
+def test_the_hover_template_of_each_bar_chart_joins_label_and_count_in_the_page_language(
+    language, code, colon
+):
+    language(code)
+    theme = theme_of(False)
+    air = next(iter(theme.colors))
+    in_domain = pd.DataFrame({"cluster_id": ["a"], "value": [air]})
+    timeline = in_domain.assign(line_date=pd.Timestamp("2026-12-02"))
+
+    mix = charts.domain_mix_chart(in_domain, theme)
+    stacked = charts.country_domain_chart(*country_counts(("DE", air, 1)), theme, top=1)
+    bins = timeline_chart(timeline, theme, True, ())
+
+    assert mix.data[0].hovertemplate == f"%{{y}}{colon} %{{x}}<extra></extra>"
+    assert stacked.data[0].hovertemplate == (
+        f"%{{y}}, %{{fullData.name}}{colon} %{{x}}<extra></extra>"
+    )
+    assert bins.data[0].hovertemplate == (
+        f"%{{x}}, %{{fullData.name}}{colon} %{{y}}<extra></extra>"
     )
 
 
@@ -528,6 +554,23 @@ def test_the_title_of_a_place_with_one_incident_wraps_at_forty_characters():
         "about forty characters</b>",
     ]
     assert all(len(line) <= 40 or " " not in line for line in lines)
+
+
+def test_the_hover_of_a_place_with_one_incident_keeps_each_french_colon_with_its_label(
+    marked_french_catalogue, language
+):
+    language("fr")
+    located, _ = map_frames()
+    row = located.iloc[2].copy()
+    row["actor_names"] = "A very long list of actor names that has to wrap, " * 2
+
+    text = charts.incident_hover(row, ["Air", "Cyber"])
+
+    lines = text.split("<br>")
+    assert "[fr] Date\u00a0: 2025-01-03" in lines
+    assert "[fr] Domain\u00a0: Air, Cyber" in lines
+    assert not any(line.startswith(":") for line in lines)
+    assert text.count("\u00a0:") == 9
 
 
 @pytest.mark.parametrize("dark", [False, True])

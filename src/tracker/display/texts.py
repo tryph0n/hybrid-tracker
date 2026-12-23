@@ -67,7 +67,9 @@ def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
         return ""
     precisions = frozenset(incidents["line_precision"])
     years = incidents["line_date"].dt.year.value_counts().sort_index()
-    per_year = ", ".join(f"{year}: {formats.number(n)}" for year, n in years.items())
+    per_year = ", ".join(
+        formats.join(str(year), formats.number(n)) for year, n in years.items()
+    )
     count = len(incidents)
     if precisions == {"year"} and weekly:
         return ngettext(

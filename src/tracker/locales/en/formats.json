@@ -53,5 +53,6 @@
  },
  "decimal": ".",
  "group": ",",
- "percent_pattern": "#,##0%"
+ "percent_pattern": "#,##0%",
+ "colon": ":"
 }

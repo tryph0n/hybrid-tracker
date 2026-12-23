@@ -110,6 +110,24 @@ def share(fraction: float) -> str:
     return str(_formats()["percent_pattern"]).replace(_PERCENT_NUMBER, digits)
 
 
+def join(label: str, value: str) -> str:
+    """Joins a label and its value in the form of the page language.
+
+    A label that the code writes before a value takes its join from here, because
+    the check of the catalogue sees only the texts of the catalogue. A text of
+    plotly.js is a text too: `join("%{y}", "%{x}")` gives a hover template.
+
+    Args:
+        label: The label.
+        value: The value.
+
+    Returns:
+        For example `Date: 2025-03-03` in English and `Date : 2025-03-03` in
+        French, where the space before the colon is U+00A0.
+    """
+    return f"{label}{_formats()['colon']} {value}"
+
+
 def month_year(day: datetime.date) -> str:
     """Writes a month and a year, such as `March 2025` or `mars 2025`."""
     return f"{_formats()['months']['wide'][day.month - 1]} {day.year}"
