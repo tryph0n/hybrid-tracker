@@ -14,6 +14,7 @@ import streamlit as st
 from app.blocks import TEXT_WIDTH
 from tracker.display import formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
+from tracker.schema import EUROPEAN_STATES
 from tracker.sources import REPOSITORY_URL, SOURCES
 
 MEASURE_DATE = lazy_gettext("14 December 2026")
@@ -54,7 +55,10 @@ STEPS = [
     Step("cedb", lazy_gettext("A target country, or the European Union"), 17320),
     Step(
         "cedb",
-        lazy_gettext("Target on the European list of 43 states, or the European Union"),
+        lazy_gettext(
+            "Target on the European list of %(count)d states, or the European Union",
+            count=len(EUROPEAN_STATES),
+        ),
         3598,
     ),
     Step("cedb", lazy_gettext("Start on or after 1 January 2022"), 2032),
@@ -242,7 +246,8 @@ FILTER_ITEMS = [
         ("cedb",),
         lazy_gettext(
             "2 CEDB rows of 2026 on Greenland, which is not on the European list "
-            "of 43 states."
+            "of %(count)d states.",
+            count=len(EUROPEAN_STATES),
         ),
     ),
 ]

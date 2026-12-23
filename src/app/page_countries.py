@@ -12,13 +12,12 @@ from app.blocks import (
     LIST_ALL_LABEL,
     Tile,
     TileLink,
-    chart_note,
     domain_mix_card,
     draw_link,
     filter_link,
     incident_table,
     page_lines,
-    stop_texts,
+    stops_note,
     tile_row,
 )
 from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
@@ -31,7 +30,6 @@ from tracker.display.countries import (
 )
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import country_name, country_sort_key
-from tracker.display.texts import last_30_note, tile_helps
 from tracker.display.views import Filters, Shown, SourceStop
 from tracker.reference.population import Population, load_population
 from tracker.schema import EUROPEAN_STATES
@@ -40,8 +38,9 @@ from tracker.sources import APP_DATASETS
 URL_PATH = COUNTRIES_PATH
 TITLE = lazy_gettext("Countries affected")
 DESCRIPTION = lazy_gettext(
-    "A ranking of the 43 states of the European list with the incidents per "
-    "million people, and the incidents of one country."
+    "A ranking of the %(count)d states of the European list with the incidents per "
+    "million people, and the incidents of one country.",
+    count=len(EUROPEAN_STATES),
 )
 PARAM = COUNTRY_KEY
 """The key of the selector, also its name in the address."""
@@ -102,7 +101,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     if tables.shown is None:
         st.info(gettext("No incident of this country matches these filters."))
         if tables.stops:
-            chart_note("\n\n".join(stop_texts(tables.stops)))
+            stops_note(tables.stops)
     else:
         country_panels(
             tables.shown,
@@ -190,9 +189,7 @@ def country_panels(
         events_page: The Events page.
     """
     tiles(shown, events_page, code)
-    overview.timeline(
-        shown, stops, filters, theme, stop_texts(stops), data_date, level=3
-    )
+    overview.timeline(shown, stops, filters, theme, data_date, level=3)
     domain_mix_card(gettext("Domains"), shown.in_domain, theme, level=3)
     st.subheader(gettext("Latest incidents"))
     incident_table(
@@ -234,12 +231,8 @@ def tiles(shown: Shown, events_page: st.Page, code: str) -> None:
         code: The country, a two-letter code.
     """
     incidents = len(shown.lines)
-    helps = tile_helps(
-        "",
-        shown.delayed_names,
-        {country_name(code): n for code, n in shown.official.items()},
-        shown.official_count,
-        incidents,
+    last_30, official = overview.shared_tiles(
+        shown, events_page, overview.figure_helps(shown), countries=[code]
     )
     tile_row(
         [
@@ -249,21 +242,11 @@ def tiles(shown: Shown, events_page: st.Page, code: str) -> None:
                 help=gettext("The incidents of this country that pass the filters."),
                 link=incidents_link(events_page, code),
             ),
-            overview.last_30_tile(
-                shown,
-                helps["Last 30 days"],
-                overview.last_30_link(shown, events_page, countries=[code]),
-            ),
-            Tile(
-                str(overview.TILE_LABELS["Officially attributed"]),
-                formats.share(shown.official_count / incidents),
-                help=helps["Officially attributed"],
-                link=overview.official_link(shown, events_page, countries=[code]),
-            ),
+            last_30,
+            official,
         ]
     )
-    if shown.last_30_month_dated:
-        st.caption(last_30_note())
+    overview.last_30_caption(shown)
 
 
 def ranking_table(
@@ -281,10 +264,11 @@ def ranking_table(
     st.header(gettext("Ranking of the states"))
     st.caption(
         gettext(
-            "All 43 states of the European list, with the filters of the "
+            "All %(count)d states of the European list, with the filters of the "
             "sidebar except the Countries filter. The rank follows the number "
             "of incidents, and states with the same number share a rank. A "
-            "click on a header sorts the rows, and the ranks stay."
+            "click on a header sorts the rows, and the ranks stay.",
+            count=len(EUROPEAN_STATES),
         )
     )
     bar_help = gettext("The bar runs from 0 to the highest value of this column.")

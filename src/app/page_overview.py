@@ -18,7 +18,6 @@ from app.blocks import (
     link_params,
     page_lines,
     shown_or_message,
-    stop_texts,
 )
 from app.state import view_state
 from tracker.display import charts
@@ -93,7 +92,6 @@ def render(
         tables.stops,
         view.filters,
         theme,
-        stop_texts(tables.stops),
         loaded.revision_date,
         level=2,
     )

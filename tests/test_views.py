@@ -23,6 +23,7 @@ from tracker.display.texts import (
     stop_text,
     tile_helps,
     timeline_notes,
+    timeline_title,
     where_label,
 )
 from tracker.display.views import (
@@ -1224,9 +1225,9 @@ def test_the_note_gives_the_figures_and_the_reason(
         pytest.param(
             "",
             [],
-            {"Russia": 1200},
+            {"RU": 1200},
             "Officially attributed",
-            ["Russia 1,200", "1,200 of 4,800 incidents"],
+            ["Russian Federation 1,200", "1,200 of 4,800 incidents"],
             ["No event of this selection"],
             id="official-by-state",
         ),
@@ -1239,6 +1240,14 @@ def test_tile_helps_follow_the_selection(
 
     assert all(text in helps[key] for text in present)
     assert not any(text in helps[key] for text in absent)
+
+
+@pytest.mark.parametrize(
+    ("weekly", "title"),
+    [(True, "Incidents per week"), (False, "Incidents per month")],
+)
+def test_the_timeline_title_follows_the_size_of_the_bins(weekly, title):
+    assert timeline_title(weekly) == title
 
 
 def test_the_tile_helps_come_in_the_order_of_the_headline_figures():

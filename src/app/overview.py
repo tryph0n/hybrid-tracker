@@ -25,6 +25,7 @@ from app.blocks import (
     rank_countries_link,
     state_rows,
     states_table,
+    stop_texts,
     tile_row,
     where_parts,
 )
@@ -33,7 +34,6 @@ from tracker.display import formats
 from tracker.display.charts import Theme
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
-from tracker.display.labels import country_name
 from tracker.display.texts import (
     COUNTRIES_HELP,
     last_30_note,
@@ -43,6 +43,7 @@ from tracker.display.texts import (
     refresh_of,
     tile_helps,
     timeline_notes,
+    timeline_title,
 )
 from tracker.display.views import (
     Filters,
@@ -93,6 +94,60 @@ def last_30_tile(shown: Shown, help_text: str, link: TileLink | None) -> Tile:
         change_description=gettext("vs. prior 30 days"),
         link=link,
     )
+
+
+def figure_helps(shown: Shown, countries_help: str = "") -> dict[str, str]:
+    """Return the help text of each headline figure of the tables.
+
+    Args:
+        shown: The tables of the filter state.
+        countries_help: The help text of the Countries tile, when the page has one.
+    """
+    return tile_helps(
+        countries_help,
+        shown.delayed_names,
+        shown.official,
+        shown.official_count,
+        len(shown.lines),
+    )
+
+
+def shared_tiles(
+    shown: Shown, events_page: st.Page, helps: dict[str, str], **changes: list[str]
+) -> list[Tile]:
+    """Return the tiles "Last 30 days" and "Officially attributed", and draw their note.
+
+    The Overview and the Countries affected page both draw these two figures from
+    here, so a change of their rule reaches both pages. The note on the dates
+    known to the month shows under the row that these tiles join, so it is drawn
+    by `last_30_caption`.
+
+    Args:
+        shown: The tables of the filter state.
+        events_page: The Events page.
+        helps: The help texts, from `figure_helps`.
+        **changes: More filters for the links, for example `countries=["FR"]`.
+
+    Returns:
+        The two tiles, in the order of the headline figures.
+    """
+    return [
+        last_30_tile(
+            shown, helps["Last 30 days"], last_30_link(shown, events_page, **changes)
+        ),
+        Tile(
+            str(TILE_LABELS["Officially attributed"]),
+            formats.share(shown.official_count / len(shown.lines)),
+            help=helps["Officially attributed"],
+            link=official_link(shown, events_page, **changes),
+        ),
+    ]
+
+
+def last_30_caption(shown: Shown) -> None:
+    """Draw the note on dates known to the month, when "Last 30 days" counts one."""
+    if shown.last_30_month_dated:
+        st.caption(last_30_note())
 
 
 def last_30_link(
@@ -172,13 +227,8 @@ def headline_figures(
         f"{outside_note(shown.outside, filters.countries, shown.by_country.empty)}"
     ).strip()
     incidents = len(shown.lines)
-    tile_help = tile_helps(
-        countries_help,
-        shown.delayed_names,
-        {country_name(code): n for code, n in shown.official.items()},
-        shown.official_count,
-        incidents,
-    )
+    tile_help = figure_helps(shown, countries_help)
+    last_30, official = shared_tiles(shown, events_page, tile_help)
     tile_row(
         [
             Tile(
@@ -187,25 +237,17 @@ def headline_figures(
                 help=tile_help["Incidents"],
                 link=list_all_link(events_page, params),
             ),
-            last_30_tile(
-                shown, tile_help["Last 30 days"], last_30_link(shown, events_page)
-            ),
+            last_30,
             Tile(
                 str(TILE_LABELS["Countries"]),
                 formats.number(len(shown.by_country)),
                 help=tile_help["Countries"],
                 link=rank_countries_link(countries_page, params),
             ),
-            Tile(
-                str(TILE_LABELS["Officially attributed"]),
-                formats.share(shown.official_count / incidents),
-                help=tile_help["Officially attributed"],
-                link=official_link(shown, events_page),
-            ),
+            official,
         ]
     )
-    if shown.last_30_month_dated:
-        st.caption(last_30_note())
+    last_30_caption(shown)
     st.caption(refresh_of(quality, sources))
 
 
@@ -246,7 +288,6 @@ def timeline(
     stops: list[SourceStop],
     filters: Filters,
     theme: Theme,
-    stop_texts: list[str],
     data_date: str,
     level: Literal[2, 3],
 ) -> None:
@@ -257,21 +298,17 @@ def timeline(
         stops: The sources that stop before the end of the period.
         filters: The filters of the sidebar.
         theme: The theme of the charts.
-        stop_texts: The text of each stop.
         data_date: The date of the data, `Loaded.revision_date`: the bar of its
             bin is drawn lighter. An empty text draws every bar in full.
         level: The level of the heading: 2 for a section, 3 for a sub-section.
     """
     weekly = is_weekly(filters.days)
     timeline_text = timeline_notes(
-        stop_texts,
+        stop_texts(stops),
         left_out_note(shown.left_out, weekly),
         open_bin_date(shown.timeline["line_date"], data_date, weekly),
     )
-    with chart_card(
-        gettext("Incidents per week") if weekly else gettext("Incidents per month"),
-        level=level,
-    ):
+    with chart_card(timeline_title(weekly), level=level):
         st.plotly_chart(
             timeline_figure(
                 shown, stops, filters, theme, data_date, session_language()
