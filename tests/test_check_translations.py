@@ -284,6 +284,28 @@ def test_app_check_reads_the_catalogue_of_each_language(tmp_path, monkeypatch):
     ]
 
 
+def test_english_only_skips_the_catalogues_but_not_the_template(tmp_path, monkeypatch):
+    template = tmp_path / "messages.pot"
+    template.write_text(catalogue(("", "text", "")))
+    fresh = {"text": template.read_text()}
+    monkeypatch.setattr(
+        check, "extract_template", lambda target: target.write_text(fresh["text"])
+    )
+    fr = tmp_path / "fr" / "LC_MESSAGES"
+    fr.mkdir(parents=True)
+    (fr / "messages.po").write_text(catalogue(("", "text", "")))
+    monkeypatch.setattr(check, "APP_LOCALES", tmp_path)
+    monkeypatch.setattr(check, "APP_TEMPLATE", template)
+    app = ["check_translations.py", "app"]
+
+    assert check.main(app) == 1
+    assert check.main([*app, "--english-only"]) == 0
+
+    fresh["text"] = catalogue(("", "other", ""))
+    assert check.main(app) == 1
+    assert check.main([*app, "--english-only"]) == 1
+
+
 def test_message_problems_match_the_plural_form_and_the_context(tmp_path):
     pot = tmp_path / "d.pot"
     po = tmp_path / "d.po"
