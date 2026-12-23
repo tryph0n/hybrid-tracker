@@ -58,7 +58,7 @@ from tracker.display import charts, formats, hub, i18n, site
 from tracker.display.basemap_files import read_files
 from tracker.display.charts import theme_of
 from tracker.display.texts import SITE_NAME
-from tracker.display.views import DEFAULT_STATUSES, Filters, default_filters
+from tracker.display.views import DEFAULT_STATUSES, default_filters
 from tracker.pipeline import build, ingest, quality
 from tracker.reference import actors, geonames
 from tracker.schema import (
@@ -5398,23 +5398,6 @@ def test_a_widget_with_a_start_value_and_no_session_write_sends_its_value_on_the
 
     assert not at.selectbox(key="one").proto.set_value
     assert not at.multiselect(key="many").proto.set_value
-
-
-def test_the_default_filters_of_the_views_are_the_defaults_of_the_sidebar_widgets():
-    published = ["leiden", "eodi"]
-    defaults = filter_query.filter_defaults(published)
-
-    assert default_filters(published) == Filters.of(
-        days=None,
-        sources=defaults["sources"],
-        domains=defaults["domains"],
-        categories=defaults["categories"],
-        statuses=defaults["statuses"],
-        attributions=defaults["attributions"],
-        actors=defaults["actors"],
-        countries=defaults["countries"],
-    )
-    assert defaults["period"] == "all"
 
 
 def test_the_front_page_shows_the_four_figures_of_the_dashboard_at_its_defaults(

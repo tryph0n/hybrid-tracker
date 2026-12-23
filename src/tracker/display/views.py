@@ -116,25 +116,39 @@ DEFAULT_STATUSES = ["confirmed", "unconfirmed"]
 """The event statuses that the Event status filter selects at its default."""
 
 
-def default_filters(published: Sequence[str]) -> Filters:
-    """Return the filters of the dashboard at their defaults.
+def default_selection(published: Sequence[str]) -> dict[str, list[str]]:
+    """Return the options that each filter selects at its default, by filter.
 
-    The sidebar, the warm-up of the server and the static front page all start
-    from this state, so the three show the same figures.
+    The keys are the fields of `Filters`, which are also the keys of the sidebar
+    widgets. The lists keep the order of the options. This is the one place that
+    defines the default of these filters: the sidebar, the warm-up of the
+    server and the static front page all read it.
 
     Args:
         published: The sources that the data holds, in the source order.
     """
-    return Filters.of(
-        days=None,
-        sources=published,
-        domains=DOMAINS,
-        categories=CATEGORIES,
-        statuses=DEFAULT_STATUSES,
-        attributions=ATTRIBUTIONS,
-        actors=(),
-        countries=(),
-    )
+    return {
+        "sources": list(published),
+        "domains": list(DOMAINS),
+        "categories": list(CATEGORIES),
+        "actors": [],
+        "attributions": list(ATTRIBUTIONS),
+        "statuses": list(DEFAULT_STATUSES),
+        "countries": [],
+    }
+
+
+def default_filters(published: Sequence[str]) -> Filters:
+    """Return the filters of the dashboard at their defaults.
+
+    The period is all the data. The warm-up of the server and the static front
+    page start from this state, and so does the sidebar through
+    `default_selection`, so they show the same figures.
+
+    Args:
+        published: The sources that the data holds, in the source order.
+    """
+    return Filters.of(days=None, **default_selection(published))
 
 
 def published_csv(rows: pd.DataFrame) -> str:
