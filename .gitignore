@@ -11,3 +11,4 @@ node_modules/
 docs/locale/**/*.mo
 src/tracker/locales/**/*.mo
 .env
+browser-screenshots/

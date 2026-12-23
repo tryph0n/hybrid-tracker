@@ -30,7 +30,7 @@ def render(loaded: cache.Loaded, url_path: str) -> None:
             Overview, which is the default page.
     """
     st.divider(gap="small")
-    with st.container(horizontal=True):
+    with st.container(horizontal=True, key="footer-links"):
         for path, label, icon in [
             (page_data.URL_PATH, gettext("Data and method"), ":material/dataset:"),
             (page_credits.URL_PATH, gettext("Credits"), ":material/copyright:"),
