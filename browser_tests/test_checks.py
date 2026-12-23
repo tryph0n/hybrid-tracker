@@ -15,7 +15,7 @@ from tracker.paths import ROOT
 
 APPS = Path(__file__).parent / "apps"
 START_TIMEOUT_SECONDS = 60
-SHORT_WAIT_MS = 5_000
+SHORT_WAIT_MS = 10_000
 
 
 def free_port() -> int:
@@ -81,26 +81,37 @@ def open_app(browser, url):
 def test_a_whole_app_passes(browser, serve):
     context, page = open_app(browser, serve("ok_app.py"))
     try:
-        check_page(page, "ok", SHORT_WAIT_MS)
+        check_page(page, "ok", "light", SHORT_WAIT_MS)
     finally:
         context.close()
 
 
 @pytest.mark.parametrize(
-    ("script", "fault"),
+    ("script", "theme", "faults"),
     [
-        ("raising_app.py", "1 error banner(s)"),
-        ("stopped_app.py", "no footer links"),
-        ("undrawn_chart_app.py", "1 of 1 chart elements hold no drawn chart"),
+        ("raising_app.py", "light", "1 error banner(s) (stException); no footer links"),
+        ("stopped_app.py", "light", "no footer links"),
+        ("no_title_app.py", "light", "no title (h1)"),
+        (
+            "undrawn_chart_app.py",
+            "light",
+            "1 of 1 chart elements hold no drawn chart",
+        ),
+        (
+            "ok_app.py",
+            "dark",
+            "background rgb(255, 255, 255) is not the dark theme (rgb(20, 23, 28))",
+        ),
     ],
 )
-def test_a_fault_fails_the_check_and_names_the_page(browser, serve, script, fault):
+def test_a_fault_fails_the_check_and_names_the_page(
+    browser, serve, script, theme, faults
+):
     context, page = open_app(browser, serve(script))
     try:
         with pytest.raises(AssertionError) as raised:
-            check_page(page, f"the {script} page", SHORT_WAIT_MS)
+            check_page(page, f"the {script} page", theme, SHORT_WAIT_MS)
     finally:
         context.close()
 
-    assert f"the {script} page: " in str(raised.value)
-    assert fault in str(raised.value)
+    assert str(raised.value).splitlines()[0] == f"the {script} page: {faults}"
