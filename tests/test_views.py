@@ -47,6 +47,7 @@ from tracker.display.views import (
     date_text,
     date_texts,
     definitions_table,
+    first_covered_day,
     freshness_table,
     has_point,
     incident_lines,
@@ -57,6 +58,7 @@ from tracker.display.views import (
     month_dated_in_windows,
     official_by_actor,
     open_bin_date,
+    partial_first_bin_date,
     passing_rows,
     per_source_values,
     places,
@@ -2392,3 +2394,53 @@ def test_the_csv_of_the_fixture_rows_reads_back_as_the_published_files(tmp_path)
     assert list(back.columns) == PUBLISHED_COLUMNS
     assert published["end_date"].isna().any()
     pd.testing.assert_frame_equal(back[columns], published[columns], check_dtype=False)
+
+
+@pytest.mark.parametrize(
+    ("dates", "days", "expected"),
+    [
+        pytest.param(["2026-11-20", "2026-12-05"], None, "2026-11-20", id="all-time"),
+        pytest.param(
+            ["2026-01-05", "2026-12-05"], 90, "2026-09-03", id="period-starts-later"
+        ),
+        pytest.param(
+            ["2026-10-20", "2026-12-05"], 90, "2026-10-20", id="data-starts-later"
+        ),
+        pytest.param([None], None, "", id="no-date"),
+    ],
+)
+def test_the_first_covered_day_is_the_later_of_the_period_start_and_the_first_date(
+    dates, days, expected
+):
+    series = pd.Series(pd.to_datetime(dates))
+
+    assert first_covered_day(series, pd.Timestamp("2026-12-01"), days) == expected
+
+
+@pytest.mark.parametrize(
+    ("first_day", "weekly", "expected"),
+    [
+        pytest.param("2026-11-03", False, "2026-11-03", id="month-with-a-bar"),
+        pytest.param("2026-12-16", True, "2026-12-16", id="week-with-a-bar"),
+        pytest.param("2026-11-01", False, "", id="whole-month"),
+        pytest.param("2026-12-14", True, "", id="whole-week"),
+        pytest.param("2026-10-15", False, "", id="no-bar-in-the-bin"),
+        pytest.param("", False, "", id="empty-date"),
+    ],
+)
+def test_the_first_day_is_given_only_when_a_drawn_bar_is_in_a_short_first_bin(
+    first_day, weekly, expected
+):
+    dates = pd.Series(pd.to_datetime(["2026-11-04", "2026-12-15"]))
+
+    assert partial_first_bin_date(dates, first_day, weekly) == expected
+
+
+def test_a_domain_filter_that_removes_the_first_events_does_not_move_the_first_day():
+    _, everything = build_fixture_tables(table_filters())
+    _, air_only = build_fixture_tables(table_filters(domains=["air"]))
+    _, eodi = build_fixture_tables(table_filters(sources=["eodi"]))
+
+    assert everything.shown.first_day == "2022-01-01"
+    assert air_only.shown.first_day == "2022-01-01"
+    assert eodi.shown.first_day == "2024-12-23"

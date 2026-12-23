@@ -1172,6 +1172,45 @@ def open_bin_date(line_dates: pd.Series, data_date: str, weekly: bool) -> str:
     return data_date if bool((bin_starts(line_dates, weekly) == start).any()) else ""
 
 
+def first_covered_day(dates: pd.Series, today: pd.Timestamp, days: int | None) -> str:
+    """The first day that the selected sources and the period both cover.
+
+    It is the later of the first day of the period (none for all time) and the
+    first date over every row of the selected sources, whatever the other
+    filters are: a filter on a domain or an actor removes events, not days of
+    coverage. A date known to the month or year is stored on the first day of
+    its span, so it is the first day that the row covers.
+
+    Args:
+        dates: The `date` of every row of the selected sources.
+        today: The UTC day.
+        days: Length of the period filter in days, None for all time.
+
+    Returns:
+        The day as `YYYY-MM-DD`, or an empty text when `dates` holds no date.
+    """
+    first = dates.min()
+    if pd.isna(first):
+        return ""
+    if days is not None:
+        first = max(first, today - pd.Timedelta(days=days - 1))
+    return str(first.strftime(DAY_FORMAT))
+
+
+def partial_first_bin_date(line_dates: pd.Series, first_day: str, weekly: bool) -> str:
+    """The first covered day when a drawn bar is in a bin that starts before it.
+
+    Args:
+        line_dates: The dates of the incidents that the timeline draws.
+        first_day: The first covered day as `YYYY-MM-DD`, or an empty text.
+        weekly: True for weekly bins, False for monthly bins.
+    """
+    start = bin_start(first_day, weekly)
+    if start is None or start == pd.Timestamp(first_day):
+        return ""
+    return first_day if bool((bin_starts(line_dates, weekly) == start).any()) else ""
+
+
 def count_by_country(in_country: pd.DataFrame) -> pd.DataFrame:
     """Incidents per country, from the memberships of `country_codes`.
 
@@ -1577,6 +1616,9 @@ class Shown:
     last_30_month_dated: bool
     """True when the "last 30 days" figure counts an incident dated to the month or year."""
 
+    first_day: str
+    """The first covered day as `YYYY-MM-DD`, from `first_covered_day`."""
+
     bars: CountryOnly
 
 
@@ -1736,6 +1778,7 @@ def build_tables(
         last_30=last_30,
         previous_30=previous_30,
         last_30_month_dated=month_dated_in_windows(timely, today),
+        first_day=first_covered_day(scope["date"], today, filters.days),
         bars=country_only(rows, lines, filters.countries),
     )
     return Tables(month_sources, stops, shown)
