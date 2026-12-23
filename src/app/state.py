@@ -55,6 +55,13 @@ def view_state() -> ViewState:
     return st.session_state[SESSION_KEY]
 
 
+def page_view() -> tuple[ViewState, Filters]:
+    """Return the view state and its filters, for a page that the entry point runs after the sidebar."""
+    view = view_state()
+    assert view.filters is not None, "the entry point draws the sidebar first"
+    return view, view.filters
+
+
 def set_filters(values: Mapping[str, str | list[str]]) -> None:
     """Write filter values into the session, each under the key of its widget: a list is copied."""
     for key, value in values.items():

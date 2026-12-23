@@ -146,8 +146,6 @@ BARS_TOP_PX = 60
 BARS_BOTTOM_PX = 70
 BAR_ROW_PX = 28
 BAR_TOTAL_DIGIT_PX = 8
-LIGHT_INK = "#151513"
-"""The text colour of the light theme, also the text and button colour of the static front page and the background of its preview image."""
 
 
 @dataclass(frozen=True)
@@ -173,18 +171,21 @@ class Theme:
         return dict(self.domains)
 
 
-def theme_of(dark: bool) -> Theme:
+def theme_of(dark: bool, surface: str, ink: str, border: str) -> Theme:
     """The theme of the page.
 
     Args:
         dark: True for the dark theme, False for the light one.
+        surface: The page colour.
+        ink: The text colour.
+        border: The border colour, also that of the map borders.
     """
     palette = DARK_PALETTE if dark else LIGHT_PALETTE
     return Theme(
         dark=dark,
-        surface="#14171C" if dark else "#ffffff",
-        ink="#E8ECF2" if dark else LIGHT_INK,
-        border="#687385" if dark else "#74736B",
+        surface=surface,
+        ink=ink,
+        border=border,
         domains=tuple(
             (label, palette[domain])
             for domain, label in translated(DOMAIN_LABELS).items()

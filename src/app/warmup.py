@@ -1,7 +1,8 @@
 """Fill the caches that the first visit of the default page reads, with no session."""
 
 from app import cache, language, overview
-from tracker.display import charts, i18n
+from app.blocks import chart_theme
+from tracker.display import i18n
 from tracker.display.views import default_filters
 
 
@@ -32,12 +33,12 @@ def fill_default_page() -> None:
         cache.no_state_named_of(shown.rows, key)
         with i18n.language_of(code):
             for dark in (False, True):
-                cache.domain_mix_chart(shown.in_domain, charts.theme_of(dark), code)
+                cache.domain_mix_chart(shown.in_domain, chart_theme(dark), code)
                 overview.timeline_figure(
                     shown,
                     tables.stops,
                     filters,
-                    charts.theme_of(dark),
+                    chart_theme(dark),
                     loaded.revision_date,
                     code,
                 )

@@ -23,6 +23,7 @@ from tracker.display.labels import (
     FIELD_LABELS,
     SOURCE_NAMES,
 )
+from tracker.display.page_colours import page_theme
 from tracker.display.texts import (
     ChartNotes,
     approximate_help,
@@ -217,6 +218,22 @@ def filter_link(
     params = view_params(view, view_query({**view.values, **changes}, view.published))
     params[TOKEN_PARAM] = [next_link_token()]
     return events_link(label, events_page, params, WHERE_ALL)
+
+
+def chart_theme(dark: bool) -> Theme:
+    """The chart theme of a page theme, with the page colours of `.streamlit/config.toml`.
+
+    The theme is an argument, not read here, because the warm-up runs with no session.
+
+    Args:
+        dark: True for the dark theme, False for the light one.
+    """
+    return page_theme(dark)
+
+
+def session_theme() -> Theme:
+    """The chart theme of the session: dark when the page theme is dark, else light."""
+    return chart_theme(st.context.theme.type == "dark")
 
 
 def incidents_bar(incidents: int, theme: Theme) -> "ColumnConfig":

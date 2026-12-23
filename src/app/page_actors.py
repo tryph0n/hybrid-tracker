@@ -12,13 +12,14 @@ from app.blocks import (
     draw_link,
     filter_link,
     page_lines,
+    session_theme,
     shown_or_message,
     state_rows,
     states_table,
 )
 from app.filter_query import ACTORS_KEY, ATTRIBUTION_KEY
 from app.language import session_language
-from app.state import view_state
+from app.state import page_view
 from tracker.display import charts, formats, texts
 from tracker.display.actors import (
     LEVELS,
@@ -77,16 +78,15 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         loaded: The published data, from `cache.load`.
         page_of: Gives the page of an address path, for the link to the Events page.
     """
-    view = view_state()
-    assert view.filters is not None, "the entry point draws the sidebar first"
-    theme = charts.theme_of(st.context.theme.type == "dark")
-    key = cache.state_key(loaded, view.filters)
+    _, filters = page_view()
+    theme = session_theme()
+    key = cache.state_key(loaded, filters)
     st.title(gettext("Actors"))
     page_lines(loaded)
     shown = shown_or_message(cache.tables_at(loaded, key))
     if shown is None:
         return
-    weekly = is_weekly(view.filters.days)
+    weekly = is_weekly(filters.days)
     panels = cache.state_panels_of(shown.rows, key)
     bins = charts.timeline_bins(shown.rows["line_date"], weekly)
     st.markdown(texts.selection_size(len(shown.lines)))

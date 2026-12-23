@@ -15,11 +15,11 @@ from app import (
 from app.blocks import (
     domain_mix_card,
     page_lines,
+    session_theme,
     shown_or_message,
     view_params,
 )
-from app.state import view_state
-from tracker.display import charts
+from app.state import page_view
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.texts import SITE_NAME
 
@@ -41,9 +41,8 @@ def render(
         loaded: The published data, from `cache.load`.
         page_of: Gives the page of an address path, for the links to the other pages.
     """
-    view = view_state()
-    assert view.filters is not None, "the entry point draws the sidebar first"
-    theme = charts.theme_of(st.context.theme.type == "dark")
+    view, filters = page_view()
+    theme = session_theme()
 
     st.title(SITE_NAME)
     page_lines(loaded, with_date=False)
@@ -58,7 +57,7 @@ def render(
         )
     )
 
-    key = cache.state_key(loaded, view.filters)
+    key = cache.state_key(loaded, filters)
     tables = cache.tables_at(loaded, key)
     shown = shown_or_message(tables)
     if shown is None:
@@ -67,7 +66,7 @@ def render(
     params = view_params(view)
     overview.headline_figures(
         shown,
-        view.filters,
+        filters,
         loaded.quality,
         len(loaded.published),
         page_of(page_events.URL_PATH),
@@ -89,7 +88,7 @@ def render(
     overview.timeline(
         shown,
         tables.stops,
-        view.filters,
+        filters,
         theme,
         loaded.revision_date,
         level=2,
@@ -98,7 +97,7 @@ def render(
     overview.named_blocks(
         shown,
         key,
-        view.filters,
+        filters,
         theme,
         page_of(page_countries.URL_PATH),
         page_of(page_actors.URL_PATH),
