@@ -24,11 +24,13 @@ import plotly.io as pio
 import pyarrow as pa
 import pytest
 import streamlit as st
+from babel.messages.pofile import read_po
 from colour_helpers import contrast
 from conftest import (
     APP,
     FIXTURES,
     OPEN_SOURCES,
+    REAL_LOCALES,
     REVISION,
     REVISION_DATE,
     ROOT,
@@ -46,6 +48,7 @@ from streamlit.proto.Metric_pb2 import Metric as MetricProto
 from streamlit.testing.v1 import AppTest
 from streamlit.testing.v1.element_tree import Block as TreeBlock
 from streamlit.util import calc_hash
+from test_check_translations import check
 
 import tracker
 from app import cache, filter_query, language, sidebar, where
@@ -3614,6 +3617,99 @@ def test_the_switch_offers_english_and_french_with_a_french_catalogue(
 ):
     at = run_app()
     assert at.segmented_control(key="language").options == ["English", "Français"]
+
+
+def test_choosing_french_in_the_switch_shows_a_french_page_and_puts_lang_in_the_address(
+    sample_data_dir, real_french_catalogue, language
+):
+    at = run_app()
+    assert at.query_params == {}
+    at.get("segmented_control")[0].set_value("fr").run()
+    assert at.query_params == {"lang": "fr"}
+    i18n.set_language_provider(lambda: "fr")
+    at._page_hash = calc_hash("map")
+    at.run()
+
+    assert not at.exception
+    assert at.query_params["lang"] == "fr"
+    assert "Géographie" in [title.value for title in at.title]
+
+
+def test_a_session_with_no_lang_and_a_french_locale_opens_in_french(
+    sample_data_dir, real_french_catalogue, language
+):
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.context["locale"] = "fr-FR"
+    at.run()
+    assert not at.exception
+
+    assert at.session_state["view"].language == "fr"
+    assert "Voir sur la carte (Géographie)" in page_texts(at)
+
+
+def chart_and_option_texts(at: AppTest) -> list[str]:
+    """The options of each widget, and the title, axis titles and legend names of each chart."""
+    found = []
+    for kind in ("selectbox", "multiselect", "radio", "segmented_control"):
+        for widget in at.get(kind):
+            found += [str(option) for option in widget.options]
+    for index in range(len(at.get("plotly_chart"))):
+        fig = chart(at, index)
+        found.append(fig.layout.title.text)
+        for name, axis in fig.layout.to_plotly_json().items():
+            if name.startswith(("xaxis", "yaxis")):
+                found.append(axis.get("title", {}).get("text"))
+        found += [trace.name for trace in fig.data if trace.showlegend is not False]
+    return [text for text in found if text]
+
+
+def message_pattern(text: str) -> re.Pattern:
+    """A pattern that a text of this message matches: a field `%(name)s` matches any text."""
+    parts = check.PLACEHOLDER.split(text)[::2]
+    return re.compile(".+?".join(map(re.escape, parts)), re.DOTALL)
+
+
+def english_and_french_patterns() -> tuple[list[re.Pattern], list[re.Pattern]]:
+    """The patterns of the English texts that the French catalogue words differently, and of the French.
+
+    A text of the page that matches an English pattern and no French one is an
+    English text of the app.
+    """
+    with (REAL_LOCALES / "fr" / "LC_MESSAGES" / "messages.po").open("rb") as file:
+        catalog = read_po(file)
+    english, french = [], []
+    for message in catalog:
+        if not message.id:
+            continue
+        ids = message.id if isinstance(message.id, tuple) else (message.id,)
+        strings = (
+            message.string if isinstance(message.string, tuple) else (message.string,)
+        )
+        french += [
+            message_pattern(text) for text in strings if text and text not in ids
+        ]
+        english += [message_pattern(text) for text in ids if text not in strings]
+    return english, french
+
+
+@pytest.mark.parametrize("url_path", PAGE_PATHS)
+def test_every_page_shows_no_english_text_of_the_app_with_the_real_french_catalogue(
+    sample_data_dir, real_french_catalogue, language, url_path
+):
+    at = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    at = open_page(at, url_path)
+    i18n.set_language_provider(lambda: "en")
+
+    english, french = english_and_french_patterns()
+    texts = page_texts(at) + chart_and_option_texts(at)
+    assert texts
+    assert [
+        text
+        for text in texts
+        if any(p.fullmatch(text) for p in english)
+        and not any(p.fullmatch(text) for p in french)
+    ] == []
 
 
 def countries_map_bar_title(at: AppTest) -> str:
