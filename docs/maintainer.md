@@ -1008,6 +1008,33 @@ test the names: the review of the French text does.
 | Data and method | Données et méthode |
 | About | À propos |
 | Credits | Crédits |
+| cluster (records of one incident) | regroupement |
+| count (noun) | décompte |
+| group (threat group) | groupe |
+| alias | alias |
+| table (data table: quality table, published tables) | table (table de qualité, tables publiées) |
+| table drawn on a page (Sources table) | tableau (tableau Sources) |
+| GNSS interference | interférences GNSS |
+| frozen snapshot | instantané figé |
+| decision record | fiche de décision |
+| app | application |
+| hover (noun) | survol |
+| town centre (GeoNames) | centre de la localité |
+| place below the country | lieu plus précis que le pays |
+| serve (rows, a file) | fournir |
+| fetch | récupération |
+| download | téléchargement |
+| de-duplication | déduplication |
+| maintainer | mainteneur |
+| register (of sources) | registre |
+| inclusion rule | règle d'inclusion |
+| dataset | jeu de données |
+| open dataset, NonCommercial dataset | jeu de données ouvert, jeu de données non commercial |
+| Short name (column) | Nom court |
+| Dismissed by the source | Rejeté par la source |
+| Ruled out | Écarté |
+| top N | top N |
+| tracker (the processing of the project) | tracker |
 
 A proper name stays as it is: the site name, the names of the sources, GeoNames,
 Hugging Face and the Hub. A new term goes in this table in the commit that uses it.
