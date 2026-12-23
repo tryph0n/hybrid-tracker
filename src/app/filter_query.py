@@ -2,11 +2,10 @@
 
 from urllib.parse import urlencode
 
+from tracker.display.views import default_selection
 from tracker.schema import (
-    ATTRIBUTIONS,
     CATEGORIES,
     CATEGORY_DOMAINS,
-    DOMAINS,
 )
 
 PERIOD_KEY = "period"
@@ -32,8 +31,6 @@ STATUSES_KEY = "statuses"
 
 COUNTRIES_KEY = "countries"
 """The key of the Countries filter of the sidebar, also its name in the address."""
-
-DEFAULT_STATUSES = ["confirmed", "unconfirmed"]
 
 
 def share_query(
@@ -97,13 +94,11 @@ def filter_defaults(
         The default of each filter. The default of the Category is every
         category of the chosen domains.
     """
+    selection = default_selection(published)
     return {
         PERIOD_KEY: "all",
-        SOURCES_KEY: published,
-        DOMAINS_KEY: DOMAINS,
-        CATEGORIES_KEY: categories_of(DOMAINS if domains is None else domains),
-        ACTORS_KEY: [],
-        ATTRIBUTION_KEY: ATTRIBUTIONS,
-        STATUSES_KEY: DEFAULT_STATUSES,
-        COUNTRIES_KEY: [],
+        **selection,
+        CATEGORIES_KEY: categories_of(
+            selection["domains"] if domains is None else domains
+        ),
     }

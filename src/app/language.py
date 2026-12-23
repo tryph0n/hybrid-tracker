@@ -6,9 +6,7 @@ import streamlit as st
 
 from app.state import view_state
 from tracker.display import i18n
-
-LANGUAGES = {"en": "English", "fr": "Français"}
-"""The languages of the page, by code, with their name in their own language."""
+from tracker.display.i18n import LANGUAGES
 
 KEY = "language"
 PARAM = "lang"

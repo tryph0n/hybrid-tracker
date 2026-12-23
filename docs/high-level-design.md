@@ -22,6 +22,7 @@ flowchart LR
   image("Docker image on Docker Hub")
   render("App on Render")
   docs("Docs on Read the Docs")
+  pages("Front page on GitHub Pages")
   alerts("Alerts to the owner")
   sources --> pipeline
   pipeline <--> raw
@@ -30,13 +31,14 @@ flowchart LR
   pipeline --> image
   image --> render
   nc --> render
+  pipeline --> pages
   pipeline --> alerts
   repo("GitHub repository") --> docs
 ```
 ````
 
 ````{only} lang_fr
-% translates: 8f521f9a2448
+% translates: 0766e6c2daca
 ```mermaid
 flowchart LR
   sources("Sources et références")
@@ -47,6 +49,7 @@ flowchart LR
   image("Image Docker sur Docker Hub")
   render("Application sur Render")
   docs("Documentation sur Read the Docs")
+  pages("Page d'accueil sur GitHub Pages")
   alerts("Alertes au propriétaire")
   sources --> pipeline
   pipeline <--> raw
@@ -55,6 +58,7 @@ flowchart LR
   pipeline --> image
   image --> render
   nc --> render
+  pipeline --> pages
   pipeline --> alerts
   repo("Dépôt GitHub") --> docs
 ```
@@ -100,17 +104,18 @@ the job graph and the condition of each job. The runs are:
   A failed check stops the deploy.
 - The daily run (`data.yml`): an external scheduler starts it at 04:17 UTC with
   a dispatch call that sets the input `scheduled` to true. It runs Data, then
-  Hugging Face publish, Source alerts, Close failure issue and Heartbeat.
-  Report failure runs on a failure. It deploys nothing, because a data run
-  changes no file of the repository.
+  Hugging Face publish, GitHub Pages, Source alerts, Close failure issue and
+  Heartbeat. Report failure runs on a failure. GitHub Pages deploys the static
+  front page and checks that its two pages answer; no job changes a file of the
+  repository.
 - A manual run of `data.yml` on `main`: as the daily run, except that it never
   runs Close failure issue or Heartbeat, because the input `scheduled` is false
   by default. A manual run with `scheduled` true is the way to start a missed
   daily run. With the `history` input set, it also runs Stanford history.
 - A manual run of `data.yml` on another branch: Data starts, but the raw store
   refuses its token, because the `branch` claim is not `main`. Hugging Face
-  publish and Source alerts need the branch `main`, so they do not run. Report
-  failure runs on a failure.
+  publish, GitHub Pages and Source alerts need the branch `main`, so they do
+  not run. Report failure runs on a failure.
 
 `data.yml` has no `schedule` trigger, because GitHub does not start such a run
 on time: "The `schedule` event can be delayed during periods of high loads of
@@ -166,7 +171,8 @@ pages come from the docstrings, and the architecture page comes from the code
 Read the Docs also builds each pull request, and the Docs job builds the same
 pages with warnings as errors, so a broken page fails before the merge.
 
-Planned: a static front page that the data run builds
+The data run builds a static front page and deploys it to GitHub Pages, at
+https://tryph0n.github.io/hybrid-tracker/ after the first data run on `main`
 ([#73](https://github.com/tryph0n/hybrid-tracker/issues/73)).
 
 ## Alerts
@@ -183,6 +189,8 @@ actions.
   repository permission "Actions: write" on this repository only, because the
   dispatch call needs it and nothing more
   ([GitHub REST](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens)).
+- The heartbeat waits for Data, Hugging Face publish and Source alerts only: a
+  failed GitHub Pages job opens the failure issue and does not stop the ping.
 - A source with a cause in the quality check gets its own issue, with the label
   `source-alert`.
 
@@ -207,6 +215,7 @@ its work needs. The jobs with no block keep the default.
 | Deploy to Render | none | It has no checkout and calls no GitHub API: it calls the deploy hook with a secret. |
 | Heartbeat | `contents: read` | The default: it pings the monitor with a secret and needs nothing more. |
 | Report failure | `issues: write` | It opens or comments on the failure issue. |
+| GitHub Pages | `contents: read`, `pages: write`, `id-token: write` | It deploys the site artifact to GitHub Pages, which checks the OIDC token of the run. |
 | Source alerts | `contents: read`, `issues: write` | It opens, comments on or closes the source alert issues. |
 | Close failure issue | `issues: write` | It closes the failure issue. |
 
@@ -252,6 +261,6 @@ Each record holds the reason and the alternatives rejected.
 - [Record 0008](decisions/0008-no-news-pipeline.md): the project builds no news
   pipeline, so new events come only from the event sources of the registry.
 
-The hosts (Render, Docker Hub, the heartbeat monitor and Read the Docs) have no
+The hosts (Render, Docker Hub, GitHub Pages, the heartbeat monitor and Read the Docs) have no
 record: the page states them as facts, and no record gives the reason of the
 choice.

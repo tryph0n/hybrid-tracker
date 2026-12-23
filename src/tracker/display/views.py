@@ -29,6 +29,7 @@ from tracker.display.labels import (
     EVENT_STATUS_LABELS,
     EVENT_STATUS_MEANINGS,
     FIELD_LABELS,
+    SOURCE_NAMES,
     country_name,
     translated,
 )
@@ -60,6 +61,7 @@ from tracker.schema import (
     code_list,
     last_covered_days,
 )
+from tracker.sources import SOURCES
 
 EMPTY = "—"
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -108,6 +110,45 @@ class Filters:
             tuple(sorted(actors)),
             tuple(sorted(countries)),
         )
+
+
+DEFAULT_STATUSES = ["confirmed", "unconfirmed"]
+"""The event statuses that the Event status filter selects at its default."""
+
+
+def default_selection(published: Sequence[str]) -> dict[str, list[str]]:
+    """Return the options that each filter selects at its default, by filter.
+
+    The keys are the fields of `Filters`, which are also the keys of the sidebar
+    widgets. The lists keep the order of the options. This is the one place that
+    defines the default of these filters: the sidebar, the warm-up of the
+    server and the static front page all read it.
+
+    Args:
+        published: The sources that the data holds, in the source order.
+    """
+    return {
+        "sources": list(published),
+        "domains": list(DOMAINS),
+        "categories": list(CATEGORIES),
+        "actors": [],
+        "attributions": list(ATTRIBUTIONS),
+        "statuses": list(DEFAULT_STATUSES),
+        "countries": [],
+    }
+
+
+def default_filters(published: Sequence[str]) -> Filters:
+    """Return the filters of the dashboard at their defaults.
+
+    The period is all the data. The warm-up of the server and the static front
+    page start from this state, and so does the sidebar through
+    `default_selection`, so they show the same figures.
+
+    Args:
+        published: The sources that the data holds, in the source order.
+    """
+    return Filters.of(days=None, **default_selection(published))
 
 
 def published_csv(rows: pd.DataFrame) -> str:
@@ -1081,6 +1122,22 @@ def stop_mark(last_day: pd.Timestamp, weekly: bool) -> pd.Timestamp:
     return start + (following - start) / 2
 
 
+def stop_marks(
+    stops: Sequence[SourceStop], weekly: bool
+) -> tuple[tuple[str, pd.Timestamp], ...]:
+    """The short name and the line date of each source that stops inside the period.
+
+    Args:
+        stops: The sources that stop before the end of the period.
+        weekly: True for weekly bins, False for monthly bins.
+    """
+    return tuple(
+        (SOURCE_NAMES[stop.source], stop_mark(stop.last_day, weekly))
+        for stop in stops
+        if stop.shown
+    )
+
+
 def bin_starts(dates: pd.Series, weekly: bool) -> pd.Series:
     """The first day of the week or month bin of each date of a series."""
     return cast(pd.Series, dates.dt.to_period("W" if weekly else "M").dt.start_time)
@@ -1551,6 +1608,30 @@ def add_link_columns(
             links[source].setdefault(cluster, url)
     for name in link_sources:
         lines[f"link_{name}"] = [links[name].get(c, "") for c in lines["cluster_id"]]
+
+
+def registry_tables(
+    events: pd.DataFrame, today: pd.Timestamp, filters: Filters, order: Sequence[str]
+) -> Tables:
+    """Compute the tables of the page with the names and gap reasons of the registry.
+
+    The dashboard and the static front page both build their tables here, so a
+    source with a gap is treated in the same way.
+
+    Args:
+        events: The prepared events of the revision.
+        today: The UTC day.
+        filters: The values of the filters.
+        order: The sources that the data holds, first in the source order first.
+    """
+    return build_tables(
+        events,
+        today,
+        filters,
+        order,
+        short_names=SOURCE_NAMES,
+        gap_reasons={name: source.gap_reason for name, source in SOURCES.items()},
+    )
 
 
 def build_tables(

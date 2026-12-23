@@ -1,7 +1,8 @@
 """Fill the caches that the first visit of the default page reads, with no session."""
 
-from app import cache, language, overview, sidebar
+from app import cache, language, overview
 from tracker.display import charts, i18n
+from tracker.display.views import default_filters
 
 
 def fill_default_page() -> None:
@@ -20,7 +21,7 @@ def fill_default_page() -> None:
     """
     for code in language.offered():
         loaded = cache.load_in(code)
-        filters = sidebar.default_filters(loaded.published)
+        filters = default_filters(loaded.published)
         key = cache.state_key(loaded, filters)
         tables = cache.tables_at(loaded, key)
         shown = tables.shown

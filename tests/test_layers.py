@@ -12,6 +12,7 @@ from app import blocks
 
 PACKAGE = ROOT / "src" / "tracker"
 KERNEL = {
+    "addresses",
     "errors",
     "clock",
     "paths",

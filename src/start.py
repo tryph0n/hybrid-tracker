@@ -50,6 +50,7 @@ DASHBOARD_MODULES = (
     "streamlit.delta_generator",
     "tracker",
     "tracker.clock",
+    "tracker.paths",
     "tracker.reference.actors",
     "tracker.schema",
     "tracker.sources",

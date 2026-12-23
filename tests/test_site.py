@@ -1,0 +1,169 @@
+"""The static front page: the files that the build writes and what each page holds."""
+
+import struct
+import subprocess
+import sys
+
+import pytest
+from conftest import ROOT, read_all_events
+
+from tracker.addresses import DASHBOARD_URL, SITE_URL
+from tracker.display import site
+from tracker.errors import UserError
+
+HEAD_LIMIT = 300_000
+"""WhatsApp reads only the first 300 KB of a page."""
+
+
+def build_from(events, tmp_path):
+    """Build the site from these events and return the site folder."""
+    source = tmp_path / "tables"
+    source.mkdir()
+    events.to_parquet(source / "events.parquet")
+    out = tmp_path / "site"
+    site.build_site(source, out)
+    return out
+
+
+@pytest.fixture
+def built(sample_data_dir, tmp_path):
+    """The site built from the sample events of the open sources."""
+    return build_from(read_all_events(), tmp_path)
+
+
+def test_the_build_writes_a_page_for_each_language_and_the_files_that_they_read(
+    built,
+):
+    assert {path.relative_to(built).as_posix() for path in built.rglob("*.*")} >= {
+        "index.html",
+        "en/index.html",
+        "fr/index.html",
+        "plotly.min.js",
+        "site.css",
+    }
+    assert "url=en/" in (built / "index.html").read_text(encoding="utf-8")
+    assert [path.suffix for path in (built / "static").iterdir()] == [".json"] * 2
+    for code in ("en", "fr"):
+        text = (built / code / "index.html").read_text(encoding="utf-8")
+        assert f'<html lang="{code}">' in text
+        assert '<script src="../plotly.min.js"' in text
+
+
+@pytest.mark.parametrize(
+    ("code", "locale"), [("en", "en_GB"), ("fr", "fr_FR")], ids=["en", "fr"]
+)
+def test_the_head_tags_of_a_link_preview_come_before_the_end_of_the_head_within_300_kb(
+    built, code, locale
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+    end = text.index("</head>")
+    head = text[:end]
+
+    assert len(head.encode("utf-8")) < HEAD_LIMIT
+    for tag in (
+        '<meta property="og:title"',
+        '<meta property="og:description"',
+        f'<meta property="og:url" content="{SITE_URL}{code}/">',
+        f'<meta property="og:image" content="{site.preview_url()}">',
+        f'<meta property="og:locale" content="{locale}">',
+        '<meta name="twitter:card" content="summary_large_image">',
+    ):
+        assert tag in head
+
+
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_the_page_shows_the_figures_the_charts_the_dashboard_link_and_the_logging_line(
+    built, code
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+
+    assert '<span class="value">' in text
+    assert 'id="timeline"' in text
+    assert 'id="points-map"' in text
+    assert f'<a class="button" href="{DASHBOARD_URL}">' in text
+    assert "GitHub keeps the addresses of the visitors in its logs" in text
+    assert f'<a href="../{"fr" if code == "en" else "en"}/"' in text
+
+
+def test_the_timeline_notes_are_the_blocks_of_the_dashboard_and_name_no_missing_page(
+    built,
+):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+
+    assert "<details><summary>How to read the counts</summary>" in text
+    assert "An incident counts in each domain" in text
+    assert "Data and method" not in text
+
+
+def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
+    sample_data_dir, tmp_path
+):
+    events = read_all_events()
+    events[["lat", "lon"]] = None
+
+    text = (build_from(events, tmp_path) / "en" / "index.html").read_text(
+        encoding="utf-8"
+    )
+
+    assert "None of the selected events has coordinates. Sources with no" in text
+    assert 'id="points-map"' not in text
+
+
+def test_the_map_reads_its_style_from_the_site(built):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    text = text.replace("\\u002f", "/")
+    [style] = [
+        path.name for path in (built / "static").iterdir() if "-en-" in path.name
+    ]
+
+    assert f"{SITE_URL}static/{style}" in text
+
+
+def test_a_build_with_no_event_in_the_default_filters_fails(sample_data_dir, tmp_path):
+    source = tmp_path / "tables"
+    source.mkdir()
+    read_all_events().iloc[:0].to_parquet(source / "events.parquet")
+
+    with pytest.raises(UserError):
+        site.build_site(source, tmp_path / "site")
+
+
+def test_the_build_module_runs_where_streamlit_is_not_installed():
+    blocked = "import sys; sys.modules['streamlit'] = None; import tracker.display.site"
+
+    result = subprocess.run(
+        [sys.executable, "-c", blocked],
+        cwd=ROOT / "src",
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_the_preview_image_is_a_1200_by_630_png_under_300_kb(built):
+    data = (built / "preview.png").read_bytes()
+    width, height = struct.unpack(">II", data[16:24])
+
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    assert (width, height) == (1200, 630)
+    assert len(data) < 300_000
+
+
+def test_the_preview_address_has_a_query_string_that_changes_with_the_image(
+    tmp_path, monkeypatch
+):
+    first = tmp_path / "first.png"
+    second = tmp_path / "second.png"
+    first.write_bytes(b"one image")
+    second.write_bytes(b"another image")
+
+    monkeypatch.setattr(site, "PREVIEW_SOURCE", first)
+    before = site.preview_url()
+    monkeypatch.setattr(site, "PREVIEW_SOURCE", second)
+    after = site.preview_url()
+
+    assert before != after
+    assert before.startswith(f"{SITE_URL}preview.png?v=")
+    assert after.startswith(f"{SITE_URL}preview.png?v=")

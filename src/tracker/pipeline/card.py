@@ -7,6 +7,7 @@
 from collections.abc import Iterable
 from pathlib import Path
 
+from tracker.addresses import DASHBOARD_URL
 from tracker.errors import UserError
 from tracker.layout import (
     ACTORS_FILE,
@@ -45,7 +46,6 @@ LICENCE_LINKS = {
 
 DOCS_URL = f"{DOCUMENTATION_URL}/en/latest/"
 DICTIONARY_URL = DOCS_URL + "data-dictionary.html"
-DASHBOARD_URL = "https://hybrid-tracker.onrender.com"
 OTHER_FAMILY = {"open": "nc", "nc": "open"}
 OTHER_LICENCE_NOTE = {
     "open": "CC BY-NC 4.0, which also holds the rows of the NonCommercial sources",

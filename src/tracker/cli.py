@@ -5,6 +5,7 @@ import logging
 from collections.abc import Sequence
 from pathlib import Path
 
+from tracker.display import hub, site
 from tracker.errors import UserError
 from tracker.layout import ALERTS_NAME
 from tracker.pipeline import alerts, build, ingest, publish, quality
@@ -104,6 +105,22 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path("build"),
         help="folder of `tracker build` (default: build)",
     )
+    site_cmd = commands.add_parser(
+        "site",
+        help="write the static front page of each language from the published tables",
+    )
+    site_cmd.add_argument(
+        "--build",
+        type=Path,
+        default=Path("build"),
+        help="folder of `tracker build` (default: build)",
+    )
+    site_cmd.add_argument(
+        "--out",
+        type=Path,
+        default=Path("site"),
+        help="folder that gets the site (default: site)",
+    )
     return parser
 
 
@@ -144,5 +161,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             alerts.sync(args.alerts, args.run_url, alerts.run_gh)
         elif args.command == "publish":
             publish.run(args.family, args.build)
+        elif args.command == "site":
+            site.build_site(args.build / hub.FAMILY, args.out)
     except (UserError, StoreError) as error:
         raise SystemExit(str(error)) from None

@@ -7,8 +7,9 @@ import json
 import pytest
 from conftest import ROOT
 
-from app.language import LANGUAGES
 from tracker.display.basemap_files import THEMES, read_files
+from tracker.display.i18n import LANGUAGES
+from tracker.paths import STATIC_DIR
 
 spec = importlib.util.spec_from_file_location(
     "make_basemap_styles", ROOT / "scripts" / "make_basemap_styles.py"
@@ -16,12 +17,11 @@ spec = importlib.util.spec_from_file_location(
 make = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(make)
 
-STATIC = ROOT / "src" / "static"
 FILES = read_files()
 
 
 def style_file(theme, language):
-    return json.loads((STATIC / FILES[theme][language]).read_text())
+    return json.loads((STATIC_DIR / FILES[theme][language]).read_text())
 
 
 def text_fields(style):
@@ -57,20 +57,20 @@ REF = ["to-string", ["get", "ref"]]
 def test_the_table_names_an_existing_style_file_for_each_theme_and_language(
     theme, language
 ):
-    assert (STATIC / FILES[theme][language]).is_file()
+    assert (STATIC_DIR / FILES[theme][language]).is_file()
 
 
 def test_the_folder_holds_no_style_file_that_the_table_does_not_name():
     named = {name for theme in FILES.values() for name in theme.values()}
 
-    assert {p.name for p in STATIC.glob("basemap-*")} == named
+    assert {p.name for p in STATIC_DIR.glob("basemap-*")} == named
     assert set(FILES) == set(THEMES)
 
 
 def test_the_name_of_each_style_file_is_the_hash_of_its_content():
     for theme in FILES.values():
         for name in theme.values():
-            content = (STATIC / name).read_bytes()
+            content = (STATIC_DIR / name).read_bytes()
             assert name.endswith(f"-{hashlib.sha256(content).hexdigest()[:12]}.json")
             assert content.endswith(b"\n")
 
@@ -205,7 +205,7 @@ def test_write_files_replaces_its_old_files_and_its_notice_entry_and_keeps_the_o
 
 
 def test_the_notice_names_the_style_files_and_keeps_the_other_entries_and_the_licence_copies_exist():
-    notice = (STATIC / "NOTICE.txt").read_text()
+    notice = (STATIC_DIR / "NOTICE.txt").read_text()
 
     for theme in FILES.values():
         for name in theme.values():
@@ -221,4 +221,4 @@ def test_the_notice_names_the_style_files_and_keeps_the_other_entries_and_the_li
         assert text in notice
     assert "countries-" in notice and "fonts/AtkinsonHyperlegibleNext" in notice
     for licence in ("bright.txt", "dark.txt", "openfreemap-changes.txt"):
-        assert "Copyright" in (STATIC / "licences" / licence).read_text()
+        assert "Copyright" in (STATIC_DIR / "licences" / licence).read_text()

@@ -17,7 +17,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
 
-from tracker.display import formats
+from tracker.display import formats, i18n
 from tracker.display.country_map import FEATURE_KEY, Box, read_table, union
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
@@ -146,6 +146,8 @@ BARS_TOP_PX = 60
 BARS_BOTTOM_PX = 70
 BAR_ROW_PX = 28
 BAR_TOTAL_DIGIT_PX = 8
+LIGHT_INK = "#151513"
+"""The text colour of the light theme, also the text and button colour of the static front page and the background of its preview image."""
 
 
 @dataclass(frozen=True)
@@ -181,7 +183,7 @@ def theme_of(dark: bool) -> Theme:
     return Theme(
         dark=dark,
         surface="#14171C" if dark else "#ffffff",
-        ink="#E8ECF2" if dark else "#151513",
+        ink="#E8ECF2" if dark else LIGHT_INK,
         border="#687385" if dark else "#74736B",
         domains=tuple(
             (label, palette[domain])
@@ -207,6 +209,37 @@ def set_layout(
         fig.update_layout(
             legend={"orientation": "h", "yanchor": "bottom", "y": legend_y, "x": 0}
         )
+
+
+def chart_config() -> dict[str, Any]:
+    """Return the Plotly config of each chart, in the language of the page.
+
+    An English page gets no locale. Another language gets the month and day names
+    and the number marks of `tracker.display.formats`, as the `locales` setting of
+    plotly.js. Plotly takes the default `separators` of a figure from the marks, so
+    no figure sets them. The config goes in the call, not in the cached figure,
+    because the cache gives one figure to the sessions of every language.
+
+    Returns:
+        A new dict for the `config` of `st.plotly_chart` or of `Figure.to_html`.
+    """
+    config: dict[str, Any] = {"scrollZoom": False}
+    code = i18n.current_language()
+    if code != i18n.DEFAULT_LANGUAGE:
+        config["locale"] = code
+        config["locales"] = {
+            code: {
+                "format": {
+                    "months": formats.month_names(),
+                    "shortMonths": formats.month_names(abbreviated=True),
+                    "days": formats.day_names(),
+                    "shortDays": formats.day_names(abbreviated=True),
+                    "decimal": formats.decimal_mark(),
+                    "thousands": formats.group_separator(),
+                }
+            }
+        }
+    return config
 
 
 def lock_zoom(fig: go.Figure) -> None:

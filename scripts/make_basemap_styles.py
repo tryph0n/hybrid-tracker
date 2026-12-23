@@ -39,15 +39,14 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from app.language import LANGUAGES
 from tracker import http
 from tracker.display.basemap_files import FILE_PREFIX, TABLE_PATH, THEMES
+from tracker.display.i18n import LANGUAGES
 from tracker.display.static_files import hashed_name, merge_notice, serialize
-from tracker.paths import ROOT
+from tracker.paths import STATIC_DIR
 
 logger = logging.getLogger(__name__)
 
-STATIC_DIR = ROOT / "src" / "static"
 LICENCE_DIR = "licences"
 
 STYLE_URL = "https://tiles.openfreemap.org/styles/{style}"

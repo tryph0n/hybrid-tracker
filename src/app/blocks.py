@@ -13,15 +13,14 @@ from app import cache, language
 from app.filter_query import view_query
 from app.language import session_language
 from app.state import TOKEN_PARAM, ViewState, next_link_token, view_state
-from tracker.display import formats, i18n
+from tracker.display import formats
 from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
-from tracker.display.charts import Theme
+from tracker.display.charts import Theme, chart_config
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     FIELD_LABELS,
-    SHOWN_NAMES,
     SOURCE_NAMES,
 )
 from tracker.display.texts import (
@@ -30,7 +29,7 @@ from tracker.display.texts import (
     data_line,
     filter_line,
     place_help,
-    stop_text,
+    stop_texts,
     where_label,
 )
 from tracker.display.views import (
@@ -51,37 +50,6 @@ TEXT_WIDTH = 680
 About 80 characters or fewer per line, the limit of WCAG 2.2 1.4.8 (AAA). Streamlit
 caps a width in pixels at the width of its parent, so a narrow window is unchanged.
 """
-
-
-def chart_config() -> dict[str, Any]:
-    """Return the Plotly config of each chart, in the language of the page.
-
-    An English page gets no locale. Another language gets the month and day names
-    and the number marks of `tracker.display.formats`, as the `locales` setting of
-    plotly.js. Plotly takes the default `separators` of a figure from the marks, so
-    no figure sets them. The config goes in the call, not in the cached figure,
-    because the cache gives one figure to the sessions of every language.
-
-    Returns:
-        A new dict for the `config` of `st.plotly_chart`.
-    """
-    config: dict[str, Any] = {"scrollZoom": False}
-    code = i18n.current_language()
-    if code != i18n.DEFAULT_LANGUAGE:
-        config["locale"] = code
-        config["locales"] = {
-            code: {
-                "format": {
-                    "months": formats.month_names(),
-                    "shortMonths": formats.month_names(abbreviated=True),
-                    "days": formats.day_names(),
-                    "shortDays": formats.day_names(abbreviated=True),
-                    "decimal": formats.decimal_mark(),
-                    "thousands": formats.group_separator(),
-                }
-            }
-        }
-    return config
 
 
 WHERE_KEY = "where"
@@ -527,11 +495,6 @@ def chart_blocks(notes: ChartNotes) -> None:
         with st.expander(label, type="compact"):
             for paragraph in paragraphs:
                 st.markdown(paragraph)
-
-
-def stop_texts(stops: list[SourceStop]) -> list[str]:
-    """Return the text of each source that stops its data before the period."""
-    return [stop_text(stop, SHOWN_NAMES[stop.source]) for stop in stops]
 
 
 def stops_note(stops: list[SourceStop]) -> None:

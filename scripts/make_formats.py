@@ -26,9 +26,9 @@ from pathlib import Path
 import pycountry
 from babel import Locale
 
-from app.language import LANGUAGES
 from tracker.countries import UNREGISTERED_CODES
 from tracker.display import i18n
+from tracker.display.i18n import LANGUAGES
 from tracker.paths import ROOT
 
 FILE_NAME = "formats.json"

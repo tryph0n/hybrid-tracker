@@ -43,18 +43,17 @@ from tracker.display.hub import (
     load_published,
     snapshot_dir,
 )
-from tracker.display.labels import SOURCE_NAMES
 from tracker.display.views import (
     CoordinateCoverage,
     Filters,
     Place,
     Tables,
     WhereSplit,
-    build_tables,
     coordinate_coverage,
     places,
     prepare_events,
     published_sources,
+    registry_tables,
     where_split,
 )
 from tracker.sources import SOURCES
@@ -303,16 +302,9 @@ def filtered_tables(
         language: The language of the texts of the tables.
 
     Returns:
-        The tables, from `build_tables`.
+        The tables, from `registry_tables`.
     """
-    return build_tables(
-        _events,
-        today,
-        filters,
-        order,
-        short_names=SOURCE_NAMES,
-        gap_reasons={name: source.gap_reason for name, source in SOURCES.items()},
-    )
+    return registry_tables(_events, today, filters, order)
 
 
 class StateKey(NamedTuple):

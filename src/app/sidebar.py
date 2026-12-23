@@ -61,25 +61,6 @@ class Selection(NamedTuple):
     """The value of each filter by its key, as `share_query` reads them."""
 
 
-def default_filters(published: list[str]) -> Filters:
-    """Return the filters of the sidebar at their defaults.
-
-    Args:
-        published: The sources that the data holds, in the source order.
-    """
-    defaults = filter_defaults(published)
-    return Filters.of(
-        days=PERIODS[str(defaults[PERIOD_KEY])],
-        sources=defaults[SOURCES_KEY],
-        domains=defaults[DOMAINS_KEY],
-        categories=defaults[CATEGORIES_KEY],
-        statuses=defaults[STATUSES_KEY],
-        attributions=defaults[ATTRIBUTION_KEY],
-        actors=defaults[ACTORS_KEY],
-        countries=defaults[COUNTRIES_KEY],
-    )
-
-
 def is_unfiltered(query: str, page: str) -> bool:
     """Tell whether no filter is on, the state in which "Reset filters" is disabled.
 

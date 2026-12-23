@@ -29,7 +29,13 @@ Licence: SIL Open Font License 1.1, no Reserved Font Name. Copy: fonts/OFL-Atkin
 logo.svg: the name of the site "Europe Hybrid Incidents Tracker" on two lines, as letter paths in one colour (#606AD6) on a transparent background. The letters are outlines of Atkinson Hyperlegible Next at weight 600; the file has no text element, because Streamlit draws the logo as an image, which loads no font.
 Source: made for this project from fonts/AtkinsonHyperlegibleNext-wght.woff2.
 Licence: Apache 2.0, the licence of the code. The OFL of the font does not cover a document made with it (fonts/OFL-AtkinsonHyperlegibleNext.txt, clause 5).
-Made again with: uv run scripts/make_logo.py
+Made again with: uv run --with fonttools==4.62.1 --with brotli==1.2.1 python scripts/make_logo.py
+
+preview.png: the image of a shared link (og:image), 1200 x 630 pixels, with the name of the site, the first sentence of the description of the NonCommercial dataset card and the address of the site, drawn with the letters of Atkinson Hyperlegible Next (weight 700 and 400) in 16 colours.
+Source: made for this project from fonts/AtkinsonHyperlegibleNext-wght.woff2.
+Licence: Apache 2.0, the licence of the code. The OFL of the font does not cover a document made with it (fonts/OFL-AtkinsonHyperlegibleNext.txt, clause 5).
+Made again with: uv run --with pillow==13.0.0 --with fonttools==4.62.1 --with brotli==1.2.1 python scripts/make_preview.py
+Draw it again when SITE_NAME, SITE_URL or the first sentence of INTRO["nc"] changes: no check catches a stale image.
 
 favicon.svg: the initials "EH" in white letter paths on a #606AD6 square with round corners and a thin white inset outline, drawn by hand for this project.
 Source: made for this project.

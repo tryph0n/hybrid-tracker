@@ -5,22 +5,21 @@ This file is the entry point: it draws what every page shares (the navigation
 and the filters), then runs the page that the visitor chose.
 """
 
-from pathlib import Path
-
 import streamlit as st
 
 from app import cache, footer, language, navigation, sidebar
 from app.state import view_state
 from tracker.display.labels import SHOWN_NAMES
 from tracker.display.texts import month_note
+from tracker.display.views import default_filters
+from tracker.paths import STATIC_DIR
 
-STATIC = Path(__file__).resolve().parent / "static"
 # The widest the content of a page gets, in pixels. A bare string here would be
 # drawn by Streamlit as text, so this is a comment and not a docstring.
 CONTENT_WIDTH = 1440
 
-st.set_page_config(layout="wide", page_icon=STATIC / "favicon.svg")
-st.logo(STATIC / "logo.svg", size="large", icon_image=STATIC / "favicon.svg")
+st.set_page_config(layout="wide", page_icon=STATIC_DIR / "favicon.svg")
+st.logo(STATIC_DIR / "logo.svg", size="large", icon_image=STATIC_DIR / "favicon.svg")
 
 view = view_state()
 column = st.container(horizontal_alignment="center").container(
@@ -43,7 +42,7 @@ view.query = selection.query
 view.values = selection.values
 view.published = loaded.published
 view.unfiltered = selection.unfiltered
-view.default_filters = sidebar.default_filters(loaded.published)
+view.default_filters = default_filters(loaded.published)
 tables = cache.tables_of(loaded, selection.filters)
 note = month_note(tables.month_sources, selection.filters.days, SHOWN_NAMES)
 if note and navigation.uses_filters(view.page):

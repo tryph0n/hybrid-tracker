@@ -16,7 +16,6 @@ from app.blocks import (
     TileLink,
     chart_blocks,
     chart_card,
-    chart_config,
     count_tiles,
     draw_link,
     filter_link,
@@ -26,7 +25,6 @@ from app.blocks import (
     rank_countries_link,
     state_rows,
     states_table,
-    stop_texts,
     tile_row,
     where_parts,
 )
@@ -38,19 +36,19 @@ from app.filter_query import (
 )
 from app.language import session_language
 from tracker.display import formats
-from tracker.display.charts import Theme
+from tracker.display.charts import Theme, chart_config
 from tracker.display.countries import top_countries
-from tracker.display.i18n import gettext, lazy_gettext, ngettext
-from tracker.display.labels import SOURCE_NAMES
+from tracker.display.i18n import gettext, ngettext
 from tracker.display.texts import (
     COUNTRIES_HELP,
+    TILE_LABELS,
+    figure_values,
     last_30_note,
-    left_out_note,
     no_country_note,
     outside_note,
     refresh_of,
+    shown_timeline_notes,
     tile_helps,
-    timeline_notes,
     timeline_title,
 )
 from tracker.display.views import (
@@ -58,17 +56,8 @@ from tracker.display.views import (
     Shown,
     SourceStop,
     is_weekly,
-    open_bin_date,
-    stop_mark,
+    stop_marks,
 )
-
-TILE_LABELS = {
-    "Incidents": lazy_gettext("Incidents"),
-    "Last 30 days": lazy_gettext("Last 30 days"),
-    "Countries": lazy_gettext("Countries affected"),
-    "Officially attributed": lazy_gettext("Officially attributed"),
-}
-"""The shown label of each figure, by the code that `tile_helps` uses as its key."""
 
 TOP_ROWS = 5
 """The most rows of the tables of the countries affected and of the states named."""
@@ -81,11 +70,14 @@ LATEST_COLUMNS = ("date", "title", "country_names", "domain_label")
 that the start of each title shows on a narrow screen."""
 
 
-def last_30_tile(shown: Shown, help_text: str, link: TileLink | None) -> Tile:
+def last_30_tile(
+    shown: Shown, value: str, help_text: str, link: TileLink | None
+) -> Tile:
     """The tile of the figure "Last 30 days": the count and its change.
 
     Args:
         shown: The tables of the filter state.
+        value: The written count, from `figure_values`.
         help_text: The help text of the figure, from `tile_helps`.
         link: The link under the figure, from `last_30_link`: None when the
             figure is 0.
@@ -95,7 +87,7 @@ def last_30_tile(shown: Shown, help_text: str, link: TileLink | None) -> Tile:
     """
     return Tile(
         str(TILE_LABELS["Last 30 days"]),
-        formats.number(int(shown.last_30)),
+        value,
         help=help_text,
         change=formats.number(int(shown.last_30 - shown.previous_30)),
         change_description=gettext("vs. prior 30 days"),
@@ -121,6 +113,7 @@ def figure_helps(shown: Shown, countries_help: str = "") -> dict[str, str]:
 
 def shared_tiles(
     shown: Shown,
+    values: dict[str, str],
     events_page: st.Page,
     helps: dict[str, str],
     country: str | None = None,
@@ -134,6 +127,7 @@ def shared_tiles(
 
     Args:
         shown: The tables of the filter state.
+        values: The written value of each figure, from `figure_values`.
         events_page: The Events page.
         helps: The help texts, from `figure_helps`.
         country: The two-letter code of the country of the page, for the Countries
@@ -147,11 +141,14 @@ def shared_tiles(
     changes = {COUNTRIES_KEY: [country]} if country else {}
     return (
         last_30_tile(
-            shown, helps["Last 30 days"], last_30_link(shown, events_page, **changes)
+            shown,
+            values["Last 30 days"],
+            helps["Last 30 days"],
+            last_30_link(shown, events_page, **changes),
         ),
         Tile(
             str(TILE_LABELS["Officially attributed"]),
-            formats.share(shown.official_count / len(shown.lines)),
+            values["Officially attributed"],
             help=helps["Officially attributed"],
             link=official_link(shown, events_page, **changes),
         ),
@@ -240,21 +237,21 @@ def headline_figures(
         f"{COUNTRIES_HELP} "
         f"{outside_note(shown.outside, filters.countries, shown.by_country.empty)}"
     ).strip()
-    incidents = len(shown.lines)
     tile_help = figure_helps(shown, countries_help)
-    last_30, official = shared_tiles(shown, events_page, tile_help)
+    values = figure_values(shown)
+    last_30, official = shared_tiles(shown, values, events_page, tile_help)
     tile_row(
         [
             Tile(
                 str(TILE_LABELS["Incidents"]),
-                formats.number(incidents),
+                values["Incidents"],
                 help=tile_help["Incidents"],
                 link=list_all_link(events_page, params),
             ),
             last_30,
             Tile(
                 str(TILE_LABELS["Countries"]),
-                formats.number(len(shown.by_country)),
+                values["Countries"],
                 help=tile_help["Countries"],
                 link=rank_countries_link(countries_page, params),
             ),
@@ -287,13 +284,13 @@ def timeline_figure(
         language: The language of the text of the figure.
     """
     weekly = is_weekly(filters.days)
-    marks = tuple(
-        (SOURCE_NAMES[stop.source], stop_mark(stop.last_day, weekly))
-        for stop in stops
-        if stop.shown
-    )
     return cache.timeline_chart(
-        shown.timeline, theme, weekly, marks, data_date, language
+        shown.timeline,
+        theme,
+        weekly,
+        stop_marks(stops, weekly),
+        data_date,
+        language,
     )
 
 
@@ -317,11 +314,7 @@ def timeline(
         level: The level of the heading: 2 for a section, 3 for a sub-section.
     """
     weekly = is_weekly(filters.days)
-    timeline_text = timeline_notes(
-        stop_texts(stops),
-        left_out_note(shown.left_out, weekly),
-        open_bin_date(shown.timeline["line_date"], data_date, weekly),
-    )
+    timeline_text = shown_timeline_notes(shown, stops, weekly, data_date)
     with chart_card(timeline_title(weekly), level=level):
         st.plotly_chart(
             timeline_figure(
