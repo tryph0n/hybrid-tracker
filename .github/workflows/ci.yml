@@ -209,11 +209,15 @@ jobs:
           exit 1
       - name: Install the browser
         run: |
-          # The Playwright docs give this command for CI: the browser and its
-          # system libraries. No cache: the docs give no key for the download.
+          # The Playwright docs give this command for CI: the headless shell and
+          # its system libraries (the tests run headless).
+          # No cache: the Playwright CI docs advise against it, because a restore takes about as long as the download.
           uv sync --locked --group browser
-          uv run --locked --group browser playwright install --with-deps chromium
+          uv run --locked --group browser playwright install --with-deps --only-shell chromium
       - name: Run the browser tests against the container
+        # Under the job limit of 20 minutes, so a slow run fails this step and
+        # the upload below still runs (a job timeout cancels it).
+        timeout-minutes: 12
         run: |
           # The offline container above has started already: a Docker network
           # change while the browser runs drops its requests (net::ERR_NETWORK_CHANGED).
@@ -225,4 +229,4 @@ jobs:
         with:
           name: browser-screenshots
           path: browser-screenshots/
-          if-no-files-found: ignore
+          if-no-files-found: warn
