@@ -111,7 +111,11 @@ class ContextSource(ABC):
 
     holds: str
     """A short text that says what the table holds, for the note under the
-    Sources table of the app."""
+    Sources table of the app.
+
+    The note puts the text inside a sentence ("<name> holds <text>, no
+    incidents: ..."), so it starts in lower case, unless its first word is a
+    name or an abbreviation."""
 
     max_new_day_age_days: int = 7
     """The quality check opens a cause when no run has stored a new day for more
