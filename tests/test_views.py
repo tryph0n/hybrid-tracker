@@ -1016,6 +1016,7 @@ def test_source_stops(rows, sources, domains, expected, days):
     assert [
         (s.source, s.last_day.strftime("%Y-%m-%d"), s.covers, s.shown) for s in stops
     ] == expected
+    assert all(s.reason == STOP_REASONS[s.source] for s in stops)
 
 
 @pytest.mark.parametrize(
@@ -1366,9 +1367,9 @@ def test_month_note(precisions, days, named):
     ],
 )
 def test_stop_text_names_the_last_covered_day_and_the_reason(covers, last_day, when):
-    stop = SourceStop("leiden", pd.Timestamp(last_day), covers, True)
+    stop = SourceStop("leiden", pd.Timestamp(last_day), covers, True, "Frozen.")
 
-    text = stop_text(stop, "Leiden", "Frozen.")
+    text = stop_text(stop, "Leiden")
 
     assert text.startswith(f"Leiden covers events up to {when}. Frozen. ")
     assert "does not mean fewer incidents" in text
@@ -1378,9 +1379,15 @@ def test_stop_text_puts_the_gap_reason_of_the_registry_in_the_language_of_the_se
     marked_french_catalogue, language
 ):
     language("fr")
-    stop = SourceStop("leiden", pd.Timestamp("2023-08-31"), "month", True)
+    stop = SourceStop(
+        "leiden",
+        pd.Timestamp("2023-08-31"),
+        "month",
+        True,
+        SOURCES["leiden"].gap_reason,
+    )
 
-    text = stop_text(stop, "Leiden", SOURCES["leiden"].gap_reason)
+    text = stop_text(stop, "Leiden")
 
     assert "[fr] The dataset covers 2022 to 2025. After" in text
 

@@ -1016,6 +1016,9 @@ class SourceStop:
     shown: bool
     """True when `last_day` is inside the shown period."""
 
+    reason: str
+    """The `gap_reason` of the source, as the registry writes it (not translated)."""
+
 
 def source_stops(
     events: pd.DataFrame,
@@ -1059,7 +1062,7 @@ def source_stops(
             key=COVERS_ORDER.index,
         )
         shown = days is None or last > today - pd.Timedelta(days=days)
-        stops.append(SourceStop(name, last, covers, shown))
+        stops.append(SourceStop(name, last, covers, shown, reason))
     return stops
 
 

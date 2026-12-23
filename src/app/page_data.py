@@ -153,7 +153,7 @@ def sources_section(
     context_notes = [
         gettext(
             "%(name)s holds %(holds)s, no incidents: its Events cell is blank.",
-            name=SOURCES[name].short_name,
+            name=cache.SOURCE_NAMES[name],
             holds=gettext(adapter.holds),
         )
         for name in listed_sources

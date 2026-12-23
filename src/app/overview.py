@@ -60,7 +60,6 @@ from tracker.display.views import (
     open_bin_date,
     stop_mark,
 )
-from tracker.sources import SOURCES
 
 TILE_LABELS = {
     "Incidents": lazy_gettext("Incidents"),
@@ -288,7 +287,7 @@ def timeline_figure(
     """
     weekly = is_weekly(filters.days)
     marks = tuple(
-        (SOURCES[stop.source].short_name, stop_mark(stop.last_day, weekly))
+        (cache.SOURCE_NAMES[stop.source], stop_mark(stop.last_day, weekly))
         for stop in stops
         if stop.shown
     )

@@ -36,7 +36,6 @@ from tracker.display.views import (
     WhereSplit,
     date_texts,
 )
-from tracker.sources import SOURCES
 
 if TYPE_CHECKING:
     from streamlit.elements.lib.column_types import ColumnConfig
@@ -533,10 +532,7 @@ def chart_blocks(notes: ChartNotes) -> None:
 
 def stop_texts(stops: list[SourceStop]) -> list[str]:
     """Return the text of each source that stops its data before the period."""
-    return [
-        stop_text(stop, cache.SHOWN_NAMES[stop.source], SOURCES[stop.source].gap_reason)
-        for stop in stops
-    ]
+    return [stop_text(stop, cache.SHOWN_NAMES[stop.source]) for stop in stops]
 
 
 def stops_note(stops: list[SourceStop]) -> None:
