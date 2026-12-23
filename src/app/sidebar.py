@@ -17,6 +17,7 @@ from tracker.display.labels import (
     CATEGORY_LABELS,
     DOMAIN_LABELS,
     EVENT_STATUS_LABELS,
+    FIELD_LABELS,
     country_name,
     country_sort_key,
 )
@@ -228,7 +229,7 @@ def render(
             key="sources",
         )
         domains = option_labels.multiselect(
-            gettext("Domain"),
+            str(FIELD_LABELS["domain"]),
             DOMAINS,
             format_func=lambda key: str(DOMAIN_LABELS[key]),
             on_change=select_domain_categories,
@@ -236,7 +237,7 @@ def render(
             key="domains",
         )
         categories = option_labels.multiselect(
-            gettext("Category"),
+            str(FIELD_LABELS["category"]),
             category_options,
             format_func=lambda key: str(CATEGORY_LABELS[key]),
             disabled=not uses_filters,
@@ -255,7 +256,7 @@ def render(
             key="actors",
         )
         attributions = option_labels.multiselect(
-            gettext("Attribution"),
+            str(FIELD_LABELS["attribution"]),
             ATTRIBUTIONS,
             format_func=lambda key: str(ATTRIBUTION_LABELS[key]),
             help=gettext(

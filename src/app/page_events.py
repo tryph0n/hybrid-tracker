@@ -23,6 +23,7 @@ from app.page_controls import (
 )
 from app.state import view_state
 from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.labels import FIELD_LABELS, translated
 from tracker.display.texts import as_written
 from tracker.display.views import (
     WHERE_PARTS,
@@ -105,7 +106,7 @@ def render(loaded: cache.Loaded) -> None:
     )
     labels = where_labels()
     where = st.segmented_control(
-        gettext("Place"),
+        str(FIELD_LABELS["place"]),
         [WHERE_ALL, *WHERE_PARTS],
         format_func=labels.__getitem__,
         required=True,
@@ -211,36 +212,6 @@ def credits_of_file(heading: str, family: str, rows: pd.DataFrame) -> None:
     st.caption(heading + "\n" + "\n".join(credit_lines(family, set(rows["source"]))))
 
 
-def field_labels() -> dict[str, str]:
-    """The label of each published column, in the language of the session."""
-    return {
-        "event_id": gettext("Event id"),
-        "source": gettext("Source"),
-        "date": gettext("Date"),
-        "end_date": gettext("End date"),
-        "date_precision": gettext("Date precision"),
-        "countries": gettext("Country"),
-        "place": gettext("Place"),
-        "lat": gettext("Latitude"),
-        "lon": gettext("Longitude"),
-        "geo_precision": gettext("Place precision"),
-        "domain": gettext("Domain"),
-        "category": gettext("Category"),
-        "subcategory": gettext("Subcategory"),
-        "title": gettext("What"),
-        "event_status": gettext("Status"),
-        "drone_presence": gettext("Drone presence"),
-        "actors": gettext("Actors"),
-        "actor_name": gettext("Threat actor"),
-        "attribution": gettext("Attribution"),
-        "attributed_by": gettext("Attributed by"),
-        "url": gettext("Link"),
-        "cluster_id": gettext("Incident id"),
-        "n_sources": gettext("Sources in this cluster"),
-        "is_canonical": gettext("First source of the cluster"),
-    }
-
-
 def draw_panel(panel: Panel) -> None:
     """Draw the panel of the chosen incident: the count, then one block for each row.
 
@@ -255,7 +226,7 @@ def draw_panel(panel: Panel) -> None:
             count=panel.n_sources,
         )
     )
-    labels = field_labels()
+    labels = translated(FIELD_LABELS)
     for row, words in zip(panel.rows, panel.words, strict=True):
         shown = row | words | {"source": cache.SOURCE_NAMES[row["source"]]}
         with st.container(border=True):

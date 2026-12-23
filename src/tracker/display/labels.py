@@ -57,6 +57,34 @@ ATTRIBUTION_LABELS = {
     "claimed": lazy_gettext("Claimed by a group"),
     "none": lazy_gettext("No attribution in the source"),
 }
+FIELD_LABELS = {
+    "event_id": lazy_gettext("Event id"),
+    "source": lazy_gettext("Source"),
+    "date": lazy_gettext("Date"),
+    "end_date": lazy_gettext("End date"),
+    "date_precision": lazy_gettext("Date precision"),
+    "countries": lazy_gettext("Country"),
+    "place": lazy_gettext("Place"),
+    "lat": lazy_gettext("Latitude"),
+    "lon": lazy_gettext("Longitude"),
+    "geo_precision": lazy_gettext("Place precision"),
+    "domain": lazy_gettext("Domain"),
+    "category": lazy_gettext("Category"),
+    "subcategory": lazy_gettext("Subcategory"),
+    "title": lazy_gettext("What"),
+    "event_status": lazy_gettext("Status"),
+    "drone_presence": lazy_gettext("Drone presence"),
+    "actors": lazy_gettext("Actors"),
+    "actor_name": lazy_gettext("Threat actor"),
+    "attribution": lazy_gettext("Attribution"),
+    "attributed_by": lazy_gettext("Attributed by"),
+    "url": lazy_gettext("Link"),
+    "cluster_id": lazy_gettext("Incident id"),
+    "n_sources": lazy_gettext("Sources in this cluster"),
+    "is_canonical": lazy_gettext("First source of the cluster"),
+}
+"""The word for each published column, in the table of an incident, its detail, the
+hover of its map place, the filters and the tables of the codes."""
 # What each value of the schema lists means, as the data dictionary and decision
 # record 0002 give it. A domain has no entry: its meaning is its categories.
 EVENT_STATUS_MEANINGS = {

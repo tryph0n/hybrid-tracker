@@ -28,6 +28,7 @@ from tracker.display.labels import (
     DRONE_PRESENCE_LABELS,
     EVENT_STATUS_LABELS,
     EVENT_STATUS_MEANINGS,
+    FIELD_LABELS,
     country_name,
     translated,
 )
@@ -1268,9 +1269,9 @@ def definitions_table() -> pd.DataFrame:
         for domain in DOMAINS
     }
     kinds = [
-        (gettext("Domain"), DOMAINS, DOMAIN_LABELS, domain_meanings),
+        (str(FIELD_LABELS["domain"]), DOMAINS, DOMAIN_LABELS, domain_meanings),
         (
-            gettext("Attribution"),
+            str(FIELD_LABELS["attribution"]),
             ATTRIBUTIONS,
             ATTRIBUTION_LABELS,
             translated(ATTRIBUTION_MEANINGS),

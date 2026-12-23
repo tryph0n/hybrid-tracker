@@ -23,6 +23,7 @@ from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     DARK_PALETTE,
     DOMAIN_LABELS,
+    FIELD_LABELS,
     LIGHT_PALETTE,
     NEUTRAL,
     country_name,
@@ -530,17 +531,17 @@ def incident_hover(row: pd.Series, domains: Collection[str]) -> str:
     such a place has the colour "Several domains".
     """
     fields = [
-        (gettext("Date"), field_text(row["date"])),
-        (gettext("Place"), shown(row["place"])),
-        (gettext("Category"), shown(row["category_label"])),
-        (gettext("Drone presence"), shown(row["drone_presence_label"])),
-        (gettext("Attribution"), shown(row["attribution_label"])),
-        (gettext("Attributed by"), shown(row["attributed_by_label"])),
-        (gettext("Actors"), shown(row["actor_names"])),
+        (str(FIELD_LABELS["date"]), field_text(row["date"])),
+        (str(FIELD_LABELS["place"]), shown(row["place"])),
+        (str(FIELD_LABELS["category"]), shown(row["category_label"])),
+        (str(FIELD_LABELS["drone_presence"]), shown(row["drone_presence_label"])),
+        (str(FIELD_LABELS["attribution"]), shown(row["attribution_label"])),
+        (str(FIELD_LABELS["attributed_by"]), shown(row["attributed_by_label"])),
+        (str(FIELD_LABELS["actors"]), shown(row["actor_names"])),
         (gettext("Point"), shown(translated(POINT_SOURCES).get(row["geo_precision"]))),
     ]
     if len(domains) > 1:
-        fields.insert(3, (gettext("Domain"), ", ".join(domains)))
+        fields.insert(3, (str(FIELD_LABELS["domain"]), ", ".join(domains)))
     return "<br>".join(
         [f"<b>{wrapped(row['title'])}</b>"]
         + [wrapped(formats.join(label, value)) for label, value in fields]

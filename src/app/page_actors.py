@@ -30,7 +30,7 @@ from tracker.display.actors import (
     sources_naming_groups,
 )
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.labels import ATTRIBUTION_LABELS
+from tracker.display.labels import ATTRIBUTION_LABELS, FIELD_LABELS
 from tracker.display.views import is_weekly, search_groups
 from tracker.reference.actors import SOURCE as GALAXY_SOURCE
 from tracker.sources import REFERENCES
@@ -290,7 +290,7 @@ def level_row(
             hide_index=True,
             placeholder="",
             column_config={
-                "by": gettext("Attributed by"),
+                "by": str(FIELD_LABELS["attributed_by"]),
                 "incidents": st.column_config.NumberColumn(
                     gettext("Incidents"), format=formats.count_format()
                 ),

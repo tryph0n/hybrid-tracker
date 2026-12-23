@@ -20,6 +20,7 @@ from tracker.display.charts import (
     theme_of,
     timeline_chart,
 )
+from tracker.display.labels import FIELD_LABELS
 from tracker.display.views import Place
 from tracker.schema import EUROPEAN_STATES
 
@@ -572,6 +573,32 @@ def test_the_hover_of_a_place_with_one_incident_keeps_each_french_colon_with_its
     assert "[fr] Domain\u00a0: Air, Cyber" in lines
     assert not any(line.startswith(":") for line in lines)
     assert text.count("\u00a0:") == 9
+
+
+@pytest.mark.parametrize("french", [False, True], ids=["english", "french"])
+def test_the_hover_of_a_place_names_each_field_with_the_word_of_the_field_labels(
+    marked_french_catalogue, language, french
+):
+    language("fr" if french else "en")
+    located, _ = map_frames()
+    colon = "\u00a0:" if french else ":"
+
+    text = charts.incident_hover(located.iloc[2], ["Air", "Cyber"])
+
+    lines = text.split("<br>")
+    for field in (
+        "date",
+        "place",
+        "domain",
+        "category",
+        "drone_presence",
+        "attribution",
+        "attributed_by",
+        "actors",
+    ):
+        assert any(
+            line.startswith(f"{FIELD_LABELS[field]}{colon}") for line in lines
+        ), field
 
 
 def test_the_hover_of_a_place_with_several_incidents_keeps_each_french_colon_with_its_label(
