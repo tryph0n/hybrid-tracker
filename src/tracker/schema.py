@@ -104,6 +104,20 @@ COUNTRY_FROM_CURATION = "curation"
 # Columns of the sources table, in file order; `source` is the registry key.
 SOURCE_COLUMNS = ["source", "title", "kind", "homepage", "licence", "citation"]
 
+# Columns of the quality table that the data run writes and the pages read.
+QUALITY_SOURCE = "source"
+QUALITY_RUN_AT = "run_at"
+QUALITY_ROWS = "rows"
+QUALITY_ROWS_ADDED = "rows_added"
+QUALITY_ROWS_REMOVED = "rows_removed"
+QUALITY_LATEST_EVENT_DATE = "latest_event_date"
+QUALITY_LAST_FETCH_AT = "last_fetch_at"
+QUALITY_DOWNLOADED_AT = "downloaded_at"
+QUALITY_UPDATED_BY_SOURCE = "updated_by_source"
+
+DAY_FORMAT = "%Y-%m-%d"
+"""`strftime` format of the published dates."""
+
 DOMAINS = [
     "air",
     "sabotage",
@@ -222,6 +236,41 @@ EUROPEAN_STATES = frozenset(
 )
 
 DATE_PRECISIONS = ["day", "approximate", "month", "year"]
+
+COARSE_PRECISIONS = ["month", "year"]
+"""The precisions coarser than a day: the date is the first day of its period."""
+
+COARSER_THAN_MONTH = ["year"]
+"""The precisions coarser than a month."""
+
+PRECISION_COVERS = {
+    "day": "day",
+    "approximate": "day",
+    "month": "month",
+    "year": "year",
+}
+"""What a date of each precision covers: a day, a month or a year."""
+
+COVERS_ORDER = ["day", "month", "year"]
+"""The values of `PRECISION_COVERS`, from the narrowest to the widest."""
+
+PERIOD_END = {"month": pd.offsets.MonthEnd(0), "year": pd.offsets.YearEnd(0)}
+"""The offset from a date to the last day of its period, for a coarse precision."""
+
+
+def last_covered_days(dates: pd.Series, precisions: pd.Series) -> pd.Series:
+    """The last day that each date covers: a month or year date covers its whole span."""
+    ends = dates
+    for precision, offset in PERIOD_END.items():
+        ends = ends.mask(precisions == precision, dates + offset)
+    return ends
+
+
+def last_covered_day(day: date, precision: str) -> date:
+    """The last day that one date covers, by its `date_precision`."""
+    offset = PERIOD_END.get(precision)
+    return day if offset is None else (pd.Timestamp(day) + offset).date()
+
 
 GEO_PRECISIONS = ["exact", "place", "country", "sea", "region"]
 
@@ -388,10 +437,10 @@ def validate(events: pd.DataFrame) -> None:
         raise UserError("attribution none needs empty actors")
 
     # Raises ValueError on a date that does not parse with %Y-%m-%d.
-    start = pd.to_datetime(events["date"], format="%Y-%m-%d")
+    start = pd.to_datetime(events["date"], format=DAY_FORMAT)
     end_text = events["end_date"].astype("string").fillna("")
     has_end = end_text != ""
-    end = pd.to_datetime(end_text[has_end], format="%Y-%m-%d")
+    end = pd.to_datetime(end_text[has_end], format=DAY_FORMAT)
     if (end < start[has_end]).any():
         raise UserError("end_date before date")
 

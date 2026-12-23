@@ -34,6 +34,7 @@ from tracker.display.views import (
     bin_starts,
     country_bars,
     domain_hover,
+    field_text,
     places,
     sort_by_name,
 )
@@ -529,7 +530,7 @@ def incident_hover(row: pd.Series, domains: Collection[str]) -> str:
     such a place has the colour "Several domains".
     """
     fields = [
-        (gettext("Date"), row["date"].strftime("%Y-%m-%d")),
+        (gettext("Date"), field_text(row["date"])),
         (gettext("Place"), shown(row["place"])),
         (gettext("Category"), shown(row["category_label"])),
         (gettext("Drone presence"), shown(row["drone_presence_label"])),

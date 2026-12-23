@@ -5,12 +5,13 @@ import pytest
 from tracker.display.labels import (
     DARK_PALETTE,
     DOMAIN_LABELS,
+    DRONE_PRESENCE_LABELS,
     LIGHT_PALETTE,
     NEUTRAL,
     country_name,
     translated,
 )
-from tracker.schema import DOMAINS
+from tracker.schema import DOMAINS, DRONE_PRESENCES
 
 PALETTES = [
     pytest.param(LIGHT_PALETTE, id="light"),
@@ -48,3 +49,7 @@ def test_labels_come_out_in_the_language_of_the_session_in_one_process(
     assert translated(DOMAIN_LABELS)["air"] == "Aerien"
     language("en")
     assert translated(DOMAIN_LABELS)["air"] == "Air"
+
+
+def test_each_drone_presence_of_the_schema_has_a_label():
+    assert set(DRONE_PRESENCE_LABELS) == set(DRONE_PRESENCES)

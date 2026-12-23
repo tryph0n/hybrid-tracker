@@ -25,6 +25,7 @@ from tracker.display.views import (
     last_fetch,
     sort_by_name,
 )
+from tracker.schema import COARSE_PRECISIONS
 
 SITE_NAME = "Europe Hybrid Incidents Tracker"
 """The name of the site, a proper name that stays English on a French page: the heading of the Overview and the end of each document title."""
@@ -762,7 +763,7 @@ def month_note(lines: pd.DataFrame, days: int | None, names: Mapping[str, str]) 
     if days is None:
         return ""
     named = set(
-        lines.loc[lines["date_precision"].isin(["month", "year"]), "line_source"]
+        lines.loc[lines["date_precision"].isin(COARSE_PRECISIONS), "line_source"]
     )
     if not named:
         return ""

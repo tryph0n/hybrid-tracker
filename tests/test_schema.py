@@ -1,6 +1,7 @@
 """The rules of tracker.schema.validate on the stored-format samples."""
 
 import re
+from datetime import date
 
 import pandas as pd
 import pytest
@@ -13,6 +14,8 @@ from tracker.schema import (
     DOMAINS,
     EUROPEAN_STATES,
     code_list,
+    last_covered_day,
+    last_covered_days,
     make_event_id,
     read_csv,
     validate,
@@ -280,3 +283,30 @@ def test_european_states_equal_the_list_of_decision_record_0002():
 )
 def test_code_list(cell, expected):
     assert code_list(cell) == expected
+
+
+LAST_COVERED = [
+    pytest.param("2024-03-15", "day", "2024-03-15", id="day"),
+    pytest.param("2024-03-15", "approximate", "2024-03-15", id="approximate"),
+    pytest.param("2024-03-01", "month", "2024-03-31", id="month-of-31-days"),
+    pytest.param("2024-02-01", "month", "2024-02-29", id="month-of-29-days"),
+    pytest.param("2023-02-01", "month", "2023-02-28", id="month-of-28-days"),
+    pytest.param("2024-01-01", "year", "2024-12-31", id="year"),
+]
+
+
+@pytest.mark.parametrize(("day", "precision", "expected"), LAST_COVERED)
+def test_last_covered_day_ends_a_month_or_year_date_on_the_last_day_of_its_period(
+    day, precision, expected
+):
+    assert last_covered_day(date.fromisoformat(day), precision) == date.fromisoformat(
+        expected
+    )
+
+
+def test_last_covered_days_gives_the_same_days_for_a_column():
+    days, precisions, expected = zip(*(p.values for p in LAST_COVERED), strict=True)
+    result = last_covered_days(
+        pd.Series(pd.to_datetime(list(days))), pd.Series(list(precisions))
+    )
+    assert result.dt.strftime("%Y-%m-%d").tolist() == list(expected)
