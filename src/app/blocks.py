@@ -216,7 +216,7 @@ def events_link(
     Args:
         label: The label of the list, one for each list.
         events_page: The Events page.
-        params: The query parameters of the links, as `link_params` gives them.
+        params: The query parameters of the links, as `view_params` gives them.
         code: The code of the place filter: `where` in the address.
     """
     return TileLink(events_page, label, LIST_ICON, {**params, WHERE_KEY: [code]})
@@ -451,7 +451,7 @@ def count_tiles(
 
     Args:
         events_page: The Events page.
-        params: The query parameters of the links, as `link_params` gives them.
+        params: The query parameters of the links, as `view_params` gives them.
         tiles: The parts of the split to draw, from `where_parts`.
     """
     tile_row(
