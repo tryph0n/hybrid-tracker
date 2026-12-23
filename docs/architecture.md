@@ -672,6 +672,7 @@ flowchart TB
   module_make_formats_py --> module_tracker_countries
   module_make_formats_py --> module_tracker_display_i18n
   module_make_formats_py --> module_tracker_paths
+  module_measure_load_py --> module_app_navigation
   module_measure_load_py --> module_tracker_paths
 ```
 
