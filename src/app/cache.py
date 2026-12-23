@@ -203,13 +203,7 @@ def prepared_events(_events: pd.DataFrame, commit: str, language: str) -> pd.Dat
         The events with the dates as timestamps and the columns of
         `tracker.display.views.prepare_events`.
     """
-    events = _events.assign(
-        date=pd.to_datetime(_events["date"]),
-        end_date=pd.to_datetime(_events["end_date"]),
-    )
-    if "drone_presence" not in events:
-        events["drone_presence"] = None
-    return prepare_events(events)
+    return prepare_events(_events)
 
 
 figure_cache = st.cache_resource(max_entries=FIGURE_CACHE_ENTRIES, show_spinner=False)

@@ -1,6 +1,7 @@
 """The Data and method page: the sources, the definitions and the known limits."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import Any
 
 import pandas as pd
 import streamlit as st
@@ -14,9 +15,12 @@ from app.blocks import (
     chart_config,
 )
 from tracker.display import formats
-from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.display.texts import approximate_help
 from tracker.display.views import (
+    DEFINITIONS_LABELS,
+    FRESHNESS_LABELS,
+    SOURCES_LABELS,
     coverage_bars,
     definitions_table,
     freshness_table,
@@ -63,6 +67,28 @@ def sections_list() -> None:
     )
 
 
+def column_config(
+    labels: Mapping[str, LazyString],
+    special: Mapping[str, Callable[[str], Any]] | None = None,
+) -> dict[str, Any]:
+    """Build the column configuration of a table from the labels of its columns.
+
+    Args:
+        labels: The label of each column, by column name.
+        special: For a column that needs more than a label, the function that
+            builds its configuration from the text of its label.
+
+    Returns:
+        One entry for each column of `labels`: the label as text, or the
+        configuration that `special` builds.
+    """
+    special = special or {}
+    return {
+        name: special[name](str(label)) if name in special else str(label)
+        for name, label in labels.items()
+    }
+
+
 def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     """Draw the title, the scope sentence, then each section of the page.
 
@@ -107,48 +133,49 @@ def sources_section(
     """
     section_header("sources")
     st.dataframe(
-        table.drop(columns=["From", "To"]).rename(
-            columns={"From text": "From", "To text": "To"}
-        ),
+        table.drop(columns=["From", "To"]),
         # A missing value shows as a blank cell, not "None", and Events stays a
         # number column, so it sorts as numbers.
         placeholder="",
         hide_index=True,
-        column_config={
-            "Short name": st.column_config.TextColumn(
-                gettext("Short name"), pinned=True
-            ),
-            "Source": gettext("Source"),
-            "Update": gettext("Update"),
-            "Events": st.column_config.NumberColumn(
-                gettext("Events"),
-                format=formats.count_format(),
-                help=gettext(
-                    "The rows of the source in the published data, whatever the "
-                    "filters. One incident can have rows from several sources, so "
-                    "the Events page, which counts incidents, shows other numbers. "
-                    "Blank: the source holds no incidents (see the note below)."
+        column_config=column_config(
+            SOURCES_LABELS,
+            {
+                "Short name": lambda label: st.column_config.TextColumn(
+                    label, pinned=True
                 ),
-            ),
-            "Downloaded": st.column_config.TextColumn(
-                gettext("Downloaded"),
-                help=gettext("Time of the download whose data this table shows."),
-            ),
-            "Updated by source": st.column_config.TextColumn(
-                gettext("Updated by source"),
-                help=gettext(
-                    "Date of the last change that the source gives. "
-                    "Blank: the source gives no date. The To column gives the "
-                    "newest date of its data."
+                "Events": lambda label: st.column_config.NumberColumn(
+                    label,
+                    format=formats.count_format(),
+                    help=gettext(
+                        "The rows of the source in the published data, whatever the "
+                        "filters. One incident can have rows from several sources, "
+                        "so the Events page, which counts incidents, shows other "
+                        "numbers. Blank: the source holds no incidents (see the "
+                        "note below)."
+                    ),
                 ),
-            ),
-            "From": st.column_config.TextColumn(
-                gettext("From"), help=approximate_help()
-            ),
-            "To": st.column_config.TextColumn(gettext("To"), help=approximate_help()),
-            "Licence": gettext("Licence"),
-            "Link": st.column_config.LinkColumn(gettext("Link")),
-        },
+                "Downloaded": lambda label: st.column_config.TextColumn(
+                    label,
+                    help=gettext("Time of the download whose data this table shows."),
+                ),
+                "Updated by source": lambda label: st.column_config.TextColumn(
+                    label,
+                    help=gettext(
+                        "Date of the last change that the source gives. "
+                        "Blank: the source gives no date. The To column gives the "
+                        "newest date of its data."
+                    ),
+                ),
+                "From text": lambda label: st.column_config.TextColumn(
+                    label, help=approximate_help()
+                ),
+                "To text": lambda label: st.column_config.TextColumn(
+                    label, help=approximate_help()
+                ),
+                "Link": lambda label: st.column_config.LinkColumn(label),
+            },
+        ),
     )
     context_notes = [
         gettext(
@@ -212,22 +239,20 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
     st.dataframe(
         table,
         hide_index=True,
-        column_config={
-            "Short name": st.column_config.TextColumn(
-                gettext("Short name"), pinned=True
-            ),
-            "Rows": st.column_config.NumberColumn(
-                gettext("Rows"), format=formats.count_format()
-            ),
-            "Added": st.column_config.NumberColumn(
-                gettext("Added"), format=formats.count_format()
-            ),
-            "Removed": st.column_config.NumberColumn(
-                gettext("Removed"), format=formats.count_format()
-            ),
-            "Newest event": gettext("Newest event"),
-            "Last fetch": gettext("Last fetch"),
-        },
+        column_config=column_config(
+            FRESHNESS_LABELS,
+            {
+                "Short name": lambda label: st.column_config.TextColumn(
+                    label, pinned=True
+                ),
+                **{
+                    name: lambda label: st.column_config.NumberColumn(
+                        label, format=formats.count_format()
+                    )
+                    for name in ("Rows", "Added", "Removed")
+                },
+            },
+        ),
     )
     st.caption(
         gettext(
@@ -254,12 +279,7 @@ def definitions_section() -> None:
     st.dataframe(
         definitions_table(),
         hide_index=True,
-        column_config={
-            "Kind": gettext("Kind"),
-            "Code": gettext("Code"),
-            "Label": gettext("Label"),
-            "Meaning": gettext("Meaning"),
-        },
+        column_config=column_config(DEFINITIONS_LABELS),
     )
 
 
@@ -291,7 +311,7 @@ def inclusion_section(listed_sources: list[str]) -> None:
         ),
         width=TEXT_WIDTH,
     )
-    if all(name in listed_sources for name in ("cedb", "eurepoc")):
+    if data_limits.all_listed(("cedb", "eurepoc"), listed_sources):
         st.markdown(
             gettext(
                 "Some sources record as the state the country of origin of the group "
@@ -324,7 +344,7 @@ def limits_section(listed_sources: list[str]) -> None:
         gettext("Counts are de-duplicated across sources only, not inside one source."),
         width=TEXT_WIDTH,
     )
-    if all(name in listed_sources for name in ("cedb", "eurepoc")):
+    if data_limits.all_listed(("cedb", "eurepoc"), listed_sources):
         st.markdown(
             gettext("A CEDB row and the EuRepoC row of one incident count twice."),
             width=TEXT_WIDTH,

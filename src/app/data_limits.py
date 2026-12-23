@@ -6,6 +6,7 @@ count them and they do not follow the filters or the daily refresh. A change of 
 filter or of the de-duplication updates its line here.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 import pandas as pd
@@ -306,6 +307,12 @@ EUVSDISINFO_ITEMS = [
 ]
 
 
+def all_listed(sources: Iterable[str], listed_sources: Iterable[str]) -> bool:
+    """Tell if every source of `sources` is in `listed_sources`."""
+    listed = set(listed_sources)
+    return all(source in listed for source in sources)
+
+
 def shown(items: list[Item], listed_sources: list[str]) -> list[str]:
     """Return the texts of the items whose sources all have published rows.
 
@@ -318,9 +325,7 @@ def shown(items: list[Item], listed_sources: list[str]) -> list[str]:
         The texts in the language of the session.
     """
     return [
-        str(item.text)
-        for item in items
-        if all(source in listed_sources for source in item.sources)
+        str(item.text) for item in items if all_listed(item.sources, listed_sources)
     ]
 
 

@@ -44,3 +44,15 @@ def test_each_line_shows_when_every_source_has_published_rows():
     assert len(data_limits.shown(ALL_ITEMS, listed)) == len(ALL_ITEMS)
     assert len(data_limits.steps_table(listed)) == len(data_limits.STEPS)
     assert data_limits.steps_table([]).empty
+
+
+@pytest.mark.parametrize(
+    ("sources", "listed", "expected"),
+    [
+        (("cedb", "eurepoc"), ["eodi", "cedb", "eurepoc"], True),
+        (("cedb", "eurepoc"), ["eodi", "cedb"], False),
+        ((), [], True),
+    ],
+)
+def test_all_listed_needs_every_source_of_the_list(sources, listed, expected):
+    assert data_limits.all_listed(sources, listed) is expected

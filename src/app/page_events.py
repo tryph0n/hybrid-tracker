@@ -31,6 +31,7 @@ from tracker.display.views import (
     cc_by_rows,
     incident_panel,
     member,
+    published_csv,
     search_incidents,
     where_part,
 )
@@ -152,10 +153,7 @@ def render(loaded: cache.Loaded) -> None:
         """The builder of the CSV of `rows`, called when the reader clicks."""
 
         def build() -> str:
-            return rows.assign(
-                date=rows["date"].dt.strftime("%Y-%m-%d"),
-                end_date=rows["end_date"].dt.strftime("%Y-%m-%d"),
-            )[PUBLISHED_COLUMNS].to_csv(index=False)
+            return published_csv(rows)
 
         return build
 
