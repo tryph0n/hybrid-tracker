@@ -43,6 +43,8 @@ from tracker.display import hub, i18n
 from tracker.schema import read_csv
 from tracker.sources import SOURCES, cedb, eodi, eurepoc, euvsdisinfo, leiden
 
+REAL_LOCALES = i18n.LOCALES
+
 EVENT_SOURCES = {
     name: source for name, source in SOURCES.items() if source.table == "events"
 }
@@ -97,6 +99,43 @@ def language():
     i18n.set_language_provider(lambda: i18n.DEFAULT_LANGUAGE)
 
 
+def compile_catalogue(po_file, target):
+    """Compile a .po file to `<target>/<lang>/LC_MESSAGES/messages.mo`, as `pybabel compile` does.
+
+    A fuzzy entry and an entry with an empty text are left out.
+    """
+    with po_file.open("rb") as file:
+        catalog = read_po(file)
+    folder = target / po_file.parts[-3] / "LC_MESSAGES"
+    folder.mkdir(parents=True)
+    with (folder / "messages.mo").open("wb") as file:
+        write_mo(file, catalog)
+
+
+@pytest.fixture(autouse=True)
+def template_only_locales(tmp_path_factory, monkeypatch):
+    """Point the app catalogues at a folder with the template and no compiled French.
+
+    A local run has no compiled French catalogue, or the one of an old compile,
+    while CI compiles the real one before the tests. A test gives the same result
+    in both with this folder. A test of the real French uses `real_french_catalogue`.
+    """
+    folder = tmp_path_factory.mktemp("locales")
+    shutil.copy(REAL_LOCALES / "messages.pot", folder)
+    monkeypatch.setattr(i18n, "LOCALES", folder)
+
+
+@pytest.fixture
+def real_french_catalogue(tmp_path, monkeypatch):
+    """The committed French catalogue, compiled into a temporary folder for the test."""
+    po_file = REAL_LOCALES / "fr" / "LC_MESSAGES" / "messages.po"
+    if not po_file.exists():
+        pytest.skip("the French catalogue is not committed yet")
+    compile_catalogue(po_file, tmp_path)
+    monkeypatch.setattr(i18n, "LOCALES", tmp_path)
+    return tmp_path
+
+
 @pytest.fixture
 def labels_catalogue(tmp_path, monkeypatch):
     """A French catalogue of a few labels and figure texts, compiled to a .mo file.
@@ -128,7 +167,7 @@ def marked_french_catalogue(tmp_path, monkeypatch):
     gettext in French starts with the mark, and a plural message has the forms of
     the French rule (0 and 1 take the singular, so 2 takes the plural).
     """
-    with (Path(i18n.LOCALES) / "messages.pot").open("rb") as file:
+    with (REAL_LOCALES / "messages.pot").open("rb") as file:
         template = read_po(file)
     catalog = Catalog(locale="fr")
     for message in template:

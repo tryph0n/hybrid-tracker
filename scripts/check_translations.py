@@ -15,7 +15,11 @@ records is not the hash of its English block.
 
 `app` re-extracts the template of the app catalogue (`src/tracker/locales`),
 fails when its messages differ from the committed template, and applies the
-`sync` rules on messages to each app catalogue.
+`sync` rules on messages to each app catalogue. It also fails on a French text
+that drops or renames a placeholder of its English entry (in any plural form),
+on a lone `%` in a plural entry or in an entry with a placeholder, and on a
+plain space before `:` `;` `!` `?`, after `«` or before `»`: `pybabel compile`
+lets these through, and the first two fail only when the page shows the text.
 
 `structure` compares the built English and French HTML of each translated
 page, and fails when the headings (levels, count and order), the diagram node
@@ -59,6 +63,7 @@ import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
 
+from babel.messages import Message
 from babel.messages.frontend import CommandLineInterface
 from babel.messages.pofile import read_po
 
@@ -74,6 +79,9 @@ FRENCH_HTML = DOCS / "_build" / f"html-{LANGUAGE}"
 APP_LOCALES = i18n.LOCALES
 APP_TEMPLATE = APP_LOCALES / f"{i18n.DOMAIN}.pot"
 
+PLACEHOLDER = re.compile(r"%\((\w+)\)[-#0 +]*\d*(?:\.\d+)?[a-zA-Z]")
+LONE_PERCENT = re.compile(r"%(?!%)")
+PLAIN_SPACE_MARK = re.compile(r" [:;!?»]|« ")
 ONLY = re.compile(
     r"^(?P<fence>`{4,})\{only\} lang_(?P<lang>en|fr)\n(?P<body>.*?)^(?P=fence)$",
     re.MULTILINE | re.DOTALL,
@@ -161,10 +169,16 @@ def shown_id(message_id: str | tuple[str, ...]) -> str:
     return singular.replace("\n", " ")[:60]
 
 
+def catalogue_messages(path: Path) -> dict[tuple[object, str | None], Message]:
+    """The messages of a catalogue by (message ID, context), without the header."""
+    with path.open("rb") as file:
+        return {(m.id, m.context): m for m in read_po(file) if m.id}
+
+
 def message_problems(domain: str, pot: Path, po: Path) -> list[str]:
     """The messages of a French catalogue that do not follow the English one."""
-    english = {(m.id, m.context): m for m in read_po(pot.open("rb")) if m.id}
-    french = {(m.id, m.context): m for m in read_po(po.open("rb")) if m.id}
+    english = catalogue_messages(pot)
+    french = catalogue_messages(po)
     problems = []
     for key, message in english.items():
         found = french.get(key)
@@ -180,6 +194,49 @@ def message_problems(domain: str, pot: Path, po: Path) -> list[str]:
         if key not in english:
             shown = shown_id(message.id)
             problems.append(f"{domain}: the template no longer has {shown!r}.")
+    return problems
+
+
+def forms_of(text: str | tuple[str, ...]) -> tuple[str, ...]:
+    """The texts of a message: one for a singular message, one for each plural form."""
+    return (text,) if isinstance(text, str) else tuple(text)
+
+
+def text_problems(domain: str, english: Message, french: Message) -> list[str]:
+    """What `pybabel compile` lets through in the French text of a message.
+
+    The first French form (a count of 0 or 1) follows the singular English text
+    and the other forms follow the plural English text.
+
+    Returns:
+        One text for each rule that a French form breaks, with the entry named.
+    """
+    english_forms = forms_of(english.id)
+    plural_or_placeholder = len(english_forms) > 1 or any(
+        PLACEHOLDER.search(form) for form in english_forms
+    )
+    shown = shown_id(english.id)
+    problems = []
+    for number, form in enumerate(forms_of(french.string)):
+        if not form:
+            continue
+        model = english_forms[min(number, len(english_forms) - 1)]
+        wanted, found = set(PLACEHOLDER.findall(model)), set(PLACEHOLDER.findall(form))
+        if wanted != found:
+            problems.append(
+                f"{domain}: form {number} of {shown!r} has the placeholders "
+                f"{sorted(found)}, the English text has {sorted(wanted)}."
+            )
+        bare = PLACEHOLDER.sub("", form.replace("%%", ""))
+        if plural_or_placeholder and LONE_PERCENT.search(bare):
+            problems.append(
+                f"{domain}: form {number} of {shown!r} has a lone `%`: write `%%`."
+            )
+        if PLAIN_SPACE_MARK.search(form):
+            problems.append(
+                f"{domain}: form {number} of {shown!r} has a plain space before "
+                "`:` `;` `!` `?` `\u00bb` or after `\u00ab`: write U+00A0."
+            )
     return problems
 
 
@@ -235,7 +292,12 @@ def app_problems(locales: Path, template: Path) -> list[str]:
         extract_template(fresh)
         problems = template_problems(template, fresh)
     for po in sorted(locales.glob(f"*/LC_MESSAGES/{i18n.DOMAIN}.po")):
-        problems += message_problems(f"app/{po.parts[-3]}", template, po)
+        domain = f"app/{po.parts[-3]}"
+        problems += message_problems(domain, template, po)
+        english = catalogue_messages(template)
+        for key, message in catalogue_messages(po).items():
+            if key in english:
+                problems += text_problems(domain, english[key], message)
     return problems
 
 

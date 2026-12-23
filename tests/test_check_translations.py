@@ -3,6 +3,7 @@
 import importlib.util
 
 import pytest
+from babel.messages import Message
 from conftest import ROOT
 
 spec = importlib.util.spec_from_file_location(
@@ -299,4 +300,95 @@ def test_message_problems_match_the_plural_form_and_the_context(tmp_path):
         "d: no translation for 'Open'.",
         "d: the template no longer has '%(count)d event'.",
         "d: the template no longer has 'Open'.",
+    ]
+
+
+NBSP = "\u00a0"
+PLURAL = ("%(number)s incident: %(state)s", "%(number)s incidents: %(state)s")
+
+
+@pytest.mark.parametrize(
+    ("english", "french", "expected"),
+    [
+        ("Hello", "Bonjour", []),
+        ("%(name)s: 5%%", f"%(name)s{NBSP}: 5%%", []),
+        (PLURAL, (f"%(number)s incident{NBSP}: %(state)s",) * 3, []),
+        ("%(name)s here", "ici", ["placeholders []"]),
+        ("%(name)s here", "%(nom)s ici", ["placeholders ['nom']"]),
+        (PLURAL, ("%(number)s a %(state)s",) * 2 + ("%(state)s c",), ["form 2"]),
+        (("One event", "%(count)d events"), ("Un", "%(count)d x", "%(count)d y"), []),
+        (PLURAL, ("%(number)s a %(state)s",) * 2 + ("%(number)s a",), ["form 2"]),
+        (PLURAL, ("%(number)s a %(state)s 5%",) * 3, ["lone `%`"] * 3),
+        ("%(n)s a", "%(n)s 5%", ["lone `%`"]),
+        ("%(n)s a", "%(n)s 5%%", []),
+        ("Rate 5%", "Taux 5%", []),
+        ("Rate", "Taux :", ["plain space"]),
+        ("Rate", "Taux ;", ["plain space"]),
+        ("Rate", "Quoi !", ["plain space"]),
+        ("Rate", "Quoi ?", ["plain space"]),
+        ("Rate", "« mot »", ["plain space"]),
+        ("Rate", f"«{NBSP}mot{NBSP}»", []),
+        ("Rate", f"a{NBSP}: b: c", []),
+        ("Rate", "a, b. c", []),
+    ],
+    ids=[
+        "plain",
+        "percent and nbsp",
+        "plural ok in three forms",
+        "dropped placeholder",
+        "renamed placeholder",
+        "wrong placeholder in the third form",
+        "singular with no placeholder",
+        "dropped in the third form",
+        "lone percent in each plural form",
+        "lone percent beside a placeholder",
+        "doubled percent",
+        "lone percent in a plain entry",
+        "space before colon",
+        "space before semicolon",
+        "space before exclamation",
+        "space before question",
+        "space inside guillemets",
+        "nbsp inside guillemets",
+        "nbsp before colon, none after",
+        "no mark",
+    ],
+)
+def test_text_problems_name_each_rule_that_a_french_text_breaks(
+    english, french, expected
+):
+    problems = check.text_problems("d", Message(english), Message(english, french))
+
+    assert len(problems) == len(expected)
+    for problem, part in zip(problems, expected, strict=True):
+        assert problem.startswith("d: form ") and part in problem
+        assert repr(check.shown_id(english)) in problem
+
+
+def test_the_app_check_reports_the_text_rules_of_a_catalogue_with_the_entry_named(
+    tmp_path, monkeypatch
+):
+    template = tmp_path / "messages.pot"
+    template.write_text(catalogue(("", "%(n)s left", ""), ("", "Done", "")))
+    monkeypatch.setattr(
+        check,
+        "extract_template",
+        lambda target: target.write_text(template.read_text()),
+    )
+    fr = tmp_path / "fr" / "LC_MESSAGES"
+    fr.mkdir(parents=True)
+    (fr / "messages.po").write_text(
+        catalogue(("", "%(n)s left", "reste 5%"), ("", "Done", "Fini !"))
+    )
+
+    assert check.app_problems(tmp_path, template) == [
+        (
+            "app/fr: form 0 of '%(n)s left' has the placeholders [], the English "
+            "text has ['n']."
+        ),
+        "app/fr: form 0 of '%(n)s left' has a lone `%`: write `%%`.",
+        (
+            "app/fr: form 0 of 'Done' has a plain space before `:` `;` `!` `?` "
+            "`\u00bb` or after `\u00ab`: write U+00A0."
+        ),
     ]

@@ -68,9 +68,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   method page link to them, and they open from their address. After
   `st.navigation` returns the page, the entry point calls `st.set_page_config` a
   second time with the document title (`navigation.document_title`): the page
-  title, then " - " and the site name (`texts.SITE_NAME`), in the language of
-  the session, and the site name alone on the Overview, whose heading is the site
-  name. `[client] showErrorDetails = "type"` in `.streamlit/config.toml` makes a
+  title, then " - " and the site name (`texts.SITE_NAME`), and the site name
+  alone on the Overview, whose heading is the site name. The site name is a
+  plain string, not a catalogue entry: it is a proper name and stays English on
+  a French page. `[client] showErrorDetails = "type"` in `.streamlit/config.toml` makes a
   visitor see the type of an error of a page and not its message or its stack.
   The menu of pages is in the top header on a wide screen (checked at 1400 px),
   and the sidebar holds the filters only. On a narrow screen (checked at 390 px,
@@ -948,7 +949,8 @@ docs catalogues above: it has its own folder, one `messages` domain, and
 3. Update the catalogues of the existing languages after a new extract:
    `uv run pybabel update --ignore-obsolete -i src/tracker/locales/messages.pot -d src/tracker/locales`
    A new entry has an empty `msgstr`; a changed one has the flag `#, fuzzy`,
-   which the compiler skips. Translate it and delete the flag.
+   which the compiler skips. Write the French text with the glossary and the
+   typography below, and delete the flag.
 4. Compile the `.mo` files: `uv run pybabel compile -d src/tracker/locales`.
 
 Steps 3 and 4 exit 1 with "no message catalogs found" while the folder holds no
@@ -961,9 +963,93 @@ CI runs `uv run python scripts/check_translations.py app` before the tests. It
 fails when the template differs from a new extract (the header, the locations
 and the order are left out), and when a catalogue has a missing or a fuzzy entry,
 an entry that the template no longer has, or a plural entry with an empty form.
+It also checks each French text, because `pybabel compile` lets these through:
+the placeholder names of each plural form are those of the English entry (the
+first French form follows the English singular, the others the English plural);
+a `%` of a plural entry, or of an entry with a placeholder, is written `%%`
+(a lone `%` compiles, then raises `ValueError` when the page shows the text);
+and no plain space comes before `:` `;` `!` `?`, after `«` or before `»` (write
+a no-break space U+00A0, so that the mark does not wrap to the next line).
 Run it after step 1, and
 after step 3 for each language. CI then compiles the catalogues, and skips the
 step while the folder holds no `.po` file.
+
+### French glossary
+
+One French name for each term of the app, in every entry. The check does not
+test the names: the review of the French text does.
+
+| English | French |
+|---|---|
+| incident | incident |
+| event | événement |
+| source | source |
+| domain | domaine (Air: Aérien) |
+| category | catégorie |
+| attribution | attribution |
+| attribution levels | Attribuée par une autorité, Évaluée par les analystes de la source, Revendiquée par un groupe, Aucune attribution dans la source |
+| event status | statut de l'événement |
+| state (a political entity) | État |
+| country | pays |
+| actor | acteur |
+| place | lieu |
+| point (on the map) | point |
+| coordinates | coordonnées |
+| period, filter, legend | période, filtre, légende |
+| hatched | hachuré |
+| refresh | actualisation |
+| snapshot | instantané |
+| revision | révision |
+| Overview | Vue d'ensemble |
+| Geography | Géographie |
+| Countries affected | Pays touchés |
+| Events | Événements |
+| Actors | Acteurs |
+| Data and method | Données et méthode |
+| About | À propos |
+| Credits | Crédits |
+| cluster (records of one incident) | regroupement |
+| count (noun) | décompte |
+| group (threat group) | groupe |
+| alias | alias |
+| table (data table: quality table, published tables) | table (table de qualité, tables publiées) |
+| table drawn on a page (Sources table) | tableau (tableau Sources) |
+| GNSS interference | interférences GNSS |
+| frozen snapshot | instantané figé |
+| decision record | fiche de décision |
+| app | application |
+| hover (noun) | survol |
+| town centre (GeoNames) | centre de la localité |
+| place below the country | lieu plus précis que le pays |
+| serve (rows, a file) | fournir |
+| fetch | récupération |
+| download | téléchargement |
+| de-duplication | déduplication |
+| maintainer | mainteneur |
+| register (of sources) | registre |
+| inclusion rule | règle d'inclusion |
+| dataset | jeu de données |
+| open dataset, NonCommercial dataset | jeu de données ouvert, jeu de données non commercial |
+| Short name (column) | Nom court |
+| Dismissed by the source | Rejeté par la source |
+| Ruled out | Écarté |
+| top N | top N |
+| tracker (the processing of the project) | tracker |
+
+A proper name stays as it is: the site name, the names of the sources, GeoNames,
+Hugging Face and the Hub. A new term goes in this table in the commit that uses it.
+
+### French typography
+
+- A no-break space U+00A0 comes before `:` `;` `!` `?`, after `«` and before `»`,
+  so that the mark does not wrap to the next line. The app check
+  (`scripts/check_translations.py app`) fails on a plain space there.
+- The apostrophe is the straight `'`, as in the French docs catalogues.
+- No narrow no-break space U+202F in the catalogue: the numbers and the dates
+  come from the format module of the app (`tracker.display.formats`).
+- A French plural entry has three forms: the first covers 0 and 1 and follows
+  the English singular, the second is for exact millions (`%(number)s d'incidents`),
+  the third is the plural.
 
 ## Run the checks
 

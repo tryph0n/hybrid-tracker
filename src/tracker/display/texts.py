@@ -26,8 +26,8 @@ from tracker.display.views import (
     sort_by_name,
 )
 
-SITE_NAME = lazy_gettext("Europe Hybrid Incidents Tracker")
-"""The name of the site: the heading of the Overview and the end of each document title."""
+SITE_NAME = "Europe Hybrid Incidents Tracker"
+"""The name of the site, a proper name that stays English on a French page: the heading of the Overview and the end of each document title."""
 
 COUNTRIES_HELP = lazy_gettext(
     "States of the European list of the data scope (43 states) that the "

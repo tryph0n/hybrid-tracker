@@ -126,7 +126,7 @@ def document_title(page: st.Page) -> str:
         page: The page that the visitor chose, from `st.navigation`.
     """
     if is_overview(page.url_path):
-        return str(SITE_NAME)
+        return SITE_NAME
     return f"{page.title} - {SITE_NAME}"
 
 
