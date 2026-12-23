@@ -9,7 +9,12 @@ import pytest
 from test_views import left_out_of
 
 from app.overview import last_30_tile
-from tracker.display.texts import count_title, left_out_note, stop_text
+from tracker.display.texts import (
+    count_title,
+    left_out_note,
+    selection_size,
+    stop_text,
+)
 from tracker.display.views import SourceStop
 
 SRC = Path(__file__).resolve().parents[1] / "src"
@@ -124,3 +129,29 @@ def test_the_last_30_days_tile_writes_its_figure_and_change_in_the_page_language
     tile = last_30_tile(shown, "help", None)
 
     assert (tile.value, tile.change) == (value, change)
+
+
+@pytest.mark.parametrize(
+    ("count", "expected"),
+    [
+        pytest.param(0, "0 incident dans la sélection.", id="zero-is-singular"),
+        pytest.param(1, "1 incident dans la sélection.", id="one-is-singular"),
+        pytest.param(2, "2 incidents dans la sélection.", id="two-is-plural"),
+        pytest.param(
+            1_000_000,
+            f"1{NNBSP}000{NNBSP}000 d'incidents dans la sélection.",
+            id="millions-take-the-de-form",
+        ),
+        pytest.param(
+            2_500_000,
+            f"2{NNBSP}500{NNBSP}000 incidents dans la sélection.",
+            id="not-a-whole-million-is-plural",
+        ),
+    ],
+)
+def test_a_plural_message_takes_the_form_of_the_french_rule_of_the_real_catalogue(
+    real_french_catalogue, language, count, expected
+):
+    language("fr")
+
+    assert selection_size(count) == expected
