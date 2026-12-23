@@ -8,7 +8,6 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
-    ATTRIBUTION_KEY,
     AUTHORITY_LABEL,
     WHERE_ALL,
     Tile,
@@ -28,6 +27,12 @@ from app.blocks import (
     stop_texts,
     tile_row,
     where_parts,
+)
+from app.filter_query import (
+    ATTRIBUTION_KEY,
+    COUNTRIES_KEY,
+    PERIOD_KEY,
+    SOURCES_KEY,
 )
 from app.language import session_language
 from tracker.display import formats
@@ -137,7 +142,7 @@ def shared_tiles(
     Returns:
         The two tiles, in the order of the headline figures.
     """
-    changes = {"countries": [country]} if country else {}
+    changes = {COUNTRIES_KEY: [country]} if country else {}
     return (
         last_30_tile(
             shown, helps["Last 30 days"], last_30_link(shown, events_page, **changes)
@@ -173,7 +178,7 @@ def last_30_link(
     return filter_link(
         str(TILE_LABELS["Last 30 days"]),
         events_page,
-        {"period": "30d", "sources": shown.no_delay_sources, **changes},
+        {PERIOD_KEY: "30d", SOURCES_KEY: shown.no_delay_sources, **changes},
     )
 
 

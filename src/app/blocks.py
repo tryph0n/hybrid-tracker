@@ -86,12 +86,6 @@ WHERE_KEY = "where"
 WHERE_ALL = "all"
 """The code of the place filter that keeps every incident."""
 
-ATTRIBUTION_KEY = "attributions"
-"""The key of the Attribution filter of the sidebar, also its name in the address."""
-
-ACTORS_KEY = "actors"
-"""The key of the Actor filter of the sidebar, also its name in the address."""
-
 LIST_ICON = ":material/list:"
 """The icon of a link that opens a list of incidents."""
 

@@ -346,6 +346,7 @@ flowchart TB
   module_app_navigation --> module_tracker_display_texts
   module_app_overview --> module_app_blocks
   module_app_overview --> module_app_cache
+  module_app_overview --> module_app_filter_query
   module_app_overview --> module_app_language
   module_app_overview --> module_tracker_display_charts
   module_app_overview --> module_tracker_display_countries
@@ -360,6 +361,7 @@ flowchart TB
   module_app_page_about --> module_tracker_sources
   module_app_page_actors --> module_app_blocks
   module_app_page_actors --> module_app_cache
+  module_app_page_actors --> module_app_filter_query
   module_app_page_actors --> module_app_language
   module_app_page_actors --> module_app_state
   module_app_page_actors --> module_tracker_display_actors
@@ -376,6 +378,7 @@ flowchart TB
   module_app_page_controls --> module_tracker_schema
   module_app_page_countries --> module_app_blocks
   module_app_page_countries --> module_app_cache
+  module_app_page_countries --> module_app_filter_query
   module_app_page_countries --> module_app_option_labels
   module_app_page_countries --> module_app_overview
   module_app_page_countries --> module_app_page_controls

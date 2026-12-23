@@ -8,8 +8,6 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
-    ACTORS_KEY,
-    ATTRIBUTION_KEY,
     EVENTS_PATH,
     chart_config,
     draw_link,
@@ -19,6 +17,7 @@ from app.blocks import (
     state_rows,
     states_table,
 )
+from app.filter_query import ACTORS_KEY, ATTRIBUTION_KEY
 from app.language import session_language
 from app.state import view_state
 from tracker.display import charts, formats, texts

@@ -9,6 +9,30 @@ from tracker.schema import (
     DOMAINS,
 )
 
+PERIOD_KEY = "period"
+"""The key of the Period filter of the sidebar, also its name in the address."""
+
+SOURCES_KEY = "sources"
+"""The key of the Sources filter of the sidebar, also its name in the address."""
+
+DOMAINS_KEY = "domains"
+"""The key of the Domain filter of the sidebar, also its name in the address."""
+
+CATEGORIES_KEY = "categories"
+"""The key of the Category filter of the sidebar, also its name in the address."""
+
+ACTORS_KEY = "actors"
+"""The key of the Actor filter of the sidebar, also its name in the address."""
+
+ATTRIBUTION_KEY = "attributions"
+"""The key of the Attribution filter of the sidebar, also its name in the address."""
+
+STATUSES_KEY = "statuses"
+"""The key of the Event status filter of the sidebar, also its name in the address."""
+
+COUNTRIES_KEY = "countries"
+"""The key of the Countries filter of the sidebar, also its name in the address."""
+
 DEFAULT_STATUSES = ["confirmed", "unconfirmed"]
 
 
@@ -49,7 +73,7 @@ def view_query(values: dict[str, str | list[str]], published: list[str]) -> str:
         values: The value of each filter, by its key.
         published: The sources that the data holds, in the source order.
     """
-    return share_query(values, filter_defaults(published, list(values["domains"])))
+    return share_query(values, filter_defaults(published, list(values[DOMAINS_KEY])))
 
 
 def categories_of(domains: list[str]) -> list[str]:
@@ -74,12 +98,12 @@ def filter_defaults(
         category of the chosen domains.
     """
     return {
-        "period": "all",
-        "sources": published,
-        "domains": DOMAINS,
-        "categories": categories_of(DOMAINS if domains is None else domains),
-        "actors": [],
-        "attributions": ATTRIBUTIONS,
-        "statuses": DEFAULT_STATUSES,
-        "countries": [],
+        PERIOD_KEY: "all",
+        SOURCES_KEY: published,
+        DOMAINS_KEY: DOMAINS,
+        CATEGORIES_KEY: categories_of(DOMAINS if domains is None else domains),
+        ACTORS_KEY: [],
+        ATTRIBUTION_KEY: ATTRIBUTIONS,
+        STATUSES_KEY: DEFAULT_STATUSES,
+        COUNTRIES_KEY: [],
     }
