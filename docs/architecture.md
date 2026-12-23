@@ -389,6 +389,7 @@ flowchart TB
   module_app_page_credits --> module_app_blocks
   module_app_page_credits --> module_app_cache
   module_app_page_credits --> module_tracker_display_credits
+  module_app_page_credits --> module_tracker_display_formats
   module_app_page_credits --> module_tracker_display_i18n
   module_app_page_credits --> module_tracker_sources
   module_app_page_data --> module_app_blocks

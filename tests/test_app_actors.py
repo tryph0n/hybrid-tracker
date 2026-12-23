@@ -358,7 +358,11 @@ def test_every_timeline_of_the_actors_page_shares_one_range_that_holds_the_first
 
     figures = [pio.from_json(c.proto.spec) for c in at.get("plotly_chart")]
     ranged = [f.layout.xaxis.range for f in figures if f.layout.xaxis.range]
-    timelines = [c for c in at.caption if c.value.startswith("Events per")]
+    timelines = [
+        c
+        for c in at.caption
+        if c.value in {"Incidents per week", "Incidents per month"}
+    ]
 
     assert len(ranged) == len(timelines) > 3
     assert len({tuple(r) for r in ranged}) == 1

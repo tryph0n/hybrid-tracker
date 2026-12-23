@@ -87,9 +87,9 @@ def last_30_tile(shown: Shown, help_text: str, link: TileLink | None) -> Tile:
     """
     return Tile(
         str(TILE_LABELS["Last 30 days"]),
-        int(shown.last_30),
+        formats.number(int(shown.last_30)),
         help=help_text,
-        change=int(shown.last_30 - shown.previous_30),
+        change=formats.number(int(shown.last_30 - shown.previous_30)),
         change_description=gettext("vs. prior 30 days"),
         link=link,
     )
@@ -192,7 +192,7 @@ def headline_figures(
             ),
             Tile(
                 str(TILE_LABELS["Countries"]),
-                len(shown.by_country),
+                formats.number(len(shown.by_country)),
                 help=tile_help["Countries"],
                 link=rank_countries_link(countries_page, params),
             ),
@@ -269,7 +269,7 @@ def timeline(
         open_bin_date(shown.timeline["line_date"], data_date, weekly),
     )
     with chart_card(
-        gettext("Events per week") if weekly else gettext("Events per month"),
+        gettext("Incidents per week") if weekly else gettext("Incidents per month"),
         level=level,
     ):
         st.plotly_chart(

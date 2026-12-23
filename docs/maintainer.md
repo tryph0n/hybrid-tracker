@@ -1044,6 +1044,10 @@ Hugging Face and the Hub. A new term goes in this table in the commit that uses 
 - A no-break space U+00A0 comes before `:` `;` `!` `?`, after `«` and before `»`,
   so that the mark does not wrap to the next line. The app check
   (`scripts/check_translations.py app`) fails on a plain space there.
+  The check sees only the texts of the catalogue. A label that the code joins to
+  a value (a hover line, a count of a year, a line of the Credits page) takes its
+  join from `tracker.display.formats.join`, which writes the colon of the page
+  language, so a later line does not miss the mark.
 - The apostrophe is the straight `'`, as in the French docs catalogues.
 - No narrow no-break space U+202F in the catalogue: the numbers and the dates
   come from the format module of the app (`tracker.display.formats`).

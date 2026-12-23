@@ -379,9 +379,12 @@ def test_a_group_counts_each_incident_once_with_its_sources_in_registry_order():
     ]
 
 
-def test_the_groups_are_ranked_by_incidents_then_by_name():
+def test_the_groups_are_ranked_by_incidents_then_by_name_ignoring_case_and_accents():
     rows = named_rows(
         ("a", "cedb", "APT1"),
+        ("f", "cedb", "Altahrea Team"),
+        ("g", "cedb", "\u00c9quipe"),
+        ("h", "cedb", "Zeta"),
         ("b", "cedb", "Sandworm"),
         ("c", "cedb", "Sandworm"),
         ("d", "cedb", "APT28"),
@@ -391,7 +394,10 @@ def test_the_groups_are_ranked_by_incidents_then_by_name():
     assert group_rows(rows, None, "MISP galaxy")["group"].tolist() == [
         "APT28",
         "Sandworm",
+        "Altahrea Team",
         "APT1",
+        "\u00c9quipe",
+        "Zeta",
     ]
 
 

@@ -317,7 +317,9 @@ def charts_of(
         bins: The range of every timeline of the page, from `charts.timeline_bins`.
     """
     lang = session_language()
-    st.caption(gettext("Events per week") if weekly else gettext("Events per month"))
+    st.caption(
+        gettext("Incidents per week") if weekly else gettext("Incidents per month")
+    )
     st.plotly_chart(
         cache.timeline_chart(
             counts.in_domain, theme, weekly, (), data_date, lang, bins

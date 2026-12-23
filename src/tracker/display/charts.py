@@ -218,22 +218,33 @@ def lock_zoom(fig: go.Figure) -> None:
 
 
 MAX_WHOLE_TICKS = 5
-"""The highest bar up to which a count axis has a tick on each whole number."""
+"""The span of a count axis from which plotly.js steps on whole numbers by itself."""
 
 
-def count_ticks(highest: int) -> dict[str, int]:
+def count_ticks(highest: int) -> dict[str, Any]:
     """The axis settings that keep the ticks of a count axis on whole numbers.
 
-    Plotly can choose a step of 0.5 for a small axis, and a count has no half.
+    A count has no half, but plotly.js can choose a step of 0.2 or 0.5 for an
+    axis that spans less than `MAX_WHOLE_TICKS`. A click in the legend hides
+    domains, and the axis then fits the bars that stay, so the step must hold
+    for every set of domains that the legend can show.
 
     Args:
         highest: The highest bar of the chart, the stacked total for stacked bars.
 
     Returns:
-        A tick every 1 when `highest` is `MAX_WHOLE_TICKS` or less, else no
-        setting, so the ticks of Plotly stay.
+        A tick every 1 when `highest` is `MAX_WHOLE_TICKS` or less. Above that,
+        the axis must span at least 0 to `MAX_WHOLE_TICKS` after each fit, which
+        plotly.js rounds up to a step of 1 or more, so the axis still fits the
+        bars that stay but never closer than that. Always `separatethousands`,
+        so a count of 1,000 or more takes the group mark of the page on its
+        ticks and in the hover values that take the text of the axis (plotly.js
+        groups only from 10,000 otherwise).
     """
-    return {"dtick": 1} if highest <= MAX_WHOLE_TICKS else {}
+    settings: dict[str, Any] = {"separatethousands": True}
+    if highest <= MAX_WHOLE_TICKS:
+        return settings | {"dtick": 1}
+    return settings | {"autorangeoptions": {"include": MAX_WHOLE_TICKS}}
 
 
 def timeline_bins(
@@ -294,10 +305,14 @@ def timeline_chart(
         color="value",
         category_orders={"value": list(colors)},
         color_discrete_map=colors,
-        labels={"period": "", "events": gettext("Events"), "value": ""},
+        labels={"period": "", "events": gettext("Incidents"), "value": ""},
     )
     fig.update_traces(
-        marker_line_color=theme.surface, marker_line_width=1, width=BAR_FILL * bin_ms
+        marker_line_color=theme.surface,
+        marker_line_width=1,
+        width=BAR_FILL * bin_ms,
+        hovertemplate=formats.join("%{x}, %{fullData.name}", "%{y}")
+        + "<extra></extra>",
     )
     fig.update_layout(
         barcornerradius=3,
@@ -377,10 +392,10 @@ def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
             y=labels,
             orientation="h",
             marker_color=[theme.colors[label] for label in labels],
-            text=values,
+            text=[formats.number(value) for value in values],
             textposition="outside",
             cliponaxis=False,
-            hovertemplate="%{y}: %{x}<extra></extra>",
+            hovertemplate=formats.join("%{y}", "%{x}") + "<extra></extra>",
         )
     )
     fig.update_layout(
@@ -436,7 +451,8 @@ def country_domain_chart(
             name=domain,
             orientation="h",
             marker_color=color,
-            hovertemplate="%{y}, %{fullData.name}: %{x}<extra></extra>",
+            hovertemplate=formats.join("%{y}, %{fullData.name}", "%{x}")
+            + "<extra></extra>",
         )
     fig.update_layout(
         barmode="stack",
@@ -526,7 +542,7 @@ def incident_hover(row: pd.Series, domains: Collection[str]) -> str:
         fields.insert(3, (gettext("Domain"), ", ".join(domains)))
     return "<br>".join(
         [f"<b>{wrapped(row['title'])}</b>"]
-        + [wrapped(f"{label}: {value}") for label, value in fields]
+        + [wrapped(formats.join(label, value)) for label, value in fields]
     )
 
 
@@ -537,7 +553,7 @@ def place_hover(place: Place) -> str:
     lines = [
         f"<b>{gettext('%(count)s incidents here', count=formats.number(place.count))}</b>",
         *(
-            wrapped(f"{label}: {formats.number(n)}")
+            wrapped(formats.join(label, formats.number(n)))
             for label, n in place.domain_counts.items()
         ),
         "",
@@ -547,9 +563,13 @@ def place_hover(place: Place) -> str:
         lines.append(wrapped(row["title"]))
         source = points.get(row["geo_precision"])
         if source:
-            lines.append(wrapped(f"{gettext('Point')}: {source}"))
+            lines.append(wrapped(formats.join(gettext("Point"), source)))
     if place.count > HOVER_INCIDENTS:
-        lines.append(gettext("+%(count)s more", count=place.count - HOVER_INCIDENTS))
+        lines.append(
+            gettext(
+                "+%(count)s more", count=formats.number(place.count - HOVER_INCIDENTS)
+            )
+        )
     return "<br>".join(lines)
 
 
@@ -774,8 +794,9 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
                 customdata=shown["events"],
                 hovertext=shown["country"],
                 hovertemplate=(
-                    f"%{{hovertext}}<br>{gettext('Incidents')}="
-                    "%{customdata:,}<extra></extra>"
+                    "%{hovertext}<br>"
+                    + formats.join(gettext("Incidents"), "%{customdata:,}")
+                    + "<extra></extra>"
                 ),
                 colorscale=class_colorscale(DARK_RAMP if theme.dark else LIGHT_RAMP),
                 colorbar={

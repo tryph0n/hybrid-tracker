@@ -20,6 +20,7 @@ from tracker.display.charts import (
     theme_of,
     timeline_chart,
 )
+from tracker.display.views import Place
 from tracker.schema import EUROPEAN_STATES
 
 STYLE_URL = "/app/static/style.json"
@@ -61,8 +62,35 @@ def test_the_scale_of_each_incident_chart_is_titled_incidents_in_the_session_lan
 
     assert mix.layout.xaxis.title.text == word
     assert stacked.layout.xaxis.title.text == word
+    assert shape.colorbar.title.text == word
+
+
+@pytest.mark.parametrize(
+    ("code", "colon"), [("fr", "\u00a0:"), ("en", ":")], ids=["fr", "en"]
+)
+def test_the_hover_template_of_each_incident_chart_joins_label_and_count_in_the_page_language(
+    language, code, colon
+):
+    language(code)
+    theme = theme_of(False)
+    air = next(iter(theme.colors))
+    in_domain = pd.DataFrame({"cluster_id": ["a"], "value": [air]})
+    timeline = in_domain.assign(line_date=pd.Timestamp("2026-12-02"))
+
+    mix = charts.domain_mix_chart(in_domain, theme)
+    stacked = charts.country_domain_chart(*country_counts(("DE", air, 1)), theme, top=1)
+    bins = timeline_chart(timeline, theme, True, ())
+    shape = countries_map(counts_of(["BE"]), theme, "/app/static/f.geojson").data[1]
+
+    assert mix.data[0].hovertemplate == f"%{{y}}{colon} %{{x}}<extra></extra>"
+    assert stacked.data[0].hovertemplate == (
+        f"%{{y}}, %{{fullData.name}}{colon} %{{x}}<extra></extra>"
+    )
+    assert bins.data[0].hovertemplate == (
+        f"%{{x}}, %{{fullData.name}}{colon} %{{y}}<extra></extra>"
+    )
     assert shape.hovertemplate == (
-        f"%{{hovertext}}<br>{word}=%{{customdata:,}}<extra></extra>"
+        f"%{{hovertext}}<br>Incidents{colon} %{{customdata:,}}<extra></extra>"
     )
 
 
@@ -529,6 +557,37 @@ def test_the_title_of_a_place_with_one_incident_wraps_at_forty_characters():
     assert all(len(line) <= 40 or " " not in line for line in lines)
 
 
+def test_the_hover_of_a_place_with_one_incident_keeps_each_french_colon_with_its_label(
+    marked_french_catalogue, language
+):
+    language("fr")
+    located, _ = map_frames()
+    row = located.iloc[2].copy()
+    row["actor_names"] = "A very long list of actor names that has to wrap, " * 2
+
+    text = charts.incident_hover(row, ["Air", "Cyber"])
+
+    lines = text.split("<br>")
+    assert "[fr] Date\u00a0: 2025-01-03" in lines
+    assert "[fr] Domain\u00a0: Air, Cyber" in lines
+    assert not any(line.startswith(":") for line in lines)
+    assert text.count("\u00a0:") == 9
+
+
+def test_the_hover_of_a_place_with_several_incidents_keeps_each_french_colon_with_its_label(
+    marked_french_catalogue, language
+):
+    language("fr")
+    located, _ = map_frames(["x", "y"])
+    place = Place(52.0, 10.0, located.iloc[3:], {"Violence": 2})
+
+    lines = charts.place_hover(place).split("<br>")
+
+    assert "Violence\u00a0: 2" in lines
+    assert any(line.startswith("[fr] Point\u00a0: ") for line in lines)
+    assert not any(line.startswith(":") for line in lines)
+
+
 @pytest.mark.parametrize("dark", [False, True])
 def test_the_points_map_holds_the_style_url_and_the_number_font_that_it_gets(dark):
     fig = points_map(*map_frames(), theme_of(dark), "/b/app/static/s.json", "Some Font")
@@ -537,6 +596,19 @@ def test_the_points_map_holds_the_style_url_and_the_number_font_that_it_gets(dar
     assert [trace.textfont.family for trace in fig.data] == ["Some Font"] * len(
         fig.data
     )
+
+
+@pytest.mark.parametrize(
+    ("lang", "line"), [("en", "+1,001 more"), ("fr", "[fr] +1\u202f001 more")]
+)
+def test_the_more_line_of_a_place_hover_writes_its_count_with_the_mark_of_the_page(
+    marked_french_catalogue, language, lang, line
+):
+    language(lang)
+    located, _ = map_frames([f"t{n}" for n in range(1006)])
+    place = Place(52.0, 10.0, located.iloc[3:], {"Violence": 1006})
+
+    assert charts.place_hover(place).endswith(f"<br>{line}")
 
 
 def test_the_hover_of_a_place_gives_the_count_of_each_domain_five_incidents_and_the_rest():
@@ -618,6 +690,23 @@ def test_the_domain_mix_draws_the_number_of_its_longest_bar_whole_past_the_axis(
     assert fig.layout.margin.r > 30
 
 
+@pytest.mark.parametrize(
+    ("lang", "label"), [("en", "1,328"), ("fr", "1\u202f328")], ids=["en", "fr"]
+)
+def test_the_domain_mix_writes_the_label_of_a_long_bar_with_the_mark_of_the_page(
+    language, lang, label
+):
+    language(lang)
+    theme = theme_of(False)
+    in_domain = pd.DataFrame(
+        {"cluster_id": [str(i) for i in range(1328)], "value": next(iter(theme.colors))}
+    )
+
+    fig = charts.domain_mix_chart(in_domain, theme)
+
+    assert list(fig.data[0].text) == [label]
+
+
 def test_the_countries_of_a_group_are_stacked_by_domain_largest_first_and_cut_at_top():
     theme = theme_of(False)
     air, sabotage = list(theme.colors)[:2]
@@ -688,6 +777,18 @@ def test_the_bars_of_the_bin_of_the_data_date_are_half_opaque_in_each_domain_wit
     air = next(trace for trace in fig.data if trace.name == "Air")
     assert [row[0] for row in air.customdata] == ["", f"<br>{line}"]
     assert "%{customdata[0]}<extra>" in air.hovertemplate
+
+
+def test_the_hover_of_a_timeline_bar_names_its_bin_domain_and_count_and_the_scale_says_incidents():
+    fig = timeline_chart(
+        two_month_frame(), theme_of(False), False, (), data_date="2026-12-17"
+    )
+
+    for trace in fig.data:
+        assert trace.hovertemplate == (
+            "%{x}, %{fullData.name}: %{y}%{customdata[0]}<extra></extra>"
+        )
+    assert fig.layout.yaxis.title.text == "Incidents"
 
 
 @pytest.mark.parametrize("data_date", ["", "2027-02-10"])
@@ -761,8 +862,8 @@ def incidents_in(domain, count):
     return pd.DataFrame({"cluster_id": [str(i) for i in range(count)], "value": domain})
 
 
-def whole_number_axes(count, with_other_domain=False):
-    """The tick step of the count axis of each of the three charts, for `count` incidents.
+def count_axes(count, with_other_domain=False):
+    """The count axis of each of the four charts, for `count` incidents.
 
     With `with_other_domain`, every incident is in a second domain too,
     so a country bar stacks two segments.
@@ -771,42 +872,72 @@ def whole_number_axes(count, with_other_domain=False):
     air, sabotage = list(theme.colors)[:2]
     in_domain = incidents_in(air, count)
     lines = [("DE", air, count)]
+    only = [("DE", air, count, 0)]
     if with_other_domain:
         in_domain = pd.concat([in_domain, incidents_in(sabotage, count)])
         lines.append(("DE", sabotage, count))
+        only.append(("DE", sabotage, count, 0))
     by_domain, _ = country_counts(*lines)
     by_country = pd.DataFrame({"code": ["DE"], "events": [count]})
     timeline = in_domain.assign(
         line_date=pd.Timestamp("2026-12-02"), cluster_id=range(len(in_domain))
     )
     return {
-        "timeline": timeline_chart(timeline, theme, True, ()).layout.yaxis.dtick,
-        "mix": charts.domain_mix_chart(in_domain, theme).layout.xaxis.dtick,
+        "timeline": timeline_chart(timeline, theme, True, ()).layout.yaxis,
+        "mix": charts.domain_mix_chart(in_domain, theme).layout.xaxis,
         "countries": charts.country_domain_chart(
             by_domain, by_country, theme, top=1
-        ).layout.xaxis.dtick,
+        ).layout.xaxis,
+        "only": country_only_chart(bars_counts(*only), theme, 1).layout.xaxis,
+    }
+
+
+def whole_number_axes(count, with_other_domain=False):
+    """The tick step and the least span of each count axis."""
+    axes = count_axes(count, with_other_domain)
+    return {
+        name: (axis.dtick, axis.autorangeoptions.include) for name, axis in axes.items()
     }
 
 
 @pytest.mark.parametrize(
-    ("count", "dtick"), [(5, 1), (6, None)], ids=["five-whole", "six-plotly"]
+    ("count", "setting"),
+    [(5, (1, None)), (6, (None, 5))],
+    ids=["five-every-whole-number", "six-spans-zero-to-five-at-least"],
 )
-def test_the_count_axis_ticks_every_whole_number_up_to_five_incidents_in_the_three_charts(
-    count, dtick
+def test_the_count_axis_of_each_chart_keeps_whole_ticks_for_every_fit_of_the_legend(
+    count, setting
 ):
-    assert whole_number_axes(count) == {
-        "timeline": dtick,
-        "mix": dtick,
-        "countries": dtick,
-    }
+    assert whole_number_axes(count) == dict.fromkeys(
+        ("timeline", "mix", "countries", "only"), setting
+    )
+
+
+@pytest.mark.parametrize("count", [5, 6], ids=["five", "six"])
+def test_each_count_axis_groups_four_digit_counts_with_the_mark_of_the_page(count):
+    assert [a.separatethousands for a in count_axes(count).values()] == [True] * 4
 
 
 def test_the_stacked_total_decides_the_ticks_of_the_stacked_charts():
     assert whole_number_axes(3, with_other_domain=True) == {
-        "timeline": None,
-        "mix": 1,
-        "countries": None,
+        "timeline": (None, 5),
+        "mix": (1, None),
+        "countries": (None, 5),
+        "only": (None, 5),
     }
+
+
+def test_a_count_axis_sets_no_fixed_range_so_the_legend_refits_it():
+    axes = count_axes(9)
+
+    assert [(a.range, a.autorange) for a in axes.values()] == [(None, None)] * 4
+
+
+def test_the_legend_of_the_country_bars_keeps_its_click_and_double_click():
+    fig = country_only_chart(bars_counts(("DE", "Air", 9, 0)), theme_of(False), 1)
+
+    assert fig.layout.legend.itemclick is None
+    assert fig.layout.legend.itemdoubleclick is None
 
 
 def test_the_legend_of_the_countries_chart_keeps_the_order_of_the_segments():

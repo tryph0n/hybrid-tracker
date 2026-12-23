@@ -270,9 +270,7 @@ def group_rows(
     incidents["sources"] = incidents["group"].map(sources)
     if table is not None:
         incidents = incidents.join(_group_table(incidents["group"], table, galaxy))
-    incidents = incidents.sort_values(
-        ["incidents", "group"], ascending=[False, True], kind="stable"
-    )
+    incidents = sort_by_name(incidents, ["incidents", "group"], ascending=[False, True])
     return incidents.reset_index(drop=True)
 
 

@@ -1095,7 +1095,7 @@ class EUvsDisinfo(ContextSource):
     key = SOURCE
     table = TABLE
     columns = COLUMNS
-    holds = translatable("Cases that EUvsDisinfo records as disinformation, by day")
+    holds = translatable("cases that EUvsDisinfo records as disinformation, by day")
     max_new_day_age_days = 14
 
     @override

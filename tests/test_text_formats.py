@@ -2,11 +2,13 @@
 
 import ast
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 from test_views import left_out_of
 
+from app.overview import last_30_tile
 from tracker.display.texts import count_title, left_out_note, stop_text
 from tracker.display.views import SourceStop
 
@@ -86,7 +88,7 @@ def test_no_module_of_the_app_or_the_display_writes_a_number_or_a_date_with_a_fo
             f"[fr] 1{NNBSP}234 incidents at a place",
             f"[fr] 1{NNBSP}234 incidents of this selection are left out of the bars, "
             "because the date is known to the year only and the bars are monthly "
-            f"(2022: 1{NNBSP}234). They still count in the totals.",
+            f"(2022\u00a0: 1{NNBSP}234). They still count in the totals.",
             "[fr] Leiden covers events up to 3 mars 2025.",
             id="fr",
         ),
@@ -102,3 +104,23 @@ def test_the_counts_and_the_stop_date_of_a_text_take_the_marks_of_the_page_langu
     assert count_title(1234, "located") == heading
     assert left_out_note(left_out, False) == note
     assert stop_text(stop_of, "Leiden", "Frozen.").startswith(stop)
+
+
+@pytest.mark.parametrize(
+    ("lang", "last", "previous", "value", "change"),
+    [
+        pytest.param("en", 1234, 0, "1,234", "1,234", id="en-rise"),
+        pytest.param("fr", 1234, 0, f"1{NNBSP}234", f"1{NNBSP}234", id="fr-rise"),
+        pytest.param("en", 3, 1005, "3", "-1,002", id="fall-starts-with-hyphen"),
+        pytest.param("en", 7, 7, "7", "0", id="no-change-is-zero"),
+    ],
+)
+def test_the_last_30_days_tile_writes_its_figure_and_change_in_the_page_language(
+    marked_french_catalogue, language, lang, last, previous, value, change
+):
+    language(lang)
+    shown = SimpleNamespace(last_30=last, previous_30=previous)
+
+    tile = last_30_tile(shown, "help", None)
+
+    assert (tile.value, tile.change) == (value, change)

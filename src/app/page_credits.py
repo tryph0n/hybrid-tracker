@@ -4,6 +4,7 @@ import streamlit as st
 
 from app import cache
 from app.blocks import TEXT_WIDTH
+from tracker.display import formats
 from tracker.display.credits import Credit, credits_of
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.sources import APP_DATASETS, REFERENCES, SOURCES
@@ -24,8 +25,8 @@ def entry_text(credit: Credit) -> str:
     )
     return (
         f"**[{credit.title}]({credit.homepage})**  \n"
-        f"{gettext('Licence')}: {licence}  \n"
-        f"{gettext('Citation')}: {credit.citation}"
+        f"{formats.join(gettext('Licence'), licence)}  \n"
+        f"{formats.join(gettext('Citation'), credit.citation)}"
     )
 
 

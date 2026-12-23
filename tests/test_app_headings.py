@@ -85,7 +85,7 @@ def test_the_incidents_at_a_place_and_in_a_country_only_are_level_three_under_wh
 def test_the_overview_timeline_and_domain_chart_are_sections(sample_data_dir):
     found = headings(page_at("overview").main)
 
-    assert (2, "Events per month") in found
+    assert (2, "Incidents per month") in found
     assert (2, "Incidents per domain") in found
 
 
@@ -98,7 +98,7 @@ def test_the_countries_page_has_two_sections_and_the_panels_of_a_country_are_sub
         (1, "Countries affected"),
         (2, "Ranking of the states"),
         (2, "One country"),
-        (3, "Events per month"),
+        (3, "Incidents per month"),
         (3, "Domains"),
         (3, "Latest incidents"),
     ]

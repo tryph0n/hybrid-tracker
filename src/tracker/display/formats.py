@@ -110,14 +110,37 @@ def share(fraction: float) -> str:
     return str(_formats()["percent_pattern"]).replace(_PERCENT_NUMBER, digits)
 
 
+def join(label: str, value: str) -> str:
+    """Joins a label and its value in the form of the page language.
+
+    A label that the code writes before a value takes its join from here, because
+    the check of the catalogue sees only the texts of the catalogue. A text of
+    plotly.js is a text too: `join("%{y}", "%{x}")` gives a hover template.
+
+    Args:
+        label: The label.
+        value: The value.
+
+    Returns:
+        The label, the colon of the page language and the value. For example
+        `Date: 2025-03-03` in English and `Date : 2025-03-03` in French, where
+        the space before the colon is U+00A0.
+    """
+    return f"{label}{_formats()['colon']} {value}"
+
+
 def month_year(day: datetime.date) -> str:
     """Writes a month and a year, such as `March 2025` or `mars 2025`."""
     return f"{_formats()['months']['wide'][day.month - 1]} {day.year}"
 
 
 def day_month_year(day: datetime.date) -> str:
-    """Writes a day, a month and a year, such as `3 March 2025` or `3 mars 2025`."""
-    return f"{day.day} {month_year(day)}"
+    """Writes a day, a month and a year, such as `3 March 2025` or `3 mars 2025`.
+
+    French writes the first day of a month `1er mars 2025`.
+    """
+    text = str(_formats()["first_day"]) if day.day == 1 else str(day.day)
+    return f"{text} {month_year(day)}"
 
 
 def country_name(code: str) -> str:
