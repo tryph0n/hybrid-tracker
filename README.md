@@ -221,13 +221,3 @@ country is the origin of the group, not proof of state sponsorship. Credit:
 - MISP galaxy (MISP Project / CIRCL), threat-actor cluster: names, aliases and
   countries of threat groups, https://github.com/MISP/misp-galaxy. CC0 1.0
   ([licence](https://creativecommons.org/publicdomain/zero/1.0/)).
-
-Population: the Countries affected page of the app divides the incidents of a state by its
-population. The population comes from the World Bank, World Development Indicators,
-and only the app reads it: it is in no dataset. Changes: the project keeps one year
-of the states of the European list and computes the per-million rates. Credit:
-
-- World Development Indicators, The World Bank. Changes: the project keeps one year
-  of the states of the European list and computes the per-million rates. CC BY 4.0
-  <https://data.worldbank.org/indicator/SP.POP.TOTL>
-  ([licence](https://creativecommons.org/licenses/by/4.0/)).

@@ -113,37 +113,6 @@ class Reference:
     Define it in the module of the dataset."""
 
 
-@dataclass(frozen=True)
-class AppDataset:
-    """Data that only the app reads: a file of the repository, not a source.
-
-    It has no events, no clean table and no extract: the build does not read it,
-    so it is in no dataset card and no command line choice. It needs a recorded
-    licence and a credit like a source does.
-    """
-
-    title: str
-    """Name of the dataset."""
-
-    homepage: str
-    """Page of the dataset. It must appear in the README."""
-
-    licence: str
-    """Licence name. It must appear in the README."""
-
-    licence_url: str
-    """Page of the licence text. It must appear in the README."""
-
-    licence_page: str
-    """Page that states the licence, as recorded in `docs/sources.md`."""
-
-    family: str
-    """Licence family, one of `FAMILIES`."""
-
-    citation: str
-    """Credit line. It must appear word for word in the README."""
-
-
 FAMILIES = ("open", "nc")
 
 DATASETS = {
@@ -345,27 +314,6 @@ REFERENCES = {
 }
 """Reference datasets by key. Each one is a raw store source with payloads and
 no clean table."""
-
-
-APP_DATASETS = {
-    "population": AppDataset(
-        title="World Bank, World Development Indicators, Population, total (SP.POP.TOTL)",
-        homepage="https://data.worldbank.org/indicator/SP.POP.TOTL",
-        licence="CC BY 4.0",
-        licence_url="https://creativecommons.org/licenses/by/4.0/",
-        licence_page=(
-            "https://datacatalog.worldbank.org/search/dataset/0037712/"
-            "World-Development-Indicators"
-        ),
-        family="open",
-        citation=(
-            "World Development Indicators, The World Bank. Changes: the project "
-            "keeps one year of the states of the European list and computes the "
-            "per-million rates."
-        ),
-    ),
-}
-"""Datasets that only the app reads, by key. They are in no dataset card."""
 
 
 def homepage_tail(citation: str, homepage: str) -> str:

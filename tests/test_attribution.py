@@ -18,7 +18,6 @@ from tracker.pipeline.card import TITLES, render_card, versions_path
 from tracker.reference import actors
 from tracker.schema import SCHEMA_VERSION
 from tracker.sources import (
-    APP_DATASETS,
     DATASETS,
     FAMILIES,
     MAINTAINER,
@@ -66,12 +65,12 @@ def test_readme_credits_every_source(name):
     assert source.homepage in text
 
 
-def test_readme_credits_every_reference_and_app_dataset_with_its_licence_page():
+def test_readme_credits_every_reference_with_its_licence_page():
     paragraphs = [
         " ".join(block.split())
         for block in (ROOT / "README.md").read_text(encoding="utf-8").split("\n\n")
     ]
-    for reference in [*REFERENCES.values(), *APP_DATASETS.values()]:
+    for reference in REFERENCES.values():
         (credit,) = [p for p in paragraphs if reference.citation in p]
         assert reference.homepage in credit
         assert reference.licence in credit
