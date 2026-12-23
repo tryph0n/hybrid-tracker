@@ -12,6 +12,7 @@ import pandas as pd
 import streamlit as st
 
 from app.blocks import TEXT_WIDTH
+from tracker.display import formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.sources import REPOSITORY_URL, SOURCES
 
@@ -379,7 +380,7 @@ def measured_section(listed_sources: list[str]) -> None:
                     "Source": gettext("Source"),
                     "Step": gettext("Step"),
                     "Rows left": st.column_config.NumberColumn(
-                        gettext("Rows left"), format="%,d"
+                        gettext("Rows left"), format=formats.count_format()
                     ),
                 },
             )

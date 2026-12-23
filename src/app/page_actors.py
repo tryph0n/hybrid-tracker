@@ -21,7 +21,7 @@ from app.blocks import (
 )
 from app.language import session_language
 from app.state import view_state
-from tracker.display import charts, texts
+from tracker.display import charts, formats, texts
 from tracker.display.actors import (
     LEVELS,
     Counts,
@@ -192,7 +192,9 @@ def groups_block(rows: pd.DataFrame, loaded: cache.Loaded) -> None:
     config: dict[str, Any] = {
         "group": st.column_config.TextColumn(gettext("Group"), pinned=True),
         "aliases": st.column_config.ListColumn(gettext("Aliases")),
-        "incidents": st.column_config.NumberColumn(gettext("Incidents"), format="%,d"),
+        "incidents": st.column_config.NumberColumn(
+            gettext("Incidents"), format=formats.count_format()
+        ),
         "sources": gettext("Sources that name the group"),
         "country": gettext("Country of origin"),
         "country_by": gettext("Country given by"),
@@ -290,7 +292,7 @@ def level_row(
             column_config={
                 "by": gettext("Attributed by"),
                 "incidents": st.column_config.NumberColumn(
-                    gettext("Incidents"), format="%,d"
+                    gettext("Incidents"), format=formats.count_format()
                 ),
             },
         )

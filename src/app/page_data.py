@@ -7,6 +7,7 @@ import streamlit as st
 
 from app import cache, data_limits, page_about, page_credits
 from app.blocks import TEXT_WIDTH, chart_card, chart_config
+from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.views import (
     coverage_bars,
@@ -112,7 +113,7 @@ def sources_section(
             "Update": gettext("Update"),
             "Events": st.column_config.NumberColumn(
                 gettext("Events"),
-                format="%,d",
+                format=formats.count_format(),
                 help=gettext(
                     "The rows of the source in the published data, whatever the "
                     "filters. One incident can have rows from several sources, so "
@@ -204,9 +205,15 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
             "Short name": st.column_config.TextColumn(
                 gettext("Short name"), pinned=True
             ),
-            "Rows": st.column_config.NumberColumn(gettext("Rows"), format="%,d"),
-            "Added": st.column_config.NumberColumn(gettext("Added"), format="%,d"),
-            "Removed": st.column_config.NumberColumn(gettext("Removed"), format="%,d"),
+            "Rows": st.column_config.NumberColumn(
+                gettext("Rows"), format=formats.count_format()
+            ),
+            "Added": st.column_config.NumberColumn(
+                gettext("Added"), format=formats.count_format()
+            ),
+            "Removed": st.column_config.NumberColumn(
+                gettext("Removed"), format=formats.count_format()
+            ),
             "Newest event": gettext("Newest event"),
             "Last fetch": gettext("Last fetch"),
         },

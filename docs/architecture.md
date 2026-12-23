@@ -313,6 +313,7 @@ flowchart TB
   module_app_cache --> module_tracker_display_views
   module_app_cache --> module_tracker_sources
   module_app_data_limits --> module_app_blocks
+  module_app_data_limits --> module_tracker_display_formats
   module_app_data_limits --> module_tracker_display_i18n
   module_app_data_limits --> module_tracker_sources
   module_app_filter_query --> module_tracker_schema
@@ -359,6 +360,7 @@ flowchart TB
   module_app_page_actors --> module_app_state
   module_app_page_actors --> module_tracker_display_actors
   module_app_page_actors --> module_tracker_display_charts
+  module_app_page_actors --> module_tracker_display_formats
   module_app_page_actors --> module_tracker_display_i18n
   module_app_page_actors --> module_tracker_display_labels
   module_app_page_actors --> module_tracker_display_texts
@@ -394,6 +396,7 @@ flowchart TB
   module_app_page_data --> module_app_data_limits
   module_app_page_data --> module_app_page_about
   module_app_page_data --> module_app_page_credits
+  module_app_page_data --> module_tracker_display_formats
   module_app_page_data --> module_tracker_display_i18n
   module_app_page_data --> module_tracker_display_views
   module_app_page_data --> module_tracker_schema
