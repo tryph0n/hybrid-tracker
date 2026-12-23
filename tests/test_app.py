@@ -5146,6 +5146,13 @@ def test_the_chosen_country_is_sent_again_when_its_count_changes(
 
 
 def keyed_widgets_with_a_start_value():
+    """Draw two keyed widgets with a start value and no session write.
+
+    The language comes from the environment, not from `st.session_state`: AppTest
+    turns the previous widget value back into its text in the test thread with
+    the `format_func`, so that function needs the language of the previous run
+    (`st.session_state` there gives `ValueError: 'Mer' is not in list`).
+    """
     import os
 
     import streamlit as st
@@ -5164,7 +5171,10 @@ def keyed_widgets_with_a_start_value():
     )
 
 
-def test_a_widget_with_a_start_value_and_no_session_write_sends_its_value_on_the_first_switch():
+def test_a_widget_with_a_start_value_and_no_session_write_sends_its_value_on_the_first_switch(
+    monkeypatch,
+):
+    monkeypatch.setenv("OPTION_TEST_LANGUAGE", "en")
     at = AppTest.from_function(keyed_widgets_with_a_start_value)
     at.session_state["language"] = "en"
     at.run()
