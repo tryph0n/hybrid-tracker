@@ -27,6 +27,7 @@ from tracker.display import charts, formats
 from tracker.display.countries import country_ranking
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import country_name
+from tracker.display.texts import figure_values
 from tracker.display.views import Filters, Shown, SourceStop
 from tracker.schema import EUROPEAN_STATES
 
@@ -226,7 +227,7 @@ def tiles(shown: Shown, events_page: st.Page, code: str) -> None:
     """
     incidents = len(shown.lines)
     last_30, official = overview.shared_tiles(
-        shown, events_page, overview.figure_helps(shown), code
+        shown, figure_values(shown), events_page, overview.figure_helps(shown), code
     )
     tile_row(
         [

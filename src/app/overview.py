@@ -73,11 +73,14 @@ LATEST_COLUMNS = ("date", "title", "country_names", "domain_label")
 that the start of each title shows on a narrow screen."""
 
 
-def last_30_tile(shown: Shown, help_text: str, link: TileLink | None) -> Tile:
+def last_30_tile(
+    shown: Shown, value: str, help_text: str, link: TileLink | None
+) -> Tile:
     """The tile of the figure "Last 30 days": the count and its change.
 
     Args:
         shown: The tables of the filter state.
+        value: The written count, from `figure_values`.
         help_text: The help text of the figure, from `tile_helps`.
         link: The link under the figure, from `last_30_link`: None when the
             figure is 0.
@@ -87,7 +90,7 @@ def last_30_tile(shown: Shown, help_text: str, link: TileLink | None) -> Tile:
     """
     return Tile(
         str(TILE_LABELS["Last 30 days"]),
-        figure_values(shown)["Last 30 days"],
+        value,
         help=help_text,
         change=formats.number(int(shown.last_30 - shown.previous_30)),
         change_description=gettext("vs. prior 30 days"),
@@ -113,6 +116,7 @@ def figure_helps(shown: Shown, countries_help: str = "") -> dict[str, str]:
 
 def shared_tiles(
     shown: Shown,
+    values: dict[str, str],
     events_page: st.Page,
     helps: dict[str, str],
     country: str | None = None,
@@ -126,6 +130,7 @@ def shared_tiles(
 
     Args:
         shown: The tables of the filter state.
+        values: The written value of each figure, from `figure_values`.
         events_page: The Events page.
         helps: The help texts, from `figure_helps`.
         country: The two-letter code of the country of the page, for the Countries
@@ -139,11 +144,14 @@ def shared_tiles(
     changes = {COUNTRIES_KEY: [country]} if country else {}
     return (
         last_30_tile(
-            shown, helps["Last 30 days"], last_30_link(shown, events_page, **changes)
+            shown,
+            values["Last 30 days"],
+            helps["Last 30 days"],
+            last_30_link(shown, events_page, **changes),
         ),
         Tile(
             str(TILE_LABELS["Officially attributed"]),
-            figure_values(shown)["Officially attributed"],
+            values["Officially attributed"],
             help=helps["Officially attributed"],
             link=official_link(shown, events_page, **changes),
         ),
@@ -233,19 +241,20 @@ def headline_figures(
         f"{outside_note(shown.outside, filters.countries, shown.by_country.empty)}"
     ).strip()
     tile_help = figure_helps(shown, countries_help)
-    last_30, official = shared_tiles(shown, events_page, tile_help)
+    values = figure_values(shown)
+    last_30, official = shared_tiles(shown, values, events_page, tile_help)
     tile_row(
         [
             Tile(
                 str(TILE_LABELS["Incidents"]),
-                figure_values(shown)["Incidents"],
+                values["Incidents"],
                 help=tile_help["Incidents"],
                 link=list_all_link(events_page, params),
             ),
             last_30,
             Tile(
                 str(TILE_LABELS["Countries"]),
-                figure_values(shown)["Countries"],
+                values["Countries"],
                 help=tile_help["Countries"],
                 link=rank_countries_link(countries_page, params),
             ),

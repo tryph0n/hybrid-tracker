@@ -11,6 +11,7 @@ from test_views import left_out_of
 from app.overview import last_30_tile
 from tracker.display.texts import (
     count_title,
+    figure_values,
     left_out_note,
     selection_size,
     stop_text,
@@ -112,29 +113,41 @@ def test_the_counts_and_the_stop_date_of_a_text_take_the_marks_of_the_page_langu
 
 
 @pytest.mark.parametrize(
-    ("lang", "last", "previous", "value", "change"),
+    ("lang", "last", "previous", "change"),
     [
-        pytest.param("en", 1234, 0, "1,234", "1,234", id="en-rise"),
-        pytest.param("fr", 1234, 0, f"1{NNBSP}234", f"1{NNBSP}234", id="fr-rise"),
-        pytest.param("en", 3, 1005, "3", "-1,002", id="fall-starts-with-hyphen"),
-        pytest.param("en", 7, 7, "7", "0", id="no-change-is-zero"),
+        pytest.param("en", 1234, 0, "1,234", id="en-rise"),
+        pytest.param("fr", 1234, 0, f"1{NNBSP}234", id="fr-rise"),
+        pytest.param("en", 3, 1005, "-1,002", id="fall-starts-with-hyphen"),
+        pytest.param("en", 7, 7, "0", id="no-change-is-zero"),
     ],
 )
-def test_the_last_30_days_tile_writes_its_figure_and_change_in_the_page_language(
-    marked_french_catalogue, language, lang, last, previous, value, change
+def test_the_last_30_days_change_is_written_in_the_page_language(
+    marked_french_catalogue, language, lang, last, previous, change
+):
+    language(lang)
+    shown = SimpleNamespace(last_30=last, previous_30=previous)
+
+    assert last_30_tile(shown, "5", "help", None).change == change
+
+
+@pytest.mark.parametrize(
+    ("lang", "value"),
+    [
+        pytest.param("en", "1,234", id="en"),
+        pytest.param("fr", f"1{NNBSP}234", id="fr"),
+    ],
+)
+def test_the_headline_figures_are_written_in_the_page_language(
+    marked_french_catalogue, language, lang, value
 ):
     language(lang)
     shown = SimpleNamespace(
-        last_30=last,
-        previous_30=previous,
-        lines=[0],
-        by_country=[],
-        official_count=0,
+        lines=[0, 0], by_country=[0] * 1234, last_30=1234, official_count=1
     )
 
-    tile = last_30_tile(shown, "help", None)
+    figures = figure_values(shown)
 
-    assert (tile.value, tile.change) == (value, change)
+    assert (figures["Countries"], figures["Last 30 days"]) == (value, value)
 
 
 @pytest.mark.parametrize(
