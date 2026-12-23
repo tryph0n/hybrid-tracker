@@ -1028,3 +1028,106 @@ def test_on_a_french_page_the_countries_of_one_total_are_in_french_name_order(la
     )
 
     assert list(fig.data[0].y) == ["État de la Cité du Vatican", "Suède", "Suisse"]
+
+
+FIRST_LINE = "Counts from {date}; the period starts inside this bin."
+OPEN_LINE = "Counts up to {date}; the period is not over."
+
+
+def marked_bins(fig):
+    """The hover lines of each bar that is drawn lighter, by trace name then bar date."""
+    return {
+        trace.name: {}
+        if trace.marker.opacity is None
+        else {
+            pd.Timestamp(x): row[0]
+            for x, opacity, row in zip(
+                trace.x, trace.marker.opacity, trace.customdata, strict=True
+            )
+            if opacity == 0.5
+        }
+        for trace in fig.data
+    }
+
+
+@pytest.mark.parametrize(
+    ("weekly", "first_day", "data_date", "expected"),
+    [
+        pytest.param(
+            False,
+            "2026-11-03",
+            "",
+            {
+                "Air": {
+                    pd.Timestamp("2026-11-01"): "<br>"
+                    + FIRST_LINE.format(date="2026-11-03")
+                }
+            },
+            id="monthly-bin-starting-inside-the-month",
+        ),
+        pytest.param(
+            True,
+            "2026-11-03",
+            "",
+            {
+                "Air": {
+                    pd.Timestamp("2026-11-02"): "<br>"
+                    + FIRST_LINE.format(date="2026-11-03")
+                }
+            },
+            id="weekly-bin-starting-after-its-monday",
+        ),
+        pytest.param(False, "2026-11-01", "", {"Air": {}}, id="whole-month"),
+        pytest.param(
+            False,
+            "2026-12-02",
+            "2026-12-17",
+            {
+                "Air": {
+                    pd.Timestamp("2026-12-01"): "<br>"
+                    + FIRST_LINE.format(date="2026-12-02")
+                    + "<br>"
+                    + OPEN_LINE.format(date="2026-12-17")
+                },
+                "Sabotage": {
+                    pd.Timestamp("2026-12-01"): "<br>"
+                    + FIRST_LINE.format(date="2026-12-02")
+                    + "<br>"
+                    + OPEN_LINE.format(date="2026-12-17")
+                },
+            },
+            id="first-bin-that-is-also-the-open-bin",
+        ),
+    ],
+)
+def test_the_chart_marks_the_bin_of_the_first_covered_day_only_when_it_is_short_and_drawn(
+    weekly, first_day, data_date, expected
+):
+    fig = timeline_chart(
+        two_month_frame(),
+        config_theme(False),
+        weekly,
+        (),
+        data_date=data_date,
+        first_day=first_day,
+    )
+
+    found = marked_bins(fig)
+    for name, bars in expected.items():
+        assert found.get(name, {}) == bars
+
+
+def test_marking_the_first_bin_leaves_every_bar_height_as_it_was():
+    plain = timeline_chart(two_month_frame(), config_theme(False), False, ())
+    marked = timeline_chart(
+        two_month_frame(), config_theme(False), False, (), first_day="2026-11-03"
+    )
+
+    def heights(fig):
+        return {
+            (trace.name, pd.Timestamp(x)): y
+            for trace in fig.data
+            for x, y in zip(trace.x, trace.y, strict=True)
+        }
+
+    assert heights(marked) == heights(plain)

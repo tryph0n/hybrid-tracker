@@ -28,6 +28,7 @@ from tracker.display.views import (
     country_bars,
     last_fetch,
     open_bin_date,
+    partial_first_bin_date,
     sort_by_name,
 )
 from tracker.schema import COARSE_PRECISIONS, EUROPEAN_STATES
@@ -366,6 +367,7 @@ def timeline_notes(
     left_out: str,
     open_bin_date: str = "",
     data_page: bool = True,
+    first_bin_date: str = "",
 ) -> ChartNotes:
     """Split the note of the timeline in its warning and its blocks.
 
@@ -377,6 +379,9 @@ def timeline_notes(
             bar, else an empty string.
         data_page: Whether the warning points to the Sources table of the Data
             and method page. False for a front end that has no such page.
+        first_bin_date: The first covered day, when the chart has a lighter
+            first bar that holds only part of its week or month, else an empty
+            string.
 
     Returns:
         The warning, then "How to read the counts", then "Where each source
@@ -403,6 +408,14 @@ def timeline_notes(
             "incidents."
         )
     ]
+    if first_bin_date:
+        reading.append(
+            gettext(
+                "The lighter first bar counts the incidents from %(date)s, the "
+                "first day of the period or of the data.",
+                date=first_bin_date,
+            )
+        )
     if open_bin_date:
         reading.append(
             gettext(
@@ -718,7 +731,7 @@ def shown_timeline_notes(
     """The notes of the timeline of a filter state, for each front end.
 
     The dashboard and the static front page both draw the notes of the timeline
-    from here, so they say the same about the lighter last bar, the incidents
+    from here, so they say the same about the lighter first and last bars, the incidents
     that the bars leave out and the sources that stop.
 
     Args:
@@ -734,6 +747,7 @@ def shown_timeline_notes(
         left_out_note(shown.left_out, weekly),
         open_bin_date(shown.timeline["line_date"], data_date, weekly),
         data_page,
+        partial_first_bin_date(shown.timeline["line_date"], shown.first_day, weekly),
     )
 
 

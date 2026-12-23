@@ -212,6 +212,7 @@ def page(
             weekly,
             stop_marks(tables.stops, weekly),
             data_date,
+            shown.first_day,
         )
         notes = shown_timeline_notes(
             shown, tables.stops, weekly, data_date, data_page=False
