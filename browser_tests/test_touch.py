@@ -1,10 +1,11 @@
 """A swipe over a chart at the phone width scrolls the page and leaves the chart as it was."""
 
 import pytest
-from checks import CHART_SELECTOR, SCROLL_SELECTOR
+from checks import SCROLL_SELECTOR
 from pages import page_paths
 from playwright.sync_api import Page
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
+from probe import CHART_SELECTOR
 
 SWIPE_PX = 200
 """The length of a swipe, in CSS pixels."""

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page
+from probe import PROBE
 
 from tracker.paths import ROOT
 
@@ -22,29 +23,8 @@ def background_of(theme: str) -> str:
     return f"rgb({red}, {green}, {blue})"
 
 
-CHART_SELECTOR = '[data-testid="stPlotlyChart"]'
 SCROLL_SELECTOR = '[data-testid="stMain"]'
-"""CHART_SELECTOR is the chart element of Streamlit; SCROLL_SELECTOR is its scroll container."""
-
-PROBE = (
-    """() => {
-    const app = document.querySelector('[data-testid="stApp"]');
-    const charts = [...document.querySelectorAll('"""
-    + CHART_SELECTOR
-    + """')];
-    return {
-        state: app ? app.getAttribute('data-test-script-state') : null,
-        background: app ? getComputedStyle(app).backgroundColor : null,
-        containers: document.querySelectorAll('[data-testid="stElementContainer"]').length,
-        loading: document.querySelectorAll('[data-testid="stSkeleton"]').length,
-        exceptions: document.querySelectorAll('[data-testid="stException"]').length,
-        titles: document.querySelectorAll('h1').length,
-        footerLinks: document.querySelectorAll('.st-key-footer-links a').length,
-        charts: charts.length,
-        drawn: charts.filter((c) => c.querySelector('.js-plotly-plot .main-svg')).length,
-    };
-}"""
-)
+"""The scroll container of Streamlit."""
 
 SETTLED = f"""() => {{
     const probe = ({PROBE})();
