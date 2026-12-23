@@ -24,7 +24,7 @@ def background_of(theme: str) -> str:
 
 CHART_SELECTOR = '[data-testid="stPlotlyChart"]'
 SCROLL_SELECTOR = '[data-testid="stMain"]'
-"""The chart element and the scroll container of Streamlit."""
+"""CHART_SELECTOR is the chart element of Streamlit; SCROLL_SELECTOR is its scroll container."""
 
 PROBE = (
     """() => {

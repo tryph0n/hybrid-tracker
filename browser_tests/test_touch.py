@@ -96,7 +96,7 @@ def test_a_swipe_over_a_chart_scrolls_the_page_and_keeps_the_chart(open_page, pa
             )
             top = page.evaluate(SCROLL_TOP)
             view = page.evaluate(VIEW, chart)
-            assert all(view.values()), (
+            assert view and all(view.values()), (
                 f"{name} chart {index}: no filled axis, geo or map view to compare"
             )
 
