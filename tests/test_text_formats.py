@@ -124,7 +124,13 @@ def test_the_last_30_days_tile_writes_its_figure_and_change_in_the_page_language
     marked_french_catalogue, language, lang, last, previous, value, change
 ):
     language(lang)
-    shown = SimpleNamespace(last_30=last, previous_30=previous)
+    shown = SimpleNamespace(
+        last_30=last,
+        previous_30=previous,
+        lines=[0],
+        by_country=[],
+        official_count=0,
+    )
 
     tile = last_30_tile(shown, "help", None)
 

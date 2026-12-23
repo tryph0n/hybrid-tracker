@@ -15,11 +15,12 @@ import pandas as pd
 
 from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
-from tracker.display.labels import country_name
+from tracker.display.labels import SHOWN_NAMES, country_name
 from tracker.display.views import (
     APPROXIMATE_MARK,
     CountryOnly,
     PlaceCode,
+    Shown,
     SourceStop,
     WherePart,
     WhereSplit,
@@ -672,6 +673,31 @@ def footer_line(note: str, refresh: str | None, version: str) -> str:
     parts.append(gettext("Version %(version)s.", version=version))
     parts.append(gettext("Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0."))
     return " ".join(parts)
+
+
+def stop_texts(stops: Sequence[SourceStop]) -> list[str]:
+    """Return the text of each source that stops its data before the period."""
+    return [stop_text(stop, SHOWN_NAMES[stop.source]) for stop in stops]
+
+
+def figure_values(shown: Shown) -> dict[str, str]:
+    """The written value of each headline figure of the tables.
+
+    The dashboard and the static front page both show these four values, so they
+    show the same numbers.
+
+    Args:
+        shown: The tables of the filter state.
+
+    Returns:
+        The value by the code of the figure, the key of `TILE_LABELS`.
+    """
+    return {
+        "Incidents": formats.number(len(shown.lines)),
+        "Last 30 days": formats.number(int(shown.last_30)),
+        "Countries": formats.number(len(shown.by_country)),
+        "Officially attributed": formats.share(shown.official_count / len(shown.lines)),
+    }
 
 
 def stop_text(stop: SourceStop, name: str) -> str:

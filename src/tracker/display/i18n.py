@@ -20,6 +20,8 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 DEFAULT_LANGUAGE = "en"
+LANGUAGES = {"en": "English", "fr": "Français"}
+"""The languages of the page, by code, with their name in their own language."""
 LOCALES = Path(__file__).resolve().parents[1] / "locales"
 DOMAIN = "messages"
 

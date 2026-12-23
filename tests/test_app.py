@@ -58,6 +58,7 @@ from tracker.display import charts, formats, hub, i18n
 from tracker.display.basemap_files import read_files
 from tracker.display.charts import theme_of
 from tracker.display.texts import SITE_NAME
+from tracker.display.views import DEFAULT_STATUSES, Filters, default_filters
 from tracker.pipeline import build, ingest, quality
 from tracker.reference import actors, geonames
 from tracker.schema import (
@@ -2926,13 +2927,13 @@ def test_the_download_callable_keeps_the_selection_of_the_run_that_drew_it(
 def table_runs(monkeypatch):
     """The number of times that the filtered tables are computed."""
     runs = []
-    build_tables = cache.build_tables
+    registry_tables = cache.registry_tables
 
     def counted(*args, **kwargs):
         runs.append(1)
-        return build_tables(*args, **kwargs)
+        return registry_tables(*args, **kwargs)
 
-    monkeypatch.setattr(cache, "build_tables", counted)
+    monkeypatch.setattr(cache, "registry_tables", counted)
     return runs
 
 
@@ -3458,7 +3459,7 @@ def test_the_view_query_reads_the_default_categories_of_the_chosen_domains():
         "categories": filter_query.categories_of(["air"]),
         "actors": [],
         "attributions": ATTRIBUTIONS,
-        "statuses": filter_query.DEFAULT_STATUSES,
+        "statuses": DEFAULT_STATUSES,
         "countries": [],
     }
 
@@ -3978,7 +3979,7 @@ def test_a_key_in_another_language_than_the_session_holds_the_text_of_its_key(
 ):
     language("en")
     loaded = cache.load_in("fr")
-    key = cache.state_key(loaded, sidebar.default_filters(loaded.published))
+    key = cache.state_key(loaded, default_filters(loaded.published))
     tables = cache.tables_at(loaded, key)
 
     assert key.language == "fr"
@@ -5397,3 +5398,20 @@ def test_a_widget_with_a_start_value_and_no_session_write_sends_its_value_on_the
 
     assert not at.selectbox(key="one").proto.set_value
     assert not at.multiselect(key="many").proto.set_value
+
+
+def test_the_default_filters_of_the_views_are_the_defaults_of_the_sidebar_widgets():
+    published = ["leiden", "eodi"]
+    defaults = filter_query.filter_defaults(published)
+
+    assert default_filters(published) == Filters.of(
+        days=None,
+        sources=defaults["sources"],
+        domains=defaults["domains"],
+        categories=defaults["categories"],
+        statuses=defaults["statuses"],
+        attributions=defaults["attributions"],
+        actors=defaults["actors"],
+        countries=defaults["countries"],
+    )
+    assert defaults["period"] == "all"

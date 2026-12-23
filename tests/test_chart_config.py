@@ -16,8 +16,8 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     run_app,
 )
 
-from app.blocks import chart_config
 from tracker.display import i18n
+from tracker.display.charts import chart_config
 
 NNBSP = "\u202f"
 ENGLISH = {"scrollZoom": False}

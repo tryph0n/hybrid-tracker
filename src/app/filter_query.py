@@ -2,6 +2,7 @@
 
 from urllib.parse import urlencode
 
+from tracker.display.views import DEFAULT_STATUSES
 from tracker.schema import (
     ATTRIBUTIONS,
     CATEGORIES,
@@ -32,8 +33,6 @@ STATUSES_KEY = "statuses"
 
 COUNTRIES_KEY = "countries"
 """The key of the Countries filter of the sidebar, also its name in the address."""
-
-DEFAULT_STATUSES = ["confirmed", "unconfirmed"]
 
 
 def share_query(

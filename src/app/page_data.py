@@ -12,9 +12,8 @@ from app.blocks import (
     CREDITS_ICON,
     TEXT_WIDTH,
     chart_card,
-    chart_config,
 )
-from tracker.display import formats
+from tracker.display import charts, formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
 from tracker.display.texts import approximate_help
@@ -210,7 +209,7 @@ def coverage_section(table: pd.DataFrame) -> None:
         anchor="period-covered-by-each-source",
     ):
         if not bars.empty:
-            st.plotly_chart(cache.coverage_chart(bars), config=chart_config())
+            st.plotly_chart(cache.coverage_chart(bars), config=charts.chart_config())
         st.caption(
             gettext(
                 "Each bar runs from the first to the newest event day of a source. "

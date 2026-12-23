@@ -16,7 +16,6 @@ from app.blocks import (
     TileLink,
     chart_blocks,
     chart_card,
-    chart_config,
     count_tiles,
     draw_link,
     filter_link,
@@ -26,7 +25,6 @@ from app.blocks import (
     rank_countries_link,
     state_rows,
     states_table,
-    stop_texts,
     tile_row,
     where_parts,
 )
@@ -38,18 +36,19 @@ from app.filter_query import (
 )
 from app.language import session_language
 from tracker.display import formats
-from tracker.display.charts import Theme
+from tracker.display.charts import Theme, chart_config
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext, ngettext
-from tracker.display.labels import SOURCE_NAMES
 from tracker.display.texts import (
     COUNTRIES_HELP,
     TILE_LABELS,
+    figure_values,
     last_30_note,
     left_out_note,
     no_country_note,
     outside_note,
     refresh_of,
+    stop_texts,
     tile_helps,
     timeline_notes,
     timeline_title,
@@ -60,7 +59,7 @@ from tracker.display.views import (
     SourceStop,
     is_weekly,
     open_bin_date,
-    stop_mark,
+    stop_marks,
 )
 
 TOP_ROWS = 5
@@ -88,7 +87,7 @@ def last_30_tile(shown: Shown, help_text: str, link: TileLink | None) -> Tile:
     """
     return Tile(
         str(TILE_LABELS["Last 30 days"]),
-        formats.number(int(shown.last_30)),
+        figure_values(shown)["Last 30 days"],
         help=help_text,
         change=formats.number(int(shown.last_30 - shown.previous_30)),
         change_description=gettext("vs. prior 30 days"),
@@ -144,7 +143,7 @@ def shared_tiles(
         ),
         Tile(
             str(TILE_LABELS["Officially attributed"]),
-            formats.share(shown.official_count / len(shown.lines)),
+            figure_values(shown)["Officially attributed"],
             help=helps["Officially attributed"],
             link=official_link(shown, events_page, **changes),
         ),
@@ -233,21 +232,20 @@ def headline_figures(
         f"{COUNTRIES_HELP} "
         f"{outside_note(shown.outside, filters.countries, shown.by_country.empty)}"
     ).strip()
-    incidents = len(shown.lines)
     tile_help = figure_helps(shown, countries_help)
     last_30, official = shared_tiles(shown, events_page, tile_help)
     tile_row(
         [
             Tile(
                 str(TILE_LABELS["Incidents"]),
-                formats.number(incidents),
+                figure_values(shown)["Incidents"],
                 help=tile_help["Incidents"],
                 link=list_all_link(events_page, params),
             ),
             last_30,
             Tile(
                 str(TILE_LABELS["Countries"]),
-                formats.number(len(shown.by_country)),
+                figure_values(shown)["Countries"],
                 help=tile_help["Countries"],
                 link=rank_countries_link(countries_page, params),
             ),
@@ -280,13 +278,13 @@ def timeline_figure(
         language: The language of the text of the figure.
     """
     weekly = is_weekly(filters.days)
-    marks = tuple(
-        (SOURCE_NAMES[stop.source], stop_mark(stop.last_day, weekly))
-        for stop in stops
-        if stop.shown
-    )
     return cache.timeline_chart(
-        shown.timeline, theme, weekly, marks, data_date, language
+        shown.timeline,
+        theme,
+        weekly,
+        stop_marks(stops, weekly),
+        data_date,
+        language,
     )
 
 

@@ -312,7 +312,6 @@ flowchart TB
   module_app_cache --> module_tracker_display_charts
   module_app_cache --> module_tracker_display_hub
   module_app_cache --> module_tracker_display_i18n
-  module_app_cache --> module_tracker_display_labels
   module_app_cache --> module_tracker_display_views
   module_app_cache --> module_tracker_sources
   module_app_data_limits --> module_app_blocks
@@ -321,6 +320,7 @@ flowchart TB
   module_app_data_limits --> module_tracker_display_labels
   module_app_data_limits --> module_tracker_schema
   module_app_data_limits --> module_tracker_sources
+  module_app_filter_query --> module_tracker_display_views
   module_app_filter_query --> module_tracker_schema
   module_app_footer --> module_app_blocks
   module_app_footer --> module_app_cache
@@ -353,7 +353,6 @@ flowchart TB
   module_app_overview --> module_tracker_display_countries
   module_app_overview --> module_tracker_display_formats
   module_app_overview --> module_tracker_display_i18n
-  module_app_overview --> module_tracker_display_labels
   module_app_overview --> module_tracker_display_texts
   module_app_overview --> module_tracker_display_views
   module_app_page_about --> module_app_blocks
@@ -404,6 +403,7 @@ flowchart TB
   module_app_page_data --> module_app_data_limits
   module_app_page_data --> module_app_page_about
   module_app_page_data --> module_app_page_credits
+  module_app_page_data --> module_tracker_display_charts
   module_app_page_data --> module_tracker_display_formats
   module_app_page_data --> module_tracker_display_i18n
   module_app_page_data --> module_tracker_display_labels
@@ -454,9 +454,9 @@ flowchart TB
   module_app_warmup --> module_app_cache
   module_app_warmup --> module_app_language
   module_app_warmup --> module_app_overview
-  module_app_warmup --> module_app_sidebar
   module_app_warmup --> module_tracker_display_charts
   module_app_warmup --> module_tracker_display_i18n
+  module_app_warmup --> module_tracker_display_views
   module_app_where --> module_app_blocks
   module_app_where --> module_app_cache
   module_app_where --> module_app_language
@@ -476,6 +476,7 @@ flowchart TB
   module_streamlit_app_py --> module_app_state
   module_streamlit_app_py --> module_tracker_display_labels
   module_streamlit_app_py --> module_tracker_display_texts
+  module_streamlit_app_py --> module_tracker_display_views
   module_tracker_cli --> module_tracker_errors
   module_tracker_cli --> module_tracker_layout
   module_tracker_cli --> module_tracker_pipeline_alerts
@@ -523,6 +524,7 @@ flowchart TB
   module_tracker_display_views --> module_tracker_display_i18n
   module_tracker_display_views --> module_tracker_display_labels
   module_tracker_display_views --> module_tracker_schema
+  module_tracker_display_views --> module_tracker_sources
   module_tracker_http --> module_tracker_errors
   module_tracker_pipeline_alerts --> module_tracker_errors
   module_tracker_pipeline_alerts --> module_tracker_sources
