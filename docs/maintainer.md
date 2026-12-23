@@ -1004,7 +1004,8 @@ a `%` of a plural entry, or of an entry with a placeholder, is written `%%`
 and no plain space comes before `:` `;` `!` `?`, after `«` or before `»` (write
 a no-break space U+00A0, so that the mark does not wrap to the next line).
 Run it after step 1, and
-after step 3 for each language.
+after step 3 for each language. CI then compiles the catalogues, and skips the
+step while the folder holds no `.po` file.
 
 To check only that the template follows the code, run
 `uv run python scripts/check_translations.py app --english-only`. It skips the
@@ -1016,8 +1017,6 @@ Each test that uses the fixture `real_french_catalogue` carries the marker
 `real_french`, added by `tests/conftest.py`. Run
 `uv run pytest -m "not real_french"` to leave these tests out. A plain
 `uv run pytest` still runs them, and so does CI.
- CI then compiles the catalogues, and skips the
-step while the folder holds no `.po` file.
 
 ### French glossary
 
