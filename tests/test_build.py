@@ -6,6 +6,7 @@ from datetime import date
 
 import duckdb
 import pandas as pd
+import pyarrow.parquet as pq
 import pytest
 from conftest import (
     EVENT_SOURCES,
@@ -18,10 +19,10 @@ from conftest import (
 from second_context import MONTH, put_month, register_second
 from stanford_helpers import FIXTURE, seed
 
-from tracker import cli, sources
+from tracker import cli, clock, sources
 from tracker.errors import UserError
-from tracker.layout import ACTORS_FILE, clean_path, month_path
-from tracker.pipeline import build
+from tracker.layout import ACTORS_FILE, GNSS_LAYER_FILE, clean_path, month_path
+from tracker.pipeline import build, gnss_layer
 from tracker.reference import actors, geonames
 from tracker.schema import PUBLISHED_COLUMNS, read_csv
 from tracker.sources import euvsdisinfo, stanford
@@ -31,6 +32,7 @@ pytestmark = pytest.mark.disable_socket
 
 FILES = ["events.parquet", "events.csv", "sources.parquet"]
 FAMILY_FILES = [*FILES, "threat_actors.parquet"]
+NC_FILES = [*FAMILY_FILES, GNSS_LAYER_FILE]
 
 
 def put_clean(store: Store, name: str, events: pd.DataFrame) -> None:
@@ -129,7 +131,9 @@ def test_build_writes_the_three_files_of_each_family(store, tmp_path):
     build.build(store, out)
 
     for family in sources.FAMILIES:
-        assert sorted(p.name for p in (out / family).iterdir()) == sorted(FAMILY_FILES)
+        assert sorted(p.name for p in (out / family).iterdir()) == sorted(
+            NC_FILES if family == "nc" else FAMILY_FILES
+        )
         events = pd.read_parquet(out / family / "events.parquet")
         assert list(events.columns) == PUBLISHED_COLUMNS
         assert len(read_csv(out / family / "events.csv")) == len(events)
@@ -871,3 +875,30 @@ def test_a_second_context_source_gets_its_own_month_files_in_its_own_table_folde
     assert sorted(path.name for path in (nc / stanford.TABLE).iterdir()) == [
         f"{month}.parquet" for month in MONTHS
     ]
+
+
+def test_the_nc_build_writes_the_layer_file_from_its_month_files(
+    store, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(clock, "utc_today", lambda: pd.Timestamp("2026-11-10"))
+    add_context_source(store, CONTEXT_DAYS)
+
+    build.build(store, tmp_path / "out")
+
+    layer = pd.read_parquet(tmp_path / "out" / "nc" / GNSS_LAYER_FILE)
+    assert set(layer["period"]) == {"all", "12m", "90d", "30d"}
+    assert (layer["first_day"].min(), layer["last_day"].max()) == (
+        date(2026, 10, 31),
+        date(2026, 11, 1),
+    )
+    assert not (tmp_path / "out" / "open" / GNSS_LAYER_FILE).exists()
+
+
+def test_a_build_with_no_month_file_writes_the_layer_file_with_no_row(store, tmp_path):
+    add_context_source(store, [])
+
+    build.build(store, tmp_path / "out")
+
+    written = pq.read_table(tmp_path / "out" / "nc" / GNSS_LAYER_FILE)
+    assert written.num_rows == 0
+    assert written.schema.names == gnss_layer.SCHEMA.names
