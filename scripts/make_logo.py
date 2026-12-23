@@ -9,8 +9,8 @@ them: the viewBox is the box of the letters.
 
 Run it from the root of the repository with
 `uv run --with fonttools==4.62.1 --with brotli==1.2.1 python scripts/make_logo.py`.
-The pin of brotli is its version in `uv.lock`, which has no fonttools; neither is a dependency of the project. The script reads the font in
-`src/static/fonts/` and writes only the logo file.
+The pin of brotli is its version in `uv.lock`; the lock has no fonttools.
+The script reads the font in `src/static/fonts/` and writes only the logo file.
 """
 
 import math
