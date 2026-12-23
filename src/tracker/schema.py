@@ -237,12 +237,6 @@ EUROPEAN_STATES = frozenset(
 
 DATE_PRECISIONS = ["day", "approximate", "month", "year"]
 
-COARSE_PRECISIONS = ["month", "year"]
-"""The precisions coarser than a day: the date is the first day of its period."""
-
-COARSER_THAN_MONTH = ["year"]
-"""The precisions coarser than a month."""
-
 PRECISION_COVERS = {
     "day": "day",
     "approximate": "day",
@@ -253,6 +247,16 @@ PRECISION_COVERS = {
 
 COVERS_ORDER = ["day", "month", "year"]
 """The values of `PRECISION_COVERS`, from the narrowest to the widest."""
+
+COARSE_PRECISIONS = [p for p in DATE_PRECISIONS if PRECISION_COVERS[p] != "day"]
+"""The precisions coarser than a day: the date is the first day of its period."""
+
+COARSER_THAN_MONTH = [
+    p
+    for p in DATE_PRECISIONS
+    if COVERS_ORDER.index(PRECISION_COVERS[p]) > COVERS_ORDER.index("month")
+]
+"""The precisions coarser than a month."""
 
 PERIOD_END = {"month": pd.offsets.MonthEnd(0), "year": pd.offsets.YearEnd(0)}
 """The offset from a date to the last day of its period, for a coarse precision."""

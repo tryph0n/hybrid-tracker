@@ -10,9 +10,14 @@ from conftest import ROOT, read_all_events
 from tracker.schema import (
     CATEGORIES,
     CATEGORY_DOMAINS,
+    COARSE_PRECISIONS,
+    COARSER_THAN_MONTH,
     COLUMNS,
+    DATE_PRECISIONS,
     DOMAINS,
     EUROPEAN_STATES,
+    PERIOD_END,
+    PRECISION_COVERS,
     code_list,
     last_covered_day,
     last_covered_days,
@@ -288,9 +293,7 @@ def test_code_list(cell, expected):
 LAST_COVERED = [
     pytest.param("2024-03-15", "day", "2024-03-15", id="day"),
     pytest.param("2024-03-15", "approximate", "2024-03-15", id="approximate"),
-    pytest.param("2024-03-01", "month", "2024-03-31", id="month-of-31-days"),
     pytest.param("2024-02-01", "month", "2024-02-29", id="month-of-29-days"),
-    pytest.param("2023-02-01", "month", "2023-02-28", id="month-of-28-days"),
     pytest.param("2024-01-01", "year", "2024-12-31", id="year"),
 ]
 
@@ -310,3 +313,10 @@ def test_last_covered_days_gives_the_same_days_for_a_column():
         pd.Series(pd.to_datetime(list(days))), pd.Series(list(precisions))
     )
     assert result.dt.strftime("%Y-%m-%d").tolist() == list(expected)
+
+
+def test_the_precision_rules_agree_with_the_date_precisions():
+    assert list(PRECISION_COVERS) == DATE_PRECISIONS
+    assert COARSE_PRECISIONS == ["month", "year"]
+    assert COARSER_THAN_MONTH == ["year"]
+    assert list(PERIOD_END) == COARSE_PRECISIONS

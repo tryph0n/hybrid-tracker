@@ -460,7 +460,7 @@ def source_rows(
         that has one, and the alert entry of each source that has one.
     """
     run_at = now.isoformat()
-    seen = set() if history is None else set(history["source"])
+    seen = set() if history is None else set(history[QUALITY_SOURCE])
     rows = []
     all_ids = []
     alerts = {}
@@ -547,7 +547,7 @@ def write_all(
     for family in FAMILIES:
         folder = out / family
         folder.mkdir(parents=True, exist_ok=True)
-        in_family = table["source"].isin(family_sources(family))
+        in_family = table[QUALITY_SOURCE].isin(family_sources(family))
         (folder / QUALITY_FILE).write_bytes(to_parquet(table[in_family]))
     (out / ALERTS_NAME).write_bytes(encode_record(entries))
     store.backend.commit(
