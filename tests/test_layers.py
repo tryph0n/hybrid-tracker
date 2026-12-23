@@ -25,6 +25,7 @@ KERNEL = {
     "http",
     "countries",
     "text",
+    "periods",
 }
 ALLOWED = {
     "kernel": {"kernel"},
