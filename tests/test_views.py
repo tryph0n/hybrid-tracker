@@ -27,7 +27,10 @@ from tracker.display.texts import (
     where_label,
 )
 from tracker.display.views import (
+    DEFINITIONS_LABELS,
+    FRESHNESS_LABELS,
     PANEL_WORDS,
+    SOURCES_LABELS,
     CountryOnly,
     Filters,
     SourceStop,
@@ -1585,6 +1588,8 @@ def test_prepare_events_keeps_an_unknown_actor_code_and_names_no_actor_for_an_em
     events = pd.DataFrame(
         {
             "event_id": ["a", "b"],
+            "date": ["2026-01-02", "2026-01-03"],
+            "end_date": [None, None],
             "domain": ["air", "other"],
             "category": ["drone_overflight", "unclassified"],
             "attribution": ["official", "none"],
@@ -1731,9 +1736,7 @@ def test_the_refresh_line_gives_the_time_or_says_it_is_unknown(
 
 def fixture_events():
     fixtures = [read_csv(DATA_DIR / f"{name}.csv") for name in OPEN_SOURCES]
-    events = pd.concat(fixtures, ignore_index=True)
-    events["date"] = pd.to_datetime(events["date"])
-    return prepare_events(events)
+    return prepare_events(pd.concat(fixtures, ignore_index=True))
 
 
 def table_filters(**changes):
@@ -2340,3 +2343,51 @@ def test_the_label_of_a_part_says_at_sea_only_for_none_when_all_are_at_sea(
     code, at_sea, expected
 ):
     assert where_label(code, at_sea) == expected
+
+
+def test_each_column_that_the_page_shows_has_a_label_in_views():
+    events = pd.DataFrame(
+        {
+            "source": ["leiden"],
+            "date": pd.to_datetime(["2022-01-01"]),
+            "date_precision": ["day"],
+        }
+    )
+    sources = sources_table(events, None, ["leiden"], {}, SOURCES)
+    freshness = freshness_table(quality_runs(), ["leiden"], SOURCES)
+
+    assert freshness is not None
+    assert set(sources.columns) - {"From", "To"} == set(SOURCES_LABELS)
+    assert list(freshness.columns) == list(FRESHNESS_LABELS)
+    assert list(definitions_table().columns) == list(DEFINITIONS_LABELS)
+
+
+def test_the_read_of_the_events_parses_the_dates_and_leaves_its_input_unchanged():
+    raw = pd.concat(
+        [read_csv(DATA_DIR / f"{name}.csv") for name in OPEN_SOURCES],
+        ignore_index=True,
+    ).drop(columns="drone_presence")
+    before = raw.copy()
+
+    events = prepare_events(raw)
+
+    pd.testing.assert_frame_equal(raw, before)
+    assert pd.api.types.is_datetime64_any_dtype(events["date"])
+    assert pd.api.types.is_datetime64_any_dtype(events["end_date"])
+    assert events["drone_presence"].isna().all()
+
+
+def test_the_csv_of_the_fixture_rows_reads_back_as_the_published_files(tmp_path):
+    published = pd.concat(
+        [read_csv(DATA_DIR / f"{name}.csv") for name in OPEN_SOURCES],
+        ignore_index=True,
+    )
+    path = tmp_path / "selection.csv"
+    path.write_text(views.published_csv(prepare_events(published)))
+
+    back = read_csv(path)
+
+    columns = [name for name in PUBLISHED_COLUMNS if name in published]
+    assert list(back.columns) == PUBLISHED_COLUMNS
+    assert published["end_date"].isna().any()
+    pd.testing.assert_frame_equal(back[columns], published[columns], check_dtype=False)

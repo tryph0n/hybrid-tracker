@@ -19,7 +19,7 @@ from typing import Any, Literal, cast, get_args
 import pandas as pd
 
 from tracker.display import formats
-from tracker.display.i18n import gettext, ngettext
+from tracker.display.i18n import gettext, lazy_gettext, ngettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     ATTRIBUTION_MEANINGS,
@@ -110,6 +110,23 @@ class Filters:
         )
 
 
+def published_csv(rows: pd.DataFrame) -> str:
+    """Write the CSV of published rows: the published columns, dates as stored days.
+
+    Args:
+        rows: Prepared events, with `date` and `end_date` as timestamps.
+
+    Returns:
+        The columns of `PUBLISHED_COLUMNS` in their order, `date` and `end_date`
+        as text in `DAY_FORMAT` (an empty cell for a missing date), so that
+        `schema.read_csv` reads back the published file.
+    """
+    return rows.assign(
+        date=rows["date"].dt.strftime(DAY_FORMAT),
+        end_date=rows["end_date"].dt.strftime(DAY_FORMAT),
+    )[PUBLISHED_COLUMNS].to_csv(index=False)
+
+
 def split_codes(cells: pd.Series) -> pd.Series:
     """Split cells of ISO codes joined by ";" into lists. An empty cell gives []."""
     return cells.map(code_list)
@@ -126,17 +143,27 @@ def with_code_lists(events: pd.DataFrame) -> pd.DataFrame:
 def prepare_events(events: pd.DataFrame) -> pd.DataFrame:
     """Add the label columns, the actor and country names and the code lists.
 
+    Reads the published events whole: `date` and `end_date` become timestamps, and
+    a revision that has no `drone_presence` column gets an empty one. The input
+    frame is left unchanged, because the sessions and the languages share it.
+
     Args:
-        events: The published events, with `drone_presence` and the other
-            published columns.
+        events: The published events, with the published columns (`drone_presence`
+            may be missing).
 
     Returns:
-        The events with `domain_label`, `category_label`, `attribution_label`,
+        The events with `date` and `end_date` as timestamps, `domain_label`, `category_label`, `attribution_label`,
         `status_label`, `drone_presence_label`, `attributed_by_label`,
         `actor_names`, `country_codes`, `actor_codes`, the cluster columns and
         `country_names`. A code with no name keeps the code as its name, and an
         empty `actors` cell gives an empty name.
     """
+    events = events.assign(
+        date=pd.to_datetime(events["date"]),
+        end_date=pd.to_datetime(events["end_date"]),
+    )
+    if "drone_presence" not in events:
+        events["drone_presence"] = None
     events = events.assign(
         domain_label=events["domain"].map(translated(DOMAIN_LABELS)),
         category_label=events["category"].map(translated(CATEGORY_LABELS)),
@@ -1195,6 +1222,25 @@ def span_texts(own: pd.DataFrame) -> tuple[str, str]:
     return date_text(first, finest), date_text(last, coarsest)
 
 
+SOURCES_LABELS = {
+    "Short name": lazy_gettext("Short name"),
+    "Source": lazy_gettext("Source"),
+    "Update": lazy_gettext("Update"),
+    "Events": lazy_gettext("Events"),
+    "Downloaded": lazy_gettext("Downloaded"),
+    "Updated by source": lazy_gettext("Updated by source"),
+    "From text": lazy_gettext("From"),
+    "To text": lazy_gettext("To"),
+    "Licence": lazy_gettext("Licence"),
+    "Link": lazy_gettext("Link"),
+}
+"""The label of each column of the Sources table that the page shows, by column name.
+
+The columns `From` and `To` are the days that the coverage chart reads: the page
+drops them and shows `From text` and `To text` in their place, so they have no label.
+"""
+
+
 def sources_table(
     events: pd.DataFrame,
     quality: pd.DataFrame | None,
@@ -1275,6 +1321,24 @@ def coverage_bars(table: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     return bars, table.loc[~dated, "Short name"].tolist()
 
 
+FRESHNESS_LABELS = {
+    "Short name": lazy_gettext("Short name"),
+    "Rows": lazy_gettext("Rows"),
+    "Added": lazy_gettext("Added"),
+    "Removed": lazy_gettext("Removed"),
+    "Newest event": lazy_gettext("Newest event"),
+    "Last fetch": lazy_gettext("Last fetch"),
+}
+"""The label of each column of the freshness table, by column name."""
+
+DEFINITIONS_LABELS = {
+    "Kind": lazy_gettext("Kind"),
+    "Code": lazy_gettext("Code"),
+    "Label": lazy_gettext("Label"),
+    "Meaning": lazy_gettext("Meaning"),
+}
+"""The label of each column of the definitions table, by column name."""
+
 FRESHNESS_COLUMNS = [
     QUALITY_SOURCE,
     QUALITY_RUN_AT,
@@ -1319,8 +1383,7 @@ def freshness_table(
         for name in listed
         if name in newest.index
     ]
-    columns = ["Short name", "Rows", "Added", "Removed", "Newest event", "Last fetch"]
-    table = pd.DataFrame(rows, columns=columns)
+    table = pd.DataFrame(rows, columns=list(FRESHNESS_LABELS))
     return table.astype({"Rows": "Int64", "Added": "Int64", "Removed": "Int64"})
 
 
@@ -1364,7 +1427,7 @@ def definitions_table() -> pd.DataFrame:
         for kind, codes, labels, meanings in kinds
         for code in codes
     ]
-    return pd.DataFrame(rows, columns=["Kind", "Code", "Label", "Meaning"])
+    return pd.DataFrame(rows, columns=list(DEFINITIONS_LABELS))
 
 
 def recent_counts(passing: pd.DataFrame, today: pd.Timestamp) -> tuple[int, int]:
