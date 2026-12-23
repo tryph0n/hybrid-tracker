@@ -33,6 +33,7 @@ DASHBOARD_MODULES = (
     "app.footer",
     "app.language",
     "app.navigation",
+    "app.option_labels",
     "app.overview",
     "app.page_about",
     "app.page_actors",
