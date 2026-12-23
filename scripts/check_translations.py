@@ -20,6 +20,7 @@ that drops or renames a placeholder of its English entry (in any plural form),
 on a lone `%` in a plural entry or in an entry with a placeholder, and on a
 plain space before `:` `;` `!` `?`, after `«` or before `»`: `pybabel compile`
 lets these through, and the first two fail only when the page shows the text.
+With `--english-only`, `app` runs only the template check.
 
 `structure` compares the built English and French HTML of each translated
 page, and fails when the headings (levels, count and order), the diagram node
@@ -50,7 +51,7 @@ Usage (from the repository root, with `uv sync --group docs`):
     uv run sphinx-build -W --keep-going -b html -D language=fr docs docs/_build/html-fr
     uv run python scripts/check_translations.py structure
     uv run python scripts/check_translations.py diagram-hash <diagram file>
-    uv run python scripts/check_translations.py app
+    uv run python scripts/check_translations.py app [--english-only]
 
 The `pybabel` commands that write or update a French catalogue are in the maintainer
 guide, section "Update a French version" (`docs/maintainer.md`).
@@ -285,12 +286,19 @@ def extract_template(target: Path) -> None:
     )
 
 
-def app_problems(locales: Path, template: Path) -> list[str]:
-    """The template check, then the missing and fuzzy entries, and the entries that the template no longer has, of each catalogue."""
+def app_problems(
+    locales: Path, template: Path, english_only: bool = False
+) -> list[str]:
+    """The template check, then the missing and fuzzy entries, and the entries that the template no longer has, of each catalogue.
+
+    With `english_only`, only the template check runs.
+    """
     with tempfile.TemporaryDirectory() as folder:
         fresh = Path(folder) / f"{i18n.DOMAIN}.pot"
         extract_template(fresh)
         problems = template_problems(template, fresh)
+    if english_only:
+        return problems
     for po in sorted(locales.glob(f"*/LC_MESSAGES/{i18n.DOMAIN}.po")):
         domain = f"app/{po.parts[-3]}"
         problems += message_problems(domain, template, po)
@@ -452,9 +460,12 @@ def main(argv: list[str]) -> int:
             "Every French page follows its English page.",
         )
     if command == "app":
+        english_only = "--english-only" in argv[2:]
         return report(
-            app_problems(APP_LOCALES, APP_TEMPLATE),
-            "The app template and catalogues follow the code.",
+            app_problems(APP_LOCALES, APP_TEMPLATE, english_only),
+            "The app template follows the code."
+            if english_only
+            else "The app template and catalogues follow the code.",
         )
     if command == "structure":
         return report(
