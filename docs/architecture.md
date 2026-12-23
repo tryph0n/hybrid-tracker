@@ -560,6 +560,7 @@ flowchart TB
   module_tracker_display_views --> module_tracker_display_formats
   module_tracker_display_views --> module_tracker_display_i18n
   module_tracker_display_views --> module_tracker_display_labels
+  module_tracker_display_views --> module_tracker_periods
   module_tracker_display_views --> module_tracker_schema
   module_tracker_display_views --> module_tracker_sources
   module_tracker_http --> module_tracker_errors
