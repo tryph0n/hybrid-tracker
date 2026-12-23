@@ -21,8 +21,17 @@ SETTLE_MS = 15_000
 PANNING_CHARTS = {"map": [0]}
 """The charts that a swipe pans, by page path and position: the points map."""
 
-VIEW = """(chart) => {
-    const gd = chart.querySelector('.js-plotly-plot');
+CHART_AT = f"""(index) => document.querySelectorAll('{CHART_SELECTOR}')[index]"""
+"""Find a chart by its position at each call: a Streamlit rerun replaces the element,
+and a handle kept from before the rerun holds a chart that no longer shows."""
+
+VIEW = (
+    """(index) => {
+    const chart = ("""
+    + CHART_AT
+    + """)(index);
+    const gd = chart && chart.querySelector('.js-plotly-plot');
+    if (!gd || !gd._fullLayout) return null;
     const layout = gd._fullLayout;
     const view = {};
     for (const key of Object.keys(layout)) {
@@ -38,8 +47,13 @@ VIEW = """(chart) => {
     }
     return view;
 }"""
+)
 
-CENTRE_IN_VIEW = """([chart, scroll]) => {
+CENTRE_IN_VIEW = (
+    """([index, scroll]) => {
+    const chart = ("""
+    + CHART_AT
+    + """)(index);
     chart.scrollIntoView({block: 'center'});
     const box = chart.getBoundingClientRect();
     const main = document.querySelector(scroll);
@@ -49,6 +63,19 @@ CENTRE_IN_VIEW = """([chart, scroll]) => {
         room: main.scrollHeight - main.clientHeight - main.scrollTop,
     };
 }"""
+)
+
+MAP_READY = (
+    """(index) => {
+    const chart = ("""
+    + CHART_AT
+    + """)(index);
+    const gd = chart && chart.querySelector('.js-plotly-plot');
+    const map = gd && gd._fullLayout && gd._fullLayout.map && gd._fullLayout.map._subplot.map;
+    return !!map && map.loaded() && map.dragPan.isEnabled();
+}"""
+)
+"""True when the map has loaded its style and tiles and lets a touch drag it."""
 
 SCROLL_TOP = f"() => document.querySelector('{SCROLL_SELECTOR}').scrollTop"
 
@@ -74,12 +101,13 @@ def swipe_up(page: Page, x: float, y: float) -> None:
         session.detach()
 
 
-def wait_or_fail(page: Page, message: str, script: str, arg: object) -> None:
-    """Wait for a script to be true after a swipe, else fail with the message."""
+def happens(page: Page, script: str, arg: object) -> bool:
+    """Say whether a script becomes true within the wait."""
     try:
         page.wait_for_function(script, arg=arg, timeout=SETTLE_MS)
     except PlaywrightError:
-        pytest.fail(message)
+        return False
+    return True
 
 
 @pytest.mark.parametrize("path", page_paths(), ids=lambda path: path or "overview")
@@ -89,34 +117,34 @@ def test_a_swipe_over_a_chart_scrolls_the_page_and_keeps_the_chart(open_page, pa
     with open_page(path, name=name, width="phone") as page:
         charts = page.locator(CHART_SELECTOR)
         for index in range(charts.count()):
-            chart = charts.nth(index).element_handle()
-            start = page.evaluate(CENTRE_IN_VIEW, [chart, SCROLL_SELECTOR])
-            assert start["room"] >= MIN_ROOM_PX, (
-                f"{name} chart {index}: no room to scroll"
-            )
+            where = f"{name} chart {index}"
+            panning = index in PANNING_CHARTS.get(path, [])
+            if panning and not happens(page, MAP_READY, index):
+                pytest.fail(f"{where}: the map did not load and enable touch drag")
+            start = page.evaluate(CENTRE_IN_VIEW, [index, SCROLL_SELECTOR])
+            assert start["room"] >= MIN_ROOM_PX, f"{where}: no room to scroll"
             top = page.evaluate(SCROLL_TOP)
-            view = page.evaluate(VIEW, chart)
+            view = page.evaluate(VIEW, index)
             assert view and all(view.values()), (
-                f"{name} chart {index}: no filled axis, geo or map view to compare"
+                f"{where}: no filled axis, geo or map view to compare"
             )
 
             swipe_up(page, start["x"], start["y"])
 
-            if index in PANNING_CHARTS.get(path, []):
-                wait_or_fail(
-                    page,
-                    f"{name} chart {index}: the map did not pan",
-                    "([chart, view, key]) => JSON.stringify("
-                    f"({VIEW})(chart)[key]) !== JSON.stringify(view[key])",
-                    [chart, view, "map"],
+            if panning:
+                panned = (
+                    "([index, view]) => {"
+                    f"const now = ({VIEW})(index);"
+                    "return now !== null && JSON.stringify(now) !== JSON.stringify(view);"
+                    "}"
                 )
+                if not happens(page, panned, [index, view]):
+                    moved = page.evaluate(SCROLL_TOP) - top
+                    pytest.fail(
+                        f"{where}: the map did not pan (the page scrolled {moved} px)"
+                    )
             else:
-                wait_or_fail(
-                    page,
-                    f"{name} chart {index}: the page did not scroll",
-                    f"(top) => ({SCROLL_TOP})() > top + 50",
-                    top,
-                )
-                assert page.evaluate(VIEW, chart) == view, (
-                    f"{name} chart {index}: the view moved"
-                )
+                scrolled = f"(top) => ({SCROLL_TOP})() > top + 50"
+                if not happens(page, scrolled, top):
+                    pytest.fail(f"{where}: the page did not scroll")
+                assert page.evaluate(VIEW, index) == view, f"{where}: the view moved"
