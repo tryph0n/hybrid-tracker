@@ -275,10 +275,12 @@ flowchart TB
   module_tracker_http["tracker.http"]
   module_tracker_layout["tracker.layout"]
   module_tracker_paths["tracker.paths"]
+  module_tracker_periods["tracker.periods"]
   module_tracker_pipeline_alerts["tracker.pipeline.alerts"]
   module_tracker_pipeline_build["tracker.pipeline.build"]
   module_tracker_pipeline_card["tracker.pipeline.card"]
   module_tracker_pipeline_dedup["tracker.pipeline.dedup"]
+  module_tracker_pipeline_gnss_layer["tracker.pipeline.gnss_layer"]
   module_tracker_pipeline_ingest["tracker.pipeline.ingest"]
   module_tracker_pipeline_publish["tracker.pipeline.publish"]
   module_tracker_pipeline_quality["tracker.pipeline.quality"]
@@ -462,6 +464,7 @@ flowchart TB
   module_app_sidebar --> module_tracker_display_i18n
   module_app_sidebar --> module_tracker_display_labels
   module_app_sidebar --> module_tracker_display_views
+  module_app_sidebar --> module_tracker_periods
   module_app_sidebar --> module_tracker_schema
   module_app_state --> module_tracker_display_i18n
   module_app_state --> module_tracker_display_views
@@ -566,6 +569,7 @@ flowchart TB
   module_tracker_pipeline_build --> module_tracker_layout
   module_tracker_pipeline_build --> module_tracker_paths
   module_tracker_pipeline_build --> module_tracker_pipeline_dedup
+  module_tracker_pipeline_build --> module_tracker_pipeline_gnss_layer
   module_tracker_pipeline_build --> module_tracker_reference_actors
   module_tracker_pipeline_build --> module_tracker_reference_geonames
   module_tracker_pipeline_build --> module_tracker_schema
@@ -573,6 +577,7 @@ flowchart TB
   module_tracker_pipeline_build --> module_tracker_sources_base
   module_tracker_pipeline_build --> module_tracker_sources_cedb
   module_tracker_pipeline_build --> module_tracker_sources_eurepoc
+  module_tracker_pipeline_build --> module_tracker_sources_stanford
   module_tracker_pipeline_build --> module_tracker_store
   module_tracker_pipeline_build --> module_tracker_summary
   module_tracker_pipeline_card --> module_tracker_addresses
@@ -588,6 +593,10 @@ flowchart TB
   module_tracker_pipeline_dedup --> module_tracker_errors
   module_tracker_pipeline_dedup --> module_tracker_schema
   module_tracker_pipeline_dedup --> module_tracker_text
+  module_tracker_pipeline_gnss_layer --> module_tracker_clock
+  module_tracker_pipeline_gnss_layer --> module_tracker_errors
+  module_tracker_pipeline_gnss_layer --> module_tracker_layout
+  module_tracker_pipeline_gnss_layer --> module_tracker_periods
   module_tracker_pipeline_ingest --> module_tracker_errors
   module_tracker_pipeline_ingest --> module_tracker_layout
   module_tracker_pipeline_ingest --> module_tracker_records
@@ -769,10 +778,12 @@ flowchart TB
 | `tracker.http` | `src/tracker/http.py` | One HTTP GET and one User-Agent text for every source and reference dataset. |  |
 | `tracker.layout` | `src/tracker/layout.py` | Paths in the raw store, the names of the published files, and the alerts file. |  |
 | `tracker.paths` | `src/tracker/paths.py` | The folders of the repository, found from the path of this file. |  |
+| `tracker.periods` | `src/tracker/periods.py` | The periods of the period filter, shared by the app and the data run. |  |
 | `tracker.pipeline.alerts` | `src/tracker/pipeline/alerts.py` | One alert issue per source, kept open while the source has a cause. |  |
 | `tracker.pipeline.build` | `src/tracker/pipeline/build.py` | Build the published tables from the clean tables of the raw store. | duckdb, pandas, pyarrow |
 | `tracker.pipeline.card` | `src/tracker/pipeline/card.py` | Text of the dataset cards: licences, titles, intro, credits and the sections on the context tables. |  |
 | `tracker.pipeline.dedup` | `src/tracker/pipeline/dedup.py` | Clusters of the rows that two sources record for one incident. | pandas, pycountry, rapidfuzz |
+| `tracker.pipeline.gnss_layer` | `src/tracker/pipeline/gnss_layer.py` | The GNSS interference layer file: the share of each cell over each period. | h3, pandas, pyarrow |
 | `tracker.pipeline.ingest` | `src/tracker/pipeline/ingest.py` | Download sources, keep their payloads in the raw store and write clean tables. | pandas |
 | `tracker.pipeline.publish` | `src/tracker/pipeline/publish.py` | Publish the tables of \`tracker build\` to the two public Hugging Face datasets. | huggingface_hub, pandas |
 | `tracker.pipeline.quality` | `src/tracker/pipeline/quality.py` | Quality table and run summary: one row per source and per run. | pandas |
