@@ -1116,8 +1116,9 @@ a local container of the image:
 ```bash
 docker build -t hybrid-tracker:local .
 docker run -d --name tracker-local -p 8501:8501 hybrid-tracker:local
+curl -s -o /dev/null --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8501/_stcore/health
 uv sync --locked --group browser
-uv run --group browser playwright install chromium
+uv run --group browser playwright install --only-shell chromium
 uv run --group browser pytest browser_tests --base-url http://127.0.0.1:8501 --check-timeout 20
 docker rm -f tracker-local
 ```
@@ -1206,9 +1207,10 @@ keep `if:` out of these jobs, so a required check always runs.
   snapshot of the image, so a failed warm-up fails the check. It then installs
   Chromium and runs `browser_tests` against the first container (the page
   list, in both languages, both themes and both widths, plus the address bar,
-  the language switch and the swipe over the charts), and uploads the
+  the language switch and the swipe over the charts; the check of the checks,
+  `test_checks.py`, serves its small apps from the checkout on the runner), and uploads the
   screenshots as the artifact `browser-screenshots`, also when a test fails.
-  The job times out at 20 minutes. It needs no secret, and it is a required check (see "Protect main").
+  The browser step times out at 12 minutes and the job at 20, so a slow run still uploads the screenshots. It needs no secret, and it is a required check (see "Protect main").
 - On a new tag, the Docker image job builds the image, scans it with Trivy and
   writes the full report in the job summary. A critical finding that has a fix
   fails the job before the push. An unfixed finding does not. The job then
