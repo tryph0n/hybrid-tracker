@@ -305,6 +305,7 @@ flowchart TB
   module_make_basemap_styles_py["make_basemap_styles.py"]
   module_make_formats_py["make_formats.py"]
   module_make_logo_py["make_logo.py"]
+  module_make_preview_py["make_preview.py"]
   module_measure_load_py["measure_load.py"]
   module_app_blocks --> module_app_cache
   module_app_blocks --> module_app_filter_query
@@ -706,6 +707,10 @@ flowchart TB
   module_make_formats_py --> module_tracker_display_i18n
   module_make_formats_py --> module_tracker_paths
   module_make_logo_py --> module_tracker_paths
+  module_make_preview_py --> module_tracker_addresses
+  module_make_preview_py --> module_tracker_display_texts
+  module_make_preview_py --> module_tracker_paths
+  module_make_preview_py --> module_tracker_pipeline_card
   module_measure_load_py --> module_app_navigation
   module_measure_load_py --> module_tracker_paths
 ```
@@ -790,4 +795,5 @@ flowchart TB
 | `make_basemap_styles.py` | `scripts/make_basemap_styles.py` | Make the basemap style files of the points map. |  |
 | `make_formats.py` | `scripts/make_formats.py` | Write the language files of the app from the Babel locale data. | babel, pycountry |
 | `make_logo.py` | `scripts/make_logo.py` | Draw the wordmark of the site as letter paths and write \`src/static/logo.svg\`. | fontTools |
+| `make_preview.py` | `scripts/make_preview.py` | Draw the preview image of the static front page and write \`src/static/preview.png\`. | PIL, fontTools |
 | `measure_load.py` | `scripts/measure_load.py` | Measure the load and interaction times of the dashboard in a limited process. | playwright |

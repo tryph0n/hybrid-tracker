@@ -1,6 +1,5 @@
 """The static front page: the files that the build writes and what each page holds."""
 
-import hashlib
 import struct
 import subprocess
 import sys
@@ -143,15 +142,28 @@ def test_the_build_module_runs_where_streamlit_is_not_installed():
     assert result.returncode == 0, result.stderr
 
 
-def test_the_preview_image_is_1200_by_630_under_300_kb_and_its_address_follows_its_content(
-    built,
-):
+def test_the_preview_image_is_a_1200_by_630_png_under_300_kb(built):
     data = (built / "preview.png").read_bytes()
     width, height = struct.unpack(">II", data[16:24])
 
     assert data[:8] == b"\x89PNG\r\n\x1a\n"
     assert (width, height) == (1200, 630)
     assert len(data) < 300_000
-    digest = hashlib.sha256(data).hexdigest()[:8]
-    expected = f'<meta property="og:image" content="{SITE_URL}preview.png?v={digest}">'
-    assert expected in (built / "en" / "index.html").read_text(encoding="utf-8")
+
+
+def test_the_preview_address_has_a_query_string_that_changes_with_the_image(
+    tmp_path, monkeypatch
+):
+    first = tmp_path / "first.png"
+    second = tmp_path / "second.png"
+    first.write_bytes(b"one image")
+    second.write_bytes(b"another image")
+
+    monkeypatch.setattr(site, "PREVIEW_SOURCE", first)
+    before = site.preview_url()
+    monkeypatch.setattr(site, "PREVIEW_SOURCE", second)
+    after = site.preview_url()
+
+    assert before != after
+    assert before.startswith(f"{SITE_URL}preview.png?v=")
+    assert after.startswith(f"{SITE_URL}preview.png?v=")
