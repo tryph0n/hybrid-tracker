@@ -116,9 +116,10 @@ More detail:
 and [permissions](https://hybrid-tracker.readthedocs.io/en/latest/permissions.html)
 of the sources.
 
-Planned, not built yet: a static front
-page that the data run builds
-([#73](https://github.com/tryph0n/hybrid-tracker/issues/73)), an adapter for
+The data run also builds a static front page and deploys it to GitHub Pages
+([#73](https://github.com/tryph0n/hybrid-tracker/issues/73)).
+
+Planned, not built yet: an adapter for
 each source that gives its permission
 ([#97](https://github.com/tryph0n/hybrid-tracker/issues/97)), and the rest of
 the docs in French ([M6](https://github.com/tryph0n/hybrid-tracker/milestone/7)).

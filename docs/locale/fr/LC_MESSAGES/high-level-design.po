@@ -467,6 +467,10 @@ msgid "The publisher signs in with the OIDC token of the run."
 msgstr "Le publieur s'authentifie avec le jeton OIDC de l'exécution."
 
 #: ../../high-level-design.md:196
+msgid "`contents: read`, `pages: write`, `id-token: write`"
+msgstr "`contents: read`, `pages: write`, `id-token: write`"
+
+#: ../../high-level-design.md:196
 msgid "GitHub Pages"
 msgstr "GitHub Pages"
 

@@ -167,7 +167,8 @@ pages come from the docstrings, and the architecture page comes from the code
 Read the Docs also builds each pull request, and the Docs job builds the same
 pages with warnings as errors, so a broken page fails before the merge.
 
-Planned: a static front page that the data run builds
+The data run builds a static front page and deploys it to GitHub Pages, at
+https://tryph0n.github.io/hybrid-tracker/ after the first data run on `main`
 ([#73](https://github.com/tryph0n/hybrid-tracker/issues/73)).
 
 ## Alerts
@@ -178,6 +179,8 @@ actions.
 
 - A failed daily or manual run opens one issue with the label
   `pipeline-failure`. The next successful daily run closes it.
+- The heartbeat waits for Data, Hugging Face publish and Source alerts only: a
+  failed GitHub Pages job opens the failure issue and does not stop the ping.
 - A successful daily run pings a heartbeat monitor, which alerts the owner
   when no ping arrives. It catches a daily run that the external scheduler does
   not start, which fails nothing. The scheduler holds a GitHub token with the
@@ -254,6 +257,6 @@ Each record holds the reason and the alternatives rejected.
 - [Record 0008](decisions/0008-no-news-pipeline.md): the project builds no news
   pipeline, so new events come only from the event sources of the registry.
 
-The hosts (Render, Docker Hub, the heartbeat monitor and Read the Docs) have no
+The hosts (Render, Docker Hub, GitHub Pages, the heartbeat monitor and Read the Docs) have no
 record: the page states them as facts, and no record gives the reason of the
 choice.
