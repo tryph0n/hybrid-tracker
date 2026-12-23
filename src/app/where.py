@@ -112,7 +112,7 @@ def render_where(
         render_places(located, shown, key, theme)
     shown_bars = None
     if split.countries_only:
-        with chart_card(count_title(split.countries_only, "country_only"), level=3):
+        with chart_card(count_title(split.countries_only, "country"), level=3):
             if not bars.counts.empty:
                 shown_bars = bars_shown(bars.counts["code"].nunique())
                 st.plotly_chart(

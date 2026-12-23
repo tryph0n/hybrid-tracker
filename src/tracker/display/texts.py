@@ -20,6 +20,7 @@ from tracker.display.views import (
     CountryOnly,
     PlaceCode,
     SourceStop,
+    WherePart,
     WhereSplit,
     count_by_country,
     country_bars,
@@ -162,6 +163,28 @@ def approximate_help() -> str:
         "as approximate.",
         mark=APPROXIMATE_MARK,
     )
+
+
+def where_label(code: WherePart, at_sea: bool) -> str:
+    """Give the label of one part of the split: its tile, its link and its filter choice.
+
+    The words are the ones of the split line. A tile opens the Events page on
+    its part, so the filter of that page names the part with the same words.
+
+    Args:
+        code: The code of the part, from `WHERE_PARTS`.
+        at_sea: True when every incident with no country is at sea, as
+            `WhereSplit.at_sea` says.
+
+    Returns:
+        "At a place" for `located`, "In a country only" for `country`, and for
+        `none` "At sea only" when `at_sea`, else "With no country".
+    """
+    if code == "located":
+        return gettext("At a place")
+    if code == "country":
+        return gettext("In a country only")
+    return gettext("At sea only") if at_sea else gettext("With no country")
 
 
 def place_help(code: PlaceCode, at_sea: bool) -> str:
@@ -429,12 +452,12 @@ def map_notes(names_with: Sequence[str], names_without: Sequence[str]) -> ChartN
     )
 
 
-def count_title(count: int, where: Literal["located", "country_only"]) -> str:
+def count_title(count: int, where: Literal["located", "country"]) -> str:
     """Build the heading of a chart: the count, "incident(s)", then where.
 
     Args:
         count: The number of incidents that the chart shows.
-        where: `located` for the incidents at a place, `country_only` for those
+        where: `located` for the incidents at a place, `country` for those
             in a country with no point on the map.
     """
     if where == "located":

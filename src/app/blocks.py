@@ -26,6 +26,7 @@ from tracker.display.texts import (
     filter_line,
     place_help,
     stop_text,
+    where_label,
 )
 from tracker.display.views import (
     PANEL_WORDS,
@@ -164,19 +165,19 @@ def where_parts(split: WhereSplit) -> list[WherePart]:
         ),
         WherePart(
             "located",
-            gettext("At a place"),
+            where_label("located", split.at_sea),
             place_help("located", False),
             split.located,
         ),
         WherePart(
             "country",
-            gettext("In a country only"),
+            where_label("country", split.at_sea),
             place_help("country", False),
             split.countries_only,
         ),
         WherePart(
             "none",
-            gettext("At sea only") if split.at_sea else gettext("With no country"),
+            where_label("none", split.at_sea),
             place_help("none", split.at_sea),
             split.no_country,
         ),

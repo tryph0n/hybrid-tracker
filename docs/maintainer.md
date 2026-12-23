@@ -258,7 +258,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   then "Credits of the CC BY-NC file:"; the search text is in the
   address as `search`, and the match is `search_incidents` in
   `tracker/display/views.py`. The filter by place (`st.segmented_control`, four
-  choices: all, at a place, in a country only, with no country) is in the
+  choices: all, at a place, in a country only, with no country, which reads
+  "at sea only" when every incident with no country is at sea, as the tiles say
+  it: `texts.where_label`) is in the
   address as `where`, with the codes `all`, `located`, `country` and `none`,
   which are the same in every language; the page writes it on each run, "all"
   included, and an unknown value opens "all". The code of each line is

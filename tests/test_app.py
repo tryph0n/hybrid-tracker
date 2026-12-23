@@ -1649,12 +1649,20 @@ def test_a_place_in_the_address_lists_the_incidents_of_that_part_of_the_split_li
     assert at.query_params["where"] == code
 
 
+def test_the_choice_with_no_country_says_at_sea_only_when_no_incident_is_left_with_no_country(
+    sample_data_dir,
+):
+    at = events_at(countries="DE")
+
+    assert at.segmented_control(key="where").format_func("none") == "At sea only"
+
+
 def test_the_choice_with_no_country_holds_the_one_incident_at_sea(
     sample_data_dir, downloads
 ):
     at = events_at(where="none")
 
-    assert at.segmented_control(key="where").format_func("none") == "With no country"
+    assert at.segmented_control(key="where").format_func("none") == "At sea only"
     table = event_table(at)
     assert len(table) == 1
     assert "Sea" in table.iloc[0]["place"]
@@ -2655,6 +2663,9 @@ def test_the_events_page_lists_the_incidents_with_no_country_that_the_map_page_n
         "",
         "North Sea; Baltic Sea",
     ]
+    assert on_events.segmented_control(key="where").format_func("none") == (
+        "With no country"
+    )
 
 
 CONTEXT_TITLE = SOURCES[stanford.SOURCE].title
@@ -4949,6 +4960,10 @@ def test_the_tile_of_the_incidents_with_no_country_says_no_country_when_not_all_
         "sources=leiden&where=none",
     )
     assert tile_link_labels(at)[-1] == "With no country"
+    assert (
+        events_at(sources="leiden").segmented_control(key="where").format_func("none")
+        == "With no country"
+    )
     assert "no point on the map and no country" in next(
         m.help for m in at.metric if m.label == "With no country"
     )

@@ -24,7 +24,7 @@ from app.page_controls import (
 from app.state import view_state
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import FIELD_LABELS, translated
-from tracker.display.texts import as_written
+from tracker.display.texts import as_written, where_label
 from tracker.display.views import (
     WHERE_PARTS,
     Panel,
@@ -87,7 +87,8 @@ def render(loaded: cache.Loaded) -> None:
     assert view.filters is not None, "the entry point draws the sidebar first"
     st.title(gettext("Events"))
     line = page_lines(loaded)
-    shown = shown_or_message(cache.tables_of(loaded, view.filters))
+    key = cache.state_key(loaded, view.filters)
+    shown = shown_or_message(cache.tables_at(loaded, key))
     if shown is None:
         return
     st.caption(
@@ -104,7 +105,7 @@ def render(loaded: cache.Loaded) -> None:
         key=SEARCH_KEY,
         placeholder=gettext("Search the title and the place"),
     )
-    labels = where_labels()
+    labels = where_labels(cache.where_split_of(shown.lines, key).at_sea)
     where = st.segmented_control(
         str(FIELD_LABELS["place"]),
         [WHERE_ALL, *WHERE_PARTS],
@@ -191,13 +192,16 @@ def start_values() -> None:
     st.session_state[SEARCH_KEY], st.session_state[WHERE_KEY] = events_start()
 
 
-def where_labels() -> dict[str, str]:
-    """The label of each choice of the filter by place, in the language of the session."""
+def where_labels(at_sea: bool) -> dict[str, str]:
+    """The label of each choice of the filter by place, in the language of the session.
+
+    Args:
+        at_sea: True when every incident with no country of the page is at sea,
+            as `WhereSplit.at_sea` says: the filter then names `none` as its tile.
+    """
     return {
         WHERE_ALL: gettext("All"),
-        "located": gettext("At a place"),
-        "country": gettext("In a country only"),
-        "none": gettext("With no country"),
+        **{code: where_label(code, at_sea) for code in WHERE_PARTS},
     }
 
 
