@@ -16,6 +16,7 @@ from app.blocks import (
 )
 from tracker.display import formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
+from tracker.display.labels import SOURCE_NAMES
 from tracker.display.texts import approximate_help
 from tracker.display.views import (
     DEFINITIONS_LABELS,
@@ -109,7 +110,12 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     )
     sections_list()
     table = sources_table(
-        loaded.events, loaded.quality, loaded.listed_sources, loaded.context, SOURCES
+        loaded.events,
+        loaded.quality,
+        loaded.listed_sources,
+        loaded.context,
+        SOURCES,
+        SOURCE_NAMES,
     )
     sources_section(table, loaded.listed_sources, page_of(page_credits.URL_PATH))
     coverage_section(table)
@@ -180,7 +186,7 @@ def sources_section(
     context_notes = [
         gettext(
             "%(name)s holds %(holds)s, no incidents: its Events cell is blank.",
-            name=cache.SOURCE_NAMES[name],
+            name=SOURCE_NAMES[name],
             holds=gettext(adapter.holds),
         )
         for name in listed_sources
@@ -231,7 +237,7 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
         listed_sources: The sources of the Sources table.
     """
     section_header("freshness-of-each-source")
-    table = freshness_table(quality, listed_sources, SOURCES)
+    table = freshness_table(quality, listed_sources, SOURCE_NAMES)
     if table is None:
         st.info(gettext("The freshness figures are missing: no quality table."))
         alerts_link()

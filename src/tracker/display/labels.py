@@ -1,13 +1,15 @@
-"""Labels, colours and country names of the dashboard.
+"""Labels, colours, country names and source names of the dashboard.
 
 This module has no Streamlit code and imports no other module of `tracker.display`
-but `i18n`: the other modules read the label maps and the country names from here.
-A label is a lazy string, so it follows the language of the session; `translated`
+but `formats` and `i18n`, and the registry (`tracker.sources`): the other modules read
+the label maps, the country names and the short and shown names of the sources from
+here. A label is a lazy string, so it follows the language of the session; `translated`
 turns a map into texts.
 """
 
 from tracker.display import formats
 from tracker.display.i18n import LazyString, lazy_gettext
+from tracker.sources import SOURCES
 
 DOMAIN_LABELS = {
     "air": lazy_gettext("Air"),
@@ -154,3 +156,33 @@ def country_name(code: str) -> str:
 def country_sort_key(code: str) -> str:
     """Order country codes by their name in the page language, accents ignored."""
     return formats.sort_key(country_name(code))
+
+
+def shown_name(short_name: str, title: str) -> str:
+    """The name of a source in the app: its short name, a dash, then its title.
+
+    When the title starts with the short name followed by a comma or a space, that
+    start is not repeated.
+
+    Args:
+        short_name: The short name of the source in the registry.
+        title: The title of the source in the registry.
+
+    Returns:
+        The short name, " — ", then the title or the rest of it.
+    """
+    if title.startswith(short_name) and title[
+        len(short_name) : len(short_name) + 1
+    ] in {
+        ",",
+        " ",
+    }:
+        title = title[len(short_name) + 1 :].lstrip()
+    return f"{short_name} — {title}"
+
+
+SOURCE_NAMES = {name: source.short_name for name, source in SOURCES.items()}
+SHOWN_NAMES = {
+    name: shown_name(source.short_name, source.title)
+    for name, source in SOURCES.items()
+}

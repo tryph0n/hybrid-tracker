@@ -8,7 +8,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from tracker.display.i18n import gettext
-from tracker.display.views import shown_name
 from tracker.sources import AppDataset, Reference, Source
 
 
@@ -31,6 +30,7 @@ class Credit:
 def credits_of(
     listed_sources: list[str],
     sources: Mapping[str, Source],
+    shown_names: Mapping[str, str],
     references: Mapping[str, Reference],
     app_datasets: Mapping[str, AppDataset],
 ) -> list[Credit]:
@@ -40,6 +40,7 @@ def credits_of(
         listed_sources: The keys of the sources that the app lists. A source of
             `sources` that is not in this list has no entry.
         sources: The source registry.
+        shown_names: The shown name of each source.
         references: The reference datasets of the registry.
         app_datasets: The datasets that only the app reads.
 
@@ -48,7 +49,7 @@ def credits_of(
     """
     entries = [
         Credit(
-            title=shown_name(source.short_name, source.title),
+            title=shown_names[name],
             homepage=source.homepage,
             licence=gettext(source.licence),
             licence_url=None,

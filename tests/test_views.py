@@ -8,6 +8,7 @@ import pytest
 from conftest import DATA_DIR, OPEN_SOURCES
 
 from tracker.display import views
+from tracker.display.labels import SOURCE_NAMES, shown_name
 from tracker.display.texts import (
     as_written,
     count_title,
@@ -65,7 +66,6 @@ from tracker.display.views import (
     scope_rows,
     search_groups,
     search_incidents,
-    shown_name,
     source_date,
     source_stops,
     sources_table,
@@ -563,7 +563,7 @@ def test_the_split_line_of_the_fixture_lines_is_the_text_of_the_first_box():
         statuses=["confirmed", "unconfirmed"],
         attributions=ATTRIBUTIONS,
     )
-    names = {name: source.short_name for name, source in SOURCES.items()}
+    names = SOURCE_NAMES
 
     lines = incident_lines(scope, passing, fields=[], names=names)
 
@@ -665,7 +665,7 @@ def fixture_rows_and_lines(**filters):
         attributions=ATTRIBUTIONS,
         **filters,
     )
-    names = {name: source.short_name for name, source in SOURCES.items()}
+    names = SOURCE_NAMES
     return passing, incident_lines(scope, passing, fields=[], names=names)
 
 
@@ -1410,7 +1410,7 @@ def test_the_sources_table_texts_follow_the_language_of_the_session(
         }
     )
 
-    table = sources_table(events, None, listed, {}, SOURCES)
+    table = sources_table(events, None, listed, {}, SOURCES, SOURCE_NAMES)
 
     assert table["Update"].tolist() == [
         "[fr] Daily refresh",
@@ -1503,7 +1503,7 @@ def test_the_sources_table_keeps_the_days_of_the_coverage_chart_beside_the_texts
         }
     )
 
-    table = sources_table(events, None, ["leiden"], {}, SOURCES)
+    table = sources_table(events, None, ["leiden"], {}, SOURCES, SOURCE_NAMES)
 
     assert table.loc[0, ["From", "To"]].tolist() == [date(2022, 1, 1), date(2023, 5, 1)]
     assert table.loc[0, ["From text", "To text"]].tolist() == ["2022-01", "2023-05"]
@@ -1762,7 +1762,7 @@ def build_fixture_tables(filters, delayed=(), events=None):
         pd.Timestamp("2026-12-01"),
         filters,
         order,
-        short_names={name: source.short_name for name, source in SOURCES.items()},
+        short_names=SOURCE_NAMES,
         gap_reasons={name: "late" if name in delayed else "" for name in SOURCES},
     )
 
@@ -2188,7 +2188,7 @@ def quality_runs() -> pd.DataFrame:
 
 
 def test_the_freshness_table_shows_the_newest_row_of_each_listed_source_only():
-    table = freshness_table(quality_runs(), ["leiden", "eodi"], SOURCES)
+    table = freshness_table(quality_runs(), ["leiden", "eodi"], SOURCE_NAMES)
 
     assert table is not None
     assert table.to_dict("records") == [
@@ -2212,9 +2212,10 @@ def test_the_freshness_table_shows_the_newest_row_of_each_listed_source_only():
 
 
 def test_the_freshness_table_is_none_without_the_quality_table_or_a_column():
-    assert freshness_table(None, ["eodi"], SOURCES) is None
+    assert freshness_table(None, ["eodi"], SOURCE_NAMES) is None
     assert (
-        freshness_table(quality_runs().drop(columns="rows"), ["eodi"], SOURCES) is None
+        freshness_table(quality_runs().drop(columns="rows"), ["eodi"], SOURCE_NAMES)
+        is None
     )
 
 
@@ -2353,8 +2354,8 @@ def test_each_column_that_the_page_shows_has_a_label_in_views():
             "date_precision": ["day"],
         }
     )
-    sources = sources_table(events, None, ["leiden"], {}, SOURCES)
-    freshness = freshness_table(quality_runs(), ["leiden"], SOURCES)
+    sources = sources_table(events, None, ["leiden"], {}, SOURCES, SOURCE_NAMES)
+    freshness = freshness_table(quality_runs(), ["leiden"], SOURCE_NAMES)
 
     assert freshness is not None
     assert set(sources.columns) - {"From", "To"} == set(SOURCES_LABELS)

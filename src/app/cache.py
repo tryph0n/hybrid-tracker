@@ -43,6 +43,7 @@ from tracker.display.hub import (
     load_published,
     snapshot_dir,
 )
+from tracker.display.labels import SOURCE_NAMES
 from tracker.display.views import (
     CoordinateCoverage,
     Filters,
@@ -54,7 +55,6 @@ from tracker.display.views import (
     places,
     prepare_events,
     published_sources,
-    shown_name,
     where_split,
 )
 from tracker.sources import SOURCES
@@ -96,12 +96,6 @@ NO_STATE_CACHE_ENTRIES = TABLE_CACHE_ENTRIES
 # own small frame, so one entry takes about 1.5 MB of process memory on the published
 # data (57 places): 8 entries stay near 12 MB on a host of 512 MB.
 PLACES_CACHE_ENTRIES = 8
-
-SOURCE_NAMES = {name: source.short_name for name, source in SOURCES.items()}
-SHOWN_NAMES = {
-    name: shown_name(source.short_name, source.title)
-    for name, source in SOURCES.items()
-}
 
 
 def in_language[**P, R](func: Callable[P, R]) -> Callable[P, R]:

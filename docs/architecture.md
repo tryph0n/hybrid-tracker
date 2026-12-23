@@ -313,12 +313,13 @@ flowchart TB
   module_app_cache --> module_tracker_display_charts
   module_app_cache --> module_tracker_display_hub
   module_app_cache --> module_tracker_display_i18n
+  module_app_cache --> module_tracker_display_labels
   module_app_cache --> module_tracker_display_views
   module_app_cache --> module_tracker_sources
   module_app_data_limits --> module_app_blocks
-  module_app_data_limits --> module_app_cache
   module_app_data_limits --> module_tracker_display_formats
   module_app_data_limits --> module_tracker_display_i18n
+  module_app_data_limits --> module_tracker_display_labels
   module_app_data_limits --> module_tracker_schema
   module_app_data_limits --> module_tracker_sources
   module_app_filter_query --> module_tracker_schema
@@ -353,6 +354,7 @@ flowchart TB
   module_app_overview --> module_tracker_display_countries
   module_app_overview --> module_tracker_display_formats
   module_app_overview --> module_tracker_display_i18n
+  module_app_overview --> module_tracker_display_labels
   module_app_overview --> module_tracker_display_texts
   module_app_overview --> module_tracker_display_views
   module_app_page_about --> module_app_blocks
@@ -398,6 +400,7 @@ flowchart TB
   module_app_page_credits --> module_tracker_display_credits
   module_app_page_credits --> module_tracker_display_formats
   module_app_page_credits --> module_tracker_display_i18n
+  module_app_page_credits --> module_tracker_display_labels
   module_app_page_credits --> module_tracker_sources
   module_app_page_data --> module_app_blocks
   module_app_page_data --> module_app_cache
@@ -406,6 +409,7 @@ flowchart TB
   module_app_page_data --> module_app_page_credits
   module_app_page_data --> module_tracker_display_formats
   module_app_page_data --> module_tracker_display_i18n
+  module_app_page_data --> module_tracker_display_labels
   module_app_page_data --> module_tracker_display_texts
   module_app_page_data --> module_tracker_display_views
   module_app_page_data --> module_tracker_schema
@@ -440,7 +444,6 @@ flowchart TB
   module_app_page_overview --> module_tracker_display_charts
   module_app_page_overview --> module_tracker_display_i18n
   module_app_page_overview --> module_tracker_display_texts
-  module_app_sidebar --> module_app_cache
   module_app_sidebar --> module_app_filter_query
   module_app_sidebar --> module_app_option_labels
   module_app_sidebar --> module_app_page_controls
@@ -464,6 +467,7 @@ flowchart TB
   module_app_where --> module_tracker_display_charts
   module_app_where --> module_tracker_display_formats
   module_app_where --> module_tracker_display_i18n
+  module_app_where --> module_tracker_display_labels
   module_app_where --> module_tracker_display_texts
   module_app_where --> module_tracker_display_views
   module_start_py --> module_app_warmup
@@ -473,6 +477,7 @@ flowchart TB
   module_streamlit_app_py --> module_app_navigation
   module_streamlit_app_py --> module_app_sidebar
   module_streamlit_app_py --> module_app_state
+  module_streamlit_app_py --> module_tracker_display_labels
   module_streamlit_app_py --> module_tracker_display_texts
   module_tracker_cli --> module_tracker_errors
   module_tracker_cli --> module_tracker_layout
@@ -500,7 +505,6 @@ flowchart TB
   module_tracker_display_countries --> module_tracker_display_views
   module_tracker_display_countries --> module_tracker_schema
   module_tracker_display_credits --> module_tracker_display_i18n
-  module_tracker_display_credits --> module_tracker_display_views
   module_tracker_display_credits --> module_tracker_sources
   module_tracker_display_formats --> module_tracker_countries
   module_tracker_display_formats --> module_tracker_display_i18n
@@ -511,6 +515,7 @@ flowchart TB
   module_tracker_display_hub --> module_tracker_store
   module_tracker_display_labels --> module_tracker_display_formats
   module_tracker_display_labels --> module_tracker_display_i18n
+  module_tracker_display_labels --> module_tracker_sources
   module_tracker_display_static_files --> module_tracker_errors
   module_tracker_display_texts --> module_tracker_display_formats
   module_tracker_display_texts --> module_tracker_display_i18n
@@ -717,7 +722,7 @@ flowchart TB
 | `tracker.display.formats` | `src/tracker/display/formats.py` | Numbers, dates and country names in the language of the page. |  |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
-| `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours and country names of the dashboard. |  |
+| `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours, country names and source names of the dashboard. |  |
 | `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash and notice helpers that the scripts of \`src/static/\` files share. |  |
 | `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |

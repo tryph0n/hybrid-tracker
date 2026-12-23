@@ -20,6 +20,7 @@ from tracker.display import charts, formats
 from tracker.display.basemap import basemap
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext
+from tracker.display.labels import SHOWN_NAMES
 from tracker.display.texts import (
     approximate_help,
     count_title,
@@ -72,9 +73,7 @@ def render_where(
     located = lines[has_point(lines)]
     coverage = cache.coverage_of(shown.listed, key)
     split = cache.where_split_of(lines, key)
-    without_names = ", ".join(
-        cache.SHOWN_NAMES[name] for name in coverage.sources_without
-    )
+    without_names = ", ".join(SHOWN_NAMES[name] for name in coverage.sources_without)
     st.markdown(split_line(split, with_bars=not bars.counts.empty))
     count_tiles(events_page, events_params, where_parts(split))
 
@@ -104,8 +103,8 @@ def render_where(
             st.caption(approximate_help())
             chart_blocks(
                 map_notes(
-                    [cache.SHOWN_NAMES[name] for name in coverage.sources_with],
-                    [cache.SHOWN_NAMES[name] for name in coverage.sources_without],
+                    [SHOWN_NAMES[name] for name in coverage.sources_with],
+                    [SHOWN_NAMES[name] for name in coverage.sources_without],
                 )
             )
     if not located.empty:

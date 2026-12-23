@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from tracker.display.labels import country_name
+from tracker.display.labels import SOURCE_NAMES, country_name
 from tracker.display.views import (
     count_by_country,
     count_by_country_domain,
@@ -213,7 +213,7 @@ def group_names(events: pd.DataFrame) -> pd.Series:
 def source_names_of(events: pd.DataFrame) -> list[str]:
     """Give the short names of the sources of `events`, in the order of the sources."""
     keys = published_sources(events, list(SOURCES))
-    return [SOURCES[key].short_name for key in keys]
+    return [SOURCE_NAMES[key] for key in keys]
 
 
 def sources_naming_groups(events: pd.DataFrame) -> list[str]:

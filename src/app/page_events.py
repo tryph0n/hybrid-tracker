@@ -23,7 +23,7 @@ from app.page_controls import (
 )
 from app.state import view_state
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.labels import FIELD_LABELS, translated
+from tracker.display.labels import FIELD_LABELS, SOURCE_NAMES, translated
 from tracker.display.texts import as_written, where_label
 from tracker.display.views import (
     WHERE_PARTS,
@@ -230,9 +230,9 @@ def draw_panel(panel: Panel) -> None:
     )
     labels = translated(FIELD_LABELS)
     for row, words in zip(panel.rows, panel.words, strict=True):
-        shown = row | words | {"source": cache.SOURCE_NAMES[row["source"]]}
+        shown = row | words | {"source": SOURCE_NAMES[row["source"]]}
         with st.container(border=True):
-            st.markdown(f"**{cache.SOURCE_NAMES[row['source']]}**")
+            st.markdown(f"**{SOURCE_NAMES[row['source']]}**")
             st.table(
                 pd.DataFrame(
                     {
@@ -256,6 +256,6 @@ def draw_panel(panel: Panel) -> None:
                     for column in PUBLISHED_COLUMNS
                 ],
                 index=[f"`{column}`" for column in PUBLISHED_COLUMNS],
-                columns=[cache.SOURCE_NAMES[row["source"]] for row in panel.rows],
+                columns=[SOURCE_NAMES[row["source"]] for row in panel.rows],
             )
         )

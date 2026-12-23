@@ -11,6 +11,7 @@ import streamlit as st
 
 from app import cache, footer, language, navigation, sidebar
 from app.state import view_state
+from tracker.display.labels import SHOWN_NAMES
 from tracker.display.texts import month_note
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -44,7 +45,7 @@ view.published = loaded.published
 view.unfiltered = selection.unfiltered
 view.default_filters = sidebar.default_filters(loaded.published)
 tables = cache.tables_of(loaded, selection.filters)
-note = month_note(tables.month_sources, selection.filters.days, cache.SHOWN_NAMES)
+note = month_note(tables.month_sources, selection.filters.days, SHOWN_NAMES)
 if note and navigation.uses_filters(view.page):
     selection.period_note.caption(note)
 
