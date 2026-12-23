@@ -16,7 +16,6 @@ Run it with `uv run scripts/make_logo.py`. The script reads the font in
 """
 
 import math
-from pathlib import Path
 
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -24,9 +23,10 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
-STATIC = Path(__file__).resolve().parents[1] / "src" / "static"
-FONT = STATIC / "fonts" / "AtkinsonHyperlegibleNext-wght.woff2"
-LOGO = STATIC / "logo.svg"
+from tracker.paths import STATIC_DIR
+
+FONT = STATIC_DIR / "fonts" / "AtkinsonHyperlegibleNext-wght.woff2"
+LOGO = STATIC_DIR / "logo.svg"
 LINES = ("Europe Hybrid", "Incidents Tracker")
 COLOUR = "#606AD6"
 WEIGHT = 600

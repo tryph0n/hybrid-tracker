@@ -2,9 +2,8 @@
 
 import json
 import re
-from pathlib import Path
 
-STATIC = Path(__file__).parents[1] / "src" / "static"
+from tracker.paths import STATIC_DIR
 
 
 def luminance(color: str) -> float:
@@ -40,7 +39,7 @@ def land_colour(style_file: str) -> str:
     Args:
         style_file: The name of the file in `src/static/`, as `basemap.style_file`.
     """
-    style = json.loads((STATIC / style_file).read_text())
+    style = json.loads((STATIC_DIR / style_file).read_text())
     (layer,) = [layer for layer in style["layers"] if layer["type"] == "background"]
     colour = layer["paint"]["background-color"]
     if colour.startswith("#"):

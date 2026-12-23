@@ -478,6 +478,7 @@ flowchart TB
   module_streamlit_app_py --> module_tracker_display_labels
   module_streamlit_app_py --> module_tracker_display_texts
   module_streamlit_app_py --> module_tracker_display_views
+  module_streamlit_app_py --> module_tracker_paths
   module_tracker_cli --> module_tracker_display_hub
   module_tracker_cli --> module_tracker_display_site
   module_tracker_cli --> module_tracker_errors
@@ -691,6 +692,7 @@ flowchart TB
   module_make_formats_py --> module_tracker_countries
   module_make_formats_py --> module_tracker_display_i18n
   module_make_formats_py --> module_tracker_paths
+  module_make_logo_py --> module_tracker_paths
   module_measure_load_py --> module_app_navigation
   module_measure_load_py --> module_tracker_paths
 ```

@@ -8,6 +8,7 @@ import pytest
 from conftest import ROOT
 
 from tracker.display.country_map import union
+from tracker.paths import STATIC_DIR
 from tracker.schema import EUROPEAN_STATES
 
 spec = importlib.util.spec_from_file_location(
@@ -16,7 +17,6 @@ spec = importlib.util.spec_from_file_location(
 cut_map = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cut_map)
 
-STATIC = ROOT / "src" / "static"
 TABLE = json.loads(
     (ROOT / "src" / "tracker" / "reference" / "country_map.json").read_text()
 )
@@ -41,7 +41,7 @@ def collection(*features):
 
 
 def real_cut():
-    return json.loads((STATIC / TABLE["file"]).read_text())
+    return json.loads((STATIC_DIR / TABLE["file"]).read_text())
 
 
 def codes_of(cut):
@@ -81,10 +81,10 @@ def test_cut_holds_no_point_outside_the_box_and_no_part_of_svalbard_or_jan_mayen
 
 
 def test_the_name_of_the_cut_file_is_the_hash_of_its_content_and_the_table_gives_it():
-    files = sorted(p.name for p in STATIC.glob("countries-*"))
+    files = sorted(p.name for p in STATIC_DIR.glob("countries-*"))
 
     assert files == [TABLE["file"]]
-    content = (STATIC / TABLE["file"]).read_bytes()
+    content = (STATIC_DIR / TABLE["file"]).read_bytes()
     assert (
         TABLE["file"] == f"countries-{hashlib.sha256(content).hexdigest()[:12]}.geojson"
     )
