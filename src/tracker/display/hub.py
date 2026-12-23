@@ -37,7 +37,10 @@ from tracker.store import hub_gave_no_answer
 
 logger = logging.getLogger(__name__)
 
-REPO_ID = DATASETS["nc"]
+FAMILY = "nc"
+"""Licence family of the dataset that the dashboard reads."""
+
+REPO_ID = DATASETS[FAMILY]
 """Dataset that the dashboard reads."""
 
 SNAPSHOT_INFO = "snapshot.json"

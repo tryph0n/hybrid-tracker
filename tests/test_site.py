@@ -1,0 +1,104 @@
+"""The static front page: the files that the build writes and what each page holds."""
+
+import subprocess
+import sys
+
+import pytest
+from conftest import ROOT, read_all_events
+
+from tracker.addresses import DASHBOARD_URL, SITE_URL
+from tracker.display import site
+from tracker.errors import UserError
+
+HEAD_LIMIT = 300_000
+"""WhatsApp reads only the first 300 KB of a page."""
+
+
+@pytest.fixture
+def built(sample_data_dir, tmp_path):
+    """The site built from the sample events of the open sources."""
+    source = tmp_path / "tables"
+    source.mkdir()
+    read_all_events().to_parquet(source / "events.parquet")
+    out = tmp_path / "site"
+    site.build_site(source, out)
+    return out
+
+
+def test_the_build_writes_a_page_for_each_language_and_the_files_that_they_read(
+    built,
+):
+    assert {path.relative_to(built).as_posix() for path in built.rglob("*.*")} >= {
+        "index.html",
+        "en/index.html",
+        "fr/index.html",
+        "plotly.min.js",
+        "site.css",
+    }
+    assert "url=en/" in (built / "index.html").read_text(encoding="utf-8")
+    assert [path.suffix for path in (built / "static").iterdir()] == [".json"] * 2
+    for code in ("en", "fr"):
+        text = (built / code / "index.html").read_text(encoding="utf-8")
+        assert f'<html lang="{code}">' in text
+        assert '<script src="../plotly.min.js"' in text
+
+
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_the_head_tags_of_a_link_preview_come_in_the_first_300_kb(built, code):
+    head = (built / code / "index.html").read_bytes()[:HEAD_LIMIT].decode("utf-8")
+
+    for tag in (
+        '<meta property="og:title"',
+        '<meta property="og:description"',
+        f'<meta property="og:url" content="{SITE_URL}{code}/">',
+        f'<meta property="og:image" content="{SITE_URL}',
+        '<meta name="twitter:card" content="summary_large_image">',
+    ):
+        assert tag in head
+
+
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_the_page_shows_the_figures_the_charts_the_dashboard_link_and_the_logging_line(
+    built, code
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+
+    assert '<span class="value">' in text
+    assert 'id="timeline"' in text
+    assert 'id="points-map"' in text
+    assert f'<a class="button" href="{DASHBOARD_URL}">' in text
+    assert "GitHub keeps the addresses of the visitors in its logs" in text
+    assert f'<a href="../{"fr" if code == "en" else "en"}/"' in text
+
+
+def test_the_map_reads_its_style_from_the_site(built):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    text = text.replace("\\u002f", "/")
+    [style] = [
+        path.name for path in (built / "static").iterdir() if "-en-" in path.name
+    ]
+
+    assert f"{SITE_URL}static/{style}" in text
+
+
+def test_a_build_with_no_event_in_the_default_filters_fails(sample_data_dir, tmp_path):
+    source = tmp_path / "tables"
+    source.mkdir()
+    read_all_events().iloc[:0].to_parquet(source / "events.parquet")
+
+    with pytest.raises(UserError):
+        site.build_site(source, tmp_path / "site")
+
+
+def test_the_build_module_runs_where_streamlit_is_not_installed():
+    blocked = "import sys; sys.modules['streamlit'] = None; import tracker.display.site"
+
+    result = subprocess.run(
+        [sys.executable, "-c", blocked],
+        cwd=ROOT / "src",
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr

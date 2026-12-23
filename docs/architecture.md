@@ -255,6 +255,7 @@ flowchart TB
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
+  module_tracker_display_site["tracker.display.site"]
   module_tracker_display_static_files["tracker.display.static_files"]
   module_tracker_display_texts["tracker.display.texts"]
   module_tracker_display_views["tracker.display.views"]
@@ -477,6 +478,8 @@ flowchart TB
   module_streamlit_app_py --> module_tracker_display_labels
   module_streamlit_app_py --> module_tracker_display_texts
   module_streamlit_app_py --> module_tracker_display_views
+  module_tracker_cli --> module_tracker_display_hub
+  module_tracker_cli --> module_tracker_display_site
   module_tracker_cli --> module_tracker_errors
   module_tracker_cli --> module_tracker_layout
   module_tracker_cli --> module_tracker_pipeline_alerts
@@ -514,6 +517,19 @@ flowchart TB
   module_tracker_display_labels --> module_tracker_display_formats
   module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_labels --> module_tracker_sources
+  module_tracker_display_site --> module_tracker_addresses
+  module_tracker_display_site --> module_tracker_clock
+  module_tracker_display_site --> module_tracker_display_basemap
+  module_tracker_display_site --> module_tracker_display_charts
+  module_tracker_display_site --> module_tracker_display_hub
+  module_tracker_display_site --> module_tracker_display_i18n
+  module_tracker_display_site --> module_tracker_display_texts
+  module_tracker_display_site --> module_tracker_display_views
+  module_tracker_display_site --> module_tracker_errors
+  module_tracker_display_site --> module_tracker_layout
+  module_tracker_display_site --> module_tracker_paths
+  module_tracker_display_site --> module_tracker_schema
+  module_tracker_display_site --> module_tracker_sources
   module_tracker_display_static_files --> module_tracker_errors
   module_tracker_display_texts --> module_tracker_display_formats
   module_tracker_display_texts --> module_tracker_display_i18n
@@ -667,12 +683,11 @@ flowchart TB
   module_cut_country_map_py --> module_tracker_http
   module_cut_country_map_py --> module_tracker_paths
   module_cut_country_map_py --> module_tracker_schema
-  module_make_basemap_styles_py --> module_app_language
   module_make_basemap_styles_py --> module_tracker_display_basemap_files
+  module_make_basemap_styles_py --> module_tracker_display_i18n
   module_make_basemap_styles_py --> module_tracker_display_static_files
   module_make_basemap_styles_py --> module_tracker_http
   module_make_basemap_styles_py --> module_tracker_paths
-  module_make_formats_py --> module_app_language
   module_make_formats_py --> module_tracker_countries
   module_make_formats_py --> module_tracker_display_i18n
   module_make_formats_py --> module_tracker_paths
@@ -721,6 +736,7 @@ flowchart TB
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours, country names and source names of the dashboard. |  |
+| `tracker.display.site` | `src/tracker/display/site.py` | The static front page: one HTML page per language, built from the published tables. | pandas, plotly |
 | `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash and notice helpers that the scripts of \`src/static/\` files share. |  |
 | `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |

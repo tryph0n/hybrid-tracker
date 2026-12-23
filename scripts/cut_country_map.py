@@ -34,12 +34,11 @@ from typing import Any
 from tracker import http
 from tracker.display.country_map import CODE_FIELD, TABLE_PATH, Box, union
 from tracker.display.static_files import hashed_name, merge_notice, serialize
-from tracker.paths import ROOT
+from tracker.paths import STATIC_DIR
 from tracker.schema import EUROPEAN_STATES
 
 logger = logging.getLogger(__name__)
 
-STATIC_DIR = ROOT / "src" / "static"
 
 VERSION = "5.1.2"
 SOURCE_URL = (
