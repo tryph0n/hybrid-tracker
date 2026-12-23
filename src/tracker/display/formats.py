@@ -134,8 +134,12 @@ def month_year(day: datetime.date) -> str:
 
 
 def day_month_year(day: datetime.date) -> str:
-    """Writes a day, a month and a year, such as `3 March 2025` or `3 mars 2025`."""
-    return f"{day.day} {month_year(day)}"
+    """Writes a day, a month and a year, such as `3 March 2025` or `3 mars 2025`.
+
+    French writes the first day of a month `1er mars 2025`.
+    """
+    text = str(_formats()["first_day"]) if day.day == 1 else str(day.day)
+    return f"{text} {month_year(day)}"
 
 
 def country_name(code: str) -> str:

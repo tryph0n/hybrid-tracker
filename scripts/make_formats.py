@@ -4,7 +4,8 @@ Each language of the switch (`app.language.LANGUAGES`) has one file,
 `src/tracker/locales/<code>/formats.json`, with the month names, the day names,
 the decimal mark, the group separator and the percent pattern of the language,
 the text that goes before the space and the value of a label that the code joins
-to a value (`FORMS` below, because the Babel data has no such form), and, for a
+to a value and the text of the first day of a month (`FORMS` below, because the
+Babel data has no such forms), and, for a
 language other than English, the name of each country that
 `tracker.countries.country_name` names. The app reads these files and never
 imports Babel, because Babel is a development dependency and is not in the
@@ -36,13 +37,14 @@ SUNDAY = 6
 """The key of Sunday in the day names of Babel, which start on Monday (0)."""
 
 FORMS = {
-    "en": {"colon": ":"},
-    "fr": {"colon": "\u00a0:"},
+    "en": {"colon": ":", "first_day": "1"},
+    "fr": {"colon": "\u00a0:", "first_day": "1er"},
 }
 """The forms that the Babel data does not hold, for each language.
 
 `colon` is the text between a label and the space before its value: French
-writes a no-break space (U+00A0) before the colon.
+writes a no-break space (U+00A0) before the colon. `first_day` is the text of the
+first day of a month: the Babel date pattern writes every day as a number.
 """
 
 

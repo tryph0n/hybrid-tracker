@@ -54,5 +54,6 @@
  "decimal": ".",
  "group": ",",
  "percent_pattern": "#,##0%",
- "colon": ":"
+ "colon": ":",
+ "first_day": "1"
 }
