@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-23 18:30+0100\n"
+"POT-Creation-Date: 2026-12-23 18:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1049,35 +1049,28 @@ msgstr ""
 msgid "Reset filters"
 msgstr ""
 
-#: src/app/where.py:72 src/tracker/display/site.py:202
+#: src/app/where.py:73 src/tracker/display/site.py:205
 msgid "Where"
 msgstr ""
 
-#: src/app/where.py:84
-#, python-format
-msgid ""
-"None of the selected events has coordinates. Sources with no coordinates:"
-" %(names)s."
-msgstr ""
-
-#: src/app/where.py:142
+#: src/app/where.py:140
 #, python-format
 msgid "Show all %(count)s countries"
 msgstr ""
 
-#: src/app/where.py:207
+#: src/app/where.py:205
 msgid "List the incidents of a place with several incidents"
 msgstr ""
 
-#: src/app/where.py:211
+#: src/app/where.py:209
 msgid "Choose a place"
 msgstr ""
 
-#: src/app/where.py:232
+#: src/app/where.py:230
 msgid "Incidents per country"
 msgstr ""
 
-#: src/app/where.py:239
+#: src/app/where.py:237
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
@@ -1381,21 +1374,17 @@ msgid ""
 "only."
 msgstr ""
 
-#: src/tracker/display/site.py:204
-msgid "None of the selected events has coordinates."
-msgstr ""
-
-#: src/tracker/display/site.py:224
+#: src/tracker/display/site.py:232
 msgid ""
 "Incidents of hybrid activity against European states, from public "
 "sources, on a timeline and a map."
 msgstr ""
 
-#: src/tracker/display/site.py:237
+#: src/tracker/display/site.py:245
 msgid "Open the dashboard"
 msgstr ""
 
-#: src/tracker/display/site.py:245
+#: src/tracker/display/site.py:253
 msgid ""
 "This page is served by GitHub Pages. GitHub keeps the addresses of the "
 "visitors in its logs."
@@ -1798,7 +1787,14 @@ msgstr ""
 msgid "Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0."
 msgstr ""
 
-#: src/tracker/display/texts.py:753
+#: src/tracker/display/texts.py:705
+#, python-format
+msgid ""
+"None of the selected events has coordinates. Sources with no coordinates:"
+" %(names)s."
+msgstr ""
+
+#: src/tracker/display/texts.py:769
 #, python-format
 msgid ""
 "%(name)s covers events up to %(when)s. %(reason)s After that date the "
@@ -1806,44 +1802,44 @@ msgid ""
 "incidents."
 msgstr ""
 
-#: src/tracker/display/texts.py:786
+#: src/tracker/display/texts.py:802
 #, python-format
 msgid ""
 "The Countries filter selects states outside the list, not counted here: "
 "%(states)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:791
+#: src/tracker/display/texts.py:807
 #, python-format
 msgid ""
 "The incidents also name states outside the list, not counted here: "
 "%(states)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:799
+#: src/tracker/display/texts.py:815
 msgid "No country named."
 msgstr ""
 
-#: src/tracker/display/texts.py:831
+#: src/tracker/display/texts.py:847
 msgid ""
 "Incidents with a country and no point on the map, states of the European "
 "list only. An incident counts once in each country, in each domain that "
 "its sources give it for that country."
 msgstr ""
 
-#: src/tracker/display/texts.py:840
+#: src/tracker/display/texts.py:856
 #, python-format
 msgid "The bars add up to %(added)s, more than the %(total)s incidents."
 msgstr ""
 
-#: src/tracker/display/texts.py:848
+#: src/tracker/display/texts.py:864
 #, python-format
 msgid ""
 "%(several)s of these %(total)s incidents name several countries: their "
 "parts are hatched."
 msgstr ""
 
-#: src/tracker/display/texts.py:857
+#: src/tracker/display/texts.py:873
 msgid ""
 "The bars use a linear scale, so small parts can be too thin to see: the "
 "table under the chart gives every count. The number at the end of a bar "
@@ -1852,7 +1848,7 @@ msgid ""
 "with the scale fitted to it."
 msgstr ""
 
-#: src/tracker/display/texts.py:890
+#: src/tracker/display/texts.py:906
 #, python-format
 msgid ""
 "Some dates are known to the month or year only (%(names)s): the event is "
@@ -1862,28 +1858,28 @@ msgid ""
 " left out."
 msgstr ""
 
-#: src/tracker/display/texts.py:902
+#: src/tracker/display/texts.py:918
 msgid ""
 "An event with a date known to the month or year only is dated the 1st of "
 "the month or 1 January, and counts in a window only if that date falls "
 "inside it."
 msgstr ""
 
-#: src/tracker/display/texts.py:920
+#: src/tracker/display/texts.py:936
 #, python-format
 msgid "Refresh time unknown. Data from %(sources)d source."
 msgid_plural "Refresh time unknown. Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:927
+#: src/tracker/display/texts.py:943
 #, python-format
 msgid "Refresh time unknown (no quality table). Data from %(sources)d source."
 msgid_plural "Refresh time unknown (no quality table). Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:933
+#: src/tracker/display/texts.py:949
 #, python-format
 msgid "Last refreshed %(time)s. Data from %(sources)d source."
 msgid_plural "Last refreshed %(time)s. Data from %(sources)d sources."

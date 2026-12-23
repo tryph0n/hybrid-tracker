@@ -27,15 +27,18 @@ from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import charts, i18n
 from tracker.display.basemap import basemap
 from tracker.display.hub import read_snapshot
+from tracker.display.labels import SHOWN_NAMES
 from tracker.display.texts import (
     SITE_NAME,
     TILE_LABELS,
     figure_values,
+    no_coordinates_note,
     refresh_of,
     shown_timeline_notes,
     timeline_title,
 )
 from tracker.display.views import (
+    coordinate_coverage,
     default_filters,
     has_point,
     is_weekly,
@@ -201,7 +204,12 @@ def page(
         base = basemap(False, code)
         where = html.escape(i18n.gettext("Where"))
         if located.empty:
-            none_text = i18n.gettext("None of the selected events has coordinates.")
+            none_text = no_coordinates_note(
+                [
+                    SHOWN_NAMES[name]
+                    for name in coordinate_coverage(shown.listed).sources_without
+                ]
+            )
             map_section = (
                 f"<section><h2>{where}</h2>\n<p>{html.escape(none_text)}</p></section>"
             )

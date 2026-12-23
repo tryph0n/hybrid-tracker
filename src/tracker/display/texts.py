@@ -692,6 +692,22 @@ def stop_texts(stops: Sequence[SourceStop]) -> list[str]:
     return [stop_text(stop, SHOWN_NAMES[stop.source]) for stop in stops]
 
 
+def no_coordinates_note(names: Sequence[str]) -> str:
+    """Say that no selected event has coordinates, and which sources give none.
+
+    The Where section of the dashboard and the static front page both show this
+    text where the map would be.
+
+    Args:
+        names: The shown names of the sources with no coordinates.
+    """
+    return gettext(
+        "None of the selected events has coordinates. Sources with no "
+        "coordinates: %(names)s.",
+        names=", ".join(names),
+    )
+
+
 def shown_timeline_notes(
     shown: Shown,
     stops: Sequence[SourceStop],

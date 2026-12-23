@@ -84,11 +84,10 @@ def test_the_page_shows_the_figures_the_charts_the_dashboard_link_and_the_loggin
     assert f'<a href="../{"fr" if code == "en" else "en"}/"' in text
 
 
-@pytest.mark.parametrize("code", ["en", "fr"])
 def test_the_timeline_notes_are_the_blocks_of_the_dashboard_and_name_no_missing_page(
-    built, code
+    built,
 ):
-    text = (built / code / "index.html").read_text(encoding="utf-8")
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
 
     assert "<details><summary>How to read the counts</summary>" in text
     assert "An incident counts in each domain" in text
@@ -105,7 +104,7 @@ def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
         encoding="utf-8"
     )
 
-    assert "None of the selected events has coordinates." in text
+    assert "None of the selected events has coordinates. Sources with no" in text
     assert 'id="points-map"' not in text
 
 

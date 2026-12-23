@@ -26,6 +26,7 @@ from tracker.display.texts import (
     count_title,
     country_only_caption,
     map_notes,
+    no_coordinates_note,
     split_line,
 )
 from tracker.display.views import (
@@ -73,17 +74,14 @@ def render_where(
     located = lines[has_point(lines)]
     coverage = cache.coverage_of(shown.listed, key)
     split = cache.where_split_of(lines, key)
-    without_names = ", ".join(SHOWN_NAMES[name] for name in coverage.sources_without)
     st.markdown(split_line(split, with_bars=not bars.counts.empty))
     count_tiles(events_page, events_params, where_parts(split))
 
     with chart_card(count_title(split.located, "located"), level=3):
         if located.empty:
             st.info(
-                gettext(
-                    "None of the selected events has coordinates. Sources with no "
-                    "coordinates: %(names)s.",
-                    names=without_names,
+                no_coordinates_note(
+                    [SHOWN_NAMES[name] for name in coverage.sources_without]
                 )
             )
         else:
