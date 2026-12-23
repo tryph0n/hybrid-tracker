@@ -113,9 +113,12 @@ def figure_helps(shown: Shown, countries_help: str = "") -> dict[str, str]:
 
 
 def shared_tiles(
-    shown: Shown, events_page: st.Page, helps: dict[str, str], **changes: list[str]
-) -> list[Tile]:
-    """Return the tiles "Last 30 days" and "Officially attributed", and draw their note.
+    shown: Shown,
+    events_page: st.Page,
+    helps: dict[str, str],
+    country: str | None = None,
+) -> tuple[Tile, Tile]:
+    """Return the tiles "Last 30 days" and "Officially attributed".
 
     The Overview and the Countries affected page both draw these two figures from
     here, so a change of their rule reaches both pages. The note on the dates
@@ -126,12 +129,16 @@ def shared_tiles(
         shown: The tables of the filter state.
         events_page: The Events page.
         helps: The help texts, from `figure_helps`.
-        **changes: More filters for the links, for example `countries=["FR"]`.
+        country: The two-letter code of the country of the page, for the Countries
+            filter of the links, or None when the page has no country. No other
+            filter can change a link, so each link opens as many incidents as
+            its figure counts.
 
     Returns:
         The two tiles, in the order of the headline figures.
     """
-    return [
+    changes = {"countries": [country]} if country else {}
+    return (
         last_30_tile(
             shown, helps["Last 30 days"], last_30_link(shown, events_page, **changes)
         ),
@@ -141,7 +148,7 @@ def shared_tiles(
             help=helps["Officially attributed"],
             link=official_link(shown, events_page, **changes),
         ),
-    ]
+    )
 
 
 def last_30_caption(shown: Shown) -> None:

@@ -232,7 +232,7 @@ def tiles(shown: Shown, events_page: st.Page, code: str) -> None:
     """
     incidents = len(shown.lines)
     last_30, official = overview.shared_tiles(
-        shown, events_page, overview.figure_helps(shown), countries=[code]
+        shown, events_page, overview.figure_helps(shown), code
     )
     tile_row(
         [
