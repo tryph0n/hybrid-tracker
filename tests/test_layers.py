@@ -50,8 +50,13 @@ def module_names() -> set[str]:
     return names
 
 
+APP_PACKAGE = "app"
+
+
 def layer_of(module: str) -> str | None:
     parts = module.split(".")
+    if parts[0] != "tracker":
+        return None
     if parts == ["tracker"] or (len(parts) == 2 and parts[1] in KERNEL):
         return "kernel"
     if parts[:2] == ["tracker", "sources"]:
@@ -70,6 +75,8 @@ def imported_modules(tree: ast.AST, known: set[str]) -> list[str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.level:
             found.append("relative")
+        elif isinstance(node, ast.ImportFrom) and node.module == APP_PACKAGE:
+            found.extend(f"{APP_PACKAGE}.{alias.name}" for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
             for alias in node.names:
                 name = f"{node.module}.{alias.name}"
@@ -77,7 +84,9 @@ def imported_modules(tree: ast.AST, known: set[str]) -> list[str]:
         elif isinstance(node, ast.Import):
             found.extend(alias.name for alias in node.names)
     return [
-        name for name in found if name == "relative" or name.split(".")[0] == "tracker"
+        name
+        for name in found
+        if name == "relative" or name.split(".")[0] in {"tracker", APP_PACKAGE}
     ]
 
 
@@ -90,6 +99,8 @@ def violations(module: str, source: str, known: set[str]) -> list[str]:
     for target in imported_modules(ast.parse(source), known):
         if target == "relative":
             problems.append(f"{module} uses a relative import")
+        elif target.split(".")[0] == APP_PACKAGE:
+            problems.append(f"{module} ({layer}) imports {target} (app)")
         elif (target_layer := layer_of(target)) is None:
             problems.append(f"{module} imports {target}, which has no layer")
         elif target_layer not in ALLOWED[layer]:
@@ -157,6 +168,30 @@ KNOWN = {
             "def f():\n    from tracker.sources import stanford",
             "tracker.display.hub (display) imports tracker.sources.stanford (adapters)",
             id="display-imports-adapter-inside-a-function",
+        ),
+        pytest.param(
+            "tracker.display.credits",
+            "import app.cache",
+            "tracker.display.credits (display) imports app.cache (app)",
+            id="display-imports-app-module",
+        ),
+        pytest.param(
+            "tracker.display.credits",
+            "from app import cache",
+            "tracker.display.credits (display) imports app.cache (app)",
+            id="display-imports-app-package-member",
+        ),
+        pytest.param(
+            "tracker.display.credits",
+            "from app.cache import SOURCE_NAMES",
+            "tracker.display.credits (display) imports app.cache (app)",
+            id="display-imports-name-of-app-module",
+        ),
+        pytest.param(
+            "tracker.clock",
+            "def f():\n    import app.text",
+            "tracker.clock (kernel) imports app.text (app)",
+            id="kernel-imports-app-module-named-like-a-kernel-one",
         ),
     ],
 )
