@@ -64,7 +64,7 @@ def test_the_head_tags_of_a_link_preview_come_before_the_end_of_the_head_within_
         '<meta property="og:title"',
         '<meta property="og:description"',
         f'<meta property="og:url" content="{SITE_URL}{code}/">',
-        f'<meta property="og:image" content="{SITE_URL}',
+        f'<meta property="og:image" content="{site.preview_url()}">',
         f'<meta property="og:locale" content="{locale}">',
         '<meta name="twitter:card" content="summary_large_image">',
     ):

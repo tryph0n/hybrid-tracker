@@ -1,4 +1,4 @@
-"""The Pages job of data.yml: it cannot run on a pull request, so a read of the file checks it."""
+"""The Pages job of data.yml, which cannot run on a pull request, so a read of the file checks it, and the pins of the actions of every workflow."""
 
 import re
 import subprocess
@@ -24,7 +24,11 @@ def test_the_pages_job_runs_on_main_only_and_builds_without_streamlit():
     assert "uv run --no-sync tracker site --build build --out site" in commands
 
 
-WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+WORKFLOWS = sorted(
+    p
+    for pattern in ("*.yml", "*.yaml")
+    for p in (ROOT / ".github" / "workflows").glob(pattern)
+)
 
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.name)
