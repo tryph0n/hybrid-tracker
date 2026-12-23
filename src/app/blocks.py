@@ -354,14 +354,21 @@ class Tile:
     label: str
     """The label of the figure."""
 
-    value: str | int
-    """The figure, as the tile shows it."""
+    value: str
+    """The figure, as the tile shows it, from `formats.number` or `formats.share`.
+
+    Text and not a number: Streamlit writes a number with no group mark, and the
+    type check refuses a number here.
+    """
 
     help: str
     """The help text of the figure, shown on its help icon: every tile has one."""
 
-    change: int | None = None
-    """The change of the figure, shown under it.
+    change: str | None = None
+    """The change of the figure, shown under it, from `formats.number`.
+
+    Streamlit takes the arrow from the text: "-" gives the down arrow and "0"
+    gives none, which is what `formats.number` writes.
 
     `tile_row` draws every change grey, whatever its sign, because a colour
     would judge a change that the page only states.
