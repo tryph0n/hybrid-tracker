@@ -20,6 +20,7 @@ from tracker.display.charts import (
     theme_of,
     timeline_chart,
 )
+from tracker.display.views import Place
 from tracker.schema import EUROPEAN_STATES
 
 STYLE_URL = "/app/static/style.json"
@@ -539,6 +540,19 @@ def test_the_points_map_holds_the_style_url_and_the_number_font_that_it_gets(dar
     )
 
 
+@pytest.mark.parametrize(
+    ("lang", "line"), [("en", "+1,001 more"), ("fr", "[fr] +1\u202f001 more")]
+)
+def test_the_more_line_of_a_place_hover_writes_its_count_with_the_mark_of_the_page(
+    marked_french_catalogue, language, lang, line
+):
+    language(lang)
+    located, _ = map_frames([f"t{n}" for n in range(1006)])
+    place = Place(52.0, 10.0, located.iloc[3:], {"Violence": 1006})
+
+    assert charts.place_hover(place).endswith(f"<br>{line}")
+
+
 def test_the_hover_of_a_place_gives_the_count_of_each_domain_five_incidents_and_the_rest():
     located, in_domain = map_frames([f"{LONG_TITLE} {n}" for n in range(7)])
 
@@ -616,6 +630,23 @@ def test_the_domain_mix_draws_the_number_of_its_longest_bar_whole_past_the_axis(
     assert list(fig.data[0].x) == [1248]
     assert fig.data[0].cliponaxis is False
     assert fig.layout.margin.r > 30
+
+
+@pytest.mark.parametrize(
+    ("lang", "label"), [("en", "1,328"), ("fr", "1\u202f328")], ids=["en", "fr"]
+)
+def test_the_domain_mix_writes_the_label_of_a_long_bar_with_the_mark_of_the_page(
+    language, lang, label
+):
+    language(lang)
+    theme = theme_of(False)
+    in_domain = pd.DataFrame(
+        {"cluster_id": [str(i) for i in range(1328)], "value": next(iter(theme.colors))}
+    )
+
+    fig = charts.domain_mix_chart(in_domain, theme)
+
+    assert list(fig.data[0].text) == [label]
 
 
 def test_the_countries_of_a_group_are_stacked_by_domain_largest_first_and_cut_at_top():
@@ -810,6 +841,11 @@ def test_the_count_axis_of_each_chart_keeps_whole_ticks_for_every_fit_of_the_leg
     assert whole_number_axes(count) == dict.fromkeys(
         ("timeline", "mix", "countries", "only"), setting
     )
+
+
+@pytest.mark.parametrize("count", [5, 6], ids=["five", "six"])
+def test_each_count_axis_groups_four_digit_counts_with_the_mark_of_the_page(count):
+    assert [a.separatethousands for a in count_axes(count).values()] == [True] * 4
 
 
 def test_the_stacked_total_decides_the_ticks_of_the_stacked_charts():

@@ -236,11 +236,15 @@ def count_ticks(highest: int) -> dict[str, Any]:
         A tick every 1 when `highest` is `MAX_WHOLE_TICKS` or less. Above that,
         the axis must span at least 0 to `MAX_WHOLE_TICKS` after each fit, which
         plotly.js rounds up to a step of 1 or more, so the axis still fits the
-        bars that stay but never closer than that.
+        bars that stay but never closer than that. Always `separatethousands`,
+        so a count of 1,000 or more takes the group mark of the page on its
+        ticks and in the hover values that take the text of the axis (plotly.js
+        groups only from 10,000 otherwise).
     """
+    settings: dict[str, Any] = {"separatethousands": True}
     if highest <= MAX_WHOLE_TICKS:
-        return {"dtick": 1}
-    return {"autorangeoptions": {"include": MAX_WHOLE_TICKS}}
+        return settings | {"dtick": 1}
+    return settings | {"autorangeoptions": {"include": MAX_WHOLE_TICKS}}
 
 
 def timeline_bins(
@@ -384,7 +388,7 @@ def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
             y=labels,
             orientation="h",
             marker_color=[theme.colors[label] for label in labels],
-            text=values,
+            text=[formats.number(value) for value in values],
             textposition="outside",
             cliponaxis=False,
             hovertemplate="%{y}: %{x}<extra></extra>",
@@ -556,7 +560,11 @@ def place_hover(place: Place) -> str:
         if source:
             lines.append(wrapped(f"{gettext('Point')}: {source}"))
     if place.count > HOVER_INCIDENTS:
-        lines.append(gettext("+%(count)s more", count=place.count - HOVER_INCIDENTS))
+        lines.append(
+            gettext(
+                "+%(count)s more", count=formats.number(place.count - HOVER_INCIDENTS)
+            )
+        )
     return "<br>".join(lines)
 
 
