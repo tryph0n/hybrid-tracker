@@ -218,22 +218,29 @@ def lock_zoom(fig: go.Figure) -> None:
 
 
 MAX_WHOLE_TICKS = 5
-"""The highest bar up to which a count axis has a tick on each whole number."""
+"""The span of a count axis from which plotly.js steps on whole numbers by itself."""
 
 
-def count_ticks(highest: int) -> dict[str, int]:
+def count_ticks(highest: int) -> dict[str, Any]:
     """The axis settings that keep the ticks of a count axis on whole numbers.
 
-    Plotly can choose a step of 0.5 for a small axis, and a count has no half.
+    A count has no half, but plotly.js can choose a step of 0.2 or 0.5 for an
+    axis that spans less than `MAX_WHOLE_TICKS`. A click in the legend hides
+    domains, and the axis then fits the bars that stay, so the step must hold
+    for every set of domains that the legend can show.
 
     Args:
         highest: The highest bar of the chart, the stacked total for stacked bars.
 
     Returns:
-        A tick every 1 when `highest` is `MAX_WHOLE_TICKS` or less, else no
-        setting, so the ticks of Plotly stay.
+        A tick every 1 when `highest` is `MAX_WHOLE_TICKS` or less. Above that,
+        the axis must span at least 0 to `MAX_WHOLE_TICKS` after each fit, which
+        plotly.js rounds up to a step of 1 or more, so the axis still fits the
+        bars that stay but never closer than that.
     """
-    return {"dtick": 1} if highest <= MAX_WHOLE_TICKS else {}
+    if highest <= MAX_WHOLE_TICKS:
+        return {"dtick": 1}
+    return {"autorangeoptions": {"include": MAX_WHOLE_TICKS}}
 
 
 def timeline_bins(

@@ -761,8 +761,8 @@ def incidents_in(domain, count):
     return pd.DataFrame({"cluster_id": [str(i) for i in range(count)], "value": domain})
 
 
-def whole_number_axes(count, with_other_domain=False):
-    """The tick step of the count axis of each of the three charts, for `count` incidents.
+def count_axes(count, with_other_domain=False):
+    """The count axis of each of the four charts, for `count` incidents.
 
     With `with_other_domain`, every incident is in a second domain too,
     so a country bar stacks two segments.
@@ -771,42 +771,67 @@ def whole_number_axes(count, with_other_domain=False):
     air, sabotage = list(theme.colors)[:2]
     in_domain = incidents_in(air, count)
     lines = [("DE", air, count)]
+    only = [("DE", air, count, 0)]
     if with_other_domain:
         in_domain = pd.concat([in_domain, incidents_in(sabotage, count)])
         lines.append(("DE", sabotage, count))
+        only.append(("DE", sabotage, count, 0))
     by_domain, _ = country_counts(*lines)
     by_country = pd.DataFrame({"code": ["DE"], "events": [count]})
     timeline = in_domain.assign(
         line_date=pd.Timestamp("2026-12-02"), cluster_id=range(len(in_domain))
     )
     return {
-        "timeline": timeline_chart(timeline, theme, True, ()).layout.yaxis.dtick,
-        "mix": charts.domain_mix_chart(in_domain, theme).layout.xaxis.dtick,
+        "timeline": timeline_chart(timeline, theme, True, ()).layout.yaxis,
+        "mix": charts.domain_mix_chart(in_domain, theme).layout.xaxis,
         "countries": charts.country_domain_chart(
             by_domain, by_country, theme, top=1
-        ).layout.xaxis.dtick,
+        ).layout.xaxis,
+        "only": country_only_chart(bars_counts(*only), theme, 1).layout.xaxis,
+    }
+
+
+def whole_number_axes(count, with_other_domain=False):
+    """The tick step and the least span of each count axis."""
+    axes = count_axes(count, with_other_domain)
+    return {
+        name: (axis.dtick, axis.autorangeoptions.include) for name, axis in axes.items()
     }
 
 
 @pytest.mark.parametrize(
-    ("count", "dtick"), [(5, 1), (6, None)], ids=["five-whole", "six-plotly"]
+    ("count", "setting"),
+    [(5, (1, None)), (6, (None, 5))],
+    ids=["five-every-whole-number", "six-spans-zero-to-five-at-least"],
 )
-def test_the_count_axis_ticks_every_whole_number_up_to_five_incidents_in_the_three_charts(
-    count, dtick
+def test_the_count_axis_of_each_chart_keeps_whole_ticks_for_every_fit_of_the_legend(
+    count, setting
 ):
-    assert whole_number_axes(count) == {
-        "timeline": dtick,
-        "mix": dtick,
-        "countries": dtick,
-    }
+    assert whole_number_axes(count) == dict.fromkeys(
+        ("timeline", "mix", "countries", "only"), setting
+    )
 
 
 def test_the_stacked_total_decides_the_ticks_of_the_stacked_charts():
     assert whole_number_axes(3, with_other_domain=True) == {
-        "timeline": None,
-        "mix": 1,
-        "countries": None,
+        "timeline": (None, 5),
+        "mix": (1, None),
+        "countries": (None, 5),
+        "only": (None, 5),
     }
+
+
+def test_a_count_axis_sets_no_fixed_range_so_the_legend_refits_it():
+    axes = count_axes(9)
+
+    assert [(a.range, a.autorange) for a in axes.values()] == [(None, None)] * 4
+
+
+def test_the_legend_of_the_country_bars_keeps_its_click_and_double_click():
+    fig = country_only_chart(bars_counts(("DE", "Air", 9, 0)), theme_of(False), 1)
+
+    assert fig.layout.legend.itemclick is None
+    assert fig.layout.legend.itemdoubleclick is None
 
 
 def test_the_legend_of_the_countries_chart_keeps_the_order_of_the_segments():
