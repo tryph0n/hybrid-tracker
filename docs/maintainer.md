@@ -306,6 +306,21 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   with `open_page(at, url_path)` in `tests/test_app.py`: `AppTest.switch_page`
   takes only a page file, so the helper sets the private `_page_hash` and clears
   the query parameters first, as a browser does.
+  A keyed widget whose text can change in a session goes through
+  `src/app/option_labels.py`: `option_labels.selectbox` and
+  `option_labels.multiselect`, with the arguments of the Streamlit widget. The
+  text of a value changes with the language (a switch, or a change of `lang` in
+  the address with browser back) and with a count in the text, as in the
+  selector of the Countries affected page. Reason: Streamlit 1.68.0 carries the
+  value of `st.selectbox`, `st.multiselect`, `st.radio` and `st.select_slider`
+  as its text, and sends it again only on a reset or a write of the session
+  state. After a change of the text, the browser goes on to send the old text,
+  and the next run drops the value (Streamlit issue 17175, draft fix 17232, in
+  no release). The module writes the value of the session again when only its
+  text changed, so that Streamlit sends the new text. It has functions for the
+  first two widgets, the only ones that the app uses: a later `st.radio` or
+  `st.select_slider` needs the same step. Remove the module when a Streamlit
+  release fixes the issue.
 - `src/app/state.py` holds the view state, one `ViewState` object in the
   session: the page, the filters, the countries and the language. The entry
   point and the pages read and write it. The widgets keep their own values under
