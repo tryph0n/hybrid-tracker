@@ -8,6 +8,8 @@ from conftest import ROOT
 from streamlit.errors import StreamlitAPIException
 from streamlit.string_util import validate_material_icon
 
+from app import blocks
+
 PACKAGE = ROOT / "src" / "tracker"
 KERNEL = {
     "errors",
@@ -369,6 +371,16 @@ def test_each_link_and_button_of_the_app_has_a_known_material_icon():
 )
 def test_the_icon_check_finds_a_missing_none_or_unknown_icon(source, expected):
     assert icon_problems(source) == expected
+
+
+ICON_CONSTANTS = {
+    name: value for name, value in vars(blocks).items() if name.endswith("_ICON")
+}
+
+
+@pytest.mark.parametrize("name", sorted(ICON_CONSTANTS))
+def test_each_icon_constant_of_the_app_is_a_known_material_icon(name):
+    validate_material_icon(ICON_CONSTANTS[name])
 
 
 TEXT_CALLS = {"markdown", "caption"}

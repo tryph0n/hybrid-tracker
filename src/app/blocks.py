@@ -92,6 +92,21 @@ LIST_ICON = ":material/list:"
 RANK_ICON = ":material/leaderboard:"
 """The icon of a link that opens the Countries affected page."""
 
+MAP_ICON = ":material/map:"
+"""The icon of a link that opens the Geography page."""
+
+ACTORS_ICON = ":material/groups:"
+"""The icon of a link that opens the Actors page."""
+
+DATA_ICON = ":material/dataset:"
+"""The icon of a link that opens the Data and method page."""
+
+CREDITS_ICON = ":material/copyright:"
+"""The icon of a link that opens the Credits page."""
+
+ABOUT_ICON = ":material/info:"
+"""The icon of a link that opens the About page."""
+
 LIST_ALL_LABEL = lazy_gettext("All incidents")
 """The label of every link that opens the list of all the incidents."""
 

@@ -8,7 +8,9 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
+    ACTORS_ICON,
     AUTHORITY_LABEL,
+    MAP_ICON,
     WHERE_ALL,
     Tile,
     TileLink,
@@ -358,7 +360,7 @@ def where_tiles(
     st.page_link(
         map_page,
         label=gettext("See them on the map (Geography)"),
-        icon=":material/map:",
+        icon=MAP_ICON,
         query_params=params,
     )
 
@@ -460,7 +462,7 @@ def states_block(
     st.page_link(
         actors_page,
         label=gettext("See all states named (Actors)"),
-        icon=":material/groups:",
+        icon=ACTORS_ICON,
         query_params=params,
     )
 

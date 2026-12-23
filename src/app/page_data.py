@@ -6,7 +6,13 @@ import pandas as pd
 import streamlit as st
 
 from app import cache, data_limits, page_about, page_credits
-from app.blocks import TEXT_WIDTH, chart_card, chart_config
+from app.blocks import (
+    ABOUT_ICON,
+    CREDITS_ICON,
+    TEXT_WIDTH,
+    chart_card,
+    chart_config,
+)
 from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.texts import approximate_help
@@ -155,7 +161,7 @@ def sources_section(
     ]
     if context_notes:
         st.caption(" ".join(context_notes), width=TEXT_WIDTH)
-    st.page_link(credits_page, label=gettext("Credits"), icon=":material/copyright:")
+    st.page_link(credits_page, label=str(page_credits.TITLE), icon=CREDITS_ICON)
 
 
 def coverage_section(table: pd.DataFrame) -> None:
@@ -373,4 +379,4 @@ def datasets_section(about_page: st.Page) -> None:
         gettext("The About page gives the published datasets and their licences."),
         width=TEXT_WIDTH,
     )
-    st.page_link(about_page, label=gettext("About"), icon=":material/info:")
+    st.page_link(about_page, label=str(page_about.TITLE), icon=ABOUT_ICON)

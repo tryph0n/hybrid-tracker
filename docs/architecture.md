@@ -322,6 +322,7 @@ flowchart TB
   module_app_data_limits --> module_tracker_schema
   module_app_data_limits --> module_tracker_sources
   module_app_filter_query --> module_tracker_schema
+  module_app_footer --> module_app_blocks
   module_app_footer --> module_app_cache
   module_app_footer --> module_app_navigation
   module_app_footer --> module_app_page_about
