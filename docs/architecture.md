@@ -24,7 +24,7 @@ The pipeline fails while the page is out of date.
 
 ## Overview
 
-Where the events come from, where they are stored, and where they go. Rounded boxes are outside the repository. Edge labels name the pipeline job or the manual step that moves the data. The Docker image holds `src/`, `.streamlit/`, and the runtime packages of `uv.lock` (not the `dev`, `docs` and `pipeline` groups).
+Where the events come from, where they are stored, and where they go. Rounded boxes are outside the repository. Edge labels name the pipeline job or the manual step that moves the data. The Docker image holds `src/`, `.streamlit/`, and the runtime packages of `uv.lock` (not the `browser`, `dev`, `docs` and `pipeline` groups).
 
 ```mermaid
 flowchart TB
