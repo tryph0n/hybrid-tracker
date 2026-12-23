@@ -63,6 +63,9 @@ module-name = "tracker"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--disable-socket --allow-unix-socket"
+markers = [
+    "real_french: the test reads the committed French app catalogue (added by tests/conftest.py)",
+]
 
 [tool.mypy]
 files = ["src"]

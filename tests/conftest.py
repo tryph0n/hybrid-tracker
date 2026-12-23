@@ -189,6 +189,17 @@ def marked_french_catalogue(tmp_path, monkeypatch):
     return tmp_path
 
 
+def pytest_collection_modifyitems(items):
+    """Mark each test that uses `real_french_catalogue` with `real_french`.
+
+    `-m "not real_french"` then leaves these tests out, with no list of names
+    to keep, and a plain run still runs them.
+    """
+    for item in items:
+        if "real_french_catalogue" in item.fixturenames:
+            item.add_marker(pytest.mark.real_french)
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_setup(item):
     return (yield from fail_on_blocked_socket("setup"))
