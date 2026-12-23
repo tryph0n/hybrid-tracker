@@ -5,7 +5,7 @@ from datetime import date
 
 import pandas as pd
 import pytest
-from colour_helpers import blend, contrast, land_colour
+from colour_helpers import blend, config_theme, contrast, land_colour
 
 from tracker.display import charts
 from tracker.display.basemap import NUMBER_FONT, basemap
@@ -17,7 +17,6 @@ from tracker.display.charts import (
     map_view,
     points_map,
     static_url,
-    theme_of,
     timeline_chart,
 )
 from tracker.display.labels import FIELD_LABELS
@@ -34,16 +33,16 @@ def test_a_figure_text_and_the_domain_legend_follow_the_language_of_the_session(
     url = "/app/static/f.geojson"
     language("fr")
     assert (
-        countries_map(counts, theme_of(False), url).data[1].colorbar.title.text
+        countries_map(counts, config_theme(False), url).data[1].colorbar.title.text
         == "Signalements"
     )
-    assert list(theme_of(False).colors)[:2] == ["Aerien", "Sabotage"]
+    assert list(config_theme(False).colors)[:2] == ["Aerien", "Sabotage"]
     language("en")
     assert (
-        countries_map(counts, theme_of(False), url).data[1].colorbar.title.text
+        countries_map(counts, config_theme(False), url).data[1].colorbar.title.text
         == "Incidents"
     )
-    assert list(theme_of(False).colors)[:2] == ["Air", "Sabotage"]
+    assert list(config_theme(False).colors)[:2] == ["Air", "Sabotage"]
 
 
 @pytest.mark.parametrize(
@@ -53,7 +52,7 @@ def test_the_scale_of_each_incident_chart_is_titled_incidents_in_the_session_lan
     labels_catalogue, language, code, word
 ):
     language(code)
-    theme = theme_of(False)
+    theme = config_theme(False)
     air = next(iter(theme.colors))
     in_domain = pd.DataFrame({"cluster_id": ["a"], "value": [air]})
 
@@ -73,7 +72,7 @@ def test_the_hover_template_of_each_incident_chart_joins_label_and_count_in_the_
     language, code, colon
 ):
     language(code)
-    theme = theme_of(False)
+    theme = config_theme(False)
     air = next(iter(theme.colors))
     in_domain = pd.DataFrame({"cluster_id": ["a"], "value": [air]})
     timeline = in_domain.assign(line_date=pd.Timestamp("2026-12-02"))
@@ -116,7 +115,7 @@ def test_the_solid_and_the_hatched_parts_of_each_country_add_up_to_its_total():
         ("FR", "Air", 0, 2),
     )
 
-    fig = country_only_chart(counts, theme_of(False), 15)
+    fig = country_only_chart(counts, config_theme(False), 15)
 
     drawn = {}
     for trace in fig.data:
@@ -130,7 +129,7 @@ def test_a_domain_of_the_counts_with_no_colour_stops_the_bars_with_a_key_error()
     counts = bars_counts(("DE", "Air", 1, 0), ("DE", "Unlisted", 1, 0))
 
     with pytest.raises(KeyError, match="Unlisted"):
-        country_only_chart(counts, theme_of(False), 15)
+        country_only_chart(counts, config_theme(False), 15)
 
 
 def test_the_bars_run_across_with_the_largest_total_at_the_top_and_its_total_at_the_end():
@@ -141,7 +140,7 @@ def test_the_bars_run_across_with_the_largest_total_at_the_top_and_its_total_at_
         ("AT", "Air", 1, 0),
     )
 
-    fig = country_only_chart(counts, theme_of(False), 15)
+    fig = country_only_chart(counts, config_theme(False), 15)
 
     assert fig.layout.yaxis.autorange == "reversed"
     assert list(fig.layout.yaxis.categoryarray) == ["Germany", "Austria", "France"]
@@ -155,7 +154,7 @@ def test_the_bars_run_across_with_the_largest_total_at_the_top_and_its_total_at_
     assert totals.showlegend is False
     assert totals.legendgroup is None
     assert totals.cliponaxis is False
-    assert totals.textfont.color == theme_of(False).ink
+    assert totals.textfont.color == config_theme(False).ink
     assert totals.hoverinfo == "skip"
     assert fig.layout.barmode == "stack"
     assert fig.data[-1] is totals
@@ -164,9 +163,9 @@ def test_the_bars_run_across_with_the_largest_total_at_the_top_and_its_total_at_
 def test_the_chart_draws_only_the_countries_up_to_the_limit_and_grows_with_them():
     counts = bars_counts(("DE", "Air", 3, 0), ("FR", "Air", 2, 0), ("AT", "Air", 1, 0))
 
-    some = country_only_chart(counts, theme_of(False), 2)
-    every = country_only_chart(counts, theme_of(False), 3)
-    one = country_only_chart(counts, theme_of(False), 1)
+    some = country_only_chart(counts, config_theme(False), 2)
+    every = country_only_chart(counts, config_theme(False), 3)
+    one = country_only_chart(counts, config_theme(False), 1)
 
     assert list(some.layout.yaxis.categoryarray) == ["Germany", "France"]
     assert list(every.layout.yaxis.categoryarray) == ["Germany", "France", "Austria"]
@@ -180,7 +179,7 @@ def test_the_chart_draws_only_the_countries_up_to_the_limit_and_grows_with_them(
 def test_the_bars_follow_the_order_of_the_domain_labels_not_the_counts():
     counts = bars_counts(("DE", "Cyber", 1, 0), ("DE", "Air", 1, 0))
 
-    fig = country_only_chart(counts, theme_of(False), 15)
+    fig = country_only_chart(counts, config_theme(False), 15)
 
     bars = [
         trace.name for trace in fig.data if trace.type == "bar" and trace.showlegend
@@ -195,7 +194,7 @@ def test_a_part_with_no_incident_has_no_hover_in_the_bars():
         ("FR", "Air", 0, 2),
     )
 
-    fig = country_only_chart(counts, theme_of(False), 15)
+    fig = country_only_chart(counts, config_theme(False), 15)
 
     bars = {
         (trace.name, bool(trace.marker.pattern.shape)): dict(
@@ -231,12 +230,12 @@ def bars_frame():
     "build, axes",
     [
         pytest.param(
-            lambda: timeline_chart(timeline_frame(), theme_of(False), True, ()),
+            lambda: timeline_chart(timeline_frame(), config_theme(False), True, ()),
             2,
             id="timeline",
         ),
         pytest.param(
-            lambda: country_only_chart(bars_frame(), theme_of(False), 15),
+            lambda: country_only_chart(bars_frame(), config_theme(False), 15),
             2,
             id="bars",
         ),
@@ -317,7 +316,7 @@ def test_map_view_fits_the_box_of_the_counted_states(boxes, counted, lon, lat, s
 
 @pytest.mark.parametrize("dark", [False, True])
 def test_countries_map_traces_hold_the_url_and_split_counted_from_other_shapes(dark):
-    theme = theme_of(dark)
+    theme = config_theme(dark)
 
     fig = countries_map(counts_of(["LU", "XK"]), theme, "/app/static/f.geojson")
 
@@ -363,7 +362,7 @@ def test_countries_map_traces_hold_the_url_and_split_counted_from_other_shapes(d
 def test_countries_map_colours_five_flat_classes_with_fixed_ends(dark, colours):
     counts = counts_of(["LU", "BE", "FR"]).assign(events=[1, 49, 1500])
 
-    counted = countries_map(counts, theme_of(dark), "/app/static/f.geojson").data[1]
+    counted = countries_map(counts, config_theme(dark), "/app/static/f.geojson").data[1]
 
     stops = [(position, colour) for position, colour in counted.colorscale]
     assert stops == [
@@ -378,7 +377,9 @@ def test_countries_map_colours_five_flat_classes_with_fixed_ends(dark, colours):
 def test_countries_map_hover_reads_the_count_and_the_key_lies_under_the_map():
     counts = counts_of(["LU", "FR"]).assign(events=[7, 12345])
 
-    counted = countries_map(counts, theme_of(False), "/app/static/f.geojson").data[1]
+    counted = countries_map(counts, config_theme(False), "/app/static/f.geojson").data[
+        1
+    ]
 
     assert list(counted.customdata) == [7, 12345]
     assert counted.colorbar.orientation == "h"
@@ -400,7 +401,7 @@ def test_count_class_changes_at_each_limit(count, expected):
 def test_countries_map_with_the_43_states_counted_holds_no_shape():
     codes = sorted(EUROPEAN_STATES)
 
-    fig = countries_map(counts_of(codes), theme_of(False), "/app/static/f.geojson")
+    fig = countries_map(counts_of(codes), config_theme(False), "/app/static/f.geojson")
 
     assert set(fig.data[1].locations) == EUROPEAN_STATES <= set(COUNTRY_BOXES)
     assert len(fig.to_json()) < 20_000
@@ -445,7 +446,7 @@ def map_frames(extra_titles=(), single_title="c"):
 
 
 def test_the_markers_take_the_domain_colour_or_the_ink():
-    theme = theme_of(False)
+    theme = config_theme(False)
 
     fig = points_map(*map_frames(), theme, STYLE_URL, NUMBER_FONT)
 
@@ -463,7 +464,7 @@ def test_a_place_of_three_incidents_draws_three_points_and_a_place_of_one_draws_
     in_domain = pd.DataFrame({"cluster_id": ["a", "b", "c", "d"], "value": ["Air"] * 4})
 
     (trace,) = points_map(
-        located, in_domain, theme_of(False), STYLE_URL, NUMBER_FONT
+        located, in_domain, config_theme(False), STYLE_URL, NUMBER_FONT
     ).data
 
     assert list(trace.lat) == [50.0, 50.0, 50.0, 50.0045]
@@ -479,7 +480,7 @@ def test_a_place_of_three_incidents_draws_three_points_and_a_place_of_one_draws_
 def test_the_group_discs_have_the_colour_of_their_trace_and_a_radius_of_half_the_marker_size(
     dark,
 ):
-    theme = theme_of(dark)
+    theme = config_theme(dark)
 
     fig = points_map(*every_colour_frames(theme), theme, STYLE_URL, NUMBER_FONT)
 
@@ -496,7 +497,7 @@ def test_the_group_discs_have_the_colour_of_their_trace_and_a_radius_of_half_the
 
 @pytest.mark.parametrize("dark", [False, True])
 def test_the_black_number_of_a_group_keeps_4_5_to_1_on_the_land_of_each_style(dark):
-    theme = theme_of(dark)
+    theme = config_theme(dark)
     land = land_colour(basemap(dark, "en").style_file)
 
     fig = points_map(*every_colour_frames(theme), theme, STYLE_URL, NUMBER_FONT)
@@ -541,14 +542,17 @@ def test_a_map_of_one_colour_still_has_its_legend_entry():
     located, in_domain = map_frames()
     in_domain = in_domain[in_domain["value"] == "Air"]
 
-    fig = points_map(located, in_domain, theme_of(False), STYLE_URL, NUMBER_FONT)
+    fig = points_map(located, in_domain, config_theme(False), STYLE_URL, NUMBER_FONT)
 
     assert [(t.name, t.showlegend) for t in fig.data] == [("Air", True)]
 
 
 def test_the_title_of_a_place_with_one_incident_wraps_at_forty_characters():
     fig = points_map(
-        *map_frames(single_title=LONG_TITLE), theme_of(False), STYLE_URL, NUMBER_FONT
+        *map_frames(single_title=LONG_TITLE),
+        config_theme(False),
+        STYLE_URL,
+        NUMBER_FONT,
     )
 
     (air,) = [trace for trace in fig.data if trace.name == "Air"]
@@ -629,7 +633,9 @@ def test_the_hover_of_a_place_with_several_incidents_keeps_each_french_colon_wit
 
 @pytest.mark.parametrize("dark", [False, True])
 def test_the_points_map_holds_the_style_url_and_the_number_font_that_it_gets(dark):
-    fig = points_map(*map_frames(), theme_of(dark), "/b/app/static/s.json", "Some Font")
+    fig = points_map(
+        *map_frames(), config_theme(dark), "/b/app/static/s.json", "Some Font"
+    )
 
     assert fig.layout.map.style == "/b/app/static/s.json"
     assert [trace.textfont.family for trace in fig.data] == ["Some Font"] * len(
@@ -653,7 +659,7 @@ def test_the_more_line_of_a_place_hover_writes_its_count_with_the_mark_of_the_pa
 def test_the_hover_of_a_place_gives_the_count_of_each_domain_five_incidents_and_the_rest():
     located, in_domain = map_frames([f"{LONG_TITLE} {n}" for n in range(7)])
 
-    fig = points_map(located, in_domain, theme_of(False), STYLE_URL, NUMBER_FONT)
+    fig = points_map(located, in_domain, config_theme(False), STYLE_URL, NUMBER_FONT)
 
     (violence,) = [trace for trace in fig.data if trace.name == "Violence"]
     lines = violence.hovertext[0].split("<br>")
@@ -666,7 +672,7 @@ def test_the_hover_of_a_place_gives_the_count_of_each_domain_five_incidents_and_
 
 
 def test_the_hover_of_the_place_with_two_domains_counts_an_incident_in_both():
-    fig = points_map(*map_frames(), theme_of(False), STYLE_URL, NUMBER_FONT)
+    fig = points_map(*map_frames(), config_theme(False), STYLE_URL, NUMBER_FONT)
 
     several = fig.data[1].hovertext[0]
     assert several.split("<br>")[:3] == [
@@ -699,7 +705,7 @@ def test_the_coverage_chart_draws_one_neutral_bar_per_source_up_to_the_end_of_it
 
 
 def test_the_domain_mix_counts_each_incident_once_in_each_domain_in_the_domain_colours():
-    theme = theme_of(False)
+    theme = config_theme(False)
     air, sabotage = list(theme.colors)[:2]
     in_domain = pd.DataFrame(
         {
@@ -717,7 +723,7 @@ def test_the_domain_mix_counts_each_incident_once_in_each_domain_in_the_domain_c
 
 
 def test_the_domain_mix_draws_the_number_of_its_longest_bar_whole_past_the_axis():
-    theme = theme_of(False)
+    theme = config_theme(False)
     in_domain = pd.DataFrame(
         {"cluster_id": [str(i) for i in range(1248)], "value": next(iter(theme.colors))}
     )
@@ -736,7 +742,7 @@ def test_the_domain_mix_writes_the_label_of_a_long_bar_with_the_mark_of_the_page
     language, lang, label
 ):
     language(lang)
-    theme = theme_of(False)
+    theme = config_theme(False)
     in_domain = pd.DataFrame(
         {"cluster_id": [str(i) for i in range(1328)], "value": next(iter(theme.colors))}
     )
@@ -747,7 +753,7 @@ def test_the_domain_mix_writes_the_label_of_a_long_bar_with_the_mark_of_the_page
 
 
 def test_the_countries_of_a_group_are_stacked_by_domain_largest_first_and_cut_at_top():
-    theme = theme_of(False)
+    theme = config_theme(False)
     air, sabotage = list(theme.colors)[:2]
     by_domain = pd.DataFrame(
         [
@@ -780,7 +786,7 @@ def test_the_countries_of_a_group_are_stacked_by_domain_largest_first_and_cut_at
 def test_a_domain_of_the_countries_chart_with_no_colour_stops_it_with_a_key_error():
     with pytest.raises(KeyError, match="Unknown"):
         charts.country_domain_chart(
-            *country_counts(("DE", "Unknown", 1)), theme_of(False), top=5
+            *country_counts(("DE", "Unknown", 1)), config_theme(False), top=5
         )
 
 
@@ -805,7 +811,7 @@ def opacities(fig):
 
 def test_the_bars_of_the_bin_of_the_data_date_are_half_opaque_in_each_domain_with_a_hover_line():
     fig = timeline_chart(
-        two_month_frame(), theme_of(False), False, (), data_date="2026-12-17"
+        two_month_frame(), config_theme(False), False, (), data_date="2026-12-17"
     )
 
     assert opacities(fig) == {
@@ -820,7 +826,7 @@ def test_the_bars_of_the_bin_of_the_data_date_are_half_opaque_in_each_domain_wit
 
 def test_the_hover_of_a_timeline_bar_names_its_bin_domain_and_count_and_the_scale_says_incidents():
     fig = timeline_chart(
-        two_month_frame(), theme_of(False), False, (), data_date="2026-12-17"
+        two_month_frame(), config_theme(False), False, (), data_date="2026-12-17"
     )
 
     for trace in fig.data:
@@ -833,7 +839,7 @@ def test_the_hover_of_a_timeline_bar_names_its_bin_domain_and_count_and_the_scal
 @pytest.mark.parametrize("data_date", ["", "2027-02-10"])
 def test_every_bar_stays_full_with_no_date_or_a_date_after_the_last_bar(data_date):
     fig = timeline_chart(
-        two_month_frame(), theme_of(False), False, (), data_date=data_date
+        two_month_frame(), config_theme(False), False, (), data_date=data_date
     )
 
     assert all(
@@ -845,7 +851,7 @@ def test_every_bar_stays_full_with_no_date_or_a_date_after_the_last_bar(data_dat
 
 @pytest.mark.parametrize("dark", [False, True])
 def test_each_stop_label_takes_box_and_text_colour_from_the_theme(dark):
-    theme = theme_of(dark)
+    theme = config_theme(dark)
     marks = (
         ("Leiden", pd.Timestamp("2026-11-15")),
         ("Other", pd.Timestamp("2026-12-15")),
@@ -885,14 +891,16 @@ def test_a_timeline_given_bins_ranges_over_the_whole_first_and_last_bars():
     bins = (pd.Timestamp("2026-11-02"), pd.Timestamp("2026-12-07"))
     half_bin = pd.Timedelta(days=3.5)
 
-    fig = timeline_chart(timeline_frame(), theme_of(False), True, (), bins=bins)
+    fig = timeline_chart(timeline_frame(), config_theme(False), True, (), bins=bins)
 
     assert tuple(pd.Timestamp(x) for x in fig.layout.xaxis.range) == (
         bins[0] - half_bin,
         bins[1] + half_bin,
     )
     assert (
-        timeline_chart(timeline_frame(), theme_of(False), True, ()).layout.xaxis.range
+        timeline_chart(
+            timeline_frame(), config_theme(False), True, ()
+        ).layout.xaxis.range
         is None
     )
 
@@ -907,7 +915,7 @@ def count_axes(count, with_other_domain=False):
     With `with_other_domain`, every incident is in a second domain too,
     so a country bar stacks two segments.
     """
-    theme = theme_of(False)
+    theme = config_theme(False)
     air, sabotage = list(theme.colors)[:2]
     in_domain = incidents_in(air, count)
     lines = [("DE", air, count)]
@@ -973,7 +981,7 @@ def test_a_count_axis_sets_no_fixed_range_so_the_legend_refits_it():
 
 
 def test_the_legend_of_the_country_bars_keeps_its_click_and_double_click():
-    fig = country_only_chart(bars_counts(("DE", "Air", 9, 0)), theme_of(False), 1)
+    fig = country_only_chart(bars_counts(("DE", "Air", 9, 0)), config_theme(False), 1)
 
     assert fig.layout.legend.itemclick is None
     assert fig.layout.legend.itemdoubleclick is None
@@ -981,14 +989,14 @@ def test_the_legend_of_the_country_bars_keeps_its_click_and_double_click():
 
 def test_the_legend_of_the_countries_chart_keeps_the_order_of_the_segments():
     fig = charts.country_domain_chart(
-        *country_counts(("DE", "Air", 1)), theme_of(False), top=1
+        *country_counts(("DE", "Air", 1)), config_theme(False), top=1
     )
 
     assert fig.layout.legend.traceorder == "normal"
 
 
 def test_the_domain_bars_leave_about_half_a_slot_between_them():
-    fig = charts.domain_mix_chart(incidents_in("Air", 1), theme_of(False))
+    fig = charts.domain_mix_chart(incidents_in("Air", 1), config_theme(False))
 
     assert fig.layout.bargap == 0.45
 
@@ -1003,7 +1011,7 @@ def test_the_hover_is_built_once_for_each_place_not_for_each_point(monkeypatch):
     monkeypatch.setattr(charts, "place_hover", lambda p: built.append(p) or real(p))
 
     (trace,) = points_map(
-        located, in_domain, theme_of(False), STYLE_URL, NUMBER_FONT
+        located, in_domain, config_theme(False), STYLE_URL, NUMBER_FONT
     ).data
 
     assert len(trace.hovertext) == 4
@@ -1012,7 +1020,7 @@ def test_the_hover_is_built_once_for_each_place_not_for_each_point(monkeypatch):
 
 def test_on_a_french_page_the_countries_of_one_total_are_in_french_name_order(language):
     language("fr")
-    theme = theme_of(False)
+    theme = config_theme(False)
     air = next(iter(theme.colors))
 
     fig = charts.country_domain_chart(

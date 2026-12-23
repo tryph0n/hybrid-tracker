@@ -25,7 +25,7 @@ import pyarrow as pa
 import pytest
 import streamlit as st
 from babel.messages.pofile import read_po
-from colour_helpers import contrast
+from colour_helpers import config_colours, config_theme, contrast
 from conftest import (
     APP,
     FIXTURES,
@@ -56,7 +56,6 @@ from tracker import clock
 from tracker.clock import utc_today
 from tracker.display import charts, formats, hub, i18n, site
 from tracker.display.basemap_files import read_files
-from tracker.display.charts import theme_of
 from tracker.display.texts import SITE_NAME
 from tracker.display.views import DEFAULT_STATUSES, default_filters
 from tracker.pipeline import build, ingest, quality
@@ -2413,16 +2412,17 @@ def test_the_bars_legend_has_one_entry_for_each_domain_and_the_hatch_key_ignores
     assert fig.layout.legend.itemclick is None
 
 
-@pytest.mark.parametrize(("theme", "page"), [("light", "#ffffff"), ("dark", "#171614")])
+@pytest.mark.parametrize("theme", ["light", "dark"])
 def test_the_totals_at_the_end_of_the_bars_keep_4_5_to_1_on_the_page(
-    sample_data_dir, theme, page
+    sample_data_dir, theme
 ):
     at = AppTest.from_file(str(APP), default_timeout=30)
     at.context["theme"] = theme
     at.run()
     open_page(at, "map")
     (totals,) = [t for t in bars_chart(at).data if t.text is not None]
-    assert totals.textfont.color == theme_of(theme == "dark").ink
+    assert totals.textfont.color == config_theme(theme == "dark").ink
+    page = config_colours(theme == "dark")["backgroundColor"]
     assert contrast(totals.textfont.color, page) >= 4.5
 
 
@@ -2521,9 +2521,9 @@ def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
         at.run()
         open_page(at, "map")
         map_figure, caption = map_and_credit(at)
-        colours = theme_of(theme == "dark").colors
+        colours = config_theme(theme == "dark").colors
         assert map_figure.data
-        colours["Several domains"] = theme_of(theme == "dark").ink
+        colours["Several domains"] = config_theme(theme == "dark").ink
         for trace in map_figure.data:
             assert trace.marker.color == colours[trace.name]
             assert trace.marker.opacity == 0.85
@@ -3966,7 +3966,7 @@ def test_a_cached_body_builds_its_text_in_the_language_of_its_argument_with_no_s
         {"line_date": pd.to_datetime(["2025-01-06"]), "value": ["Air"]}
     )
     figure = cache.timeline_chart(
-        timeline, theme_of(False), True, (), REVISION_DATE, "fr"
+        timeline, config_theme(False), True, (), REVISION_DATE, "fr"
     )
 
     assert "Aerien" in set(events["domain_label"])
