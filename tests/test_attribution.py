@@ -14,6 +14,7 @@ from conftest import ROOT
 
 from app import page_about
 from tracker.errors import UserError
+from tracker.layout import GNSS_LAYER_FILE
 from tracker.pipeline.card import TITLES, render_card, versions_path
 from tracker.reference import actors
 from tracker.schema import SCHEMA_VERSION
@@ -686,3 +687,21 @@ def test_the_personal_information_rows_follow_the_tables_that_the_card_holds(
     text = split(render_card(family, files, published=published))[1]
 
     assert f"the rows are {rows}." in text
+
+
+def test_the_nc_card_lists_the_gnss_layer_file_in_its_tables_and_configs_when_it_is_published():
+    files = FILES | {GNSS_LAYER_FILE}
+
+    with_file = split(render_card("nc", files, published=["eodi", "stanford"]))
+    without = split(render_card("nc", FILES, published=["eodi", "stanford"]))
+
+    assert (
+        "| `gnss_layer` | one row per period and GNSS interference cell "
+        "| Stanford | `gnss_layer.parquet` |"
+    ) in with_file[1]
+    assert "| `gnss_layer` |" not in without[1]
+    assert {
+        "config_name": "gnss_layer",
+        "data_files": [{"split": "train", "path": "gnss_layer.parquet"}],
+    } in with_file[0]["configs"]
+    assert "gnss_layer" not in [c["config_name"] for c in without[0]["configs"]]

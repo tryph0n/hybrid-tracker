@@ -12,6 +12,14 @@ is on the second upload of 2.4.0,
 
 This dataset starts with schema 2.1.0. It has no earlier version.
 
+### 2.13.0
+
+A new table, `gnss_layer`, in the file `gnss_layer.parquet`: for each period of
+the period filter of the app (from one month to all time), the share of each H3 cell of `gnss_interference` and the
+shape of the cell. It is computed from the month files of `gnss_interference`,
+which do not change. No column and no value of a column of the other tables
+changes. The tag `v2.13.0` is on the commit of the first upload.
+
 ### 2.12.0
 
 An empty cell of `end_date`, `countries`, `place`, `subcategory`, `actors` and
