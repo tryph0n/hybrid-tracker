@@ -41,6 +41,10 @@ docs = [
     "sphinx-autoapi==3.9.0",
     "sphinxcontrib-mermaid==2.1.1",
 ]
+browser = [
+    "playwright==1.66.1",
+    "pytest-playwright==0.10.0",
+]
 
 [project.scripts]
 tracker = "tracker.cli:main"
@@ -102,3 +106,4 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D1"]
+"browser_tests/**" = ["D1"]

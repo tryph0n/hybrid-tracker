@@ -11,3 +11,5 @@
 docs
 tests
 scripts
+browser_tests
+browser-screenshots
