@@ -98,6 +98,21 @@ def test_a_link_with_a_country_shows_its_tiles_charts_and_latest_incidents_and_k
     ]
 
 
+def test_the_latest_incidents_table_keeps_the_column_configuration_of_the_incident_table(
+    sample_data_dir,
+):
+    at = countries_at(country="FR")
+
+    table = next(d for d in at.dataframe if "title" in d.value.columns)
+    columns = json.loads(table.proto.columns)
+
+    assert columns["date"]["label"] == "Date"
+    assert columns["date"]["type_config"]["format"] == "YYYY-MM-DD"
+    assert columns["title"]["label"] == "What"
+    assert columns["title"]["width"] == "large"
+    assert columns["domain_label"]["label"] == "Domain"
+
+
 def test_the_three_tiles_are_one_row_of_the_tile_row_and_the_change_is_grey_with_its_base_period(
     sample_data_dir, monkeypatch
 ):

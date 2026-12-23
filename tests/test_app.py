@@ -4364,6 +4364,74 @@ def test_the_panel_writes_the_coordinates_in_the_page_language_and_all_fields_as
     )
 
 
+SHARED_FIELDS = (
+    "date",
+    "countries",
+    "place",
+    "domain",
+    "category",
+    "drone_presence",
+    "attribution",
+    "actors",
+    "attributed_by",
+)
+
+
+def draw_panel_and_table() -> None:
+    import pandas as pd
+    from test_app import draw_one_panel
+
+    from app import blocks
+    from app.blocks import INCIDENT_FIELDS
+
+    draw_one_panel()
+    row = {column: [f"{column}-x"] for column in INCIDENT_FIELDS}
+    row["date"] = row["end_date"] = [pd.Timestamp("2025-10-04")]
+    blocks.incident_table(pd.DataFrame(row), [], columns=list(INCIDENT_FIELDS))
+
+
+@pytest.mark.parametrize("lang", ["en", "fr"])
+def test_the_detail_the_incident_table_and_the_hover_give_one_word_to_each_shared_field(
+    sample_data_dir, marked_french_catalogue, language, lang
+):
+    from app.blocks import INCIDENT_FIELDS
+    from tracker.display.views import PANEL_WORDS
+
+    language(lang)
+    at = AppTest.from_function(draw_panel_and_table, default_timeout=30).run()
+    assert not at.exception, [error.value for error in at.exception]
+    block = at.table[0].value
+    detail = {
+        value.replace("\\", ""): word
+        for word, value in zip(block.index, block["value"], strict=True)
+    }
+    config = json.loads(at.dataframe[0].proto.columns)
+    column_of = {field: column for column, field in INCIDENT_FIELDS.items()}
+    hover_row = pd.Series(
+        {
+            "date": pd.Timestamp("2025-10-04"),
+            "place": "p",
+            "category_label": "c",
+            "drone_presence_label": "d",
+            "attribution_label": "a",
+            "attributed_by_label": "b",
+            "actor_names": "n",
+            "geo_precision": "exact",
+            "title": "t",
+        }
+    )
+    hover = charts.incident_hover(hover_row, ["Air", "Cyber"]).split("<br>")
+
+    for field in SHARED_FIELDS:
+        word = config[column_of[field]]["label"]
+        stored = {"date": "2025-10-04"}.get(field, f"{PANEL_WORDS.get(field, field)}-x")
+        assert detail[stored] == word, field
+        if field != "countries":
+            assert any(
+                re.match(f"{re.escape(word)}\\u00a0?:", line) for line in hover
+            ), field
+
+
 def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
     sample_data_dir,
 ):

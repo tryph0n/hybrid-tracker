@@ -18,7 +18,7 @@ from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.labels import ATTRIBUTION_LABELS
+from tracker.display.labels import ATTRIBUTION_LABELS, FIELD_LABELS
 from tracker.display.texts import (
     ChartNotes,
     data_line,
@@ -26,7 +26,7 @@ from tracker.display.texts import (
     place_help,
     stop_text,
 )
-from tracker.display.views import Shown, SourceStop, Tables, WhereSplit
+from tracker.display.views import PANEL_WORDS, Shown, SourceStop, Tables, WhereSplit
 from tracker.sources import SOURCES
 
 if TYPE_CHECKING:
@@ -587,6 +587,14 @@ def page_lines(loaded: cache.Loaded, *, with_date: bool = True) -> Any:
     return slot
 
 
+INCIDENT_FIELDS = {
+    **{column: column for column in ("date", "end_date", "place", "title")},
+    **{label: published for published, label in PANEL_WORDS.items()},
+    "attributed_by_label": "attributed_by",
+}
+"""The published column that each column of `incident_table` shows."""
+
+
 def incident_table(
     lines: pd.DataFrame,
     link_sources: list[str],
@@ -633,22 +641,17 @@ def incident_table(
     if columns is not None:
         shown = list(columns)
     config: dict[str, Any] = {
+        column: str(FIELD_LABELS[published])
+        for column, published in INCIDENT_FIELDS.items()
+    }
+    config |= {
         "date": st.column_config.DateColumn(
-            gettext("Date"), format="YYYY-MM-DD", pinned=pin_date
+            config["date"], format="YYYY-MM-DD", pinned=pin_date
         ),
         "end_date": st.column_config.DateColumn(
-            gettext("End date"), format="YYYY-MM-DD"
+            config["end_date"], format="YYYY-MM-DD"
         ),
-        "country_names": gettext("Country"),
-        "place": gettext("Place"),
-        "domain_label": gettext("Domain"),
-        "category_label": gettext("Category"),
-        "title": st.column_config.TextColumn(gettext("What"), width="large"),
-        "status_label": gettext("Status"),
-        "drone_presence_label": gettext("Drone presence"),
-        "attribution_label": gettext("Attribution"),
-        "actor_names": gettext("Actors"),
-        "attributed_by_label": gettext("Attributed by"),
+        "title": st.column_config.TextColumn(config["title"], width="large"),
         **{
             f"link_{name}": st.column_config.LinkColumn(
                 cache.SOURCE_NAMES[name], display_text=gettext("Open")

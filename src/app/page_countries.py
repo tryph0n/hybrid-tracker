@@ -16,6 +16,7 @@ from app.blocks import (
     domain_mix_card,
     draw_link,
     filter_link,
+    incident_table,
     page_lines,
     stop_texts,
     tile_row,
@@ -194,15 +195,10 @@ def country_panels(
     )
     domain_mix_card(gettext("Domains"), shown.in_domain, theme, level=3)
     st.subheader(gettext("Latest incidents"))
-    st.dataframe(
-        shown.lines.head(LATEST)[["date", "title", "domain_label"]],
-        hide_index=True,
-        placeholder="",
-        column_config={
-            "date": st.column_config.DateColumn(gettext("Date"), format="YYYY-MM-DD"),
-            "title": st.column_config.TextColumn(gettext("What"), width="large"),
-            "domain_label": gettext("Domain"),
-        },
+    incident_table(
+        shown.lines.head(LATEST),
+        shown.link_sources,
+        columns=("date", "title", "domain_label"),
     )
     st.caption(
         gettext(
