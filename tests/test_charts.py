@@ -46,11 +46,10 @@ def test_a_figure_text_and_the_domain_legend_follow_the_language_of_the_session(
 
 
 @pytest.mark.parametrize(
-    ("code", "word", "colon"),
-    [("fr", "Signalements", "\u00a0:"), ("en", "Incidents", ":")],
+    ("code", "word"), [("fr", "Signalements"), ("en", "Incidents")]
 )
 def test_the_scale_of_each_incident_chart_is_titled_incidents_in_the_session_language(
-    labels_catalogue, language, code, word, colon
+    labels_catalogue, language, code, word
 ):
     language(code)
     theme = theme_of(False)
@@ -63,15 +62,13 @@ def test_the_scale_of_each_incident_chart_is_titled_incidents_in_the_session_lan
 
     assert mix.layout.xaxis.title.text == word
     assert stacked.layout.xaxis.title.text == word
-    assert shape.hovertemplate == (
-        f"%{{hovertext}}<br>{word}{colon} %{{customdata:,}}<extra></extra>"
-    )
+    assert shape.colorbar.title.text == word
 
 
 @pytest.mark.parametrize(
     ("code", "colon"), [("fr", "\u00a0:"), ("en", ":")], ids=["fr", "en"]
 )
-def test_the_hover_template_of_each_bar_chart_joins_label_and_count_in_the_page_language(
+def test_the_hover_template_of_each_incident_chart_joins_label_and_count_in_the_page_language(
     language, code, colon
 ):
     language(code)
@@ -83,6 +80,7 @@ def test_the_hover_template_of_each_bar_chart_joins_label_and_count_in_the_page_
     mix = charts.domain_mix_chart(in_domain, theme)
     stacked = charts.country_domain_chart(*country_counts(("DE", air, 1)), theme, top=1)
     bins = timeline_chart(timeline, theme, True, ())
+    shape = countries_map(counts_of(["BE"]), theme, "/app/static/f.geojson").data[1]
 
     assert mix.data[0].hovertemplate == f"%{{y}}{colon} %{{x}}<extra></extra>"
     assert stacked.data[0].hovertemplate == (
@@ -90,6 +88,9 @@ def test_the_hover_template_of_each_bar_chart_joins_label_and_count_in_the_page_
     )
     assert bins.data[0].hovertemplate == (
         f"%{{x}}, %{{fullData.name}}{colon} %{{y}}<extra></extra>"
+    )
+    assert shape.hovertemplate == (
+        f"%{{hovertext}}<br>Incidents{colon} %{{customdata:,}}<extra></extra>"
     )
 
 
@@ -571,6 +572,20 @@ def test_the_hover_of_a_place_with_one_incident_keeps_each_french_colon_with_its
     assert "[fr] Domain\u00a0: Air, Cyber" in lines
     assert not any(line.startswith(":") for line in lines)
     assert text.count("\u00a0:") == 9
+
+
+def test_the_hover_of_a_place_with_several_incidents_keeps_each_french_colon_with_its_label(
+    marked_french_catalogue, language
+):
+    language("fr")
+    located, _ = map_frames(["x", "y"])
+    place = Place(52.0, 10.0, located.iloc[3:], {"Violence": 2})
+
+    lines = charts.place_hover(place).split("<br>")
+
+    assert "Violence\u00a0: 2" in lines
+    assert any(line.startswith("[fr] Point\u00a0: ") for line in lines)
+    assert not any(line.startswith(":") for line in lines)
 
 
 @pytest.mark.parametrize("dark", [False, True])
