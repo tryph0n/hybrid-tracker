@@ -48,6 +48,7 @@ from streamlit.proto.Metric_pb2 import Metric as MetricProto
 from streamlit.testing.v1 import AppTest
 from streamlit.testing.v1.element_tree import Block as TreeBlock
 from streamlit.util import calc_hash
+from test_check_translations import check
 
 import tracker
 from app import cache, filter_query, language, sidebar, where
@@ -3643,11 +3644,28 @@ def test_a_session_with_no_lang_and_a_french_locale_opens_in_french(
     assert not at.exception
 
     assert at.session_state["view"].language == "fr"
+    assert "Voir sur la carte (Géographie)" in page_texts(at)
+
+
+def chart_and_option_texts(at: AppTest) -> list[str]:
+    """The options of each widget, and the title, axis titles and legend names of each chart."""
+    found = []
+    for kind in ("selectbox", "multiselect", "radio", "segmented_control"):
+        for widget in at.get(kind):
+            found += [str(option) for option in widget.options]
+    for index in range(len(at.get("plotly_chart"))):
+        fig = chart(at, index)
+        found.append(fig.layout.title.text)
+        for name, axis in fig.layout.to_plotly_json().items():
+            if name.startswith(("xaxis", "yaxis")):
+                found.append(axis.get("title", {}).get("text"))
+        found += [trace.name for trace in fig.data if trace.showlegend is not False]
+    return [text for text in found if text]
 
 
 def message_pattern(text: str) -> re.Pattern:
     """A pattern that a text of this message matches: a field `%(name)s` matches any text."""
-    parts = re.split(r"%\(\w+\)[sd]", text)
+    parts = check.PLACEHOLDER.split(text)[::2]
     return re.compile(".+?".join(map(re.escape, parts)), re.DOTALL)
 
 
@@ -3667,7 +3685,9 @@ def english_and_french_patterns() -> tuple[list[re.Pattern], list[re.Pattern]]:
         strings = (
             message.string if isinstance(message.string, tuple) else (message.string,)
         )
-        french += [message_pattern(text) for text in strings if text]
+        french += [
+            message_pattern(text) for text in strings if text and text not in ids
+        ]
         english += [message_pattern(text) for text in ids if text not in strings]
     return english, french
 
@@ -3682,7 +3702,7 @@ def test_every_page_shows_no_english_text_of_the_app_with_the_real_french_catalo
     i18n.set_language_provider(lambda: "en")
 
     english, french = english_and_french_patterns()
-    texts = page_texts(at)
+    texts = page_texts(at) + chart_and_option_texts(at)
     assert texts
     assert [
         text
