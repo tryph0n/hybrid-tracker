@@ -2,7 +2,7 @@ name: data
 
 # The daily data run and its alerts. It never runs on a pull request or a push,
 # and it needs no checks of the code: ci.yml has them. Only the jobs that write
-# to Hugging Face have id-token: write.
+# to Hugging Face or deploy GitHub Pages have id-token: write.
 on:
   workflow_dispatch:
     inputs:
@@ -133,6 +133,8 @@ jobs:
 
   # The static front page: built from the published tables with Streamlit not installed,
   # then deployed to GitHub Pages. The last step checks that both pages answer.
+  # Only report-failure and close-failure need it: the heartbeat does not wait for it, so a
+  # failed Pages job opens the failure issue and does not stop the ping.
   pages:
     name: GitHub Pages
     needs: data
@@ -183,7 +185,7 @@ jobs:
               code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
               echo "$url answered HTTP $code (attempt $attempt)"
               [ "$code" = 200 ] && break
-              sleep 15
+              [ "$attempt" = 5 ] || sleep 15
             done
             [ "$code" = 200 ] || failed=1
           done
