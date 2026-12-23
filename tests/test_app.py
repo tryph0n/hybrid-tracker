@@ -3966,7 +3966,7 @@ def test_a_cached_body_builds_its_text_in_the_language_of_its_argument_with_no_s
         {"line_date": pd.to_datetime(["2025-01-06"]), "value": ["Air"]}
     )
     figure = cache.timeline_chart(
-        timeline, config_theme(False), True, (), REVISION_DATE, "fr"
+        timeline, config_theme(False), True, (), REVISION_DATE, "", "fr"
     )
 
     assert "Aerien" in set(events["domain_label"])
@@ -5427,3 +5427,18 @@ def test_the_front_page_shows_the_four_figures_of_the_dashboard_at_its_defaults(
         )
     }
     assert on_page["Incidents"] == "18"
+
+
+def test_the_overview_timeline_marks_a_first_bar_that_holds_only_part_of_its_month(
+    sample_data_dir,
+):
+    at = run_app()
+    at.multiselect(key="sources").set_value(["eodi"]).run()
+
+    fig = chart(at, 0)
+    hovers = [row[0] for trace in fig.data for row in trace.customdata]
+    assert "<br>Counts from 2024-12-23; the period starts inside this bin." in hovers
+    assert any(
+        "The lighter first bar counts the incidents from 2024-12-23" in note
+        for note in body_notes(at)
+    )

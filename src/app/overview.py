@@ -290,6 +290,7 @@ def timeline_figure(
         weekly,
         stop_marks(stops, weekly),
         data_date,
+        shown.first_day,
         language,
     )
 

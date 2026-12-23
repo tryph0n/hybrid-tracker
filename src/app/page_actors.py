@@ -114,7 +114,14 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     for index, (code, state, incidents) in enumerate(panels.itertuples(index=False)):
         if index == place:
             none_expander(
-                none, place == 0, theme, weekly, loaded, bins, page_of(EVENTS_PATH)
+                none,
+                place == 0,
+                theme,
+                weekly,
+                loaded,
+                shown.first_day,
+                bins,
+                page_of(EVENTS_PATH),
             )
         position = index + 1 if index >= place else index
         box = st.expander(
@@ -134,12 +141,20 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
                         theme,
                         weekly,
                         loaded.revision_date,
+                        shown.first_day,
                         bins,
                     )
                 state_link(state, page_of(EVENTS_PATH), code)
     if place == len(panels):
         none_expander(
-            none, place == 0, theme, weekly, loaded, bins, page_of(EVENTS_PATH)
+            none,
+            place == 0,
+            theme,
+            weekly,
+            loaded,
+            shown.first_day,
+            bins,
+            page_of(EVENTS_PATH),
         )
     groups_block(shown.rows, loaded)
 
@@ -213,6 +228,7 @@ def none_expander(
     theme: charts.Theme,
     weekly: bool,
     loaded: cache.Loaded,
+    first_day: str,
     bins: tuple[pd.Timestamp, pd.Timestamp] | None,
     events_page: st.Page,
 ) -> None:
@@ -224,6 +240,7 @@ def none_expander(
         theme: The theme of the charts.
         weekly: True for weekly bins in the timeline.
         loaded: The published data, for the date of the data.
+        first_day: The first covered day, `Shown.first_day`.
         bins: The range of every timeline of the page, from `charts.timeline_bins`.
         events_page: The Events page.
     """
@@ -235,7 +252,15 @@ def none_expander(
     )
     if box.open:
         with box:
-            charts_of(none, theme, weekly, loaded.revision_date, NONE_KEY, bins)
+            charts_of(
+                none,
+                theme,
+                weekly,
+                loaded.revision_date,
+                first_day,
+                NONE_KEY,
+                bins,
+            )
             no_attribution_link(events_page)
             st.caption(
                 gettext(
@@ -254,6 +279,7 @@ def level_row(
     theme: charts.Theme,
     weekly: bool,
     data_date: str,
+    first_day: str,
     bins: tuple[pd.Timestamp, pd.Timestamp] | None,
 ) -> None:
     """Draw the charts of one state at one level, and who attributed it.
@@ -266,6 +292,7 @@ def level_row(
         theme: The theme of the charts.
         weekly: True for weekly bins in the timeline.
         data_date: The date of the data, `Loaded.revision_date`.
+        first_day: The first covered day, `Shown.first_day`.
         bins: The range of every timeline of the page, from `charts.timeline_bins`.
     """
     found = cache.state_level_of(rows, key, code, level)
@@ -275,7 +302,13 @@ def level_row(
         return
     st.caption(texts.level_incidents(found.counts.incidents))
     charts_of(
-        found.counts, theme, weekly, data_date, f"{expander_key(code)}_{level}", bins
+        found.counts,
+        theme,
+        weekly,
+        data_date,
+        first_day,
+        f"{expander_key(code)}_{level}",
+        bins,
     )
     if found.attributed_by:
         st.dataframe(
@@ -301,6 +334,7 @@ def charts_of(
     theme: charts.Theme,
     weekly: bool,
     data_date: str,
+    first_day: str,
     key: str,
     bins: tuple[pd.Timestamp, pd.Timestamp] | None,
 ) -> None:
@@ -312,13 +346,14 @@ def charts_of(
         theme: The theme of the charts.
         weekly: True for weekly bins in the timeline.
         data_date: The date of the data, `Loaded.revision_date`.
+        first_day: The first covered day, `Shown.first_day`.
         bins: The range of every timeline of the page, from `charts.timeline_bins`.
     """
     lang = session_language()
     st.caption(texts.timeline_title(weekly))
     st.plotly_chart(
         cache.timeline_chart(
-            counts.in_domain, theme, weekly, (), data_date, lang, bins
+            counts.in_domain, theme, weekly, (), data_date, first_day, lang, bins
         ),
         config=charts.chart_config(),
         key=f"{key}_timeline",

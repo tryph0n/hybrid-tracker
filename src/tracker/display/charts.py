@@ -37,6 +37,7 @@ from tracker.display.views import (
     date_text,
     domain_hover,
     field_text,
+    partial_first_bin_date,
     places,
     sort_by_name,
 )
@@ -308,12 +309,15 @@ def timeline_chart(
     weekly: bool,
     marks: tuple[tuple[str, pd.Timestamp], ...],
     data_date: str = "",
+    first_day: str = "",
     bins: tuple[pd.Timestamp, pd.Timestamp] | None = None,
 ) -> go.Figure:
     """Incidents per week or month of their date, once in each of their domains.
 
     The bin that holds the date of the data is not over, so its bars are drawn
-    lighter, in the colour of their domain, and their hover says so.
+    lighter, in the colour of their domain, and their hover says so. The same
+    holds for the first bin when it starts before the first covered day, because
+    it holds only the incidents from that day on.
 
     Args:
         in_domain: The incidents to draw, once in each of their domains.
@@ -323,6 +327,8 @@ def timeline_chart(
             source stops. The lines change no bar.
         data_date: The date of the data as `YYYY-MM-DD`: the counts stop there.
             An empty text draws every bar in full.
+        first_day: The first day that the selected sources and the period cover,
+            as `YYYY-MM-DD`. An empty text marks no first bin.
         bins: The first and the last bin to show, from `timeline_bins`, so
             several timelines share one range. None leaves the range to the
             bars of this chart.
@@ -355,7 +361,9 @@ def timeline_chart(
         barcornerradius=3,
         height=420,
     )
-    fade_open_bin(fig, bin_start(data_date, weekly), data_date)
+    fade_bins(
+        fig, partial_bin_lines(in_domain["line_date"], weekly, data_date, first_day)
+    )
     set_layout(fig, legend_y=1.02)
     fig.update_yaxes(
         **count_ticks(max(counts.groupby("period")["events"].sum(), default=0))
@@ -388,21 +396,54 @@ def timeline_chart(
     return fig
 
 
-def fade_open_bin(fig: go.Figure, start: pd.Timestamp | None, data_date: str) -> None:
-    """Draw the bars of one bin lighter and add a line to their hover.
+def partial_bin_lines(
+    line_dates: pd.Series, weekly: bool, data_date: str, first_day: str
+) -> dict[pd.Timestamp, list[str]]:
+    """The hover lines of the bins that hold only part of their week or month.
+
+    Args:
+        line_dates: The dates of the incidents that the chart draws.
+        weekly: True for weekly bins, False for monthly bins.
+        data_date: The date of the data: its bin is not over.
+        first_day: The first covered day: the bin that holds it can be short.
+
+    Returns:
+        The lines of each marked bin, by the first day of the bin. A bin can be
+        the first and the open bin, and then has both lines.
+    """
+    lines: dict[pd.Timestamp, list[str]] = {}
+    if start := bin_start(data_date, weekly):
+        lines[start] = [
+            gettext("Counts up to %(date)s; the period is not over.", date=data_date)
+        ]
+    first_start = bin_start(first_day, weekly)
+    if first_start is not None and partial_first_bin_date(
+        line_dates, first_day, weekly
+    ):
+        lines.setdefault(first_start, []).insert(
+            0,
+            gettext(
+                "Counts from %(date)s; the period starts inside this bin.",
+                date=first_day,
+            ),
+        )
+    return lines
+
+
+def fade_bins(fig: go.Figure, lines: dict[pd.Timestamp, list[str]]) -> None:
+    """Draw the bars of some bins lighter and add lines to their hover.
 
     Args:
         fig: A timeline with one bar trace for each domain, changed in place.
-        start: The first day of the bin that is not over, or None to change nothing.
-        data_date: The date of the data, shown in the hover line.
+        lines: The hover lines of each bin to mark, by the first day of the bin.
+            Empty changes nothing.
     """
-    if start is None:
+    if not lines:
         return
-    line = gettext("Counts up to %(date)s; the period is not over.", date=data_date)
     for trace in fig.data:
-        is_open = [pd.Timestamp(x) == start for x in trace.x]
-        trace.marker.opacity = [OPEN_BIN_OPACITY if flag else 1 for flag in is_open]
-        trace.customdata = [[f"<br>{line}" if flag else ""] for flag in is_open]
+        found = [lines.get(pd.Timestamp(x), []) for x in trace.x]
+        trace.marker.opacity = [OPEN_BIN_OPACITY if line else 1 for line in found]
+        trace.customdata = [["".join(f"<br>{text}" for text in line)] for line in found]
         trace.hovertemplate = trace.hovertemplate.replace(
             "<extra>", "%{customdata[0]}<extra>"
         )

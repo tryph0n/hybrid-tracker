@@ -179,3 +179,31 @@ def test_the_style_sheet_takes_the_light_page_colours_of_the_config(built):
     )
     assert f"border:1px solid {colours['borderColor']}".lower() in css
     assert f"background:{colours['textColor']};color:#fff".lower() in css
+
+
+def test_a_page_built_from_a_source_that_starts_inside_a_month_marks_its_first_bar_in_the_chart_and_the_note(
+    sample_data_dir, tmp_path
+):
+    events = read_all_events()
+    events = events[events["source"] == "eodi"]
+
+    text = (build_from(events, tmp_path) / "en" / "index.html").read_text(
+        encoding="utf-8"
+    )
+
+    assert "Counts from 2024-12-23; the period starts inside this bin." in text
+    assert "The lighter first bar counts the incidents from 2024-12-23" in text
+
+
+def test_a_page_built_from_a_source_dated_on_the_first_of_the_month_marks_no_first_bar(
+    sample_data_dir, tmp_path
+):
+    events = read_all_events()
+    events = events[events["source"] == "leiden"]
+
+    text = (build_from(events, tmp_path) / "en" / "index.html").read_text(
+        encoding="utf-8"
+    )
+
+    assert "the period starts inside this bin" not in text
+    assert "The lighter first bar" not in text

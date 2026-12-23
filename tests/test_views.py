@@ -2444,3 +2444,20 @@ def test_a_domain_filter_that_removes_the_first_events_does_not_move_the_first_d
     assert everything.shown.first_day == "2022-01-01"
     assert air_only.shown.first_day == "2022-01-01"
     assert eodi.shown.first_day == "2024-12-23"
+
+
+def test_the_reading_block_adds_the_lighter_first_bar_sentence_before_the_last_bar_one():
+    reading = dict(
+        timeline_notes([], "", "2026-12-17", first_bin_date="2026-11-03").blocks
+    )["How to read the counts"]
+
+    assert reading[1:] == (
+        (
+            "The lighter first bar counts the incidents from 2026-11-03, the first "
+            "day of the period or of the data."
+        ),
+        (
+            "The lighter last bar counts the incidents up to 2026-12-17, the date of "
+            "the data: its period is not over."
+        ),
+    )
