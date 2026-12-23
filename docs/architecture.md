@@ -113,6 +113,9 @@ flowchart LR
 | Docker build check | Check that the container serves the basemap style files |  | a script |
 | Docker build check | Check that the container runs the entry with the warm-up |  | a script |
 | Docker build check | Check that the warm-up reads the snapshot with no network |  | a script |
+| Docker build check | Install the browser |  | a script |
+| Docker build check | Run the browser tests against the container |  | a script |
+| Docker build check | Upload the screenshots | `${{ !cancelled() }}` | `actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 
 `data.yml` runs on `workflow_dispatch` (`inputs: history: description: Fetch the Stanford history before the daily refresh, type: boolean, default: false, scheduled: description: Mark the daily run, started by the external scheduler at 04:17 UTC, type: boolean, default: false`).
 
