@@ -1009,7 +1009,7 @@ msgid ""
 " date. The To column gives the newest date of its data."
 msgstr ""
 "Date du dernier changement que donne la source. Vide : la source ne donne"
-" aucune date. La colonne Fin donne le jour le plus récent de ses données."
+" aucune date. La colonne Fin donne la date la plus récente de ses données."
 
 #: src/app/page_data.py:140
 msgid "From"
