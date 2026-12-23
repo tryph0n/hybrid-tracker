@@ -130,3 +130,14 @@ def test_the_names_list_twelve_months_from_january_and_seven_days_from_sunday(
     assert (len(wide_days), len(short_days)) == (7, 7)
     assert (wide_months[0], short_months[0]) == months
     assert (wide_days[0], short_days[0]) == days
+
+
+@pytest.mark.parametrize(
+    ("language", "count", "decimal"),
+    [("en", "%,d", "50.45"), ("fr", f"%'{NNBSP},d", "50,45"), ("xx", "%,d", "50.45")],
+)
+def test_the_table_marks_follow_the_page_language(language, count, decimal):
+    with i18n.language_of(language):
+        assert formats.count_format() == count
+        assert formats.decimal_text("50.45") == decimal
+        assert formats.decimal_text("") == ""
