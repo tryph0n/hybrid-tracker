@@ -269,7 +269,7 @@ def timeline(
         open_bin_date(shown.timeline["line_date"], data_date, weekly),
     )
     with chart_card(
-        gettext("Events per week") if weekly else gettext("Events per month"),
+        gettext("Incidents per week") if weekly else gettext("Incidents per month"),
         level=level,
     ):
         st.plotly_chart(

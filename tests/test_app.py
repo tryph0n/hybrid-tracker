@@ -3827,7 +3827,7 @@ def test_a_cached_body_builds_its_text_in_the_language_of_its_argument_with_no_s
     )
 
     assert "Aerien" in set(events["domain_label"])
-    assert figure.layout.yaxis.title.text == "Evenements"
+    assert figure.layout.yaxis.title.text == "Signalements"
     assert i18n.gettext("Events") == "Events"
 
 
@@ -4539,7 +4539,7 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
     assert top[figures + 5].value == "Latest events"
     card = top[figures + 9]
     assert card.proto.flex_container.border
-    assert card.children[0].value == "Events per month"
+    assert card.children[0].value == "Incidents per month"
     domains = top[figures + 10]
     assert domains.proto.flex_container.border
     assert domains.children[0].value == "Incidents per domain"

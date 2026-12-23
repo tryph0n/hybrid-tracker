@@ -305,10 +305,13 @@ def timeline_chart(
         color="value",
         category_orders={"value": list(colors)},
         color_discrete_map=colors,
-        labels={"period": "", "events": gettext("Events"), "value": ""},
+        labels={"period": "", "events": gettext("Incidents"), "value": ""},
     )
     fig.update_traces(
-        marker_line_color=theme.surface, marker_line_width=1, width=BAR_FILL * bin_ms
+        marker_line_color=theme.surface,
+        marker_line_width=1,
+        width=BAR_FILL * bin_ms,
+        hovertemplate="%{x}, %{fullData.name}: %{y}<extra></extra>",
     )
     fig.update_layout(
         barcornerradius=3,

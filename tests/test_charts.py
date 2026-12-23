@@ -721,6 +721,18 @@ def test_the_bars_of_the_bin_of_the_data_date_are_half_opaque_in_each_domain_wit
     assert "%{customdata[0]}<extra>" in air.hovertemplate
 
 
+def test_the_hover_of_a_timeline_bar_names_its_bin_domain_and_count_and_the_scale_says_incidents():
+    fig = timeline_chart(
+        two_month_frame(), theme_of(False), False, (), data_date="2026-12-17"
+    )
+
+    for trace in fig.data:
+        assert trace.hovertemplate == (
+            "%{x}, %{fullData.name}: %{y}%{customdata[0]}<extra></extra>"
+        )
+    assert fig.layout.yaxis.title.text == "Incidents"
+
+
 @pytest.mark.parametrize("data_date", ["", "2027-02-10"])
 def test_every_bar_stays_full_with_no_date_or_a_date_after_the_last_bar(data_date):
     fig = timeline_chart(
