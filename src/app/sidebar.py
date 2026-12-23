@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
-from app import page_controls
+from app import option_labels, page_controls
 from app.cache import SOURCE_NAMES
 from app.filter_query import categories_of, filter_defaults, view_query
 from app.state import set_filters, use_link_token, view_state
@@ -208,7 +208,7 @@ def render(
         if not uses_filters:
             st.caption(gettext("This page does not use the filters"))
         reset_slot = st.container()
-        period = st.selectbox(
+        period = option_labels.selectbox(
             gettext("Period"),
             list(PERIODS),
             format_func=lambda key: str(PERIOD_LABELS[key]),
@@ -216,7 +216,7 @@ def render(
             key="period",
         )
         period_note = st.container()
-        source_names = st.multiselect(
+        source_names = option_labels.multiselect(
             gettext("Sources"),
             published,
             format_func=SOURCE_NAMES.__getitem__,
@@ -227,7 +227,7 @@ def render(
             disabled=not uses_filters,
             key="sources",
         )
-        domains = st.multiselect(
+        domains = option_labels.multiselect(
             gettext("Domain"),
             DOMAINS,
             format_func=lambda key: str(DOMAIN_LABELS[key]),
@@ -235,14 +235,14 @@ def render(
             disabled=not uses_filters,
             key="domains",
         )
-        categories = st.multiselect(
+        categories = option_labels.multiselect(
             gettext("Category"),
             category_options,
             format_func=lambda key: str(CATEGORY_LABELS[key]),
             disabled=not uses_filters,
             key="categories",
         )
-        actors = st.multiselect(
+        actors = option_labels.multiselect(
             gettext("Actor"),
             actor_options,
             format_func=country_name,
@@ -254,7 +254,7 @@ def render(
             disabled=not uses_filters,
             key="actors",
         )
-        attributions = st.multiselect(
+        attributions = option_labels.multiselect(
             gettext("Attribution"),
             ATTRIBUTIONS,
             format_func=lambda key: str(ATTRIBUTION_LABELS[key]),
@@ -264,7 +264,7 @@ def render(
             disabled=not uses_filters,
             key="attributions",
         )
-        statuses = st.multiselect(
+        statuses = option_labels.multiselect(
             gettext("Event status"),
             EVENT_STATUSES,
             format_func=lambda key: str(EVENT_STATUS_LABELS[key]),
@@ -275,7 +275,7 @@ def render(
             disabled=not uses_filters,
             key="statuses",
         )
-        countries = st.multiselect(
+        countries = option_labels.multiselect(
             gettext("Countries"),
             country_options,
             format_func=country_name,
