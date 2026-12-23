@@ -3,8 +3,8 @@
 import pytest
 from checks import CHART_SELECTOR, SCROLL_SELECTOR
 from pages import page_paths
-from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 SWIPE_PX = 200
 """The length of a swipe, in CSS pixels."""
@@ -37,11 +37,13 @@ VIEW = (
     for (const key of Object.keys(layout)) {
         if (/^[xy]axis\\d*$/.test(key)) view[key] = layout[key].range;
         if (/^geo\\d*$/.test(key)) {
-            const projection = layout[key]._subplot.projection;
+            const projection = layout[key]._subplot && layout[key]._subplot.projection;
+            if (!projection) return null;
             view[key] = {scale: projection.scale(), translate: projection.translate()};
         }
         if (/^map\\d*$/.test(key)) {
-            const map = layout[key]._subplot.map;
+            const map = layout[key]._subplot && layout[key]._subplot.map;
+            if (!map) return null;
             view[key] = {center: map.getCenter(), zoom: map.getZoom()};
         }
     }
@@ -71,7 +73,8 @@ MAP_READY = (
     + CHART_AT
     + """)(index);
     const gd = chart && chart.querySelector('.js-plotly-plot');
-    const map = gd && gd._fullLayout && gd._fullLayout.map && gd._fullLayout.map._subplot.map;
+    const sub = gd && gd._fullLayout && gd._fullLayout.map && gd._fullLayout.map._subplot;
+    const map = sub && sub.map;
     return !!map && map.loaded() && map.dragPan.isEnabled();
 }"""
 )
@@ -105,7 +108,7 @@ def happens(page: Page, script: str, arg: object) -> bool:
     """Say whether a script becomes true within the wait."""
     try:
         page.wait_for_function(script, arg=arg, timeout=SETTLE_MS)
-    except PlaywrightError:
+    except PlaywrightTimeout:
         return False
     return True
 
@@ -116,7 +119,8 @@ def test_a_swipe_over_a_chart_scrolls_the_page_and_keeps_the_chart(open_page, pa
 
     with open_page(path, name=name, width="phone") as page:
         charts = page.locator(CHART_SELECTOR)
-        for index in range(charts.count()):
+        count = charts.count()
+        for index in range(count):
             where = f"{name} chart {index}"
             panning = index in PANNING_CHARTS.get(path, [])
             if panning and not happens(page, MAP_READY, index):
@@ -130,6 +134,7 @@ def test_a_swipe_over_a_chart_scrolls_the_page_and_keeps_the_chart(open_page, pa
             )
 
             swipe_up(page, start["x"], start["y"])
+            assert charts.count() == count, f"{where}: the charts of the page changed"
 
             if panning:
                 panned = (
