@@ -21,7 +21,7 @@ from app.page_controls import (
     SEARCH_KEY,
     events_start,
 )
-from app.state import view_state
+from app.state import page_view
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import FIELD_LABELS, SOURCE_NAMES, translated
 from tracker.display.texts import as_written, where_label
@@ -84,11 +84,10 @@ def render(loaded: cache.Loaded) -> None:
     Args:
         loaded: The published data, from `cache.load`.
     """
-    view = view_state()
-    assert view.filters is not None, "the entry point draws the sidebar first"
+    _, filters = page_view()
     st.title(gettext("Events"))
     line = page_lines(loaded)
-    key = cache.state_key(loaded, view.filters)
+    key = cache.state_key(loaded, filters)
     shown = shown_or_message(cache.tables_at(loaded, key))
     if shown is None:
         return

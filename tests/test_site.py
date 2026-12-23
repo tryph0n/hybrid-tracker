@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 import pytest
+from colour_helpers import config_colours
 from conftest import ROOT, read_all_events
 
 from tracker.addresses import DASHBOARD_URL, SITE_URL
@@ -167,3 +168,14 @@ def test_the_preview_address_has_a_query_string_that_changes_with_the_image(
     assert before != after
     assert before.startswith(f"{SITE_URL}preview.png?v=")
     assert after.startswith(f"{SITE_URL}preview.png?v=")
+
+
+def test_the_style_sheet_takes_the_light_page_colours_of_the_config(built):
+    css = (built / "site.css").read_text(encoding="utf-8").lower()
+    colours = config_colours(False)
+    assert (
+        f"color:{colours['textColor']};background:{colours['backgroundColor']}".lower()
+        in css
+    )
+    assert f"border:1px solid {colours['borderColor']}".lower() in css
+    assert f"background:{colours['textColor']};color:#fff".lower() in css

@@ -4,6 +4,7 @@ import json
 
 import pandas as pd
 import pytest
+from colour_helpers import config_colours
 from conftest import APP
 from streamlit.proto.Metric_pb2 import Metric as MetricProto
 from streamlit.testing.v1 import AppTest
@@ -385,7 +386,7 @@ def test_the_bars_of_the_ranking_end_at_the_largest_value_of_their_column(
         "format": "%,d",
         "min_value": 0,
         "max_value": 4,
-        "color": "#151513",
+        "color": config_colours(False)["textColor"],
     }
     assert columns["events"]["help"] == (
         "The bar runs from 0 to the highest value of this column."

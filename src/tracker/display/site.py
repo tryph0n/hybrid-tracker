@@ -29,6 +29,7 @@ from tracker.display import charts, i18n
 from tracker.display.basemap import basemap
 from tracker.display.hub import read_snapshot
 from tracker.display.labels import SHOWN_NAMES
+from tracker.display.page_colours import page_colours, page_theme
 from tracker.display.texts import (
     SITE_NAME,
     TILE_LABELS,
@@ -75,17 +76,28 @@ OG_LOCALES = {"en": "en_GB", "fr": "fr_FR"}
 """The Open Graph locale of each language of the site, as language_TERRITORY."""
 
 STYLE = """
-body{font:16px/1.5 system-ui,sans-serif;margin:0;color:INK;background:#fff}
+body{font:16px/1.5 system-ui,sans-serif;margin:0;color:INK;background:SURFACE}
 main{max-width:70rem;margin:0 auto;padding:1rem}
 a{color:#0b5cad}
 nav{display:flex;justify-content:space-between;align-items:center}
 .figures{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0;padding:0;list-style:none}
-.figures li{flex:1 1 10rem;border:1px solid #74736b;border-radius:.5rem;padding:.75rem}
+.figures li{flex:1 1 10rem;border:1px solid BORDER;border-radius:.5rem;padding:.75rem}
 .figures .value{display:block;font-size:2rem;font-weight:600}
 .button{display:inline-block;margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;
 background:INK;color:#fff;text-decoration:none}
 footer{margin-top:2rem;font-size:.875rem}
-""".replace("INK", charts.LIGHT_INK)
+"""
+"""The style sheet of the site, with the placeholders SURFACE, INK and BORDER for the page colours of the config."""
+
+
+def style_sheet() -> str:
+    """The style sheet of the site, with the light page colours of `.streamlit/config.toml`."""
+    colours = page_colours(False)
+    return (
+        STYLE.replace("SURFACE", colours.surface)
+        .replace("INK", colours.ink)
+        .replace("BORDER", colours.border)
+    )
 
 
 def preview_url() -> str:
@@ -192,7 +204,7 @@ def page(
             raise UserError("No event passes the default filters: no page to build")
         weekly = is_weekly(filters.days)
         data_date = today.strftime(DAY_FORMAT)
-        theme = charts.theme_of(False)
+        theme = page_theme(False)
         config = charts.chart_config()
         timeline = charts.timeline_chart(
             shown.timeline,
@@ -296,7 +308,7 @@ def build_site(source: Path, out: Path) -> None:
         shutil.copy(STATIC_DIR / style, out / STATIC_FOLDER / style)
     (out / PLOTLY_FILE).write_text(get_plotlyjs(), encoding="utf-8")
     shutil.copy(PREVIEW_SOURCE, out / PREVIEW_FILE)
-    (out / STYLE_FILE).write_text(STYLE.lstrip(), encoding="utf-8")
+    (out / STYLE_FILE).write_text(style_sheet().lstrip(), encoding="utf-8")
     (out / "index.html").write_text(root_page(), encoding="utf-8")
     logger.info("Wrote %d pages to %s", len(i18n.LANGUAGES), out)
 

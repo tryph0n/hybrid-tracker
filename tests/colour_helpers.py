@@ -1,9 +1,34 @@
-"""WCAG colour maths and the land colour of the basemap styles, for the contrast tests."""
+"""WCAG colour maths, the page colours of the config and the land colour of the basemap styles, for the contrast tests."""
 
 import json
 import re
+import tomllib
 
-from tracker.paths import STATIC_DIR
+from tracker.display import charts
+from tracker.paths import STATIC_DIR, STREAMLIT_CONFIG
+
+
+def config_colours(dark: bool) -> dict[str, str]:
+    """The `backgroundColor`, `textColor` and `borderColor` of `[theme.light]` or `[theme.dark]` in `.streamlit/config.toml`.
+
+    The tests take every page colour from here, not from a typed value.
+    """
+    config = tomllib.loads(STREAMLIT_CONFIG.read_text(encoding="utf-8"))
+    section = config["theme"]["dark" if dark else "light"]
+    return {
+        key: section[key] for key in ("backgroundColor", "textColor", "borderColor")
+    }
+
+
+def config_theme(dark: bool) -> charts.Theme:
+    """The chart theme built from the page colours of the config, as the tests read it."""
+    colours = config_colours(dark)
+    return charts.theme_of(
+        dark,
+        colours["backgroundColor"],
+        colours["textColor"],
+        colours["borderColor"],
+    )
 
 
 def luminance(color: str) -> float:

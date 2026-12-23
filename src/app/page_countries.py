@@ -17,12 +17,13 @@ from app.blocks import (
     filter_link,
     incident_table,
     page_lines,
+    session_theme,
     stops_note,
     tile_row,
 )
 from app.filter_query import COUNTRIES_KEY
 from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
-from app.state import view_state
+from app.state import page_view
 from tracker.display import charts, formats
 from tracker.display.countries import country_ranking
 from tracker.display.i18n import gettext, lazy_gettext
@@ -55,9 +56,8 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         loaded: The published data, from `cache.load`.
         page_of: Gives the page of an address path, for the link to the Events page.
     """
-    view = view_state()
-    assert view.filters is not None, "the entry point draws the sidebar first"
-    theme = charts.theme_of(st.context.theme.type == "dark")
+    _, filters = page_view()
+    theme = session_theme()
 
     st.title(gettext("Countries affected"))
     page_lines(loaded)
@@ -67,7 +67,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
             "where the source places the incident, or the country of its target."
         )
     )
-    ranked = cache.tables_of(loaded, replace(view.filters, countries=()))
+    ranked = cache.tables_of(loaded, replace(filters, countries=()))
     counts = (
         ranked.shown.by_country
         if ranked.shown is not None
@@ -79,7 +79,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         else pd.DataFrame({"code": [], "domain": [], "events": []})
     )
     ranking = country_ranking(counts, by_domain)
-    in_filter = ranking[ranking["code"].isin(view.filters.countries)]
+    in_filter = ranking[ranking["code"].isin(filters.countries)]
     start = in_filter if len(in_filter) else ranking
     ranking_table(ranking, theme)
     st.header(gettext("One country"))
@@ -92,7 +92,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
             country=country_name(code),
         )
     )
-    tables = cache.tables_of(loaded, replace(view.filters, countries=(code,)))
+    tables = cache.tables_of(loaded, replace(filters, countries=(code,)))
     if tables.shown is None:
         st.info(gettext("No incident of this country matches these filters."))
         if tables.stops:
@@ -100,7 +100,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     else:
         country_panels(
             tables.shown,
-            replace(view.filters, countries=(code,)),
+            replace(filters, countries=(code,)),
             tables.stops,
             theme,
             loaded.revision_date,

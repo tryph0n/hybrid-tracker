@@ -9,6 +9,7 @@ that each block agrees with the page that it sums up.
 import json
 
 import pytest
+from colour_helpers import config_theme
 from conftest import events_path, read_events
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
@@ -23,8 +24,6 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     table_with,
 )
 from test_app_actors import actors_at, labels, two_more_states  # noqa: F401
-
-from tracker.display import charts
 
 COUNTRY_COLUMNS = {"country", "events"}
 STATE_COLUMNS = {"state", "official", "assessed", "claimed"}
@@ -253,7 +252,7 @@ def test_the_bars_of_both_tables_run_to_the_incidents_of_the_selection_in_the_te
             "format": "%,d",
             "min_value": 0,
             "max_value": incidents,
-            "color": charts.theme_of(dark).ink,
+            "color": config_theme(dark).ink,
         }
     states = column_config(states_table(at))
     assert [

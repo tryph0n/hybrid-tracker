@@ -5,9 +5,8 @@ from collections.abc import Callable
 import streamlit as st
 
 from app import cache, page_countries, page_events, where
-from app.blocks import page_lines, shown_or_message, view_params
-from app.state import view_state
-from tracker.display import charts
+from app.blocks import page_lines, session_theme, shown_or_message, view_params
+from app.state import page_view
 from tracker.display.i18n import gettext, lazy_gettext
 
 URL_PATH = "map"
@@ -26,13 +25,12 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         loaded: The published data, from `cache.load`.
         page_of: Gives the page of an address path, for the links to the Events and Countries affected pages.
     """
-    view = view_state()
-    assert view.filters is not None, "the entry point draws the sidebar first"
-    theme = charts.theme_of(st.context.theme.type == "dark")
+    view, filters = page_view()
+    theme = session_theme()
 
     st.title(gettext("Geography"))
     page_lines(loaded)
-    key = cache.state_key(loaded, view.filters)
+    key = cache.state_key(loaded, filters)
     shown = shown_or_message(cache.tables_at(loaded, key))
     if shown is None:
         return
