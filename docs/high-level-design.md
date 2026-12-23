@@ -38,7 +38,7 @@ flowchart LR
 ````
 
 ````{only} lang_fr
-% translates: 8f521f9a2448
+% translates: 0766e6c2daca
 ```mermaid
 flowchart LR
   sources("Sources et références")
@@ -49,6 +49,7 @@ flowchart LR
   image("Image Docker sur Docker Hub")
   render("Application sur Render")
   docs("Documentation sur Read the Docs")
+  pages("Page d'accueil sur GitHub Pages")
   alerts("Alertes au propriétaire")
   sources --> pipeline
   pipeline <--> raw
@@ -57,6 +58,7 @@ flowchart LR
   pipeline --> image
   image --> render
   nc --> render
+  pipeline --> pages
   pipeline --> alerts
   repo("Dépôt GitHub") --> docs
 ```
