@@ -23,6 +23,7 @@ from tracker.display.texts import (
     stop_text,
     tile_helps,
     timeline_notes,
+    where_label,
 )
 from tracker.display.views import (
     PANEL_WORDS,
@@ -1593,7 +1594,7 @@ def test_prepare_events_keeps_an_unknown_actor_code_and_names_no_actor_for_an_em
     [
         ("located", "[fr] 2 incidents at a place"),
         (
-            "country_only",
+            "country",
             "[fr] 2 incidents in a country only (no point on the map)",
         ),
     ],
@@ -2306,3 +2307,20 @@ def test_on_a_french_page_the_bars_and_the_outside_note_break_a_tie_in_french_or
     assert outside_note(outside, (), on_list_empty=True).endswith(
         "Brésil (1), États-Unis (1), Ukraine (1)."
     )
+
+
+@pytest.mark.parametrize(
+    ("code", "at_sea", "expected"),
+    [
+        ("located", True, "At a place"),
+        ("located", False, "At a place"),
+        ("country", True, "In a country only"),
+        ("country", False, "In a country only"),
+        ("none", True, "At sea only"),
+        ("none", False, "With no country"),
+    ],
+)
+def test_the_label_of_a_part_says_at_sea_only_for_none_when_all_are_at_sea(
+    code, at_sea, expected
+):
+    assert where_label(code, at_sea) == expected
