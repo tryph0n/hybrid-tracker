@@ -14,6 +14,7 @@ import yaml
 
 import tracker
 from tracker import cli
+from tracker.display import site
 from tracker.pipeline import alerts, build, publish
 
 RUN = "import sys; from tracker.cli import main; main(sys.argv[1:])"
@@ -108,6 +109,17 @@ def test_publish_runs_one_family_with_the_build_folder(monkeypatch, tmp_path):
     cli.main(["publish", "nc", "--build", str(tmp_path)])
 
     run.assert_called_once_with("nc", tmp_path)
+
+
+def test_site_builds_the_page_from_the_family_folder_of_the_build_folder(
+    monkeypatch, tmp_path
+):
+    build_site = create_autospec(site.build_site)
+    monkeypatch.setattr(cli.site, "build_site", build_site)
+
+    cli.main(["site", "--build", str(tmp_path), "--out", str(tmp_path / "out")])
+
+    build_site.assert_called_once_with(tmp_path / "nc", tmp_path / "out")
 
 
 def fake_gh(monkeypatch):
