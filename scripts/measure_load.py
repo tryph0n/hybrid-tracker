@@ -5,7 +5,9 @@ local process limited to 10% of one CPU, which emulates the free host. A new
 browser context (headless Chromium, 1366 x 900) serves each run. A page is done
 when `data-test-script-state` of the app goes from `running` to `notRunning` and
 at least one element container exists. The charts are drawn at the last change of
-the number of drawn charts, once that number has not changed for 4 s. A drawn
+the number of drawn charts, once that number has not changed for 4 s. A page that
+has no chart element once it is done (Events, Credits, About) is done on the done
+marker alone, after the same 4 s, and has no charts-drawn measure. A drawn
 chart is a chart element that holds a Plotly chart with its SVG, as the browser
 tests count it (the probe of `browser_tests/probe.py`, which this script loads
 from its own checkout).
@@ -151,14 +153,18 @@ def stop_server(process: subprocess.Popen) -> None:
         process.wait()
 
 
-def wait_done(page: Page, started: float) -> tuple[float, float]:
+def wait_done(page: Page, started: float) -> tuple[float, float | None]:
     """Seconds from `started` to the page done and to the charts drawn.
+
+    The second value is `None` for a page with no chart element: no chart is
+    coming when the page is done and none exists for `CHART_QUIET_SECONDS`.
 
     Raises:
         TimeoutError: The page is not done within `RUN_TIMEOUT_SECONDS`.
     """
     seen_running = False
     done = None
+    done_at = started
     charts = 0
     charts_changed = started
     deadline = time.monotonic() + RUN_TIMEOUT_SECONDS
@@ -174,6 +180,7 @@ def wait_done(page: Page, started: float) -> tuple[float, float]:
             and done is None
         ):
             done = now - started
+            done_at = now
         if probe["drawn"] != charts:
             charts = probe["drawn"]
             charts_changed = now
@@ -183,6 +190,12 @@ def wait_done(page: Page, started: float) -> tuple[float, float]:
             and now - charts_changed >= CHART_QUIET_SECONDS
         ):
             return done, charts_changed - started
+        if (
+            done is not None
+            and probe["charts"] == 0
+            and now - done_at >= CHART_QUIET_SECONDS
+        ):
+            return done, None
         time.sleep(POLL_SECONDS)
     raise TimeoutError("The page was not done in time.")
 
@@ -219,12 +232,16 @@ def one_run(
         started = time.monotonic()
         page.goto(url)
         done, charts = wait_done(page, started)
-        times = {"load": done, "load_charts": charts}
+        times = {"load": done}
+        if charts is not None:
+            times["load_charts"] = charts
         if first_load_only:
             return times
         started = time.monotonic()
         page.reload()
-        times["repeat"], times["repeat_charts"] = wait_done(page, started)
+        times["repeat"], charts = wait_done(page, started)
+        if charts is not None:
+            times["repeat_charts"] = charts
         if with_period:
             times["period"] = change_period(page)
         return times
