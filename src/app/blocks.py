@@ -18,7 +18,12 @@ from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.labels import ATTRIBUTION_LABELS, FIELD_LABELS
+from tracker.display.labels import (
+    ATTRIBUTION_LABELS,
+    FIELD_LABELS,
+    SHOWN_NAMES,
+    SOURCE_NAMES,
+)
 from tracker.display.texts import (
     ChartNotes,
     approximate_help,
@@ -526,7 +531,7 @@ def chart_blocks(notes: ChartNotes) -> None:
 
 def stop_texts(stops: list[SourceStop]) -> list[str]:
     """Return the text of each source that stops its data before the period."""
-    return [stop_text(stop, cache.SHOWN_NAMES[stop.source]) for stop in stops]
+    return [stop_text(stop, SHOWN_NAMES[stop.source]) for stop in stops]
 
 
 def stops_note(stops: list[SourceStop]) -> None:
@@ -667,7 +672,7 @@ def incident_table(
         "title": st.column_config.TextColumn(config["title"], width="large"),
         **{
             f"link_{name}": st.column_config.LinkColumn(
-                cache.SOURCE_NAMES[name], display_text=gettext("Open")
+                SOURCE_NAMES[name], display_text=gettext("Open")
             )
             for name in link_sources
         },

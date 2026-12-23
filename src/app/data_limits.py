@@ -12,10 +12,10 @@ from dataclasses import dataclass
 import pandas as pd
 import streamlit as st
 
-from app import cache
 from app.blocks import TEXT_WIDTH
 from tracker.display import formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
+from tracker.display.labels import SOURCE_NAMES
 from tracker.schema import EUROPEAN_STATES
 from tracker.sources import REPOSITORY_URL
 
@@ -341,7 +341,7 @@ def steps_table(listed_sources: list[str]) -> pd.DataFrame:
     return pd.DataFrame(
         [
             {
-                "Source": cache.SOURCE_NAMES[step.source],
+                "Source": SOURCE_NAMES[step.source],
                 "Step": str(step.step),
                 "Rows left": step.rows_left,
             }

@@ -41,6 +41,7 @@ from tracker.display import formats
 from tracker.display.charts import Theme
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
+from tracker.display.labels import SOURCE_NAMES
 from tracker.display.texts import (
     COUNTRIES_HELP,
     last_30_note,
@@ -287,7 +288,7 @@ def timeline_figure(
     """
     weekly = is_weekly(filters.days)
     marks = tuple(
-        (cache.SOURCE_NAMES[stop.source], stop_mark(stop.last_day, weekly))
+        (SOURCE_NAMES[stop.source], stop_mark(stop.last_day, weekly))
         for stop in stops
         if stop.shown
     )

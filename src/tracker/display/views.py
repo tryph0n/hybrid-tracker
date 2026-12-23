@@ -664,29 +664,6 @@ class WhereSplit:
     at_sea: bool
 
 
-def shown_name(short_name: str, title: str) -> str:
-    """The name of a source in the app: its short name, a dash, then its title.
-
-    When the title starts with the short name followed by a comma or a space, that
-    start is not repeated.
-
-    Args:
-        short_name: The short name of the source in the registry.
-        title: The title of the source in the registry.
-
-    Returns:
-        The short name, " — ", then the title or the rest of it.
-    """
-    if title.startswith(short_name) and title[
-        len(short_name) : len(short_name) + 1
-    ] in {
-        ",",
-        " ",
-    }:
-        title = title[len(short_name) + 1 :].lstrip()
-    return f"{short_name} — {title}"
-
-
 def has_point(rows: pd.DataFrame) -> pd.Series:
     """Tell for each row whether it has a point: both a latitude and a longitude.
 
@@ -1247,6 +1224,7 @@ def sources_table(
     listed: list[str],
     context: dict[str, tuple[date, date] | None],
     sources: Mapping[str, Any],
+    short_names: Mapping[str, str],
 ) -> pd.DataFrame:
     """One row per listed source.
 
@@ -1261,8 +1239,9 @@ def sources_table(
         quality: The quality table of the data, or None.
         listed: The names of the sources to list, in order.
         context: The first and the newest day of each context source, or None.
-        sources: The registry: each value has `short_name`, `title`, `refresh`, `kind`, `table`,
+        sources: The registry: each value has `title`, `refresh`, `kind`, `table`,
             `licence` and `homepage`.
+        short_names: The short name of each source.
     """
     dates = latest_dates(quality)
     rows = []
@@ -1287,7 +1266,7 @@ def sources_table(
             update = gettext("Frozen snapshot")
         rows.append(
             {
-                "Short name": source.short_name,
+                "Short name": short_names[name],
                 "Source": source.title,
                 "Update": update,
                 "Events": count,
@@ -1352,7 +1331,7 @@ FRESHNESS_COLUMNS = [
 
 
 def freshness_table(
-    quality: pd.DataFrame | None, listed: Sequence[str], sources: Mapping[str, Any]
+    quality: pd.DataFrame | None, listed: Sequence[str], short_names: Mapping[str, str]
 ) -> pd.DataFrame | None:
     """The figures of the newest quality row of each listed source.
 
@@ -1360,7 +1339,7 @@ def freshness_table(
         quality: The quality table of the data, or None.
         listed: The names of the sources to list, in order. A source of the
             quality table that is not listed has no row.
-        sources: The registry: each value has `short_name`.
+        short_names: The short name of each source.
 
     Returns:
         One row per listed source that has a quality row, with `Short name`,
@@ -1373,7 +1352,7 @@ def freshness_table(
     newest = newest.set_index(QUALITY_SOURCE)
     rows = [
         {
-            "Short name": sources[name].short_name,
+            "Short name": short_names[name],
             "Rows": newest.at[name, QUALITY_ROWS],
             "Added": newest.at[name, QUALITY_ROWS_ADDED],
             "Removed": newest.at[name, QUALITY_ROWS_REMOVED],

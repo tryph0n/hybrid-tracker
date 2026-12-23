@@ -8,7 +8,6 @@ import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 from app import option_labels, page_controls
-from app.cache import SOURCE_NAMES
 from app.filter_query import (
     ACTORS_KEY,
     ATTRIBUTION_KEY,
@@ -30,6 +29,7 @@ from tracker.display.labels import (
     DOMAIN_LABELS,
     EVENT_STATUS_LABELS,
     FIELD_LABELS,
+    SOURCE_NAMES,
     country_name,
     country_sort_key,
 )
