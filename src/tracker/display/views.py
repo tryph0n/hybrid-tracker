@@ -35,11 +35,26 @@ from tracker.schema import (
     ATTRIBUTIONS,
     CATEGORIES,
     CATEGORY_DOMAINS,
+    COARSE_PRECISIONS,
+    COARSER_THAN_MONTH,
+    COVERS_ORDER,
+    DAY_FORMAT,
     DOMAINS,
     EUROPEAN_STATES,
     EVENT_STATUSES,
+    PRECISION_COVERS,
     PUBLISHED_COLUMNS,
+    QUALITY_DOWNLOADED_AT,
+    QUALITY_LAST_FETCH_AT,
+    QUALITY_LATEST_EVENT_DATE,
+    QUALITY_ROWS,
+    QUALITY_ROWS_ADDED,
+    QUALITY_ROWS_REMOVED,
+    QUALITY_RUN_AT,
+    QUALITY_SOURCE,
+    QUALITY_UPDATED_BY_SOURCE,
     code_list,
+    last_covered_days,
 )
 
 EMPTY = "—"
@@ -338,7 +353,7 @@ def field_text(value: Any) -> str:
     if pd.isna(value):
         return ""
     if isinstance(value, pd.Timestamp):
-        return value.strftime("%Y-%m-%d")
+        return value.strftime(DAY_FORMAT)
     return str(value)
 
 
@@ -516,7 +531,7 @@ def split_timeline(
     Returns:
         The memberships to draw, and those whose date is coarser than the bin.
     """
-    coarse = ["month", "year"] if weekly else ["year"]
+    coarse = COARSE_PRECISIONS if weekly else COARSER_THAN_MONTH
     left_out = in_domain["line_precision"].isin(coarse)
     return in_domain[~left_out], in_domain[left_out]
 
@@ -913,14 +928,19 @@ def latest_dates(quality: pd.DataFrame | None) -> dict[str, tuple[str, str]]:
     Takes the newest row of each source (by `run_at`). Gives no entry when the
     table is missing or lacks the date columns.
     """
-    wanted = {"source", "run_at", "downloaded_at", "updated_by_source"}
+    wanted = {
+        QUALITY_SOURCE,
+        QUALITY_RUN_AT,
+        QUALITY_DOWNLOADED_AT,
+        QUALITY_UPDATED_BY_SOURCE,
+    }
     if quality is None or not wanted <= set(quality.columns):
         return {}
-    newest = quality.sort_values("run_at").groupby("source").tail(1)
+    newest = quality.sort_values(QUALITY_RUN_AT).groupby(QUALITY_SOURCE).tail(1)
     return {
-        str(row.source): (
-            source_date(row.downloaded_at),
-            source_date(row.updated_by_source),
+        str(getattr(row, QUALITY_SOURCE)): (
+            source_date(getattr(row, QUALITY_DOWNLOADED_AT)),
+            source_date(getattr(row, QUALITY_UPDATED_BY_SOURCE)),
         )
         for row in newest.itertuples()
     }
@@ -941,12 +961,6 @@ def published_sources(
     return [name for name in order if name in present]
 
 
-COVERS = {"day": "day", "approximate": "day", "month": "month", "year": "year"}
-"""What a date of each precision covers."""
-
-WIDTH = {"day": 0, "month": 1, "year": 2}
-
-
 @dataclass(frozen=True)
 class SourceStop:
     """The last day that a frozen source covers: after it, the bars leave it out."""
@@ -958,16 +972,6 @@ class SourceStop:
 
     shown: bool
     """True when `last_day` is inside the shown period."""
-
-
-def last_covered_days(own: pd.DataFrame) -> pd.Series:
-    """The last day that each row covers: a month or year date covers its whole span."""
-    precision = own["date_precision"]
-    return (
-        own["date"]
-        .mask(precision == "month", own["date"] + pd.offsets.MonthEnd(0))
-        .mask(precision == "year", own["date"] + pd.offsets.YearEnd(0))
-    )
 
 
 def source_stops(
@@ -1003,12 +1007,13 @@ def source_stops(
         own = events[events["source"] == name]
         if not reason or name not in present or own.empty:
             continue
-        ends = last_covered_days(own)
+        ends = last_covered_days(own["date"], own["date_precision"])
         last = ends.max()
         if last >= today:
             continue
         covers = max(
-            own.loc[ends == last, "date_precision"].map(COVERS), key=WIDTH.__getitem__
+            own.loc[ends == last, "date_precision"].map(PRECISION_COVERS),
+            key=COVERS_ORDER.index,
         )
         shown = days is None or last > today - pd.Timedelta(days=days)
         stops.append(SourceStop(name, last, covers, shown))
@@ -1194,13 +1199,13 @@ def coverage_bars(table: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
 
 
 FRESHNESS_COLUMNS = [
-    "source",
-    "run_at",
-    "rows",
-    "rows_added",
-    "rows_removed",
-    "latest_event_date",
-    "last_fetch_at",
+    QUALITY_SOURCE,
+    QUALITY_RUN_AT,
+    QUALITY_ROWS,
+    QUALITY_ROWS_ADDED,
+    QUALITY_ROWS_REMOVED,
+    QUALITY_LATEST_EVENT_DATE,
+    QUALITY_LAST_FETCH_AT,
 ]
 """The columns of the quality table that the freshness table reads."""
 
@@ -1223,16 +1228,16 @@ def freshness_table(
     """
     if quality is None or not set(FRESHNESS_COLUMNS) <= set(quality.columns):
         return None
-    newest = quality.sort_values("run_at").groupby("source").tail(1)
-    newest = newest.set_index("source")
+    newest = quality.sort_values(QUALITY_RUN_AT).groupby(QUALITY_SOURCE).tail(1)
+    newest = newest.set_index(QUALITY_SOURCE)
     rows = [
         {
             "Short name": sources[name].short_name,
-            "Rows": newest.at[name, "rows"],
-            "Added": newest.at[name, "rows_added"],
-            "Removed": newest.at[name, "rows_removed"],
-            "Newest event": source_date(newest.at[name, "latest_event_date"]),
-            "Last fetch": source_date(newest.at[name, "last_fetch_at"]),
+            "Rows": newest.at[name, QUALITY_ROWS],
+            "Added": newest.at[name, QUALITY_ROWS_ADDED],
+            "Removed": newest.at[name, QUALITY_ROWS_REMOVED],
+            "Newest event": source_date(newest.at[name, QUALITY_LATEST_EVENT_DATE]),
+            "Last fetch": source_date(newest.at[name, QUALITY_LAST_FETCH_AT]),
         }
         for name in listed
         if name in newest.index
@@ -1327,10 +1332,8 @@ def month_dated_in_windows(passing: pd.DataFrame, today: pd.Timestamp) -> bool:
     """
     kept = passing.drop_duplicates("cluster_id")
     dates = kept["line_date"]
-    ends = dates.mask(
-        kept["line_precision"] == "month", dates + pd.offsets.MonthEnd(0)
-    ).mask(kept["line_precision"] == "year", dates + pd.offsets.YearEnd(0))
-    coarse = kept["line_precision"].isin(["month", "year"])
+    ends = last_covered_days(dates, kept["line_precision"])
+    coarse = kept["line_precision"].isin(COARSE_PRECISIONS)
     return bool((coarse & (ends > today - pd.Timedelta(days=60))).any())
 
 
@@ -1344,12 +1347,14 @@ def last_fetch(quality: pd.DataFrame | None) -> str:
         An empty text when the table is missing, lacks the columns, or holds no
         fetch time.
     """
-    if quality is None or not {"source", "run_at", "last_fetch_at"} <= set(
-        quality.columns
-    ):
+    if quality is None or not {
+        QUALITY_SOURCE,
+        QUALITY_RUN_AT,
+        QUALITY_LAST_FETCH_AT,
+    } <= set(quality.columns):
         return ""
-    newest = quality.sort_values("run_at").groupby("source").tail(1)
-    fetched = pd.to_datetime(newest["last_fetch_at"], utc=True, errors="coerce")
+    newest = quality.sort_values(QUALITY_RUN_AT).groupby(QUALITY_SOURCE).tail(1)
+    fetched = pd.to_datetime(newest[QUALITY_LAST_FETCH_AT], utc=True, errors="coerce")
     latest = fetched.max()
     return "" if pd.isna(latest) else source_date(latest)
 

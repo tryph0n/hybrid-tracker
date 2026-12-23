@@ -23,7 +23,7 @@ from rapidfuzz import fuzz
 
 from tracker.countries import UNREGISTERED_CODES, country_name
 from tracker.errors import UserError
-from tracker.schema import code_list
+from tracker.schema import code_list, last_covered_day
 from tracker.text import strip_marks
 
 DISTANCE_KM = 25.0
@@ -71,13 +71,12 @@ def words(text: object) -> list[str]:
 def period_bounds(value: str, precision: str) -> tuple[date, date]:
     """First and last day of the period that a date stands for, by its precision."""
     day = date.fromisoformat(value)
+    first = day
     if precision == "year":
-        return date(day.year, 1, 1), date(day.year, 12, 31)
-    if precision == "month":
+        first = day.replace(month=1, day=1)
+    elif precision == "month":
         first = day.replace(day=1)
-        following = (first + timedelta(days=32)).replace(day=1)
-        return first, following - timedelta(days=1)
-    return day, day
+    return first, last_covered_day(day, precision)
 
 
 def interval(row: pd.Series) -> tuple[date, date]:

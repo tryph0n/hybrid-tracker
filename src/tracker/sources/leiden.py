@@ -23,7 +23,7 @@ from tracker import http
 from tracker.clock import source_time_text
 from tracker.countries import country_code
 from tracker.errors import UserError
-from tracker.schema import COLUMNS, make_event_id
+from tracker.schema import COLUMNS, DAY_FORMAT, make_event_id
 from tracker.sources.base import EventSource
 from tracker.store import Payload
 
@@ -184,7 +184,7 @@ def map_frame(raw: pd.DataFrame) -> pd.DataFrame:
         {
             "event_id": event_ids(raw),
             "source": LeidenSource.key,
-            "date": date.dt.strftime("%Y-%m-%d"),
+            "date": date.dt.strftime(DAY_FORMAT),
             "end_date": end_dates(raw["IncidentDateEnd"]),
             "date_precision": year_only.map({True: "year", False: "month"}),
             "countries": countries,
@@ -251,7 +251,7 @@ def end_dates(values: pd.Series) -> pd.Series:
             if value.strip() not in NO_END_DATE:
                 raise UserError(f"Unknown IncidentDateEnd text: {value!r}")
             return ""
-        return pd.Timestamp(value).strftime("%Y-%m-%d")
+        return pd.Timestamp(value).strftime(DAY_FORMAT)
 
     return values.map(convert)
 

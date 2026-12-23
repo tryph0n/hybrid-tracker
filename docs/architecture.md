@@ -513,6 +513,7 @@ flowchart TB
   module_tracker_display_texts --> module_tracker_display_formats
   module_tracker_display_texts --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_views
+  module_tracker_display_texts --> module_tracker_schema
   module_tracker_display_views --> module_tracker_display_formats
   module_tracker_display_views --> module_tracker_display_i18n
   module_tracker_display_views --> module_tracker_display_labels
