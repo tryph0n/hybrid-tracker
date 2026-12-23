@@ -3,6 +3,16 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-23: issue #752 removes the incidents per million from the Countries
+affected page. The Population and Incidents per million columns of the ranking
+and the three notes under the table go, and so do the World Bank population
+table, its reader, its fetch script, the credit of the World Bank and the
+registry of the datasets that only the app reads. Reason: the rate gave the
+reader nothing useful, and the data that only it used had no other reader. The
+ranking keeps its rank, country, Incidents bar and main domain. The note of
+issue #625 (2026-12-21) that names the Incidents per million column stays as
+history. The decision does not change.
+
 2026-12-22: issue #697 changes the light basemap of the points map from the
 image tiles of OpenStreetMap to the `bright` vector style of OpenFreeMap, and
 names the places in the language of the page in both themes. Reason: the image
@@ -581,8 +591,9 @@ its ticket states them.
   Countries until issue #577): how
   does one country compare with the others. A country counts the incidents that
   a source gives it, where the source places the incident or as its target. The
-  page opens on a ranking table that shows events per million inhabitants
-  beside the raw count, with bars, and the main domain of each state. Under
+  page opens on a ranking table that shows the raw count (and, until issue
+  #752, the events per million inhabitants beside it), with bars, and the main
+  domain of each state. Under
   the heading "One country": figures, timeline, domain mix and latest events of
   the chosen country, with a link to its incidents on the Events page. The
   filter is a country selector, driven by the URL.

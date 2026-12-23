@@ -179,13 +179,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   state; the chart "Incidents per country affected" of the Actors page reads the
   same function. The selector keeps the order of the count.
   The columns Rank and Country are pinned, with no width: Streamlit drops the
-  pins when they take more than 60 % of the width of the table. The columns
-  Incidents and Incidents per million are progress columns in the text colour
-  of the theme (`Theme.ink`), from 0 to the largest value of the column (1 and
-  1.0 when no state has a count or a rate above 0, because an end equal to the
-  start gives an error cell in each row); their formats are `%,d` (the count
-  sentences of the site write a number with a comma, and `localized` follows the
-  language of the browser) and `%.1f`, and the Population column has `%,d`. The
+  pins when they take more than 60 % of the width of the table. The column
+  Incidents is a progress column in the text colour of the theme (`Theme.ink`),
+  from 0 to the largest count (1 when no state has a count above 0, because an
+  end equal to the start gives an error cell in each row); its format is `%,d`
+  (the count sentences of the site write a number with a comma, and `localized`
+  follows the language of the browser). The
   table keeps its default height and its own scroll. Under "Latest incidents" the
   page link "All incidents" (`page_countries.incidents_link`, which calls
   `blocks.filter_link`) sets the Countries filter to that country alone and
@@ -198,7 +197,6 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   days reads "vs. prior 30 days" on both pages. The Actors links to the
   incidents with no attribution and to the incidents of each state also use
   `blocks.filter_link`.
-  The population is `tracker.reference.population`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
   filter is on, else "Filters on: N of M incidents" (N: the incidents that the
