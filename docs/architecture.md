@@ -319,6 +319,7 @@ flowchart TB
   module_app_data_limits --> module_app_blocks
   module_app_data_limits --> module_tracker_display_formats
   module_app_data_limits --> module_tracker_display_i18n
+  module_app_data_limits --> module_tracker_schema
   module_app_data_limits --> module_tracker_sources
   module_app_filter_query --> module_tracker_schema
   module_app_footer --> module_app_cache
@@ -350,7 +351,6 @@ flowchart TB
   module_app_overview --> module_tracker_display_countries
   module_app_overview --> module_tracker_display_formats
   module_app_overview --> module_tracker_display_i18n
-  module_app_overview --> module_tracker_display_labels
   module_app_overview --> module_tracker_display_texts
   module_app_overview --> module_tracker_display_views
   module_app_overview --> module_tracker_sources
@@ -386,7 +386,6 @@ flowchart TB
   module_app_page_countries --> module_tracker_display_formats
   module_app_page_countries --> module_tracker_display_i18n
   module_app_page_countries --> module_tracker_display_labels
-  module_app_page_countries --> module_tracker_display_texts
   module_app_page_countries --> module_tracker_display_views
   module_app_page_countries --> module_tracker_reference_population
   module_app_page_countries --> module_tracker_schema
@@ -514,6 +513,7 @@ flowchart TB
   module_tracker_display_static_files --> module_tracker_errors
   module_tracker_display_texts --> module_tracker_display_formats
   module_tracker_display_texts --> module_tracker_display_i18n
+  module_tracker_display_texts --> module_tracker_display_labels
   module_tracker_display_texts --> module_tracker_display_views
   module_tracker_display_texts --> module_tracker_schema
   module_tracker_display_views --> module_tracker_display_formats

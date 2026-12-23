@@ -215,7 +215,7 @@ def write_cut(collection: dict[str, Any], static_dir: Path, table_path: Path) ->
     notice = merge_notice(
         old_notice,
         f"{name}: a cut of Natural Earth 1:50m admin-0 countries,\n"
-        "the 43 states of the European list only.\n"
+        f"the {len(EUROPEAN_STATES)} states of the European list only.\n"
         f"Source: {SOURCE_URL}\n"
         f"Version: {VERSION}\n"
         f"Licence: {LICENCE}\n"

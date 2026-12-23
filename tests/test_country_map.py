@@ -194,6 +194,7 @@ def test_write_cut_replaces_the_old_cut_file_and_writes_the_table_and_the_notice
     }
     notice = (static / "NOTICE.txt").read_text()
     assert "v5.1.2" in notice and "Public domain" in notice
+    assert "the 43 states of the European list only" in notice
 
 
 FONT_ENTRIES = (

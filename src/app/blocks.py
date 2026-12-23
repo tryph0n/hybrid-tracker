@@ -530,6 +530,11 @@ def stop_texts(stops: list[SourceStop]) -> list[str]:
     ]
 
 
+def stops_note(stops: list[SourceStop]) -> None:
+    """Draw the note of the sources that stop before the period, one paragraph for each."""
+    chart_note("\n\n".join(stop_texts(stops)))
+
+
 def shown_or_message(tables: Tables) -> Shown | None:
     """Return the tables to draw, or draw the message that no event matches and return `None`.
 
@@ -545,7 +550,7 @@ def shown_or_message(tables: Tables) -> Shown | None:
         return tables.shown
     st.info(gettext("No event matches these filters."))
     if tables.stops:
-        chart_note("\n\n".join(stop_texts(tables.stops)))
+        stops_note(tables.stops)
     return None
 
 

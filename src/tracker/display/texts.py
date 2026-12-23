@@ -15,6 +15,7 @@ import pandas as pd
 
 from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
+from tracker.display.labels import country_name
 from tracker.display.views import (
     APPROXIMATE_MARK,
     CountryOnly,
@@ -27,14 +28,15 @@ from tracker.display.views import (
     last_fetch,
     sort_by_name,
 )
-from tracker.schema import COARSE_PRECISIONS
+from tracker.schema import COARSE_PRECISIONS, EUROPEAN_STATES
 
 SITE_NAME = "Europe Hybrid Incidents Tracker"
 """The name of the site, a proper name that stays English on a French page: the heading of the Overview and the end of each document title."""
 
 COUNTRIES_HELP = lazy_gettext(
-    "States of the European list of the data scope (43 states) that the "
-    "selected incidents name."
+    "States of the European list of the data scope (%(count)d states) that the "
+    "selected incidents name.",
+    count=len(EUROPEAN_STATES),
 )
 
 _ESCAPES = str.maketrans({mark: f"\\{mark}" for mark in string.punctuation})
@@ -222,6 +224,11 @@ def place_help(code: PlaceCode, at_sea: bool) -> str:
     }[code]
 
 
+def timeline_title(weekly: bool) -> str:
+    """The title of a timeline of incidents, by the size of its bins."""
+    return gettext("Incidents per week") if weekly else gettext("Incidents per month")
+
+
 def tile_helps(
     countries_help: str,
     delayed_names: Sequence[str],
@@ -237,7 +244,8 @@ def tile_helps(
         countries_help: The help text of the Countries tile.
         delayed_names: The short names of the selected sources that publish with
             a delay or have stopped.
-        official: The count of official attributions by state name.
+        official: The count of official attributions by state code, named here
+            in the page language.
         official_count: The incidents with an `official` row.
         total: The incidents of the selection.
 
@@ -265,7 +273,8 @@ def tile_helps(
             count=formats.number(official_count),
             total=formats.number(total),
             states=", ".join(
-                f"{name} {formats.number(n)}" for name, n in official.items()
+                f"{country_name(code)} {formats.number(n)}"
+                for code, n in official.items()
             ),
         )
     else:

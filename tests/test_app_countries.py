@@ -237,6 +237,19 @@ def test_with_no_incident_in_the_selection_the_ranking_stays_and_the_selector_st
     assert columns["rate"]["type_config"]["max_value"] == 1.0
 
 
+def test_the_country_page_shows_the_caption_of_the_last_30_days_for_a_month_dated_event(
+    sample_data_dir, monkeypatch
+):
+    set_today(monkeypatch, "2026-12-02")
+    link_incidents(**{BROGEL_EODI: {"date": "2026-11-01", "date_precision": "month"}})
+
+    at = countries_at(country="BE")
+
+    assert "counts in a window only if that date falls" in " ".join(
+        caption.value for caption in at.caption
+    )
+
+
 def test_the_chosen_country_stays_after_a_visit_to_another_page(sample_data_dir):
     at = open_page(open_page(countries_at(country="FR"), "events"), "countries")
 
