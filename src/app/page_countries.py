@@ -20,6 +20,7 @@ from app.blocks import (
     stops_note,
     tile_row,
 )
+from app.filter_query import COUNTRIES_KEY
 from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
 from app.state import view_state
 from tracker.display import charts, formats
@@ -216,7 +217,7 @@ def incidents_link(events_page: st.Page, code: str) -> TileLink:
         events_page: The Events page.
         code: The country, a two-letter code.
     """
-    return filter_link(str(LIST_ALL_LABEL), events_page, {"countries": [code]})
+    return filter_link(str(LIST_ALL_LABEL), events_page, {COUNTRIES_KEY: [code]})
 
 
 def tiles(shown: Shown, events_page: st.Page, code: str) -> None:

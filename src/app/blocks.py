@@ -12,7 +12,7 @@ import streamlit as st
 from app import cache, language
 from app.filter_query import view_query
 from app.language import session_language
-from app.state import TOKEN_PARAM, next_link_token, view_state
+from app.state import TOKEN_PARAM, ViewState, next_link_token, view_state
 from tracker.display import formats, i18n
 from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
@@ -36,7 +36,6 @@ from tracker.display.views import (
     WhereSplit,
     date_texts,
 )
-from tracker.sources import SOURCES
 
 if TYPE_CHECKING:
     from streamlit.elements.lib.column_types import ColumnConfig
@@ -86,17 +85,26 @@ WHERE_KEY = "where"
 WHERE_ALL = "all"
 """The code of the place filter that keeps every incident."""
 
-ATTRIBUTION_KEY = "attributions"
-"""The key of the Attribution filter of the sidebar, also its name in the address."""
-
-ACTORS_KEY = "actors"
-"""The key of the Actor filter of the sidebar, also its name in the address."""
-
 LIST_ICON = ":material/list:"
 """The icon of a link that opens a list of incidents."""
 
 RANK_ICON = ":material/leaderboard:"
 """The icon of a link that opens the Countries affected page."""
+
+MAP_ICON = ":material/map:"
+"""The icon of a link that opens the Geography page."""
+
+ACTORS_ICON = ":material/groups:"
+"""The icon of a link that opens the Actors page."""
+
+DATA_ICON = ":material/dataset:"
+"""The icon of a link that opens the Data and method page."""
+
+CREDITS_ICON = ":material/copyright:"
+"""The icon of a link that opens the Credits page."""
+
+ABOUT_ICON = ":material/info:"
+"""The icon of a link that opens the About page."""
 
 LIST_ALL_LABEL = lazy_gettext("All incidents")
 """The label of every link that opens the list of all the incidents."""
@@ -108,9 +116,7 @@ EVENTS_PATH = "events"
 """The address path of the Events page."""
 
 
-def link_params(
-    query: str, language_code: str, in_address: bool
-) -> dict[str, list[str]]:
+def view_params(view: ViewState, query: str | None = None) -> dict[str, list[str]]:
     """Return the query parameters of a link from one page to another.
 
     A link opened in a new tab starts a session that takes the filters from the
@@ -119,13 +125,13 @@ def link_params(
     same from page to page.
 
     Args:
-        query: The query string of the filters, as `share_query` gives it.
-        language_code: The language of the view.
-        in_address: True when the address of the view holds `lang`.
+        view: The view state of the page.
+        query: The query string of the filters, as `share_query` gives it. The
+            query of the view when None.
     """
-    params = parse_qs(query, keep_blank_values=True)
-    if in_address:
-        params[language.PARAM] = [language_code]
+    params = parse_qs(view.query if query is None else query, keep_blank_values=True)
+    if language.PARAM in st.query_params:
+        params[language.PARAM] = [view.language]
     return params
 
 
@@ -210,7 +216,7 @@ def events_link(
     Args:
         label: The label of the list, one for each list.
         events_page: The Events page.
-        params: The query parameters of the links, as `link_params` gives them.
+        params: The query parameters of the links, as `view_params` gives them.
         code: The code of the place filter: `where` in the address.
     """
     return TileLink(events_page, label, LIST_ICON, {**params, WHERE_KEY: [code]})
@@ -235,11 +241,7 @@ def filter_link(
             that it does not name keeps the value of the view.
     """
     view = view_state()
-    params = link_params(
-        view_query({**view.values, **changes}, view.published),
-        view.language,
-        language.PARAM in st.query_params,
-    )
+    params = view_params(view, view_query({**view.values, **changes}, view.published))
     params[TOKEN_PARAM] = [next_link_token()]
     return events_link(label, events_page, params, WHERE_ALL)
 
@@ -449,7 +451,7 @@ def count_tiles(
 
     Args:
         events_page: The Events page.
-        params: The query parameters of the links, as `link_params` gives them.
+        params: The query parameters of the links, as `view_params` gives them.
         tiles: The parts of the split to draw, from `where_parts`.
     """
     tile_row(
@@ -524,10 +526,7 @@ def chart_blocks(notes: ChartNotes) -> None:
 
 def stop_texts(stops: list[SourceStop]) -> list[str]:
     """Return the text of each source that stops its data before the period."""
-    return [
-        stop_text(stop, cache.SHOWN_NAMES[stop.source], SOURCES[stop.source].gap_reason)
-        for stop in stops
-    ]
+    return [stop_text(stop, cache.SHOWN_NAMES[stop.source]) for stop in stops]
 
 
 def stops_note(stops: list[SourceStop]) -> None:

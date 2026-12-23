@@ -8,8 +8,9 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
-    ATTRIBUTION_KEY,
+    ACTORS_ICON,
     AUTHORITY_LABEL,
+    MAP_ICON,
     WHERE_ALL,
     Tile,
     TileLink,
@@ -28,6 +29,12 @@ from app.blocks import (
     stop_texts,
     tile_row,
     where_parts,
+)
+from app.filter_query import (
+    ATTRIBUTION_KEY,
+    COUNTRIES_KEY,
+    PERIOD_KEY,
+    SOURCES_KEY,
 )
 from app.language import session_language
 from tracker.display import formats
@@ -53,7 +60,6 @@ from tracker.display.views import (
     open_bin_date,
     stop_mark,
 )
-from tracker.sources import SOURCES
 
 TILE_LABELS = {
     "Incidents": lazy_gettext("Incidents"),
@@ -137,7 +143,7 @@ def shared_tiles(
     Returns:
         The two tiles, in the order of the headline figures.
     """
-    changes = {"countries": [country]} if country else {}
+    changes = {COUNTRIES_KEY: [country]} if country else {}
     return (
         last_30_tile(
             shown, helps["Last 30 days"], last_30_link(shown, events_page, **changes)
@@ -173,7 +179,7 @@ def last_30_link(
     return filter_link(
         str(TILE_LABELS["Last 30 days"]),
         events_page,
-        {"period": "30d", "sources": shown.no_delay_sources, **changes},
+        {PERIOD_KEY: "30d", SOURCES_KEY: shown.no_delay_sources, **changes},
     )
 
 
@@ -227,7 +233,7 @@ def headline_figures(
         sources: The number of sources that have rows in the data.
         events_page: The Events page.
         countries_page: The Countries affected page.
-        params: The query parameters of the page links, as `link_params` gives them.
+        params: The query parameters of the page links, as `view_params` gives them.
     """
     countries_help = (
         f"{COUNTRIES_HELP} "
@@ -281,7 +287,7 @@ def timeline_figure(
     """
     weekly = is_weekly(filters.days)
     marks = tuple(
-        (SOURCES[stop.source].short_name, stop_mark(stop.last_day, weekly))
+        (cache.SOURCE_NAMES[stop.source], stop_mark(stop.last_day, weekly))
         for stop in stops
         if stop.shown
     )
@@ -345,7 +351,7 @@ def where_tiles(
         key: The key of the filter state, from `cache.state_key`.
         map_page: The Geography page, which the link under the tiles opens.
         events_page: The Events page, which the tiles open.
-        params: The query parameters of the links, as `link_params` gives them.
+        params: The query parameters of the links, as `view_params` gives them.
     """
     st.header(gettext("Place given by the sources"))
     parts = where_parts(cache.where_split_of(shown.lines, key))
@@ -353,7 +359,7 @@ def where_tiles(
     st.page_link(
         map_page,
         label=gettext("See them on the map (Geography)"),
-        icon=":material/map:",
+        icon=MAP_ICON,
         query_params=params,
     )
 
@@ -369,7 +375,7 @@ def latest_events(
     Args:
         shown: The tables of the filter state.
         events_page: The Events page.
-        events_params: The query parameters of the link, as `link_params` gives them.
+        events_params: The query parameters of the link, as `view_params` gives them.
     """
     latest = shown.lines.head(LATEST_EVENTS)
     st.header(gettext("Latest events"))
@@ -408,7 +414,7 @@ def countries_block(
         filters: The filters of the sidebar.
         theme: The theme of the session.
         countries_page: The Countries affected page, which the link opens.
-        params: The query parameters of the link, as `link_params` gives them.
+        params: The query parameters of the link, as `view_params` gives them.
     """
     top = top_countries(shown.by_country, TOP_ROWS)
     if top.empty:
@@ -447,7 +453,7 @@ def states_block(
         key: The key of the filter state, from `cache.state_key`.
         theme: The theme of the session.
         actors_page: The Actors page, which the link opens.
-        params: The query parameters of the link, as `link_params` gives them.
+        params: The query parameters of the link, as `view_params` gives them.
     """
     top = state_rows(shown, key, TOP_ROWS)
     st.header(gettext("States named by the sources: top %(count)d", count=len(top)))
@@ -455,7 +461,7 @@ def states_block(
     st.page_link(
         actors_page,
         label=gettext("See all states named (Actors)"),
-        icon=":material/groups:",
+        icon=ACTORS_ICON,
         query_params=params,
     )
 
@@ -481,7 +487,7 @@ def named_blocks(
         theme: The theme of the session.
         countries_page: The Countries affected page.
         actors_page: The Actors page.
-        params: The query parameters of the links, as `link_params` gives them.
+        params: The query parameters of the links, as `view_params` gives them.
     """
     left, right = st.columns(2)
     with left:

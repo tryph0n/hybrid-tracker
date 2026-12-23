@@ -134,7 +134,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the start of each title shows on a narrow screen) and the timeline. Under the
   table of the latest events the link "All incidents" opens the
   Events page with the filters of the view in its query, `where=all` and `lang`
-  only when the address holds it (`blocks.link_params`), because the table is a
+  only when the address holds it (`blocks.view_params`), because the table is a
   preview and the Events page lists every incident. The Overview draws no map: a map stays only if it adds
   a synthesis. After the timeline come the card "Incidents per domain"
   (`blocks.domain_mix_card`, the card of the Countries affected page too) and
@@ -392,7 +392,13 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   top menu (`st.Page`) and the links inside a text or a table are out of the rule.
   `test_each_link_and_button_of_the_app_has_a_known_material_icon` in
   `tests/test_layers.py` fails for a call with no `icon` (or `icon=None`) and for
-  a literal icon name that Streamlit does not know.
+  a literal icon name that Streamlit does not know. A link to a page takes its
+  icon from the constant of that page in `app/blocks.py` (`LIST_ICON`,
+  `RANK_ICON`, `MAP_ICON`, `ACTORS_ICON`, `DATA_ICON`, `CREDITS_ICON`,
+  `ABOUT_ICON`), so the name is written once. The check of the calls does not
+  see a name that a constant holds, so
+  `test_each_icon_constant_of_the_app_is_a_known_material_icon` validates each
+  module constant of `blocks.py` whose name ends in `_ICON`.
 - The CSS of the app follows record 0005, "Custom CSS". `tests/test_css.py`
   checks it: `test_each_css_function_of_the_app_is_on_the_list` scans `src/` for each
   function that holds a `<style` literal;

@@ -666,7 +666,7 @@ def footer_line(note: str, refresh: str | None, version: str) -> str:
     return " ".join(parts)
 
 
-def stop_text(stop: SourceStop, name: str, reason: str) -> str:
+def stop_text(stop: SourceStop, name: str) -> str:
     """Say where a frozen source stops, why, and what the bars do after that."""
     last = stop.last_day
     when = {
@@ -680,7 +680,7 @@ def stop_text(stop: SourceStop, name: str, reason: str) -> str:
         "incidents.",
         name=name,
         when=when,
-        reason=gettext(reason),
+        reason=gettext(stop.reason),
     )
 
 

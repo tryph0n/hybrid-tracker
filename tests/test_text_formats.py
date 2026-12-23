@@ -104,11 +104,11 @@ def test_the_counts_and_the_stop_date_of_a_text_take_the_marks_of_the_page_langu
 ):
     language(lang)
     left_out = left_out_of(["2022-01-01"] * 1234, ["year"] * 1234, False)
-    stop_of = SourceStop("leiden", pd.Timestamp("2025-03-03"), "day", True)
+    stop_of = SourceStop("leiden", pd.Timestamp("2025-03-03"), "day", True, "Frozen.")
 
     assert count_title(1234, "located") == heading
     assert left_out_note(left_out, False) == note
-    assert stop_text(stop_of, "Leiden", "Frozen.").startswith(stop)
+    assert stop_text(stop_of, "Leiden").startswith(stop)
 
 
 @pytest.mark.parametrize(

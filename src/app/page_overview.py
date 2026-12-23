@@ -6,7 +6,6 @@ import streamlit as st
 
 from app import (
     cache,
-    language,
     overview,
     page_actors,
     page_countries,
@@ -15,9 +14,9 @@ from app import (
 )
 from app.blocks import (
     domain_mix_card,
-    link_params,
     page_lines,
     shown_or_message,
+    view_params,
 )
 from app.state import view_state
 from tracker.display import charts
@@ -65,7 +64,7 @@ def render(
     if shown is None:
         return
 
-    params = link_params(view.query, view.language, language.PARAM in st.query_params)
+    params = view_params(view)
     overview.headline_figures(
         shown,
         view.filters,

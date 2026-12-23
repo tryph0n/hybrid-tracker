@@ -5,7 +5,7 @@ from collections.abc import Callable
 import streamlit as st
 
 from app import page_credits
-from app.blocks import TEXT_WIDTH
+from app.blocks import CREDITS_ICON, TEXT_WIDTH
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.sources import (
     DATASETS,
@@ -55,8 +55,8 @@ def render(page_of: Callable[[str], st.Page]) -> None:
     )
     st.page_link(
         page_of(page_credits.URL_PATH),
-        label=gettext("Credits"),
-        icon=":material/copyright:",
+        label=str(page_credits.TITLE),
+        icon=CREDITS_ICON,
     )
 
     st.header(gettext("Contribute"))

@@ -9,7 +9,19 @@ from streamlit.delta_generator import DeltaGenerator
 
 from app import option_labels, page_controls
 from app.cache import SOURCE_NAMES
-from app.filter_query import categories_of, filter_defaults, view_query
+from app.filter_query import (
+    ACTORS_KEY,
+    ATTRIBUTION_KEY,
+    CATEGORIES_KEY,
+    COUNTRIES_KEY,
+    DOMAINS_KEY,
+    PERIOD_KEY,
+    SOURCES_KEY,
+    STATUSES_KEY,
+    categories_of,
+    filter_defaults,
+    view_query,
+)
 from app.state import set_filters, use_link_token, view_state
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
@@ -57,14 +69,14 @@ def default_filters(published: list[str]) -> Filters:
     """
     defaults = filter_defaults(published)
     return Filters.of(
-        days=PERIODS[str(defaults["period"])],
-        sources=defaults["sources"],
-        domains=defaults["domains"],
-        categories=defaults["categories"],
-        statuses=defaults["statuses"],
-        attributions=defaults["attributions"],
-        actors=defaults["actors"],
-        countries=defaults["countries"],
+        days=PERIODS[str(defaults[PERIOD_KEY])],
+        sources=defaults[SOURCES_KEY],
+        domains=defaults[DOMAINS_KEY],
+        categories=defaults[CATEGORIES_KEY],
+        statuses=defaults[STATUSES_KEY],
+        attributions=defaults[ATTRIBUTION_KEY],
+        actors=defaults[ACTORS_KEY],
+        countries=defaults[COUNTRIES_KEY],
     )
 
 
@@ -144,7 +156,7 @@ def show_in_address(query: str, keys: list[str]) -> None:
 
 def select_domain_categories() -> None:
     """Select every category of the chosen domains: runs when the Domain changes."""
-    st.session_state["categories"] = categories_of(st.session_state["domains"])
+    st.session_state[CATEGORIES_KEY] = categories_of(st.session_state[DOMAINS_KEY])
 
 
 def reset_filters(published: list[str]) -> None:
@@ -180,29 +192,31 @@ def render(
     """
     defaults = filter_defaults(published)
     new = use_link_token()
-    start_from_link("period", list(PERIODS), defaults["period"], from_address=new)
-    start_from_link("sources", published, defaults["sources"], from_address=new)
-    start_from_link("domains", DOMAINS, defaults["domains"], from_address=new)
-    category_options = categories_of(st.session_state["domains"])
-    defaults = filter_defaults(published, st.session_state["domains"])
+    start_from_link(PERIOD_KEY, list(PERIODS), defaults[PERIOD_KEY], from_address=new)
+    start_from_link(SOURCES_KEY, published, defaults[SOURCES_KEY], from_address=new)
+    start_from_link(DOMAINS_KEY, DOMAINS, defaults[DOMAINS_KEY], from_address=new)
+    category_options = categories_of(st.session_state[DOMAINS_KEY])
+    defaults = filter_defaults(published, st.session_state[DOMAINS_KEY])
     start_from_link(
-        "categories", category_options, defaults["categories"], from_address=new
+        CATEGORIES_KEY, category_options, defaults[CATEGORIES_KEY], from_address=new
     )
     actor_options = sorted(
         {code for codes in all_events["actor_codes"] for code in codes},
         key=country_sort_key,
     )
-    start_from_link("actors", actor_options, defaults["actors"], from_address=new)
+    start_from_link(ACTORS_KEY, actor_options, defaults[ACTORS_KEY], from_address=new)
     start_from_link(
-        "attributions", ATTRIBUTIONS, defaults["attributions"], from_address=new
+        ATTRIBUTION_KEY, ATTRIBUTIONS, defaults[ATTRIBUTION_KEY], from_address=new
     )
-    start_from_link("statuses", EVENT_STATUSES, defaults["statuses"], from_address=new)
+    start_from_link(
+        STATUSES_KEY, EVENT_STATUSES, defaults[STATUSES_KEY], from_address=new
+    )
     country_options = sorted(
         {code for codes in all_events["country_codes"] for code in codes if code},
         key=country_sort_key,
     )
     start_from_link(
-        "countries", country_options, defaults["countries"], from_address=new
+        COUNTRIES_KEY, country_options, defaults[COUNTRIES_KEY], from_address=new
     )
     with st.sidebar:
         st.header(gettext("Filters"))
@@ -214,7 +228,7 @@ def render(
             list(PERIODS),
             format_func=lambda key: str(PERIOD_LABELS[key]),
             disabled=not uses_filters,
-            key="period",
+            key=PERIOD_KEY,
         )
         period_note = st.container()
         source_names = option_labels.multiselect(
@@ -226,7 +240,7 @@ def render(
                 "table on the Data and method page."
             ),
             disabled=not uses_filters,
-            key="sources",
+            key=SOURCES_KEY,
         )
         domains = option_labels.multiselect(
             str(FIELD_LABELS["domain"]),
@@ -234,14 +248,14 @@ def render(
             format_func=lambda key: str(DOMAIN_LABELS[key]),
             on_change=select_domain_categories,
             disabled=not uses_filters,
-            key="domains",
+            key=DOMAINS_KEY,
         )
         categories = option_labels.multiselect(
             str(FIELD_LABELS["category"]),
             category_options,
             format_func=lambda key: str(CATEGORY_LABELS[key]),
             disabled=not uses_filters,
-            key="categories",
+            key=CATEGORIES_KEY,
         )
         actors = option_labels.multiselect(
             gettext("Actor"),
@@ -253,7 +267,7 @@ def render(
                 "event, also those with no state named."
             ),
             disabled=not uses_filters,
-            key="actors",
+            key=ACTORS_KEY,
         )
         attributions = option_labels.multiselect(
             str(FIELD_LABELS["attribution"]),
@@ -263,7 +277,7 @@ def render(
                 "Who links the event to the actor. Every level is shown by default."
             ),
             disabled=not uses_filters,
-            key="attributions",
+            key=ATTRIBUTION_KEY,
         )
         statuses = option_labels.multiselect(
             gettext("Event status"),
@@ -274,7 +288,7 @@ def render(
                 "incident happened) are hidden by default."
             ),
             disabled=not uses_filters,
-            key="statuses",
+            key=STATUSES_KEY,
         )
         countries = option_labels.multiselect(
             gettext("Countries"),
@@ -282,7 +296,7 @@ def render(
             format_func=country_name,
             placeholder=gettext("All countries"),
             disabled=not uses_filters,
-            key="countries",
+            key=COUNTRIES_KEY,
         )
     filters = Filters.of(
         days=PERIODS[period],
@@ -295,14 +309,14 @@ def render(
         countries=countries,
     )
     values: dict[str, str | list[str]] = {
-        "period": period,
-        "sources": source_names,
-        "domains": domains,
-        "categories": categories,
-        "actors": actors,
-        "attributions": attributions,
-        "statuses": statuses,
-        "countries": countries,
+        PERIOD_KEY: period,
+        SOURCES_KEY: source_names,
+        DOMAINS_KEY: domains,
+        CATEGORIES_KEY: categories,
+        ACTORS_KEY: actors,
+        ATTRIBUTION_KEY: attributions,
+        STATUSES_KEY: statuses,
+        COUNTRIES_KEY: countries,
     }
     query = view_query(values, published)
     show_in_address(query, list(values))

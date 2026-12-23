@@ -307,7 +307,6 @@ flowchart TB
   module_app_blocks --> module_tracker_display_labels
   module_app_blocks --> module_tracker_display_texts
   module_app_blocks --> module_tracker_display_views
-  module_app_blocks --> module_tracker_sources
   module_app_cache --> module_app_language
   module_app_cache --> module_tracker_clock
   module_app_cache --> module_tracker_display_actors
@@ -317,11 +316,13 @@ flowchart TB
   module_app_cache --> module_tracker_display_views
   module_app_cache --> module_tracker_sources
   module_app_data_limits --> module_app_blocks
+  module_app_data_limits --> module_app_cache
   module_app_data_limits --> module_tracker_display_formats
   module_app_data_limits --> module_tracker_display_i18n
   module_app_data_limits --> module_tracker_schema
   module_app_data_limits --> module_tracker_sources
   module_app_filter_query --> module_tracker_schema
+  module_app_footer --> module_app_blocks
   module_app_footer --> module_app_cache
   module_app_footer --> module_app_navigation
   module_app_footer --> module_app_page_about
@@ -346,6 +347,7 @@ flowchart TB
   module_app_navigation --> module_tracker_display_texts
   module_app_overview --> module_app_blocks
   module_app_overview --> module_app_cache
+  module_app_overview --> module_app_filter_query
   module_app_overview --> module_app_language
   module_app_overview --> module_tracker_display_charts
   module_app_overview --> module_tracker_display_countries
@@ -353,13 +355,13 @@ flowchart TB
   module_app_overview --> module_tracker_display_i18n
   module_app_overview --> module_tracker_display_texts
   module_app_overview --> module_tracker_display_views
-  module_app_overview --> module_tracker_sources
   module_app_page_about --> module_app_blocks
   module_app_page_about --> module_app_page_credits
   module_app_page_about --> module_tracker_display_i18n
   module_app_page_about --> module_tracker_sources
   module_app_page_actors --> module_app_blocks
   module_app_page_actors --> module_app_cache
+  module_app_page_actors --> module_app_filter_query
   module_app_page_actors --> module_app_language
   module_app_page_actors --> module_app_state
   module_app_page_actors --> module_tracker_display_actors
@@ -376,6 +378,7 @@ flowchart TB
   module_app_page_controls --> module_tracker_schema
   module_app_page_countries --> module_app_blocks
   module_app_page_countries --> module_app_cache
+  module_app_page_countries --> module_app_filter_query
   module_app_page_countries --> module_app_option_labels
   module_app_page_countries --> module_app_overview
   module_app_page_countries --> module_app_page_controls
@@ -420,7 +423,6 @@ flowchart TB
   module_app_page_events --> module_tracker_sources
   module_app_page_map --> module_app_blocks
   module_app_page_map --> module_app_cache
-  module_app_page_map --> module_app_language
   module_app_page_map --> module_app_page_countries
   module_app_page_map --> module_app_page_events
   module_app_page_map --> module_app_state
@@ -429,7 +431,6 @@ flowchart TB
   module_app_page_map --> module_tracker_display_i18n
   module_app_page_overview --> module_app_blocks
   module_app_page_overview --> module_app_cache
-  module_app_page_overview --> module_app_language
   module_app_page_overview --> module_app_overview
   module_app_page_overview --> module_app_page_actors
   module_app_page_overview --> module_app_page_countries

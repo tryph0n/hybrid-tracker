@@ -3,6 +3,7 @@
 import streamlit as st
 
 from app import cache, navigation, page_about, page_credits, page_data
+from app.blocks import ABOUT_ICON, CREDITS_ICON, DATA_ICON
 from tracker import __version__
 from tracker.display.hub import REPO_ID, UNREACHABLE
 from tracker.display.i18n import gettext
@@ -32,9 +33,9 @@ def render(loaded: cache.Loaded, url_path: str) -> None:
     st.divider(gap="small")
     with st.container(horizontal=True, key="footer-links"):
         for path, label, icon in [
-            (page_data.URL_PATH, gettext("Data and method"), ":material/dataset:"),
-            (page_credits.URL_PATH, gettext("Credits"), ":material/copyright:"),
-            (page_about.URL_PATH, gettext("About"), ":material/info:"),
+            (page_data.URL_PATH, str(page_data.TITLE), DATA_ICON),
+            (page_credits.URL_PATH, str(page_credits.TITLE), CREDITS_ICON),
+            (page_about.URL_PATH, str(page_about.TITLE), ABOUT_ICON),
         ]:
             st.page_link(navigation.page_of(loaded, path), label=label, icon=icon)
         for url, label, icon in [
