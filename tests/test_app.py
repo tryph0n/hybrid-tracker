@@ -68,6 +68,18 @@ from tracker.schema import (
 from tracker.sources import DATASETS, REFERENCES, SOURCES, stanford
 from tracker.store import LocalBackend, Payload, Store
 
+PAGE_PATHS = [
+    "overview",
+    "map",
+    "countries",
+    "actors",
+    "events",
+    "data",
+    "credits",
+    "about",
+]
+"""The address path of each page of the app: a test of the menu keeps it equal to the pages."""
+
 
 @pytest.fixture(autouse=True)
 def clear_streamlit_cache():
@@ -1071,10 +1083,7 @@ def test_the_page_draws_in_one_centred_column_of_1440_px(sample_data_dir):
     assert "title" in drawn
 
 
-@pytest.mark.parametrize(
-    "path",
-    ["overview", "map", "countries", "actors", "events", "data", "credits", "about"],
-)
+@pytest.mark.parametrize("path", PAGE_PATHS)
 def test_every_page_ends_with_the_one_divider_and_the_footer_links_with_no_query(
     sample_data_dir, path
 ):
@@ -4805,6 +4814,7 @@ def test_the_menu_has_six_entries_and_the_credits_and_about_pages_open_from_thei
     hidden = {
         path for path, options in pages.items() if options.get("visibility") == "hidden"
     }
+    assert set(pages) == set(PAGE_PATHS)
     assert hidden == {"credits", "about"}
     assert set(pages) - hidden == {
         "overview",
@@ -5025,3 +5035,161 @@ def test_on_a_french_page_the_country_options_are_french_names_in_french_order(
     assert "États-Unis" in options
     assert options.index("États-Unis") < options.index("Ukraine")
     assert options == sorted(options, key=formats.sort_key)
+
+
+def option_widgets(at: AppTest) -> list:
+    """The keyed selectboxes and multiselects of the tree."""
+    return [*at.selectbox, *at.multiselect]
+
+
+def texts_of_value(widget) -> list[str]:
+    """The texts that the widget shows for its value, read in the language of the tree."""
+    positions = (
+        [widget.index]
+        if hasattr(widget, "index") and not hasattr(widget, "indices")
+        else widget.indices
+    )
+    return [widget.options[position] for position in positions]
+
+
+def texts_by_key(at: AppTest) -> dict[str, list[str]]:
+    return {widget.key: texts_of_value(widget) for widget in option_widgets(at)}
+
+
+def sent_texts(at: AppTest) -> dict[str, list[str]]:
+    """The texts that each widget sent to the browser on the last run, by key."""
+    return {
+        widget.key: list(
+            widget.proto.raw_values
+            if hasattr(widget.proto, "raw_values")
+            else [widget.proto.raw_value]
+        )
+        for widget in option_widgets(at)
+        if widget.proto.set_value
+    }
+
+
+def switch_to_french(url_path: str, query: str):
+    """Open a page in English with this query, switch to French, return the texts of both trees."""
+    at = run_app("en")
+    i18n.set_language_provider(lambda: "en")
+    at = open_address(at, calc_hash(url_path), "lang=en&go=1&" + query)
+    before = texts_by_key(at)
+    at.get("segmented_control")[0].set_value("fr").run()
+    assert not at.exception, [error.value for error in at.exception]
+    i18n.set_language_provider(lambda: "fr")
+    return before, texts_by_key(at), at
+
+
+@pytest.mark.parametrize("url_path", PAGE_PATHS)
+def test_each_widget_whose_text_changed_sends_its_value_again_after_a_switch(
+    sample_data_dir, marked_french_catalogue, language, url_path
+):
+    query = "period=12m&domains=air&domains=espionage&actors=RU&countries=FI&country=FI"
+    before, after, at = switch_to_french(url_path, query)
+
+    changed = {key for key in after if after[key] != before[key]}
+    assert {"period", "domains", "statuses", "attributions"} <= changed
+    assert set(after) - changed == {"sources"}
+    sent = sent_texts(at)
+    assert changed <= set(sent)
+    assert all(sent[key] == after[key] for key in changed)
+
+
+def test_a_change_of_lang_in_the_address_sends_the_values_with_the_new_texts(
+    sample_data_dir, marked_french_catalogue, language
+):
+    at = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    at = open_address(at, calc_hash("events"), "lang=fr&go=1&period=12m&actors=RU")
+    i18n.set_language_provider(lambda: "fr")
+    before = texts_by_key(at)
+    at.query_params["lang"] = "en"
+    at.run()
+    i18n.set_language_provider(lambda: "en")
+
+    after = texts_by_key(at)
+    assert before["period"] == ["[fr] Last 12 months"]
+    assert after["period"] == ["Last 12 months"]
+    sent = sent_texts(at)
+    assert {"period", "domains", "statuses", "attributions"} <= set(sent)
+    assert sent["period"] == ["Last 12 months"]
+    assert sent["actors"] == ["Russian Federation"]
+    assert sent["statuses"] == ["Confirmed", "Reported, not confirmed"]
+
+
+def test_a_run_that_changes_no_text_sends_no_value(
+    sample_data_dir, marked_french_catalogue, language
+):
+    at = run_app("en")
+    at = open_address(at, calc_hash("events"), "lang=en&go=1&period=12m&actors=RU")
+
+    at.run()
+
+    assert sent_texts(at) == {}
+
+
+def test_the_chosen_country_is_sent_again_when_its_count_changes(
+    sample_data_dir, language
+):
+    at = run_app("en")
+    at = open_address(at, calc_hash("countries"), "lang=en&go=1&country=FI")
+    first = texts_by_key(at)["country"]
+
+    at.selectbox(key="period").set_value("30d").run()
+
+    second = texts_by_key(at)["country"]
+    assert at.query_params["country"] == "FI"
+    assert first == ["Finland (1)"]
+    assert second == ["Finland (0)"]
+    assert sent_texts(at)["country"] == ["Finland (0)"]
+
+
+def keyed_widgets_with_a_start_value():
+    """Draw two keyed widgets with a start value and no session write.
+
+    The language comes from the environment, not from `st.session_state`: AppTest
+    turns the previous widget value back into its text in the test thread with
+    the `format_func`, so that function needs the language of the previous run
+    (`st.session_state` there gives `ValueError: 'Mer' is not in list`).
+    """
+    import os
+
+    import streamlit as st
+
+    from app import option_labels
+
+    os.environ["OPTION_TEST_LANGUAGE"] = st.session_state["language"]
+    texts = {"en": {"a": "Air", "b": "Sea"}, "fr": {"a": "Aerien", "b": "Mer"}}
+
+    def show(code):
+        return texts[os.environ["OPTION_TEST_LANGUAGE"]][code]
+
+    option_labels.selectbox("One", ["a", "b"], index=1, key="one", format_func=show)
+    option_labels.multiselect(
+        "Many", ["a", "b"], default=["a"], key="many", format_func=show
+    )
+
+
+def test_a_widget_with_a_start_value_and_no_session_write_sends_its_value_on_the_first_switch(
+    monkeypatch,
+):
+    monkeypatch.setenv("OPTION_TEST_LANGUAGE", "en")
+    at = AppTest.from_function(keyed_widgets_with_a_start_value)
+    at.session_state["language"] = "en"
+    at.run()
+    assert not at.exception, [error.value for error in at.exception]
+    assert not at.selectbox(key="one").proto.set_value
+
+    at.session_state["language"] = "fr"
+    at.run()
+
+    assert at.selectbox(key="one").proto.set_value
+    assert at.selectbox(key="one").proto.raw_value == "Mer"
+    assert at.multiselect(key="many").proto.set_value
+    assert list(at.multiselect(key="many").proto.raw_values) == ["Aerien"]
+
+    at.run()
+
+    assert not at.selectbox(key="one").proto.set_value
+    assert not at.multiselect(key="many").proto.set_value

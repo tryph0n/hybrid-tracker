@@ -220,6 +220,7 @@ flowchart TB
   module_app_footer["app.footer"]
   module_app_language["app.language"]
   module_app_navigation["app.navigation"]
+  module_app_option_labels["app.option_labels"]
   module_app_overview["app.overview"]
   module_app_page_about["app.page_about"]
   module_app_page_actors["app.page_actors"]
@@ -372,6 +373,7 @@ flowchart TB
   module_app_page_controls --> module_tracker_schema
   module_app_page_countries --> module_app_blocks
   module_app_page_countries --> module_app_cache
+  module_app_page_countries --> module_app_option_labels
   module_app_page_countries --> module_app_overview
   module_app_page_countries --> module_app_page_controls
   module_app_page_countries --> module_app_sidebar
@@ -435,6 +437,7 @@ flowchart TB
   module_app_page_overview --> module_tracker_display_texts
   module_app_sidebar --> module_app_cache
   module_app_sidebar --> module_app_filter_query
+  module_app_sidebar --> module_app_option_labels
   module_app_sidebar --> module_app_page_controls
   module_app_sidebar --> module_app_state
   module_app_sidebar --> module_tracker_display_i18n
@@ -677,6 +680,7 @@ flowchart TB
 | `app.footer` | `src/app/footer.py` | The footer that the entry point draws after every page. | streamlit |
 | `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
+| `app.option_labels` | `src/app/option_labels.py` | Keyed selectbox and multiselect that keep their value when the text of the value changes. | streamlit |
 | `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named. | pandas, plotly, streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_actors` | `src/app/page_actors.py` | The Actors page: the incidents linked to each state, and the groups that the sources name. | pandas, streamlit |

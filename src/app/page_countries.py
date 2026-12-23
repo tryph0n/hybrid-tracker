@@ -6,7 +6,7 @@ from dataclasses import replace
 import pandas as pd
 import streamlit as st
 
-from app import cache, overview, sidebar
+from app import cache, option_labels, overview, sidebar
 from app.blocks import (
     EVENTS_PATH,
     LIST_ALL_LABEL,
@@ -147,7 +147,7 @@ def choose_country(ranking: pd.DataFrame, default: str) -> str:
     events = dict(zip(ranking["code"], ranking["events"], strict=True))
     first_draw = PARAM not in st.session_state
     sidebar.start_from_link(PARAM, options, st.session_state.get(CHOSEN, default))
-    code = st.selectbox(
+    code = option_labels.selectbox(
         gettext("Country"),
         options,
         format_func=lambda code: f"{country_name(code)} ({events[code]})",
