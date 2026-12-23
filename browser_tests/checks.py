@@ -22,9 +22,16 @@ def background_of(theme: str) -> str:
     return f"rgb({red}, {green}, {blue})"
 
 
-PROBE = """() => {
+CHART_SELECTOR = '[data-testid="stPlotlyChart"]'
+SCROLL_SELECTOR = '[data-testid="stMain"]'
+"""The chart element and the scroll container of Streamlit."""
+
+PROBE = (
+    """() => {
     const app = document.querySelector('[data-testid="stApp"]');
-    const charts = [...document.querySelectorAll('[data-testid="stPlotlyChart"]')];
+    const charts = [...document.querySelectorAll('"""
+    + CHART_SELECTOR
+    + """')];
     return {
         state: app ? app.getAttribute('data-test-script-state') : null,
         background: app ? getComputedStyle(app).backgroundColor : null,
@@ -37,6 +44,7 @@ PROBE = """() => {
         drawn: charts.filter((c) => c.querySelector('.js-plotly-plot .main-svg')).length,
     };
 }"""
+)
 
 SETTLED = f"""() => {{
     const probe = ({PROBE})();
@@ -44,10 +52,14 @@ SETTLED = f"""() => {{
         && (probe.exceptions > 0 || (probe.footerLinks > 0 && probe.drawn === probe.charts));
 }}"""
 
-PAGE_HEIGHT = """() => {
-    const main = document.querySelector('[data-testid="stMain"]');
+PAGE_HEIGHT = (
+    """() => {
+    const main = document.querySelector('"""
+    + SCROLL_SELECTOR
+    + """');
     return main ? main.scrollHeight : 0;
 }"""
+)
 
 
 def watch(page: Page) -> list[str]:

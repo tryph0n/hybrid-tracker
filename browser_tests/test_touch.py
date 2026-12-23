@@ -1,7 +1,9 @@
 """A swipe over a chart at the phone width scrolls the page and leaves the chart as it was."""
 
 import pytest
+from checks import CHART_SELECTOR, SCROLL_SELECTOR
 from pages import page_paths
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page
 
 SWIPE_PX = 200
@@ -14,12 +16,10 @@ MIN_ROOM_PX = 100
 """The least page height under a chart, so that a swipe up has room to scroll."""
 
 SETTLE_MS = 15_000
+"""The longest wait for a page to scroll or a map to pan after a swipe."""
 
 PANNING_CHARTS = {"map": [0]}
 """The charts that a swipe pans, by page path and position: the points map."""
-
-CHART = '[data-testid="stPlotlyChart"]'
-SCROLL = '[data-testid="stMain"]'
 
 VIEW = """(chart) => {
     const gd = chart.querySelector('.js-plotly-plot');
@@ -39,10 +39,10 @@ VIEW = """(chart) => {
     return view;
 }"""
 
-CENTRE_IN_VIEW = """(chart) => {
+CENTRE_IN_VIEW = """([chart, scroll]) => {
     chart.scrollIntoView({block: 'center'});
     const box = chart.getBoundingClientRect();
-    const main = document.querySelector('[data-testid="stMain"]');
+    const main = document.querySelector(scroll);
     return {
         x: box.left + box.width / 2,
         y: box.top + box.height / 2,
@@ -50,7 +50,7 @@ CENTRE_IN_VIEW = """(chart) => {
     };
 }"""
 
-SCROLL_TOP = f"() => document.querySelector('{SCROLL}').scrollTop"
+SCROLL_TOP = f"() => document.querySelector('{SCROLL_SELECTOR}').scrollTop"
 
 
 def swipe_up(page: Page, x: float, y: float) -> None:
@@ -74,36 +74,48 @@ def swipe_up(page: Page, x: float, y: float) -> None:
         session.detach()
 
 
+def wait_or_fail(page: Page, message: str, script: str, arg: object) -> None:
+    """Wait for a script to be true after a swipe, else fail with the message."""
+    try:
+        page.wait_for_function(script, arg=arg, timeout=SETTLE_MS)
+    except PlaywrightError:
+        pytest.fail(message)
+
+
 @pytest.mark.parametrize("path", page_paths(), ids=lambda path: path or "overview")
 def test_a_swipe_over_a_chart_scrolls_the_page_and_keeps_the_chart(open_page, path):
     name = f"touch-{path or 'overview'}"
 
     with open_page(path, name=name, width="phone") as page:
-        charts = page.locator(CHART)
+        charts = page.locator(CHART_SELECTOR)
         for index in range(charts.count()):
             chart = charts.nth(index).element_handle()
-            start = page.evaluate(CENTRE_IN_VIEW, chart)
+            start = page.evaluate(CENTRE_IN_VIEW, [chart, SCROLL_SELECTOR])
             assert start["room"] >= MIN_ROOM_PX, (
                 f"{name} chart {index}: no room to scroll"
             )
             top = page.evaluate(SCROLL_TOP)
             view = page.evaluate(VIEW, chart)
-            assert view, f"{name} chart {index}: no axis, geo or map view to compare"
+            assert all(view.values()), (
+                f"{name} chart {index}: no filled axis, geo or map view to compare"
+            )
 
             swipe_up(page, start["x"], start["y"])
 
             if index in PANNING_CHARTS.get(path, []):
-                page.wait_for_function(
+                wait_or_fail(
+                    page,
+                    f"{name} chart {index}: the map did not pan",
                     "([chart, view, key]) => JSON.stringify("
                     f"({VIEW})(chart)[key]) !== JSON.stringify(view[key])",
-                    arg=[chart, view, "map"],
-                    timeout=SETTLE_MS,
+                    [chart, view, "map"],
                 )
             else:
-                page.wait_for_function(
+                wait_or_fail(
+                    page,
+                    f"{name} chart {index}: the page did not scroll",
                     f"(top) => ({SCROLL_TOP})() > top + 50",
-                    arg=top,
-                    timeout=SETTLE_MS,
+                    top,
                 )
                 assert page.evaluate(VIEW, chart) == view, (
                     f"{name} chart {index}: the view moved"
