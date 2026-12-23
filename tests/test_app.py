@@ -14,7 +14,7 @@ import zipfile
 from collections.abc import Callable
 from datetime import date
 from unittest.mock import create_autospec
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlencode
 
 import numpy as np
 import pandas as pd
@@ -5025,3 +5025,126 @@ def test_on_a_french_page_the_country_options_are_french_names_in_french_order(
     assert "États-Unis" in options
     assert options.index("États-Unis") < options.index("Ukraine")
     assert options == sorted(options, key=formats.sort_key)
+
+
+PAGE_PATHS = [
+    "overview",
+    "map",
+    "countries",
+    "actors",
+    "events",
+    "data",
+    "credits",
+    "about",
+]
+PAGES_WITHOUT_FILTERS = {"data", "credits", "about"}
+
+
+def option_widgets(at: AppTest) -> list:
+    """The keyed selectboxes and multiselects of the tree."""
+    return [*at.selectbox, *at.multiselect]
+
+
+def texts_of_value(widget) -> list[str]:
+    """The texts that the widget shows for its value, read in the language of the tree."""
+    positions = (
+        [widget.index]
+        if hasattr(widget, "index") and not hasattr(widget, "indices")
+        else widget.indices
+    )
+    return [widget.options[position] for position in positions]
+
+
+def texts_by_key(at: AppTest) -> dict[str, list[str]]:
+    return {widget.key: texts_of_value(widget) for widget in option_widgets(at)}
+
+
+def sent_texts(at: AppTest) -> dict[str, list[str]]:
+    """The texts that each widget sent to the browser on the last run, by key."""
+    return {
+        widget.key: list(
+            widget.proto.raw_values
+            if hasattr(widget.proto, "raw_values")
+            else [widget.proto.raw_value]
+        )
+        for widget in option_widgets(at)
+        if widget.proto.set_value
+    }
+
+
+def switch_to_french(url_path: str, query: str):
+    """Open a page in English with this query, switch to French, return the texts of both trees."""
+    at = run_app("en")
+    i18n.set_language_provider(lambda: "en")
+    at = open_address(at, calc_hash(url_path), "lang=en&go=1&" + query)
+    before = texts_by_key(at)
+    at.get("segmented_control")[0].set_value("fr").run()
+    assert not at.exception, [error.value for error in at.exception]
+    i18n.set_language_provider(lambda: "fr")
+    return before, texts_by_key(at), at
+
+
+@pytest.mark.parametrize("url_path", PAGE_PATHS)
+def test_each_widget_whose_text_changed_sends_its_value_again_after_a_switch(
+    sample_data_dir, marked_french_catalogue, language, url_path
+):
+    query = "period=12m&domains=air&domains=espionage&actors=RU&countries=FI&country=FI"
+    before, after, at = switch_to_french(url_path, query)
+
+    changed = {key for key in after if after[key] != before[key]}
+    assert {"period", "domains", "statuses", "attributions"} <= changed
+    assert all(after[key] and after[key] != [""] for key in {"actors", "countries"})
+    sent = sent_texts(at)
+    assert changed <= set(sent)
+    assert all(sent[key] == after[key] for key in changed)
+    if url_path not in PAGES_WITHOUT_FILTERS:
+        assert set(sent) == changed
+
+
+def test_a_change_of_lang_in_the_address_sends_the_values_with_the_new_texts(
+    sample_data_dir, marked_french_catalogue, language
+):
+    at = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    at = open_address(at, calc_hash("events"), "lang=fr&go=1&period=12m&actors=RU")
+    i18n.set_language_provider(lambda: "fr")
+    before = texts_by_key(at)
+    at.query_params["lang"] = "en"
+    at.run()
+    i18n.set_language_provider(lambda: "en")
+
+    after = texts_by_key(at)
+    assert before["period"] == ["[fr] Last 12 months"]
+    assert after["period"] == ["Last 12 months"]
+    sent = sent_texts(at)
+    assert sent["period"] == ["Last 12 months"]
+    assert sent["actors"] == ["Russian Federation"]
+    assert sent["statuses"] == ["Confirmed", "Reported, not confirmed"]
+
+
+def test_a_run_that_changes_no_text_sends_no_value(
+    sample_data_dir, marked_french_catalogue, language
+):
+    at = run_app("en")
+    at = open_address(at, calc_hash("events"), "lang=en&go=1&period=12m&actors=RU")
+
+    at.run()
+
+    assert sent_texts(at) == {}
+
+
+def test_the_chosen_country_is_sent_again_when_its_count_changes(
+    sample_data_dir, language
+):
+    at = run_app("en")
+    at = open_address(at, calc_hash("countries"), "lang=en&go=1&country=FI")
+    first = texts_by_key(at)["country"]
+
+    at.selectbox(key="period").set_value("30d").run()
+
+    second = texts_by_key(at)["country"]
+    assert at.query_params["country"] == "FI"
+    assert first[0].startswith("Finland (")
+    assert second[0].startswith("Finland (")
+    assert second != first
+    assert sent_texts(at)["country"] == second
