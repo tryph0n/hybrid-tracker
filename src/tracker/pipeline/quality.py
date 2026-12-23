@@ -63,7 +63,18 @@ from tracker.layout import (
     clean_path,
 )
 from tracker.records import encode_record, read_failure, read_lineage
-from tracker.schema import REQUIRED
+from tracker.schema import (
+    QUALITY_DOWNLOADED_AT,
+    QUALITY_LAST_FETCH_AT,
+    QUALITY_LATEST_EVENT_DATE,
+    QUALITY_ROWS,
+    QUALITY_ROWS_ADDED,
+    QUALITY_ROWS_REMOVED,
+    QUALITY_RUN_AT,
+    QUALITY_SOURCE,
+    QUALITY_UPDATED_BY_SOURCE,
+    REQUIRED,
+)
 from tracker.sources import FAMILIES, SOURCES, family_sources
 from tracker.sources.base import ContextSource
 from tracker.store import Store
@@ -81,31 +92,31 @@ because an event with no coordinates is not on the map. `actors` counts only
 the rows whose attribution is not `none`."""
 
 COUNT_COLUMNS = [
-    "rows",
-    "rows_added",
-    "rows_removed",
+    QUALITY_ROWS,
+    QUALITY_ROWS_ADDED,
+    QUALITY_ROWS_REMOVED,
     "none_events",
     "none_added",
 ]
 EMPTY_COLUMNS = [f"empty_{column}" for column in KEY_COLUMNS]
 TEXT_COLUMNS = [
-    "run_at",
-    "source",
-    "latest_event_date",
-    "last_fetch_at",
-    "downloaded_at",
-    "updated_by_source",
+    QUALITY_RUN_AT,
+    QUALITY_SOURCE,
+    QUALITY_LATEST_EVENT_DATE,
+    QUALITY_LAST_FETCH_AT,
+    QUALITY_DOWNLOADED_AT,
+    QUALITY_UPDATED_BY_SOURCE,
     "cause",
 ]
 COLUMNS = [
-    "run_at",
-    "source",
+    QUALITY_RUN_AT,
+    QUALITY_SOURCE,
     *COUNT_COLUMNS,
     *EMPTY_COLUMNS,
-    "latest_event_date",
-    "last_fetch_at",
-    "downloaded_at",
-    "updated_by_source",
+    QUALITY_LATEST_EVENT_DATE,
+    QUALITY_LAST_FETCH_AT,
+    QUALITY_DOWNLOADED_AT,
+    QUALITY_UPDATED_BY_SOURCE,
     "cause",
 ]
 
@@ -172,10 +183,10 @@ def shared_fields(
         `run_at`, `source`, `last_fetch_at`, `downloaded_at` and `cause`.
     """
     return {
-        "run_at": run_at,
-        "source": name,
-        "last_fetch_at": None if fetched is None else fetched.isoformat(),
-        "downloaded_at": (lineage or {}).get("downloaded_at"),
+        QUALITY_RUN_AT: run_at,
+        QUALITY_SOURCE: name,
+        QUALITY_LAST_FETCH_AT: None if fetched is None else fetched.isoformat(),
+        QUALITY_DOWNLOADED_AT: (lineage or {}).get("downloaded_at"),
         "cause": "; ".join(causes) or None,
     }
 
@@ -208,17 +219,17 @@ def source_row(
     removed = set() if previous_ids is None else previous_ids - ids
     row: dict[str, object] = {
         **shared_fields(name, fetched, run_at, lineage, causes),
-        "rows": len(events),
-        "rows_added": len(new),
-        "rows_removed": len(removed),
+        QUALITY_ROWS: len(events),
+        QUALITY_ROWS_ADDED: len(new),
+        QUALITY_ROWS_REMOVED: len(removed),
         "none_events": int(is_none.sum()),
         "none_added": int((is_none & events["event_id"].isin(new)).sum()),
     }
     for column in KEY_COLUMNS:
         counted = ~is_none if column == "actors" else None
         row[f"empty_{column}"] = empty_share(events[column], counted)
-    row["latest_event_date"] = None if events.empty else str(events["date"].max())
-    row["updated_by_source"] = lineage.get("updated_by_source")
+    row[QUALITY_LATEST_EVENT_DATE] = None if events.empty else str(events["date"].max())
+    row[QUALITY_UPDATED_BY_SOURCE] = lineage.get("updated_by_source")
     return row
 
 
@@ -245,15 +256,15 @@ def context_row(
     """
     row: dict[str, object] = {
         **shared_fields(name, fetched, run_at, lineage, causes),
-        "rows": len(days),
-        "rows_added": 0,
-        "rows_removed": 0,
+        QUALITY_ROWS: len(days),
+        QUALITY_ROWS_ADDED: 0,
+        QUALITY_ROWS_REMOVED: 0,
         "none_events": 0,
         "none_added": 0,
     }
     row.update({f"empty_{column}": None for column in KEY_COLUMNS})
-    row["latest_event_date"] = None if latest_day is None else str(latest_day)
-    row["updated_by_source"] = None
+    row[QUALITY_LATEST_EVENT_DATE] = None if latest_day is None else str(latest_day)
+    row[QUALITY_UPDATED_BY_SOURCE] = None
     return row
 
 
