@@ -420,6 +420,7 @@ def map_frames(extra_titles=(), single_title="c"):
             "date": pd.date_range("2025-01-01", periods=len(titles)),
             "title": [*titles[:2], single_title, *titles[3:]],
             "place": "Somewhere",
+            "date_precision": "day",
             "geo_precision": "exact",
             "category_label": "Cat",
             "drone_presence_label": "",
@@ -518,6 +519,7 @@ def every_colour_frames(theme):
             "date": pd.date_range("2025-01-01", periods=count),
             "title": "t",
             "place": "Somewhere",
+            "date_precision": "day",
             "geo_precision": "exact",
             "category_label": "Cat",
             "drone_presence_label": "",
@@ -556,6 +558,27 @@ def test_the_title_of_a_place_with_one_incident_wraps_at_forty_characters():
         "about forty characters</b>",
     ]
     assert all(len(line) <= 40 or " " not in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    ("precision", "shown"),
+    [
+        ("day", "2025-01-03"),
+        ("approximate", "2025-01-03~"),
+        ("month", "2025-01"),
+        ("year", "2025"),
+    ],
+)
+def test_the_hover_of_a_place_with_one_incident_gives_the_date_at_its_precision(
+    precision, shown
+):
+    located, _ = map_frames()
+    row = located.iloc[2].copy()
+    row["date_precision"] = precision
+
+    lines = charts.incident_hover(row, ["Air"]).split("<br>")
+
+    assert f"Date: {shown}" in lines
 
 
 def test_the_hover_of_a_place_with_one_incident_keeps_each_french_colon_with_its_label(

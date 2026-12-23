@@ -21,12 +21,20 @@ from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS, FIELD_LABELS
 from tracker.display.texts import (
     ChartNotes,
+    approximate_help,
     data_line,
     filter_line,
     place_help,
     stop_text,
 )
-from tracker.display.views import PANEL_WORDS, Shown, SourceStop, Tables, WhereSplit
+from tracker.display.views import (
+    PANEL_WORDS,
+    Shown,
+    SourceStop,
+    Tables,
+    WhereSplit,
+    date_texts,
+)
 from tracker.sources import SOURCES
 
 if TYPE_CHECKING:
@@ -607,7 +615,8 @@ def incident_table(
     """Draw a table of incident lines, with the columns of the Events table or some of them.
 
     Args:
-        lines: Incident lines, from `incident_lines`.
+        lines: Incident lines, from `incident_lines`. The Date and End date columns show the
+            text of the date at its precision (`date_texts`); the lines keep the dates.
         link_sources: The sources that have a link column, from `Shown`.
         with_place: True to add the Place column after the Country column. It has
             no effect when `columns` is given.
@@ -644,13 +653,12 @@ def incident_table(
         column: str(FIELD_LABELS[published])
         for column, published in INCIDENT_FIELDS.items()
     }
+    help_text = approximate_help()
     config |= {
-        "date": st.column_config.DateColumn(
-            config["date"], format="YYYY-MM-DD", pinned=pin_date
+        "date": st.column_config.TextColumn(
+            config["date"], pinned=pin_date, help=help_text
         ),
-        "end_date": st.column_config.DateColumn(
-            config["end_date"], format="YYYY-MM-DD"
-        ),
+        "end_date": st.column_config.TextColumn(config["end_date"], help=help_text),
         "title": st.column_config.TextColumn(config["title"], width="large"),
         **{
             f"link_{name}": st.column_config.LinkColumn(
@@ -659,8 +667,13 @@ def incident_table(
             for name in link_sources
         },
     }
+    texts = {
+        column: date_texts(lines[column], lines["date_precision"])
+        for column in ("date", "end_date")
+        if column in shown
+    }
     return st.dataframe(
-        lines[shown],
+        lines[shown].assign(**texts),
         hide_index=True,
         placeholder="",
         column_config={name: config[name] for name in shown},

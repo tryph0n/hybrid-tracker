@@ -333,10 +333,12 @@ def latest_events(
     st.caption(
         ngettext(
             "The event with the newest date. An event with a date known to the "
-            "month or year only is dated the 1st of the month or 1 January.",
+            "month or year only shows the month or the year, and stands at the 1st "
+            "of the month or 1 January in the order.",
             "The %(count)d events with the newest dates, newest first, one line "
             "for each incident. An event with a date known to the month or year "
-            "only is dated the 1st of the month or 1 January.",
+            "only shows the month or the year, and stands at the 1st of the "
+            "month or 1 January in the order.",
             len(latest),
         )
     )

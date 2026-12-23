@@ -34,6 +34,7 @@ from tracker.display.views import (
     bin_start,
     bin_starts,
     country_bars,
+    date_text,
     domain_hover,
     field_text,
     places,
@@ -519,11 +520,6 @@ def wrapped(text: str) -> str:
     return "<br>".join(html.escape(line, quote=False) for line in lines)
 
 
-def shown(value: Any) -> str:
-    """A value of a hover as text: a missing value reads empty."""
-    return "" if pd.isna(value) else str(value)
-
-
 def incident_hover(row: pd.Series, domains: Collection[str]) -> str:
     """The hover of a place with one incident: its title, then its fields.
 
@@ -531,14 +527,20 @@ def incident_hover(row: pd.Series, domains: Collection[str]) -> str:
     such a place has the colour "Several domains".
     """
     fields = [
-        (str(FIELD_LABELS["date"]), field_text(row["date"])),
-        (str(FIELD_LABELS["place"]), shown(row["place"])),
-        (str(FIELD_LABELS["category"]), shown(row["category_label"])),
-        (str(FIELD_LABELS["drone_presence"]), shown(row["drone_presence_label"])),
-        (str(FIELD_LABELS["attribution"]), shown(row["attribution_label"])),
-        (str(FIELD_LABELS["attributed_by"]), shown(row["attributed_by_label"])),
-        (str(FIELD_LABELS["actors"]), shown(row["actor_names"])),
-        (gettext("Point"), shown(translated(POINT_SOURCES).get(row["geo_precision"]))),
+        (
+            str(FIELD_LABELS["date"]),
+            date_text(row["date"], row["date_precision"]),
+        ),
+        (str(FIELD_LABELS["place"]), field_text(row["place"])),
+        (str(FIELD_LABELS["category"]), field_text(row["category_label"])),
+        (str(FIELD_LABELS["drone_presence"]), field_text(row["drone_presence_label"])),
+        (str(FIELD_LABELS["attribution"]), field_text(row["attribution_label"])),
+        (str(FIELD_LABELS["attributed_by"]), field_text(row["attributed_by_label"])),
+        (str(FIELD_LABELS["actors"]), field_text(row["actor_names"])),
+        (
+            gettext("Point"),
+            field_text(translated(POINT_SOURCES).get(row["geo_precision"])),
+        ),
     ]
     if len(domains) > 1:
         fields.insert(3, (str(FIELD_LABELS["domain"]), ", ".join(domains)))

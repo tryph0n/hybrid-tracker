@@ -107,7 +107,7 @@ def test_the_latest_incidents_table_keeps_the_column_configuration_of_the_incide
     columns = json.loads(table.proto.columns)
 
     assert columns["date"]["label"] == "Date"
-    assert columns["date"]["type_config"]["format"] == "YYYY-MM-DD"
+    assert "approximate" in columns["date"]["help"]
     assert columns["title"]["label"] == "What"
     assert columns["title"]["width"] == "large"
     assert columns["domain_label"]["label"] == "Domain"

@@ -9,6 +9,7 @@ from app import cache, data_limits, page_about, page_credits
 from app.blocks import TEXT_WIDTH, chart_card, chart_config
 from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.texts import approximate_help
 from tracker.display.views import (
     coverage_bars,
     definitions_table,
@@ -105,6 +106,7 @@ def sources_section(
         # number column, so it sorts as numbers.
         placeholder="",
         hide_index=True,
+        column_order=[c for c in table.columns if c not in ("From", "To")],
         column_config={
             "Short name": st.column_config.TextColumn(
                 gettext("Short name"), pinned=True
@@ -133,8 +135,12 @@ def sources_section(
                     "newest day of its data."
                 ),
             ),
-            "From": gettext("From"),
-            "To": gettext("To"),
+            "From text": st.column_config.TextColumn(
+                gettext("From"), help=approximate_help()
+            ),
+            "To text": st.column_config.TextColumn(
+                gettext("To"), help=approximate_help()
+            ),
             "Licence": gettext("Licence"),
             "Link": st.column_config.LinkColumn(gettext("Link")),
         },
