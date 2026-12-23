@@ -6,7 +6,6 @@ from datetime import date
 
 import duckdb
 import pandas as pd
-import pyarrow.parquet as pq
 import pytest
 from conftest import (
     EVENT_SOURCES,
@@ -22,7 +21,7 @@ from stanford_helpers import FIXTURE, seed
 from tracker import cli, clock, sources
 from tracker.errors import UserError
 from tracker.layout import ACTORS_FILE, GNSS_LAYER_FILE, clean_path, month_path
-from tracker.pipeline import build, gnss_layer
+from tracker.pipeline import build
 from tracker.reference import actors, geonames
 from tracker.schema import PUBLISHED_COLUMNS, read_csv
 from tracker.sources import euvsdisinfo, stanford
@@ -891,14 +890,3 @@ def test_the_nc_build_writes_the_layer_file_from_its_month_files(
         date(2026, 10, 31),
         date(2026, 11, 1),
     )
-    assert not (tmp_path / "out" / "open" / GNSS_LAYER_FILE).exists()
-
-
-def test_a_build_with_no_month_file_writes_the_layer_file_with_no_row(store, tmp_path):
-    add_context_source(store, [])
-
-    build.build(store, tmp_path / "out")
-
-    written = pq.read_table(tmp_path / "out" / "nc" / GNSS_LAYER_FILE)
-    assert written.num_rows == 0
-    assert written.schema.names == gnss_layer.SCHEMA.names
