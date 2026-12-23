@@ -28,7 +28,6 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
 )
 
 from tracker.display import formats
-from tracker.reference.population import load_population
 
 MOST_INCIDENTS = "DE"
 """The state with the most incidents in the sample data, with 4."""
@@ -181,37 +180,6 @@ def test_the_ranking_ignores_the_countries_filter_and_the_panels_follow_the_chos
     assert "Hanover" in table_with_columns(at, "title")["title"].iloc[0]
 
 
-def test_the_ranking_shows_the_population_and_the_rate_of_the_reference_year_with_their_formats(
-    sample_data_dir,
-):
-    at = countries_at()
-    rows = ranking(at)
-
-    population = load_population()
-    assert rows.loc["Germany", "population"] == population.values["DE"]
-    assert rows.loc["Germany", "rate"] == pytest.approx(
-        4 * 1_000_000 / population.values["DE"]
-    )
-    columns = ranking_columns(at)
-    assert columns["rate"]["type_config"]["format"] == "%.1f"
-    assert columns["population"]["type_config"]["format"] == "%,d"
-
-
-def test_the_credit_line_and_the_notes_on_the_threshold_and_the_missing_figure_show(
-    sample_data_dir,
-):
-    at = countries_at()
-
-    text = " ".join(caption.value for caption in at.caption)
-    assert f"reference year {load_population().year}" in text
-    assert "World Bank, World Development Indicators" in text
-    assert "A state of fewer than 100,000 people shows no rate" in text
-    assert (
-        "No rate is shown for Holy See (Vatican City State): the World Bank gives "
-        "no population figure."
-    ) in text
-
-
 def test_a_country_with_no_incident_says_so_and_the_ranking_stays(sample_data_dir):
     at = countries_at(country="DK")
 
@@ -234,7 +202,6 @@ def test_with_no_incident_in_the_selection_the_ranking_stays_and_the_selector_st
     assert selector(at).value == "AL"
     columns = ranking_columns(at)
     assert columns["events"]["type_config"]["max_value"] == 1
-    assert columns["rate"]["type_config"]["max_value"] == 1.0
 
 
 def test_the_country_page_shows_the_caption_of_the_last_30_days_for_a_month_dated_event(
@@ -324,7 +291,7 @@ def test_the_page_draws_the_title_and_its_caption_then_the_ranking_then_one_coun
     at = countries_at()
 
     order = [child.type for child in page_column(at).children.values()][1:]
-    assert order[:15] == [
+    assert order[:12] == [
         "title",
         "caption",
         "caption",
@@ -332,9 +299,6 @@ def test_the_page_draws_the_title_and_its_caption_then_the_ranking_then_one_coun
         "header",
         "caption",
         "dataframe",
-        "caption",
-        "caption",
-        "caption",
         "header",
         "selectbox",
         "caption",
@@ -392,7 +356,7 @@ def test_the_main_domain_of_a_state_is_the_biggest_bar_of_its_domain_panel_with_
     top = max(bars.values())
     expected = ", ".join(f"{name} ({top})" for name in bars if bars[name] == top)
     assert main_domains_of(at)["Germany"] == expected == "Information (3)"
-    assert list(ranking(at).columns)[:3] == ["rank", "events", "main_domain"]
+    assert list(ranking(at).columns) == ["rank", "events", "main_domain"]
 
 
 def test_the_main_domains_follow_the_filters_but_not_the_countries_filter(
@@ -423,15 +387,9 @@ def test_the_bars_of_the_ranking_end_at_the_largest_value_of_their_column(
         "max_value": 4,
         "color": "#151513",
     }
-    rate = columns["rate"]["type_config"]
-    assert rate["type"] == "progress"
-    assert rate["min_value"] == 0
-    assert rate["max_value"] == pytest.approx(1.2709, rel=1e-4)
-    assert rate["color"] == "#151513"
-    for name in ("events", "rate"):
-        assert columns[name]["help"] == (
-            "The bar runs from 0 to the highest value of this column."
-        )
+    assert columns["events"]["help"] == (
+        "The bar runs from 0 to the highest value of this column."
+    )
 
 
 def tile_links(at: AppTest) -> list:

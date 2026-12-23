@@ -51,7 +51,6 @@ DASHBOARD_MODULES = (
     "tracker",
     "tracker.clock",
     "tracker.reference.actors",
-    "tracker.reference.population",
     "tracker.schema",
     "tracker.sources",
     "tracker.sources.base",

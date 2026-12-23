@@ -24,23 +24,17 @@ from app.filter_query import COUNTRIES_KEY
 from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
 from app.state import view_state
 from tracker.display import charts, formats
-from tracker.display.countries import (
-    MIN_POPULATION,
-    RATE_FORMAT,
-    country_ranking,
-)
+from tracker.display.countries import country_ranking
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.labels import country_name, country_sort_key
+from tracker.display.labels import country_name
 from tracker.display.views import Filters, Shown, SourceStop
-from tracker.reference.population import Population, load_population
 from tracker.schema import EUROPEAN_STATES
-from tracker.sources import APP_DATASETS
 
 URL_PATH = COUNTRIES_PATH
 TITLE = lazy_gettext("Countries affected")
 DESCRIPTION = lazy_gettext(
-    "A ranking of the %(count)d states of the European list with the incidents per "
-    "million people, and the incidents of one country.",
+    "A ranking of the %(count)d states of the European list by incidents, and the "
+    "incidents of one country.",
     count=len(EUROPEAN_STATES),
 )
 PARAM = COUNTRY_KEY
@@ -63,7 +57,6 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     view = view_state()
     assert view.filters is not None, "the entry point draws the sidebar first"
     theme = charts.theme_of(st.context.theme.type == "dark")
-    population = load_population()
 
     st.title(gettext("Countries affected"))
     page_lines(loaded)
@@ -84,10 +77,10 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         if ranked.shown is not None
         else pd.DataFrame({"code": [], "domain": [], "events": []})
     )
-    ranking = country_ranking(counts, population.values, by_domain)
+    ranking = country_ranking(counts, by_domain)
     in_filter = ranking[ranking["code"].isin(view.filters.countries)]
     start = in_filter if len(in_filter) else ranking
-    ranking_table(ranking, population, theme)
+    ranking_table(ranking, theme)
     st.header(gettext("One country"))
     code = choose_country(ranking, str(start.iloc[0]["code"]))
     st.caption(
@@ -250,16 +243,13 @@ def tiles(shown: Shown, events_page: st.Page, code: str) -> None:
     overview.last_30_caption(shown)
 
 
-def ranking_table(
-    ranking: pd.DataFrame, population: Population, theme: charts.Theme
-) -> None:
-    """Draw the ranking of the states, its notes and the credit of the population.
+def ranking_table(ranking: pd.DataFrame, theme: charts.Theme) -> None:
+    """Draw the ranking of the states.
 
     A click on a header sorts the rows in the browser: the rank stays that of the count.
 
     Args:
         ranking: The ranking in the order of the count, from `country_ranking`.
-        population: The population table, for the credit line.
         theme: The theme of the charts: the bars of the table take its text colour.
     """
     st.header(gettext("Ranking of the states"))
@@ -273,9 +263,8 @@ def ranking_table(
         )
     )
     bar_help = gettext("The bar runs from 0 to the highest value of this column.")
-    top_rate = ranking["rate"].max()
     st.dataframe(
-        ranking[["rank", "country", "events", "main_domain", "population", "rate"]],
+        ranking[["rank", "country", "events", "main_domain"]],
         hide_index=True,
         placeholder="",
         column_config={
@@ -299,44 +288,5 @@ def ranking_table(
                     "are all named. An incident in two domains counts in both."
                 ),
             ),
-            "population": st.column_config.NumberColumn(
-                gettext("Population"), format=formats.count_format()
-            ),
-            "rate": st.column_config.ProgressColumn(
-                gettext("Incidents per million"),
-                help=bar_help,
-                format=RATE_FORMAT,
-                min_value=0,
-                max_value=float(top_rate) if top_rate > 0 else 1.0,
-                color=theme.ink,
-            ),
         },
-    )
-    st.caption(
-        gettext(
-            "A state of fewer than %(minimum)s people shows no rate: one "
-            "incident there would give a rate that reads as high.",
-            minimum=formats.number(MIN_POPULATION),
-        )
-    )
-    st.caption(
-        gettext(
-            "No rate is shown for %(countries)s: the World Bank gives no "
-            "population figure.",
-            countries=", ".join(
-                country_name(code)
-                for code in sorted(
-                    EUROPEAN_STATES - population.values.keys(), key=country_sort_key
-                )
-            ),
-        )
-    )
-    source = APP_DATASETS["population"]
-    st.caption(
-        gettext(
-            "Population: %(source)s, reference year %(year)d. The rate is the "
-            "incidents of the selection for each million people of that year.",
-            source=f"[{source.title}]({source.homepage})",
-            year=population.year,
-        )
     )

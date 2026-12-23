@@ -2130,7 +2130,7 @@ def test_a_source_with_no_published_row_is_not_named(sample_data_dir):
     assert list(sources_table(at).value["Source"]) == [SOURCES["eodi"].title]
     assert link_columns(at) == {"link_eodi": "EODI"}
     credits_entries = credit_entries(open_page(at, "credits"))
-    assert len(credits_entries) == 4
+    assert len(credits_entries) == 3
     credits_text = " ".join(credits_entries)
     assert SOURCES["eodi"].citation in credits_text
     assert SOURCES["leiden"].citation not in credits_text
@@ -4200,7 +4200,7 @@ def credit_entries(at: AppTest) -> list[str]:
     return [md.value for md in at.markdown if md.value.startswith("**[")]
 
 
-def test_the_credits_page_thanks_then_lists_the_sources_references_and_app_datasets(
+def test_the_credits_page_thanks_then_lists_the_sources_and_references(
     sample_data_dir,
 ):
     at = open_page(run_app(), "credits")
@@ -4213,10 +4213,6 @@ def test_the_credits_page_thanks_then_lists_the_sources_references_and_app_datas
         f"[{LEIDEN_SHOWN}]({SOURCES['leiden'].homepage})",
         "[GeoNames populated places (cities500)](https://www.geonames.org)",
         "[MISP galaxy, threat-actor cluster](https://github.com/MISP/misp-galaxy)",
-        (
-            "[World Bank, World Development Indicators, Population, total (SP.POP.TOTL)]"
-            "(https://data.worldbank.org/indicator/SP.POP.TOTL)"
-        ),
     ]
     assert entries[0].endswith(
         f"Licence: CC BY 4.0  \nCitation: {SOURCES['eodi'].citation}"

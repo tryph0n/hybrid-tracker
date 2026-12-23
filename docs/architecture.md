@@ -272,7 +272,6 @@ flowchart TB
   module_tracker_records["tracker.records"]
   module_tracker_reference_actors["tracker.reference.actors"]
   module_tracker_reference_geonames["tracker.reference.geonames"]
-  module_tracker_reference_population["tracker.reference.population"]
   module_tracker_schema["tracker.schema"]
   module_tracker_sources["tracker.sources"]
   module_tracker_sources_base["tracker.sources.base"]
@@ -290,7 +289,6 @@ flowchart TB
   module_check_mermaid_py["check_mermaid.py"]
   module_check_translations_py["check_translations.py"]
   module_cut_country_map_py["cut_country_map.py"]
-  module_fetch_population_py["fetch_population.py"]
   module_make_basemap_styles_py["make_basemap_styles.py"]
   module_make_formats_py["make_formats.py"]
   module_make_logo_py["make_logo.py"]
@@ -392,9 +390,7 @@ flowchart TB
   module_app_page_countries --> module_tracker_display_i18n
   module_app_page_countries --> module_tracker_display_labels
   module_app_page_countries --> module_tracker_display_views
-  module_app_page_countries --> module_tracker_reference_population
   module_app_page_countries --> module_tracker_schema
-  module_app_page_countries --> module_tracker_sources
   module_app_page_credits --> module_app_blocks
   module_app_page_credits --> module_app_cache
   module_app_page_credits --> module_tracker_display_credits
@@ -667,10 +663,6 @@ flowchart TB
   module_cut_country_map_py --> module_tracker_http
   module_cut_country_map_py --> module_tracker_paths
   module_cut_country_map_py --> module_tracker_schema
-  module_fetch_population_py --> module_tracker_errors
-  module_fetch_population_py --> module_tracker_http
-  module_fetch_population_py --> module_tracker_reference_population
-  module_fetch_population_py --> module_tracker_schema
   module_make_basemap_styles_py --> module_app_language
   module_make_basemap_styles_py --> module_tracker_display_basemap_files
   module_make_basemap_styles_py --> module_tracker_display_static_files
@@ -716,7 +708,7 @@ flowchart TB
 | `tracker.display.basemap` | `src/tracker/display/basemap.py` | What the points map takes from its tile provider: the style file, the font and the credit. |  |
 | `tracker.display.basemap_files` | `src/tracker/display/basemap_files.py` | The contract between the script that makes the basemap style files and the map. |  |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
-| `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with the rate per million. | pandas |
+| `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents. | pandas |
 | `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
 | `tracker.display.formats` | `src/tracker/display/formats.py` | Numbers, dates and country names in the language of the page. |  |
@@ -741,7 +733,6 @@ flowchart TB
 | `tracker.records` | `src/tracker/records.py` | Lineage and failure records of the sources, kept in the raw store. | pandas |
 | `tracker.reference.actors` | `src/tracker/reference/actors.py` | Threat-group lookup from the MISP galaxy threat-actor cluster. | pandas |
 | `tracker.reference.geonames` | `src/tracker/reference/geonames.py` | GeoNames populated places - reference data, not an event source. | pandas |
-| `tracker.reference.population` | `src/tracker/reference/population.py` | The population of the states of the European list, for one reference year. |  |
 | `tracker.schema` | `src/tracker/schema.py` | Unified event schema shared by every source adapter. | pandas |
 | `tracker.sources` | `src/tracker/sources/__init__.py` | Registry of data sources. |  |
 | `tracker.sources.base` | `src/tracker/sources/base.py` | Base class of each kind of source. | pandas |
@@ -759,7 +750,6 @@ flowchart TB
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |
 | `check_translations.py` | `scripts/check_translations.py` | Fail when a French version of a docs page does not follow its English page. | babel |
 | `cut_country_map.py` | `scripts/cut_country_map.py` | Cut the Natural Earth admin-0 countries file for the countries map. |  |
-| `fetch_population.py` | `scripts/fetch_population.py` | Write the population of the states of the European list for one year. |  |
 | `make_basemap_styles.py` | `scripts/make_basemap_styles.py` | Make the basemap style files of the points map. |  |
 | `make_formats.py` | `scripts/make_formats.py` | Write the language files of the app from the Babel locale data. | babel, pycountry |
 | `make_logo.py` | `scripts/make_logo.py` | Draw the wordmark of the site as letter paths and write \`src/static/logo.svg\`. | fontTools |
