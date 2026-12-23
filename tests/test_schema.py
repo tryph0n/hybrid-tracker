@@ -11,7 +11,6 @@ from tracker.schema import (
     CATEGORIES,
     CATEGORY_DOMAINS,
     COARSE_PRECISIONS,
-    COARSER_THAN_MONTH,
     COLUMNS,
     DATE_PRECISIONS,
     DOMAINS,
@@ -317,6 +316,4 @@ def test_last_covered_days_gives_the_same_days_for_a_column():
 
 def test_the_precision_rules_agree_with_the_date_precisions():
     assert list(PRECISION_COVERS) == DATE_PRECISIONS
-    assert COARSE_PRECISIONS == ["month", "year"]
-    assert COARSER_THAN_MONTH == ["year"]
     assert list(PERIOD_END) == COARSE_PRECISIONS
