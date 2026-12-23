@@ -22,6 +22,7 @@ flowchart LR
   image("Docker image on Docker Hub")
   render("App on Render")
   docs("Docs on Read the Docs")
+  pages("Front page on GitHub Pages")
   alerts("Alerts to the owner")
   sources --> pipeline
   pipeline <--> raw
@@ -30,6 +31,7 @@ flowchart LR
   pipeline --> image
   image --> render
   nc --> render
+  pipeline --> pages
   pipeline --> alerts
   repo("GitHub repository") --> docs
 ```
@@ -179,14 +181,14 @@ actions.
 
 - A failed daily or manual run opens one issue with the label
   `pipeline-failure`. The next successful daily run closes it.
-- The heartbeat waits for Data, Hugging Face publish and Source alerts only: a
-  failed GitHub Pages job opens the failure issue and does not stop the ping.
 - A successful daily run pings a heartbeat monitor, which alerts the owner
   when no ping arrives. It catches a daily run that the external scheduler does
   not start, which fails nothing. The scheduler holds a GitHub token with the
   repository permission "Actions: write" on this repository only, because the
   dispatch call needs it and nothing more
   ([GitHub REST](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens)).
+- The heartbeat waits for Data, Hugging Face publish and Source alerts only: a
+  failed GitHub Pages job opens the failure issue and does not stop the ping.
 - A source with a cause in the quality check gets its own issue, with the label
   `source-alert`.
 

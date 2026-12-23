@@ -90,6 +90,7 @@ flowchart LR
   image("Docker image on Docker Hub")
   render("App on Render")
   docs("Docs on Read the Docs")
+  pages("Front page on GitHub Pages")
   alerts("Alerts to the owner")
   sources --> pipeline
   pipeline <--> raw
@@ -98,6 +99,7 @@ flowchart LR
   pipeline --> image
   image --> render
   nc --> render
+  pipeline --> pages
   pipeline --> alerts
   repo("GitHub repository") --> docs
 ```
