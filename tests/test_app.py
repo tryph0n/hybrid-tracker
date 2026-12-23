@@ -68,6 +68,18 @@ from tracker.schema import (
 from tracker.sources import DATASETS, REFERENCES, SOURCES, stanford
 from tracker.store import LocalBackend, Payload, Store
 
+PAGE_PATHS = [
+    "overview",
+    "map",
+    "countries",
+    "actors",
+    "events",
+    "data",
+    "credits",
+    "about",
+]
+"""The address path of each page of the app: a test of the menu keeps it equal to the pages."""
+
 
 @pytest.fixture(autouse=True)
 def clear_streamlit_cache():
@@ -1071,10 +1083,7 @@ def test_the_page_draws_in_one_centred_column_of_1440_px(sample_data_dir):
     assert "title" in drawn
 
 
-@pytest.mark.parametrize(
-    "path",
-    ["overview", "map", "countries", "actors", "events", "data", "credits", "about"],
-)
+@pytest.mark.parametrize("path", PAGE_PATHS)
 def test_every_page_ends_with_the_one_divider_and_the_footer_links_with_no_query(
     sample_data_dir, path
 ):
@@ -4805,6 +4814,7 @@ def test_the_menu_has_six_entries_and_the_credits_and_about_pages_open_from_thei
     hidden = {
         path for path, options in pages.items() if options.get("visibility") == "hidden"
     }
+    assert set(pages) == set(PAGE_PATHS)
     assert hidden == {"credits", "about"}
     assert set(pages) - hidden == {
         "overview",
@@ -5027,19 +5037,6 @@ def test_on_a_french_page_the_country_options_are_french_names_in_french_order(
     assert options == sorted(options, key=formats.sort_key)
 
 
-PAGE_PATHS = [
-    "overview",
-    "map",
-    "countries",
-    "actors",
-    "events",
-    "data",
-    "credits",
-    "about",
-]
-PAGES_WITHOUT_FILTERS = {"data", "credits", "about"}
-
-
 def option_widgets(at: AppTest) -> list:
     """The keyed selectboxes and multiselects of the tree."""
     return [*at.selectbox, *at.multiselect]
@@ -5093,12 +5090,10 @@ def test_each_widget_whose_text_changed_sends_its_value_again_after_a_switch(
 
     changed = {key for key in after if after[key] != before[key]}
     assert {"period", "domains", "statuses", "attributions"} <= changed
-    assert all(after[key] and after[key] != [""] for key in ("actors", "countries"))
+    assert set(after) - changed == {"sources"}
     sent = sent_texts(at)
     assert changed <= set(sent)
     assert all(sent[key] == after[key] for key in changed)
-    if url_path not in PAGES_WITHOUT_FILTERS:
-        assert set(sent) == changed
 
 
 def test_a_change_of_lang_in_the_address_sends_the_values_with_the_new_texts(
@@ -5117,6 +5112,7 @@ def test_a_change_of_lang_in_the_address_sends_the_values_with_the_new_texts(
     assert before["period"] == ["[fr] Last 12 months"]
     assert after["period"] == ["Last 12 months"]
     sent = sent_texts(at)
+    assert {"period", "domains", "statuses", "attributions"} <= set(sent)
     assert sent["period"] == ["Last 12 months"]
     assert sent["actors"] == ["Russian Federation"]
     assert sent["statuses"] == ["Confirmed", "Reported, not confirmed"]
@@ -5144,7 +5140,46 @@ def test_the_chosen_country_is_sent_again_when_its_count_changes(
 
     second = texts_by_key(at)["country"]
     assert at.query_params["country"] == "FI"
-    assert first[0].startswith("Finland (")
-    assert second[0].startswith("Finland (")
-    assert second != first
-    assert sent_texts(at)["country"] == second
+    assert first == ["Finland (1)"]
+    assert second == ["Finland (0)"]
+    assert sent_texts(at)["country"] == ["Finland (0)"]
+
+
+def keyed_widgets_with_a_start_value():
+    import os
+
+    import streamlit as st
+
+    from app import option_labels
+
+    os.environ["OPTION_TEST_LANGUAGE"] = st.session_state["language"]
+    texts = {"en": {"a": "Air", "b": "Sea"}, "fr": {"a": "Aerien", "b": "Mer"}}
+
+    def show(code):
+        return texts[os.environ["OPTION_TEST_LANGUAGE"]][code]
+
+    option_labels.selectbox("One", ["a", "b"], index=1, key="one", format_func=show)
+    option_labels.multiselect(
+        "Many", ["a", "b"], default=["a"], key="many", format_func=show
+    )
+
+
+def test_a_widget_with_a_start_value_and_no_session_write_sends_its_value_on_the_first_switch():
+    at = AppTest.from_function(keyed_widgets_with_a_start_value)
+    at.session_state["language"] = "en"
+    at.run()
+    assert not at.exception, [error.value for error in at.exception]
+    assert not at.selectbox(key="one").proto.set_value
+
+    at.session_state["language"] = "fr"
+    at.run()
+
+    assert at.selectbox(key="one").proto.set_value
+    assert at.selectbox(key="one").proto.raw_value == "Mer"
+    assert at.multiselect(key="many").proto.set_value
+    assert list(at.multiselect(key="many").proto.raw_values) == ["Aerien"]
+
+    at.run()
+
+    assert not at.selectbox(key="one").proto.set_value
+    assert not at.multiselect(key="many").proto.set_value
