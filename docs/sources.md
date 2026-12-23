@@ -18,8 +18,9 @@ The groups are the verdicts:
   written permission that allows redistribution under CC BY or CC BY-NC. A yes
   moves its row to "Use now", a no to "Link only".
   Answers are in [permissions](permissions.md).
-- Link only: the terms forbid derivatives or redistribution, so the source is
-  linked and never copied.
+- Link only: the source is linked and never copied, and the row of each source
+  gives the reason: the terms, the scope, no data file, ShareAlike terms or a
+  refused permission.
 - Set aside: checked and not used, with the reason.
 
 Usable means "Use now". A yes in [permissions](permissions.md) moves the row of a
@@ -66,6 +67,7 @@ Official feeds that are not usable:
 | Washington Institute, Iranian External Operations | All rights reserved | https://www.washingtoninstitute.org/about/rights-permissions | 24 November 2026 |
 | Freedom House, transnational repression (no data file; database on request) | Non-commercial use with acknowledgement; no redistribution without written permission | https://freedomhouse.org/about-us/content-permissions | 24 November 2026 |
 | GPSJam | None stated | https://gpsjam.org/about | 24 November 2026 |
+| EBU Eurovision News Spotlight, map of hybrid-war incidents in Europe (no request sent) | No download. The page reserves republication for EBU members; others must contact Spotlight. | https://spotlight.ebu.ch/p/russia-hybrid-war-europe-incidents-map | 27 November 2026 |
 
 ## Link only
 

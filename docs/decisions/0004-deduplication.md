@@ -186,7 +186,10 @@ pair to the matched pairs, and it joins clusters before the pairs of the rule
 The files do not hold these pairs:
 
 - `eodi:EODI-2025-00005` and `leiden:018349739d34` (`unsure`). The EODI row
-  can be a copy of `eodi:EODI-2025-00335` in EODI.
+  can be a copy of `eodi:EODI-2025-00335` in EODI. EODI removed the row
+  `eodi:EODI-2025-00005`: the NonCommercial dataset holds it at revision
+  `6f2b8c5` (2 December 2026) and not from revision `df9a124` (3 December
+  2026). The pair stays here as an example, and in the labelled sample.
   "Duplicates in one source" keeps the two EODI rows apart, so the pair stays
   out of the files.
 - `eodi:EODI-2025-00309` (Skrydstrup) and `leiden:eddd659ee167` (`no_match`).
@@ -553,6 +556,12 @@ Facts that the decision depends on:
 - Each of the 3 pairs that look like one incident has a place or a date error
   in one row: for example `eodi:EODI-2025-00005` is placed at Charleroi airport, and
   its sources name Brussels Airport. EODI can correct such rows at the source.
+  Note of 23 December 2026: after the project sent these 3 pairs to EODI on
+  2 December 2026, EODI removed one row of each pair (`eodi:EODI-2025-00005`,
+  `eodi:EODI-2026-00168` and `eodi:EODI-2026-00311`). The first revision of the
+  NonCommercial dataset without them is `df9a124` (3 December 2026); the last
+  with them is `6f2b8c5` (2 December 2026). The counts of this review come
+  from a review by hand before the corrections, and keep their measure.
 - Leiden gives no pair under this rule, because its rows have no place below
   the country and no coordinates. Rows of Leiden with the same title are one
   activity over several years: Leiden records one row for each calendar year.
@@ -634,7 +643,11 @@ Reasons:
 - The counts are de-duplicated across sources only. EODI has rows that can
   describe one incident, for example `eodi:EODI-2025-00005` and
   `eodi:EODI-2025-00335`, which both record a closure of Brussels Airport on
-  6 November 2025. "Duplicates in one source" keeps such rows apart. The README
+  6 November 2025. EODI removed `eodi:EODI-2025-00005` after the project sent
+  it the pair on 2 December 2026 (the first revision of the NonCommercial
+  dataset without it is `df9a124`, 3 December 2026), so the example is no
+  longer a pair of the data. "Duplicates in one source" keeps such rows
+  apart. The README
   text that #94 writes says "de-duplicated across sources only" and links to
   #147.
 - The match rule does not join a CEDB row and a EuRepoC row of one incident:
