@@ -12,3 +12,4 @@ docs/locale/**/*.mo
 src/tracker/locales/**/*.mo
 .env
 browser-screenshots/
+site/
