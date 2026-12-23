@@ -64,7 +64,7 @@ def render_where(
         theme: The theme of the charts.
         countries: The countries chosen in the sidebar.
         events_page: The Events page, which the tiles under the split line open.
-        events_params: The query parameters of the tile links, as `link_params` gives them.
+        events_params: The query parameters of the tile links, as `view_params` gives them.
     """
     lines = shown.lines
     bars = shown.bars

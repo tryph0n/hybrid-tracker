@@ -12,7 +12,7 @@ import streamlit as st
 from app import cache, language
 from app.filter_query import view_query
 from app.language import session_language
-from app.state import TOKEN_PARAM, next_link_token, view_state
+from app.state import TOKEN_PARAM, ViewState, next_link_token, view_state
 from tracker.display import formats, i18n
 from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
@@ -116,9 +116,7 @@ EVENTS_PATH = "events"
 """The address path of the Events page."""
 
 
-def link_params(
-    query: str, language_code: str, in_address: bool
-) -> dict[str, list[str]]:
+def view_params(view: ViewState, query: str | None = None) -> dict[str, list[str]]:
     """Return the query parameters of a link from one page to another.
 
     A link opened in a new tab starts a session that takes the filters from the
@@ -127,13 +125,13 @@ def link_params(
     same from page to page.
 
     Args:
-        query: The query string of the filters, as `share_query` gives it.
-        language_code: The language of the view.
-        in_address: True when the address of the view holds `lang`.
+        view: The view state of the page.
+        query: The query string of the filters, as `share_query` gives it. The
+            query of the view when None.
     """
-    params = parse_qs(query, keep_blank_values=True)
-    if in_address:
-        params[language.PARAM] = [language_code]
+    params = parse_qs(view.query if query is None else query, keep_blank_values=True)
+    if language.PARAM in st.query_params:
+        params[language.PARAM] = [view.language]
     return params
 
 
@@ -243,11 +241,7 @@ def filter_link(
             that it does not name keeps the value of the view.
     """
     view = view_state()
-    params = link_params(
-        view_query({**view.values, **changes}, view.published),
-        view.language,
-        language.PARAM in st.query_params,
-    )
+    params = view_params(view, view_query({**view.values, **changes}, view.published))
     params[TOKEN_PARAM] = [next_link_token()]
     return events_link(label, events_page, params, WHERE_ALL)
 

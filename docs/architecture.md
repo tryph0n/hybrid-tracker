@@ -423,7 +423,6 @@ flowchart TB
   module_app_page_events --> module_tracker_sources
   module_app_page_map --> module_app_blocks
   module_app_page_map --> module_app_cache
-  module_app_page_map --> module_app_language
   module_app_page_map --> module_app_page_countries
   module_app_page_map --> module_app_page_events
   module_app_page_map --> module_app_state
@@ -432,7 +431,6 @@ flowchart TB
   module_app_page_map --> module_tracker_display_i18n
   module_app_page_overview --> module_app_blocks
   module_app_page_overview --> module_app_cache
-  module_app_page_overview --> module_app_language
   module_app_page_overview --> module_app_overview
   module_app_page_overview --> module_app_page_actors
   module_app_page_overview --> module_app_page_countries

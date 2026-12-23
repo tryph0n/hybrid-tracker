@@ -4,8 +4,8 @@ from collections.abc import Callable
 
 import streamlit as st
 
-from app import cache, language, page_countries, page_events, where
-from app.blocks import link_params, page_lines, shown_or_message
+from app import cache, page_countries, page_events, where
+from app.blocks import page_lines, shown_or_message, view_params
 from app.state import view_state
 from tracker.display import charts
 from tracker.display.i18n import gettext, lazy_gettext
@@ -37,7 +37,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     if shown is None:
         return
 
-    params = link_params(view.query, view.language, language.PARAM in st.query_params)
+    params = view_params(view)
     where.render_where(
         shown,
         key,

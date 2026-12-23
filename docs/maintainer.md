@@ -134,7 +134,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the start of each title shows on a narrow screen) and the timeline. Under the
   table of the latest events the link "All incidents" opens the
   Events page with the filters of the view in its query, `where=all` and `lang`
-  only when the address holds it (`blocks.link_params`), because the table is a
+  only when the address holds it (`blocks.view_params`), because the table is a
   preview and the Events page lists every incident. The Overview draws no map: a map stays only if it adds
   a synthesis. After the timeline come the card "Incidents per domain"
   (`blocks.domain_mix_card`, the card of the Countries affected page too) and

@@ -233,7 +233,7 @@ def headline_figures(
         sources: The number of sources that have rows in the data.
         events_page: The Events page.
         countries_page: The Countries affected page.
-        params: The query parameters of the page links, as `link_params` gives them.
+        params: The query parameters of the page links, as `view_params` gives them.
     """
     countries_help = (
         f"{COUNTRIES_HELP} "
@@ -351,7 +351,7 @@ def where_tiles(
         key: The key of the filter state, from `cache.state_key`.
         map_page: The Geography page, which the link under the tiles opens.
         events_page: The Events page, which the tiles open.
-        params: The query parameters of the links, as `link_params` gives them.
+        params: The query parameters of the links, as `view_params` gives them.
     """
     st.header(gettext("Place given by the sources"))
     parts = where_parts(cache.where_split_of(shown.lines, key))
@@ -375,7 +375,7 @@ def latest_events(
     Args:
         shown: The tables of the filter state.
         events_page: The Events page.
-        events_params: The query parameters of the link, as `link_params` gives them.
+        events_params: The query parameters of the link, as `view_params` gives them.
     """
     latest = shown.lines.head(LATEST_EVENTS)
     st.header(gettext("Latest events"))
@@ -414,7 +414,7 @@ def countries_block(
         filters: The filters of the sidebar.
         theme: The theme of the session.
         countries_page: The Countries affected page, which the link opens.
-        params: The query parameters of the link, as `link_params` gives them.
+        params: The query parameters of the link, as `view_params` gives them.
     """
     top = top_countries(shown.by_country, TOP_ROWS)
     if top.empty:
@@ -453,7 +453,7 @@ def states_block(
         key: The key of the filter state, from `cache.state_key`.
         theme: The theme of the session.
         actors_page: The Actors page, which the link opens.
-        params: The query parameters of the link, as `link_params` gives them.
+        params: The query parameters of the link, as `view_params` gives them.
     """
     top = state_rows(shown, key, TOP_ROWS)
     st.header(gettext("States named by the sources: top %(count)d", count=len(top)))
@@ -487,7 +487,7 @@ def named_blocks(
         theme: The theme of the session.
         countries_page: The Countries affected page.
         actors_page: The Actors page.
-        params: The query parameters of the links, as `link_params` gives them.
+        params: The query parameters of the links, as `view_params` gives them.
     """
     left, right = st.columns(2)
     with left:
