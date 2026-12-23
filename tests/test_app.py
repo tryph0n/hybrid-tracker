@@ -14,7 +14,7 @@ import zipfile
 from collections.abc import Callable
 from datetime import date
 from unittest.mock import create_autospec
-from urllib.parse import parse_qs, urlencode
+from urllib.parse import parse_qs
 
 import numpy as np
 import pandas as pd
@@ -5093,7 +5093,7 @@ def test_each_widget_whose_text_changed_sends_its_value_again_after_a_switch(
 
     changed = {key for key in after if after[key] != before[key]}
     assert {"period", "domains", "statuses", "attributions"} <= changed
-    assert all(after[key] and after[key] != [""] for key in {"actors", "countries"})
+    assert all(after[key] and after[key] != [""] for key in ("actors", "countries"))
     sent = sent_texts(at)
     assert changed <= set(sent)
     assert all(sent[key] == after[key] for key in changed)
