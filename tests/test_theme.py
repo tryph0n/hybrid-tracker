@@ -7,10 +7,11 @@ import pytest
 from colour_helpers import blend, contrast
 from conftest import ROOT
 
+from tracker.paths import STATIC_DIR
+
 CONFIG = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text())
 THEME = CONFIG["theme"]
-STATIC = ROOT / "src" / "static"
-FONTS = STATIC / "fonts"
+FONTS = STATIC_DIR / "fonts"
 
 
 @pytest.fixture(params=["light", "dark"])
@@ -77,8 +78,8 @@ def test_the_logo_is_letter_paths_in_the_colour_of_the_favicon_that_reads_on_eac
 ):
     colours, sidebar = palette
     svg = "{http://www.w3.org/2000/svg}"
-    logo = ET.parse(STATIC / "logo.svg").getroot()
-    square = ET.parse(STATIC / "favicon.svg").getroot().find(f"{svg}rect")
+    logo = ET.parse(STATIC_DIR / "logo.svg").getroot()
+    square = ET.parse(STATIC_DIR / "favicon.svg").getroot().find(f"{svg}rect")
     fill = square.get("fill")
 
     assert {element.tag for element in logo.iter()} == {f"{svg}svg", f"{svg}path"}
