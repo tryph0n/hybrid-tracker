@@ -38,6 +38,8 @@ from tracker.display.views import (
     country_bars,
     country_only,
     coverage_bars,
+    date_text,
+    date_texts,
     definitions_table,
     freshness_table,
     has_point,
@@ -62,6 +64,7 @@ from tracker.display.views import (
     source_date,
     source_stops,
     sources_table,
+    span_texts,
     split_by_scope,
     split_timeline,
     stop_mark,
@@ -1383,6 +1386,7 @@ def test_the_sources_table_texts_follow_the_language_of_the_session(
             "date": pd.to_datetime(
                 ["2026-01-01", "2026-02-01", "2023-08-31", "2026-03-01"]
             ),
+            "date_precision": "day",
         }
     )
 
@@ -1400,6 +1404,91 @@ def test_the_sources_table_texts_follow_the_language_of_the_session(
         "CC BY 4.0",
         "[fr] Reuse authorised with acknowledgement of the source (EEAS legal notice)",
     ]
+
+
+@pytest.mark.parametrize(
+    ("precision", "expected"),
+    [
+        pytest.param("day", "2025-03-04", id="day"),
+        pytest.param("approximate", "2025-03-04~", id="approximate"),
+        pytest.param("month", "2025-03", id="month"),
+        pytest.param("year", "2025", id="year"),
+    ],
+)
+def test_a_date_shows_at_its_precision(precision, expected):
+    assert date_text(pd.Timestamp("2025-03-04"), precision) == expected
+
+
+def test_a_missing_date_gives_an_empty_text_whatever_the_precision():
+    assert date_text(pd.NaT, "month") == ""
+
+
+def test_the_texts_of_dates_of_every_precision_sort_by_text_in_the_order_of_the_dates():
+    dates = pd.to_datetime(["2025-03-04", "2025-03-04", "2025-03-01", "2025-01-01"])
+    precisions = pd.Series(["approximate", "day", "month", "year"])
+
+    texts = date_texts(pd.Series(dates), precisions)
+
+    assert sorted(texts) == ["2025", "2025-03", "2025-03-04", "2025-03-04~"]
+
+
+def test_the_date_texts_of_a_column_keep_the_index_and_the_order_of_the_dates():
+    dates = pd.Series(pd.to_datetime(["2025-03-01", pd.NaT]), index=[7, 3])
+
+    texts = date_texts(dates, pd.Series(["year", "day"], index=[7, 3]))
+
+    assert texts.to_dict() == {7: "2025", 3: ""}
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        pytest.param(
+            [("2022-01-01", "month"), ("2022-01-01", "day"), ("2023-05-02", "day")],
+            ("2022-01-01", "2023-05-02"),
+            id="a-day-and-a-month-row-at-the-first-date-give-the-day",
+        ),
+        pytest.param(
+            [("2022-01-01", "day"), ("2023-05-01", "day"), ("2023-05-01", "month")],
+            ("2022-01-01", "2023-05"),
+            id="a-day-and-a-month-row-at-the-newest-date-give-the-month",
+        ),
+        pytest.param(
+            [("2022-01-01", "month"), ("2022-01-01", "year"), ("2023-01-01", "year")],
+            ("2022-01", "2023"),
+            id="a-year-row-is-coarser-than-a-month-row",
+        ),
+        pytest.param(
+            [("2022-01-01", "approximate"), ("2022-01-01", "year")],
+            ("2022-01-01~", "2022"),
+            id="an-approximate-row-is-finer-than-a-year-row",
+        ),
+    ],
+)
+def test_the_first_and_newest_date_of_a_source_show_the_finest_and_the_coarsest_precision(
+    rows, expected
+):
+    own = pd.DataFrame(rows, columns=["date", "date_precision"])
+    own["date"] = pd.to_datetime(own["date"])
+
+    assert span_texts(own) == expected
+
+
+def test_the_sources_table_keeps_the_days_of_the_coverage_chart_beside_the_texts():
+    events = pd.DataFrame(
+        {
+            "source": ["leiden", "leiden"],
+            "date": pd.to_datetime(["2022-01-01", "2023-05-01"]),
+            "date_precision": ["month", "month"],
+        }
+    )
+
+    table = sources_table(events, None, ["leiden"], {}, SOURCES)
+
+    assert table.loc[0, ["From", "To"]].tolist() == [date(2022, 1, 1), date(2023, 5, 1)]
+    assert table.loc[0, ["From text", "To text"]].tolist() == ["2022-01", "2023-05"]
+    bars, _ = coverage_bars(table)
+    assert bars.loc[0, ["From", "To"]].tolist() == [date(2022, 1, 1), date(2023, 5, 1)]
 
 
 def test_the_outside_note_with_a_filter_and_a_counted_state_of_the_list_says_also():
@@ -1897,9 +1986,23 @@ def panel_frames():
     rows = pd.DataFrame(
         [
             {c: f"{c}-a1" for c in columns}
-            | {"source": "eodi", "cluster_id": "a", "n_sources": 3},
+            | {
+                "source": "eodi",
+                "cluster_id": "a",
+                "n_sources": 3,
+                "date": pd.Timestamp("2025-03-01"),
+                "end_date": pd.Timestamp("2025-05-01"),
+                "date_precision": "month",
+            },
             {c: f"{c}-a2" for c in columns}
-            | {"source": "leiden", "cluster_id": "a", "n_sources": 3},
+            | {
+                "source": "leiden",
+                "cluster_id": "a",
+                "n_sources": 3,
+                "date": pd.Timestamp("2025-03-04"),
+                "end_date": pd.Timestamp("2025-03-06"),
+                "date_precision": "approximate",
+            },
             {c: f"{c}-b1" for c in columns}
             | {
                 "source": "eodi",
@@ -1907,6 +2010,7 @@ def panel_frames():
                 "n_sources": 1,
                 "date": pd.Timestamp("2025-10-04"),
                 "end_date": pd.NaT,
+                "date_precision": "day",
                 "lat": float("nan"),
                 "actor_name": None,
                 "is_canonical": True,
@@ -1944,8 +2048,27 @@ def test_the_panel_gives_the_words_of_the_table_beside_the_stored_codes():
         "actors": "actor_names-a2",
         "lat": "lat-a2",
         "lon": "lon-a2",
+        "date": "2025-03-04~",
+        "end_date": "2025-03-06~",
     }
     assert panel.rows[1]["event_status"] == "event_status-a2"
+
+
+def test_the_panel_words_give_each_date_at_its_precision_beside_the_stored_days():
+    lines, rows = panel_frames()
+
+    month = incident_panel(lines, rows, [1])
+    day = incident_panel(lines, rows, [0])
+
+    assert (month.words[0]["date"], month.words[0]["end_date"]) == (
+        "2025-03",
+        "2025-05",
+    )
+    assert (month.rows[0]["date"], month.rows[0]["end_date"]) == (
+        "2025-03-01",
+        "2025-05-01",
+    )
+    assert (day.words[0]["date"], day.words[0]["end_date"]) == ("2025-10-04", "")
 
 
 def test_the_panel_of_a_row_shows_a_missing_field_as_an_empty_text_and_a_date_as_a_day():

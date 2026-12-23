@@ -1512,7 +1512,7 @@ def test_the_overview_lists_the_five_latest_events_newest_first_with_no_download
     ]
     assert not table.proto.column_order
     assert json.loads(str(table.proto.columns))["date"]["pinned"] is False
-    assert max(dates) == pd.Timestamp(read_all_events()["date"].max())
+    assert max(dates) == read_all_events()["date"].max()
     assert downloads == []
 
 
@@ -1605,6 +1605,23 @@ def test_the_search_stays_after_a_switch_to_another_page_and_back(
     assert at.text_input(key="search").value == SEARCH_PLACE
     assert list(event_table(at)["title"]) == [BROGEL_TITLE]
     assert at.query_params["search"] == SEARCH_PLACE
+
+
+def test_the_events_table_marks_an_approximate_date_and_its_end_date_and_says_what_the_mark_means(
+    sample_data_dir,
+):
+    link_incidents(**{VILNIUS_EODI: {"date_precision": "approximate"}})
+    at = run_app()
+
+    vilnius = line_of(at, VILNIUS_TITLE)
+
+    assert vilnius["date"] == "2025-10-04~"
+    assert vilnius["end_date"] == "2025-10-05~"
+    columns = json.loads(events_table(at).proto.columns)
+    assert "approximate" in columns["date"]["help"]
+    assert columns["end_date"]["help"] == columns["date"]["help"]
+    assert "" in events_table(at).value["end_date"].tolist()
+    assert "None" not in str(events_table(at).value["end_date"].tolist())
 
 
 def events_at(**address: str) -> AppTest:
@@ -2314,6 +2331,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         "subheader",
         "plotly_chart",
         "caption",
+        "caption",
         "Markers and legend",
         "markdown",
         "markdown",
@@ -2334,17 +2352,18 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         "page_link",
     ]
     assert section[19].value == "8 incidents at a place"
-    assert section[30].value == f"9 {BARS_TITLE}"
-    assert section[33].value.startswith(BARS_LIMIT)
-    assert section[36].value == "Incidents per country"
+    assert "approximate" in section[22].value
+    assert section[31].value == f"9 {BARS_TITLE}"
+    assert section[34].value.startswith(BARS_LIMIT)
+    assert section[37].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 3
     assert section[21].value.startswith("[OpenFreeMap](https://openfreemap.org) ")
     map_figure = pio.from_json(section[20].proto.spec)
-    assert pio.from_json(section[32].proto.spec) == bars_chart(at)
+    assert pio.from_json(section[33].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
-    assert pio.from_json(section[37].proto.spec).data[0].type == "choropleth"
+    assert pio.from_json(section[38].proto.spec).data[0].type == "choropleth"
 
 
 def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
@@ -2630,11 +2649,7 @@ def test_the_events_page_lists_the_incidents_with_no_country_that_the_map_page_n
     assert not [t for t in on_map.dataframe if "place" in t.value.columns]
     assert not [m for m in on_map.markdown if "no point on the map, no bar" in m.value]
     listed = events_table(on_events).value
-    assert list(listed["date"].astype(str).str[:10]) == [
-        "2025-03-05",
-        "2024-06-01",
-        "2022-01-01",
-    ]
+    assert list(listed["date"]) == ["2025-03-05", "2024", "2022-01"]
     assert listed["place"].fillna("").tolist() == [
         "Gulf of Finland",
         "",
@@ -2726,8 +2741,13 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert placeholder == ""
     assert table.loc[SOURCES["eodi"].title, "Events"] == len(read_events("eodi"))
     assert pd.isna(table.loc[CONTEXT_TITLE, "Events"])
-    assert str(table.loc[CONTEXT_TITLE, "From"]) == "2026-10-30"
-    assert str(table.loc[CONTEXT_TITLE, "To"]) == "2026-11-03"
+    assert (table.loc[CONTEXT_TITLE, "From"], table.loc[CONTEXT_TITLE, "To"]) == (
+        "2026-10-30",
+        "2026-11-03",
+    )
+    shown = json.loads(sources_table(at).proto.columns)
+    assert shown["From"]["label"] == "From" and "approximate" in shown["To"]["help"]
+    assert list(sources_table(at).value.columns).count("From") == 1
     assert at.multiselect(key="sources").options == ["EODI", "Leiden"]
     assert at.multiselect(key="sources").value == ["eodi", "leiden"]
     columns = json.loads(sources_table(at).proto.columns)
@@ -4334,6 +4354,7 @@ def draw_one_panel() -> None:
         "n_sources": 1,
         "date": pd.Timestamp("2025-10-04"),
         "end_date": pd.NaT,
+        "date_precision": "day",
         "lat": 50.45,
         "lon": 4.5,
         "actor_name": None,
@@ -4387,6 +4408,7 @@ def draw_panel_and_table() -> None:
     draw_one_panel()
     row = {column: [f"{column}-x"] for column in INCIDENT_FIELDS}
     row["date"] = row["end_date"] = [pd.Timestamp("2025-10-04")]
+    row["date_precision"] = ["day"]
     blocks.incident_table(pd.DataFrame(row), [], columns=list(INCIDENT_FIELDS))
 
 
@@ -4410,6 +4432,7 @@ def test_the_detail_the_incident_table_and_the_hover_give_one_word_to_each_share
     hover_row = pd.Series(
         {
             "date": pd.Timestamp("2025-10-04"),
+            "date_precision": "day",
             "place": "p",
             "category_label": "c",
             "drone_presence_label": "d",
@@ -4802,8 +4825,8 @@ def test_the_latest_events_end_with_one_events_link_that_opens_the_full_list_wit
 
 
 DATE_RULE = (
-    "An event with a date known to the month or year only is dated the 1st of the "
-    "month or 1 January."
+    "An event with a date known to the month or year only shows the month or the "
+    "year, and stands at the 1st of the month or 1 January in the order."
 )
 
 

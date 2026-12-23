@@ -248,6 +248,12 @@ PRECISION_COVERS = {
 COVERS_ORDER = ["day", "month", "year"]
 """The values of `PRECISION_COVERS`, from the narrowest to the widest."""
 
+APPROXIMATE = "approximate"
+"""The `date_precision` of a day that the source marks as approximate."""
+
+COVERS_FORMAT = {"day": DAY_FORMAT, "month": "%Y-%m", "year": "%Y"}
+"""The `strftime` format of a date by what it covers (a value of `PRECISION_COVERS`)."""
+
 COARSE_PRECISIONS = [p for p in DATE_PRECISIONS if PRECISION_COVERS[p] != "day"]
 """The precisions coarser than a day: the date is the first day of its period."""
 

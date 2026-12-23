@@ -9,6 +9,7 @@ from app import cache, data_limits, page_about, page_credits
 from app.blocks import TEXT_WIDTH, chart_card, chart_config
 from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.texts import approximate_help
 from tracker.display.views import (
     coverage_bars,
     definitions_table,
@@ -100,7 +101,9 @@ def sources_section(
     """
     section_header("sources")
     st.dataframe(
-        table,
+        table.drop(columns=["From", "To"]).rename(
+            columns={"From text": "From", "To text": "To"}
+        ),
         # A missing value shows as a blank cell, not "None", and Events stays a
         # number column, so it sorts as numbers.
         placeholder="",
@@ -130,11 +133,13 @@ def sources_section(
                 help=gettext(
                     "Date of the last change that the source gives. "
                     "Blank: the source gives no date. The To column gives the "
-                    "newest day of its data."
+                    "newest date of its data."
                 ),
             ),
-            "From": gettext("From"),
-            "To": gettext("To"),
+            "From": st.column_config.TextColumn(
+                gettext("From"), help=approximate_help()
+            ),
+            "To": st.column_config.TextColumn(gettext("To"), help=approximate_help()),
             "Licence": gettext("Licence"),
             "Link": st.column_config.LinkColumn(gettext("Link")),
         },

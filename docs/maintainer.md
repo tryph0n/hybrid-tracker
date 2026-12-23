@@ -226,7 +226,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   column of the Sources table and of the freshness table is pinned (`pinned=True`,
   with no width: Streamlit drops the pins when they take more than 60 % of the
   width of the table), so the short name stays in view when a table scrolls
-  sideways; every
+  sideways; the Sources table shows the texts of `span_texts` under the names From
+  and To (the table has the columns `From text` and `To text`; `sources_section` drops the
+  dates `From` and `To` and renames them), and the coverage chart reads the dates `From` and `To`; every
   figure of the page is about the whole published data and ignores the filters.
   Geography (`page_map.py`, address path `map`) draws the sections of
   `where.py` (the Where section and the countries section); under its split
@@ -263,7 +265,13 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `where_part` in `tracker/display/views.py`, which `where_split` counts, so
   that the filter and the split line cannot differ. The Events table shows
   six columns in this order: Date, Country, What, Status, Attribution and
-  Attributed by. Date is pinned. Place shows after Country when the place choice
+  Attributed by. Date is pinned. Date and End date are texts at the precision
+  of the row (`date_text` in `tracker/display/views.py`: `YYYY-MM-DD`, `YYYY-MM`,
+  `YYYY`, or the day followed by `~` for `approximate`), so a click on the header
+  sorts them by their text, which keeps the date order; the lines keep the dates
+  for the order, the filters and the counts. Each date column has the same
+  `help`, which says what the mark means (`approximate_help`). Place shows after
+  Country when the place choice
   is not "All". The other columns (End date, Domain, Category, Drone presence,
   Actors and the links) are hidden with `column_order`: the data of the table
   keeps them and its column menu lists them. The search and the place stay after a

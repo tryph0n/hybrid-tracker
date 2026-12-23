@@ -21,6 +21,7 @@ from tracker.display.basemap import basemap
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext
 from tracker.display.texts import (
+    approximate_help,
     count_title,
     country_only_caption,
     map_notes,
@@ -100,6 +101,7 @@ def render_where(
                 config=chart_config(),
             )
             map_credit(base.credit)
+            st.caption(approximate_help())
             chart_blocks(
                 map_notes(
                     [cache.SHOWN_NAMES[name] for name in coverage.sources_with],

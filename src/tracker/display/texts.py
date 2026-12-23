@@ -16,6 +16,7 @@ import pandas as pd
 from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
 from tracker.display.views import (
+    APPROXIMATE_MARK,
     CountryOnly,
     PlaceCode,
     SourceStop,
@@ -150,6 +151,16 @@ def incidents_help() -> str:
     return gettext(
         "The incidents that pass the filters. An incident that several "
         "sources report counts once."
+    )
+
+
+def approximate_help() -> str:
+    """Say what the mark of an approximate date means: the help of each date column and the caption of the map."""
+    return gettext(
+        "A date shows to the precision that the source gives: the day, the month "
+        "or the year. A day followed by %(mark)s is a day that the source marks "
+        "as approximate.",
+        mark=APPROXIMATE_MARK,
     )
 
 

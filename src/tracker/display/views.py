@@ -33,12 +33,15 @@ from tracker.display.labels import (
     translated,
 )
 from tracker.schema import (
+    APPROXIMATE,
     ATTRIBUTIONS,
     CATEGORIES,
     CATEGORY_DOMAINS,
     COARSE_PRECISIONS,
     COARSER_THAN_MONTH,
+    COVERS_FORMAT,
     COVERS_ORDER,
+    DATE_PRECISIONS,
     DAY_FORMAT,
     DOMAINS,
     EUROPEAN_STATES,
@@ -327,7 +330,8 @@ class Panel:
     the same position gives, for each field that the Events table shows as
     words (a key of `PANEL_WORDS`), the words of the table, and for the
     latitude and longitude (`PANEL_COORDINATES`), their text with the decimal mark
-    of the page language.
+    of the page language, and for `date` and `end_date` (`PANEL_DATES`), their text
+    at the precision of the row.
     """
 
     n_sources: int
@@ -348,6 +352,8 @@ PANEL_WORDS = {
 
 PANEL_COORDINATES = ("lat", "lon")
 
+PANEL_DATES = ("date", "end_date")
+
 
 def field_text(value: Any) -> str:
     """The text of one field: a date as `YYYY-MM-DD`, a missing value as an empty text."""
@@ -356,6 +362,38 @@ def field_text(value: Any) -> str:
     if isinstance(value, pd.Timestamp):
         return value.strftime(DAY_FORMAT)
     return str(value)
+
+
+APPROXIMATE_MARK = "~"
+"""The mark after the day of an `approximate` date. It comes last, so that the texts
+of the dates sort by their text in the order of the dates."""
+
+
+def date_text(value: Any, precision: Any) -> str:
+    """The text of a date at its precision, for a page that shows what the source records.
+
+    A `day` is `YYYY-MM-DD`, a `month` is `YYYY-MM`, a `year` is `YYYY`, and an
+    `approximate` date is the day with `APPROXIMATE_MARK`. The same precision
+    applies to `end_date` (decision record 0004, Date rule). A missing date gives an
+    empty text.
+
+    Args:
+        value: A timestamp, or a missing value.
+        precision: The `date_precision` of the row.
+    """
+    if pd.isna(value):
+        return ""
+    text: str = value.strftime(COVERS_FORMAT[PRECISION_COVERS[precision]])
+    return text + APPROXIMATE_MARK if precision == APPROXIMATE else text
+
+
+def date_texts(dates: pd.Series, precisions: pd.Series) -> pd.Series:
+    """The `date_text` of each date, on the index of `dates`."""
+    return pd.Series(
+        [date_text(day, precision) for day, precision in zip(dates, precisions)],
+        index=dates.index,
+        dtype=object,
+    )
 
 
 def incident_panel(
@@ -387,6 +425,10 @@ def incident_panel(
             | {
                 column: formats.decimal_text(field_text(row[column]))
                 for column in PANEL_COORDINATES
+            }
+            | {
+                column: date_text(row[column], row["date_precision"])
+                for column in PANEL_DATES
             }
             for _, row in rows.iterrows()
         ],
@@ -1128,6 +1170,28 @@ def count_by_country_domain(rows: pd.DataFrame) -> pd.DataFrame:
     return pairs.groupby(["code", "domain"]).size().reset_index(name="events")
 
 
+def span_texts(own: pd.DataFrame) -> tuple[str, str]:
+    """The texts of the first and the newest date of the rows of one source.
+
+    From takes the finest precision of the rows at the first date, because a row
+    of a finer precision at that date shows that the source gives that day. To
+    takes the coarsest precision of the rows at the newest date, because a month
+    or year row there covers the days after it, as `source_stops` reads it. The
+    order of the precisions is that of `DATE_PRECISIONS`.
+
+    Args:
+        own: The prepared events of one source, not empty.
+    """
+    first, last = own["date"].min(), own["date"].max()
+    finest = min(
+        own.loc[own["date"] == first, "date_precision"], key=DATE_PRECISIONS.index
+    )
+    coarsest = max(
+        own.loc[own["date"] == last, "date_precision"], key=DATE_PRECISIONS.index
+    )
+    return date_text(first, finest), date_text(last, coarsest)
+
+
 def sources_table(
     events: pd.DataFrame,
     quality: pd.DataFrame | None,
@@ -1137,8 +1201,10 @@ def sources_table(
 ) -> pd.DataFrame:
     """One row per listed source.
 
-    A context source has no event: its Events cell is empty, and its From and To
-    are the first and the newest day of its table, empty when its month files
+    `From` and `To` are the first and the newest day, which the coverage chart reads.
+    `From text` and `To text` are the texts that the table shows (`span_texts`). A
+    context source has no event: its Events cell is empty, and its days are those of its
+    table (the text of a day), empty when its month files
     cannot be read. Events stays a number column.
 
     Args:
@@ -1156,9 +1222,14 @@ def sources_table(
         own = events[events["source"] == name]
         if source.table == "context":
             count, (first, last) = None, context.get(name) or (None, None)
+            texts = tuple(
+                None if day is None else day.strftime(DAY_FORMAT)
+                for day in (first, last)
+            )
         else:
             count = len(own)
             first, last = own["date"].min().date(), own["date"].max().date()
+            texts = span_texts(own)
         if source.refresh:
             update = gettext(source.refresh)
         elif source.kind == "live":
@@ -1175,6 +1246,8 @@ def sources_table(
                 "Updated by source": dates.get(name, ("", ""))[1],
                 "From": first,
                 "To": last,
+                "From text": texts[0],
+                "To text": texts[1],
                 "Licence": gettext(source.licence),
                 "Link": source.homepage,
             }
