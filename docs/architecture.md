@@ -392,9 +392,7 @@ flowchart TB
   module_app_page_countries --> module_tracker_display_i18n
   module_app_page_countries --> module_tracker_display_labels
   module_app_page_countries --> module_tracker_display_views
-  module_app_page_countries --> module_tracker_reference_population
   module_app_page_countries --> module_tracker_schema
-  module_app_page_countries --> module_tracker_sources
   module_app_page_credits --> module_app_blocks
   module_app_page_credits --> module_app_cache
   module_app_page_credits --> module_tracker_display_credits
@@ -716,7 +714,7 @@ flowchart TB
 | `tracker.display.basemap` | `src/tracker/display/basemap.py` | What the points map takes from its tile provider: the style file, the font and the credit. |  |
 | `tracker.display.basemap_files` | `src/tracker/display/basemap_files.py` | The contract between the script that makes the basemap style files and the map. |  |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
-| `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents, with the rate per million. | pandas |
+| `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents. | pandas |
 | `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
 | `tracker.display.formats` | `src/tracker/display/formats.py` | Numbers, dates and country names in the language of the page. |  |

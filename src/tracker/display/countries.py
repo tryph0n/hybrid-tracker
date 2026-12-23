@@ -1,26 +1,13 @@
-"""The ranking of the states of the European list by incidents, with the rate per million.
+"""The ranking of the states of the European list by incidents.
 
 Plain functions on frames, with no Streamlit code. The Countries affected page draws the result.
 """
-
-from collections.abc import Mapping
 
 import pandas as pd
 
 from tracker.display.labels import DOMAIN_LABELS, country_name, translated
 from tracker.display.views import sort_by_name
 from tracker.schema import EUROPEAN_STATES
-
-MIN_POPULATION = 100_000
-"""The least population for which a rate per million is shown.
-
-One incident in a state of about 40,000 people gives 25 per million, which reads
-as a high rate, so a smaller state shows the count only."""
-
-PER_MILLION = 1_000_000
-
-RATE_FORMAT = "%.1f"
-"""The format of a rate in the table."""
 
 
 def main_domains(by_domain: pd.DataFrame) -> pd.Series:
@@ -50,10 +37,8 @@ def main_domains(by_domain: pd.DataFrame) -> pd.Series:
     return top.groupby("code")["text"].agg(", ".join)
 
 
-def country_ranking(
-    counts: pd.DataFrame, population: Mapping[str, int], by_domain: pd.DataFrame
-) -> pd.DataFrame:
-    """Rank the states of the European list by incidents, with the rate per million.
+def country_ranking(counts: pd.DataFrame, by_domain: pd.DataFrame) -> pd.DataFrame:
+    """Rank the states of the European list by incidents.
 
     Every state of the list has a row, also with no incident. A code outside the
     list in `counts` is left out. The rows are in rank order, and the states of
@@ -64,17 +49,12 @@ def country_ranking(
     Args:
         counts: The incidents of each country, from `count_by_country`, with
             `code` and `events`. It may hold no row.
-        population: The population of each state of the reference year, by
-            two-letter code. A state with no key has no figure.
         by_domain: The incidents of each country in each domain, from
             `count_by_country_domain`.
 
     Returns:
-        One row for each state, with `rank`, `code`, `country`, `events`,
-        `population` (missing for a state that the table does not cover) and
-        `rate`, the incidents per million people, missing for a state with no
-        population figure or under `MIN_POPULATION` people, and `main_domain`,
-        from `main_domains`, empty for a state with no incident.
+        One row for each state, with `rank`, `code`, `country`, `events` and
+        `main_domain`, from `main_domains`, empty for a state with no incident.
     """
     by_code = (
         counts.set_index("code")["events"] if len(counts) else pd.Series(dtype=int)
@@ -85,22 +65,14 @@ def country_ranking(
             "code": codes,
             "country": codes.map(country_name),
             "events": codes.map(by_code).fillna(0).astype(int),
-            "population": pd.array(
-                [population.get(code) for code in codes], dtype="Int64"
-            ),
         }
     )
     table = sort_by_name(
         table, ["events", "country"], ascending=[False, True]
     ).reset_index(drop=True)
     table["rank"] = table["events"].rank(method="min", ascending=False).astype(int)
-    enough = table["population"].fillna(0) >= MIN_POPULATION
-    rate = table["events"] * PER_MILLION / table["population"].astype("Float64")
-    table["rate"] = rate.where(enough).astype(float)
     table["main_domain"] = table["code"].map(main_domains(by_domain)).fillna("")
-    return table[
-        ["rank", "code", "country", "events", "main_domain", "population", "rate"]
-    ]
+    return table[["rank", "code", "country", "events", "main_domain"]]
 
 
 def top_countries(counts: pd.DataFrame, limit: int) -> pd.DataFrame:
@@ -119,6 +91,6 @@ def top_countries(counts: pd.DataFrame, limit: int) -> pd.DataFrame:
         At most `limit` rows, with `code`, `country` and `events`.
     """
     no_domain = pd.DataFrame({"code": [], "domain": [], "events": []})
-    ranking = country_ranking(counts, {}, no_domain)
+    ranking = country_ranking(counts, no_domain)
     found = ranking[ranking["events"] > 0].head(limit)
     return found[["code", "country", "events"]].reset_index(drop=True)
