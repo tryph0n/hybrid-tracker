@@ -122,8 +122,9 @@ def join(label: str, value: str) -> str:
         value: The value.
 
     Returns:
-        For example `Date: 2025-03-03` in English and `Date : 2025-03-03` in
-        French, where the space before the colon is U+00A0.
+        The label, the colon of the page language and the value. For example
+        `Date: 2025-03-03` in English and `Date : 2025-03-03` in French, where
+        the space before the colon is U+00A0.
     """
     return f"{label}{_formats()['colon']} {value}"
 
