@@ -27,6 +27,7 @@ from tracker.display.views import (
     count_by_country,
     country_bars,
     last_fetch,
+    open_bin_date,
     sort_by_name,
 )
 from tracker.schema import COARSE_PRECISIONS, EUROPEAN_STATES
@@ -361,7 +362,10 @@ class ChartNotes:
 
 
 def timeline_notes(
-    stop_texts: Sequence[str], left_out: str, open_bin_date: str = ""
+    stop_texts: Sequence[str],
+    left_out: str,
+    open_bin_date: str = "",
+    data_page: bool = True,
 ) -> ChartNotes:
     """Split the note of the timeline in its warning and its blocks.
 
@@ -371,15 +375,23 @@ def timeline_notes(
             string.
         open_bin_date: The date of the data, when the chart has a lighter last
             bar, else an empty string.
+        data_page: Whether the warning points to the Sources table of the Data
+            and method page. False for a front end that has no such page.
 
     Returns:
         The warning, then "How to read the counts", then "Where each source
         stops" when at least one source stops.
     """
-    visible = gettext(
-        "Counts follow source coverage, not only reality: each source covers its "
-        "own period (see the Sources table on the Data and method page)."
-    )
+    if data_page:
+        visible = gettext(
+            "Counts follow source coverage, not only reality: each source covers "
+            "its own period (see the Sources table on the Data and method page)."
+        )
+    else:
+        visible = gettext(
+            "Counts follow source coverage, not only reality: each source covers "
+            "its own period."
+        )
     if stop_texts:
         visible += " " + gettext(
             "A lower bar after a source stops does not mean fewer incidents."
@@ -678,6 +690,35 @@ def footer_line(note: str, refresh: str | None, version: str) -> str:
 def stop_texts(stops: Sequence[SourceStop]) -> list[str]:
     """Return the text of each source that stops its data before the period."""
     return [stop_text(stop, SHOWN_NAMES[stop.source]) for stop in stops]
+
+
+def shown_timeline_notes(
+    shown: Shown,
+    stops: Sequence[SourceStop],
+    weekly: bool,
+    data_date: str,
+    data_page: bool = True,
+) -> ChartNotes:
+    """The notes of the timeline of a filter state, for each front end.
+
+    The dashboard and the static front page both draw the notes of the timeline
+    from here, so they say the same about the lighter last bar, the incidents
+    that the bars leave out and the sources that stop.
+
+    Args:
+        shown: The tables of the filter state.
+        stops: The sources that stop before the end of the period.
+        weekly: Whether the bars count weeks.
+        data_date: The date of the data, as the chart gets it.
+        data_page: Whether the warning points to the Data and method page, as
+            `timeline_notes` takes it.
+    """
+    return timeline_notes(
+        stop_texts(stops),
+        left_out_note(shown.left_out, weekly),
+        open_bin_date(shown.timeline["line_date"], data_date, weekly),
+        data_page,
+    )
 
 
 def figure_values(shown: Shown) -> dict[str, str]:

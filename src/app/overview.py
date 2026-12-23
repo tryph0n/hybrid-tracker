@@ -44,13 +44,11 @@ from tracker.display.texts import (
     TILE_LABELS,
     figure_values,
     last_30_note,
-    left_out_note,
     no_country_note,
     outside_note,
     refresh_of,
-    stop_texts,
+    shown_timeline_notes,
     tile_helps,
-    timeline_notes,
     timeline_title,
 )
 from tracker.display.views import (
@@ -58,7 +56,6 @@ from tracker.display.views import (
     Shown,
     SourceStop,
     is_weekly,
-    open_bin_date,
     stop_marks,
 )
 
@@ -317,11 +314,7 @@ def timeline(
         level: The level of the heading: 2 for a section, 3 for a sub-section.
     """
     weekly = is_weekly(filters.days)
-    timeline_text = timeline_notes(
-        stop_texts(stops),
-        left_out_note(shown.left_out, weekly),
-        open_bin_date(shown.timeline["line_date"], data_date, weekly),
-    )
+    timeline_text = shown_timeline_notes(shown, stops, weekly, data_date)
     with chart_card(timeline_title(weekly), level=level):
         st.plotly_chart(
             timeline_figure(

@@ -14,15 +14,20 @@ HEAD_LIMIT = 300_000
 """WhatsApp reads only the first 300 KB of a page."""
 
 
-@pytest.fixture
-def built(sample_data_dir, tmp_path):
-    """The site built from the sample events of the open sources."""
+def build_from(events, tmp_path):
+    """Build the site from these events and return the site folder."""
     source = tmp_path / "tables"
     source.mkdir()
-    read_all_events().to_parquet(source / "events.parquet")
+    events.to_parquet(source / "events.parquet")
     out = tmp_path / "site"
     site.build_site(source, out)
     return out
+
+
+@pytest.fixture
+def built(sample_data_dir, tmp_path):
+    """The site built from the sample events of the open sources."""
+    return build_from(read_all_events(), tmp_path)
 
 
 def test_the_build_writes_a_page_for_each_language_and_the_files_that_they_read(
@@ -43,15 +48,23 @@ def test_the_build_writes_a_page_for_each_language_and_the_files_that_they_read(
         assert '<script src="../plotly.min.js"' in text
 
 
-@pytest.mark.parametrize("code", ["en", "fr"])
-def test_the_head_tags_of_a_link_preview_come_in_the_first_300_kb(built, code):
-    head = (built / code / "index.html").read_bytes()[:HEAD_LIMIT].decode("utf-8")
+@pytest.mark.parametrize(
+    ("code", "locale"), [("en", "en_GB"), ("fr", "fr_FR")], ids=["en", "fr"]
+)
+def test_the_head_tags_of_a_link_preview_come_before_the_end_of_the_head_within_300_kb(
+    built, code, locale
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+    end = text.index("</head>")
+    head = text[:end]
 
+    assert len(head.encode("utf-8")) < HEAD_LIMIT
     for tag in (
         '<meta property="og:title"',
         '<meta property="og:description"',
         f'<meta property="og:url" content="{SITE_URL}{code}/">',
         f'<meta property="og:image" content="{SITE_URL}',
+        f'<meta property="og:locale" content="{locale}">',
         '<meta name="twitter:card" content="summary_large_image">',
     ):
         assert tag in head
@@ -69,6 +82,31 @@ def test_the_page_shows_the_figures_the_charts_the_dashboard_link_and_the_loggin
     assert f'<a class="button" href="{DASHBOARD_URL}">' in text
     assert "GitHub keeps the addresses of the visitors in its logs" in text
     assert f'<a href="../{"fr" if code == "en" else "en"}/"' in text
+
+
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_the_timeline_notes_are_the_blocks_of_the_dashboard_and_name_no_missing_page(
+    built, code
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+
+    assert "<details><summary>How to read the counts</summary>" in text
+    assert "An incident counts in each domain" in text
+    assert "Data and method" not in text
+
+
+def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
+    sample_data_dir, tmp_path
+):
+    events = read_all_events()
+    events[["lat", "lon"]] = None
+
+    text = (build_from(events, tmp_path) / "en" / "index.html").read_text(
+        encoding="utf-8"
+    )
+
+    assert "None of the selected events has coordinates." in text
+    assert 'id="points-map"' not in text
 
 
 def test_the_map_reads_its_style_from_the_site(built):

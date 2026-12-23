@@ -31,17 +31,14 @@ from tracker.display.texts import (
     SITE_NAME,
     TILE_LABELS,
     figure_values,
-    left_out_note,
     refresh_of,
-    stop_texts,
-    timeline_notes,
+    shown_timeline_notes,
     timeline_title,
 )
 from tracker.display.views import (
     default_filters,
     has_point,
     is_weekly,
-    open_bin_date,
     prepare_events,
     published_sources,
     registry_tables,
@@ -67,8 +64,8 @@ STATIC_FOLDER = "static"
 PREVIEW_FILE = "preview.png"
 """The name of the preview image at the root of the site."""
 
-FIGURE_ORDER = ("Incidents", "Last 30 days", "Countries", "Officially attributed")
-"""The headline figures, by the code of `TILE_LABELS`, in the order of the page."""
+OG_LOCALES = {"en": "en_GB", "fr": "fr_FR"}
+"""The Open Graph locale of each language of the site, as language_TERRITORY."""
 
 STYLE = """
 body{font:16px/1.5 system-ui,sans-serif;margin:0;color:#151513;background:#fff}
@@ -108,7 +105,7 @@ def head_tags(code: str, title: str, description: str) -> str:
         "og:url": page_url(code),
         "og:image": preview_url(),
         "og:type": "website",
-        "og:locale": code,
+        "og:locale": OG_LOCALES[code],
     }
     meta = "\n".join(
         f'<meta property="{name}" content="{html.escape(value, quote=True)}">'
@@ -125,11 +122,11 @@ def head_tags(code: str, title: str, description: str) -> str:
 
 
 def figures_list(shown_values: dict[str, str]) -> str:
-    """The headline figures as a list, each with its label of `TILE_LABELS`."""
+    """The headline figures as a list, in the order and with the labels of `TILE_LABELS`."""
     items = "\n".join(
         f'<li><span class="value">{html.escape(shown_values[key])}</span> '
-        f"{html.escape(str(TILE_LABELS[key]))}</li>"
-        for key in FIGURE_ORDER
+        f"{html.escape(str(label))}</li>"
+        for key, label in TILE_LABELS.items()
     )
     return f'<ul class="figures">\n{items}\n</ul>'
 
@@ -191,15 +188,24 @@ def page(
             stop_marks(tables.stops, weekly),
             data_date,
         )
-        notes = timeline_notes(
-            stop_texts(tables.stops),
-            left_out_note(shown.left_out, weekly),
-            open_bin_date(shown.timeline["line_date"], data_date, weekly),
+        notes = shown_timeline_notes(
+            shown, tables.stops, weekly, data_date, data_page=False
+        )
+        note_blocks = "\n".join(
+            f"<details><summary>{html.escape(label)}</summary>"
+            + "".join(f"<p>{html.escape(text)}</p>" for text in paragraphs)
+            + "</details>"
+            for label, paragraphs in notes.blocks
         )
         located = shown.lines[has_point(shown.lines)]
         base = basemap(False, code)
-        map_section = ""
-        if not located.empty:
+        where = html.escape(i18n.gettext("Where"))
+        if located.empty:
+            none_text = i18n.gettext("None of the selected events has coordinates.")
+            map_section = (
+                f"<section><h2>{where}</h2>\n<p>{html.escape(none_text)}</p></section>"
+            )
+        else:
             style_url = f"{SITE_URL}{STATIC_FOLDER}/{base.style_file}"
             points = charts.points_map(
                 located, shown.in_domain, theme, style_url, base.number_font
@@ -209,7 +215,7 @@ def page(
                 for link in base.credit
             )
             map_section = (
-                f"<section><h2>{html.escape(i18n.gettext('Where'))}</h2>\n"
+                f"<section><h2>{where}</h2>\n"
                 f"{chart_html(points, config, 'points-map')}\n"
                 f"<p>{credit}</p></section>"
             )
@@ -233,7 +239,8 @@ def page(
 <p>{html.escape(refresh_of(quality, len(listed)))}</p>
 <section><h2>{html.escape(timeline_title(weekly))}</h2>
 {chart_html(timeline, config, "timeline")}
-<p>{html.escape(notes.visible)}</p></section>
+<p>{html.escape(notes.visible)}</p>
+{note_blocks}</section>
 {map_section}
 <footer><p>{html.escape(i18n.gettext("This page is served by GitHub Pages. GitHub keeps the addresses of the visitors in its logs."))}</p></footer>
 </main>
@@ -243,45 +250,36 @@ def page(
         return body, base.style_file
 
 
-def build_site(
-    source: Path, out: Path, today: pd.Timestamp | None = None
-) -> list[Path]:
+def build_site(source: Path, out: Path) -> None:
     """Write the front page of each language, and the files that the pages read.
 
     Args:
         source: The folder of the published tables of one licence family, with
             `events.parquet` and, when there is one, `quality.parquet`.
         out: The site folder, created when it does not exist.
-        today: The UTC day of the build. Default: the current UTC day.
-
-    Returns:
-        The pages that were written, one for each language.
 
     Raises:
         FileNotFoundError: The source folder has no `events.parquet`.
         UserError: No event passes the default filters.
     """
-    day = clock.utc_today() if today is None else today
+    day = clock.utc_today()
     events = read_snapshot(source).events
     quality_path = source / QUALITY_FILE
     quality = pd.read_parquet(quality_path) if quality_path.exists() else None
     styles: set[str] = set()
-    written = []
     for code in i18n.LANGUAGES:
         text, style = page(code, events, quality, day)
         styles.add(style)
         path = out / code / "index.html"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-        written.append(path)
     (out / STATIC_FOLDER).mkdir(parents=True, exist_ok=True)
     for style in styles:
         shutil.copy(STATIC_DIR / style, out / STATIC_FOLDER / style)
     (out / PLOTLY_FILE).write_text(get_plotlyjs(), encoding="utf-8")
     (out / STYLE_FILE).write_text(STYLE.lstrip(), encoding="utf-8")
     (out / "index.html").write_text(root_page(), encoding="utf-8")
-    logger.info("Wrote %d pages to %s", len(written), out)
-    return written
+    logger.info("Wrote %d pages to %s", len(i18n.LANGUAGES), out)
 
 
 def root_page() -> str:
