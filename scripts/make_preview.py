@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.13"
-# dependencies = ["pillow==13.0.0", "fonttools==4.62.1", "brotli==1.2.1"]
-# ///
 """Draw the preview image of the static front page and write `src/static/preview.png`.
 
 A shared link shows this image (`og:image`). It is 1200 x 630 pixels, the size
@@ -11,8 +7,11 @@ the site. The text comes from the code (`SITE_NAME`, `SITE_URL`, `card.INTRO`)
 and the letters from the font of the app (Atkinson Hyperlegible Next), kept in
 `src/static/fonts/`. The image has 16 colours, so the file stays small.
 
-Run it with `uv run --with pillow==13.0.0 --with fonttools==4.62.1 --with brotli==1.2.1
-python scripts/make_preview.py` (the project is on the path of `uv run python`). The script writes only the image.
+Run it from the root of the repository with
+`uv run --with pillow==13.0.0 --with fonttools==4.62.1 --with brotli==1.2.1
+python scripts/make_preview.py`. The pins of pillow and brotli are the versions of
+`uv.lock`; the lock has no fonttools. Pillow is not a dependency of the project.
+The script writes only the image.
 The address of the image in the pages has a hash of the file, so a new image
 gets a new address by itself.
 """
