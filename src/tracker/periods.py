@@ -1,11 +1,18 @@
 """The periods of the period filter, shared by the app and the data run."""
 
 from datetime import date, timedelta
+from typing import overload
 
 PERIODS: dict[str, int | None] = {"all": None, "12m": 365, "90d": 90, "30d": 30}
 """The days of each period, by the code that the link carries. `None` is all time."""
 
 
+@overload
+def first_day(days: int, today: date) -> date: ...
+@overload
+def first_day(days: None, today: date) -> None: ...
+@overload
+def first_day(days: int | None, today: date) -> date | None: ...
 def first_day(days: int | None, today: date) -> date | None:
     """The first day that a period counts, counting back from `today`.
 
