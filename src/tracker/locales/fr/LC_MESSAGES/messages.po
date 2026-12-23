@@ -2421,4 +2421,3 @@ msgstr "des cas qu'EUvsDisinfo enregistre comme de la désinformation, par jour"
 #: src/tracker/sources/stanford.py:918
 msgid "GNSS interference by day"
 msgstr "des mesures d'interférences GNSS par jour"
-
