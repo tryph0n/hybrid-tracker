@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from checks import check_page
+from checks import background_of, check_page
 
 from tracker.paths import ROOT
 
@@ -100,7 +100,7 @@ def test_a_whole_app_passes(browser, serve):
         (
             "ok_app.py",
             "dark",
-            "background rgb(255, 255, 255) is not the dark theme (rgb(20, 23, 28))",
+            f"background rgb(255, 255, 255) is not the dark theme ({background_of('dark')})",
         ),
     ],
 )

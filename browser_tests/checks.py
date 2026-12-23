@@ -4,13 +4,23 @@ A later check of a page (for example an accessibility scan) goes in `check_page`
 so no test has to change.
 """
 
+import tomllib
 from pathlib import Path
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page
 
-BACKGROUNDS = {"light": "rgb(255, 255, 255)", "dark": "rgb(20, 23, 28)"}
-"""The background of the app in each colour scheme, as the browser computes it."""
+from tracker.paths import ROOT
+
+CONFIG = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text())
+
+
+def background_of(theme: str) -> str:
+    """Return the background of a theme in the config, as the browser computes it."""
+    code = CONFIG["theme"][theme]["backgroundColor"].lstrip("#")
+    red, green, blue = (int(code[i : i + 2], 16) for i in (0, 2, 4))
+    return f"rgb({red}, {green}, {blue})"
+
 
 PROBE = """() => {
     const app = document.querySelector('[data-testid="stApp"]');
@@ -79,10 +89,10 @@ def faults_of(probe: dict[str, int | str | None], theme: str) -> list[str]:
     faults = []
     if probe["state"] != "notRunning":
         faults.append(f"the script has not finished (state {probe['state']})")
-    if probe["background"] != BACKGROUNDS[theme]:
+    expected = background_of(theme)
+    if probe["background"] != expected:
         faults.append(
-            f"background {probe['background']} is not the {theme} theme "
-            f"({BACKGROUNDS[theme]})"
+            f"background {probe['background']} is not the {theme} theme ({expected})"
         )
     if probe["loading"]:
         faults.append(f"{probe['loading']} element(s) still loading")
@@ -116,7 +126,7 @@ def check_page(
     Args:
         page: A page that has been told to load the address.
         name: The page, as the fault message names it.
-        theme: The colour scheme of the browser, a key of `BACKGROUNDS`.
+        theme: The colour scheme of the browser, a theme of `.streamlit/config.toml`.
         timeout_ms: The longest wait for a settled page, in milliseconds.
         events: What `watch` recorded; it follows the faults in the message.
 

@@ -4,7 +4,7 @@ Run them against a running app: `uv run --group browser pytest browser_tests`,
 with `--base-url` for an address other than the default.
 """
 
-import logging
+import warnings
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
@@ -12,8 +12,6 @@ from pathlib import Path
 import pytest
 from checks import check_page, mounted, screenshot_whole_page, watch
 from playwright.sync_api import Browser, Page, Playwright
-
-logger = logging.getLogger(__name__)
 
 DEFAULT_URL = "http://127.0.0.1:8501"
 THEMES = ("light", "dark")
@@ -135,7 +133,7 @@ def open_page(
             address = f"{app_url}/{path}" + (f"?{query}" if query else "")
             page.goto(address)
             if not mounted(page, MOUNT_TIMEOUT_MS):
-                logger.warning("%s: the app did not mount, %s", name, events)
+                warnings.warn(f"{name}: the app did not mount, reloaded once: {events}")
                 page.reload()
             try:
                 check_page(page, name, theme, check_timeout_ms, events)
