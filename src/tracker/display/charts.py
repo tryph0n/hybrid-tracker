@@ -146,6 +146,8 @@ BARS_TOP_PX = 60
 BARS_BOTTOM_PX = 70
 BAR_ROW_PX = 28
 BAR_TOTAL_DIGIT_PX = 8
+LIGHT_INK = "#151513"
+"""The text colour of the light theme, also the text and button colour of the static front page and the background of its preview image."""
 
 
 @dataclass(frozen=True)
@@ -181,7 +183,7 @@ def theme_of(dark: bool) -> Theme:
     return Theme(
         dark=dark,
         surface="#14171C" if dark else "#ffffff",
-        ink="#E8ECF2" if dark else "#151513",
+        ink="#E8ECF2" if dark else LIGHT_INK,
         border="#687385" if dark else "#74736B",
         domains=tuple(
             (label, palette[domain])

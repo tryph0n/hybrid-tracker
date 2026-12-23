@@ -75,7 +75,7 @@ OG_LOCALES = {"en": "en_GB", "fr": "fr_FR"}
 """The Open Graph locale of each language of the site, as language_TERRITORY."""
 
 STYLE = """
-body{font:16px/1.5 system-ui,sans-serif;margin:0;color:#151513;background:#fff}
+body{font:16px/1.5 system-ui,sans-serif;margin:0;color:INK;background:#fff}
 main{max-width:70rem;margin:0 auto;padding:1rem}
 a{color:#0b5cad}
 nav{display:flex;justify-content:space-between;align-items:center}
@@ -83,9 +83,9 @@ nav{display:flex;justify-content:space-between;align-items:center}
 .figures li{flex:1 1 10rem;border:1px solid #74736b;border-radius:.5rem;padding:.75rem}
 .figures .value{display:block;font-size:2rem;font-weight:600}
 .button{display:inline-block;margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;
-background:#151513;color:#fff;text-decoration:none}
+background:INK;color:#fff;text-decoration:none}
 footer{margin-top:2rem;font-size:.875rem}
-"""
+""".replace("INK", charts.LIGHT_INK)
 
 
 def preview_url() -> str:

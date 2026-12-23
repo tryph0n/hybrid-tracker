@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.13"
-# dependencies = ["fonttools==4.62.1", "brotli==1.2.1"]
-# ///
 """Draw the wordmark of the site as letter paths and write `src/static/logo.svg`.
 
 Streamlit draws the logo as an image, and an SVG drawn as an image loads no
@@ -11,7 +7,9 @@ lines so that the letters keep a readable height in the width of the sidebar.
 The letters have one colour on a transparent background, with no margin around
 them: the viewBox is the box of the letters.
 
-Run it with `uv run scripts/make_logo.py`. The script reads the font in
+Run it from the root of the repository with
+`uv run --with fonttools==4.62.1 --with brotli==1.2.1 python scripts/make_logo.py`.
+The pin of brotli is its version in `uv.lock`, which has no fonttools; neither is a dependency of the project. The script reads the font in
 `src/static/fonts/` and writes only the logo file.
 """
 
@@ -23,9 +21,8 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
-from tracker.paths import STATIC_DIR
+from tracker.paths import APP_FONT, STATIC_DIR
 
-FONT = STATIC_DIR / "fonts" / "AtkinsonHyperlegibleNext-wght.woff2"
 LOGO = STATIC_DIR / "logo.svg"
 LINES = ("Europe Hybrid", "Incidents Tracker")
 COLOUR = "#606AD6"
@@ -35,7 +32,7 @@ LINE_GAP = 1.25
 
 def main() -> None:
     """Write the logo file."""
-    font = instantiateVariableFont(TTFont(FONT), {"wght": WEIGHT})
+    font = instantiateVariableFont(TTFont(APP_FONT), {"wght": WEIGHT})
     glyphs = font.getGlyphSet()
     cmap = font.getBestCmap()
     size = font["head"].unitsPerEm

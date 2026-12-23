@@ -708,6 +708,7 @@ flowchart TB
   module_make_formats_py --> module_tracker_paths
   module_make_logo_py --> module_tracker_paths
   module_make_preview_py --> module_tracker_addresses
+  module_make_preview_py --> module_tracker_display_charts
   module_make_preview_py --> module_tracker_display_texts
   module_make_preview_py --> module_tracker_paths
   module_make_preview_py --> module_tracker_pipeline_card

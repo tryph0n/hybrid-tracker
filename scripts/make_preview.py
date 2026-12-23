@@ -24,15 +24,15 @@ from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image, ImageDraw, ImageFont
 
 from tracker.addresses import SITE_URL
+from tracker.display.charts import LIGHT_INK
 from tracker.display.texts import SITE_NAME
-from tracker.paths import STATIC_DIR
+from tracker.paths import APP_FONT, STATIC_DIR
 from tracker.pipeline.card import INTRO
 
-FONT = STATIC_DIR / "fonts" / "AtkinsonHyperlegibleNext-wght.woff2"
 PREVIEW = STATIC_DIR / "preview.png"
 SIZE = (1200, 630)
 MARGIN = 80
-BACKGROUND = "#151513"
+BACKGROUND = LIGHT_INK
 BAND = "#d9822b"
 TITLE_COLOUR = "#ffffff"
 TEXT_COLOUR = "#d8d7d0"
@@ -43,7 +43,7 @@ DESCRIPTION_WIDTH = 52
 
 def load_font(weight: int, size: int) -> ImageFont.FreeTypeFont:
     """The font of the app at one weight, as a font that Pillow can draw."""
-    font = instantiateVariableFont(TTFont(FONT), {"wght": weight})
+    font = instantiateVariableFont(TTFont(APP_FONT), {"wght": weight})
     data = io.BytesIO()
     font.flavor = None
     font.save(data)
@@ -58,7 +58,9 @@ def main() -> None:
     draw.rectangle((0, 0, SIZE[0], 16), fill=BAND)
     title = load_font(BOLD, 96)
     body = load_font(REGULAR, 36)
-    first, second = SITE_NAME.rsplit(" ", 2)[0], " ".join(SITE_NAME.split()[2:])
+    words = SITE_NAME.split()
+    half = len(words) // 2
+    first, second = " ".join(words[:half]), " ".join(words[half:])
     draw.text((MARGIN, 120), first, font=title, fill=TITLE_COLOUR)
     draw.text((MARGIN, 230), second, font=title, fill=TITLE_COLOUR)
     sentence = INTRO["nc"].split(". ")[0] + "."
