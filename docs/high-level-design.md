@@ -100,17 +100,18 @@ the job graph and the condition of each job. The runs are:
   A failed check stops the deploy.
 - The daily run (`data.yml`): an external scheduler starts it at 04:17 UTC with
   a dispatch call that sets the input `scheduled` to true. It runs Data, then
-  Hugging Face publish, Source alerts, Close failure issue and Heartbeat.
-  Report failure runs on a failure. It deploys nothing, because a data run
-  changes no file of the repository.
+  Hugging Face publish, GitHub Pages, Source alerts, Close failure issue and
+  Heartbeat. Report failure runs on a failure. GitHub Pages deploys the static
+  front page and checks that its two pages answer; no job changes a file of the
+  repository.
 - A manual run of `data.yml` on `main`: as the daily run, except that it never
   runs Close failure issue or Heartbeat, because the input `scheduled` is false
   by default. A manual run with `scheduled` true is the way to start a missed
   daily run. With the `history` input set, it also runs Stanford history.
 - A manual run of `data.yml` on another branch: Data starts, but the raw store
   refuses its token, because the `branch` claim is not `main`. Hugging Face
-  publish and Source alerts need the branch `main`, so they do not run. Report
-  failure runs on a failure.
+  publish, GitHub Pages and Source alerts need the branch `main`, so they do
+  not run. Report failure runs on a failure.
 
 `data.yml` has no `schedule` trigger, because GitHub does not start such a run
 on time: "The `schedule` event can be delayed during periods of high loads of
@@ -207,6 +208,7 @@ its work needs. The jobs with no block keep the default.
 | Deploy to Render | none | It has no checkout and calls no GitHub API: it calls the deploy hook with a secret. |
 | Heartbeat | `contents: read` | The default: it pings the monitor with a secret and needs nothing more. |
 | Report failure | `issues: write` | It opens or comments on the failure issue. |
+| GitHub Pages | `contents: read`, `pages: write`, `id-token: write` | It deploys the site artifact to GitHub Pages, which checks the OIDC token of the run. |
 | Source alerts | `contents: read`, `issues: write` | It opens, comments on or closes the source alert issues. |
 | Close failure issue | `issues: write` | It closes the failure issue. |
 

@@ -125,19 +125,23 @@ flowchart LR
   job_history["Stanford history"]:::conditional
   job_data["Data"]
   job_publish["Hugging Face publish"]:::conditional
+  job_pages["GitHub Pages"]:::conditional
   job_report_failure["Report failure"]:::conditional
   job_source_alerts["Source alerts"]:::conditional
   job_close_failure["Close failure issue"]:::conditional
   job_heartbeat["Heartbeat"]:::conditional
   job_data --> job_history
   job_data --> job_publish
+  job_data --> job_pages
   job_data --> job_report_failure
   job_publish --> job_report_failure
+  job_pages --> job_report_failure
   job_source_alerts --> job_report_failure
   job_history --> job_report_failure
   job_data --> job_source_alerts
   job_data --> job_close_failure
   job_publish --> job_close_failure
+  job_pages --> job_close_failure
   job_source_alerts --> job_close_failure
   job_history --> job_close_failure
   job_data --> job_heartbeat
@@ -150,6 +154,7 @@ flowchart LR
 | Stanford history | `inputs.history && github.ref == 'refs/heads/main'` |  |
 | Data |  | `EUVSDISINFO_API_KEY` (secret), `EUVSDISINFO_API_URL` (secret) |
 | Hugging Face publish | `github.ref == 'refs/heads/main'` |  |
+| GitHub Pages | `github.ref == 'refs/heads/main'` |  |
 | Report failure | `failure() \|\| (!cancelled() && contains(needs.*.result, 'cancelled'))` |  |
 | Source alerts | `github.ref == 'refs/heads/main'` |  |
 | Close failure issue | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && inputs.scheduled }}` |  |
@@ -169,6 +174,12 @@ flowchart LR
 | Hugging Face publish | Get the published tables |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 | Hugging Face publish | Publish the open dataset |  | `uv run tracker publish open` |
 | Hugging Face publish | Publish the NonCommercial dataset |  | `uv run tracker publish nc` |
+| GitHub Pages | Install without Streamlit |  | `uv sync --locked --no-install-package streamlit` |
+| GitHub Pages | Get the published tables |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| GitHub Pages | Build the site |  | `uv run --no-sync tracker site --build build --out site` |
+| GitHub Pages | Keep the site for the deploy |  | `actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf` |
+| GitHub Pages | Deploy to GitHub Pages |  | `actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346` |
+| GitHub Pages | Check that both pages answer |  | a script |
 | Report failure | Open an issue, or comment on the open one |  | a script |
 | Source alerts | Install |  | `uv sync --locked` |
 | Source alerts | Get the alerts of the quality check |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
