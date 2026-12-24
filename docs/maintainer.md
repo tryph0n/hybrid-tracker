@@ -935,7 +935,7 @@ with `translatable` from `tracker.sources.base`, because the registry may not im
 `tracker.display`; the page translates it where it shows it. The translations are
 in `src/tracker/locales/<lang>/LC_MESSAGES/messages.po`; the template
 `src/tracker/locales/messages.pot` is committed, and the compiled `messages.mo`
-files are not (the image and CI build them). The catalogue has one domain,
+files are not (the image, CI and the Pages job build them). The catalogue has one domain,
 `messages`, and `babel.cfg` makes the extract read the Python files.
 
 1. Extract the template (the `-k` option adds the lazy form to the keywords):
@@ -1141,7 +1141,8 @@ keep `if:` out of these jobs, so a required check always runs.
   store and, with the publish job, to the two datasets. The tests do not run
   there: Tests runs in `ci.yml`.
 - The Pages job runs after Data, on `main` only. It reads the artifact `published-tables` (`build/nc`),
-  installs without Streamlit, builds the site with `tracker site`, deploys it through the
+  installs without Streamlit, compiles the catalogues (`pybabel compile`), builds the site with
+  `tracker site`, which fails when a language has no compiled catalogue, deploys it through the
   `github-pages` environment (branch policy `main`), then requests `/en/` and `/fr/` and fails
   unless both answer 200. The site is at https://tryph0n.github.io/hybrid-tracker/ after the first
   data run on `main`.
