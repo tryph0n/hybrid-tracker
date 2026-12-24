@@ -58,6 +58,17 @@ def language_of(code: str) -> Iterator[None]:
         _language.reset(token)
 
 
+def has_catalogue(code: str) -> bool:
+    """Tells whether a language can be shown: English, or a compiled catalogue exists.
+
+    The folder is read at each call, so a catalogue compiled later is seen.
+
+    Args:
+        code: The language code, such as `fr`.
+    """
+    return code == DEFAULT_LANGUAGE or bool(_gettext.find(DOMAIN, LOCALES, [code]))
+
+
 @functools.cache
 def _translations(language: str, localedir: Path) -> _gettext.NullTranslations:
     return _gettext.translation(DOMAIN, localedir, languages=[language], fallback=True)

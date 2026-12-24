@@ -9,7 +9,7 @@ from colour_helpers import config_colours
 from conftest import ROOT, read_all_events
 
 from tracker.addresses import DASHBOARD_URL, SITE_URL
-from tracker.display import site
+from tracker.display import i18n, site
 from tracker.errors import UserError
 
 HEAD_LIMIT = 300_000
@@ -24,6 +24,11 @@ def build_from(events, tmp_path):
     out = tmp_path / "site"
     site.build_site(source, out)
     return out
+
+
+@pytest.fixture(autouse=True)
+def compiled_french(labels_catalogue):
+    """Give each build a compiled French catalogue, as the Pages job does."""
 
 
 @pytest.fixture
@@ -127,6 +132,19 @@ def test_a_build_with_no_event_in_the_default_filters_fails(sample_data_dir, tmp
 
     with pytest.raises(UserError):
         site.build_site(source, tmp_path / "site")
+
+
+def test_a_build_with_no_compiled_french_catalogue_fails_and_writes_no_page(
+    sample_data_dir, tmp_path, monkeypatch
+):
+    empty = tmp_path / "locales"
+    empty.mkdir()
+    monkeypatch.setattr(i18n, "LOCALES", empty)
+
+    with pytest.raises(UserError, match=r"fr.*pybabel compile"):
+        build_from(read_all_events(), tmp_path)
+
+    assert not (tmp_path / "site").exists()
 
 
 def test_the_build_module_runs_where_streamlit_is_not_installed():
