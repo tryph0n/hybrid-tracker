@@ -309,6 +309,22 @@ def test_values_that_agree_show_once(column, actors, expected):
     assert values["a"] == expected
 
 
+def test_rows_with_no_incident_id_are_one_incident_for_the_lines_and_the_texts():
+    rows = frame(
+        [
+            ("a", "eodi", "2025-10-04", "air", "x", "s", "none", None, "DE", None),
+            ("b", "leiden", "2025-10-05", "sea", "x", "s", "none", None, "DE", None),
+            ("c", "eodi", "2025-10-06", "air", "x", "s", "none", None, "DE", "k"),
+        ]
+    )
+
+    scope = scope_of(rows)
+    values = per_source_values(scope, "domain", NAMES)
+
+    assert scope["is_line"].tolist() == [True, True, False]
+    assert values.tolist() == ["air (EODI); sea (Leiden)", "air"]
+
+
 def test_values_that_differ_show_with_the_name_of_each_source(events):
     scope = scope_of(events)
 

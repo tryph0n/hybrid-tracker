@@ -244,6 +244,15 @@ def overlaps(codes: pd.Series, selected: Collection[str]) -> pd.Series:
     return codes.map(lambda found: bool(chosen.intersection(found)))
 
 
+def factorize_all(values: np.ndarray, sort: bool = False) -> tuple[np.ndarray, Any]:
+    """Give the integer code of each value, a missing value having a code of its own.
+
+    `pd.factorize` codes a missing value -1, which would read the last item of an
+    array that is indexed by the codes.
+    """
+    return pd.factorize(values, sort=sort, use_na_sentinel=False)
+
+
 def scope_rows(
     events: pd.DataFrame, *, sources: Collection[str], order: Sequence[str]
 ) -> pd.DataFrame:
@@ -263,17 +272,17 @@ def scope_rows(
     """
     rank = {name: place for place, name in enumerate(order)}
     kept = np.flatnonzero(events["source"].isin(sources).to_numpy())
-    codes, names = pd.factorize(events["source"].iloc[kept].to_numpy(dtype=object))
+    codes, names = factorize_all(events["source"].iloc[kept].to_numpy(dtype=object))
     places = np.array([rank.get(name, len(rank)) for name in names], dtype=int)[codes]
     rows = events.iloc[kept[places.argsort(kind="stable")]]
     # Each incident gets a code in the order of its first row, so the first row of
     # the incident with code k is `first[k]`.
-    incident, _ = pd.factorize(rows["cluster_id"].to_numpy(dtype=object))
+    incident, _ = factorize_all(rows["cluster_id"].to_numpy(dtype=object))
     first = np.unique(incident, return_index=True)[1]
     is_line = np.zeros(len(rows), dtype=bool)
     is_line[first] = True
     precision = rows["date_precision"]
-    return rows.assign(
+    scoped: pd.DataFrame = rows.assign(
         is_line=is_line,
         line_date=rows["date"].to_numpy()[first][incident],
         line_precision=pd.Series(
@@ -282,6 +291,7 @@ def scope_rows(
             dtype=precision.dtype,
         ),
     )
+    return scoped
 
 
 SCOPE_COLUMNS = ["source", "cluster_id", "date", "date_precision"]
@@ -570,9 +580,9 @@ def per_source_values(
     clusters = scope["cluster_id"].to_numpy(dtype=object)
     sources = scope["source"].to_numpy(dtype=object)
     texts = scope[column].fillna("").astype(str).to_numpy(dtype=object)
-    cluster_codes, cluster_ids = pd.factorize(clusters)
+    cluster_codes, cluster_ids = factorize_all(clusters)
     first_row = np.unique(cluster_codes, return_index=True)[1]
-    text_codes = pd.factorize(texts)[0]
+    text_codes = factorize_all(texts)[0]
     differs = text_codes != text_codes[first_row][cluster_codes]
     values = pd.Series(texts[first_row], index=cluster_ids, dtype=object)
     pairs: dict[int, list[str]] = {}
@@ -646,7 +656,7 @@ def first_of_each(frame: pd.DataFrame, keys: Sequence[str]) -> pd.DataFrame:
     """
     combined = np.zeros(len(frame), dtype=np.int64)
     for column in keys:
-        codes, uniques = pd.factorize(frame[column].to_numpy(dtype=object))
+        codes, uniques = factorize_all(frame[column].to_numpy(dtype=object))
         combined = combined * (len(uniques) + 1) + codes
     return frame.iloc[np.sort(np.unique(combined, return_index=True)[1])]
 
@@ -961,7 +971,7 @@ def country_only(
         ["cluster_id", "line_date", "line_precision", "country_codes", "domain_label"]
     ][member(rows["cluster_id"], shown)]
     named = memberships(mine, "country_codes")
-    several_codes, several_ids = pd.factorize(
+    several_codes, several_ids = factorize_all(
         named["cluster_id"].to_numpy(dtype=object)
     )
     several = set(several_ids[np.bincount(several_codes) > 1])
@@ -1377,8 +1387,8 @@ def count_pairs(pairs: pd.DataFrame, flagged: np.ndarray | None = None) -> pd.Da
         One line for each code and domain, with `total` (the number of lines) and
         `flagged` (the number of lines whose flag is true, 0 when `flagged` is None).
     """
-    codes, countries = pd.factorize(pairs["code"].to_numpy(dtype=object), sort=True)
-    domain_codes, domains = pd.factorize(
+    codes, countries = factorize_all(pairs["code"].to_numpy(dtype=object), sort=True)
+    domain_codes, domains = factorize_all(
         pairs["domain"].to_numpy(dtype=object), sort=True
     )
     groups, place, total = np.unique(

@@ -761,7 +761,7 @@ flowchart TB
 | `tracker.display.site` | `src/tracker/display/site.py` | The static front page: one HTML page per language, built from the published tables. | pandas, plotly |
 | `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash and notice helpers that the scripts of \`src/static/\` files share. |  |
 | `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |
-| `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | pandas |
+| `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | numpy, pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |
 | `tracker.http` | `src/tracker/http.py` | One HTTP GET and one User-Agent text for every source and reference dataset. |  |
 | `tracker.layout` | `src/tracker/layout.py` | Paths in the raw store, the names of the published files, and the alerts file. |  |
