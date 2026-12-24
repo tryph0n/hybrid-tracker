@@ -14,8 +14,10 @@ import re
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+from itertools import chain
 from typing import Any, Literal, cast, get_args
 
+import numpy as np
 import pandas as pd
 
 from tracker.display import formats
@@ -260,18 +262,44 @@ def scope_rows(
         order: Every source, first in the source order first.
     """
     rank = {name: place for place, name in enumerate(order)}
-    rows = events[events["source"].isin(sources)]
-    places = rows["source"].map(lambda name: rank.get(name, len(rank)))
-    rows = rows.iloc[places.to_numpy().argsort(kind="stable")]
-    is_line = ~rows["cluster_id"].duplicated()
-    by_cluster = rows["cluster_id"]
-    line_date = rows["date"].where(is_line).groupby(by_cluster).transform("first")
-    line_precision = (
-        rows["date_precision"].where(is_line).groupby(by_cluster).transform("first")
-    )
+    kept = np.flatnonzero(events["source"].isin(sources).to_numpy())
+    codes, names = pd.factorize(events["source"].iloc[kept].to_numpy(dtype=object))
+    places = np.array([rank.get(name, len(rank)) for name in names], dtype=int)[codes]
+    rows = events.iloc[kept[places.argsort(kind="stable")]]
+    # Each incident gets a code in the order of its first row, so the first row of
+    # the incident with code k is `first[k]`.
+    incident, _ = pd.factorize(rows["cluster_id"].to_numpy(dtype=object))
+    first = np.unique(incident, return_index=True)[1]
+    is_line = np.zeros(len(rows), dtype=bool)
+    is_line[first] = True
+    precision = rows["date_precision"]
     return rows.assign(
-        is_line=is_line, line_date=line_date, line_precision=line_precision
+        is_line=is_line,
+        line_date=rows["date"].to_numpy()[first][incident],
+        line_precision=pd.Series(
+            precision.to_numpy(dtype=object)[first][incident],
+            index=rows.index,
+            dtype=precision.dtype,
+        ),
     )
+
+
+SCOPE_COLUMNS = ["source", "cluster_id", "date", "date_precision"]
+"""The columns that `scope_rows` reads."""
+
+FILTER_COLUMNS = [
+    "domain",
+    "category",
+    "event_status",
+    "attribution",
+    "actor_codes",
+    "country_codes",
+]
+"""The columns that `passing_rows` reads."""
+
+TIMELY_COLUMNS = [*SCOPE_COLUMNS, *FILTER_COLUMNS]
+"""The columns that `recent_counts` and `month_dated_in_windows` need, with the
+scope and the filters: a frame of these columns is cheaper to slice than the events."""
 
 
 def passing_rows(
@@ -513,7 +541,11 @@ def member(column: pd.Series, values: Collection[Any]) -> pd.Series:
     function reads each item of the column in Python.
     """
     held = set(values)
-    return pd.Series([item in held for item in column], index=column.index, dtype=bool)
+    return pd.Series(
+        [item in held for item in column.to_numpy(dtype=object)],
+        index=column.index,
+        dtype=bool,
+    )
 
 
 def per_source_values(
@@ -535,21 +567,23 @@ def per_source_values(
     Returns:
         The texts, indexed by `cluster_id`.
     """
-    found: dict[str, list[tuple[str, str]]] = {}
-    texts = scope[column].fillna("").astype(str)
-    for cluster, source, text in zip(
-        scope["cluster_id"], scope["source"], texts, strict=True
-    ):
-        found.setdefault(cluster, []).append((source, text))
-    values = {}
-    for cluster, pairs in found.items():
-        if len({text for _, text in pairs}) == 1:
-            values[cluster] = pairs[0][1]
-        else:
-            values[cluster] = "; ".join(
-                f"{text or EMPTY} ({names[source]})" for source, text in pairs
-            )
-    return pd.Series(values, dtype=object)
+    clusters = scope["cluster_id"].to_numpy(dtype=object)
+    sources = scope["source"].to_numpy(dtype=object)
+    texts = scope[column].fillna("").astype(str).to_numpy(dtype=object)
+    cluster_codes, cluster_ids = pd.factorize(clusters)
+    first_row = np.unique(cluster_codes, return_index=True)[1]
+    text_codes = pd.factorize(texts)[0]
+    differs = text_codes != text_codes[first_row][cluster_codes]
+    values = pd.Series(texts[first_row], index=cluster_ids, dtype=object)
+    pairs: dict[int, list[str]] = {}
+    for place in np.flatnonzero(np.isin(cluster_codes, cluster_codes[differs])):
+        text = texts[place]
+        pairs.setdefault(int(cluster_codes[place]), []).append(
+            f"{text or EMPTY} ({names[sources[place]]})"
+        )
+    for code, parts in pairs.items():
+        values.iloc[code] = "; ".join(parts)
+    return values
 
 
 def incident_lines(
@@ -558,6 +592,7 @@ def incident_lines(
     *,
     fields: Sequence[str],
     names: Mapping[str, str],
+    listed: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Build one line for each incident that has a passing row.
 
@@ -574,8 +609,11 @@ def incident_lines(
         passing: The rows of `scope` of the incidents to list.
         fields: The columns to combine by source.
         names: The name of each source.
+        listed: The rows of `scope` of the incidents of `passing`, when the
+            caller holds them already.
     """
-    listed = scope[member(scope["cluster_id"], passing["cluster_id"])]
+    if listed is None:
+        listed = scope[member(scope["cluster_id"], passing["cluster_id"])]
     base = [
         "cluster_id",
         "date",
@@ -590,11 +628,51 @@ def incident_lines(
         columns={"source": "line_source"}
     )
     for column in fields:
-        lines[column] = lines["cluster_id"].map(
-            per_source_values(listed, column, names)
+        lines[column] = per_source_values(listed, column, names).to_numpy()
+    named = set(
+        passing.loc[passing["country_codes"].map(bool), "cluster_id"].to_numpy(
+            dtype=object
         )
-    named = set(passing.loc[passing["country_codes"].map(bool), "cluster_id"])
+    )
     return lines.assign(has_country=member(lines["cluster_id"], named))
+
+
+def first_of_each(frame: pd.DataFrame, keys: Sequence[str]) -> pd.DataFrame:
+    """Keep the first row of each combination of the `keys` columns, in order.
+
+    It gives the same rows as `DataFrame.drop_duplicates(keys)`, which is slow on
+    columns of Arrow strings: each column is turned into integer codes first.
+    The columns have no missing value.
+    """
+    combined = np.zeros(len(frame), dtype=np.int64)
+    for column in keys:
+        codes, uniques = pd.factorize(frame[column].to_numpy(dtype=object))
+        combined = combined * (len(uniques) + 1) + codes
+    return frame.iloc[np.sort(np.unique(combined, return_index=True)[1])]
+
+
+def explode_lists(frame: pd.DataFrame, column: str) -> pd.DataFrame:
+    """Give one row for each item of a column of lists, like `DataFrame.explode`.
+
+    `explode` takes about 1.5 ms on the 1841 events, mostly to join its parts.
+    A column of texts stays as it is, and so does any column that is not made of
+    lists only: `explode` reads that one. An empty list gives no row, where
+    `explode` gives a missing value, which the callers drop.
+    """
+    values = frame[column]
+    if values.dtype != object:
+        return frame
+    lists = values.to_numpy()
+    if not all(isinstance(item, list) for item in lists):
+        return frame.explode(column)
+    sizes = np.fromiter(map(len, lists), dtype=np.int64, count=len(lists))
+    return frame.iloc[np.repeat(np.arange(len(frame)), sizes)].assign(
+        **{
+            column: np.fromiter(
+                chain.from_iterable(lists), dtype=object, count=int(sizes.sum())
+            )
+        }
+    )
 
 
 def memberships(rows: pd.DataFrame, column: str) -> pd.DataFrame:
@@ -616,9 +694,10 @@ def memberships(rows: pd.DataFrame, column: str) -> pd.DataFrame:
     found = rows[["cluster_id", "line_date", "line_precision", column]].rename(
         columns={column: "value"}
     )
-    found = found.explode("value").dropna(subset=["value"])
-    found = found[found["value"] != ""]
-    return found.drop_duplicates(["cluster_id", "value"])
+    found = explode_lists(found, "value")
+    value = found["value"].to_numpy(dtype=object)
+    found = found[pd.notna(value) & (value != "")]
+    return first_of_each(found, ["cluster_id", "value"])
 
 
 def is_weekly(days: int | None) -> bool:
@@ -673,7 +752,12 @@ def official_by_actor(rows: pd.DataFrame) -> dict[str, int]:
     incident that names several states counts once for each of them. An
     incident with no state named is in no count.
     """
-    official = memberships(rows[rows["attribution"] == "official"], "actor_codes")
+    official = memberships(
+        rows[["cluster_id", "line_date", "line_precision", "actor_codes"]][
+            rows["attribution"] == "official"
+        ],
+        "actor_codes",
+    )
     counts = official["value"].value_counts()
     return {str(code): int(n) for code, n in counts.items()}
 
@@ -870,22 +954,25 @@ def country_only(
         selected: The codes of the Countries filter. Empty keeps every code.
     """
     no_point = ~has_point(lines)
-    shown = set(lines.loc[no_point & lines["has_country"], "cluster_id"])
-    mine = rows[member(rows["cluster_id"], shown)]
+    shown = set(
+        lines.loc[no_point & lines["has_country"], "cluster_id"].to_numpy(dtype=object)
+    )
+    mine = rows[
+        ["cluster_id", "line_date", "line_precision", "country_codes", "domain_label"]
+    ][member(rows["cluster_id"], shown)]
     named = memberships(mine, "country_codes")
-    several = named.groupby("cluster_id")["value"].nunique() > 1
+    several_codes, several_ids = pd.factorize(
+        named["cluster_id"].to_numpy(dtype=object)
+    )
+    several = set(several_ids[np.bincount(several_codes) > 1])
     on_list, outside = split_by_scope(named, selected)
     pairs = country_domain_pairs(mine)
-    pairs = pairs[pairs["code"].isin(on_list["value"])].assign(
-        hatched=lambda found: found["cluster_id"].map(several).astype(bool)
+    pairs = pairs[pairs["code"].isin(on_list["value"].unique())].assign(
+        hatched=lambda found: member(found["cluster_id"], several)
     )
-    counts = (
-        pairs.groupby(["code", "domain"])["hatched"]
-        .agg(hatched="sum", total="size")
-        .reset_index()
-    )
-    counts["hatched"] = counts["hatched"].astype(int)
-    counts["solid"] = counts["total"].astype(int) - counts["hatched"]
+    counts = count_pairs(pairs, pairs["hatched"].to_numpy())
+    counts["hatched"] = counts["flagged"]
+    counts["solid"] = counts["total"] - counts["hatched"]
     return CountryOnly(
         counts=counts[["code", "domain", "solid", "hatched"]],
         outside=outside,
@@ -1092,11 +1179,14 @@ def source_stops(
     Returns:
         One stop for each concerned source.
     """
-    present = set(passing["source"])
+    present = set(passing["source"].to_numpy(dtype=object))
+    dates = events[["source", "date", "date_precision"]]
     stops = []
     for name, reason in reasons.items():
-        own = events[events["source"] == name]
-        if not reason or name not in present or own.empty:
+        if not reason or name not in present:
+            continue
+        own = dates[dates["source"] == name]
+        if own.empty:
             continue
         ends = last_covered_days(own["date"], own["date_precision"])
         last = ends.max()
@@ -1244,14 +1334,14 @@ def country_domain_pairs(rows: pd.DataFrame) -> pd.DataFrame:
         One line for each incident, country code and domain, with `cluster_id`,
         `code` and `domain`.
     """
-    long = (
-        rows[["cluster_id", "country_codes", "domain_label"]]
-        .rename(columns={"country_codes": "code", "domain_label": "domain"})
-        .explode("code")
-        .dropna(subset=["code", "domain"])
+    long = rows[["cluster_id", "country_codes", "domain_label"]].rename(
+        columns={"country_codes": "code", "domain_label": "domain"}
     )
-    long = long[(long["code"] != "") & (long["domain"] != "")]
-    return long.drop_duplicates(["cluster_id", "code", "domain"])
+    long = explode_lists(long, "code")
+    code = long["code"].to_numpy(dtype=object)
+    domain = long["domain"].to_numpy(dtype=object)
+    long = long[pd.notna(code) & (code != "") & pd.notna(domain) & (domain != "")]
+    return first_of_each(long, ["cluster_id", "code", "domain"])
 
 
 def count_by_country_domain(rows: pd.DataFrame) -> pd.DataFrame:
@@ -1269,8 +1359,45 @@ def count_by_country_domain(rows: pd.DataFrame) -> pd.DataFrame:
         One line for each country and domain with an incident, with `code`,
         `domain` and `events`. The frame has no line when no row names a country.
     """
-    pairs = country_domain_pairs(rows)
-    return pairs.groupby(["code", "domain"]).size().reset_index(name="events")
+    counts = count_pairs(country_domain_pairs(rows))
+    return counts.rename(columns={"total": "events"})[["code", "domain", "events"]]
+
+
+def count_pairs(pairs: pd.DataFrame, flagged: np.ndarray | None = None) -> pd.DataFrame:
+    """Count the rows of each `code` and `domain`, sorted by code, then domain.
+
+    It gives the counts of `pairs.groupby(["code", "domain"])`, which is slow on
+    columns of Arrow strings (about 3 ms on the pairs of the 1841 events).
+
+    Args:
+        pairs: Lines with `code` and `domain` columns.
+        flagged: One boolean for each line, or None.
+
+    Returns:
+        One line for each code and domain, with `total` (the number of lines) and
+        `flagged` (the number of lines whose flag is true, 0 when `flagged` is None).
+    """
+    codes, countries = pd.factorize(pairs["code"].to_numpy(dtype=object), sort=True)
+    domain_codes, domains = pd.factorize(
+        pairs["domain"].to_numpy(dtype=object), sort=True
+    )
+    groups, place, total = np.unique(
+        codes * len(domains) + domain_codes, return_inverse=True, return_counts=True
+    )
+    weights = None if flagged is None else flagged.astype(float)
+    flags = np.bincount(place, weights=weights, minlength=len(groups))
+    return pd.DataFrame(
+        {
+            "code": pd.Series(
+                countries[groups // len(domains)], dtype=pairs["code"].dtype
+            ),
+            "domain": pd.Series(
+                domains[groups % len(domains)], dtype=pairs["domain"].dtype
+            ),
+            "total": total,
+            "flagged": flags.astype(int) if weights is not None else 0,
+        }
+    )
 
 
 def span_texts(own: pd.DataFrame) -> tuple[str, str]:
@@ -1523,7 +1650,9 @@ def recent_counts(passing: pd.DataFrame, today: pd.Timestamp) -> tuple[int, int]
         The count of the days after `today` minus 30, then the count of the 30
         days before those.
     """
-    line_dates = passing.drop_duplicates("cluster_id")["line_date"]
+    line_dates = passing[["cluster_id", "line_date"]].drop_duplicates("cluster_id")[
+        "line_date"
+    ]
     last_30 = (line_dates > today - pd.Timedelta(days=30)).sum()
     previous_30 = (
         (line_dates > today - pd.Timedelta(days=60))
@@ -1545,7 +1674,9 @@ def month_dated_in_windows(passing: pd.DataFrame, today: pd.Timestamp) -> bool:
             except the period, as for `recent_counts`.
         today: The UTC day.
     """
-    kept = passing.drop_duplicates("cluster_id")
+    kept = passing[["cluster_id", "line_date", "line_precision"]].drop_duplicates(
+        "cluster_id"
+    )
     dates = kept["line_date"]
     ends = last_covered_days(dates, kept["line_precision"])
     coarse = kept["line_precision"].isin(COARSE_PRECISIONS)
@@ -1644,12 +1775,17 @@ def add_link_columns(
     wanted = set(link_sources)
     links: dict[str, dict[str, str]] = {name: {} for name in link_sources}
     for cluster, source, url in zip(
-        listed["cluster_id"], listed["source"], listed["url"], strict=True
+        listed["cluster_id"].to_numpy(dtype=object),
+        listed["source"].to_numpy(dtype=object),
+        listed["url"].to_numpy(dtype=object),
+        strict=True,
     ):
         if source in wanted:
             links[source].setdefault(cluster, url)
     for name in link_sources:
-        lines[f"link_{name}"] = [links[name].get(c, "") for c in lines["cluster_id"]]
+        lines[f"link_{name}"] = [
+            links[name].get(c, "") for c in lines["cluster_id"].to_numpy(dtype=object)
+        ]
 
 
 def registry_tables(
@@ -1723,9 +1859,11 @@ def build_tables(
     timely = (
         passing
         if no_delay == selected
-        else passing_in(scope_rows(events, sources=no_delay, order=order))
+        else passing_in(
+            scope_rows(events[TIMELY_COLUMNS], sources=no_delay, order=order)
+        )
     )
-    first_rows = scope[
+    first_rows = scope[["cluster_id", "source", "date_precision", "is_line"]][
         scope["is_line"] & member(scope["cluster_id"], passing["cluster_id"])
     ]
     month_sources = (
@@ -1747,10 +1885,10 @@ def build_tables(
     )
     if rows.empty:
         return Tables(month_sources, stops, None)
+    listed = scope[member(scope["cluster_id"], rows["cluster_id"])]
     lines = incident_lines(
-        scope, rows, fields=LINE_FIELDS, names=short_names
+        scope, rows, fields=LINE_FIELDS, names=short_names, listed=listed
     ).sort_values("date", ascending=False, kind="stable")
-    listed = scope[member(scope["cluster_id"], lines["cluster_id"])]
     add_link_columns(lines, listed, selected)
     in_list, outside = split_by_scope(
         memberships(rows, "country_codes"), filters.countries

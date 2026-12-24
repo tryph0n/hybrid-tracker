@@ -3,6 +3,7 @@
 import re
 from datetime import date
 
+import numpy as np
 import pandas as pd
 import pytest
 from conftest import DATA_DIR, OPEN_SOURCES
@@ -351,6 +352,59 @@ def test_member_marks_the_items_that_the_values_hold_and_keeps_the_index(
 
     assert marks.to_dict() == expected
     assert marks.dtype == bool
+
+
+def test_first_of_each_keeps_the_first_row_of_each_combination_in_order():
+    frame = pd.DataFrame(
+        {"a": ["x", "y", "x", "x", "y"], "b": ["1", "1", "2", "1", "1"]},
+        index=[10, 11, 12, 13, 14],
+    )
+
+    kept = views.first_of_each(frame, ["a", "b"])
+
+    assert kept.index.tolist() == [10, 11, 12]
+    assert kept.equals(frame.drop_duplicates(["a", "b"]))
+
+
+def test_explode_lists_gives_one_row_for_each_item_and_keeps_the_index():
+    frame = pd.DataFrame({"id": ["a", "b", "c"], "value": [["x", "y"], [], ["z"]]})
+
+    out = views.explode_lists(frame, "value")
+
+    assert out["id"].tolist() == ["a", "a", "c"]
+    assert out["value"].tolist() == ["x", "y", "z"]
+    assert out.index.tolist() == [0, 0, 2]
+
+
+@pytest.mark.parametrize(
+    "values",
+    [pd.Series(["x", "y"], dtype="str"), pd.Series([["x"], "y"], dtype=object)],
+    ids=["texts", "mixed lists and texts"],
+)
+def test_explode_lists_reads_a_column_that_is_not_made_of_lists_like_explode(values):
+    frame = pd.DataFrame({"value": values})
+
+    out = views.explode_lists(frame, "value")
+
+    assert out["value"].tolist() == frame.explode("value")["value"].tolist()
+
+
+def test_count_pairs_counts_and_flags_the_lines_of_each_code_and_domain_in_order():
+    pairs = pd.DataFrame(
+        {
+            "code": ["PL", "DE", "PL", "PL", "DE"],
+            "domain": ["Air", "Sea", "Air", "Land", "Sea"],
+        }
+    )
+
+    counts = views.count_pairs(pairs, np.array([True, False, False, True, True]))
+
+    assert counts.to_dict("list") == {
+        "code": ["DE", "PL", "PL"],
+        "domain": ["Sea", "Air", "Land"],
+        "total": [2, 2, 1],
+        "flagged": [1, 1, 1],
+    }
 
 
 def test_a_link_column_keeps_the_first_url_of_the_source_for_an_incident():
