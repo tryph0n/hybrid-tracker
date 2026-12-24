@@ -98,10 +98,6 @@ flowchart LR
 | Docs | Install |  | `uv sync --locked --group docs` |
 | Docs | Check the architecture page |  | `uv run python scripts/architecture.py --check` |
 | Docs | Build docs |  | `uv run sphinx-build -W --keep-going -b html docs docs/_build/html` |
-| Docs | Extract the messages of the English pages |  | `uv run sphinx-build -W --keep-going -b gettext docs docs/_build/gettext` |
-| Docs | Check that the French catalogues follow the English pages |  | `uv run python scripts/check_translations.py sync` |
-| Docs | Build docs in French |  | `uv run sphinx-build -W --keep-going -b html -D language=fr docs docs/_build/html-fr` |
-| Docs | Check that the French pages have the structure of the English pages |  | `uv run python scripts/check_translations.py structure` |
 | Docs | Check the Mermaid diagrams |  | a script |
 | Changelog | Install |  | `uv sync --locked` |
 | Changelog | Check the data entries and the commit links |  | `uv run python scripts/check_changelog.py` |
