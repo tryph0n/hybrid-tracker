@@ -434,6 +434,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   show lines `Thread 'warm-up': missing ScriptRunContext!` before the end of
   the warm-up: Streamlit writes them because the thread has no session, and
   they are harmless.
+  When the warm-up ends, it runs one full garbage collection and then
+  `gc.freeze()`, so the collection that Streamlit runs after each script run
+  (`runner.postScriptGC`, left on) no longer walks the imported modules and the
+  filled caches. Only the warm-up thread freezes, once, at its end. A frozen
+  object that is in a reference cycle (a Plotly figure) stays in memory when a
+  cache drops it, until the process ends.
   `streamlit run src/streamlit_app.py` still runs the dashboard alone.
 
 ## Sources and ingest
