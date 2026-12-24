@@ -7,7 +7,7 @@ and the filters), then runs the page that the visitor chose.
 
 import streamlit as st
 
-from app import activity, cache, footer, language, navigation, sidebar
+from app import cache, footer, language, navigation, sidebar
 from app.state import view_state
 from tracker.display.labels import SHOWN_NAMES
 from tracker.display.texts import month_note
@@ -18,39 +18,36 @@ from tracker.paths import STATIC_DIR
 # drawn by Streamlit as text, so this is a comment and not a docstring.
 CONTENT_WIDTH = 1440
 
-with activity.session_run():
-    st.set_page_config(layout="wide", page_icon=STATIC_DIR / "favicon.svg")
-    st.logo(
-        STATIC_DIR / "logo.svg", size="large", icon_image=STATIC_DIR / "favicon.svg"
-    )
+st.set_page_config(layout="wide", page_icon=STATIC_DIR / "favicon.svg")
+st.logo(STATIC_DIR / "logo.svg", size="large", icon_image=STATIC_DIR / "favicon.svg")
 
-    view = view_state()
-    column = st.container(horizontal_alignment="center").container(
-        width=CONTENT_WIDTH, key="page"
-    )
-    with column:
-        language.render()
-        loaded = cache.load()
+view = view_state()
+column = st.container(horizontal_alignment="center").container(
+    width=CONTENT_WIDTH, key="page"
+)
+with column:
+    language.render()
+    loaded = cache.load()
 
-    page = st.navigation(navigation.pages(loaded), position="top")
-    st.set_page_config(page_title=navigation.document_title(page))
-    view.page = page.url_path
+page = st.navigation(navigation.pages(loaded), position="top")
+st.set_page_config(page_title=navigation.document_title(page))
+view.page = page.url_path
 
-    selection = sidebar.render(
-        loaded.events, loaded.published, uses_filters=navigation.uses_filters(view.page)
-    )
-    view.filters = selection.filters
-    view.countries = selection.countries
-    view.query = selection.query
-    view.values = selection.values
-    view.published = loaded.published
-    view.unfiltered = selection.unfiltered
-    view.default_filters = default_filters(loaded.published)
-    tables = cache.tables_of(loaded, selection.filters)
-    note = month_note(tables.month_sources, selection.filters.days, SHOWN_NAMES)
-    if note and navigation.uses_filters(view.page):
-        selection.period_note.caption(note)
+selection = sidebar.render(
+    loaded.events, loaded.published, uses_filters=navigation.uses_filters(view.page)
+)
+view.filters = selection.filters
+view.countries = selection.countries
+view.query = selection.query
+view.values = selection.values
+view.published = loaded.published
+view.unfiltered = selection.unfiltered
+view.default_filters = default_filters(loaded.published)
+tables = cache.tables_of(loaded, selection.filters)
+note = month_note(tables.month_sources, selection.filters.days, SHOWN_NAMES)
+if note and navigation.uses_filters(view.page):
+    selection.period_note.caption(note)
 
-    with column:
-        page.run()
-        footer.render(loaded, page.url_path)
+with column:
+    page.run()
+    footer.render(loaded, page.url_path)
