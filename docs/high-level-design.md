@@ -1,8 +1,5 @@
 # High-level design
 
-Languages: [English](https://hybrid-tracker.readthedocs.io/en/latest/high-level-design.html)
-and [Français](https://hybrid-tracker.readthedocs.io/fr/latest/high-level-design.html).
-
 This page shows how the parts of the system fit and why they are built so. It
 gives the reasons that a decision record or the maintainer guide holds, and it
 links them. For the detail, it links the generated [architecture page](architecture.md),
@@ -11,7 +8,6 @@ and the [decision records](decisions/index.md), and it copies none of their tabl
 
 A part that is not yet built is marked "planned", with its ticket.
 
-````{only} lang_en
 ```mermaid
 flowchart LR
   sources("Sources and references")
@@ -35,34 +31,6 @@ flowchart LR
   pipeline --> alerts
   repo("GitHub repository") --> docs
 ```
-````
-
-````{only} lang_fr
-% translates: 0766e6c2daca
-```mermaid
-flowchart LR
-  sources("Sources et références")
-  pipeline["Pipeline (GitHub Actions)"]
-  raw[("Stockage brut privé")]
-  open[("Jeu de données ouvert, CC BY 4.0")]
-  nc[("Jeu de données non commercial, CC BY-NC 4.0")]
-  image("Image Docker sur Docker Hub")
-  render("Application sur Render")
-  docs("Documentation sur Read the Docs")
-  pages("Page d'accueil sur GitHub Pages")
-  alerts("Alertes au propriétaire")
-  sources --> pipeline
-  pipeline <--> raw
-  pipeline --> open
-  pipeline --> nc
-  pipeline --> image
-  image --> render
-  nc --> render
-  pipeline --> pages
-  pipeline --> alerts
-  repo("Dépôt GitHub") --> docs
-```
-````
 
 ## Sources
 

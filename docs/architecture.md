@@ -98,10 +98,6 @@ flowchart LR
 | Docs | Install |  | `uv sync --locked --group docs` |
 | Docs | Check the architecture page |  | `uv run python scripts/architecture.py --check` |
 | Docs | Build docs |  | `uv run sphinx-build -W --keep-going -b html docs docs/_build/html` |
-| Docs | Extract the messages of the English pages |  | `uv run sphinx-build -W --keep-going -b gettext docs docs/_build/gettext` |
-| Docs | Check that the French catalogues follow the English pages |  | `uv run python scripts/check_translations.py sync` |
-| Docs | Build docs in French |  | `uv run sphinx-build -W --keep-going -b html -D language=fr docs docs/_build/html-fr` |
-| Docs | Check that the French pages have the structure of the English pages |  | `uv run python scripts/check_translations.py structure` |
 | Docs | Check the Mermaid diagrams |  | a script |
 | Changelog | Install |  | `uv sync --locked` |
 | Changelog | Check the data entries and the commit links |  | `uv run python scripts/check_changelog.py` |
@@ -807,7 +803,7 @@ flowchart TB
 | `architecture.py` | `scripts/architecture.py` | Generate docs/architecture.md, the architecture diagrams, from the code. | yaml |
 | `check_changelog.py` | `scripts/check_changelog.py` | Check that the changelog names each data version and links each entry to its commit. |  |
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |
-| `check_translations.py` | `scripts/check_translations.py` | Fail when a French version of a docs page does not follow its English page. | babel |
+| `check_translations.py` | `scripts/check_translations.py` | Fail when the app catalogue does not follow the code. | babel |
 | `cut_country_map.py` | `scripts/cut_country_map.py` | Cut the Natural Earth admin-0 countries file for the countries map. |  |
 | `make_basemap_styles.py` | `scripts/make_basemap_styles.py` | Make the basemap style files of the points map. |  |
 | `make_formats.py` | `scripts/make_formats.py` | Write the language files of the app from the Babel locale data. | babel, pycountry |
