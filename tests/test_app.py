@@ -5401,7 +5401,7 @@ def test_a_widget_with_a_start_value_and_no_session_write_sends_its_value_on_the
 
 
 def test_the_front_page_shows_the_four_figures_of_the_dashboard_at_its_defaults(
-    sample_data_dir, tmp_path
+    sample_data_dir, tmp_path, labels_catalogue
 ):
     at = run_app()
     source = tmp_path / "tables"
