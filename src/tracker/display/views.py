@@ -282,14 +282,22 @@ def scope_rows(
     is_line = np.zeros(len(rows), dtype=bool)
     is_line[first] = True
     precision = rows["date_precision"]
+    line_date = pd.Series(
+        rows["date"].to_numpy()[first][incident],
+        index=rows.index,
+        dtype=rows["date"].dtype,
+    )
+    line_precision = pd.Series(
+        precision.to_numpy(dtype=object)[first][incident],
+        index=rows.index,
+        dtype=precision.dtype,
+    )
+    no_incident = rows["cluster_id"].isna()
+    if no_incident.any():
+        line_date = line_date.mask(no_incident)
+        line_precision = line_precision.mask(no_incident)
     scoped: pd.DataFrame = rows.assign(
-        is_line=is_line,
-        line_date=rows["date"].to_numpy()[first][incident],
-        line_precision=pd.Series(
-            precision.to_numpy(dtype=object)[first][incident],
-            index=rows.index,
-            dtype=precision.dtype,
-        ),
+        is_line=is_line, line_date=line_date, line_precision=line_precision
     )
     return scoped
 
@@ -638,7 +646,11 @@ def incident_lines(
         columns={"source": "line_source"}
     )
     for column in fields:
-        lines[column] = per_source_values(listed, column, names).to_numpy()
+        values = per_source_values(listed, column, names)
+        places = values.index.get_indexer(
+            pd.Index(lines["cluster_id"].to_numpy(dtype=object))
+        )
+        lines[column] = values.to_numpy()[places]
     named = set(
         passing.loc[passing["country_codes"].map(bool), "cluster_id"].to_numpy(
             dtype=object
@@ -652,7 +664,7 @@ def first_of_each(frame: pd.DataFrame, keys: Sequence[str]) -> pd.DataFrame:
 
     It gives the same rows as `DataFrame.drop_duplicates(keys)`, which is slow on
     columns of Arrow strings: each column is turned into integer codes first.
-    The columns have no missing value.
+    A missing value is one value, as in `drop_duplicates`.
     """
     combined = np.zeros(len(frame), dtype=np.int64)
     for column in keys:
@@ -665,8 +677,8 @@ def explode_lists(frame: pd.DataFrame, column: str) -> pd.DataFrame:
     """Give one row for each item of a column of lists, like `DataFrame.explode`.
 
     `explode` takes about 1.5 ms on the 1841 events, mostly to join its parts.
-    A column of texts stays as it is, and so does any column that is not made of
-    lists only: `explode` reads that one. An empty list gives no row, where
+    A column of texts stays as it is. A column that holds other items than lists
+    goes to `explode`. An empty list gives no row, where
     `explode` gives a missing value, which the callers drop.
     """
     values = frame[column]

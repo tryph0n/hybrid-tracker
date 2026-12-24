@@ -322,6 +322,7 @@ def test_rows_with_no_incident_id_are_one_incident_for_the_lines_and_the_texts()
     values = per_source_values(scope, "domain", NAMES)
 
     assert scope["is_line"].tolist() == [True, True, False]
+    assert scope["line_date"].isna().tolist() == [True, False, True]
     assert values.tolist() == ["air (EODI); sea (Leiden)", "air"]
 
 
@@ -393,16 +394,24 @@ def test_explode_lists_gives_one_row_for_each_item_and_keeps_the_index():
 
 
 @pytest.mark.parametrize(
-    "values",
-    [pd.Series(["x", "y"], dtype="str"), pd.Series([["x"], "y"], dtype=object)],
-    ids=["texts", "mixed lists and texts"],
+    ("values", "expected"),
+    [
+        pytest.param(pd.Series(["xy", "z"], dtype="str"), ["xy", "z"], id="texts"),
+        pytest.param(
+            pd.Series([["x", "y"], "zw"], dtype=object),
+            ["x", "y", "zw"],
+            id="mixed lists and texts",
+        ),
+    ],
 )
-def test_explode_lists_reads_a_column_that_is_not_made_of_lists_like_explode(values):
+def test_explode_lists_reads_a_column_that_is_not_made_of_lists_like_explode(
+    values, expected
+):
     frame = pd.DataFrame({"value": values})
 
     out = views.explode_lists(frame, "value")
 
-    assert out["value"].tolist() == frame.explode("value")["value"].tolist()
+    assert out["value"].tolist() == expected
 
 
 def test_count_pairs_counts_and_flags_the_lines_of_each_code_and_domain_in_order():
