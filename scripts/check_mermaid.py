@@ -1,16 +1,15 @@
 """Fail when a Mermaid diagram of the built docs has a syntax error.
 
 The docs build does not parse a diagram: the browser of the reader does. This
-script takes the text of each diagram out of the built HTML, so it sees every
-page, the generated architecture page and any translated page included, and
-parses each one with mermaid-cli. It reads the English build and the French
-build (docs/_build/html-fr, see scripts/check_translations.py). It first
-checks that the Mermaid that mermaid-cli installed is the `mermaid_version` of
-docs/conf.py, the version that the pages render with, that the override of
+script takes the text of each diagram out of the built HTML of
+docs/_build/html, so it sees every page, the generated architecture page
+included, and parses each one with mermaid-cli. It first checks that the
+Mermaid that mermaid-cli installed is the `mermaid_version` of docs/conf.py,
+the version that the pages render with, that the override of
 scripts/mermaid/package.json holds the same version, and that the installed
 mermaid-cli accepts it in its `mermaid` range.
 
-Usage (from the repository root, after the English and the French docs builds):
+Usage (from the repository root, after the docs build):
     npm ci --prefix scripts/mermaid
     uv run python scripts/check_mermaid.py
 """
@@ -27,7 +26,6 @@ from tracker.paths import ROOT
 
 CONF = ROOT / "docs" / "conf.py"
 HTML = ROOT / "docs" / "_build" / "html"
-FRENCH_HTML = ROOT / "docs" / "_build" / "html-fr"
 TOOL = ROOT / "scripts" / "mermaid"
 PARSE_MARKERS = (
     "Parse error",
@@ -153,14 +151,11 @@ def main() -> int:
     if problem:
         print(problem)
         return 1
-    found = []
-    for build in (HTML, FRENCH_HTML):
-        in_build = numbered_diagrams(build)
-        if not in_build:
-            print(f"No diagram found in {build}: build the docs first.")
-            return 1
-        print(f"Reading {len(in_build)} diagrams of the build {build.name}.")
-        found += [(build.name / page, number, text) for page, number, text in in_build]
+    found = numbered_diagrams(HTML)
+    if not found:
+        print(f"No diagram found in {HTML}: build the docs first.")
+        return 1
+    print(f"Reading {len(found)} diagrams of the build {HTML.name}.")
     mmdc = TOOL / "node_modules" / ".bin" / "mmdc"
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
@@ -187,7 +182,7 @@ def main() -> int:
                 label = (
                     "Syntax error" if is_syntax_error(output) else "mermaid-cli failed"
                 )
-                print(f"{label} in diagram {number} of {page}:")
+                print(f"{label} in diagram {number} of {HTML.name / page}:")
                 print("\n".join(output.splitlines()[:8]))
     print(f"Mermaid {installed} parsed {len(found) - failed} of {len(found)} diagrams.")
     return 1 if failed else 0

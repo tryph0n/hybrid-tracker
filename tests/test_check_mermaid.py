@@ -138,19 +138,17 @@ def test_main_stops_when_installed_mermaid_differs_from_the_pin(
     assert "11.15.0 is installed" in capsys.readouterr().out
 
 
-def test_main_reads_the_english_and_the_french_build_and_names_both(
+def test_main_parses_each_diagram_of_the_build_and_names_the_build(
     tmp_path, monkeypatch, capsys
 ):
     conf = make_tool(tmp_path)
-    for name in ("html", "html-fr"):
-        (tmp_path / name).mkdir()
-        (tmp_path / name / "page.html").write_text(
-            '<pre class="mermaid">graph LR\n a --> b</pre>'
-        )
+    (tmp_path / "html").mkdir()
+    (tmp_path / "html" / "page.html").write_text(
+        '<pre class="mermaid">graph LR\n a --> b</pre>'
+    )
     monkeypatch.setattr(check_mermaid, "CONF", conf)
     monkeypatch.setattr(check_mermaid, "TOOL", tmp_path)
     monkeypatch.setattr(check_mermaid, "HTML", tmp_path / "html")
-    monkeypatch.setattr(check_mermaid, "FRENCH_HTML", tmp_path / "html-fr")
     parsed = []
 
     def parse(command, **kwargs):
@@ -159,36 +157,32 @@ def test_main_reads_the_english_and_the_french_build_and_names_both(
 
     monkeypatch.setattr(check_mermaid.subprocess, "run", parse)
     assert check_mermaid.main() == 0
-    assert len(parsed) == 2
+    assert len(parsed) == 1
     out = capsys.readouterr().out
     assert "of the build html." in out
-    assert "of the build html-fr." in out
-    assert "parsed 2 of 2 diagrams" in out
+    assert "parsed 1 of 1 diagrams" in out
 
 
-def test_main_fails_when_the_french_build_has_no_diagram(tmp_path, monkeypatch, capsys):
+def test_main_fails_when_the_build_has_no_diagram(tmp_path, monkeypatch, capsys):
     conf = make_tool(tmp_path)
     (tmp_path / "html").mkdir()
-    (tmp_path / "html" / "page.html").write_text('<pre class="mermaid">graph LR</pre>')
+    (tmp_path / "html" / "page.html").write_text('<pre class="highlight">x</pre>')
     monkeypatch.setattr(check_mermaid, "CONF", conf)
     monkeypatch.setattr(check_mermaid, "TOOL", tmp_path)
     monkeypatch.setattr(check_mermaid, "HTML", tmp_path / "html")
-    monkeypatch.setattr(check_mermaid, "FRENCH_HTML", tmp_path / "html-fr")
     assert check_mermaid.main() == 1
-    assert "html-fr" in capsys.readouterr().out
+    assert f"No diagram found in {tmp_path / 'html'}" in capsys.readouterr().out
 
 
 def test_main_names_the_diagram_that_mermaid_cli_refuses(tmp_path, monkeypatch, capsys):
     conf = make_tool(tmp_path)
-    for name in ("html", "html-fr"):
-        (tmp_path / name).mkdir()
-        (tmp_path / name / "page.html").write_text(
-            '<pre class="mermaid">graph LR\n a --> b</pre>'
-        )
+    (tmp_path / "html").mkdir()
+    (tmp_path / "html" / "page.html").write_text(
+        '<pre class="mermaid">graph LR\n a --> b</pre>'
+    )
     monkeypatch.setattr(check_mermaid, "CONF", conf)
     monkeypatch.setattr(check_mermaid, "TOOL", tmp_path)
     monkeypatch.setattr(check_mermaid, "HTML", tmp_path / "html")
-    monkeypatch.setattr(check_mermaid, "FRENCH_HTML", tmp_path / "html-fr")
 
     def refuse(command, **kwargs):
         return subprocess.CompletedProcess(
@@ -199,4 +193,4 @@ def test_main_names_the_diagram_that_mermaid_cli_refuses(tmp_path, monkeypatch, 
     assert check_mermaid.main() == 1
     out = capsys.readouterr().out
     assert "Syntax error in diagram 1 of html/page.html:" in out
-    assert "parsed 0 of 2 diagrams" in out
+    assert "parsed 0 of 1 diagrams" in out
