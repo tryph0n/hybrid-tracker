@@ -172,6 +172,7 @@ flowchart LR
 | Hugging Face publish | Publish the NonCommercial dataset |  | `uv run tracker publish nc` |
 | GitHub Pages | Install without Streamlit |  | `uv sync --locked --no-install-package streamlit` |
 | GitHub Pages | Get the published tables |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| GitHub Pages | Compile the catalogues |  | `uv run --no-sync pybabel compile -d src/tracker/locales` |
 | GitHub Pages | Build the site |  | `uv run --no-sync tracker site --build build --out site` |
 | GitHub Pages | Keep the site for the deploy |  | `actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf` |
 | GitHub Pages | Deploy to GitHub Pages |  | `actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346` |

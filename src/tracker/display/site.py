@@ -291,8 +291,15 @@ def build_site(source: Path, out: Path) -> None:
 
     Raises:
         FileNotFoundError: The source folder has no `events.parquet`.
-        UserError: No event passes the default filters.
+        UserError: A language other than the default has no compiled catalogue,
+            or no event passes the default filters.
     """
+    missing = [code for code in i18n.LANGUAGES if not i18n.has_catalogue(code)]
+    if missing:
+        raise UserError(
+            f"No compiled catalogue for {', '.join(missing)}: the page would show "
+            "English text. Run `pybabel compile -d src/tracker/locales`."
+        )
     day = clock.utc_today()
     events = read_snapshot(source).events
     quality_path = source / QUALITY_FILE

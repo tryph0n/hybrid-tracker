@@ -160,6 +160,8 @@ jobs:
         with:
           name: published-tables
           path: build
+      - name: Compile the catalogues
+        run: uv run --no-sync pybabel compile -d src/tracker/locales
       - name: Build the site
         run: uv run --no-sync tracker site --build build --out site
       - name: Keep the site for the deploy
