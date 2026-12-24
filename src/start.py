@@ -14,6 +14,8 @@ from contextlib import asynccontextmanager
 
 import streamlit as st
 
+from app import activity
+
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 if not logger.handlers:
@@ -83,14 +85,18 @@ def warm_up() -> None:
     collector tracks, so the collection that Streamlit runs after each script
     run no longer walks the modules and the caches that the warm-up filled.
     Only this thread calls `gc.freeze()`, once, at the end of the warm-up.
+    Before each step and before the freeze, the warm-up waits while a session
+    run is in progress (`app.activity`), so a visitor gets the CPU first.
     """
     started = time.monotonic()
     try:
         for name in DASHBOARD_MODULES:
+            activity.wait_until_idle()
             importlib.import_module(name)
         from app import warmup
 
         warmup.fill_default_page()
+        activity.wait_until_idle()
     except Exception:
         logger.warning(
             "Warm-up failed, the first session loads as before", exc_info=True

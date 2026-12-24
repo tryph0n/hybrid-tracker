@@ -14,7 +14,7 @@ from conftest import APP, REVISION, ROOT
 from streamlit.testing.v1 import AppTest
 from test_app import built_figures, table_runs  # noqa: F401 (fixtures)
 
-from app import cache
+from app import activity, cache
 from tracker.display import hub
 
 spec = importlib.util.spec_from_file_location("start", ROOT / "src" / "start.py")
@@ -274,3 +274,66 @@ def test_the_warm_up_names_each_module_that_the_page_imports():
         for page in pages
     }
     assert missing == {str(page.relative_to(ROOT)): set() for page in pages}
+
+
+def start_warm_up_in_a_thread():
+    thread = threading.Thread(target=start.warm_up, daemon=True)
+    thread.start()
+    return thread
+
+
+def test_a_warm_up_starts_no_step_while_a_visitor_runs_and_goes_on_when_it_ends(
+    monkeypatch, sample_data_dir, hub_fetches
+):
+    steps = []
+    visitor = activity.session_run()
+    arrived = threading.Event()
+    next_step = threading.Event()
+    where_split_of, top_states_of = cache.where_split_of, cache.top_states_of
+
+    def split_then_visitor_arrives(*args):
+        steps.append("split")
+        result = where_split_of(*args)
+        visitor.__enter__()
+        arrived.set()
+        return result
+
+    def top_states(*args):
+        steps.append("top")
+        next_step.set()
+        return top_states_of(*args)
+
+    monkeypatch.setattr(cache, "where_split_of", split_then_visitor_arrives)
+    monkeypatch.setattr(cache, "top_states_of", top_states)
+    thread = start_warm_up_in_a_thread()
+    assert arrived.wait(timeout=30)
+    assert not next_step.wait(timeout=0.3)
+    assert steps == ["split"]
+    visitor.__exit__(None, None, None)
+    thread.join(timeout=60)
+    assert not thread.is_alive()
+    assert steps[:2] == ["split", "top"]
+    assert gc.get_freeze_count() > 0
+
+
+def test_a_warm_up_does_not_freeze_while_a_visitor_runs(monkeypatch):
+    from app import warmup
+
+    visitor = activity.session_run()
+    arrived = threading.Event()
+
+    def fill_then_visitor_arrives():
+        visitor.__enter__()
+        arrived.set()
+
+    monkeypatch.setattr(warmup, "fill_default_page", fill_then_visitor_arrives)
+    gc.unfreeze()
+    thread = start_warm_up_in_a_thread()
+    assert arrived.wait(timeout=30)
+    thread.join(timeout=0.3)
+    assert thread.is_alive()
+    assert gc.get_freeze_count() == 0
+    visitor.__exit__(None, None, None)
+    thread.join(timeout=60)
+    assert not thread.is_alive()
+    assert gc.get_freeze_count() > 0

@@ -224,6 +224,7 @@ Python files and their imports: an arrow points to the imported module.
 
 ```mermaid
 flowchart TB
+  module_app_activity["app.activity"]
   module_app_blocks["app.blocks"]
   module_app_cache["app.cache"]
   module_app_data_limits["app.data_limits"]
@@ -462,6 +463,7 @@ flowchart TB
   module_app_sidebar --> module_tracker_schema
   module_app_state --> module_tracker_display_i18n
   module_app_state --> module_tracker_display_views
+  module_app_warmup --> module_app_activity
   module_app_warmup --> module_app_blocks
   module_app_warmup --> module_app_cache
   module_app_warmup --> module_app_language
@@ -478,7 +480,9 @@ flowchart TB
   module_app_where --> module_tracker_display_labels
   module_app_where --> module_tracker_display_texts
   module_app_where --> module_tracker_display_views
+  module_start_py --> module_app_activity
   module_start_py --> module_app_warmup
+  module_streamlit_app_py --> module_app_activity
   module_streamlit_app_py --> module_app_cache
   module_streamlit_app_py --> module_app_footer
   module_streamlit_app_py --> module_app_language
@@ -718,6 +722,7 @@ flowchart TB
 
 | Module | File | Purpose | Third-party imports |
 | --- | --- | --- | --- |
+| `app.activity` | `src/app/activity.py` | Tell the warm-up thread when a session run is in progress, so a visitor gets the CPU first. |  |
 | `app.blocks` | `src/app/blocks.py` | The blocks that the chart sections share. | pandas, streamlit |
 | `app.cache` | `src/app/cache.py` | Cached functions of the page: one definition, so each page reads the same cache. | pandas, plotly, streamlit |
 | `app.data_limits` | `src/app/data_limits.py` | The measured counts of the Data and method page, under the known limits. | pandas, streamlit |

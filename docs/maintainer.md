@@ -434,6 +434,14 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   show lines `Thread 'warm-up': missing ScriptRunContext!` before the end of
   the warm-up: Streamlit writes them because the thread has no session, and
   they are harmless.
+  The warm-up gives way to a visitor: `streamlit_app.py` counts each session
+  run in progress (`app.activity.session_run`, lowered in a `finally`, so a run
+  that raises or that Streamlit stops for a rerun does not count for ever), and
+  the warm-up waits for the count to be zero before each step and before the
+  freeze. It never stops inside a step, because a session that needs the value
+  of that step waits for it on the lock of the cache. With no session, each step
+  runs at once and fills the same values as before. A visitor in French or in the
+  dark theme who comes during the warm-up builds those values in its own run.
   When the warm-up ends, it runs one full garbage collection and then
   `gc.freeze()`, so the collection that Streamlit runs after each script run
   (`runner.postScriptGC`, left on) no longer walks the imported modules and the
