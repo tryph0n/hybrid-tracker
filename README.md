@@ -123,8 +123,7 @@ The data run also builds a static front page and deploys it to GitHub Pages
 
 Planned, not built yet: an adapter for
 each source that gives its permission
-([#97](https://github.com/tryph0n/hybrid-tracker/issues/97)), and the rest of
-the docs in French ([M6](https://github.com/tryph0n/hybrid-tracker/milestone/7)).
+([#97](https://github.com/tryph0n/hybrid-tracker/issues/97)).
 All open
 work is in the [milestones](https://github.com/tryph0n/hybrid-tracker/milestones).
 
