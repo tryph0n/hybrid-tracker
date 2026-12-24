@@ -24,6 +24,13 @@ def test_the_pages_job_runs_on_main_only_and_builds_without_streamlit():
     assert "uv run --no-sync tracker site --build build --out site" in commands
 
 
+def test_the_pages_job_compiles_the_catalogues_before_it_builds_the_site():
+    commands = [step.get("run", "") for step in PAGES["steps"]]
+    compile_step = "uv run --no-sync pybabel compile -d src/tracker/locales"
+    build_step = "uv run --no-sync tracker site --build build --out site"
+    assert commands.index(compile_step) < commands.index(build_step)
+
+
 WORKFLOWS = sorted(
     p
     for pattern in ("*.yml", "*.yaml")

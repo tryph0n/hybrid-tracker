@@ -1,7 +1,5 @@
 """The language of the session: its choice, its switch and the language of the page."""
 
-import gettext
-
 import streamlit as st
 
 from app.state import view_state
@@ -25,12 +23,7 @@ def offered() -> list[str]:
     catalogue is in the locale folder, as gettext gives the English text without
     it. The folder is read at each call, so a catalogue added later is seen.
     """
-    return [
-        code
-        for code in LANGUAGES
-        if code == i18n.DEFAULT_LANGUAGE
-        or gettext.find(i18n.DOMAIN, i18n.LOCALES, [code])
-    ]
+    return [code for code in LANGUAGES if i18n.has_catalogue(code)]
 
 
 def choose_language(
