@@ -93,3 +93,17 @@ def test_the_warning_names_the_seven_newest_days_of_the_layer():
         "The data of the last 7 days, from 24 November 2026 to 30 November 2026, "
         "may be incomplete: the source can still change them."
     )
+
+
+@pytest.mark.parametrize(
+    ("lang", "value", "digits"),
+    [("en", 2.5, "2.5"), ("fr", 2.5, "2,5"), ("fr", 10, "10")],
+    ids=["english-point", "french-comma", "whole-number"],
+)
+def test_a_bound_is_written_with_the_decimal_mark_of_the_page_language(
+    language, lang, value, digits
+):
+    language(lang)
+
+    assert digits in gnss_view.percent(value)
+    assert gnss_view.percent(value).count(".") == digits.count(".")

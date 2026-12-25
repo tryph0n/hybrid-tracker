@@ -1264,8 +1264,9 @@ def test_the_hover_of_a_layer_cell_names_the_cell_and_gives_its_share_counts_and
 
     assert lines[0] == "<b>GNSS cell</b>"
     assert lines[1] == "%{text:.1f} % of aircraft-hours with low navigation quality"
-    assert lines[2] == "%{customdata[0]:,d} of %{customdata[1]:,d} aircraft-hours"
-    assert lines[3] == "Days with data: %{customdata[2]:,d}<extra></extra>"
+    assert lines[2] == "Aircraft-hours with low navigation quality: %{customdata[0]:,d}"
+    assert lines[3] == "Aircraft-hours: %{customdata[1]:,d}"
+    assert lines[4] == "Days with data: %{customdata[2]:,d}<extra></extra>"
     assert (layer.text[row], layer.customdata[row].tolist()) == (
         pytest.approx(3.0),
         [3, 100, 28],

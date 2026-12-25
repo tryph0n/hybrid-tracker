@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 13:54+0100\n"
+"POT-Creation-Date: 2026-12-25 14:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -21,8 +21,8 @@ msgstr ""
 #: src/app/blocks.py:249 src/app/page_actors.py:209 src/app/page_actors.py:326
 #: src/app/page_countries.py:234 src/app/page_countries.py:276
 #: src/tracker/display/charts.py:352 src/tracker/display/charts.py:484
-#: src/tracker/display/charts.py:542 src/tracker/display/charts.py:961
-#: src/tracker/display/charts.py:966 src/tracker/display/charts.py:1085
+#: src/tracker/display/charts.py:542 src/tracker/display/charts.py:964
+#: src/tracker/display/charts.py:969 src/tracker/display/charts.py:1088
 #: src/tracker/display/texts.py:40
 msgid "Incidents"
 msgstr ""
@@ -1025,7 +1025,7 @@ msgstr ""
 msgid "Where"
 msgstr ""
 
-#: src/app/where.py:137
+#: src/app/where.py:139
 msgid "Show GNSS interference"
 msgstr ""
 
@@ -1108,15 +1108,20 @@ msgstr ""
 
 #: src/tracker/display/charts.py:820
 #, python-format
-msgid "%(low)s of %(total)s aircraft-hours"
+msgid "Aircraft-hours with low navigation quality: %(low)s"
 msgstr ""
 
 #: src/tracker/display/charts.py:824
 #, python-format
+msgid "Aircraft-hours: %(total)s"
+msgstr ""
+
+#: src/tracker/display/charts.py:827
+#, python-format
 msgid "Days with data: %(days)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:1061
+#: src/tracker/display/charts.py:1064
 msgid "Hatched: also names other countries"
 msgstr ""
 

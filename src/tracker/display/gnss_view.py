@@ -96,7 +96,7 @@ def layer_period(layer: pd.DataFrame | None, days: int | None) -> LayerPeriod | 
 
 def percent(value: float) -> str:
     """A bound as a text, for example `10%`."""
-    return gettext("%(value)s%%", value=f"{value:g}")
+    return gettext("%(value)s%%", value=formats.decimal_text(f"{value:g}"))
 
 
 def level_lines() -> list[str]:

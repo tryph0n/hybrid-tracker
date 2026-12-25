@@ -817,8 +817,11 @@ def gnss_trace(layer: GnssLayer, dark: bool) -> go.Choroplethmap:
                     share="%{text:.1f}",
                 ),
                 gettext(
-                    "%(low)s of %(total)s aircraft-hours",
+                    "Aircraft-hours with low navigation quality: %(low)s",
                     low="%{customdata[0]:,d}",
+                ),
+                gettext(
+                    "Aircraft-hours: %(total)s",
                     total="%{customdata[1]:,d}",
                 ),
                 gettext("Days with data: %(days)s", days="%{customdata[2]:,d}"),
