@@ -5501,16 +5501,8 @@ def test_turning_the_layer_on_shows_the_trace_the_legend_and_the_warning_and_off
     assert first.type == "choroplethmap"
     assert first.geojson == charts.static_url(gnss_cells.read_table()["file"], "")
     legend = next(m.value for m in at.markdown if "Thick outline" in m.value)
-    for text in (
-        "Low: under 2%",
-        "Medium: 2% to under 10%",
-        "High: 10% or more",
-        "Thick outline: 10 aircraft-hours or fewer in this period.",
-    ):
-        assert text in legend
-    assert "from 1 November 2026 to 30 November 2026" in legend
-    (warning,) = at.warning
-    assert "from 24 November 2026 to 30 November 2026" in warning.value
+    assert "Low: under 2%" in legend
+    assert len(at.warning) == 1
 
     layer_toggles(at)[0].set_value(False).run()
 

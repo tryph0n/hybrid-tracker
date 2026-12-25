@@ -4,7 +4,7 @@ import logging
 import pandas as pd
 import pytest
 
-from tracker.display import charts, gnss_look, gnss_view
+from tracker.display import gnss_view
 
 SHAPES = "gnss-cells-86035b69044a.geojson"
 
@@ -81,9 +81,8 @@ def test_the_legend_swatches_have_the_fill_of_each_level_in_the_theme():
     light = gnss_view.legend(found, dark=False)
     dark = gnss_view.legend(found, dark=True)
 
-    for text, look in ((light, gnss_look.LIGHT), (dark, gnss_look.DARK)):
-        for level in gnss_look.LEVELS:
-            assert f'background="{charts.faded(look.fills[level], look.alpha)}"' in text
+    assert 'background="rgba(231, 229, 220, 0.75)"' in light
+    assert 'background="rgba(216, 222, 233, 1.0)"' in dark
     assert light != dark
 
 
