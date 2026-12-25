@@ -1,3 +1,10 @@
+gnss-cells-86035b69044a.geojson: the shapes of the 11663 H3 cells of resolution 4
+whose centre is in the box of the data. It holds the H3 grid of the box
+and no data of the source.
+Source: made for this project with h3 4.5.1.
+Licence: Apache 2.0, the licence of the code. The file is computed with h3 4.5.1 (Apache 2.0, https://h3geo.org/) from the grid alone.
+Made again with: uv run python scripts/make_gnss_cells.py
+
 basemap-dark-en-277d6338fda7.json,
 basemap-dark-fr-7f38bb4c2423.json,
 basemap-light-en-76d7c771b423.json,

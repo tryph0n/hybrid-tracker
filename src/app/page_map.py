@@ -7,6 +7,7 @@ import streamlit as st
 from app import cache, page_countries, page_events, where
 from app.blocks import page_lines, session_theme, shown_or_message, view_params
 from app.state import page_view
+from tracker.display import gnss_view
 from tracker.display.i18n import gettext, lazy_gettext
 
 URL_PATH = "map"
@@ -43,6 +44,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         view.countries,
         page_of(page_events.URL_PATH),
         params,
+        gnss_view.layer_period(loaded.layer, filters.days),
     )
     where.render_countries(
         shown.by_country, theme, page_of(page_countries.URL_PATH), params

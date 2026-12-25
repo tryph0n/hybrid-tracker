@@ -25,6 +25,8 @@ KERNEL = {
     "http",
     "countries",
     "text",
+    "periods",
+    "gnss_cells",
 }
 ALLOWED = {
     "kernel": {"kernel"},

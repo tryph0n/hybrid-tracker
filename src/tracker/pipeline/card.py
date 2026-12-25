@@ -13,6 +13,7 @@ from tracker.layout import (
     ACTORS_FILE,
     EVENTS_CSV_FILE,
     EVENTS_FILE,
+    GNSS_LAYER_FILE,
     QUALITY_FILE,
     SOURCES_FILE,
 )
@@ -181,6 +182,15 @@ def tables_section(
                 f"`{ACTORS_FILE}`",
             )
         )
+    if GNSS_LAYER_FILE in files:
+        rows.append(
+            (
+                "`gnss_layer`",
+                "one row per period and GNSS interference cell",
+                SOURCES[stanford.SOURCE].short_name,
+                f"`{GNSS_LAYER_FILE}`",
+            )
+        )
     lines = [
         "## Tables",
         "",
@@ -241,7 +251,11 @@ def gnss_section() -> list[str]:
             f"The last {stanford.RECHECK_DAYS} days of the table "
             "may still change: each run fetches these days again, stores a day "
             "again only when the file of the source changed, and the table "
-            "takes the newest stored file of each day. The columns and the "
+            "takes the newest stored file of each day. The table `gnss_layer` "
+            "gives, for each period of the filter of the app, from one month to all "
+            "time, the share of aircraft-hours with low navigation quality in "
+            "each cell, with the two counts that the share comes from and the number "
+            "of days with a row for the cell. The columns and the "
             f"rest of the rules are in the [data dictionary]({DICTIONARY_URL}"
             "#gnss-interference)."
         ),
@@ -562,6 +576,8 @@ def configs(files: set[str]) -> str:
         entries.append(("quality", QUALITY_FILE))
     if ACTORS_FILE in files:
         entries.append(("threat_actors", ACTORS_FILE))
+    if GNSS_LAYER_FILE in files:
+        entries.append(("gnss_layer", GNSS_LAYER_FILE))
     tables = sorted({name.split("/")[0] for name in files if "/" in name})
     entries += [(table, f"{table}/*.parquet") for table in tables]
     lines = ["configs:"]

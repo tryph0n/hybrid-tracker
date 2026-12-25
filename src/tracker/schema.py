@@ -11,7 +11,7 @@ import pandas as pd
 
 from tracker.errors import UserError
 
-SCHEMA_VERSION = "2.12.0"
+SCHEMA_VERSION = "2.13.0"
 
 # First day of the scope of the project, "in Europe since 2022". docs/conf.py reads
 # it without importing this module: keep it as date(Y, M, D).

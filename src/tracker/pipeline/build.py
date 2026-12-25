@@ -26,6 +26,11 @@ each family that holds its rows, and never enter `clean` or `events`. It has a
 row in `registry` and in the `sources` table of each such family. It is left
 out when the clean store holds no month file of it.
 
+The family that holds the GNSS interference table also gets `gnss_layer.parquet`
+(see `tracker.pipeline.gnss_layer`), written even when the table has no month
+file, with no row: a publish deletes no file, so a file left out would keep its
+old values on the dataset.
+
 A source with no clean table is left out: `build` returns its name, and the
 registry, the clusters, the row-count check and the `sources` table all use
 the other sources only. The build fails when no source has a clean table. A
@@ -55,7 +60,7 @@ from tracker.layout import (
     month_file,
 )
 from tracker.paths import CURATION_DIR, SQL_DIR
-from tracker.pipeline import dedup
+from tracker.pipeline import dedup, gnss_layer
 from tracker.reference import actors, geonames
 from tracker.schema import (
     ACTOR_COLUMNS,
@@ -77,6 +82,7 @@ from tracker.sources import (
     cedb,
     eurepoc,
     family_sources,
+    stanford,
 )
 from tracker.sources.base import ContextSource
 from tracker.store import Store
@@ -582,6 +588,12 @@ def stage_families(
         for name in family_sources(family, context):
             table = CONTEXT_TABLES[name]
             shutil.copytree(work / table, staged / family / table)
+        if stanford.SOURCE in family_sources(family):
+            months = work / stanford.TABLE
+            gnss_layer.export(
+                staged / family, months if stanford.SOURCE in context else None
+            )
+            gnss_layer.check(staged / family)
     return staged
 
 

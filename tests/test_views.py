@@ -981,6 +981,8 @@ STOP_ROWS = {
         ("eurepoc", "2024-01-01", "year", "cyber"),
     ],
     "last-day-is-today": [("eurepoc", "2026-12-02", "day", "cyber")],
+    "first-day-of-period": [("eurepoc", "2026-11-03", "day", "cyber")],
+    "day-before-period": [("eurepoc", "2026-11-02", "day", "cyber")],
     "live": [("eodi", "2026-11-30", "day", "air")],
     "delayed": [("cedb", "2026-10-30", "day", "cyber")],
 }
@@ -1087,6 +1089,22 @@ STOP_REASONS = {"leiden": "Frozen.", "eurepoc": "Frozen.", "cedb": "Late.", "eod
             [("eurepoc", "2024-12-17", "day", True)],
             None,
             id="all-time-shows-a-last-day-before-any-period",
+        ),
+        pytest.param(
+            "first-day-of-period",
+            ["eurepoc"],
+            ["cyber"],
+            [("eurepoc", "2026-11-03", "day", True)],
+            30,
+            id="last-day-on-the-first-day-of-the-period-is-shown",
+        ),
+        pytest.param(
+            "day-before-period",
+            ["eurepoc"],
+            ["cyber"],
+            [("eurepoc", "2026-11-02", "day", False)],
+            30,
+            id="last-day-the-day-before-the-period-is-not-shown",
         ),
     ],
 )

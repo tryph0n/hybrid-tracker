@@ -34,10 +34,8 @@ from tracker.display.labels import (
     country_sort_key,
 )
 from tracker.display.views import Filters
+from tracker.periods import PERIODS
 from tracker.schema import ATTRIBUTIONS, DOMAINS, EVENT_STATUSES
-
-PERIODS = {"all": None, "12m": 365, "90d": 90, "30d": 30}
-"""The days of each period, by the code that the link carries."""
 
 PERIOD_LABELS = {
     "all": lazy_gettext("All time"),

@@ -1029,6 +1029,10 @@ test the names: the review of the French text does.
 | table (data table: quality table, published tables) | table (table de qualité, tables publiées) |
 | table drawn on a page (Sources table) | tableau (tableau Sources) |
 | GNSS interference | interférences GNSS |
+| layer (on the map), cell (H3), outline | couche, cellule, contour |
+| aircraft, aircraft-hour | aéronef, heure-aéronef (plural heures-aéronef) |
+| low navigation quality | faible qualité de navigation |
+| levels of the GNSS layer: Low, Medium, High | Faible, Moyen, Élevé (au niveau élevé) |
 | frozen snapshot | instantané figé |
 | decision record | fiche de décision |
 | app | application |

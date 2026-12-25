@@ -97,6 +97,21 @@ def decimal_text(text: str) -> str:
     return text.replace(".", decimal_mark())
 
 
+def percent_text(digits: str) -> str:
+    """Puts a number text into the percent pattern of the page language.
+
+    The one place of the percent sign: the text may be a Plotly placeholder such as
+    `%{text:.1f}`, which the browser fills in.
+
+    Args:
+        digits: The number text, with the decimal mark already set.
+
+    Returns:
+        For example `12.3%` in English and `12,3 %` (U+00A0) in French.
+    """
+    return str(_formats()["percent_pattern"]).replace(_PERCENT_NUMBER, digits)
+
+
 def share(fraction: float) -> str:
     """Writes a share with one decimal and the percent sign of the page language.
 
@@ -107,7 +122,7 @@ def share(fraction: float) -> str:
         For example `12.3%` in English and `12,3 %` (U+00A0) in French.
     """
     digits = f"{fraction:.1%}".removesuffix("%").replace(".", decimal_mark())
-    return str(_formats()["percent_pattern"]).replace(_PERCENT_NUMBER, digits)
+    return percent_text(digits)
 
 
 def join(label: str, value: str) -> str:

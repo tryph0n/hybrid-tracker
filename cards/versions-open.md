@@ -22,6 +22,12 @@ The branch `main` holds `events.parquet` and `events.csv`, and no longer holds
 `eodi.csv` or `leiden.csv`. The other tables are the ones that the top of this
 card lists. To read a tag, use the file names of that tag.
 
+### 2.13.0
+
+The same tables and columns as 2.12.0. The version follows the NonCommercial
+dataset, which gets the table `gnss_layer` that this dataset does not hold. The
+tag `v2.13.0` is on the commit of the first upload.
+
 ### 2.12.0
 
 An empty cell of `end_date`, `countries`, `place`, `subcategory`, `actors` and

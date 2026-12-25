@@ -36,11 +36,10 @@ from conftest import (
     ROOT,
     events_path,
     geonames_archive,
-    missing_actors_table,
-    missing_quality_table,
     read_all_events,
     read_events,
     recorded_payloads,
+    set_hub_fakes,
 )
 from streamlit.elements.lib import policies
 from streamlit.proto.Block_pb2 import Block
@@ -52,10 +51,10 @@ from test_check_translations import check
 
 import tracker
 from app import cache, filter_query, language, sidebar, where
-from tracker import clock
+from tracker import clock, gnss_cells
 from tracker.addresses import PRIVACY_CONTACT
 from tracker.clock import utc_today
-from tracker.display import charts, formats, hub, i18n, privacy, site
+from tracker.display import charts, formats, gnss_view, hub, i18n, privacy, site
 from tracker.display.basemap_files import read_files
 from tracker.display.hub import Published
 from tracker.display.texts import SITE_NAME
@@ -185,12 +184,7 @@ def default_page(tmp_path_factory):
     published = tmp_path_factory.mktemp("default-page") / "published.parquet"
     read_all_events().to_parquet(published)
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            hub, "fetch", lambda revision: (published, REVISION, REVISION_DATE)
-        )
-        patch.setattr(hub, "fetch_quality", missing_quality_table)
-        patch.setattr(hub, "fetch_actors", missing_actors_table)
-        patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
+        set_hub_fakes(patch, lambda revision: (published, REVISION, REVISION_DATE))
         st.cache_resource.clear()
         return run_app()
 
@@ -206,12 +200,7 @@ def map_page(tmp_path_factory):
     published = tmp_path_factory.mktemp("map-page") / "published.parquet"
     read_all_events().to_parquet(published)
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            hub, "fetch", lambda revision: (published, REVISION, REVISION_DATE)
-        )
-        patch.setattr(hub, "fetch_quality", missing_quality_table)
-        patch.setattr(hub, "fetch_actors", missing_actors_table)
-        patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
+        set_hub_fakes(patch, lambda revision: (published, REVISION, REVISION_DATE))
         st.cache_resource.clear()
         return run_map()
 
@@ -5462,3 +5451,91 @@ def test_the_privacy_page_gives_the_controller_the_contact_and_the_sections_of_t
     ]
     text = " ".join(md.value for md in at.markdown)
     assert f"[{PRIVACY_CONTACT}](mailto:{PRIVACY_CONTACT})" in text
+
+
+def serve_layer(monkeypatch, *periods):
+    """Serve a GNSS layer file with one cell of the shapes file in each period."""
+    cells = gnss_cells.cell_ids()
+    table = pd.DataFrame(
+        {
+            "period": list(periods),
+            "first_day": date(2026, 11, 1),
+            "last_day": date(2026, 11, 30),
+            "h3_index": next(iter(cells)),
+            "low_quality_count": 1,
+            "total_aircraft_count": 8,
+            "days_with_data": 2,
+        }
+    )
+    monkeypatch.setattr(hub, "fetch_layer", lambda commit: hub.layer_ids(table, cells))
+
+
+def layer_toggles(at: AppTest) -> list:
+    return [t for t in at.toggle if t.key == where.LAYER_KEY]
+
+
+def test_the_layer_is_off_by_default_and_the_map_has_no_layer_trace(
+    sample_data_dir, monkeypatch
+):
+    serve_layer(monkeypatch, "all")
+
+    at = run_map()
+
+    (toggle,) = layer_toggles(at)
+    assert toggle.value is False
+    assert not [t for t in chart(at, 0).data if t.type == "choroplethmap"]
+    assert not at.warning
+
+
+def test_turning_the_layer_on_shows_the_trace_the_legend_and_the_warning_and_off_again_restores_the_map(
+    sample_data_dir, monkeypatch
+):
+    serve_layer(monkeypatch, "all")
+    at = run_map()
+    before = at.get("plotly_chart")[0].proto.spec
+    off_traces = [t.to_plotly_json() for t in chart(at, 0).data]
+    off_page = (metrics(at), [h.value for h in at.subheader])
+
+    layer_toggles(at)[0].set_value(True).run()
+
+    assert not at.exception
+    first = chart(at, 0).data[0]
+    assert first.type == "choroplethmap"
+    assert first.geojson == charts.static_url(gnss_cells.read_table()["file"], "")
+    legend = next(m.value for m in at.markdown if "Thick outline" in m.value)
+    assert "Low: under 2%" in legend
+    assert len(at.warning) == 1
+    assert [t.to_plotly_json() for t in chart(at, 0).data[1:]] == off_traces
+    assert (metrics(at), [h.value for h in at.subheader]) == off_page
+
+    layer_toggles(at)[0].set_value(False).run()
+
+    assert at.get("plotly_chart")[0].proto.spec == before
+    assert not at.warning
+
+
+def test_the_page_has_no_toggle_and_the_same_map_when_the_shapes_file_is_missing(
+    sample_data_dir, monkeypatch, tmp_path, caplog
+):
+    plain = run_map().get("plotly_chart")[0].proto.spec
+    serve_layer(monkeypatch, "all")
+    monkeypatch.setattr(gnss_view, "STATIC_DIR", tmp_path)
+    st.cache_resource.clear()
+
+    with caplog.at_level(logging.WARNING):
+        at = run_map()
+
+    assert not layer_toggles(at)
+    assert at.get("plotly_chart")[0].proto.spec == plain
+    assert "is not in" in caplog.text
+
+
+def test_the_page_has_no_toggle_when_the_layer_has_no_row_for_the_selected_period(
+    sample_data_dir, monkeypatch
+):
+    serve_layer(monkeypatch, "30d")
+
+    at = run_map()
+
+    assert at.selectbox(key="period").value == "all"
+    assert not layer_toggles(at)

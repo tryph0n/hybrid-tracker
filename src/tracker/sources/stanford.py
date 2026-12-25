@@ -70,6 +70,13 @@ MAX_HISTORY_COMMITS = 25
 number plus one commit for the last month files."""
 LAT_RANGE = (34.0, 72.0)
 LON_RANGE = (-25.0, 45.0)
+
+
+def centre_in_box(lat: float, lon: float) -> bool:
+    """Whether a cell centre is in the box of the data, bounds included."""
+    return LAT_RANGE[0] <= lat <= LAT_RANGE[1] and LON_RANGE[0] <= lon <= LON_RANGE[1]
+
+
 COLUMNS = [
     "day",
     "h3_index",
@@ -397,10 +404,7 @@ def reduce_day(day: date, decoded: bytes) -> Reduction:
         )
     centres = [h3.cell_to_latlng(cell) for cell in frame["h3Index"]]
     inside = pd.Series(
-        [
-            LAT_RANGE[0] <= lat <= LAT_RANGE[1] and LON_RANGE[0] <= lon <= LON_RANGE[1]
-            for lat, lon in centres
-        ],
+        [centre_in_box(lat, lon) for lat, lon in centres],
         index=frame.index,
         dtype=bool,
     )

@@ -20,6 +20,7 @@ from typing import Any, Literal, cast, get_args
 import numpy as np
 import pandas as pd
 
+from tracker import periods
 from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
 from tracker.display.labels import (
@@ -1174,6 +1175,11 @@ class SourceStop:
     """The `gap_reason` of the source, as the registry writes it (not translated)."""
 
 
+def period_start(today: pd.Timestamp, days: int) -> pd.Timestamp:
+    """The first day of the period filter, as a timestamp (see `tracker.periods`)."""
+    return pd.Timestamp(periods.first_day(days, today.date()))
+
+
 def source_stops(
     events: pd.DataFrame,
     passing: pd.DataFrame,
@@ -1218,7 +1224,7 @@ def source_stops(
             own.loc[ends == last, "date_precision"].map(PRECISION_COVERS),
             key=COVERS_ORDER.index,
         )
-        shown = days is None or last > today - pd.Timedelta(days=days)
+        shown = days is None or last >= period_start(today, days)
         stops.append(SourceStop(name, last, covers, shown, reason))
     return stops
 
@@ -1305,7 +1311,7 @@ def first_covered_day(dates: pd.Series, today: pd.Timestamp, days: int | None) -
     if pd.isna(first):
         return ""
     if days is not None:
-        first = max(first, today - pd.Timedelta(days=days - 1))
+        first = max(first, period_start(today, days))
     return str(first.strftime(DAY_FORMAT))
 
 
@@ -1903,7 +1909,7 @@ def build_tables(
     rows = (
         passing
         if filters.days is None
-        else passing[passing["line_date"] > today - pd.Timedelta(days=filters.days)]
+        else passing[passing["line_date"] >= period_start(today, filters.days)]
     )
     if rows.empty:
         return Tables(month_sources, stops, None)

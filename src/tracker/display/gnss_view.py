@@ -1,0 +1,158 @@
+"""What the Geography page shows about the GNSS layer: the period, the legend and the warning.
+
+This module decides whether the page can offer the layer and writes its texts. It
+has no Streamlit code: `src/app/where.py` draws the toggle and calls it.
+"""
+
+import datetime
+import functools
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+
+from tracker import gnss_cells
+from tracker.display import formats, gnss_look
+from tracker.display.i18n import gettext
+from tracker.paths import STATIC_DIR
+from tracker.periods import period_code
+from tracker.sources import SOURCES
+
+logger = logging.getLogger(__name__)
+
+WARNING_DAYS = 7
+"""The newest days of the layer that the warning names: the source can still change them."""
+
+
+@dataclass(frozen=True)
+class LayerPeriod:
+    """The layer of the selected period, ready for the page."""
+
+    period: str
+    """The code of the period, such as `30d`."""
+
+    rows: pd.DataFrame
+    """The rows of the period, one for each cell."""
+
+    first_day: datetime.date
+    """The first day of the period that the layer covers."""
+
+    last_day: datetime.date
+    """The last day that the layer covers."""
+
+    shapes_name: str
+    """The name of the shapes file in `src/static/`."""
+
+
+@functools.cache
+def shapes_name(static_dir: Path) -> str | None:
+    """The name of the shapes file, or None when it is not in the static folder.
+
+    A URL that gives 404 blanks the whole map, so the page offers no layer without
+    the file. The check runs once for each folder: a missing file is logged once.
+
+    Args:
+        static_dir: The folder of the static files of the app.
+    """
+    name: str = gnss_cells.read_table()["file"]
+    if (static_dir / name).is_file():
+        return name
+    logger.warning(
+        "The shapes file %s is not in %s, the GNSS layer is not offered",
+        name,
+        static_dir,
+    )
+    return None
+
+
+def layer_period(layer: pd.DataFrame | None, days: int | None) -> LayerPeriod | None:
+    """The layer of a period, or None when the page has no layer to offer.
+
+    There is none when the layer file could not be read, when it has no row for
+    the period, or when the shapes file is missing from the static folder.
+
+    Args:
+        layer: `Published.layer`, or None.
+        days: The days of the selected period, or None for all time.
+    """
+    if layer is None:
+        return None
+    code = period_code(days)
+    rows = layer.loc[layer["period"] == code]
+    if rows.empty:
+        return None
+    name = shapes_name(STATIC_DIR)
+    if name is None:
+        return None
+    return LayerPeriod(
+        code,
+        rows.reset_index(drop=True),
+        pd.Timestamp(rows["first_day"].iloc[0]).date(),
+        pd.Timestamp(rows["last_day"].iloc[0]).date(),
+        name,
+    )
+
+
+def percent(value: float) -> str:
+    """A bound as a text, for example `10%`."""
+    return formats.percent_text(formats.decimal_text(f"{value:g}"))
+
+
+def level_lines() -> list[str]:
+    """The three levels of the legend with their bounds, from the lowest."""
+    bounds = gnss_look.BOUNDS
+    return [
+        gettext("Low: under %(medium)s", medium=percent(bounds.medium)),
+        gettext(
+            "Medium: %(medium)s to under %(high)s",
+            medium=percent(bounds.medium),
+            high=percent(bounds.high),
+        ),
+        gettext("High: %(high)s or more", high=percent(bounds.high)),
+    ]
+
+
+def swatch(level: gnss_look.Level, dark: bool) -> str:
+    """A small square in the fill of a level, as Markdown."""
+    colour = gnss_look.fill_rgba(level, dark)
+    return f':color[\u2003]{{background="{colour}"}}'
+
+
+def legend(period: LayerPeriod, dark: bool) -> str:
+    """The legend of the layer as Markdown: the signal, the levels, the mark and the source.
+
+    Args:
+        period: The layer of the selected period.
+        dark: True for the dark theme, which has its own fills.
+    """
+    levels = "\n".join(
+        f"- {swatch(level, dark)} {text}"
+        for level, text in zip(gnss_look.LEVELS, level_lines(), strict=True)
+    )
+    signal = gettext(
+        "Share of aircraft-hours with low navigation quality in each H3 cell of "
+        "resolution 4, from %(first)s to %(last)s. The layer shows interference, "
+        "not its cause. An empty area means no data, not no interference.",
+        first=formats.day_month_year(period.first_day),
+        last=formats.day_month_year(period.last_day),
+    )
+    mark = gettext(
+        "Thick outline: %(count)d aircraft-hours or fewer in this period. One "
+        "aircraft-hour with low navigation quality is enough to make such a cell "
+        "high.",
+        count=gnss_look.THRESHOLD,
+    )
+    return f"{signal}\n\n{levels}\n- {mark}\n\n{SOURCES['stanford'].citation}"
+
+
+def warning(period: LayerPeriod) -> str:
+    """The warning that the newest days of the layer may be incomplete, with their dates."""
+    first = period.last_day - datetime.timedelta(days=WARNING_DAYS - 1)
+    return gettext(
+        "The data of the last %(count)d days, from %(first)s to %(last)s, may be "
+        "incomplete: the source can still change them.",
+        count=WARNING_DAYS,
+        first=formats.day_month_year(first),
+        last=formats.day_month_year(period.last_day),
+    )

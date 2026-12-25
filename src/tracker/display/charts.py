@@ -12,12 +12,13 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from plotly.colors import hex_to_rgb, sample_colorscale
+from plotly.colors import sample_colorscale
 
-from tracker.display import formats, i18n
+from tracker.display import formats, gnss_look, i18n
 from tracker.display.country_map import FEATURE_KEY, Box, read_table, union
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
@@ -662,6 +663,7 @@ def points_map(
     theme: Theme,
     style_url: str,
     number_font: str,
+    layer: "GnssLayer | None" = None,
 ) -> go.Figure:
     """One point for each incident, grouped on the map when places are close.
 
@@ -680,6 +682,9 @@ def points_map(
         style_url: The URL of the style file of the basemap, from `static_url`.
         number_font: The glyph font of the group numbers, one that the glyph server
             of the style serves.
+        layer: The GNSS interference layer of the period, or None for a map with
+            no layer. Its trace comes first, so the hover of an event marker over
+            a cell shows the event.
     """
     several = gettext("Several domains")
     colors = theme.colors | {several: theme.ink}
@@ -692,6 +697,8 @@ def points_map(
         )
         by_color[label].append(place)
     fig = go.Figure()
+    if layer is not None:
+        fig.add_trace(gnss_trace(layer, theme.dark))
     for label, group in by_color.items():
         if not group:
             continue
@@ -704,6 +711,7 @@ def points_map(
                 lat=[place.lat for place in points],
                 lon=[place.lon for place in points],
                 mode="markers",
+                below="",
                 textfont={"family": number_font},
                 hovertext=[
                     hover
@@ -742,6 +750,85 @@ def points_map(
     )
     set_layout(fig, legend_y=1.01)
     return fig
+
+
+@dataclass(frozen=True)
+class GnssLayer:
+    """The GNSS layer of one period, as the points map draws it."""
+
+    rows: pd.DataFrame
+    """The rows of the period: `cell_id`, `low_quality_count`, `total_aircraft_count`
+    and `days_with_data`, one row for each cell."""
+
+    shapes_url: str
+    """The URL of the shapes file, from `static_url`."""
+
+
+def gnss_trace(layer: GnssLayer, dark: bool) -> go.Choroplethmap:
+    """The trace of the GNSS layer: the cells by their id, coloured by level.
+
+    The trace holds only what the colours and the hover use, in small number
+    types; the shapes stay in the file of the URL, which the browser fetches. The
+    hover share is the share cut down to 0.1, not rounded, so a cell under a bound
+    never shows the bound.
+
+    Args:
+        layer: The layer of the period.
+        dark: True for the dark theme.
+    """
+    look = gnss_look.look(dark)
+    rows = layer.rows
+    codes, marked = gnss_look.cell_levels(
+        rows["low_quality_count"], rows["total_aircraft_count"]
+    )
+    low = rows["low_quality_count"].to_numpy(dtype="int64")
+    total = rows["total_aircraft_count"].to_numpy(dtype="int64")
+    share = (low * 1000 // total / 10).astype("float32")
+    scale = [
+        [position, gnss_look.fill_rgba(level, dark)]
+        for position, level in zip((0, 0.5, 1), gnss_look.LEVELS, strict=True)
+    ]
+    return go.Choroplethmap(
+        geojson=layer.shapes_url,
+        locations=rows["cell_id"].to_numpy(),
+        z=codes,
+        zmin=0,
+        zmax=len(gnss_look.LEVELS) - 1,
+        colorscale=scale,
+        showscale=False,
+        showlegend=False,
+        below=look.below,
+        marker={
+            "opacity": 1,
+            "line": {
+                "color": np.where(marked, look.mark.color, look.plain.color),
+                "width": np.where(marked, look.mark.width, look.plain.width),
+            },
+        },
+        text=share,
+        customdata=rows[
+            ["low_quality_count", "total_aircraft_count", "days_with_data"]
+        ].to_numpy(dtype="int32"),
+        hovertemplate="<br>".join(
+            [
+                f"<b>{gettext('GNSS cell')}</b>",
+                gettext(
+                    "%(share)s of aircraft-hours with low navigation quality",
+                    share=formats.percent_text("%{text:.1f}"),
+                ),
+                gettext(
+                    "Aircraft-hours with low navigation quality: %(low)s",
+                    low="%{customdata[0]:,d}",
+                ),
+                gettext(
+                    "Aircraft-hours: %(total)s",
+                    total="%{customdata[1]:,d}",
+                ),
+                gettext("Days with data: %(days)s", days="%{customdata[2]:,d}"),
+            ]
+        )
+        + "<extra></extra>",
+    )
 
 
 def marker_size(count: int) -> int:
@@ -1051,8 +1138,7 @@ def faded(colour: str, opacity: float) -> str:
         colour: A `#rrggbb` colour.
         opacity: The share of the colour that stays, 0 to 1.
     """
-    red, green, blue = hex_to_rgb(colour)
-    return f"rgba({red}, {green}, {blue}, {opacity})"
+    return gnss_look.rgba(colour, opacity)
 
 
 def streamlit_template(

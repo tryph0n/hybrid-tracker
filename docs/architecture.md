@@ -280,6 +280,8 @@ flowchart TB
   module_tracker_display_credits["tracker.display.credits"]
   module_tracker_display_design["tracker.display.design"]
   module_tracker_display_formats["tracker.display.formats"]
+  module_tracker_display_gnss_look["tracker.display.gnss_look"]
+  module_tracker_display_gnss_view["tracker.display.gnss_view"]
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
@@ -292,13 +294,16 @@ flowchart TB
   module_tracker_display_texts["tracker.display.texts"]
   module_tracker_display_views["tracker.display.views"]
   module_tracker_errors["tracker.errors"]
+  module_tracker_gnss_cells["tracker.gnss_cells"]
   module_tracker_http["tracker.http"]
   module_tracker_layout["tracker.layout"]
   module_tracker_paths["tracker.paths"]
+  module_tracker_periods["tracker.periods"]
   module_tracker_pipeline_alerts["tracker.pipeline.alerts"]
   module_tracker_pipeline_build["tracker.pipeline.build"]
   module_tracker_pipeline_card["tracker.pipeline.card"]
   module_tracker_pipeline_dedup["tracker.pipeline.dedup"]
+  module_tracker_pipeline_gnss_layer["tracker.pipeline.gnss_layer"]
   module_tracker_pipeline_ingest["tracker.pipeline.ingest"]
   module_tracker_pipeline_publish["tracker.pipeline.publish"]
   module_tracker_pipeline_quality["tracker.pipeline.quality"]
@@ -325,6 +330,7 @@ flowchart TB
   module_cut_country_map_py["cut_country_map.py"]
   module_make_basemap_styles_py["make_basemap_styles.py"]
   module_make_formats_py["make_formats.py"]
+  module_make_gnss_cells_py["make_gnss_cells.py"]
   module_make_logo_py["make_logo.py"]
   module_make_preview_py["make_preview.py"]
   module_measure_load_py["measure_load.py"]
@@ -475,6 +481,7 @@ flowchart TB
   module_app_page_map --> module_app_page_events
   module_app_page_map --> module_app_state
   module_app_page_map --> module_app_where
+  module_app_page_map --> module_tracker_display_gnss_view
   module_app_page_map --> module_tracker_display_i18n
   module_app_page_overview --> module_app_blocks
   module_app_page_overview --> module_app_cache
@@ -496,6 +503,7 @@ flowchart TB
   module_app_sidebar --> module_tracker_display_i18n
   module_app_sidebar --> module_tracker_display_labels
   module_app_sidebar --> module_tracker_display_views
+  module_app_sidebar --> module_tracker_periods
   module_app_sidebar --> module_tracker_schema
   module_app_state --> module_tracker_display_i18n
   module_app_state --> module_tracker_display_views
@@ -510,6 +518,7 @@ flowchart TB
   module_app_where --> module_app_language
   module_app_where --> module_tracker_display_charts
   module_app_where --> module_tracker_display_formats
+  module_app_where --> module_tracker_display_gnss_view
   module_app_where --> module_tracker_display_i18n
   module_app_where --> module_tracker_display_steps
   module_app_where --> module_tracker_display_texts
@@ -547,6 +556,7 @@ flowchart TB
   module_tracker_display_basemap --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_country_map
   module_tracker_display_charts --> module_tracker_display_formats
+  module_tracker_display_charts --> module_tracker_display_gnss_look
   module_tracker_display_charts --> module_tracker_display_i18n
   module_tracker_display_charts --> module_tracker_display_labels
   module_tracker_display_charts --> module_tracker_display_views
@@ -559,7 +569,15 @@ flowchart TB
   module_tracker_display_design --> module_tracker_paths
   module_tracker_display_formats --> module_tracker_countries
   module_tracker_display_formats --> module_tracker_display_i18n
+  module_tracker_display_gnss_view --> module_tracker_display_formats
+  module_tracker_display_gnss_view --> module_tracker_display_gnss_look
+  module_tracker_display_gnss_view --> module_tracker_display_i18n
+  module_tracker_display_gnss_view --> module_tracker_gnss_cells
+  module_tracker_display_gnss_view --> module_tracker_paths
+  module_tracker_display_gnss_view --> module_tracker_periods
+  module_tracker_display_gnss_view --> module_tracker_sources
   module_tracker_display_hub --> module_tracker_errors
+  module_tracker_display_hub --> module_tracker_gnss_cells
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
@@ -598,6 +616,7 @@ flowchart TB
   module_tracker_display_views --> module_tracker_display_formats
   module_tracker_display_views --> module_tracker_display_i18n
   module_tracker_display_views --> module_tracker_display_labels
+  module_tracker_display_views --> module_tracker_periods
   module_tracker_display_views --> module_tracker_schema
   module_tracker_display_views --> module_tracker_sources
   module_tracker_http --> module_tracker_errors
@@ -607,6 +626,7 @@ flowchart TB
   module_tracker_pipeline_build --> module_tracker_layout
   module_tracker_pipeline_build --> module_tracker_paths
   module_tracker_pipeline_build --> module_tracker_pipeline_dedup
+  module_tracker_pipeline_build --> module_tracker_pipeline_gnss_layer
   module_tracker_pipeline_build --> module_tracker_reference_actors
   module_tracker_pipeline_build --> module_tracker_reference_geonames
   module_tracker_pipeline_build --> module_tracker_schema
@@ -614,6 +634,7 @@ flowchart TB
   module_tracker_pipeline_build --> module_tracker_sources_base
   module_tracker_pipeline_build --> module_tracker_sources_cedb
   module_tracker_pipeline_build --> module_tracker_sources_eurepoc
+  module_tracker_pipeline_build --> module_tracker_sources_stanford
   module_tracker_pipeline_build --> module_tracker_store
   module_tracker_pipeline_build --> module_tracker_summary
   module_tracker_pipeline_card --> module_tracker_addresses
@@ -629,6 +650,11 @@ flowchart TB
   module_tracker_pipeline_dedup --> module_tracker_errors
   module_tracker_pipeline_dedup --> module_tracker_schema
   module_tracker_pipeline_dedup --> module_tracker_text
+  module_tracker_pipeline_gnss_layer --> module_tracker_clock
+  module_tracker_pipeline_gnss_layer --> module_tracker_errors
+  module_tracker_pipeline_gnss_layer --> module_tracker_gnss_cells
+  module_tracker_pipeline_gnss_layer --> module_tracker_layout
+  module_tracker_pipeline_gnss_layer --> module_tracker_periods
   module_tracker_pipeline_ingest --> module_tracker_errors
   module_tracker_pipeline_ingest --> module_tracker_layout
   module_tracker_pipeline_ingest --> module_tracker_records
@@ -750,6 +776,10 @@ flowchart TB
   module_make_formats_py --> module_tracker_countries
   module_make_formats_py --> module_tracker_display_i18n
   module_make_formats_py --> module_tracker_paths
+  module_make_gnss_cells_py --> module_tracker_display_static_files
+  module_make_gnss_cells_py --> module_tracker_gnss_cells
+  module_make_gnss_cells_py --> module_tracker_paths
+  module_make_gnss_cells_py --> module_tracker_sources_stanford
   module_make_logo_py --> module_tracker_paths
   module_make_preview_py --> module_tracker_addresses
   module_make_preview_py --> module_tracker_display_design
@@ -794,12 +824,14 @@ flowchart TB
 | `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page and of the block of states on the Overview. | pandas |
 | `tracker.display.basemap` | `src/tracker/display/basemap.py` | What the points map takes from its tile provider: the style file, the font and the credit. |  |
 | `tracker.display.basemap_files` | `src/tracker/display/basemap_files.py` | The contract between the script that makes the basemap style files and the map. |  |
-| `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | pandas, plotly |
+| `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | numpy, pandas, plotly |
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents. | pandas |
 | `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
 | `tracker.display.design` | `src/tracker/display/design.py` | The design values that the dashboard and the static front page share. |  |
 | `tracker.display.formats` | `src/tracker/display/formats.py` | Numbers, dates and country names in the language of the page. |  |
+| `tracker.display.gnss_look` | `src/tracker/display/gnss_look.py` | The levels, the mark and the look of the GNSS interference layer. | numpy |
+| `tracker.display.gnss_view` | `src/tracker/display/gnss_view.py` | What the Geography page shows about the GNSS layer: the period, the legend and the warning. | pandas |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours, country names and source names of the dashboard. |  |
@@ -812,13 +844,16 @@ flowchart TB
 | `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | numpy, pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |
+| `tracker.gnss_cells` | `src/tracker/gnss_cells.py` | The contract between the script that makes the GNSS cell shapes and its readers. |  |
 | `tracker.http` | `src/tracker/http.py` | One HTTP GET and one User-Agent text for every source and reference dataset. |  |
 | `tracker.layout` | `src/tracker/layout.py` | Paths in the raw store, the names of the published files, and the alerts file. |  |
 | `tracker.paths` | `src/tracker/paths.py` | The folders of the repository, found from the path of this file. |  |
+| `tracker.periods` | `src/tracker/periods.py` | The periods of the period filter, shared by the app and the data run. |  |
 | `tracker.pipeline.alerts` | `src/tracker/pipeline/alerts.py` | One alert issue per source, kept open while the source has a cause. |  |
 | `tracker.pipeline.build` | `src/tracker/pipeline/build.py` | Build the published tables from the clean tables of the raw store. | duckdb, pandas, pyarrow |
 | `tracker.pipeline.card` | `src/tracker/pipeline/card.py` | Text of the dataset cards: licences, titles, intro, credits and the sections on the context tables. |  |
 | `tracker.pipeline.dedup` | `src/tracker/pipeline/dedup.py` | Clusters of the rows that two sources record for one incident. | pandas, pycountry, rapidfuzz |
+| `tracker.pipeline.gnss_layer` | `src/tracker/pipeline/gnss_layer.py` | The GNSS interference layer file: the share of each cell over each period. | pandas, pyarrow |
 | `tracker.pipeline.ingest` | `src/tracker/pipeline/ingest.py` | Download sources, keep their payloads in the raw store and write clean tables. | pandas |
 | `tracker.pipeline.publish` | `src/tracker/pipeline/publish.py` | Publish the tables of \`tracker build\` to the two public Hugging Face datasets. | huggingface_hub, pandas |
 | `tracker.pipeline.quality` | `src/tracker/pipeline/quality.py` | Quality table and run summary: one row per source and per run. | pandas |
@@ -845,6 +880,7 @@ flowchart TB
 | `cut_country_map.py` | `scripts/cut_country_map.py` | Cut the Natural Earth admin-0 countries file for the countries map. |  |
 | `make_basemap_styles.py` | `scripts/make_basemap_styles.py` | Make the basemap style files of the points map. |  |
 | `make_formats.py` | `scripts/make_formats.py` | Write the language files of the app from the Babel locale data. | babel, pycountry |
+| `make_gnss_cells.py` | `scripts/make_gnss_cells.py` | Make the shapes of the H3 cells of the GNSS interference layer. | h3 |
 | `make_logo.py` | `scripts/make_logo.py` | Draw the wordmark of the site as letter paths and write \`src/static/logo.svg\`. | fontTools |
 | `make_preview.py` | `scripts/make_preview.py` | Draw the preview image of the static front page and write \`src/static/preview.png\`. | PIL, fontTools |
 | `measure_load.py` | `scripts/measure_load.py` | Measure the load and interaction times of the dashboard in a limited process. | playwright |

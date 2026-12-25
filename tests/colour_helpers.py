@@ -46,18 +46,35 @@ def contrast(first: str, second: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-def land_colour(style_file: str) -> str:
-    """The `#rrggbb` land colour of a style file: the colour of its `background` layer.
+def layer_colour(style_file: str, layer_type: str, layer_id: str | None = None) -> str:
+    """The `#rrggbb` colour of one layer of a style file.
 
     Args:
         style_file: The name of the file in `src/static/`, as `basemap.style_file`.
+        layer_type: `background` (its `background-color`) or `fill` (its `fill-color`).
+        layer_id: The id of the layer; None when the type has one layer.
     """
     style = json.loads((STATIC_DIR / style_file).read_text())
-    (layer,) = [layer for layer in style["layers"] if layer["type"] == "background"]
-    colour = layer["paint"]["background-color"]
+    (layer,) = [
+        layer
+        for layer in style["layers"]
+        if layer["type"] == layer_type and layer_id in (None, layer["id"])
+    ]
+    colour = layer["paint"][f"{layer_type}-color"]
     if colour.startswith("#"):
         return colour
     red, green, blue = map(
-        int, re.fullmatch(r"rgb\((\d+),(\d+),(\d+)\)", colour).groups()
+        int,
+        re.fullmatch(r"rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", colour).groups(),
     )
     return f"#{red:02x}{green:02x}{blue:02x}"
+
+
+def land_colour(style_file: str) -> str:
+    """The `#rrggbb` land colour of a style file: the colour of its `background` layer."""
+    return layer_colour(style_file, "background")
+
+
+def sea_colour(style_file: str) -> str:
+    """The `#rrggbb` sea colour of a style file: the fill of its `water` layer."""
+    return layer_colour(style_file, "fill", "water")

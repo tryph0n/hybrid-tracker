@@ -119,6 +119,33 @@ still change: each run fetches these days again, stores a day again only when
 the file of the source changed, and the table takes the newest stored file of
 each day.
 
+### The layer file
+
+The NonCommercial dataset has a second table of the same source, `gnss_layer`
+(added in 2.13.0), in one file, `gnss_layer.parquet`. It gives the share of each
+cell over each period, with the two counts behind it, so that a reader does not
+sum the month files. The file has no shape of the cell. One row
+is one H3 cell over one period. The days of each period count back from the UTC
+day of the run, and a day is in the period when it is after that day minus the
+days of the period.
+
+| Column | Meaning |
+| --- | --- |
+| `period` | The period: `all` (all time), `12m` (365 days), `90d` or `30d`. |
+| `first_day` | The first day of the period that has a row in `gnss_interference`. |
+| `last_day` | The last day of the period that has a row in `gnss_interference`. |
+| `h3_index` | The H3 cell, as in `gnss_interference`. |
+| `low_quality_percent` | The sum of `low_quality_count` over the days of the period divided by the sum of `total_aircraft_count` over the same days, times 100. It is not the mean of the daily percentages, which would give a day with 2 aircraft the weight of a day with 2,000. |
+| `low_quality_count` | The sum of `low_quality_count` of `gnss_interference` over the days of the period (integer). |
+| `total_aircraft_count` | The sum of `total_aircraft_count` of `gnss_interference` over the same days (integer). |
+| `days_with_data` | The number of days of the period on which `gnss_interference` has a row for the cell (integer). A cell that the source records only on some days of the period has fewer days than the period. |
+
+A cell with no row in the period has no row here: no row means no data, not no
+interference. A period with no day of data has no row, so a run with no month
+file writes the file with its columns and no row. The days of the period are
+the days of the table, which is about 2 days behind: `last_day` is the newest
+day that the table holds, not the day of the run.
+
 ## Disinformation cases
 
 Both datasets have a context table, `disinformation_cases` (added in 2.10.0), from

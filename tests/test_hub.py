@@ -12,7 +12,8 @@ import pandas as pd
 import pytest
 from conftest import ROOT
 
-from tracker.display import hub
+from tracker import gnss_cells
+from tracker.display import charts, hub
 from tracker.errors import UserError
 from tracker.layout import EVENTS_FILE
 
@@ -126,6 +127,8 @@ def test_a_failed_read_with_a_last_good_read_keeps_its_data_and_gives_the_cause(
     monkeypatch.setattr(hub, "fetch_quality", lambda commit: quality)
     actors = pd.DataFrame({"actor": ["APT28"]})
     monkeypatch.setattr(hub, "fetch_actors", lambda commit: actors)
+    layer = pd.DataFrame({"cell_id": [3]})
+    monkeypatch.setattr(hub, "fetch_layer", lambda commit: layer)
     monkeypatch.setattr(hub, "read_context", lambda commit: context)
     good = hub.load_published("main", snapshot)
 
@@ -136,6 +139,7 @@ def test_a_failed_read_with_a_last_good_read_keeps_its_data_and_gives_the_cause(
     assert (first.revision, first.date) == (SHA, "2026-11-26")
     assert first.quality is quality
     assert first.actors is actors
+    assert first.layer is layer
     assert first.context is good.context
     assert not first.from_snapshot
     assert first.failure == hub.UNREACHABLE
@@ -212,10 +216,12 @@ TABLES = [
     pytest.param("quality", "fetch_quality", "quality.parquet", id="quality"),
     pytest.param("actors", "fetch_actors", "threat_actors.parquet", id="groups"),
 ]
+LAYER = pytest.param("layer", "fetch_layer", "gnss_layer.parquet", id="layer")
+REAL_FETCH_LAYER = hub.fetch_layer
 REAL_FETCHES = {"fetch_quality": hub.fetch_quality, "fetch_actors": hub.fetch_actors}
 
 
-@pytest.mark.parametrize(("field", "fetcher", "file"), TABLES)
+@pytest.mark.parametrize(("field", "fetcher", "file"), [*TABLES, LAYER])
 def test_a_good_read_carries_each_table_read_at_the_commit_of_the_events(
     tmp_path, monkeypatch, snapshot, no_months, field, fetcher, file
 ):
@@ -234,7 +240,7 @@ def test_a_good_read_carries_each_table_read_at_the_commit_of_the_events(
     assert asked == [SHA]
 
 
-@pytest.mark.parametrize(("field", "fetcher", "file"), TABLES)
+@pytest.mark.parametrize(("field", "fetcher", "file"), [*TABLES, LAYER])
 def test_a_missing_table_logs_a_warning_and_does_not_fail_the_read(
     tmp_path, monkeypatch, snapshot, no_months, caplog, field, fetcher, file
 ):
@@ -264,6 +270,71 @@ def test_a_table_is_downloaded_from_its_file_at_the_commit(
     table = REAL_FETCHES[fetcher](SHA)
     assert calls == [(hub.REPO_ID, file, "dataset", SHA)]
     assert table["source"].tolist() == ["eodi"]
+
+
+PARIS = "841fb47ffffffff"
+
+
+def layer_rows(cells):
+    return pd.DataFrame(
+        {
+            "period": "30d",
+            "first_day": datetime.date(2026, 11, 1),
+            "last_day": datetime.date(2026, 11, 30),
+            "h3_index": cells,
+            "low_quality_percent": 12.5,
+            "low_quality_count": 1,
+            "total_aircraft_count": 8,
+            "days_with_data": 3,
+        }
+    )
+
+
+def test_the_layer_gives_each_cell_the_id_of_its_place_in_the_shapes_file():
+    ids = {"a": 0, "b": 1, PARIS: 2}
+
+    layer = hub.layer_ids(layer_rows([PARIS, "a"]), ids)
+
+    assert layer["cell_id"].tolist() == [2, 0]
+    assert "h3_index" not in layer.columns
+    assert layer["cell_id"].dtype.itemsize == 1
+    assert layer["total_aircraft_count"].dtype.itemsize == 1
+
+
+def test_a_layer_row_whose_cell_has_no_shape_is_dropped_and_logged(caplog):
+    layer = hub.layer_ids(layer_rows(["a", "zz"]), {"a": 0})
+
+    assert layer["cell_id"].tolist() == [0]
+    assert layer["cell_id"].dtype.kind == "i"
+    assert layer["cell_id"].dtype.itemsize == 1
+    assert "1 rows whose cell is not in the shapes file" in caplog.text
+
+
+def test_the_layer_file_is_downloaded_at_the_commit_and_read_with_the_ids_of_the_table(
+    monkeypatch, tmp_path
+):
+    path = tmp_path / "layer.parquet"
+    layer_rows([PARIS]).to_parquet(path)
+    calls = []
+
+    def download(repo_id, filename, repo_type, revision):
+        calls.append((repo_id, filename, repo_type, revision))
+        return path
+
+    monkeypatch.setattr("huggingface_hub.hf_hub_download", download)
+    layer = REAL_FETCH_LAYER(SHA)
+
+    assert calls == [(hub.REPO_ID, "gnss_layer.parquet", "dataset", SHA)]
+    assert layer["cell_id"].tolist() == [gnss_cells.cell_ids()[PARIS]]
+    assert sorted(layer.columns) == [
+        "cell_id",
+        "days_with_data",
+        "first_day",
+        "last_day",
+        "low_quality_count",
+        "period",
+        "total_aircraft_count",
+    ]
 
 
 def write_month(path, days, **options):
@@ -409,3 +480,29 @@ def test_an_exact_read_whose_quality_table_fails_raises_naming_the_dataset_and_t
 
     with pytest.raises(UserError, match=rf"quality.parquet of {hub.REPO_ID} at main"):
         hub.read_exact("main")
+
+
+def test_two_layer_traces_of_one_loaded_revision_read_the_layer_file_once(
+    tmp_path, monkeypatch, snapshot, no_months
+):
+    path = tmp_path / "events.parquet"
+    pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
+    asked = []
+
+    def fetch_layer(commit):
+        asked.append(commit)
+        return hub.layer_ids(layer_rows([PARIS]), gnss_cells.cell_ids())
+
+    monkeypatch.setattr(hub, "fetch_layer", fetch_layer)
+    published = hub.load_published("main", snapshot)
+
+    traces = [
+        charts.gnss_trace(charts.GnssLayer(published.layer, "/cells.geojson"), dark)
+        for dark in (False, True)
+    ]
+
+    assert asked == [SHA]
+    assert [t.locations.tolist() for t in traces] == [
+        [gnss_cells.cell_ids()[PARIS]]
+    ] * 2
