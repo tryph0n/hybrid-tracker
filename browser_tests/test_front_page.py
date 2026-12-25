@@ -679,3 +679,35 @@ def test_the_front_page_and_the_privacy_page_set_no_cookie_and_no_stored_value_a
         "tiles.openfreemap.org",
     }
     context.close()
+
+
+LATEST_BOXES = """() => [...document.querySelectorAll('.latest .title')].map((title) => {
+    const box = title.getBoundingClientRect();
+    return {right: box.right, height: box.height,
+        line: parseFloat(getComputedStyle(title).lineHeight)};
+})"""
+"""The box and the line height of the title of each of the newest incidents."""
+
+
+@pytest.mark.parametrize("device", ["320", "phone"])
+def test_the_newest_incidents_are_in_view_with_wrapped_titles_and_no_horizontal_scroll_on_a_phone(
+    browser, playwright: Playwright, site_url, device
+):
+    arguments = (
+        {"viewport": {"width": 320, "height": 640}}
+        if device == "320"
+        else {**playwright.devices["iPhone 13"], "device_scale_factor": 1}
+    )
+    page = open_site(browser, site_url, "light", context_args=arguments)
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    page.wait_for_selector("footer")
+    width = page.evaluate("() => document.documentElement.clientWidth")
+
+    boxes = page.evaluate(LATEST_BOXES)
+
+    assert len(boxes) == 5
+    assert page.locator(".latest").is_visible()
+    assert all(box["right"] <= width for box in boxes)
+    assert any(box["height"] > 1.5 * box["line"] for box in boxes)
+    assert page.evaluate("() => document.documentElement.scrollWidth") <= width
+    page.context.close()
