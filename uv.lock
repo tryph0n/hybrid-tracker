@@ -760,6 +760,7 @@ default-groups = ["dev", "pipeline"]
 dependencies = [
     { name = "httpx2" },
     { name = "huggingface-hub" },
+    { name = "numpy" },
     { name = "pandas", extra = ["parquet"] },
     { name = "plotly" },
     { name = "pycountry" },
@@ -803,6 +804,7 @@ pipeline = [
 requires-dist = [
     { name = "httpx2", specifier = "==2.18.1" },
     { name = "huggingface-hub", specifier = "==2.8.0" },
+    { name = "numpy", specifier = "==2.5.5" },
     { name = "pandas", extras = ["parquet"], specifier = "==3.1.2" },
     { name = "plotly", specifier = "==7.2.0" },
     { name = "pycountry", specifier = "==26.2.16" },
