@@ -27,3 +27,12 @@ def first_day(days: int | None, today: date) -> date | None:
         The first day, or `None` when the period has no start.
     """
     return None if days is None else today - timedelta(days=days - 1)
+
+
+def period_code(days: int | None) -> str:
+    """The code of the period with these days, such as `30d`.
+
+    Args:
+        days: The days of a period of `PERIODS`, or `None` for all time.
+    """
+    return next(code for code, length in PERIODS.items() if length == days)
