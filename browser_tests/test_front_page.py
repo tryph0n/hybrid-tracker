@@ -17,7 +17,8 @@ from playwright.sync_api import Browser, Page, Route
 
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import hub, i18n, site
-from tracker.display.design import THEME_KEY, theme_colours
+from tracker.display.design import theme_colours
+from tracker.display.pages import THEME_KEY
 from tracker.schema import read_csv
 from tracker.sources import SOURCES
 
@@ -40,6 +41,13 @@ READ_CHARTS = """() => Object.fromEntries(['timeline', 'points-map'].map((id) =>
     } : null];
 }))"""
 """Read the drawn state of each chart of the page."""
+
+
+MAP_IDLE = """() => {
+    const map = document.getElementById('points-map')._fullLayout.map._subplot.map;
+    return map.isStyleLoaded() && !map.isMoving();
+}"""
+"""True when the map of the page has loaded its style: a new style while the last one loads makes the map report an error."""
 
 
 def compile_french(target: Path) -> None:
@@ -177,6 +185,7 @@ def wait_for_charts(page: Page, background: str, style_name: str) -> dict[str, d
         arg=[background, style_name],
         timeout=SETTLE_MS,
     )
+    page.wait_for_function(MAP_IDLE, timeout=SETTLE_MS)
     return page.evaluate(READ_CHARTS)
 
 
@@ -229,14 +238,14 @@ def test_a_stored_dark_choice_gives_the_dark_colours_when_the_body_element_is_ad
 
 
 @pytest.mark.parametrize(
-    ("stored", "start", "other"),
-    [("light", "dark", "light"), ("dark", "light", "dark")],
+    ("stored", "other"),
+    [("light", "dark"), ("dark", "light")],
     ids=["light-chosen", "dark-chosen"],
 )
 def test_with_a_stored_choice_a_change_of_the_setting_changes_neither_the_page_nor_the_charts(
-    browser, site_url, stored, start, other
+    browser, site_url, stored, other
 ):
-    page = open_site(browser, site_url, start, stored=stored)
+    page = open_site(browser, site_url, stored, stored=stored)
     colour = theme_colours(stored == "dark").page
     before = wait_for_charts(page, colour, f"basemap-{stored}-en-")
     page.evaluate(
@@ -252,6 +261,58 @@ def test_with_a_stored_choice_a_change_of_the_setting_changes_neither_the_page_n
 
     assert page_background(page) == css_rgb(colour)
     assert page.evaluate(READ_CHARTS) == before
+    page.context.close()
+
+
+CHOOSE_LIGHT_AT_SECOND_CHART = """new MutationObserver((records, observer) => {
+    if (document.querySelectorAll('[data-figures]').length === 2) {
+        window.chooseTheme('light');
+        observer.disconnect();
+    }
+}).observe(document, {childList: true, subtree: true})"""
+"""An init script that chooses Light when the element of the second chart is added, between the scripts of the two charts."""
+
+
+def test_a_choice_made_while_the_page_loads_leaves_both_charts_drawn_in_it(
+    browser, site_url
+):
+    errors: list[str] = []
+    page = open_site(
+        browser,
+        site_url,
+        "dark",
+        init_scripts=(CHOOSE_LIGHT_AT_SECOND_CHART,),
+        errors=errors,
+    )
+    light = theme_colours(False).page
+
+    charts = wait_for_charts(page, light, "basemap-light-en-")
+
+    assert charts["timeline"]["paper"] == light
+    assert charts["points-map"]["maps"] == 1
+    assert errors == []
+    page.context.close()
+
+
+def test_a_choice_that_keeps_the_shown_theme_draws_the_charts_again_for_no_one(
+    browser, site_url
+):
+    page = open_site(browser, site_url, "light")
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    page.evaluate(
+        """() => {
+            window.redraws = 0;
+            const react = Plotly.react;
+            Plotly.react = (...args) => { window.redraws += 1; return react(...args); };
+        }"""
+    )
+
+    page.evaluate("() => { chooseTheme('light'); chooseTheme('system'); }")
+    assert page.evaluate("() => window.redraws") == 0
+
+    page.evaluate("() => chooseTheme('dark')")
+    wait_for_charts(page, theme_colours(True).page, "basemap-dark-en-")
+    assert page.evaluate("() => window.redraws") == 2
     page.context.close()
 
 

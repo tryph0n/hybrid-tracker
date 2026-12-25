@@ -13,7 +13,10 @@ paint: it sets `data-theme` on `<html>` for Light or Dark, which the style sheet
 reads (see `site.style_sheet`), and sets `pageTheme` to the theme that the page
 shows, so that the charts are drawn in it. It draws the dark figures at load
 when the theme is dark. A chart is drawn once at load, because a drawn map
-loads its tiles.
+loads its tiles. Until `DOMContentLoaded`, `pageTheme` keeps the value that it
+had at the first run, so that each chart script acts on the same theme even
+when a choice is made while the page loads; the script then draws again the
+charts that the theme of that moment needs.
 
 The script gives one entry, `chooseTheme(name)` (`system`, `light` or `dark`),
 that applies a choice at once, draws the figures of the new theme again with no
@@ -37,7 +40,7 @@ from typing import Any
 
 import plotly.graph_objects as go
 
-from tracker.display.design import THEME_KEY
+from tracker.display.pages import THEME_KEY
 
 THEME_FILE = "theme.js"
 """The name of the theme script at the root of the site, read by each page."""
@@ -50,7 +53,7 @@ THEME_SCRIPT = Template("""(function () {
   var root = document.documentElement;
   var query = window.matchMedia("(prefers-color-scheme: dark)");
   var choice = "system";
-  var drawn = "light";
+  var drawn = null;
   function read() {
     try {
       var value = window.localStorage.getItem(key);
@@ -70,7 +73,7 @@ THEME_SCRIPT = Template("""(function () {
     return choice === "system" ? (query.matches ? "dark" : "light") : choice;
   }
   function draw() {
-    if (document.readyState === "loading" || theme() === drawn) {
+    if (drawn === null || theme() === drawn) {
       return;
     }
     drawn = theme();
@@ -85,7 +88,9 @@ THEME_SCRIPT = Template("""(function () {
     } else {
       root.setAttribute("data-theme", choice);
     }
-    window.pageTheme = theme();
+    if (drawn !== null || window.pageTheme === undefined) {
+      window.pageTheme = theme();
+    }
     draw();
   }
   window.chooseTheme = function (name) {
@@ -104,7 +109,11 @@ THEME_SCRIPT = Template("""(function () {
       apply();
     }
   });
-  document.addEventListener("DOMContentLoaded", draw);
+  document.addEventListener("DOMContentLoaded", function () {
+    drawn = window.pageTheme === "dark" ? "none" : "light";
+    window.pageTheme = theme();
+    draw();
+  });
   read();
   apply();
 })();
