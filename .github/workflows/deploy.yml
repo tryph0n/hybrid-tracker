@@ -36,6 +36,18 @@ jobs:
     name: Checks
     uses: ./.github/workflows/ci.yml
 
+  # The page reads the published data, not this commit, and runs next to the image: a failed
+  # image must not hold the page and a failed page must not hold the image. Its job runs on
+  # main only, and pages.yml sets the concurrency group.
+  pages:
+    name: GitHub Pages
+    needs: checks
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
   # Each job below does nothing until its variable or secret is set.
   image:
     needs: checks

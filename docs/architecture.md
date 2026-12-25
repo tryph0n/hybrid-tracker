@@ -122,14 +122,14 @@ flowchart LR
   job_history["Stanford history"]:::conditional
   job_data["Data"]
   job_publish["Hugging Face publish"]:::conditional
-  job_pages["GitHub Pages"]:::conditional
+  job_pages["GitHub Pages"]
   job_report_failure["Report failure"]:::conditional
   job_source_alerts["Source alerts"]:::conditional
   job_close_failure["Close failure issue"]:::conditional
   job_heartbeat["Heartbeat"]:::conditional
   job_data --> job_history
   job_data --> job_publish
-  job_data --> job_pages
+  job_publish --> job_pages
   job_data --> job_report_failure
   job_publish --> job_report_failure
   job_pages --> job_report_failure
@@ -151,7 +151,7 @@ flowchart LR
 | Stanford history | `inputs.history && github.ref == 'refs/heads/main'` |  |
 | Data |  | `EUVSDISINFO_API_KEY` (secret), `EUVSDISINFO_API_URL` (secret) |
 | Hugging Face publish | `github.ref == 'refs/heads/main'` |  |
-| GitHub Pages | `github.ref == 'refs/heads/main'` |  |
+| GitHub Pages |  |  |
 | Report failure | `failure() \|\| (!cancelled() && contains(needs.*.result, 'cancelled'))` |  |
 | Source alerts | `github.ref == 'refs/heads/main'` |  |
 | Close failure issue | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && inputs.scheduled }}` |  |
@@ -171,13 +171,6 @@ flowchart LR
 | Hugging Face publish | Get the published tables |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 | Hugging Face publish | Publish the open dataset |  | `uv run tracker publish open` |
 | Hugging Face publish | Publish the NonCommercial dataset |  | `uv run tracker publish nc` |
-| GitHub Pages | Install without Streamlit |  | `uv sync --locked --no-install-package streamlit` |
-| GitHub Pages | Get the published tables |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
-| GitHub Pages | Compile the catalogues |  | `uv run --no-sync pybabel compile -d src/tracker/locales` |
-| GitHub Pages | Build the site |  | `uv run --no-sync tracker site --build build --out site` |
-| GitHub Pages | Keep the site for the deploy |  | `actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf` |
-| GitHub Pages | Deploy to GitHub Pages |  | `actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346` |
-| GitHub Pages | Check that both pages answer |  | a script |
 | Report failure | Open an issue, or comment on the open one |  | a script |
 | Source alerts | Install |  | `uv sync --locked` |
 | Source alerts | Get the alerts of the quality check |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
@@ -191,8 +184,10 @@ flowchart LR
 flowchart LR
   classDef conditional stroke-dasharray: 6 4
   job_checks["Checks"]
+  job_pages["GitHub Pages"]
   job_image["Docker image"]:::conditional
   job_deploy["Deploy to Render"]:::conditional
+  job_checks --> job_pages
   job_checks --> job_image
   job_image -->|image| job_deploy
 ```
@@ -200,6 +195,7 @@ flowchart LR
 | Job | Runs if | Secrets and variables |
 | --- | --- | --- |
 | Checks |  |  |
+| GitHub Pages |  |  |
 | Docker image | `vars.DOCKER_IMAGE != ''` | `DOCKERHUB_TOKEN` (secret), `DOCKER_IMAGE` (variable) |
 | Deploy to Render | `needs.image.outputs.image != ''` | `RENDER_DEPLOY_HOOK_URL` (secret) |
 
@@ -218,6 +214,27 @@ flowchart LR
 | Deploy to Render | Deploy to Render |  | a script |
 | Deploy to Render | Wait for the new image to answer | `steps.deploy.outputs.called == 'true'` | a script |
 | Deploy to Render | Check the health path of the live app | `steps.deploy.outputs.called == 'true'` | a script |
+
+`pages.yml` runs on `workflow_call`, `workflow_dispatch`.
+
+```mermaid
+flowchart LR
+  classDef conditional stroke-dasharray: 6 4
+  job_pages["GitHub Pages"]:::conditional
+```
+
+| Job | Runs if | Secrets and variables |
+| --- | --- | --- |
+| GitHub Pages | `github.ref == 'refs/heads/main'` |  |
+
+| Job | Step | Runs if | Runs |
+| --- | --- | --- | --- |
+| GitHub Pages | Install without Streamlit |  | `uv sync --locked --no-install-package streamlit` |
+| GitHub Pages | Compile the catalogues |  | `uv run --no-sync pybabel compile -d src/tracker/locales` |
+| GitHub Pages | Build the site |  | `uv run --no-sync tracker site --out site` |
+| GitHub Pages | Keep the site for the deploy |  | `actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf` |
+| GitHub Pages | Deploy to GitHub Pages |  | `actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346` |
+| GitHub Pages | Check that both pages answer |  | a script |
 
 ## Modules
 
@@ -542,9 +559,7 @@ flowchart TB
   module_tracker_display_site --> module_tracker_display_texts
   module_tracker_display_site --> module_tracker_display_views
   module_tracker_display_site --> module_tracker_errors
-  module_tracker_display_site --> module_tracker_layout
   module_tracker_display_site --> module_tracker_paths
-  module_tracker_display_site --> module_tracker_schema
   module_tracker_display_site --> module_tracker_sources
   module_tracker_display_static_files --> module_tracker_errors
   module_tracker_display_texts --> module_tracker_display_formats

@@ -359,3 +359,53 @@ def test_dashboard_modules_do_not_import_pipeline_readers():
         text=True,
     )
     assert result.stdout.strip() == "[]"
+
+
+def fake_quality(commit):
+    return pd.DataFrame({"source": ["leiden"]})
+
+
+def test_an_exact_read_gives_the_events_the_quality_table_and_the_commit_date(
+    monkeypatch, tmp_path
+):
+    path = tmp_path / "events.parquet"
+    pd.DataFrame({"id": [1, 2]}).to_parquet(path)
+    asked = []
+    monkeypatch.setattr(
+        hub,
+        "fetch",
+        lambda revision: (asked.append(revision), path, SHA, "2026-11-26")[1:],
+    )
+    monkeypatch.setattr(hub, "fetch_quality", fake_quality)
+
+    published = hub.read_exact("v2.1.0")
+
+    assert asked == ["v2.1.0"]
+    assert (published.revision, published.date, published.from_snapshot) == (
+        SHA,
+        "2026-11-26",
+        False,
+    )
+    assert published.events["id"].tolist() == [1, 2]
+    assert published.quality["source"].tolist() == ["leiden"]
+
+
+def test_an_exact_read_whose_events_fail_raises_naming_the_dataset_and_the_revision(
+    monkeypatch,
+):
+    monkeypatch.setattr(hub, "fetch", refuse)
+
+    with pytest.raises(UserError, match=rf"{hub.REPO_ID} at v2.1.0"):
+        hub.read_exact("v2.1.0")
+
+
+def test_an_exact_read_whose_quality_table_fails_raises_naming_the_dataset_and_the_revision(
+    monkeypatch, tmp_path
+):
+    path = tmp_path / "events.parquet"
+    pd.DataFrame({"id": [1]}).to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
+    monkeypatch.setattr(hub, "fetch_quality", refuse)
+
+    with pytest.raises(UserError, match=rf"quality.parquet of {hub.REPO_ID} at main"):
+        hub.read_exact("main")

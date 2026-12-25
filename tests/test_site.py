@@ -6,23 +6,22 @@ import sys
 
 import pytest
 from colour_helpers import config_colours
-from conftest import ROOT, read_all_events
+from conftest import REVISION, REVISION_DATE, ROOT, read_all_events
 
+from tracker import clock
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import i18n, site
+from tracker.display.hub import Published
 from tracker.errors import UserError
 
 HEAD_LIMIT = 300_000
 """WhatsApp reads only the first 300 KB of a page."""
 
 
-def build_from(events, tmp_path):
-    """Build the site from these events and return the site folder."""
-    source = tmp_path / "tables"
-    source.mkdir()
-    events.to_parquet(source / "events.parquet")
+def build_from(events, tmp_path, date=REVISION_DATE):
+    """Build the site from these events, as read at a commit of this date, and return the site folder."""
     out = tmp_path / "site"
-    site.build_site(source, out)
+    site.build_site(Published(events, REVISION, date, from_snapshot=False), out)
     return out
 
 
@@ -126,12 +125,8 @@ def test_the_map_reads_its_style_from_the_site(built):
 
 
 def test_a_build_with_no_event_in_the_default_filters_fails(sample_data_dir, tmp_path):
-    source = tmp_path / "tables"
-    source.mkdir()
-    read_all_events().iloc[:0].to_parquet(source / "events.parquet")
-
     with pytest.raises(UserError):
-        site.build_site(source, tmp_path / "site")
+        build_from(read_all_events().iloc[:0], tmp_path)
 
 
 def test_a_build_with_no_compiled_french_catalogue_fails_and_writes_no_page(
@@ -225,3 +220,14 @@ def test_a_page_built_from_a_source_dated_on_the_first_of_the_month_marks_no_fir
 
     assert "the period starts inside this bin" not in text
     assert "The lighter first bar" not in text
+
+
+def test_the_timeline_is_dated_with_the_commit_of_the_data_not_the_day_of_the_build(
+    sample_data_dir, tmp_path
+):
+    built = build_from(read_all_events(), tmp_path, date="2024-12-30")
+
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+
+    assert "2024-12-30" in text
+    assert clock.utc_today().strftime("%Y-%m-%d") not in text

@@ -27,7 +27,7 @@ from tracker import clock
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import charts, i18n
 from tracker.display.basemap import basemap
-from tracker.display.hub import read_snapshot
+from tracker.display.hub import Published
 from tracker.display.labels import SHOWN_NAMES
 from tracker.display.page_colours import page_colours, page_theme
 from tracker.display.texts import (
@@ -50,9 +50,7 @@ from tracker.display.views import (
     stop_marks,
 )
 from tracker.errors import UserError
-from tracker.layout import QUALITY_FILE
 from tracker.paths import STATIC_DIR
-from tracker.schema import DAY_FORMAT
 from tracker.sources import SOURCES
 
 logger = logging.getLogger(__name__)
@@ -179,14 +177,16 @@ def page(
     events: pd.DataFrame,
     quality: pd.DataFrame | None,
     today: pd.Timestamp,
+    data_date: str,
 ) -> tuple[str, str]:
     """Build the page of one language.
 
     Args:
         code: The language code of the page.
         events: The published events, as read from `events.parquet`.
-        quality: The quality table of the run, or None.
+        quality: The quality table at the same revision, or None.
         today: The UTC day of the build.
+        data_date: The date of the published data, `Published.date`.
 
     Returns:
         The HTML of the page and the name of the style file of its basemap.
@@ -203,7 +203,6 @@ def page(
         if shown is None:
             raise UserError("No event passes the default filters: no page to build")
         weekly = is_weekly(filters.days)
-        data_date = today.strftime(DAY_FORMAT)
         theme = page_theme(False)
         config = charts.chart_config()
         timeline = charts.timeline_chart(
@@ -281,16 +280,15 @@ def page(
         return body, base.style_file
 
 
-def build_site(source: Path, out: Path) -> None:
+def build_site(published: Published, out: Path) -> None:
     """Write the front page of each language, and the files that the pages read.
 
     Args:
-        source: The folder of the published tables of one licence family, with
-            `events.parquet` and, when there is one, `quality.parquet`.
+        published: The published data, from `hub.read_exact`. Its date is the
+            data date of the timeline.
         out: The site folder, created when it does not exist.
 
     Raises:
-        FileNotFoundError: The source folder has no `events.parquet`.
         UserError: A language other than the default has no compiled catalogue,
             or no event passes the default filters.
     """
@@ -301,12 +299,11 @@ def build_site(source: Path, out: Path) -> None:
             "English text. Run `pybabel compile -d src/tracker/locales`."
         )
     day = clock.utc_today()
-    events = read_snapshot(source).events
-    quality_path = source / QUALITY_FILE
-    quality = pd.read_parquet(quality_path) if quality_path.exists() else None
     styles: set[str] = set()
     for code in i18n.LANGUAGES:
-        text, style = page(code, events, quality, day)
+        text, style = page(
+            code, published.events, published.quality, day, published.date
+        )
         styles.add(style)
         path = out / code / "index.html"
         path.parent.mkdir(parents=True, exist_ok=True)
