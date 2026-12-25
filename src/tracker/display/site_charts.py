@@ -34,6 +34,14 @@ back/forward cache still shows the theme that it had when it was left. When the
 local storage cannot be read or written, the page follows the system setting
 and a choice applies to the open page only.
 
+The script also runs on the Data and privacy pages, which have no chart, so it
+draws nothing there. It keeps the control of the theme in the band
+(`THEME_CONTROL_ID`) in step with the choice: it sets the value of the control
+at load and on each choice or restored page, and calls `chooseTheme` when the
+visitor changes the control. It sets `data-theme-script` on `<html>` when it has
+run to its end, and the style sheet shows the control only then, because the
+control cannot work without the script.
+
 If the theme script fails or is blocked, it has not set `pageTheme` or
 `data-theme`, so the style sheet gives the colours of the system setting and the
 script of each chart draws the light figure.
@@ -51,6 +59,9 @@ from tracker.display.pages import THEME_KEY
 THEME_FILE = "theme.js"
 """The name of the theme script at the root of the site, read by each page."""
 
+THEME_CONTROL_ID = "theme-choice"
+"""The id of the control of the theme in the band of each page, which the theme script keeps in step with the choice."""
+
 THEMES = ("light", "dark")
 """The names of the themes, the keys of the figures of a chart."""
 
@@ -60,6 +71,7 @@ THEME_SCRIPT = Template("""(function () {
   var query = window.matchMedia("(prefers-color-scheme: dark)");
   var choice = "system";
   var ready = false;
+  var control = null;
   function read() {
     try {
       var value = window.localStorage.getItem(key);
@@ -95,6 +107,11 @@ THEME_SCRIPT = Template("""(function () {
       div.drawing = Promise.resolve(div.drawing).then(next, next);
     });
   }
+  function show() {
+    if (control) {
+      control.value = choice;
+    }
+  }
   function apply() {
     if (choice === "system") {
       root.removeAttribute("data-theme");
@@ -104,6 +121,7 @@ THEME_SCRIPT = Template("""(function () {
     if (ready || window.pageTheme === undefined) {
       window.pageTheme = theme();
     }
+    show();
     draw();
   }
   window.chooseTheme = function (name) {
@@ -124,13 +142,21 @@ THEME_SCRIPT = Template("""(function () {
   });
   document.addEventListener("DOMContentLoaded", function () {
     ready = true;
+    control = document.getElementById($control_id);
+    if (control) {
+      control.addEventListener("change", function () {
+        window.chooseTheme(control.value);
+      });
+    }
+    show();
     window.pageTheme = theme();
     draw();
   });
   read();
   apply();
+  root.setAttribute("data-theme-script", "");
 })();
-""").substitute(key=json.dumps(THEME_KEY))
+""").substitute(key=json.dumps(THEME_KEY), control_id=json.dumps(THEME_CONTROL_ID))
 """The theme script. It sets `pageTheme` last at load, so that a failure leaves it unset and the charts light."""
 
 

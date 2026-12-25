@@ -15,6 +15,7 @@ from conftest import ROOT, build_from, read_all_events
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, PRIVACY_CONTACT, SITE_URL
 from tracker.display import charts, i18n, site
+from tracker.display.site_charts import THEME_CONTROL_ID
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
 from tracker.sources import DOCUMENTATION_URL, ERROR_FORM_URL, REPOSITORY_URL
@@ -435,7 +436,7 @@ def test_the_page_tells_the_wait_and_names_what_only_the_dashboard_gives_before_
 
 
 @pytest.mark.parametrize("code", ["en", "fr"])
-def test_each_language_has_a_privacy_page_that_names_the_controller_the_contact_and_no_script(
+def test_each_language_has_a_privacy_page_that_names_the_controller_the_contact_and_loads_only_the_theme_script(
     built, code
 ):
     other = "fr" if code == "en" else "en"
@@ -450,5 +451,60 @@ def test_each_language_has_a_privacy_page_that_names_the_controller_the_contact_
     assert f'<meta property="og:url" content="{SITE_URL}{code}/privacy/">' in text
     assert 'href="https://github.com/tryph0n">tryph0n</a>' in text
     assert f'<a href="mailto:{PRIVACY_CONTACT}">{PRIVACY_CONTACT}</a>' in text
-    assert "<script" not in text
+    assert re.findall(r"<script[^>]*>", text) == ['<script src="../../theme.js">']
+    assert text.index("<script") < text.index("</head>")
     assert "fetch(" not in text
+
+
+PAGES = [
+    ("en", ""),
+    ("fr", ""),
+    ("en", "privacy/"),
+    ("fr", "privacy/"),
+]
+
+
+def band_of(text):
+    """The band of a built page."""
+    return text[text.index('<header class="band">') : text.index("</header>")]
+
+
+def control_of(text):
+    """The label, the values and the texts of the options, and the id of the control in the band of a built page."""
+    band = band_of(text)
+    label = re.search(r'<label for="([^"]*)">([^<]*)</label>', band)
+    assert label
+    select = re.search(rf'<select id="{label.group(1)}">(.*?)</select>', band)
+    assert select
+    return label.group(2), re.findall(
+        r'<option value="([^"]*)">([^<]*)</option>', select.group(1)
+    )
+
+
+@pytest.mark.parametrize(("code", "folder"), PAGES)
+def test_each_page_has_the_control_of_the_theme_in_the_band_next_to_the_language_switch(
+    built, code, folder
+):
+    text = (built / code / folder / "index.html").read_text(encoding="utf-8")
+    band = band_of(text)
+    label, options = control_of(text)
+
+    assert label == "Theme"
+    assert options == [("system", "System"), ("light", "Light"), ("dark", "Dark")]
+    assert band.index('class="theme-control"') < band.index('<nav class="languages">')
+    assert f'<select id="{THEME_CONTROL_ID}">' in band
+    assert f"document.getElementById({json.dumps(THEME_CONTROL_ID)})" in (
+        built / "theme.js"
+    ).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("folder", ["", "privacy/"])
+def test_the_french_page_shows_the_french_texts_of_the_control(
+    real_french_catalogue, built, folder
+):
+    english = control_of((built / "en" / folder / "index.html").read_text("utf-8"))
+    french = control_of((built / "fr" / folder / "index.html").read_text("utf-8"))
+
+    assert [value for value, _ in french[1]] == [value for value, _ in english[1]]
+    assert french[0] != english[0]
+    assert not {text for _, text in french[1]} & {text for _, text in english[1]}
