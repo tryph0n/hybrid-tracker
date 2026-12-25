@@ -8,6 +8,7 @@ Streamlit code and imports nothing from `src/app/`, so it runs where Streamlit i
 not installed. The page shows the state of the last data run, not live data.
 
 The site folder holds `index.html` (a redirect to the English page), `<language>/index.html`,
+`<language>/privacy/index.html` (the Data and privacy text, with no script),
 the script `plotly.min.js`, the preview image `preview.png`, the style sheet `site.css` that every page loads,
 `fonts/` with the font file and its licence, the logo `logo.svg`, the theme script `theme.js`, and
 `static/` with the light and the dark style file of the basemap of each language, which the map reads
@@ -55,10 +56,14 @@ from tracker.display.pages import (
     ERROR_LABEL,
     EVENTS_PATH,
     LIST_ALL_LABEL,
+    PRIVACY_DESCRIPTION,
+    PRIVACY_PATH,
+    PRIVACY_TITLE,
     RANK_COUNTRIES_LABEL,
     SOURCE_LABEL,
     VS_PRIOR_LABEL,
 )
+from tracker.display.privacy import paragraph_html, privacy_sections
 from tracker.display.site_charts import THEME_FILE, THEME_SCRIPT, chart_html
 from tracker.display.steps import map_inputs, timeline_inputs
 from tracker.display.texts import (
@@ -231,23 +236,33 @@ def preview_url() -> str:
     return f"{SITE_URL}{PREVIEW_FILE}?v={version}"
 
 
-def page_url(code: str) -> str:
-    """The absolute address of the page of a language."""
-    return f"{SITE_URL}{code}/"
+def root_of(folder: str) -> str:
+    """The relative path from a page of the language folder to the root of the site.
+
+    Args:
+        folder: The folder of the page inside the language folder, "" for the front page.
+    """
+    return "../" * (1 + folder.count("/"))
 
 
-def head_tags(code: str, title: str, description: str) -> str:
+def page_url(code: str, folder: str = "") -> str:
+    """The absolute address of a page of a language: the front page, or the page in `folder`."""
+    return f"{SITE_URL}{code}/{folder}"
+
+
+def head_tags(code: str, title: str, description: str, folder: str = "") -> str:
     """The head of a page, with the tags that a link preview reads first.
 
     Args:
         code: The language code of the page.
         title: The title of the page.
         description: The description of the page, one sentence.
+        folder: The folder of the page inside the language folder, "" for the front page.
     """
     tags = {
         "og:title": title,
         "og:description": description,
-        "og:url": page_url(code),
+        "og:url": page_url(code, folder),
         "og:image": preview_url(),
         "og:type": "website",
         "og:locale": OG_LOCALES[code],
@@ -262,7 +277,7 @@ def head_tags(code: str, title: str, description: str) -> str:
         f'<meta name="description" content="{html.escape(description, quote=True)}">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"<title>{html.escape(title)}</title>\n"
-        f'<link rel="stylesheet" href="../{STYLE_FILE}">'
+        f'<link rel="stylesheet" href="{root_of(folder)}{STYLE_FILE}">'
     )
 
 
@@ -341,23 +356,45 @@ def chart_template(dark: bool) -> go.layout.Template:
     )
 
 
-def language_switch(code: str) -> str:
-    """The language switch: the current language as marked text, the others as links relative to the page."""
+def language_switch(code: str, folder: str = "") -> str:
+    """The language switch: the current language as marked text, the others as links to the same page, relative to the page."""
     items = [
         '<span class="current" aria-current="true">' + other.upper() + "</span>"
         if other == code
-        else f'<a href="../{other}/" hreflang="{other}" lang="{other}">{other.upper()}</a>'
+        else f'<a href="{root_of(folder)}{other}/{folder}" hreflang="{other}" lang="{other}">{other.upper()}</a>'
         for other in i18n.LANGUAGES
     ]
     return '<span aria-hidden="true">|</span>'.join(items)
 
 
-def footer_html() -> str:
-    """The footer: the links of the dashboard footer, the licence line and the line on the logs of GitHub Pages."""
+def band_html(code: str, title: str, folder: str = "") -> str:
+    """The band at the top of a page: the logo and the language switch.
+
+    Args:
+        code: The language code of the page.
+        title: The alternative text of the logo.
+        folder: The folder of the page inside the language folder, "" for the front page.
+    """
+    return (
+        '<header class="band"><div>\n'
+        f'<img src="{root_of(folder)}{LOGO_FILE}" alt="{html.escape(title)}">\n'
+        f'<nav class="languages">{language_switch(code, folder)}</nav>\n</div></header>'
+    )
+
+
+def footer_html(code: str, folder: str = "") -> str:
+    """The footer: the links of the dashboard footer, the link to the Data and privacy page and the licence line.
+
+    Args:
+        code: The language code of the page.
+        folder: The folder of the page inside the language folder, "" for the front page.
+    """
+    privacy = f"{root_of(folder)}{code}/{PRIVACY_PATH}/"
     links = [
         dashboard_link(DATA_PATH, str(DATA_TITLE)),
         dashboard_link(CREDITS_PATH, str(CREDITS_TITLE)),
         dashboard_link(ABOUT_PATH, str(ABOUT_TITLE)),
+        f'<a href="{html.escape(privacy)}">{html.escape(str(PRIVACY_TITLE))}</a>',
         *(
             f'<a href="{html.escape(url)}">{html.escape(str(label))}</a>'
             for url, label in [
@@ -368,12 +405,9 @@ def footer_html() -> str:
         ),
     ]
     items = "\n".join(f"<li>{link}</li>" for link in links)
-    logs = i18n.gettext(
-        "This page is served by GitHub Pages. GitHub keeps the addresses of the visitors in its logs."
-    )
     return (
         f'<footer><ul class="footer-links">\n{items}\n</ul>\n'
-        f"<p>{html.escape(str(LICENCE_LINE))}</p>\n<p>{html.escape(logs)}</p></footer>"
+        f"<p>{html.escape(str(LICENCE_LINE))}</p></footer>"
     )
 
 
@@ -480,10 +514,7 @@ def page(
 <script>{wake_script()}</script>
 </head>
 <body>
-<header class="band"><div>
-<img src="../{LOGO_FILE}" alt="{html.escape(title)}">
-<nav class="languages">{language_switch(code)}</nav>
-</div></header>
+{band_html(code, title)}
 <main>
 <h1>{html.escape(title)}</h1>
 <p>{html.escape(description)}</p>
@@ -497,12 +528,44 @@ def page(
 <p>{html.escape(notes.visible)}</p>
 {note_blocks}</section>
 {map_section}
-{footer_html()}
+{footer_html(code)}
 </main>
 </body>
 </html>
 """
         return body, [where_maps[name].base.style_file for name in MODES]
+
+
+def privacy_page(code: str) -> str:
+    """The Data and privacy page of a language, with the band, the style and the footer of the front page.
+
+    The page has no script: it must not send the wake request, because a reader of
+    the text has not asked for the dashboard.
+    """
+    title = str(PRIVACY_TITLE)
+    folder = f"{PRIVACY_PATH}/"
+    description = str(PRIVACY_DESCRIPTION)
+    sections = "\n".join(
+        f"<section><h2>{html.escape(section.title)}</h2>\n"
+        + "\n".join(paragraph_html(item) for item in section.paragraphs)
+        + "</section>"
+        for section in privacy_sections()
+    )
+    return f"""<!DOCTYPE html>
+<html lang="{code}">
+<head>
+{head_tags(code, title, description, folder)}
+</head>
+<body>
+{band_html(code, SITE_NAME, folder)}
+<main>
+<h1>{html.escape(title)}</h1>
+{sections}
+{footer_html(code, folder)}
+</main>
+</body>
+</html>
+"""
 
 
 def build_site(published: Published, out: Path) -> None:
@@ -533,6 +596,9 @@ def build_site(published: Published, out: Path) -> None:
         path = out / code / "index.html"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
+        privacy = out / code / PRIVACY_PATH / "index.html"
+        privacy.parent.mkdir(parents=True, exist_ok=True)
+        privacy.write_text(privacy_page(code), encoding="utf-8")
     (out / STATIC_FOLDER).mkdir(parents=True, exist_ok=True)
     for style in styles:
         shutil.copy(STATIC_DIR / style, out / STATIC_FOLDER / style)
