@@ -39,6 +39,7 @@ from tracker.display import formats
 from tracker.display.charts import Theme, chart_config
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext, ngettext
+from tracker.display.steps import timeline_inputs
 from tracker.display.texts import (
     COUNTRIES_HELP,
     TILE_LABELS,
@@ -55,8 +56,6 @@ from tracker.display.views import (
     Filters,
     Shown,
     SourceStop,
-    is_weekly,
-    stop_marks,
 )
 
 TOP_ROWS = 5
@@ -283,12 +282,12 @@ def timeline_figure(
         data_date: The date of the data, `Loaded.revision_date`.
         language: The language of the text of the figure.
     """
-    weekly = is_weekly(filters.days)
+    inputs = timeline_inputs(filters.days, stops)
     return cache.timeline_chart(
         shown.timeline,
         theme,
-        weekly,
-        stop_marks(stops, weekly),
+        inputs.weekly,
+        inputs.marks,
         data_date,
         shown.first_day,
         language,
@@ -314,7 +313,7 @@ def timeline(
             bin is drawn lighter. An empty text draws every bar in full.
         level: The level of the heading: 2 for a section, 3 for a sub-section.
     """
-    weekly = is_weekly(filters.days)
+    weekly = timeline_inputs(filters.days, stops).weekly
     timeline_text = shown_timeline_notes(shown, stops, weekly, data_date)
     with chart_card(timeline_title(weekly), level=level):
         st.plotly_chart(

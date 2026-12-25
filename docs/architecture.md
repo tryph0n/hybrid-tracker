@@ -284,6 +284,7 @@ flowchart TB
   module_tracker_display_page_colours["tracker.display.page_colours"]
   module_tracker_display_site["tracker.display.site"]
   module_tracker_display_static_files["tracker.display.static_files"]
+  module_tracker_display_steps["tracker.display.steps"]
   module_tracker_display_texts["tracker.display.texts"]
   module_tracker_display_views["tracker.display.views"]
   module_tracker_errors["tracker.errors"]
@@ -383,6 +384,7 @@ flowchart TB
   module_app_overview --> module_tracker_display_countries
   module_app_overview --> module_tracker_display_formats
   module_app_overview --> module_tracker_display_i18n
+  module_app_overview --> module_tracker_display_steps
   module_app_overview --> module_tracker_display_texts
   module_app_overview --> module_tracker_display_views
   module_app_page_about --> module_app_blocks
@@ -489,11 +491,10 @@ flowchart TB
   module_app_where --> module_app_blocks
   module_app_where --> module_app_cache
   module_app_where --> module_app_language
-  module_app_where --> module_tracker_display_basemap
   module_app_where --> module_tracker_display_charts
   module_app_where --> module_tracker_display_formats
   module_app_where --> module_tracker_display_i18n
-  module_app_where --> module_tracker_display_labels
+  module_app_where --> module_tracker_display_steps
   module_app_where --> module_tracker_display_texts
   module_app_where --> module_tracker_display_views
   module_start_py --> module_app_warmup
@@ -550,18 +551,21 @@ flowchart TB
   module_tracker_display_page_colours --> module_tracker_paths
   module_tracker_display_site --> module_tracker_addresses
   module_tracker_display_site --> module_tracker_clock
-  module_tracker_display_site --> module_tracker_display_basemap
   module_tracker_display_site --> module_tracker_display_charts
   module_tracker_display_site --> module_tracker_display_hub
   module_tracker_display_site --> module_tracker_display_i18n
-  module_tracker_display_site --> module_tracker_display_labels
   module_tracker_display_site --> module_tracker_display_page_colours
+  module_tracker_display_site --> module_tracker_display_steps
   module_tracker_display_site --> module_tracker_display_texts
   module_tracker_display_site --> module_tracker_display_views
   module_tracker_display_site --> module_tracker_errors
   module_tracker_display_site --> module_tracker_paths
   module_tracker_display_site --> module_tracker_sources
   module_tracker_display_static_files --> module_tracker_errors
+  module_tracker_display_steps --> module_tracker_display_basemap
+  module_tracker_display_steps --> module_tracker_display_labels
+  module_tracker_display_steps --> module_tracker_display_texts
+  module_tracker_display_steps --> module_tracker_display_views
   module_tracker_display_texts --> module_tracker_display_formats
   module_tracker_display_texts --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_labels
@@ -776,6 +780,7 @@ flowchart TB
 | `tracker.display.page_colours` | `src/tracker/display/page_colours.py` | The page colours of the app theme, read from \`.streamlit/config.toml\`. |  |
 | `tracker.display.site` | `src/tracker/display/site.py` | The static front page: one HTML page per language, built from the published tables. | pandas, plotly |
 | `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash and notice helpers that the scripts of \`src/static/\` files share. |  |
+| `tracker.display.steps` | `src/tracker/display/steps.py` | The steps that turn the shown tables into the inputs of the timeline and the map. | pandas |
 | `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | numpy, pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |

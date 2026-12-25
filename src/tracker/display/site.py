@@ -26,15 +26,14 @@ from plotly.offline import get_plotlyjs
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import charts, i18n
-from tracker.display.basemap import basemap
 from tracker.display.hub import Published
-from tracker.display.labels import SHOWN_NAMES
 from tracker.display.page_colours import page_colours, page_theme
+from tracker.display.steps import map_inputs, timeline_inputs
 from tracker.display.texts import (
     SITE_NAME,
     TILE_LABELS,
+    ChartNotes,
     figure_values,
-    no_coordinates_note,
     refresh_of,
     shown_timeline_notes,
     timeline_title,
@@ -42,12 +41,9 @@ from tracker.display.texts import (
 from tracker.display.views import (
     coordinate_coverage,
     default_filters,
-    has_point,
-    is_weekly,
     prepare_events,
     published_sources,
     registry_tables,
-    stop_marks,
 )
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
@@ -154,6 +150,16 @@ def figures_list(shown_values: dict[str, str]) -> str:
     return f'<ul class="figures">\n{items}\n</ul>'
 
 
+def note_blocks_html(notes: ChartNotes) -> str:
+    """The help blocks of a chart as closed `details` elements, one for each block."""
+    return "\n".join(
+        f"<details><summary>{html.escape(label)}</summary>"
+        + "".join(f"<p>{html.escape(text)}</p>" for text in paragraphs)
+        + "</details>"
+        for label, paragraphs in notes.blocks
+    )
+
+
 def chart_html(fig: go.Figure, config: dict[str, Any], div_id: str) -> str:
     """A figure as an HTML fragment that reads the shared plotly.js file."""
     return str(
@@ -202,43 +208,34 @@ def page(
         shown = tables.shown
         if shown is None:
             raise UserError("No event passes the default filters: no page to build")
-        weekly = is_weekly(filters.days)
+        inputs = timeline_inputs(filters.days, tables.stops)
+        weekly = inputs.weekly
         theme = page_theme(False)
         config = charts.chart_config()
         timeline = charts.timeline_chart(
             shown.timeline,
             theme,
             weekly,
-            stop_marks(tables.stops, weekly),
+            inputs.marks,
             data_date,
             shown.first_day,
         )
         notes = shown_timeline_notes(
             shown, tables.stops, weekly, data_date, data_page=False
         )
-        note_blocks = "\n".join(
-            f"<details><summary>{html.escape(label)}</summary>"
-            + "".join(f"<p>{html.escape(text)}</p>" for text in paragraphs)
-            + "</details>"
-            for label, paragraphs in notes.blocks
-        )
-        located = shown.lines[has_point(shown.lines)]
-        base = basemap(False, code)
+        note_blocks = note_blocks_html(notes)
+        where_map = map_inputs(shown, coordinate_coverage(shown.listed), False, code)
+        base = where_map.base
         where = html.escape(i18n.gettext("Where"))
-        if located.empty:
-            none_text = no_coordinates_note(
-                [
-                    SHOWN_NAMES[name]
-                    for name in coordinate_coverage(shown.listed).sources_without
-                ]
-            )
+        if where_map.none_note is not None:
             map_section = (
-                f"<section><h2>{where}</h2>\n<p>{html.escape(none_text)}</p></section>"
+                f"<section><h2>{where}</h2>\n"
+                f"<p>{html.escape(where_map.none_note)}</p></section>"
             )
         else:
             style_url = f"{SITE_URL}{STATIC_FOLDER}/{base.style_file}"
             points = charts.points_map(
-                located, shown.in_domain, theme, style_url, base.number_font
+                where_map.located, shown.in_domain, theme, style_url, base.number_font
             )
             credit = " ".join(
                 f'<a href="{html.escape(link.url)}">{html.escape(link.text)}</a>'
@@ -247,7 +244,9 @@ def page(
             map_section = (
                 f"<section><h2>{where}</h2>\n"
                 f"{chart_html(points, config, 'points-map')}\n"
-                f"<p>{credit}</p></section>"
+                f"<p>{credit}</p>\n"
+                f"<p>{html.escape(where_map.approximate)}</p>\n"
+                f"{note_blocks_html(where_map.notes)}</section>"
             )
         title = SITE_NAME
         description = i18n.gettext(

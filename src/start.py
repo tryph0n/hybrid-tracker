@@ -67,6 +67,7 @@ DASHBOARD_MODULES = (
     "tracker.display.i18n",
     "tracker.display.labels",
     "tracker.display.page_colours",
+    "tracker.display.steps",
     "tracker.display.texts",
     "tracker.display.views",
 )

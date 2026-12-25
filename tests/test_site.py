@@ -100,6 +100,20 @@ def test_the_timeline_notes_are_the_blocks_of_the_dashboard_and_name_no_missing_
     assert "Data and method" not in text
 
 
+def test_the_map_has_under_it_the_help_on_approximate_dates_and_the_notes_of_the_dashboard(
+    built,
+):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    under_map = text[text.index('id="points-map"') :]
+
+    assert "A date shows to the precision that the source gives" in under_map
+    assert "<details><summary>Markers and legend</summary>" in under_map
+    assert (
+        "<details><summary>Sources with and without coordinates</summary>" in under_map
+    )
+    assert "It is not the Domain filter" in under_map
+
+
 def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
     sample_data_dir, tmp_path
 ):
