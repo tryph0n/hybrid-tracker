@@ -151,12 +151,20 @@ def fetch(revision: str) -> tuple[Path, str, str]:
     return Path(path), commit.commit_id, commit.created_at.date().isoformat()
 
 
-def fetch_table(file: str, commit: str) -> pd.DataFrame:
-    """Download a small Parquet table of the dataset at a commit hash and read it."""
+def fetch_table(
+    file: str, commit: str, columns: list[str] | None = None
+) -> pd.DataFrame:
+    """Download a small Parquet table of the dataset at a commit hash and read it.
+
+    Args:
+        file: The name of the file.
+        commit: A commit hash.
+        columns: The columns to read, or None for all of them.
+    """
     from huggingface_hub import hf_hub_download
 
     path = hf_hub_download(REPO_ID, file, repo_type="dataset", revision=commit)
-    return pd.read_parquet(path)
+    return pd.read_parquet(path, columns=columns)
 
 
 def fetch_quality(commit: str) -> pd.DataFrame:
@@ -167,6 +175,19 @@ def fetch_quality(commit: str) -> pd.DataFrame:
 def fetch_actors(commit: str) -> pd.DataFrame:
     """Download `threat_actors.parquet` at a commit hash and read it."""
     return fetch_table(ACTORS_FILE, commit)
+
+
+LAYER_COLUMNS = [
+    "period",
+    "first_day",
+    "last_day",
+    "h3_index",
+    "low_quality_count",
+    "total_aircraft_count",
+    "days_with_data",
+]
+"""The columns of `gnss_layer.parquet` that the display reads: the share is
+computed from the two counts, so `low_quality_percent` stays unread."""
 
 
 def layer_ids(layer: pd.DataFrame, ids: Mapping[str, int]) -> pd.DataFrame:
@@ -198,7 +219,8 @@ def layer_ids(layer: pd.DataFrame, ids: Mapping[str, int]) -> pd.DataFrame:
 
 def fetch_layer(commit: str) -> pd.DataFrame:
     """Download `gnss_layer.parquet` at a commit hash and read it with cell ids."""
-    return layer_ids(fetch_table(GNSS_LAYER_FILE, commit), gnss_cells.cell_ids())
+    table = fetch_table(GNSS_LAYER_FILE, commit, LAYER_COLUMNS)
+    return layer_ids(table, gnss_cells.cell_ids())
 
 
 def read_optional(

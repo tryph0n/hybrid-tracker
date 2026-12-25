@@ -279,6 +279,8 @@ def layer_rows(cells):
     return pd.DataFrame(
         {
             "period": "30d",
+            "first_day": datetime.date(2026, 11, 1),
+            "last_day": datetime.date(2026, 11, 30),
             "h3_index": cells,
             "low_quality_percent": 12.5,
             "low_quality_count": 1,
@@ -324,6 +326,15 @@ def test_the_layer_file_is_downloaded_at_the_commit_and_read_with_the_ids_of_the
 
     assert calls == [(hub.REPO_ID, "gnss_layer.parquet", "dataset", SHA)]
     assert layer["cell_id"].tolist() == [gnss_cells.cell_ids()[PARIS]]
+    assert sorted(layer.columns) == [
+        "cell_id",
+        "days_with_data",
+        "first_day",
+        "last_day",
+        "low_quality_count",
+        "period",
+        "total_aircraft_count",
+    ]
 
 
 def write_month(path, days, **options):

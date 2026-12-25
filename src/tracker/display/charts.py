@@ -757,8 +757,8 @@ class GnssLayer:
     """The GNSS layer of one period, as the points map draws it."""
 
     rows: pd.DataFrame
-    """The rows of the period: `cell_id`, `low_quality_percent`, `low_quality_count`,
-    `total_aircraft_count` and `days_with_data`, one row for each cell."""
+    """The rows of the period: `cell_id`, `low_quality_count`, `total_aircraft_count`
+    and `days_with_data`, one row for each cell."""
 
     shapes_url: str
     """The URL of the shapes file, from `static_url`."""
