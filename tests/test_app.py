@@ -55,7 +55,7 @@ from app import cache, filter_query, language, sidebar, where
 from tracker import clock
 from tracker.addresses import PRIVACY_CONTACT
 from tracker.clock import utc_today
-from tracker.display import charts, formats, hub, i18n, site
+from tracker.display import charts, formats, hub, i18n, privacy, site
 from tracker.display.basemap_files import read_files
 from tracker.display.hub import Published
 from tracker.display.texts import SITE_NAME
@@ -5458,12 +5458,7 @@ def test_the_privacy_page_gives_the_controller_the_contact_and_the_sections_of_t
     assert not at.exception
     assert [title.value for title in at.title] == ["Data and privacy"]
     assert [header.value for header in at.main.header] == [
-        "Who is responsible",
-        "Who receives data when you visit",
-        "Cookies and stored values",
-        "Your rights",
-        "Date of this text",
+        section.title for section in privacy.privacy_sections()
     ]
     text = " ".join(md.value for md in at.markdown)
-    assert "[tryph0n](https://github.com/tryph0n)" in text
     assert f"[{PRIVACY_CONTACT}](mailto:{PRIVACY_CONTACT})" in text

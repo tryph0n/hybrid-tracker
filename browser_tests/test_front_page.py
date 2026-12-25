@@ -83,6 +83,19 @@ def site_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     server.server_close()
 
 
+def serve_static_locally(page: Page, site_url: str) -> None:
+    """Send the requests for the static files of the live site to the local site."""
+
+    def to_local(route: Route) -> None:
+        local = page.request.get(route.request.url.replace(SITE_URL, f"{site_url}/"))
+        route.fulfill(
+            response=local,
+            headers={**local.headers, "access-control-allow-origin": "*"},
+        )
+
+    page.route(re.compile(re.escape(SITE_URL) + r"static/.*"), to_local)
+
+
 def open_site(
     browser: Browser, site_url: str, scheme: str, *, block_theme_script: bool = False
 ) -> Page:
@@ -97,14 +110,7 @@ def open_site(
     )
     page = context.new_page()
 
-    def to_local(route: Route) -> None:
-        local = page.request.get(route.request.url.replace(SITE_URL, f"{site_url}/"))
-        route.fulfill(
-            response=local,
-            headers={**local.headers, "access-control-allow-origin": "*"},
-        )
-
-    page.route(re.compile(re.escape(SITE_URL) + r"static/.*"), to_local)
+    serve_static_locally(page, site_url)
     if block_theme_script:
         page.route("**/theme.js", lambda route: route.abort())
     page.goto(f"{site_url}/en/")
@@ -220,7 +226,7 @@ def test_the_front_page_and_the_privacy_page_set_no_cookie_and_no_stored_value_a
     hosts: set[str] = set()
     page.on("request", lambda request: hosts.add(urlsplit(request.url).hostname or ""))
     page.route(f"{DASHBOARD_URL}/**", lambda route: route.abort())
-    page.route(f"{SITE_URL}**", lambda route: route.abort())
+    serve_static_locally(page, site_url)
 
     for path in ("en/", "en/privacy/"):
         page.goto(f"{site_url}/{path}")
@@ -230,6 +236,7 @@ def test_the_front_page_and_the_privacy_page_set_no_cookie_and_no_stored_value_a
         assert stored == 0
         assert context.cookies() == []
 
+    assert "tiles.openfreemap.org" in hosts
     assert hosts <= {
         "127.0.0.1",
         urlsplit(DASHBOARD_URL).hostname,
