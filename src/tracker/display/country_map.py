@@ -1,7 +1,8 @@
-"""The contract between the script that cuts the country map and the charts.
+"""The contract between the scripts of the countries map and the charts.
 
-The script `scripts/cut_country_map.py` writes the table and the charts read it,
-so both import their shared names from here. The module imports no Plotly and
+`scripts/cut_country_map.py` writes the table of the map and
+`scripts/make_country_outline.py` the table of the outline file; the charts read
+them, so both sides import their shared names from here. The module imports no Plotly and
 reads no file at import: the script must run when the table is missing or broken.
 """
 
@@ -12,6 +13,15 @@ from typing import Any
 
 TABLE_PATH = Path(__file__).parents[1] / "reference" / "country_map.json"
 """The table of the map: the keys `file`, `ranges` and `boxes`."""
+
+OUTLINE_TABLE_PATH = Path(__file__).parents[1] / "reference" / "country_outline.json"
+"""The table of the outline file: the key `folder`."""
+
+SCOPE = "europe"
+"""The `scope` of the `geo` subplot of the countries map."""
+
+RESOLUTION = 110
+"""The `resolution` of the `geo` subplot of the countries map, which names the outline file."""
 
 CODE_FIELD = "ISO_A2_EH"
 """The property of each shape of the map file that holds its code."""
@@ -50,3 +60,26 @@ def union(boxes: Iterable[Box]) -> Box:
     """
     west, south, east, north = zip(*boxes, strict=True)
     return min(west), min(south), max(east), max(north)
+
+
+def outline_name(scope: str = SCOPE, resolution: int = RESOLUTION) -> str:
+    """The name of the file that plotly.js fetches for a `geo` subplot.
+
+    plotly.js builds it from the scope and the resolution, so the file must have
+    this name.
+
+    Args:
+        scope: The `scope` of the subplot.
+        resolution: The `resolution` of the subplot, 110 or 50.
+    """
+    return f"{scope}_{resolution}m.json"
+
+
+def read_outline_folder(path: Path = OUTLINE_TABLE_PATH) -> str:
+    """The name of the folder of `src/static/` that holds the outline file.
+
+    Args:
+        path: The table file.
+    """
+    folder: str = json.loads(path.read_text())["folder"]
+    return folder

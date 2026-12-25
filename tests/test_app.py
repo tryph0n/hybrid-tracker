@@ -2378,6 +2378,21 @@ def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page
     ] * 2
 
 
+def test_only_the_countries_map_gets_the_outline_url_in_its_config(map_page):
+    items = map_page.get("plotly_chart")
+    urls = {
+        pio.from_json(item.proto.spec).data[0].type: json.loads(item.proto.config).get(
+            "topojsonURL"
+        )
+        for item in items
+    }
+
+    assert urls["choropleth"].startswith("/app/static/topojson-")
+    assert [url for kind, url in urls.items() if kind != "choropleth"] == [None] * (
+        len(urls) - 1
+    )
+
+
 def test_the_bars_legend_has_one_entry_for_each_domain_and_the_hatch_key_ignores_clicks(
     map_page,
 ):

@@ -1,3 +1,10 @@
+topojson-5475e184ca1e/europe_110m.json: an empty topology for plotly.js, which fetches it
+for the countries map and reads no shape from it. It holds the object of
+each base layer, with no geometry, and no geodata.
+Source: made for this project.
+Licence: Apache 2.0, the licence of the code.
+Made again with: uv run python scripts/make_country_outline.py
+
 gnss-cells-86035b69044a.geojson: the shapes of the 11663 H3 cells of resolution 4
 whose centre is in the box of the data. It holds the H3 grid of the box
 and no data of the source.

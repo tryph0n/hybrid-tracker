@@ -1,9 +1,11 @@
 """The hash and notice helpers that the scripts of `src/static/` files share.
 
-`scripts/cut_country_map.py` and `scripts/make_basemap_styles.py` write files that
-the browser fetches from `/app/static/`. Each file name holds a hash of its
-content, so a new file never comes from an old copy in a browser, and each script
-owns the one entry of `NOTICE.txt` that starts with its file prefix.
+The scripts `scripts/cut_country_map.py`, `scripts/make_basemap_styles.py`,
+`scripts/make_gnss_cells.py` and `scripts/make_country_outline.py` write files
+that the browser fetches from `/app/static/`. Each file name, or the name of its
+folder, holds a hash of its content, so a new file never comes from an old copy
+in a browser, and each script owns the one entry of `NOTICE.txt` that starts with
+its file prefix.
 """
 
 import hashlib
