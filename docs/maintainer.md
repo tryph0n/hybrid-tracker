@@ -434,6 +434,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   show lines `Thread 'warm-up': missing ScriptRunContext!` before the end of
   the warm-up: Streamlit writes them because the thread has no session, and
   they are harmless.
+  When the warm-up ends, it runs one full garbage collection and then
+  `gc.freeze()`, so the collection that Streamlit runs after each script run
+  (`runner.postScriptGC`, left on) no longer walks the imported modules and the
+  filled caches. Only the warm-up thread freezes, once, at its end. A frozen
+  object that is in a reference cycle (a Plotly figure) stays in memory when a
+  cache drops it, until the process ends.
   `streamlit run src/streamlit_app.py` still runs the dashboard alone.
 
 ## Sources and ingest
@@ -1200,7 +1206,8 @@ keep `if:` out of these jobs, so a required check always runs.
   without pushing it, starts the container, and waits for `/_stcore/health` to
   answer 200. It then starts a second container with no network, and waits up
   to 90 s for the log line `start: Warm-up done`: the warm-up must read the
-  snapshot of the image, so a failed warm-up fails the check. It then installs
+  snapshot of the image, so a failed warm-up fails the check. The first container
+  must also log the line `start: Arrow memory pool: system`. It then installs
   Chromium and runs `browser_tests` against the first container (the page
   list, in both languages, both themes and both widths, plus the address bar,
   the language switch and the swipe over the charts; the check of the checks,
@@ -1383,6 +1390,24 @@ The Render service is a web service created from the image
 minutes without visits. Set `DOCKER_IMAGE` and `DOCKERHUB_TOKEN`, and let one
 `deploy.yml` run push the image, before you create the service. Then set
 `RENDER_DEPLOY_HOOK_URL`.
+
+The free plan has 0.1 CPU and 512 MB. Most of the memory above the data is memory
+that the allocators keep after the app frees it, so the runtime stage of the
+`Dockerfile` sets two environment variables (not the settings of the Render
+service, so that the container of CI and a local measure run with the same
+settings):
+
+- `ARROW_DEFAULT_MEMORY_POOL=system`: Arrow takes its memory from the malloc of
+  the C library, not from its own pool (mimalloc).
+- `MALLOC_ARENA_MAX=2`: glibc makes at most 2 arenas, not a number that follows
+  the visible CPUs. The glibc arenas then do not depend on the CPUs of the host.
+
+At start, the app logs `start: Arrow memory pool: system`. For a value that it
+does not support, Arrow logs a warning and keeps its default pool, so the image
+would lose the saving with no failure. The step "Check that the container logs
+the Arrow memory pool as system" of the Docker build check fails when the line
+is missing or names another backend. No check reads the arena cap of glibc: it
+logs no line.
 
 The publish job needs no secret. Create the two public datasets on Hugging Face
 first. In the settings of each one, add a Trusted Publisher with repository `tryph0n/hybrid-tracker`,

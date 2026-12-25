@@ -2,10 +2,12 @@
 
 import ast
 import asyncio
+import gc
 import importlib.util
 import logging
 import sys
 import threading
+import types
 
 import pytest
 import streamlit as st
@@ -27,6 +29,13 @@ def clear_streamlit_cache():
     st.cache_resource.clear()
     yield
     st.cache_resource.clear()
+
+
+@pytest.fixture(autouse=True)
+def undo_the_freeze():
+    """A freeze keeps its objects until the process ends: each test undoes its own."""
+    yield
+    gc.unfreeze()
 
 
 def run_lifespan(on_inside=None):
@@ -62,6 +71,22 @@ def test_the_lifespan_yields_before_the_warm_up_ends_and_runs_it_once(monkeypatc
     assert calls == [1]
 
 
+def test_the_lifespan_logs_the_arrow_pool_backend_that_the_ci_check_reads(
+    monkeypatch, caplog
+):
+    monkeypatch.setattr(start, "warm_up", lambda: None)
+    monkeypatch.setattr(
+        start.pa,
+        "default_memory_pool",
+        lambda: types.SimpleNamespace(backend_name="system"),
+    )
+    with caplog.at_level(logging.INFO, logger="start"):
+        run_lifespan()
+    assert [r.getMessage() for r in caplog.records if r.name == "start"] == [
+        "Arrow memory pool: system"
+    ]
+
+
 def test_a_warm_up_that_raises_logs_one_warning_and_no_end(monkeypatch, caplog):
     def failing_load(revision, fallback, last=None):
         raise FileNotFoundError("no snapshot")
@@ -76,6 +101,40 @@ def test_a_warm_up_that_raises_logs_one_warning_and_no_end(monkeypatch, caplog):
             "Warm-up failed, the first session loads as before",
         )
     ]
+
+
+def test_a_warm_up_that_ends_collects_then_freezes_once_and_a_failed_one_does_not(
+    monkeypatch, sample_data_dir, hub_fetches
+):
+    calls = []
+    collect, freeze = gc.collect, gc.freeze
+
+    def recording_collect(*args):
+        calls.append("collect")
+        return collect(*args)
+
+    def recording_freeze():
+        calls.append("freeze")
+        freeze()
+
+    monkeypatch.setattr(gc, "collect", recording_collect)
+    monkeypatch.setattr(gc, "freeze", recording_freeze)
+    gc.unfreeze()
+    start.warm_up()
+    assert calls[-2:] == ["collect", "freeze"]
+    assert calls.count("freeze") == 1
+    assert gc.get_freeze_count() > 0
+    gc.unfreeze()
+
+    def failing_load(revision, fallback, last=None):
+        raise FileNotFoundError("no snapshot")
+
+    monkeypatch.setattr(cache, "load_published", failing_load)
+    st.cache_resource.clear()
+    calls.clear()
+    start.warm_up()
+    assert "freeze" not in calls
+    assert gc.get_freeze_count() == 0
 
 
 def test_the_warm_up_loads_the_configured_revision_and_logs_its_end(
