@@ -13,7 +13,7 @@ from colour_helpers import config_colours
 from conftest import ROOT, build_from, read_all_events
 
 from tracker import clock
-from tracker.addresses import DASHBOARD_URL, SITE_URL
+from tracker.addresses import DASHBOARD_URL, PRIVACY_CONTACT, SITE_URL
 from tracker.display import charts, i18n, site
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
@@ -76,16 +76,13 @@ def test_the_head_tags_of_a_link_preview_come_before_the_end_of_the_head_within_
 
 
 @pytest.mark.parametrize("code", ["en", "fr"])
-def test_the_page_shows_the_figures_the_charts_the_dashboard_link_and_the_logging_line(
-    built, code
-):
+def test_the_page_shows_the_figures_the_charts_and_the_dashboard_link(built, code):
     text = (built / code / "index.html").read_text(encoding="utf-8")
 
     assert '<span class="value">' in text
     assert 'id="timeline"' in text
     assert 'id="points-map"' in text
     assert f'<a class="button" href="{DASHBOARD_URL}">' in text
-    assert "GitHub keeps the addresses of the visitors in its logs" in text
     assert f'<a href="../{"fr" if code == "en" else "en"}/"' in text
 
 
@@ -327,7 +324,9 @@ def test_the_four_tiles_have_a_label_a_value_and_the_line_of_the_overview(built)
     assert "<a " not in by_label["Officially attributed"]
 
 
-def test_the_footer_has_the_six_links_the_licence_line_and_the_line_on_the_logs(built):
+def test_the_footer_has_the_seven_links_and_the_licence_line_and_no_line_on_the_logs(
+    built,
+):
     text = (built / "en" / "index.html").read_text(encoding="utf-8")
     footer = text[text.index("<footer>") : text.index("</footer>")]
 
@@ -335,13 +334,13 @@ def test_the_footer_has_the_six_links_the_licence_line_and_the_line_on_the_logs(
         (f"{DASHBOARD_URL}/data", "Data and method"),
         (f"{DASHBOARD_URL}/credits", "Credits"),
         (f"{DASHBOARD_URL}/about", "About"),
+        ("../en/privacy/", "Data and privacy"),
         (ERROR_FORM_URL, "Report an error"),
         (REPOSITORY_URL, "Source code"),
         (DOCUMENTATION_URL, "Documentation"),
     ]
     assert "<p>Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0.</p>" in footer
-    assert "GitHub keeps the addresses of the visitors in its logs" in footer
-    assert footer.index("Apache 2.0") < footer.index("GitHub keeps")
+    assert "logs" not in footer
 
 
 @pytest.mark.parametrize(
@@ -405,3 +404,51 @@ def test_the_page_draws_the_light_figure_unless_the_theme_script_says_dark(built
     assert text.count('if (window.pageTheme !== "dark")') == 2
     assert text.count("Plotly.newPlot(") == 2
     assert (built / "theme.js").read_text(encoding="utf-8") == site.THEME_SCRIPT
+
+
+def test_the_page_wakes_the_dashboard_with_one_request_that_it_does_not_wait_for(built):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    head = text[: text.index("</head>")]
+    (script,) = re.findall(r"<script>(fetch\(.*?)</script>", head)
+
+    assert script == (
+        f'fetch("{DASHBOARD_URL}/_stcore/health", '
+        '{mode: "no-cors", cache: "no-store"}).catch(function () {});'
+    )
+    assert "robots.txt" not in text
+    assert "await" not in script
+    assert ".then(" not in script
+    assert "fetch(" not in (built / "theme.js").read_text(encoding="utf-8")
+
+
+def test_the_page_tells_the_wait_and_names_what_only_the_dashboard_gives_before_the_figures(
+    built,
+):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    button = text.index(f'<a class="button" href="{DASHBOARD_URL}">')
+    wait = text.index("<p>The dashboard can take about one minute to open.</p>")
+    note = text.index("<p>This page is a summary. Only the dashboard has the filters")
+    figures = text.index('<ul class="figures"')
+
+    assert button < wait < note < figures
+    assert "the CSV downloads.</p>" in text
+
+
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_each_language_has_a_privacy_page_that_names_the_controller_the_contact_and_no_script(
+    built, code
+):
+    other = "fr" if code == "en" else "en"
+    front = (built / code / "index.html").read_text(encoding="utf-8")
+    text = (built / code / "privacy" / "index.html").read_text(encoding="utf-8")
+
+    assert f'<li><a href="../{code}/privacy/">' in front
+    assert f'<li><a href="../../{code}/privacy/">' in text
+    assert f'<a href="../../{other}/privacy/" hreflang="{other}"' in text
+    assert f'<link rel="stylesheet" href="../../{site.STYLE_FILE}">' in text
+    assert f'<img src="../../{site.LOGO_FILE}"' in text
+    assert f'<meta property="og:url" content="{SITE_URL}{code}/privacy/">' in text
+    assert 'href="https://github.com/tryph0n">tryph0n</a>' in text
+    assert f'<a href="mailto:{PRIVACY_CONTACT}">{PRIVACY_CONTACT}</a>' in text
+    assert "<script" not in text
+    assert "fetch(" not in text

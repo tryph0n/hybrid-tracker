@@ -7,7 +7,7 @@
 from collections.abc import Iterable
 from pathlib import Path
 
-from tracker.addresses import DASHBOARD_URL
+from tracker.addresses import SITE_URL
 from tracker.errors import UserError
 from tracker.layout import (
     ACTORS_FILE,
@@ -328,8 +328,8 @@ def links_section(family: str) -> list[str]:
             f"{OTHER_LICENCE_NOTE[family]}."
         ),
         (
-            f"- Dashboard: [hybrid-tracker.onrender.com]({DASHBOARD_URL}), maps and "
-            "charts of these data. The first load can take about a minute."
+            f"- Front page: [tryph0n.github.io/hybrid-tracker]({SITE_URL}), maps and "
+            "charts of these data, with the link to the dashboard."
         ),
         (
             f"- Documentation: [hybrid-tracker.readthedocs.io]({DOCS_URL}), with the "

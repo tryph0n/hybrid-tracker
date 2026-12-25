@@ -14,6 +14,7 @@ from app import (
     page_events,
     page_map,
     page_overview,
+    page_privacy,
 )
 from tracker.display.texts import SITE_NAME
 
@@ -84,11 +85,23 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
             url_path=page_about.URL_PATH,
             visibility="hidden",
         ),
+        st.Page(
+            page_privacy.render,
+            title=str(page_privacy.TITLE),
+            help=str(page_privacy.DESCRIPTION),
+            url_path=page_privacy.URL_PATH,
+            visibility="hidden",
+        ),
     ]
 
 
 NO_FILTER_PAGES = frozenset(
-    {page_data.URL_PATH, page_credits.URL_PATH, page_about.URL_PATH}
+    {
+        page_data.URL_PATH,
+        page_credits.URL_PATH,
+        page_about.URL_PATH,
+        page_privacy.URL_PATH,
+    }
 )
 """The address paths of the pages that use none of the filters of the sidebar.
 
