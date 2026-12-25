@@ -12,6 +12,7 @@ import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import pyarrow as pa
 import streamlit as st
 
 logger = logging.getLogger(__name__)
@@ -103,7 +104,13 @@ def warm_up() -> None:
 
 @asynccontextmanager
 async def lifespan(app: st.App) -> AsyncIterator[None]:
-    """Start the warm-up in a daemon thread and let the server start at once."""
+    """Log the Arrow memory pool, start the warm-up in a daemon thread, then serve.
+
+    The image sets `ARROW_DEFAULT_MEMORY_POOL=system`. For a value that Arrow does
+    not support it only logs a warning and keeps its default pool, so the backend
+    in this line is what shows that the setting works.
+    """
+    logger.info("Arrow memory pool: %s", pa.default_memory_pool().backend_name)
     threading.Thread(target=warm_up, name="warm-up", daemon=True).start()
     yield
 
