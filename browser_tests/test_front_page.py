@@ -635,11 +635,19 @@ def test_the_page_sends_one_wake_request_on_load_and_shows_no_error_when_the_das
         requested.append(route.request.url)
         route.abort()
 
+    def refuse_live_site(route: Route) -> None:
+        live.append(route.request.url)
+        route.abort()
+
+    live: list[str] = []
+    page.route(f"{SITE_URL}**", refuse_live_site)
+    serve_static_locally(page, site_url)
     page.route(f"{DASHBOARD_URL}/**", refuse)
     page.goto(f"{site_url}/en/")
-    page.wait_for_selector("#timeline .main-svg")
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
 
     assert requested == [f"{DASHBOARD_URL}/_stcore/health"]
+    assert live == []
     assert errors == []
     assert page.locator("text=The dashboard can take about one minute").count() == 1
     context.close()
