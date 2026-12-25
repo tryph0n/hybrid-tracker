@@ -48,11 +48,23 @@ MAP_DRAWN = """() => {
     return map.isStyleLoaded() && !map.isMoving()
         && map.getStyle().layers.some((layer) => layer.id.startsWith('plotly-trace-layer'));
 }"""
-"""True when the map of the page has loaded its style and holds the layers of its event points. A new draw while the map loads its style leaves it with no such layer and makes it report an error later."""
+"""True when the map of the page, as it is now, has loaded its style and holds the layers of its event points. It is the drawn map only once the draws have settled (`DRAWS_SETTLED`): while a new style loads, the old map still passes. A new draw while the map loads its style leaves it with no such layer and makes it report an error later."""
 
 DRAWS_SETTLED = """() => Promise.allSettled(
-    [...document.querySelectorAll('[data-figures]')].map((div) => div.drawing))"""
-"""Wait for the last draw of each chart to settle."""
+    [...document.querySelectorAll('[data-figures]')].map((div) => div.drawing))
+    .then((results) => results.filter((result) => result.status === 'rejected')
+        .map((result) => String(result.reason)))"""
+"""Wait for the last draw of each chart to settle, and give the errors of the draws that failed."""
+
+LOG_DRAWS = """() => {
+    window.draws = [];
+    const react = Plotly.react;
+    Plotly.react = (div, ...args) => {
+        window.draws.push(div.id + ' start');
+        return react(div, ...args).finally(() => window.draws.push(div.id + ' end'));
+    };
+}"""
+"""A script for the open page that logs when each redraw of a chart starts and settles."""
 
 
 def compile_french(target: Path) -> None:
@@ -178,7 +190,7 @@ def css_rgb(colour: str) -> str:
 
 
 def wait_for_charts(page: Page, background: str, style_name: str) -> dict[str, dict]:
-    """Wait until both charts are drawn on this background, with this map style, and return them."""
+    """Wait until both charts are drawn on this background with this map style, the last draw of each chart has settled with no error, and the map holds its points; return them."""
     page.wait_for_function(
         """([colour, name]) => {
             const read = (id) => document.getElementById(id) && document.getElementById(id)._fullLayout;
@@ -190,6 +202,8 @@ def wait_for_charts(page: Page, background: str, style_name: str) -> dict[str, d
         arg=[background, style_name],
         timeout=SETTLE_MS,
     )
+    failed = page.wait_for_function(DRAWS_SETTLED, timeout=SETTLE_MS).json_value()
+    assert failed == []
     page.wait_for_function(MAP_DRAWN, timeout=SETTLE_MS)
     return page.evaluate(READ_CHARTS)
 
@@ -304,20 +318,33 @@ def test_a_choice_made_while_the_page_loads_leaves_both_charts_drawn_in_it_with_
     page.context.close()
 
 
-def test_two_choices_in_a_short_time_end_in_the_last_one_with_the_points(
+def test_two_choices_in_a_short_time_draw_the_map_one_draw_at_a_time_and_end_in_the_last_one(
     browser, site_url
 ):
     errors: list[str] = []
     page = open_site(browser, site_url, "light", errors=errors)
     wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    page.evaluate(LOG_DRAWS)
 
     page.evaluate(
         "() => { chooseTheme('dark'); setTimeout(() => chooseTheme('light'), 50); }"
     )
+    page.wait_for_function(
+        "() => window.draws.filter((step) => step.startsWith('points-map')).length === 4",
+        timeout=SETTLE_MS,
+    )
 
     light = theme_colours(False).page
-    page.wait_for_function(DRAWS_SETTLED)
     charts = wait_for_charts(page, light, "basemap-light-en-")
+    draws = page.evaluate(
+        "() => window.draws.filter((s) => s.startsWith('points-map'))"
+    )
+    assert draws == [
+        "points-map start",
+        "points-map end",
+        "points-map start",
+        "points-map end",
+    ]
     assert page_background(page) == css_rgb(light)
     assert charts["points-map"]["maps"] == 1
     assert errors == []
@@ -338,12 +365,11 @@ def test_a_choice_that_keeps_the_shown_theme_does_not_draw_the_charts_again(
     )
 
     page.evaluate("() => { chooseTheme('light'); chooseTheme('system'); }")
-    page.evaluate(DRAWS_SETTLED)
+    page.wait_for_function(DRAWS_SETTLED, timeout=SETTLE_MS)
     assert page.evaluate("() => window.redraws") == 0
 
     page.evaluate("() => chooseTheme('dark')")
     wait_for_charts(page, theme_colours(True).page, "basemap-dark-en-")
-    page.evaluate(DRAWS_SETTLED)
     assert page.evaluate("() => window.redraws") == 2
     page.context.close()
 
