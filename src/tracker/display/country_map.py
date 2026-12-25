@@ -1,7 +1,8 @@
-"""The contract between the script that cuts the country map and the charts.
+"""The contract between the scripts of the countries map and the charts.
 
-The script `scripts/cut_country_map.py` writes the table and the charts read it,
-so both import their shared names from here. The module imports no Plotly and
+`scripts/cut_country_map.py` writes the table of the map and
+`scripts/make_country_outline.py` the table of the outline file; the charts read
+them, so both sides import their shared names from here. The module imports no Plotly and
 reads no file at import: the script must run when the table is missing or broken.
 """
 
@@ -20,7 +21,7 @@ SCOPE = "europe"
 """The `scope` of the `geo` subplot of the countries map."""
 
 RESOLUTION = 110
-"""The default `resolution` of a `geo` subplot, which names the outline file."""
+"""The `resolution` of the `geo` subplot of the countries map, which names the outline file."""
 
 CODE_FIELD = "ISO_A2_EH"
 """The property of each shape of the map file that holds its code."""
@@ -64,14 +65,14 @@ def union(boxes: Iterable[Box]) -> Box:
 def outline_name(scope: str = SCOPE, resolution: int = RESOLUTION) -> str:
     """The name of the file that plotly.js fetches for a `geo` subplot.
 
-    plotly.js builds it from the scope (spaces become dashes) and the resolution,
-    so the file must have this name.
+    plotly.js builds it from the scope and the resolution, so the file must have
+    this name.
 
     Args:
         scope: The `scope` of the subplot.
         resolution: The `resolution` of the subplot, 110 or 50.
     """
-    return f"{scope.replace(' ', '-')}_{resolution}m.json"
+    return f"{scope}_{resolution}m.json"
 
 
 def read_outline_folder(path: Path = OUTLINE_TABLE_PATH) -> str:

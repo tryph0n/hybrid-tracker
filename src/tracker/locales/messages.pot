@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 18:28+0100\n"
+"POT-Creation-Date: 2026-12-25 19:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -20,9 +20,9 @@ msgstr ""
 
 #: src/app/blocks.py:249 src/app/page_actors.py:209 src/app/page_actors.py:326
 #: src/app/page_countries.py:234 src/app/page_countries.py:276
-#: src/tracker/display/charts.py:359 src/tracker/display/charts.py:491
-#: src/tracker/display/charts.py:549 src/tracker/display/charts.py:988
-#: src/tracker/display/charts.py:993 src/tracker/display/charts.py:1112
+#: src/tracker/display/charts.py:360 src/tracker/display/charts.py:492
+#: src/tracker/display/charts.py:550 src/tracker/display/charts.py:989
+#: src/tracker/display/charts.py:994 src/tracker/display/charts.py:1114
 #: src/tracker/display/texts.py:40
 msgid "Incidents"
 msgstr ""
@@ -1056,72 +1056,72 @@ msgstr ""
 msgid "© OpenStreetMap contributors"
 msgstr ""
 
-#: src/tracker/display/charts.py:145
+#: src/tracker/display/charts.py:146
 msgid "Coordinates from the source"
 msgstr ""
 
-#: src/tracker/display/charts.py:146
+#: src/tracker/display/charts.py:147
 msgid "Town centre (GeoNames) of the place that the source names"
 msgstr ""
 
-#: src/tracker/display/charts.py:396
+#: src/tracker/display/charts.py:397
 #, python-format
 msgid "%(name)s ends"
 msgstr ""
 
-#: src/tracker/display/charts.py:425
+#: src/tracker/display/charts.py:426
 #, python-format
 msgid "Counts up to %(date)s; the period is not over."
 msgstr ""
 
-#: src/tracker/display/charts.py:434
+#: src/tracker/display/charts.py:435
 #, python-format
 msgid "Counts from %(date)s; the period starts inside this bin."
 msgstr ""
 
-#: src/tracker/display/charts.py:624 src/tracker/display/charts.py:653
+#: src/tracker/display/charts.py:625 src/tracker/display/charts.py:654
 msgid "Point"
 msgstr ""
 
-#: src/tracker/display/charts.py:641
+#: src/tracker/display/charts.py:642
 #, python-format
 msgid "%(count)s incidents here"
 msgstr ""
 
-#: src/tracker/display/charts.py:657
+#: src/tracker/display/charts.py:658
 #, python-format
 msgid "+%(count)s more"
 msgstr ""
 
-#: src/tracker/display/charts.py:696
+#: src/tracker/display/charts.py:697
 msgid "Several domains"
 msgstr ""
 
-#: src/tracker/display/charts.py:821
+#: src/tracker/display/charts.py:822
 msgid "GNSS cell"
 msgstr ""
 
-#: src/tracker/display/charts.py:823
+#: src/tracker/display/charts.py:824
 #, python-format
 msgid "%(share)s of aircraft-hours with low navigation quality"
 msgstr ""
 
-#: src/tracker/display/charts.py:827
+#: src/tracker/display/charts.py:828
 #, python-format
 msgid "Aircraft-hours with low navigation quality: %(low)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:831
+#: src/tracker/display/charts.py:832
 #, python-format
 msgid "Aircraft-hours: %(total)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:834
+#: src/tracker/display/charts.py:835
 #, python-format
 msgid "Days with data: %(days)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:1088
+#: src/tracker/display/charts.py:1090
 msgid "Hatched: also names other countries"
 msgstr ""
 
@@ -1625,8 +1625,8 @@ msgstr ""
 msgid ""
 "You can ask the controller for access to your data, for its rectification"
 " or erasure, or for a restriction of its processing, and you can object "
-"to the processing. Write to {contact}. For the logs of GitHub, Render, "
-"OpenFreeMap and Plotly, write to them: their policies are linked above."
+"to the processing. Write to {contact}. For the logs of GitHub, Render and"
+" OpenFreeMap, write to them: their policies are linked above."
 msgstr ""
 
 #: src/tracker/display/privacy.py:236

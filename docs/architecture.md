@@ -830,7 +830,7 @@ flowchart TB
 | `tracker.display.basemap_files` | `src/tracker/display/basemap_files.py` | The contract between the script that makes the basemap style files and the map. |  |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | numpy, pandas, plotly |
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents. | pandas |
-| `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |
+| `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the scripts of the countries map and the charts. |  |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
 | `tracker.display.design` | `src/tracker/display/design.py` | The design values that the dashboard and the static front page share. |  |
 | `tracker.display.formats` | `src/tracker/display/formats.py` | Numbers, dates and country names in the language of the page. |  |

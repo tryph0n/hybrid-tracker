@@ -226,8 +226,8 @@ def privacy_sections() -> tuple[Section, ...]:
                         "You can ask the controller for access to your data, for its "
                         "rectification or erasure, or for a restriction of its "
                         "processing, and you can object to the processing. Write to "
-                        "{contact}. For the logs of GitHub, Render, OpenFreeMap and "
-                        "Plotly, write to them: their policies are linked above."
+                        "{contact}. For the logs of GitHub, Render and OpenFreeMap, write "
+                        "to them: their policies are linked above."
                     ),
                     contact=contact,
                 ),

@@ -21,6 +21,7 @@ from plotly.colors import sample_colorscale
 from tracker.display import formats, gnss_look, i18n
 from tracker.display.country_map import (
     FEATURE_KEY,
+    RESOLUTION,
     SCOPE,
     Box,
     read_outline_folder,
@@ -1012,6 +1013,7 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
         bgcolor=clear,
         fitbounds=False,
         scope=SCOPE,
+        resolution=RESOLUTION,
         lataxis_range=[MAP_RANGES[1], MAP_RANGES[3]],
         lonaxis_range=[MAP_RANGES[0], MAP_RANGES[2]],
         center={"lon": view["lon"], "lat": view["lat"]},

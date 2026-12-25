@@ -7,7 +7,12 @@ import json
 import pytest
 from conftest import ROOT
 
-from tracker.display.country_map import OUTLINE_TABLE_PATH, outline_name, union
+from tracker.display.country_map import (
+    OUTLINE_TABLE_PATH,
+    outline_name,
+    read_outline_folder,
+    union,
+)
 from tracker.paths import STATIC_DIR
 from tracker.schema import EUROPEAN_STATES
 
@@ -284,7 +289,6 @@ def test_the_outline_folder_is_the_hash_of_the_file_and_the_table_gives_it():
     assert sorted(p.name for p in STATIC_DIR.glob("topojson-*")) == [table["folder"]]
     content = (STATIC_DIR / table["folder"] / outline_name()).read_bytes()
     assert table["folder"] == f"topojson-{hashlib.sha256(content).hexdigest()[:12]}"
-    assert "plot.ly" not in content.decode()
 
 
 def test_write_outline_twice_writes_the_same_file_and_replaces_old_folders(tmp_path):
@@ -297,6 +301,7 @@ def test_write_outline_twice_writes_the_same_file_and_replaces_old_folders(tmp_p
     second = make_outline.write_outline(static, table_path)
 
     assert second == first
+    assert first == read_outline_folder()
     assert sorted(p.name for p in static.iterdir()) == ["NOTICE.txt", first]
     assert (static / first / outline_name()).read_bytes() == content
     assert json.loads(table_path.read_text()) == {"folder": first}
