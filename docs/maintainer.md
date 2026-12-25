@@ -1347,6 +1347,17 @@ fields, so also look at the map in both themes. If the file is missing or not
 served, the map area stays empty and only the browser console gives the error;
 the Docker build check of CI fetches the file from the started image.
 
+The map has a trace with a `locationmode`, so plotly.js also fetches an outline
+file (`europe_110m.json`) of the scope of its `geo` subplot, from `cdn.plot.ly`
+unless the config of the chart gives another address. The map reads no shape
+from it, so the repository holds an empty topology, made by
+`uv run python scripts/make_country_outline.py`, in
+`src/static/topojson-<hash>/europe_110m.json`. plotly.js fixes the file name, so
+the hash is in the folder name. `charts.countries_map_config` gives the folder to
+plotly.js as `topojsonURL`, with the base path of the server. If a new Streamlit
+or plotly.js reads an object of the outline, the map stays empty and the browser
+console gives the error: look at the map in both themes after such an update.
+
 ## Basemap style files
 
 The points map draws vector tiles of OpenFreeMap. A style says which layers to

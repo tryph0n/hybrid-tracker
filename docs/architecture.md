@@ -329,6 +329,7 @@ flowchart TB
   module_check_translations_py["check_translations.py"]
   module_cut_country_map_py["cut_country_map.py"]
   module_make_basemap_styles_py["make_basemap_styles.py"]
+  module_make_country_outline_py["make_country_outline.py"]
   module_make_formats_py["make_formats.py"]
   module_make_gnss_cells_py["make_gnss_cells.py"]
   module_make_logo_py["make_logo.py"]
@@ -773,6 +774,9 @@ flowchart TB
   module_make_basemap_styles_py --> module_tracker_display_static_files
   module_make_basemap_styles_py --> module_tracker_http
   module_make_basemap_styles_py --> module_tracker_paths
+  module_make_country_outline_py --> module_tracker_display_country_map
+  module_make_country_outline_py --> module_tracker_display_static_files
+  module_make_country_outline_py --> module_tracker_paths
   module_make_formats_py --> module_tracker_countries
   module_make_formats_py --> module_tracker_display_i18n
   module_make_formats_py --> module_tracker_paths
@@ -879,6 +883,7 @@ flowchart TB
 | `check_translations.py` | `scripts/check_translations.py` | Fail when the app catalogue does not follow the code. | babel |
 | `cut_country_map.py` | `scripts/cut_country_map.py` | Cut the Natural Earth admin-0 countries file for the countries map. |  |
 | `make_basemap_styles.py` | `scripts/make_basemap_styles.py` | Make the basemap style files of the points map. |  |
+| `make_country_outline.py` | `scripts/make_country_outline.py` | Make the outline file that plotly.js fetches for the countries map. |  |
 | `make_formats.py` | `scripts/make_formats.py` | Write the language files of the app from the Babel locale data. | babel, pycountry |
 | `make_gnss_cells.py` | `scripts/make_gnss_cells.py` | Make the shapes of the H3 cells of the GNSS interference layer. | h3 |
 | `make_logo.py` | `scripts/make_logo.py` | Draw the wordmark of the site as letter paths and write \`src/static/logo.svg\`. | fontTools |

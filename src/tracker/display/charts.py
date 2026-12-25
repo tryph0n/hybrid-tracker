@@ -19,7 +19,14 @@ import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
 
 from tracker.display import formats, gnss_look, i18n
-from tracker.display.country_map import FEATURE_KEY, Box, read_table, union
+from tracker.display.country_map import (
+    FEATURE_KEY,
+    SCOPE,
+    Box,
+    read_outline_folder,
+    read_table,
+    union,
+)
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     DARK_PALETTE,
@@ -854,6 +861,23 @@ def static_url(name: str, base_path: str) -> str:
     return f"/{base}/app/static/{name}" if base else f"/app/static/{name}"
 
 
+def countries_map_config(base_path: str) -> dict[str, Any]:
+    """The Plotly config of the countries map: `chart_config` and the outline URL.
+
+    A trace with a `locationmode` makes plotly.js fetch the outline file of the
+    scope of its `geo` subplot, and the default address is a third-party host.
+    plotly.js reads the address only from the config, so it is not in the figure.
+    The folder name holds a hash of the file, because the static route sets no
+    cache header.
+
+    Args:
+        base_path: The `server.baseUrlPath` option, with or without slashes.
+    """
+    config = chart_config()
+    config["topojsonURL"] = static_url(read_outline_folder(), base_path) + "/"
+    return config
+
+
 def _project(lon: float, lat: float) -> tuple[float, float]:
     """The point on the conic conformal projection of the `europe` scope.
 
@@ -987,7 +1011,7 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
         visible=False,
         bgcolor=clear,
         fitbounds=False,
-        scope="europe",
+        scope=SCOPE,
         lataxis_range=[MAP_RANGES[1], MAP_RANGES[3]],
         lonaxis_range=[MAP_RANGES[0], MAP_RANGES[2]],
         center={"lon": view["lon"], "lat": view["lat"]},

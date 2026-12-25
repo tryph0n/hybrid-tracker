@@ -21,9 +21,11 @@ from tracker.display.charts import (
     static_url,
     timeline_chart,
 )
+from tracker.display.country_map import RESOLUTION, outline_name
 from tracker.display.design import blend
 from tracker.display.labels import FIELD_LABELS
 from tracker.display.views import Place
+from tracker.paths import STATIC_DIR
 from tracker.schema import EUROPEAN_STATES
 
 STYLE_URL = "/app/static/style.json"
@@ -1284,3 +1286,24 @@ def test_the_hover_share_is_cut_down_so_a_cell_under_a_bound_never_shows_it(
     trace = charts.gnss_trace(charts.GnssLayer(rows, "/cells.geojson"), False)
 
     assert trace.text.tolist() == [pytest.approx(shown)]
+
+
+@pytest.mark.parametrize(
+    ("base_path", "folder_url"),
+    [
+        pytest.param("", "/app/static/", id="no-base-path"),
+        pytest.param("/x/", "/x/app/static/", id="base-path"),
+    ],
+)
+def test_countries_map_config_points_plotly_to_an_outline_file_that_the_app_serves(
+    base_path, folder_url
+):
+    config = charts.countries_map_config(base_path)
+    geo = countries_map(counts_of(["BE"]), config_theme(False), "/f.geojson").layout.geo
+    name = outline_name(geo.scope, geo.resolution or RESOLUTION)
+
+    assert config["topojsonURL"].startswith(folder_url + "topojson-")
+    assert config["topojsonURL"].endswith("/")
+    served = STATIC_DIR / config["topojsonURL"].removeprefix(folder_url)
+    assert (served / name).is_file()
+    assert config["scrollZoom"] is False

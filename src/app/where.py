@@ -37,13 +37,18 @@ BARS_ALL_KEY = "country_only_all"
 LAYER_KEY = "gnss_layer"
 
 
+def base_path() -> str:
+    """The `server.baseUrlPath` option of the server."""
+    return str(st.get_option("server.baseUrlPath") or "")
+
+
 def static_file_url(name: str) -> str:
     """The URL of a file of `src/static/`, with the base path of the server.
 
     Args:
         name: The name of the file.
     """
-    return charts.static_url(name, str(st.get_option("server.baseUrlPath") or ""))
+    return charts.static_url(name, base_path())
 
 
 def render_where(
@@ -246,7 +251,7 @@ def render_countries(
     with chart_card(gettext("Incidents per country"), level=2):
         st.plotly_chart(
             cache.countries_map(by_country, theme, url, session_language()),
-            config=chart_config(),
+            config=charts.countries_map_config(base_path()),
         )
         st.markdown(
             gettext(
