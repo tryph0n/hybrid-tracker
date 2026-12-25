@@ -304,6 +304,7 @@ def test_a_layer_row_whose_cell_has_no_shape_is_dropped_and_logged(caplog):
 
     assert layer["cell_id"].tolist() == [0]
     assert layer["cell_id"].dtype.kind == "i"
+    assert layer["cell_id"].dtype.itemsize == 1
     assert "1 rows whose cell is not in the shapes file" in caplog.text
 
 
