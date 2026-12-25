@@ -44,6 +44,9 @@ TILE_LABELS = {
 }
 """The shown label of each figure, by the code that `tile_helps` uses as its key."""
 
+LICENCE_LINE = lazy_gettext("Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0.")
+"""The licence line of the footer of the dashboard and of the front page."""
+
 COUNTRIES_HELP = lazy_gettext(
     "States of the European list of the data scope (%(count)d states) that the "
     "selected incidents name.",
@@ -696,7 +699,7 @@ def footer_line(note: str, refresh: str | None, version: str) -> str:
     if refresh:
         parts.append(refresh)
     parts.append(gettext("Version %(version)s.", version=version))
-    parts.append(gettext("Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0."))
+    parts.append(str(LICENCE_LINE))
     return " ".join(parts)
 
 
@@ -769,6 +772,11 @@ def figure_values(shown: Shown) -> dict[str, str]:
         "Countries": formats.number(len(shown.by_country)),
         "Officially attributed": formats.share(shown.official_count / len(shown.lines)),
     }
+
+
+def last_30_change(shown: Shown) -> str:
+    """The written change of the last 30 days against the 30 days before."""
+    return formats.number(int(shown.last_30 - shown.previous_30))
 
 
 def stop_text(stop: SourceStop, name: str) -> str:

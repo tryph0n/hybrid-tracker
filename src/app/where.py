@@ -17,16 +17,12 @@ from app.blocks import (
 )
 from app.language import session_language
 from tracker.display import charts, formats
-from tracker.display.basemap import basemap
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext
-from tracker.display.labels import SHOWN_NAMES
+from tracker.display.steps import map_inputs
 from tracker.display.texts import (
-    approximate_help,
     count_title,
     country_only_caption,
-    map_notes,
-    no_coordinates_note,
     split_line,
 )
 from tracker.display.views import (
@@ -35,7 +31,6 @@ from tracker.display.views import (
     Shown,
     bars_table,
     country_bars,
-    has_point,
 )
 
 BARS_ALL_KEY = "country_only_all"
@@ -71,40 +66,31 @@ def render_where(
     lines = shown.lines
     bars = shown.bars
     st.header(gettext("Where"))
-    located = lines[has_point(lines)]
     coverage = cache.coverage_of(shown.listed, key)
+    inputs = map_inputs(shown, coverage, theme.dark, session_language())
+    located = inputs.located
     split = cache.where_split_of(lines, key)
     st.markdown(split_line(split, with_bars=not bars.counts.empty))
     count_tiles(events_page, events_params, where_parts(split))
 
     with chart_card(count_title(split.located, "located"), level=3):
-        if located.empty:
-            st.info(
-                no_coordinates_note(
-                    [SHOWN_NAMES[name] for name in coverage.sources_without]
-                )
-            )
+        if inputs.none_note is not None:
+            st.info(inputs.none_note)
         else:
-            base = basemap(theme.dark, session_language())
             st.plotly_chart(
                 cache.points_map(
                     located,
                     shown.in_domain,
                     theme,
-                    static_file_url(base.style_file),
-                    base.number_font,
+                    static_file_url(inputs.base.style_file),
+                    inputs.base.number_font,
                     session_language(),
                 ),
                 config=chart_config(),
             )
-            map_credit(base.credit)
-            st.caption(approximate_help())
-            chart_blocks(
-                map_notes(
-                    [SHOWN_NAMES[name] for name in coverage.sources_with],
-                    [SHOWN_NAMES[name] for name in coverage.sources_without],
-                )
-            )
+            map_credit(inputs.base.credit)
+            st.caption(inputs.approximate)
+            chart_blocks(inputs.notes)
     if not located.empty:
         render_places(located, shown, key, theme)
     shown_bars = None

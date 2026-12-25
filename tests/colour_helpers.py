@@ -46,18 +46,6 @@ def contrast(first: str, second: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-def blend(top: str, below: str, opacity: float) -> str:
-    """The `#rrggbb` colour of `top` at `opacity` over `below`."""
-    mixed = (
-        round(
-            int(top[i : i + 2], 16) * opacity
-            + int(below[i : i + 2], 16) * (1 - opacity)
-        )
-        for i in (1, 3, 5)
-    )
-    return "#" + "".join(f"{value:02x}" for value in mixed)
-
-
 def land_colour(style_file: str) -> str:
     """The `#rrggbb` land colour of a style file: the colour of its `background` layer.
 

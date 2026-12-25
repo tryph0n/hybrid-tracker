@@ -7,12 +7,10 @@ this module reads them the way their page does on its next draw.
 
 import streamlit as st
 
-from app.blocks import EVENTS_PATH, WHERE_ALL, WHERE_KEY
+from app.blocks import WHERE_ALL, WHERE_KEY
+from tracker.display.pages import COUNTRIES_PATH, EVENTS_PATH
 from tracker.display.views import WHERE_PARTS
 from tracker.schema import EUROPEAN_STATES
-
-COUNTRIES_PATH = "countries"
-"""The address path of the Countries affected page."""
 
 SEARCH_KEY = "search"
 KEPT_SEARCH_KEY = "events_kept_search"

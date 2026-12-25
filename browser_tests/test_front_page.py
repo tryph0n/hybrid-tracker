@@ -1,0 +1,188 @@
+"""The static front page draws its charts in the theme of the browser setting."""
+
+import http.server
+import re
+import shutil
+import threading
+from collections.abc import Iterator
+from functools import partial
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from babel.messages.mofile import write_mo
+from babel.messages.pofile import read_po
+from playwright.sync_api import Browser, Page, Route
+
+from tracker.addresses import SITE_URL
+from tracker.display import hub, i18n, site
+from tracker.display.design import theme_colours
+from tracker.schema import read_csv
+from tracker.sources import SOURCES
+
+ROOT = Path(__file__).resolve().parents[1]
+SAMPLES = ROOT / "tests" / "fixtures" / "events"
+SETTLE_MS = 20_000
+"""The longest wait for a chart to be drawn or redrawn."""
+SIZE_TOLERANCE_PX = 2
+"""The difference allowed between the width of a drawn chart and that of its element."""
+
+READ_CHARTS = """() => Object.fromEntries(['timeline', 'points-map'].map((id) => {
+    const div = document.getElementById(id);
+    const full = div && div._fullLayout;
+    return [id, full ? {
+        paper: full.paper_bgcolor,
+        width: full.width,
+        element: div.clientWidth,
+        style: full.map ? full.map.style : null,
+        maps: div.querySelectorAll('.maplibregl-map').length,
+    } : null];
+}))"""
+"""Read the drawn state of each chart of the page."""
+
+
+def compile_french(target: Path) -> None:
+    """Compile the committed French catalogue into `target`, as `pybabel compile` does."""
+    po_file = i18n.LOCALES / "fr" / "LC_MESSAGES" / "messages.po"
+    with po_file.open("rb") as file:
+        catalog = read_po(file)
+    folder = target / "fr" / "LC_MESSAGES"
+    folder.mkdir(parents=True)
+    with (folder / "messages.mo").open("wb") as file:
+        write_mo(file, catalog)
+    shutil.copy(i18n.LOCALES / "messages.pot", target)
+
+
+@pytest.fixture(scope="module")
+def site_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
+    """Build the site from the sample events and serve it on a local port."""
+    locales = tmp_path_factory.mktemp("locales")
+    compile_french(locales)
+    patch = pytest.MonkeyPatch()
+    patch.setattr(i18n, "LOCALES", locales)
+    events = pd.concat(
+        [
+            read_csv(SAMPLES / f"{name}.csv")
+            for name, source in SOURCES.items()
+            if source.table == "events" and source.family == "open"
+        ],
+        ignore_index=True,
+    )
+    out = tmp_path_factory.mktemp("site")
+    site.build_site(
+        hub.Published(events, "0" * 40, "2026-11-26", from_snapshot=False), out
+    )
+    patch.undo()
+    handler = partial(http.server.SimpleHTTPRequestHandler, directory=str(out))
+    handler.log_message = lambda *args: None  # type: ignore[attr-defined]
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+    server.server_close()
+
+
+def open_site(
+    browser: Browser, site_url: str, scheme: str, *, block_theme_script: bool = False
+) -> Page:
+    """Open the English page in a browser of this colour scheme.
+
+    The map reads its style from the address of the live site, which has no dark
+    style yet, so that address goes to the local site. A blocked theme script
+    leaves the page with the light figures.
+    """
+    context = browser.new_context(
+        color_scheme=scheme, viewport={"width": 1280, "height": 900}
+    )
+    page = context.new_page()
+
+    def to_local(route: Route) -> None:
+        local = page.request.get(route.request.url.replace(SITE_URL, f"{site_url}/"))
+        route.fulfill(
+            response=local,
+            headers={**local.headers, "access-control-allow-origin": "*"},
+        )
+
+    page.route(re.compile(re.escape(SITE_URL) + r"static/.*"), to_local)
+    if block_theme_script:
+        page.route("**/theme.js", lambda route: route.abort())
+    page.goto(f"{site_url}/en/")
+    return page
+
+
+def page_background(page: Page) -> str:
+    """The background colour of the page, as the browser computes it."""
+    return str(page.evaluate("() => getComputedStyle(document.body).backgroundColor"))
+
+
+def css_rgb(colour: str) -> str:
+    """A `#rrggbb` colour as the `rgb(r, g, b)` text that the browser computes."""
+    red, green, blue = (int(colour[i : i + 2], 16) for i in (1, 3, 5))
+    return f"rgb({red}, {green}, {blue})"
+
+
+def wait_for_charts(page: Page, background: str, style_name: str) -> dict[str, dict]:
+    """Wait until both charts are drawn on this background, with this map style, and return them."""
+    page.wait_for_function(
+        """([colour, name]) => {
+            const read = (id) => document.getElementById(id) && document.getElementById(id)._fullLayout;
+            const timeline = read('timeline');
+            const map = read('points-map');
+            return timeline && map && timeline.paper_bgcolor === colour
+                && map.paper_bgcolor === colour && String(map.map.style).includes(name);
+        }""",
+        arg=[background, style_name],
+        timeout=SETTLE_MS,
+    )
+    return page.evaluate(READ_CHARTS)
+
+
+@pytest.mark.parametrize("scheme", ["dark", "light"])
+def test_the_page_and_both_charts_are_in_the_theme_of_the_setting_and_one_map_is_drawn(
+    browser, site_url, scheme
+):
+    page = open_site(browser, site_url, scheme)
+    colour = theme_colours(scheme == "dark").page
+
+    charts = wait_for_charts(page, colour, f"basemap-{scheme}-en-")
+
+    assert page_background(page) == css_rgb(colour)
+    assert charts["points-map"]["maps"] == 1
+    page.context.close()
+
+
+def test_a_change_of_the_setting_while_the_page_is_open_redraws_both_charts_with_no_reload(
+    browser, site_url
+):
+    page = open_site(browser, site_url, "dark")
+    dark = theme_colours(True).page
+    light = theme_colours(False).page
+    wait_for_charts(page, dark, "basemap-dark-en-")
+    page.evaluate("() => { window.sameDocument = true; }")
+
+    page.emulate_media(color_scheme="light")
+    charts = wait_for_charts(page, light, "basemap-light-en-")
+
+    assert page.evaluate("() => window.sameDocument") is True
+    assert page_background(page) == css_rgb(light)
+    assert charts["points-map"]["maps"] == 1
+    for chart in charts.values():
+        assert abs(chart["width"] - chart["element"]) <= SIZE_TOLERANCE_PX
+
+    page.emulate_media(color_scheme="dark")
+    charts = wait_for_charts(page, dark, "basemap-dark-en-")
+    assert page_background(page) == css_rgb(dark)
+    page.context.close()
+
+
+def test_with_the_theme_script_blocked_the_page_shows_the_light_figure_of_each_chart(
+    browser, site_url
+):
+    page = open_site(browser, site_url, "dark", block_theme_script=True)
+    light = theme_colours(False).page
+
+    charts = wait_for_charts(page, light, "basemap-light-en-")
+
+    assert charts["timeline"]["paper"] == light
+    assert charts["points-map"]["maps"] == 1
+    page.context.close()

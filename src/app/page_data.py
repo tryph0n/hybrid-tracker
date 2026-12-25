@@ -16,6 +16,7 @@ from app.blocks import (
 from tracker.display import charts, formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
+from tracker.display.pages import DATA_PATH, DATA_TITLE, ERROR_LABEL
 from tracker.display.texts import approximate_help
 from tracker.display.views import (
     DEFINITIONS_LABELS,
@@ -30,8 +31,8 @@ from tracker.schema import ORIGIN_NOTE
 from tracker.sources import ERROR_FORM_URL, SOURCE_ALERTS_URL, SOURCES
 from tracker.sources.base import ContextSource
 
-URL_PATH = "data"
-TITLE = lazy_gettext("Data and method")
+URL_PATH = DATA_PATH
+TITLE = DATA_TITLE
 DESCRIPTION = lazy_gettext(
     "Where the data comes from, how fresh it is, and what is counted and what is not."
 )
@@ -43,7 +44,7 @@ SECTIONS = {
     "definitions": lazy_gettext("Definitions"),
     "what-the-data-includes": lazy_gettext("What the data includes"),
     "known-limits": lazy_gettext("Known limits"),
-    "report-an-error": lazy_gettext("Report an error"),
+    "report-an-error": ERROR_LABEL,
     "published-datasets": lazy_gettext("Published datasets"),
 }
 """The sections of the page in page order: the fixed anchor and the heading of each.

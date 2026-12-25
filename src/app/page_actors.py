@@ -8,7 +8,6 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
-    EVENTS_PATH,
     draw_link,
     filter_link,
     page_lines,
@@ -30,6 +29,7 @@ from tracker.display.actors import (
 )
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS, FIELD_LABELS
+from tracker.display.pages import EVENTS_PATH
 from tracker.display.views import is_weekly, search_groups
 from tracker.reference.actors import SOURCE as GALAXY_SOURCE
 from tracker.sources import REFERENCES

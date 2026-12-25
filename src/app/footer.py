@@ -6,7 +6,7 @@ from app import cache, navigation, page_about, page_credits, page_data
 from app.blocks import ABOUT_ICON, CREDITS_ICON, DATA_ICON
 from tracker import __version__
 from tracker.display.hub import REPO_ID, UNREACHABLE
-from tracker.display.i18n import gettext
+from tracker.display.pages import DOCUMENTATION_LABEL, ERROR_LABEL, SOURCE_LABEL
 from tracker.display.texts import footer_line, footer_text, refresh_of
 from tracker.sources import (
     DOCUMENTATION_URL,
@@ -39,9 +39,9 @@ def render(loaded: cache.Loaded, url_path: str) -> None:
         ]:
             st.page_link(navigation.page_of(loaded, path), label=label, icon=icon)
         for url, label, icon in [
-            (ERROR_FORM_URL, gettext("Report an error"), ":material/flag:"),
-            (REPOSITORY_URL, gettext("Source code"), ":material/code:"),
-            (DOCUMENTATION_URL, gettext("Documentation"), ":material/description:"),
+            (ERROR_FORM_URL, str(ERROR_LABEL), ":material/flag:"),
+            (REPOSITORY_URL, str(SOURCE_LABEL), ":material/code:"),
+            (DOCUMENTATION_URL, str(DOCUMENTATION_LABEL), ":material/description:"),
         ]:
             st.page_link(url, label=label, icon=icon)
     note, failed = footer_text(

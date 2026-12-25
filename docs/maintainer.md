@@ -50,7 +50,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the common footer (`src/app/footer.py`). The language switch,
   the page and the footer draw inside one column, centred and at most 1440 px
   wide (`st.container(horizontal_alignment="center")` around
-  `container(width=CONTENT_WIDTH, key="page")`, 1440 px, `src/streamlit_app.py`),
+  `container(width=CONTENT_WIDTH, key="page")`, 1440 px, set in `src/tracker/display/design.py`),
   so that a wide screen does not stretch the content. The column is the one
   child of the main area, so a test reads the elements of a page from
   `page_column(at)` and not from `at.main.children`. The top menu and the
@@ -1123,6 +1123,10 @@ docker rm -f tracker-local
 go to `browser-screenshots/` (`--screenshots-dir` changes it). Do not start or
 stop another container while the tests run: a Docker network change drops the
 requests of the browser. `uv run pytest` with no path runs no browser test.
+
+`browser_tests/test_front_page.py` needs no running app: it builds the static
+front page from the sample events, serves it from a local port of the test
+process, and checks that the charts follow the colour scheme of the browser.
 
 ## Pipeline
 
