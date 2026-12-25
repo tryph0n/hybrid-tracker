@@ -22,11 +22,10 @@ Usage (from the repository root):
 """
 
 import logging
-import shutil
 from pathlib import Path
 
 from tracker.display.country_map import OUTLINE_TABLE_PATH, outline_name
-from tracker.display.static_files import hashed_name, merge_notice, serialize
+from tracker.display.static_files import hashed_name, serialize, write_static
 from tracker.paths import STATIC_DIR
 
 logger = logging.getLogger(__name__)
@@ -51,25 +50,23 @@ def write_outline(static_dir: Path, table_path: Path) -> str:
     # The end-of-file hook of pre-commit adds a final newline; the hash must cover it.
     content = serialize(topology) + b"\n"
     folder = hashed_name(content, FOLDER_PREFIX, "")
-    notice_path = static_dir / "NOTICE.txt"
-    old_notice = notice_path.read_text() if notice_path.exists() else None
-    notice = merge_notice(
-        old_notice,
+    entry = (
         f"{folder}/{outline_name()}: an empty topology for plotly.js, which fetches it\n"
         "for the countries map and reads no shape from it. It holds the object of\n"
         "each base layer, with no geometry, and no geodata.\n"
         "Source: made for this project.\n"
         "Licence: Apache 2.0, the licence of the code.\n"
-        "Made again with: uv run python scripts/make_country_outline.py\n",
-        FOLDER_PREFIX,
+        "Made again with: uv run python scripts/make_country_outline.py\n"
     )
-    static_dir.mkdir(parents=True, exist_ok=True)
-    for old in static_dir.glob(f"{FOLDER_PREFIX}*"):
-        shutil.rmtree(old)
-    (static_dir / folder).mkdir()
-    (static_dir / folder / outline_name()).write_bytes(content)
-    notice_path.write_text(notice)
-    table_path.write_bytes(serialize({"folder": folder}) + b"\n")
+    write_static(
+        static_dir,
+        FOLDER_PREFIX,
+        "",
+        {f"{folder}/{outline_name()}": content},
+        entry,
+        table_path,
+        {"folder": folder},
+    )
     return folder
 
 
