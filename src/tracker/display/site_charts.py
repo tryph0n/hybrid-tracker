@@ -156,7 +156,7 @@ def chart_html(
         f'<script type="application/json" id="{data_id}">{figures_json}</script>\n'
         '<script>if (window.pageTheme !== "dark") {'
         f'const div = document.getElementById("{div_id}");'
-        f'var data = JSON.parse(document.getElementById("{data_id}").textContent);'
+        f'const data = JSON.parse(document.getElementById("{data_id}").textContent);'
         'div.shown = "light";'
         "div.drawing = Plotly.newPlot(div, data.light.data, data.light.layout, data.config);"
         "}</script>"

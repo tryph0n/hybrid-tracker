@@ -67,6 +67,13 @@ LOG_DRAWS = """() => {
 """A script for the open page that logs when each redraw of a chart starts and settles."""
 
 
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    """A file handler that writes no line to the log for each request."""
+
+    def log_message(self, format: str, *args: object) -> None:
+        """Write nothing."""
+
+
 def compile_french(target: Path) -> None:
     """Compile the committed French catalogue into `target`, as `pybabel compile` does."""
     po_file = i18n.LOCALES / "fr" / "LC_MESSAGES" / "messages.po"
@@ -99,8 +106,7 @@ def site_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
         hub.Published(events, "0" * 40, "2026-11-26", from_snapshot=False), out
     )
     patch.undo()
-    handler = partial(http.server.SimpleHTTPRequestHandler, directory=str(out))
-    handler.log_message = lambda *args: None  # type: ignore[attr-defined]
+    handler = partial(QuietHandler, directory=str(out))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}"
@@ -237,6 +243,7 @@ def test_the_page_and_both_charts_are_in_the_stored_theme_else_the_system_one_an
     charts = wait_for_charts(page, colour, f"basemap-{shown}-en-")
 
     assert page_background(page) == css_rgb(colour)
+    assert page.evaluate("() => typeof window.data") == "undefined"
     assert charts["points-map"]["maps"] == 1
     assert errors == []
     page.context.close()
