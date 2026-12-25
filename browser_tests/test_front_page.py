@@ -7,6 +7,7 @@ import threading
 from collections.abc import Iterator
 from functools import partial
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pandas as pd
 import pytest
@@ -208,4 +209,31 @@ def test_the_page_sends_one_wake_request_on_load_and_shows_no_error_when_the_das
     assert requested == [f"{DASHBOARD_URL}/_stcore/health"]
     assert errors == []
     assert page.locator("text=The dashboard can take about one minute").count() == 1
+    context.close()
+
+
+def test_the_front_page_and_the_privacy_page_set_no_cookie_and_no_stored_value_and_request_only_the_named_hosts(
+    browser, site_url
+):
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    page = context.new_page()
+    hosts: set[str] = set()
+    page.on("request", lambda request: hosts.add(urlsplit(request.url).hostname or ""))
+    page.route(f"{DASHBOARD_URL}/**", lambda route: route.abort())
+    page.route(f"{SITE_URL}**", lambda route: route.abort())
+
+    for path in ("en/", "en/privacy/"):
+        page.goto(f"{site_url}/{path}")
+        page.wait_for_load_state("networkidle")
+        stored = page.evaluate("() => localStorage.length + sessionStorage.length")
+
+        assert stored == 0
+        assert context.cookies() == []
+
+    assert hosts <= {
+        "127.0.0.1",
+        urlsplit(DASHBOARD_URL).hostname,
+        urlsplit(SITE_URL).hostname,
+        "tiles.openfreemap.org",
+    }
     context.close()
