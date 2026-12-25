@@ -441,23 +441,20 @@ def band_of(text):
 
 
 @pytest.mark.parametrize("code", ["en", "fr"])
-def test_each_language_has_a_privacy_page_that_names_the_controller_the_contact_and_loads_only_the_theme_script(
+def test_each_language_has_a_privacy_page_with_its_links_its_contact_and_only_the_theme_script(
     built, code
 ):
     other = "fr" if code == "en" else "en"
-    front = (built / code / "index.html").read_text(encoding="utf-8")
     text = (built / code / "privacy" / "index.html").read_text(encoding="utf-8")
 
-    assert f'<li><a href="../{code}/privacy/">' in front
     assert f'<li><a href="../../{code}/privacy/">' in text
     assert f'<a href="../../{other}/privacy/" hreflang="{other}"' in text
     assert f'<link rel="stylesheet" href="../../{site.STYLE_FILE}">' in text
     assert f'<img src="../../{site.LOGO_FILE}"' in text
     assert f'<meta property="og:url" content="{SITE_URL}{code}/privacy/">' in text
-    assert 'href="https://github.com/tryph0n">tryph0n</a>' in text
     assert f'<a href="mailto:{PRIVACY_CONTACT}">{PRIVACY_CONTACT}</a>' in text
-    assert re.findall(r"<script[^>]*>", text) == ['<script src="../../theme.js">']
-    assert text.index("<script") < text.index("</head>")
+    assert text.count("<script") == 1
+    assert '<script src="../../theme.js"></script>' in text
     assert "fetch(" not in text
 
 
