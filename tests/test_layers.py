@@ -26,6 +26,7 @@ KERNEL = {
     "countries",
     "text",
     "periods",
+    "gnss_cells",
 }
 ALLOWED = {
     "kernel": {"kernel"},

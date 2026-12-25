@@ -28,6 +28,7 @@ from typing import Any
 import h3
 
 from tracker.display.static_files import hashed_name, merge_notice, serialize
+from tracker.gnss_cells import TABLE_PATH
 from tracker.paths import STATIC_DIR
 from tracker.sources.stanford import centre_in_box
 
@@ -36,9 +37,6 @@ logger = logging.getLogger(__name__)
 RESOLUTION = 4
 DECIMALS = 4
 FILE_PREFIX = "gnss-cells-"
-TABLE_PATH = (
-    Path(__file__).parents[1] / "src" / "tracker" / "reference" / "gnss_cells.json"
-)
 LICENCE = (
     "Apache 2.0, the licence of the code. The file is computed with h3 "
     f"{h3.__version__} (Apache 2.0, https://h3geo.org/) from the grid alone."
