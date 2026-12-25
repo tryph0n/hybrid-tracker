@@ -7,7 +7,15 @@ from colour_helpers import contrast, land_colour, sea_colour
 
 from tracker.display.basemap import basemap
 from tracker.display.design import blend
-from tracker.display.gnss_look import BOUNDS, THRESHOLD, Bounds, cell_class, look
+from tracker.display.gnss_look import (
+    BOUNDS,
+    LIGHT,
+    THRESHOLD,
+    Bounds,
+    cell_class,
+    look,
+    rgba,
+)
 from tracker.paths import STATIC_DIR
 
 
@@ -73,6 +81,24 @@ def test_the_mark_outline_keeps_3_to_1_against_the_low_and_high_fills_and_the_ba
     ]
 
     assert min(contrast(mark, colour) for colour in [*fills, land, sea]) >= 3
+
+
+@pytest.mark.parametrize("language", ["en", "fr"])
+def test_the_light_outline_of_a_cell_with_no_mark_keeps_3_to_1_against_the_land_and_the_sea(
+    language,
+):
+    style_file = basemap(False, language).style_file
+
+    ratios = [
+        contrast(LIGHT.plain.color, ground)
+        for ground in (land_colour(style_file), sea_colour(style_file))
+    ]
+
+    assert min(ratios) >= 3
+
+
+def test_a_colour_is_written_as_rgba_with_its_opacity():
+    assert rgba("#0a141e", 0.5) == "rgba(10, 20, 30, 0.5)"
 
 
 @pytest.mark.parametrize("dark", [False, True])

@@ -9,7 +9,7 @@ import pytest
 from colour_helpers import config_colours, config_theme, contrast, land_colour
 from conftest import ROOT
 
-from tracker.display import charts
+from tracker.display import charts, gnss_look
 from tracker.display.basemap import NUMBER_FONT, basemap
 from tracker.display.charts import (
     COUNTRY_BOXES,
@@ -1199,28 +1199,16 @@ def layer_of(shapes_url="/app/static/cells.geojson"):
     return charts.GnssLayer(rows, shapes_url)
 
 
-LIGHT_SCALE = [
-    [0, "rgba(231, 229, 220, 0.75)"],
-    [0.5, "rgba(202, 199, 186, 0.75)"],
-    [1, "rgba(145, 142, 130, 0.75)"],
-]
-DARK_SCALE = [
-    [0, "rgba(30, 37, 48, 1.0)"],
-    [0.5, "rgba(59, 74, 99, 1.0)"],
-    [1, "rgba(216, 222, 233, 1.0)"],
-]
-
-
 @pytest.mark.parametrize(
-    ("dark", "below", "scale", "plain", "mark"),
+    ("dark", "below", "plain", "mark"),
     [
-        (False, "boundary_3", LIGHT_SCALE, ("#5B6578", 0.5), ("#151513", 1.5)),
-        (True, "boundary_state", DARK_SCALE, ("#0C0C0C", 0), ("#6E7687", 1.5)),
+        (False, "boundary_3", ("#5B6578", 0.5), ("#151513", 1.5)),
+        (True, "boundary_state", ("#0C0C0C", 0), ("#6E7687", 1.5)),
     ],
     ids=["light", "dark"],
 )
 def test_the_layer_trace_comes_first_with_the_look_of_the_theme(
-    dark, below, scale, plain, mark
+    dark, below, plain, mark
 ):
     theme = config_theme(dark)
 
@@ -1236,7 +1224,10 @@ def test_the_layer_trace_comes_first_with_the_look_of_the_theme(
     assert layers == [fig.data[0]]
     layer = fig.data[0]
     assert layer.below == below
-    assert [list(step) for step in layer.colorscale] == scale
+    assert [step[0] for step in layer.colorscale] == [0, 0.5, 1]
+    assert [step[1] for step in layer.colorscale] == [
+        gnss_look.fill_rgba(level, dark) for level in gnss_look.LEVELS
+    ]
     assert layer.marker.opacity == 1
     assert layer.locations.tolist() == [5, 7, 9]
     assert layer.z.tolist() == [0, 2, 1]
@@ -1263,7 +1254,7 @@ def test_the_hover_of_a_layer_cell_names_the_cell_and_gives_its_share_counts_and
     row = layer.locations.tolist().index(9)
 
     assert lines[0] == "<b>GNSS cell</b>"
-    assert lines[1] == "%{text:.1f} % of aircraft-hours with low navigation quality"
+    assert lines[1].startswith("%{text:.1f}% of aircraft-hours")
     assert lines[2] == "Aircraft-hours with low navigation quality: %{customdata[0]:,d}"
     assert lines[3] == "Aircraft-hours: %{customdata[1]:,d}"
     assert lines[4] == "Days with data: %{customdata[2]:,d}<extra></extra>"

@@ -161,6 +161,20 @@ def test_the_first_day_of_a_month_is_1er_in_french_and_a_number_in_english(
 
 @pytest.mark.parametrize(
     ("language", "expected"),
+    [
+        pytest.param("en", "%{text:.1f}%", id="en"),
+        pytest.param("fr", f"%{{text:.1f}}{NBSP}%", id="fr"),
+    ],
+)
+def test_a_number_text_takes_the_percent_pattern_of_the_page_language(
+    language, expected
+):
+    with i18n.language_of(language):
+        assert formats.percent_text("%{text:.1f}") == expected
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
     [("en", "Date: 2025-03-03"), ("fr", f"Date{NBSP}: 2025-03-03")],
 )
 def test_a_label_and_its_value_are_joined_in_the_form_of_the_page_language(

@@ -5493,6 +5493,8 @@ def test_turning_the_layer_on_shows_the_trace_the_legend_and_the_warning_and_off
     serve_layer(monkeypatch, "all")
     at = run_map()
     before = at.get("plotly_chart")[0].proto.spec
+    off_traces = [t.to_plotly_json() for t in chart(at, 0).data]
+    off_page = (metrics(at), [h.value for h in at.subheader])
 
     layer_toggles(at)[0].set_value(True).run()
 
@@ -5503,6 +5505,8 @@ def test_turning_the_layer_on_shows_the_trace_the_legend_and_the_warning_and_off
     legend = next(m.value for m in at.markdown if "Thick outline" in m.value)
     assert "Low: under 2%" in legend
     assert len(at.warning) == 1
+    assert [t.to_plotly_json() for t in chart(at, 0).data[1:]] == off_traces
+    assert (metrics(at), [h.value for h in at.subheader]) == off_page
 
     layer_toggles(at)[0].set_value(False).run()
 

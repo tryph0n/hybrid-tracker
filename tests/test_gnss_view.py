@@ -1,10 +1,11 @@
 import datetime
 import logging
+import re
 
 import pandas as pd
 import pytest
 
-from tracker.display import gnss_view
+from tracker.display import charts, gnss_view
 
 SHAPES = "gnss-cells-86035b69044a.geojson"
 
@@ -78,12 +79,15 @@ def test_the_legend_gives_the_levels_with_their_bounds_the_mark_with_the_thresho
 def test_the_legend_swatches_have_the_fill_of_each_level_in_the_theme():
     found = gnss_view.layer_period(layer_table("30d"), 30)
 
-    light = gnss_view.legend(found, dark=False)
-    dark = gnss_view.legend(found, dark=True)
+    legends = {dark: gnss_view.legend(found, dark=dark) for dark in (False, True)}
 
-    assert 'background="rgba(231, 229, 220, 0.75)"' in light
-    assert 'background="rgba(216, 222, 233, 1.0)"' in dark
-    assert light != dark
+    for dark, text in legends.items():
+        swatches = re.findall(r'background="([^"]+)"', text)
+        scale = charts.gnss_trace(
+            charts.GnssLayer(found.rows, "/shapes.geojson"), dark
+        ).colorscale
+        assert swatches == [step[1] for step in scale]
+    assert legends[False] != legends[True]
 
 
 def test_the_warning_names_the_seven_newest_days_of_the_layer():
