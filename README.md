@@ -7,8 +7,8 @@ in Europe since 2022, as open and NonCommercial datasets record them.
 [![data](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml/badge.svg)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml)
 [![docs](https://readthedocs.org/projects/hybrid-tracker/badge/?version=latest)](https://hybrid-tracker.readthedocs.io/en/latest/)
 
-Dashboard: [hybrid-tracker.onrender.com](https://hybrid-tracker.onrender.com).
-It sleeps when nobody visits: the first load can take about a minute.
+Front page: [tryph0n.github.io/hybrid-tracker](https://tryph0n.github.io/hybrid-tracker/),
+with the maps and charts and the link to the dashboard.
 
 ![Top of the dashboard: the title, the project sentence, four counts and the chart of events per month](docs/img/dashboard.png)
 

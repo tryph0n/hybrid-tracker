@@ -7,6 +7,7 @@ import threading
 from collections.abc import Iterator
 from functools import partial
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pandas as pd
 import pytest
@@ -14,7 +15,7 @@ from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
 from playwright.sync_api import Browser, Page, Route
 
-from tracker.addresses import SITE_URL
+from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import hub, i18n, site
 from tracker.display.design import theme_colours
 from tracker.schema import read_csv
@@ -82,6 +83,19 @@ def site_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     server.server_close()
 
 
+def serve_static_locally(page: Page, site_url: str) -> None:
+    """Send the requests for the static files of the live site to the local site."""
+
+    def to_local(route: Route) -> None:
+        local = page.request.get(route.request.url.replace(SITE_URL, f"{site_url}/"))
+        route.fulfill(
+            response=local,
+            headers={**local.headers, "access-control-allow-origin": "*"},
+        )
+
+    page.route(re.compile(re.escape(SITE_URL) + r"static/.*"), to_local)
+
+
 def open_site(
     browser: Browser, site_url: str, scheme: str, *, block_theme_script: bool = False
 ) -> Page:
@@ -96,14 +110,7 @@ def open_site(
     )
     page = context.new_page()
 
-    def to_local(route: Route) -> None:
-        local = page.request.get(route.request.url.replace(SITE_URL, f"{site_url}/"))
-        route.fulfill(
-            response=local,
-            headers={**local.headers, "access-control-allow-origin": "*"},
-        )
-
-    page.route(re.compile(re.escape(SITE_URL) + r"static/.*"), to_local)
+    serve_static_locally(page, site_url)
     if block_theme_script:
         page.route("**/theme.js", lambda route: route.abort())
     page.goto(f"{site_url}/en/")
@@ -186,3 +193,54 @@ def test_with_the_theme_script_blocked_the_page_shows_the_light_figure_of_each_c
     assert charts["timeline"]["paper"] == light
     assert charts["points-map"]["maps"] == 1
     page.context.close()
+
+
+def test_the_page_sends_one_wake_request_on_load_and_shows_no_error_when_the_dashboard_is_down(
+    browser, site_url
+):
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    page = context.new_page()
+    requested: list[str] = []
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+
+    def refuse(route: Route) -> None:
+        requested.append(route.request.url)
+        route.abort()
+
+    page.route(f"{DASHBOARD_URL}/**", refuse)
+    page.goto(f"{site_url}/en/")
+    page.wait_for_selector("#timeline .main-svg")
+
+    assert requested == [f"{DASHBOARD_URL}/_stcore/health"]
+    assert errors == []
+    assert page.locator("text=The dashboard can take about one minute").count() == 1
+    context.close()
+
+
+def test_the_front_page_and_the_privacy_page_set_no_cookie_and_no_stored_value_and_request_only_the_named_hosts(
+    browser, site_url
+):
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    page = context.new_page()
+    hosts: set[str] = set()
+    page.on("request", lambda request: hosts.add(urlsplit(request.url).hostname or ""))
+    page.route(f"{DASHBOARD_URL}/**", lambda route: route.abort())
+    serve_static_locally(page, site_url)
+
+    for path in ("en/", "en/privacy/"):
+        page.goto(f"{site_url}/{path}")
+        page.wait_for_load_state("networkidle")
+        stored = page.evaluate("() => localStorage.length + sessionStorage.length")
+
+        assert stored == 0
+        assert context.cookies() == []
+
+    assert {"tiles.openfreemap.org"} <= hosts
+    assert hosts <= {
+        "127.0.0.1",
+        urlsplit(DASHBOARD_URL).hostname,
+        urlsplit(SITE_URL).hostname,
+        "tiles.openfreemap.org",
+    }
+    context.close()

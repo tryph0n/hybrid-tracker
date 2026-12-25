@@ -53,8 +53,9 @@ from test_check_translations import check
 import tracker
 from app import cache, filter_query, language, sidebar, where
 from tracker import clock
+from tracker.addresses import PRIVACY_CONTACT
 from tracker.clock import utc_today
-from tracker.display import charts, formats, hub, i18n, site
+from tracker.display import charts, formats, hub, i18n, privacy, site
 from tracker.display.basemap_files import read_files
 from tracker.display.hub import Published
 from tracker.display.texts import SITE_NAME
@@ -81,6 +82,7 @@ PAGE_PATHS = [
     "data",
     "credits",
     "about",
+    "privacy",
 ]
 """The address path of each page of the app: a test of the menu keeps it equal to the pages."""
 
@@ -1027,6 +1029,7 @@ FOOTER_LINKS = [
     ("Data and method", "data", ":material/dataset:"),
     ("Credits", "credits", ":material/copyright:"),
     ("About", "about", ":material/info:"),
+    ("Data and privacy", "privacy", ":material/shield:"),
     (
         "Report an error",
         "https://github.com/tryph0n/hybrid-tracker/issues/new?template=data-error.yml",
@@ -4766,7 +4769,7 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
     assert top[figures + 12].value.startswith("Each bar is the share")
     assert [tile[0] for tile in tiles_of(at)] == ["At a place", "In a country only"]
     assert len(at.get("plotly_chart")) == 2
-    assert "Where" not in [header.value for header in at.header]
+    assert "Where" not in [header.value for header in at.main.header]
     assert not [md for md in at.markdown if re.match(r"[\d,]+ incidents?: ", md.value)]
 
 
@@ -5011,7 +5014,7 @@ def spy_on_the_pages(monkeypatch):
     return pages, configs
 
 
-def test_the_menu_has_six_entries_and_the_credits_and_about_pages_open_from_their_address(
+def test_the_menu_has_six_entries_and_the_credits_about_and_privacy_pages_open_from_their_address(
     sample_data_dir, monkeypatch
 ):
     pages, _ = spy_on_the_pages(monkeypatch)
@@ -5021,7 +5024,7 @@ def test_the_menu_has_six_entries_and_the_credits_and_about_pages_open_from_thei
         path for path, options in pages.items() if options.get("visibility") == "hidden"
     }
     assert set(pages) == set(PAGE_PATHS)
-    assert hidden == {"credits", "about"}
+    assert hidden == {"credits", "about", "privacy"}
     assert set(pages) - hidden == {
         "overview",
         "map",
@@ -5059,6 +5062,7 @@ def test_the_document_title_is_the_page_title_then_the_site_name_and_the_overvie
         "data": "Data and method - Europe Hybrid Incidents Tracker",
         "credits": "Credits - Europe Hybrid Incidents Tracker",
         "about": "About - Europe Hybrid Incidents Tracker",
+        "privacy": "Data and privacy - Europe Hybrid Incidents Tracker",
     }
 
 
@@ -5444,3 +5448,17 @@ def test_the_overview_timeline_marks_a_first_bar_that_holds_only_part_of_its_mon
         "The lighter first bar counts the incidents from 2024-12-23" in note
         for note in body_notes(at)
     )
+
+
+def test_the_privacy_page_gives_the_controller_the_contact_and_the_sections_of_the_text(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "privacy")
+
+    assert not at.exception
+    assert [title.value for title in at.title] == ["Data and privacy"]
+    assert [header.value for header in at.main.header] == [
+        section.title for section in privacy.privacy_sections()
+    ]
+    text = " ".join(md.value for md in at.markdown)
+    assert f"[{PRIVACY_CONTACT}](mailto:{PRIVACY_CONTACT})" in text

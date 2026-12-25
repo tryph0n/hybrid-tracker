@@ -50,3 +50,14 @@ SOURCE_LABEL = lazy_gettext("Source code")
 
 DOCUMENTATION_LABEL = lazy_gettext("Documentation")
 """The label of the link to the documentation."""
+
+PRIVACY_PATH = "privacy"
+"""The address path of the Data and privacy page, and the folder of its page on the front site."""
+
+PRIVACY_TITLE = lazy_gettext("Data and privacy")
+"""The title of the Data and privacy page and the label of the link to it."""
+
+PRIVACY_DESCRIPTION = lazy_gettext(
+    "Who receives which data of a visitor, why, for how long, and what the visitor can do."
+)
+"""The one-sentence description of the Data and privacy page, for the menu help and the link preview."""

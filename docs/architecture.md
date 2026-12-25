@@ -260,6 +260,7 @@ flowchart TB
   module_app_page_events["app.page_events"]
   module_app_page_map["app.page_map"]
   module_app_page_overview["app.page_overview"]
+  module_app_page_privacy["app.page_privacy"]
   module_app_sidebar["app.sidebar"]
   module_app_state["app.state"]
   module_app_warmup["app.warmup"]
@@ -283,6 +284,7 @@ flowchart TB
   module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
   module_tracker_display_pages["tracker.display.pages"]
+  module_tracker_display_privacy["tracker.display.privacy"]
   module_tracker_display_site["tracker.display.site"]
   module_tracker_display_site_charts["tracker.display.site_charts"]
   module_tracker_display_static_files["tracker.display.static_files"]
@@ -364,6 +366,7 @@ flowchart TB
   module_app_footer --> module_app_page_about
   module_app_footer --> module_app_page_credits
   module_app_footer --> module_app_page_data
+  module_app_footer --> module_app_page_privacy
   module_app_footer --> module_tracker
   module_app_footer --> module_tracker_display_hub
   module_app_footer --> module_tracker_display_pages
@@ -380,6 +383,7 @@ flowchart TB
   module_app_navigation --> module_app_page_events
   module_app_navigation --> module_app_page_map
   module_app_navigation --> module_app_page_overview
+  module_app_navigation --> module_app_page_privacy
   module_app_navigation --> module_tracker_display_texts
   module_app_overview --> module_app_blocks
   module_app_overview --> module_app_cache
@@ -484,6 +488,9 @@ flowchart TB
   module_app_page_overview --> module_app_state
   module_app_page_overview --> module_tracker_display_i18n
   module_app_page_overview --> module_tracker_display_texts
+  module_app_page_privacy --> module_app_blocks
+  module_app_page_privacy --> module_tracker_display_pages
+  module_app_page_privacy --> module_tracker_display_privacy
   module_app_sidebar --> module_app_filter_query
   module_app_sidebar --> module_app_option_labels
   module_app_sidebar --> module_app_page_controls
@@ -564,6 +571,8 @@ flowchart TB
   module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_labels --> module_tracker_sources
   module_tracker_display_pages --> module_tracker_display_i18n
+  module_tracker_display_privacy --> module_tracker_addresses
+  module_tracker_display_privacy --> module_tracker_display_i18n
   module_tracker_display_site --> module_tracker_addresses
   module_tracker_display_site --> module_tracker_clock
   module_tracker_display_site --> module_tracker_display_charts
@@ -571,6 +580,7 @@ flowchart TB
   module_tracker_display_site --> module_tracker_display_hub
   module_tracker_display_site --> module_tracker_display_i18n
   module_tracker_display_site --> module_tracker_display_pages
+  module_tracker_display_site --> module_tracker_display_privacy
   module_tracker_display_site --> module_tracker_display_site_charts
   module_tracker_display_site --> module_tracker_display_steps
   module_tracker_display_site --> module_tracker_display_texts
@@ -780,6 +790,7 @@ flowchart TB
 | `app.page_events` | `src/app/page_events.py` | The Events page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |
 | `app.page_map` | `src/app/page_map.py` | The Geography page: the points map and the countries. | streamlit |
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named. | streamlit |
+| `app.page_privacy` | `src/app/page_privacy.py` | The Data and privacy page: who receives which data of a visitor, why, for how long, and what the visitor can do. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
 | `app.state` | `src/app/state.py` | The view state: the one object that holds the page, the filters and the language. | streamlit |
 | `app.warmup` | `src/app/warmup.py` | Fill the caches that the first visit of the default page reads, with no session. |  |
@@ -803,6 +814,7 @@ flowchart TB
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours, country names and source names of the dashboard. |  |
 | `tracker.display.pages` | `src/tracker/display/pages.py` | The labels and the address paths that the dashboard and the static front page share. |  |
+| `tracker.display.privacy` | `src/tracker/display/privacy.py` | The "Data and privacy" text: who receives which data of a visitor, why, for how long, and what the visitor can do. |  |
 | `tracker.display.site` | `src/tracker/display/site.py` | The static front page: one HTML page per language, built from the published tables. | pandas, plotly |
 | `tracker.display.site_charts` | `src/tracker/display/site_charts.py` | The charts of the front page in both themes, and the script that draws the one of the setting. | plotly |
 | `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash and notice helpers that the scripts of \`src/static/\` files share. |  |

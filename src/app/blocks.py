@@ -81,6 +81,9 @@ CREDITS_ICON = ":material/copyright:"
 ABOUT_ICON = ":material/info:"
 """The icon of a link that opens the About page."""
 
+PRIVACY_ICON = ":material/shield:"
+"""The icon of a link that opens the Data and privacy page."""
+
 
 def view_params(view: ViewState, query: str | None = None) -> dict[str, list[str]]:
     """Return the query parameters of a link from one page to another.
