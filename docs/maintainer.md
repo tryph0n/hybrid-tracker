@@ -1126,15 +1126,16 @@ requests of the browser. `uv run pytest` with no path runs no browser test.
 
 ## Pipeline
 
-Three workflows in `.github/workflows/` run the system. The
+Four workflows in `.github/workflows/` run the system. The
 [job table of the architecture page](architecture.md#pipeline) lists the jobs,
 how they connect and when each one runs.
 
 | File | Runs on | Does |
 |---|---|---|
 | `ci.yml` | each pull request, each push to `main`, and a call from `deploy.yml` | The checks. It needs no secret. |
-| `data.yml` | a dispatch call of the external scheduler each day at 04:17 UTC (input `scheduled` true), and by hand | Refresh, build, publish, quality, the static front page on GitHub Pages, alerts and heartbeat. One run at a time (concurrency group `data`). |
-| `deploy.yml` | a push to `main` that changes a file of the image | Checks, then image, deploy and a health check. |
+| `data.yml` | a dispatch call of the external scheduler each day at 04:17 UTC (input `scheduled` true), and by hand | Refresh, build, publish, quality, the static front page (a call of `pages.yml` after the publish), alerts and heartbeat. One run at a time (concurrency group `data`). |
+| `deploy.yml` | a push to `main` that changes a file of the image | Checks, then image, deploy and a health check, and the static front page (a call of `pages.yml` after the checks, next to the image). |
+| `pages.yml` | a call from `deploy.yml` or `data.yml`, and by hand | The static front page on GitHub Pages. One deploy at a time (concurrency group `pages`, queued, never cancelled). |
 
 The jobs of `ci.yml` have fixed names, and a branch rule can require them by
 name: `Lint`, `Tests`, `Docs`, `Changelog` and `Docker build check`. Do not add
@@ -1146,12 +1147,16 @@ keep `if:` out of these jobs, so a required check always runs.
   published tables. The bot writes nothing to `main`: the data goes to the raw
   store and, with the publish job, to the two datasets. The tests do not run
   there: Tests runs in `ci.yml`.
-- The Pages job runs after Publish, and only when Publish succeeded, on `main` only. It reads no artifact: `tracker site` reads the published dataset on the Hub,
-  installs without Streamlit, compiles the catalogues (`pybabel compile`), builds the site with
+- The Pages job is in `pages.yml`. `deploy.yml` calls it after the checks of each merge that changes an
+  image file, `data.yml` calls it after Publish (and only when Publish succeeded), and it can run by hand.
+  It runs on `main` only and checks out the head of `main`. It reads no artifact: `tracker site` reads the
+  published dataset on the Hub at the revision of the dashboard (`HYBRID_TRACKER_REVISION` is set on Render only, so the page
+  reads `main`). The job installs without Streamlit, compiles the catalogues (`pybabel compile`), builds the site with
   `tracker site`, which fails when a language has no compiled catalogue, deploys it through the
   `github-pages` environment (branch policy `main`), then requests `/en/` and `/fr/` and fails
   unless both answer 200. The site is at https://tryph0n.github.io/hybrid-tracker/ after the first
-  data run on `main`.
+  run of the job on `main`. A change to `pages.yml` alone goes live at the next data run or a manual run,
+  because it is not a file of the image.
 - A data run changes no file of the repository, so it starts no `deploy.yml` run. A new
   snapshot of the published events reaches the image with the next change of an
   image file. This is acceptable, because the app reads the Hub first.
@@ -1477,7 +1482,7 @@ a deletion: keep this time short.
 
 ## Runbook
 
-A failed run shows a red job in Actions. Read the log of that job first. The jobs of a pull request come from `ci.yml`, the jobs of the daily run from `data.yml`, and the image and Deploy jobs from `deploy.yml`.
+A failed run shows a red job in Actions. Read the log of that job first. The jobs of a pull request come from `ci.yml`, the jobs of the daily run from `data.yml`, the image and Deploy jobs from `deploy.yml`, and the GitHub Pages job from `pages.yml` (it shows in the run that called it).
 
 | Failed job | Likely cause | Action |
 |---|---|---|
@@ -1523,7 +1528,7 @@ Three signals tell the owner that the data does not refresh.
   or ping the heartbeat monitor. A cancel by hand in a run with no failed job
   opens no issue, closes none and sends no ping.
 - The heartbeat waits for Data, Hugging Face publish and Source alerts only: a failed GitHub Pages job
-  opens the failure issue and does not stop the ping.
+  (a call of `pages.yml`) opens the failure issue and does not stop the ping.
 - A successful daily run pings a heartbeat monitor (an OpenStatus heartbeat
   with a period of 1 day and a grace of 1 day), with the address in
   `HEARTBEAT_URL`. A manual run without the input `scheduled` does not ping. The monitor alerts the owner
