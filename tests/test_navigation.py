@@ -54,8 +54,8 @@ def filter_use_of_every_page():
     }
 
 
-def test_only_data_credits_and_about_use_no_filter():
-    from app import page_about, page_credits, page_data
+def test_only_data_credits_about_and_privacy_use_no_filter():
+    from app import page_about, page_credits, page_data, page_privacy
 
     at = AppTest.from_function(filter_use_of_every_page).run()
     assert not at.exception
@@ -66,4 +66,5 @@ def test_only_data_credits_and_about_use_no_filter():
         page_data.URL_PATH,
         page_credits.URL_PATH,
         page_about.URL_PATH,
+        page_privacy.URL_PATH,
     }
