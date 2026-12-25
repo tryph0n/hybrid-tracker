@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from tracker.addresses import PRIVACY_CONTACT, PRIVACY_CONTROLLER
 from tracker.display import formats
 from tracker.display.i18n import gettext
+from tracker.display.pages import THEME_KEY
 
 SOURCES_READ_ON = datetime.date(2026, 12, 25)
 """The date on which the policies that the text cites were read, shown in the text."""
@@ -187,7 +188,15 @@ def privacy_sections() -> tuple[Section, ...]:
         Section(
             gettext("Cookies and stored values"),
             (
-                paragraph(gettext("The front page stores nothing on your device.")),
+                paragraph(
+                    gettext(
+                        "When you choose Light or Dark, the front page keeps this "
+                        "choice in the local storage of your browser, under the key "
+                        "{key}. When you choose System, it removes the key. The key "
+                        "holds only the word light or dark, no identifier, and the "
+                        "page sends it to no server."
+                    ).format(key=THEME_KEY)
+                ),
                 paragraph(
                     gettext(
                         "The dashboard stores the theme setting (System, Light or "
@@ -209,10 +218,11 @@ def privacy_sections() -> tuple[Section, ...]:
                 ),
                 paragraph(
                     gettext(
-                        "The theme value needs no consent: the French data protection "
-                        "authority considers that the trackers that personalise the "
-                        "user interface can be regarded as exempt when this is an "
-                        "intrinsic and expected part of the service ({deliberation})."
+                        "The theme values of the front page and of the dashboard need "
+                        "no consent: the French data protection authority considers "
+                        "that the trackers that personalise the user interface can be "
+                        "regarded as exempt when this is an intrinsic and expected "
+                        "part of the service ({deliberation})."
                     ),
                     deliberation=Link(
                         gettext("CNIL, deliberation 2020-091, point 49"), CNIL_URL
