@@ -193,7 +193,7 @@ def privacy_sections() -> tuple[Section, ...]:
                         "When you choose Light or Dark, the front page keeps this "
                         "choice in the local storage of your browser, under the key "
                         "{key}. When you choose System, it removes the key. The key "
-                        "holds only the word light or dark, no identifier, and the "
+                        'holds only the word "light" or "dark", no identifier, and the '
                         "page sends it to no server."
                     ).format(key=THEME_KEY)
                 ),
