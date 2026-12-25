@@ -3,13 +3,15 @@
 The app draws the layer on a small free instance, so it reads this file and no
 month file of the table. The file has one row per period and cell: the share
 of aircraft-hours with low navigation quality over the days of the period, the
-first and last day with data in the period, and the shape of the cell, because
-the app cannot import `h3`.
+first and last day with data in the period, the two sums behind the share and
+the number of days with a row for the cell. The shapes of the cells are in a
+static file of the app (`scripts/make_gnss_cells.py`), not in this file.
 
 The share of a cell is the sum of its `low_quality_count` over the sum of its
 `total_aircraft_count` (times 100, as `low_quality_percent` of the month files),
 not the mean of the daily percentages. The month files are read one at a time
-and summed per cell, so the whole table is never held in memory.
+and summed per cell, so the whole table is never held in memory. The check of
+the written file fails when a cell has no shape.
 """
 
 import logging
@@ -21,7 +23,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
-from tracker import clock
+from tracker import clock, gnss_cells
 from tracker.errors import UserError
 from tracker.layout import GNSS_LAYER_FILE
 from tracker.periods import PERIODS, first_day
@@ -35,28 +37,16 @@ SCHEMA = pa.schema(
         ("last_day", pa.date32()),
         ("h3_index", pa.string()),
         ("low_quality_percent", pa.float64()),
-        ("boundary", pa.list_(pa.list_(pa.float64()))),
+        ("low_quality_count", pa.int64()),
+        ("total_aircraft_count", pa.int64()),
+        ("days_with_data", pa.int64()),
     ]
 )
-"""The columns of the file. `boundary` is the closed ring of the cell as
-GeoJSON gives it: `[longitude, latitude]` pairs, the first pair repeated last."""
+"""The columns of the file."""
 
 READ = ["day", "h3_index", "low_quality_count", "total_aircraft_count"]
 COUNTS = ["low_quality_count", "total_aircraft_count"]
-
-
-def boundary(cell: str) -> list[list[float]]:
-    """The closed ring of an H3 cell, as `[longitude, latitude]` pairs.
-
-    `h3` is imported here, as in `tracker.sources.stanford`.
-
-    Raises:
-        ValueError: The cell is not a valid H3 cell (raised by `h3`).
-    """
-    import h3
-
-    ring = [[lng, lat] for lat, lng in h3.cell_to_boundary(cell)]
-    return [*ring, ring[0]]
+DAYS = "days_with_data"
 
 
 class Window:
@@ -66,7 +56,7 @@ class Window:
         self.start = start
         self.end = end
         self.sums = pd.DataFrame(
-            {column: pd.Series(dtype="int64") for column in COUNTS}
+            {column: pd.Series(dtype="int64") for column in [*COUNTS, DAYS]}
         ).rename_axis("h3_index")
         self.days: tuple[date, date] | None = None
 
@@ -89,9 +79,14 @@ class Window:
         )
         added = (
             rows.group_by("h3_index")
-            .aggregate([(column, "sum") for column in COUNTS])
+            .aggregate([*((column, "sum") for column in COUNTS), ("day", "count")])
             .to_pandas()
-            .rename(columns={f"{column}_sum": column for column in COUNTS})
+            .rename(
+                columns={
+                    **{f"{column}_sum": column for column in COUNTS},
+                    "day_count": DAYS,
+                }
+            )
             .set_index("h3_index")
         )
         self.sums = self.sums.add(added, fill_value=0).astype("int64")
@@ -122,15 +117,11 @@ def layer(folder: Path | None, today: date) -> pa.Table:
         for window in windows.values():
             window.add(month)
         del month
-    shapes: dict[str, list[list[float]]] = {}
     parts = []
     for name, window in windows.items():
         if window.days is None:
             continue
         sums = window.sums.sort_index()
-        for cell in sums.index:
-            if cell not in shapes:
-                shapes[cell] = boundary(cell)
         parts.append(
             pa.table(
                 {
@@ -141,7 +132,7 @@ def layer(folder: Path | None, today: date) -> pa.Table:
                     "low_quality_percent": list(
                         sums["low_quality_count"] / sums["total_aircraft_count"] * 100
                     ),
-                    "boundary": [shapes[cell] for cell in sums.index],
+                    **{column: list(sums[column]) for column in [*COUNTS, DAYS]},
                 },
                 schema=SCHEMA,
             )
@@ -157,11 +148,22 @@ def export(folder: Path, month_folder: Path | None) -> None:
 
 
 def check(folder: Path) -> None:
-    """Check the written layer file against its schema.
+    """Check the written layer file against its schema and the shapes file.
+
+    plotly.js draws nothing for a cell with no shape and gives no error, so the
+    run stops here, before the publish.
 
     Raises:
-        UserError: The columns or their types differ from `SCHEMA`.
+        UserError: The columns or their types differ from `SCHEMA`, or a cell
+            is not in the shapes file.
     """
     schema = pq.read_schema(folder / GNSS_LAYER_FILE)
     if schema.remove_metadata() != SCHEMA:
         raise UserError(f"{GNSS_LAYER_FILE} breaks its schema: {schema.names}")
+    cells = pq.read_table(folder / GNSS_LAYER_FILE, columns=["h3_index"])["h3_index"]
+    missing = sorted(set(cells.unique().to_pylist()) - gnss_cells.cell_ids().keys())
+    if missing:
+        raise UserError(
+            f"{GNSS_LAYER_FILE} has {len(missing)} cells that are not in the "
+            f"shapes file, for example {', '.join(missing[:5])}"
+        )

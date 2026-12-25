@@ -125,20 +125,52 @@ def test_a_run_with_no_month_file_gives_the_columns_and_no_row(tmp_path):
     assert gnss_layer.layer(tmp_path, TODAY).num_rows == 0
 
 
-def test_each_cell_is_a_valid_resolution_4_cell_with_the_boundary_of_that_cell(
-    tmp_path,
-):
+def test_each_cell_is_a_valid_resolution_4_cell(tmp_path):
     write_month(tmp_path, "2026-12", [(date(2026, 12, 10), PARIS, 1, 2)])
 
-    row = gnss_layer.layer(tmp_path, TODAY).to_pylist()[0]
+    cell = gnss_layer.layer(tmp_path, TODAY).to_pylist()[0]["h3_index"]
 
-    assert h3.is_valid_cell(row["h3_index"])
-    assert h3.get_resolution(row["h3_index"]) == 4
-    ring = row["boundary"]
-    assert len(ring) == 7
-    assert ring[0] == ring[-1]
-    assert ring[0] == pytest.approx([2.2491461478001433, 49.03621817328168])
-    assert ring[1] == pytest.approx([1.938399599715183, 48.97959590217214])
+    assert h3.is_valid_cell(cell)
+    assert h3.get_resolution(cell) == 4
+
+
+def test_the_counts_and_the_days_with_data_are_sums_over_the_days_of_the_period(
+    tmp_path,
+):
+    write_month(
+        tmp_path,
+        "2026-11",
+        [
+            (date(2026, 11, 20), PARIS, 5, 50),
+            (date(2026, 11, 30), PARIS, 1, 2),
+            (date(2026, 11, 30), WARSAW, 2, 3),
+        ],
+    )
+    write_month(
+        tmp_path,
+        "2026-12",
+        [(date(2026, 12, 1), PARIS, 99, 998), (date(2026, 12, 3), PARIS, 4, 5)],
+    )
+
+    table = gnss_layer.layer(tmp_path, TODAY)
+    rows = rows_of(table)
+
+    assert "boundary" not in table.column_names
+    counts = {
+        key: (
+            row["low_quality_count"],
+            row["total_aircraft_count"],
+            row["days_with_data"],
+        )
+        for key, row in rows.items()
+        if key[0] in ("30d", "90d")
+    }
+    assert counts == {
+        ("30d", PARIS): (104, 1005, 3),
+        ("30d", WARSAW): (2, 3, 1),
+        ("90d", PARIS): (109, 1055, 4),
+        ("90d", WARSAW): (2, 3, 1),
+    }
 
 
 def test_the_written_file_has_the_columns_and_types_that_the_check_reads(
@@ -155,7 +187,9 @@ def test_the_written_file_has_the_columns_and_types_that_the_check_reads(
         "last_day",
         "h3_index",
         "low_quality_percent",
-        "boundary",
+        "low_quality_count",
+        "total_aircraft_count",
+        "days_with_data",
     ]
     assert pq.read_table(tmp_path / GNSS_LAYER_FILE).num_rows == 4
     gnss_layer.check(tmp_path)
@@ -165,4 +199,21 @@ def test_a_layer_file_with_other_columns_fails_the_check(tmp_path):
     pq.write_table(pa.table({"period": ["all"]}), tmp_path / GNSS_LAYER_FILE)
 
     with pytest.raises(UserError, match="gnss_layer.parquet breaks its schema"):
+        gnss_layer.check(tmp_path)
+
+
+def test_a_layer_file_with_a_cell_that_has_no_shape_fails_the_check_and_names_it(
+    tmp_path,
+):
+    outside = h3.latlng_to_cell(-30.0, 140.0, 4)
+    write_month(
+        tmp_path / "months",
+        "2026-12",
+        [(date(2026, 12, 10), PARIS, 1, 2), (date(2026, 12, 10), outside, 1, 2)],
+    )
+    pq.write_table(
+        gnss_layer.layer(tmp_path / "months", TODAY), tmp_path / GNSS_LAYER_FILE
+    )
+
+    with pytest.raises(UserError, match=outside):
         gnss_layer.check(tmp_path)
