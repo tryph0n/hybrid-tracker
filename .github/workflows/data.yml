@@ -131,13 +131,13 @@ jobs:
           HF_OIDC_RESOURCE: datasets/sam-bot/europe-hybrid-incidents-nc
         run: uv run tracker publish nc
 
-  # The static front page: built from the published tables with Streamlit not installed,
-  # then deployed to GitHub Pages. The last step checks that both pages answer.
+  # The static front page: built from the published dataset on the Hub, after the publish job,
+  # with Streamlit not installed, then deployed to GitHub Pages. The last step checks that both pages answer.
   # Only report-failure and close-failure need it: the heartbeat does not wait for it, so a
   # failed Pages job opens the failure issue and does not stop the ping.
   pages:
     name: GitHub Pages
-    needs: data
+    needs: publish
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

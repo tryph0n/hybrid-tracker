@@ -1146,7 +1146,7 @@ keep `if:` out of these jobs, so a required check always runs.
   published tables. The bot writes nothing to `main`: the data goes to the raw
   store and, with the publish job, to the two datasets. The tests do not run
   there: Tests runs in `ci.yml`.
-- The Pages job runs after Data, on `main` only. It reads no artifact: `tracker site` reads the published dataset on the Hub,
+- The Pages job runs after Publish, and only when Publish succeeded, on `main` only. It reads no artifact: `tracker site` reads the published dataset on the Hub,
   installs without Streamlit, compiles the catalogues (`pybabel compile`), builds the site with
   `tracker site`, which fails when a language has no compiled catalogue, deploys it through the
   `github-pages` environment (branch policy `main`), then requests `/en/` and `/fr/` and fails

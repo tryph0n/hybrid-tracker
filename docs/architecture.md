@@ -129,7 +129,7 @@ flowchart LR
   job_heartbeat["Heartbeat"]:::conditional
   job_data --> job_history
   job_data --> job_publish
-  job_data --> job_pages
+  job_publish --> job_pages
   job_data --> job_report_failure
   job_publish --> job_report_failure
   job_pages --> job_report_failure

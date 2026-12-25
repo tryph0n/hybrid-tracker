@@ -20,6 +20,7 @@ CHECK = next(
 def test_the_pages_job_runs_on_main_only_and_builds_without_streamlit():
     commands = [step.get("run", "") for step in PAGES["steps"]]
     assert PAGES["if"] == "github.ref == 'refs/heads/main'"
+    assert PAGES["needs"] == "publish"
     assert "uv sync --locked --no-install-package streamlit" in commands
     assert "uv run --no-sync tracker site --out site" in commands
 
