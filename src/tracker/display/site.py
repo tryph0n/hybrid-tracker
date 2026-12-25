@@ -27,7 +27,7 @@ import plotly.graph_objects as go
 from plotly.offline import get_plotlyjs
 
 from tracker import clock
-from tracker.addresses import DASHBOARD_URL, SITE_URL
+from tracker.addresses import DASHBOARD_URL, SITE_URL, WAKE_PATH
 from tracker.display import charts, i18n
 from tracker.display.design import (
     CAPTION_OPACITY,
@@ -106,9 +106,6 @@ FONTS_FOLDER = "fonts"
 
 MODES = {"light": False, "dark": True}
 """The themes of the page, by the names of the figures of a chart, with the `dark` flag of each."""
-
-WAKE_PATH = "_stcore/health"
-"""The path of the dashboard that the front page requests to start it, the health path that the deploy check also requests."""
 
 LOGO_FILE = "logo.svg"
 """The name of the logo at the root of the site, the same file as the logo of the dashboard."""
