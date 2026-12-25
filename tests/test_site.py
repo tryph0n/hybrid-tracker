@@ -19,7 +19,7 @@ from tracker.addresses import DASHBOARD_URL, PRIVACY_CONTACT, SITE_URL
 from tracker.display import charts, i18n, site
 from tracker.display.pages import PROJECT_SENTENCE, WARNING
 from tracker.display.site_charts import THEME_CONTROL_ID
-from tracker.display.texts import map_notes
+from tracker.display.texts import latest_caption, latest_heading, map_notes
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
 from tracker.sources import DOCUMENTATION_URL, ERROR_FORM_URL, REPOSITORY_URL
@@ -639,3 +639,212 @@ def test_the_count_line_names_each_source_with_coordinates(sample_data_dir, tmp_
     assert section.startswith(
         "<h2>Where</h2>\n<p>16 of 18 incidents have a point on the map, all from EODI, Leiden.</p>"
     )
+
+
+NEWEST = "eodi:EODI-2026-00148"
+"""The newest incident of the sample events, first of the lines of the default filters."""
+
+LATEST_TITLES = [
+    "Possible drone flies over Moldovan airspace after massive attacks on Ukraine",
+    "Drones over Hanover airport force flight diversions",
+    "A Gerbera drone crashes onto a house in Cuhureștii de Jos, Moldova",
+    "Possible drones fly over Beauvechain military base and other locations in Belgium",
+    "Vilnius airport closure due to suspected balloons",
+]
+"""The titles of the first five lines of the default filters, in their order."""
+
+LATEST_SECTION = re.compile(
+    r'<section><h2>([^<]*)</h2>\n<ol class="latest">\n(.*?)\n</ol>\n'
+    r'<p class="caption">([^<]*)</p></section>',
+    re.DOTALL,
+)
+
+
+def latest_of(text):
+    """The heading, the items and the caption of the section of the newest incidents.
+
+    Each item is its text with no tag, and the addresses that it links.
+    """
+    heading, items, caption = LATEST_SECTION.search(text).groups()
+    return (
+        html.unescape(heading),
+        [
+            (
+                " ".join(
+                    html.unescape(
+                        re.sub(r"<[^>]+>", "", item.replace("<br>", " "))
+                    ).split()
+                ),
+                re.findall(r'href="([^"]*)"', item),
+            )
+            for item in items.split("<li>")[1:]
+        ],
+        html.unescape(caption),
+    )
+
+
+def clustered(events):
+    """These events with one incident for each row, as the tables of the dataset have them."""
+    return events.assign(
+        cluster_id=events["event_id"], n_sources=1, is_canonical=True
+    ).reset_index(drop=True)
+
+
+def latest_in(events, tmp_path):
+    """Build the site from these events and read the section of the newest incidents of the English page."""
+    text = (build_from(events, tmp_path) / "en" / "index.html").read_text("utf-8")
+    return latest_of(text)
+
+
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_the_five_newest_incidents_come_after_the_refresh_line_and_before_the_timeline_with_the_heading_and_caption_of_the_overview(
+    built, code
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+
+    heading, items, caption = latest_of(text)
+
+    with i18n.language_of(code):
+        assert heading == latest_heading()
+        assert caption == latest_caption(5)
+    assert text.index("Data from 2 sources.") < text.index('<ol class="latest">')
+    assert text.index("</ol>") < text.index('id="timeline"')
+    starts = [
+        f"{date} {title}"
+        for date, title in zip(
+            ["2026-09-26", "2025-12-26", "2025-11-25", "2025-11-17", "2025-10-04"],
+            LATEST_TITLES,
+        )
+    ]
+    assert len(items) == 5
+    assert [item[0][: len(start)] for item, start in zip(items, starts)] == starts
+
+
+def test_each_item_gives_the_countries_the_domain_the_status_and_the_linked_source_of_its_incident(
+    built,
+):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+
+    _, items, _ = latest_of(text)
+
+    assert items[0] == (
+        (
+            "2026-09-26 Possible drone flies over Moldovan airspace after massive attacks "
+            "on Ukraine Moldova Air Status Reported, not confirmed Source EODI"
+        ),
+        ["https://droneobservatory.eu/EODI-2026-00148"],
+    )
+    assert items[1][0].endswith("Germany Air Status Confirmed Source EODI")
+    assert items[1][1] == ["https://droneobservatory.eu/EODI-2025-00001"]
+
+
+def test_the_french_page_lists_the_newest_incidents_with_the_french_heading_caption_and_labels_and_the_title_of_the_source(
+    real_french_catalogue, built
+):
+    text = (built / "fr" / "index.html").read_text(encoding="utf-8")
+    with i18n.language_of("fr"):
+        caption = html.escape(latest_caption(5))
+    with i18n.language_of("en"):
+        english = html.escape(latest_caption(5))
+
+    heading, items, _ = latest_of(text)
+
+    assert caption != english
+    assert f'<p class="caption">{caption}</p></section>' in text
+    assert heading == "Derniers événements"
+    assert items[0][0] == (
+        "2026-09-26 Possible drone flies over Moldovan airspace after massive attacks "
+        "on Ukraine Moldavie Aérien Statut Signalé, non confirmé Source EODI"
+    )
+
+
+def test_an_approximate_date_and_a_month_date_show_as_the_tables_of_the_dashboard_write_them(
+    sample_data_dir, tmp_path
+):
+    events = read_all_events()
+    newest = events["event_id"] == NEWEST
+    events.loc[newest, "date_precision"] = "approximate"
+    second = events["event_id"] == "eodi:EODI-2025-00001"
+    events.loc[second, "date_precision"] = "month"
+
+    _, items, _ = latest_in(events, tmp_path)
+
+    assert items[0][0].startswith("2026-09-26~ Possible drone")
+    assert items[1][0].startswith("2025-12 Drones over Hanover")
+
+
+def test_an_incident_from_two_sources_names_each_source_once_in_the_source_order_with_its_link_and_the_other_incidents_name_one(
+    sample_data_dir, tmp_path
+):
+    events = clustered(read_all_events())
+    leiden = events["source"] == "leiden"
+    events.loc[leiden, "url"] = "https://example.org/leiden-record"
+    events.loc[events.index[leiden][0], ["cluster_id", "n_sources"]] = [NEWEST, 2]
+    events.loc[events["event_id"] == NEWEST, "n_sources"] = 2
+
+    _, items, _ = latest_in(events.iloc[::-1], tmp_path)
+
+    assert items[0][0].endswith("Source EODI, Leiden")
+    assert items[0][1] == [
+        "https://droneobservatory.eu/EODI-2026-00148",
+        "https://example.org/leiden-record",
+    ]
+    assert all("Leiden" not in item[0] for item in items[1:])
+    assert all(len(item[1]) == 1 for item in items[1:])
+
+
+def test_an_incident_with_no_country_has_no_country_text_and_no_empty_mark(
+    sample_data_dir, tmp_path
+):
+    events = read_all_events()
+    events.loc[events["event_id"] == NEWEST, "countries"] = ""
+
+    _, items, _ = latest_in(events, tmp_path)
+
+    assert items[0][0] == (
+        "2026-09-26 Possible drone flies over Moldovan airspace after massive attacks "
+        "on Ukraine Air Status Reported, not confirmed Source EODI"
+    )
+
+
+@pytest.mark.parametrize(
+    "url", ["javascript:alert(1)", None], ids=["scheme", "missing"]
+)
+def test_a_source_url_that_is_not_a_web_address_gives_the_name_as_text_and_a_title_with_a_tag_shows_as_text(
+    sample_data_dir, tmp_path, url
+):
+    events = read_all_events()
+    newest = events["event_id"] == NEWEST
+    events.loc[newest, "url"] = url
+    events.loc[newest, "title"] = "<script>alert(2)</script>"
+
+    out = build_from(events, tmp_path)
+    text = (out / "en" / "index.html").read_text(encoding="utf-8")
+    _, items, _ = latest_of(text)
+
+    assert items[0] == (
+        "2026-09-26 <script>alert(2)</script> Moldova Air Status Reported, not confirmed Source EODI",
+        [],
+    )
+    assert "<script>alert(2)" not in text
+    assert "javascript:" not in text
+
+
+@pytest.mark.parametrize(
+    ("rows", "caption"),
+    [
+        (1, "The event with the newest date."),
+        (3, "The 3 events with the newest dates, newest first"),
+    ],
+    ids=["one", "three"],
+)
+def test_a_page_with_fewer_than_five_incidents_lists_each_and_the_caption_has_the_form_for_that_count(
+    sample_data_dir, tmp_path, rows, caption
+):
+    events = read_all_events()
+    events = events[events["source"] == "eodi"].sort_values("date").head(rows)
+
+    _, items, text = latest_in(events, tmp_path)
+
+    assert len(items) == rows
+    assert text.startswith(caption)

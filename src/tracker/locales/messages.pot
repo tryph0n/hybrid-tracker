@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 00:34+0100\n"
+"POT-Creation-Date: 2026-12-26 00:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -998,7 +998,7 @@ msgstr ""
 msgid "Reset filters"
 msgstr ""
 
-#: src/app/where.py:76 src/tracker/display/site.py:533
+#: src/app/where.py:76 src/tracker/display/site.py:616
 msgid "Where"
 msgstr ""
 
@@ -1645,31 +1645,31 @@ msgid ""
 "later, and this text does not follow it."
 msgstr ""
 
-#: src/tracker/display/site.py:417
+#: src/tracker/display/site.py:500
 msgid "System"
 msgstr ""
 
-#: src/tracker/display/site.py:418
+#: src/tracker/display/site.py:501
 msgid "Light"
 msgstr ""
 
-#: src/tracker/display/site.py:419
+#: src/tracker/display/site.py:502
 msgid "Dark"
 msgstr ""
 
-#: src/tracker/display/site.py:424
+#: src/tracker/display/site.py:507
 msgid "Theme"
 msgstr ""
 
-#: src/tracker/display/site.py:585
+#: src/tracker/display/site.py:668
 msgid "Open the dashboard"
 msgstr ""
 
-#: src/tracker/display/site.py:586
+#: src/tracker/display/site.py:669
 msgid "The dashboard can take about one minute to open."
 msgstr ""
 
-#: src/tracker/display/site.py:587
+#: src/tracker/display/site.py:670
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "

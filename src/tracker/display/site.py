@@ -2,9 +2,10 @@
 
 The page is a second front end on the same core as the dashboard. It takes the
 tables of the default filters (`views.default_filters`), the four headline
-figures (`texts.figure_values`), the timeline and the points map from the same
-functions as the pages of the dashboard, and writes them as Plotly HTML. It has no
-Streamlit code and imports nothing from `src/app/`, so it runs where Streamlit is
+figures (`texts.figure_values`), the five newest incidents (`views.latest_lines`),
+the timeline and the points map from the same functions as the pages of the
+dashboard, and writes them as Plotly HTML.
+It has no Streamlit code and imports nothing from `src/app/`, so it runs where Streamlit is
 not installed. The page shows the state of the last data run, not live data.
 
 The site folder holds `index.html` (a redirect to the English page), `<language>/index.html`,
@@ -44,7 +45,7 @@ from tracker.display.design import (
     theme_colours,
 )
 from tracker.display.hub import Published
-from tracker.display.labels import SOURCE_NAMES
+from tracker.display.labels import FIELD_LABELS, SOURCE_NAMES
 from tracker.display.pages import (
     ABOUT_PATH,
     ABOUT_TITLE,
@@ -83,18 +84,25 @@ from tracker.display.texts import (
     figure_values,
     last_30_change,
     last_30_sources,
+    latest_caption,
+    latest_heading,
     map_count_line,
     refresh_of,
     shown_timeline_notes,
     timeline_title,
 )
 from tracker.display.views import (
+    APPROXIMATE_MARK,
     Shown,
     coordinate_coverage,
+    date_texts,
     default_filters,
+    field_text,
+    latest_lines,
     prepare_events,
     published_sources,
     registry_tables,
+    source_links,
 )
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
@@ -106,6 +114,9 @@ from tracker.sources import (
 )
 
 logger = logging.getLogger(__name__)
+
+WEB_SCHEMES = ("http://", "https://")
+"""The start of a URL that the page links: any other value from the data shows as text."""
 
 STYLE_FILE = "site.css"
 """The name of the style sheet at the root of the site, read by each page."""
@@ -172,6 +183,10 @@ padding:.75rem;margin:1rem 0}
 .figures li{flex:1 1 10rem;margin:0}
 .figures .label,.figures .value,.figures .line{display:block}
 .figures .value{font-size:$metric_size;font-weight:600}
+.latest{margin:0;padding:0;list-style:none}
+.latest li{padding:.5rem 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.latest li:first-child{border-top:0}
+.latest .title{font-weight:600}
 .button{display:inline-block;margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;\
 background:var(--primary);color:var(--button-text);text-decoration:none}
 footer{margin-top:2rem;font-size:.875rem}
@@ -370,6 +385,74 @@ def figures_list(shown: Shown) -> str:
         for key, label in TILE_LABELS.items()
     )
     return f'<ul class="figures">\n{items}\n</ul>'
+
+
+def source_link_html(name: str, url: object) -> str:
+    """The short name of a source, linked to its record when the URL is a web address.
+
+    The URL comes from the data of the source, which no check limits to web
+    addresses, so any other value (`javascript:` included) gives the name as plain text.
+    """
+    text = html.escape(SOURCE_NAMES[name])
+    if isinstance(url, str) and url.startswith(WEB_SCHEMES):
+        return f'<a href="{html.escape(url)}">{text}</a>'
+    return text
+
+
+def latest_item_html(line: pd.Series, date: str, sources: list[str]) -> str:
+    """One item of the newest incidents, in the order of the Overview block, then the status and the sources.
+
+    Args:
+        line: The incident line.
+        date: The text of its date, from `date_texts`.
+        sources: The HTML of each source of the incident, from `source_link_html`.
+    """
+    where = "".join(
+        f'<span class="{css}">{html.escape(field_text(line[column]))}</span> '
+        for css, column in (
+            ("countries", "country_names"),
+            ("domain", "domain_label"),
+        )
+        if field_text(line[column])
+    )
+    stamp = html.escape(date.removesuffix(APPROXIMATE_MARK))
+    status_label = html.escape(str(FIELD_LABELS["event_status"]))
+    source_label = html.escape(str(FIELD_LABELS["source"]))
+    return (
+        f'<li><time datetime="{stamp}">{html.escape(date)}</time> '
+        f'<span class="title">{html.escape(field_text(line["title"]))}</span><br>'
+        f"{where}"
+        f'<span class="caption">{status_label}</span> '
+        f'<span class="status">{html.escape(line["status_label"])}</span> '
+        f'<span class="caption">{source_label}</span> '
+        f'<span class="sources">{", ".join(sources)}</span></li>'
+    )
+
+
+def latest_html(shown: Shown) -> str:
+    """The section of the newest incidents: the lines of the Overview block, with their sources.
+
+    Each item names each source of the incident once, in the source order, linked
+    to its record. The title is the text of the source, whatever the page language.
+    """
+    latest = latest_lines(shown)
+    links = source_links(shown.listed, shown.link_sources)
+    dates = date_texts(latest["date"], latest["date_precision"])
+    items = []
+    for date, (_, line) in zip(dates, latest.iterrows(), strict=True):
+        cluster = line["cluster_id"]
+        sources = [
+            source_link_html(name, links[name][cluster])
+            for name in shown.link_sources
+            if cluster in links[name]
+        ]
+        items.append(latest_item_html(line, date, sources))
+    listing = "\n".join(items)
+    return (
+        f"<section><h2>{html.escape(latest_heading())}</h2>\n"
+        f'<ol class="latest">\n{listing}\n</ol>\n'
+        f'<p class="caption">{html.escape(latest_caption(len(latest)))}</p></section>'
+    )
 
 
 def note_blocks_html(notes: ChartNotes) -> str:
@@ -587,6 +670,7 @@ def page(
 <p>{html.escape(i18n.gettext("This page is a summary. Only the dashboard has the filters, the table of incidents with its search and its detail panel, the pages by country and by actor, and the CSV downloads."))}</p>
 {figures_list(shown)}
 <p>{html.escape(refresh_of(quality, len(listed)))}</p>
+{latest_html(shown)}
 <section><h2>{html.escape(timeline_title(weekly))}</h2>
 {chart_html(timelines, config, "timeline")}
 <p>{html.escape(notes.visible)}</p>
