@@ -128,7 +128,9 @@ STYLE = Template(
     """@font-face{font-family:$face;src:url($font_file) format("woff2");\
 font-weight:$weight;font-style:$style;font-display:swap}
 :root{color-scheme:light dark;$light}
-@media (prefers-color-scheme: dark){:root{$dark}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){$dark}}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark;$dark}
 body{font-family:$font;line-height:1.5;margin:0;\
 color:var(--text);background:var(--page)}
 h1,h2,h3,h4,h5,h6{font-family:$heading_font}
@@ -201,8 +203,12 @@ def body_face() -> FontFace:
 def style_sheet() -> str:
     """The style sheet of the site: the colours of both themes, the fonts, the sizes and the width of the config.
 
-    The light colours are the base, the dark colours apply under
-    `prefers-color-scheme: dark`, and `color-scheme` follows the same setting.
+    The light colours are the base. The theme script sets `data-theme` on
+    `<html>` to `light` or `dark` when the visitor has chosen one, and sets
+    nothing for System. A chosen theme gives its own colours and its own
+    `color-scheme`, whatever the system setting. With no attribute (System, or
+    no script), the dark colours apply under `prefers-color-scheme: dark`, and
+    `color-scheme` is `light dark`, so the page follows the system setting.
     """
     shared = shared_design()
     face = body_face()

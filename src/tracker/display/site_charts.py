@@ -1,22 +1,43 @@
-"""The charts of the front page in both themes, and the script that draws the one of the setting.
+"""The charts of the front page in both themes, and the script that applies the theme of the page.
 
 CSS cannot change the colours that plotly.js draws inside a chart, so the page
 holds the figure of each chart in the light and in the dark theme, as data. The
 light figure is drawn by a script of the chart, unless the theme script says
-that the setting is dark. The theme script (`theme.js`) draws the dark figures at
-load when the setting is dark, and draws the figures of the other theme again on
-each change of the setting. A chart is drawn once at load, because a drawn map
+that the theme of the page is dark.
+
+The theme of the page is the choice of the visitor, kept in the local storage
+under `THEME_KEY` (`light` or `dark`), or the system setting when there is no
+choice or any other value (System). The theme script (`theme.js`) runs in the
+head with no `async` or `defer`, so it applies the choice before the first
+paint: it sets `data-theme` on `<html>` for Light or Dark, which the style sheet
+reads (see `site.style_sheet`), and sets `pageTheme` to the theme that the page
+shows, so that the charts are drawn in it. It draws the dark figures at load
+when the theme is dark. A chart is drawn once at load, because a drawn map
 loads its tiles.
 
-If the theme script fails or is blocked, it has not set `pageTheme`, so the
+The script gives one entry, `chooseTheme(name)` (`system`, `light` or `dark`),
+that applies a choice at once, draws the figures of the new theme again with no
+reload, and keeps the choice: it writes the key, or removes it for System. The
+script writes nothing at load. A change of the system setting redraws the
+charts only with System. The page applies the stored choice again on a
+`pageshow` event with `persisted` true, because a page restored from the
+back/forward cache still shows the theme that it had when it was left. When the
+local storage cannot be read or written, the page follows the system setting
+and a choice applies to the open page only.
+
+If the theme script fails or is blocked, it has not set `pageTheme` or
+`data-theme`, so the style sheet gives the colours of the system setting and the
 script of each chart draws the light figure.
 """
 
 import json
 from collections.abc import Mapping
+from string import Template
 from typing import Any
 
 import plotly.graph_objects as go
+
+from tracker.display.design import THEME_KEY
 
 THEME_FILE = "theme.js"
 """The name of the theme script at the root of the site, read by each page."""
@@ -24,30 +45,71 @@ THEME_FILE = "theme.js"
 THEMES = ("light", "dark")
 """The names of the themes, the keys of the figures of a chart."""
 
-THEME_SCRIPT = """(function () {
+THEME_SCRIPT = Template("""(function () {
+  var key = $key;
+  var root = document.documentElement;
   var query = window.matchMedia("(prefers-color-scheme: dark)");
-  function theme() {
-    return query.matches ? "dark" : "light";
+  var choice = "system";
+  var drawn = "light";
+  function read() {
+    try {
+      var value = window.localStorage.getItem(key);
+      choice = value === "light" || value === "dark" ? value : "system";
+    } catch (error) {}
   }
-  function draw(name) {
+  function write() {
+    try {
+      if (choice === "system") {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, choice);
+      }
+    } catch (error) {}
+  }
+  function theme() {
+    return choice === "system" ? (query.matches ? "dark" : "light") : choice;
+  }
+  function draw() {
+    if (document.readyState === "loading" || theme() === drawn) {
+      return;
+    }
+    drawn = theme();
     document.querySelectorAll("[data-figures]").forEach(function (div) {
       var data = JSON.parse(document.getElementById(div.dataset.figures).textContent);
-      Plotly.react(div, data[name].data, data[name].layout, data.config);
+      Plotly.react(div, data[drawn].data, data[drawn].layout, data.config);
     });
   }
-  query.addEventListener("change", function () {
+  function apply() {
+    if (choice === "system") {
+      root.removeAttribute("data-theme");
+    } else {
+      root.setAttribute("data-theme", choice);
+    }
     window.pageTheme = theme();
-    draw(window.pageTheme);
-  });
-  if (query.matches) {
-    document.addEventListener("DOMContentLoaded", function () {
-      draw("dark");
-    });
+    draw();
   }
-  window.pageTheme = theme();
+  window.chooseTheme = function (name) {
+    choice = name === "light" || name === "dark" ? name : "system";
+    write();
+    apply();
+  };
+  query.addEventListener("change", function () {
+    if (choice === "system") {
+      apply();
+    }
+  });
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) {
+      read();
+      apply();
+    }
+  });
+  document.addEventListener("DOMContentLoaded", draw);
+  read();
+  apply();
 })();
-"""
-"""The theme script. It sets `pageTheme` last, so that a failure leaves it unset and the charts light."""
+""").substitute(key=json.dumps(THEME_KEY))
+"""The theme script. It sets `pageTheme` last at load, so that a failure leaves it unset and the charts light."""
 
 
 def chart_html(

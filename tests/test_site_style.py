@@ -17,7 +17,11 @@ from tracker.display.design import (
     theme_colours,
 )
 
-DARK_BLOCK = re.compile(r"@media \(prefers-color-scheme: dark\)\{:root\{([^{}]*)\}\}")
+DARK_BLOCK = re.compile(
+    r'@media \(prefers-color-scheme: dark\)\{:root:not\(\[data-theme="light"\]\)\{([^{}]*)\}\}'
+)
+CHOSEN_DARK_BLOCK = re.compile(r':root\[data-theme="dark"\]\{([^{}]*)\}')
+CHOSEN_LIGHT_BLOCK = re.compile(r':root\[data-theme="light"\]\{([^{}]*)\}')
 ROOT_BLOCK = re.compile(r":root\{([^{}]*)\}")
 TEXT_RATIO = 4.5
 OUTLINE_RATIO = 3.0
@@ -30,11 +34,18 @@ def declarations(block):
 
 
 def split_sheet(css):
-    """The light variables, the dark variables and the plain rules (selector to declarations) of the sheet."""
+    """The light variables, the dark variables and the plain rules (selector to declarations) of the sheet.
+
+    The dark variables are those of the system setting, in the `@media` rule. The
+    rules of a chosen theme (`data-theme`) are removed from the plain rules; the
+    tests read them with `CHOSEN_DARK_BLOCK` and `CHOSEN_LIGHT_BLOCK`.
+    """
     (dark,) = DARK_BLOCK.findall(css)
-    without_dark = DARK_BLOCK.sub("", css)
-    (light,) = ROOT_BLOCK.findall(without_dark)
-    plain = ROOT_BLOCK.sub("", without_dark)
+    without_themes = CHOSEN_LIGHT_BLOCK.sub(
+        "", CHOSEN_DARK_BLOCK.sub("", DARK_BLOCK.sub("", css))
+    )
+    (light,) = ROOT_BLOCK.findall(without_themes)
+    plain = ROOT_BLOCK.sub("", without_themes)
     rules = {
         selector.strip(): declarations(body)
         for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", plain)
@@ -90,6 +101,18 @@ def test_the_rules_hold_no_colour_literal_and_the_page_follows_the_system_settin
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", plain)
     assert rules["body"]["background"] == "var(--page)"
     assert rules["a"]["color"] == "var(--link)"
+
+
+def test_a_chosen_theme_gives_its_colours_and_its_color_scheme_whatever_the_system_setting(
+    sheet,
+):
+    css = site.style_sheet()
+    _, dark_set, _, _ = sheet
+    (chosen_dark,) = CHOSEN_DARK_BLOCK.findall(css)
+    (chosen_light,) = CHOSEN_LIGHT_BLOCK.findall(css)
+
+    assert declarations(chosen_dark) == {"color-scheme": "dark", **dark_set}
+    assert declarations(chosen_light) == {"color-scheme": "light"}
 
 
 @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])

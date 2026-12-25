@@ -16,6 +16,9 @@ from tracker.paths import STREAMLIT_CONFIG
 CONTENT_WIDTH = 1440
 """The widest the content of a dashboard page gets, in pixels."""
 
+THEME_KEY = "hybrid-tracker-theme"
+"""The key of the local storage of the browser that holds the theme chosen on the static front page: `light` or `dark`, never an identifier. The key starts with the project name because all the project sites of one GitHub account share one origin."""
+
 WHITE = "#FFFFFF"
 """The text colour of the main button of the front page. The config has no white
 key, and white reaches 4.5:1 on the primary colour of both themes."""
