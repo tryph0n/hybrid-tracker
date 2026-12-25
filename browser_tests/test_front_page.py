@@ -1,4 +1,4 @@
-"""The static front page draws its charts in the theme of the browser setting."""
+"""The static front page draws its page and its charts in the stored theme choice, else in the theme of the browser setting."""
 
 import http.server
 import re
@@ -17,7 +17,7 @@ from playwright.sync_api import Browser, Page, Route
 
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import hub, i18n, site
-from tracker.display.design import theme_colours
+from tracker.display.design import THEME_KEY, theme_colours
 from tracker.schema import read_csv
 from tracker.sources import SOURCES
 
@@ -96,19 +96,55 @@ def serve_static_locally(page: Page, site_url: str) -> None:
     page.route(re.compile(re.escape(SITE_URL) + r"static/.*"), to_local)
 
 
+BLOCKED_STORAGE = """Object.defineProperty(window, 'localStorage', {
+    get() { throw new DOMException('blocked', 'SecurityError'); },
+})"""
+"""An init script for a browser that lets a page neither read nor write its local storage."""
+
+BODY_BACKGROUND = """new MutationObserver((records, observer) => {
+    if (document.body) {
+        window.bodyBackground = getComputedStyle(document.body).backgroundColor;
+        observer.disconnect();
+    }
+}).observe(document, {childList: true, subtree: true})"""
+"""An init script that keeps the background of the page at the moment its `<body>` element is added."""
+
+
 def open_site(
-    browser: Browser, site_url: str, scheme: str, *, block_theme_script: bool = False
+    browser: Browser,
+    site_url: str,
+    scheme: str,
+    *,
+    block_theme_script: bool = False,
+    stored: str | None = None,
+    init_scripts: tuple[str, ...] = (),
+    errors: list[str] | None = None,
 ) -> Page:
     """Open the English page in a browser of this colour scheme.
 
     The map reads its style from the address of the live site, which has no dark
     style yet, so that address goes to the local site. A blocked theme script
     leaves the page with the light figures.
+
+    Args:
+        browser: The browser.
+        site_url: The address of the local site.
+        scheme: The colour scheme of the browser, `light` or `dark`.
+        block_theme_script: Refuse the request for the theme script.
+        stored: A value to put in the theme key of the local storage before the page loads.
+        init_scripts: Scripts that run in the page before its own scripts.
+        errors: A list that receives the script errors of the page.
     """
     context = browser.new_context(
         color_scheme=scheme, viewport={"width": 1280, "height": 900}
     )
     page = context.new_page()
+    if errors is not None:
+        page.on("pageerror", lambda error: errors.append(str(error)))
+    if stored is not None:
+        page.add_init_script(f"window.localStorage.setItem({THEME_KEY!r}, {stored!r})")
+    for script in init_scripts:
+        page.add_init_script(script)
 
     serve_static_locally(page, site_url)
     if block_theme_script:
@@ -144,17 +180,158 @@ def wait_for_charts(page: Page, background: str, style_name: str) -> dict[str, d
     return page.evaluate(READ_CHARTS)
 
 
-@pytest.mark.parametrize("scheme", ["dark", "light"])
-def test_the_page_and_both_charts_are_in_the_theme_of_the_setting_and_one_map_is_drawn(
-    browser, site_url, scheme
+@pytest.mark.parametrize(
+    ("scheme", "stored", "shown"),
+    [
+        ("dark", None, "dark"),
+        ("light", None, "light"),
+        ("dark", "light", "light"),
+        ("light", "dark", "dark"),
+        ("dark", "sepia", "dark"),
+        ("light", "sepia", "light"),
+    ],
+    ids=[
+        "no-choice-dark-system",
+        "no-choice-light-system",
+        "light-chosen-dark-system",
+        "dark-chosen-light-system",
+        "unknown-value-dark-system",
+        "unknown-value-light-system",
+    ],
+)
+def test_the_page_and_both_charts_are_in_the_stored_theme_else_the_system_one_and_one_map_is_drawn(
+    browser, site_url, scheme, stored, shown
 ):
-    page = open_site(browser, site_url, scheme)
-    colour = theme_colours(scheme == "dark").page
+    errors: list[str] = []
+    page = open_site(browser, site_url, scheme, stored=stored, errors=errors)
+    colour = theme_colours(shown == "dark").page
 
-    charts = wait_for_charts(page, colour, f"basemap-{scheme}-en-")
+    charts = wait_for_charts(page, colour, f"basemap-{shown}-en-")
 
     assert page_background(page) == css_rgb(colour)
     assert charts["points-map"]["maps"] == 1
+    assert errors == []
+    page.context.close()
+
+
+def test_a_stored_dark_choice_gives_the_dark_colours_when_the_body_element_is_added(
+    browser, site_url
+):
+    page = open_site(
+        browser, site_url, "light", stored="dark", init_scripts=(BODY_BACKGROUND,)
+    )
+    page.wait_for_selector("#timeline .main-svg")
+
+    assert page.evaluate("() => window.bodyBackground") == css_rgb(
+        theme_colours(True).page
+    )
+    page.context.close()
+
+
+@pytest.mark.parametrize(
+    ("stored", "start", "other"),
+    [("light", "dark", "light"), ("dark", "light", "dark")],
+    ids=["light-chosen", "dark-chosen"],
+)
+def test_with_a_stored_choice_a_change_of_the_setting_changes_neither_the_page_nor_the_charts(
+    browser, site_url, stored, start, other
+):
+    page = open_site(browser, site_url, start, stored=stored)
+    colour = theme_colours(stored == "dark").page
+    before = wait_for_charts(page, colour, f"basemap-{stored}-en-")
+    page.evaluate(
+        """() => {
+            window.changed = false;
+            matchMedia('(prefers-color-scheme: dark)').addEventListener(
+                'change', () => { window.changed = true; });
+        }"""
+    )
+
+    page.emulate_media(color_scheme=other)
+    page.wait_for_function("() => window.changed")
+
+    assert page_background(page) == css_rgb(colour)
+    assert page.evaluate(READ_CHARTS) == before
+    page.context.close()
+
+
+def test_the_entry_of_the_theme_script_redraws_the_page_and_both_charts_keeps_the_choice_and_system_removes_it(
+    browser, site_url
+):
+    errors: list[str] = []
+    page = open_site(browser, site_url, "light", errors=errors)
+    dark = theme_colours(True).page
+    light = theme_colours(False).page
+    wait_for_charts(page, light, "basemap-light-en-")
+    page.evaluate("() => { window.sameDocument = true; }")
+    key = f"() => localStorage.getItem({THEME_KEY!r})"
+
+    page.evaluate("() => chooseTheme('dark')")
+    charts = wait_for_charts(page, dark, "basemap-dark-en-")
+    assert page_background(page) == css_rgb(dark)
+    assert page.evaluate(key) == "dark"
+    assert charts["points-map"]["maps"] == 1
+    for chart in charts.values():
+        assert abs(chart["width"] - chart["element"]) <= SIZE_TOLERANCE_PX
+
+    page.evaluate("() => chooseTheme('light')")
+    charts = wait_for_charts(page, light, "basemap-light-en-")
+    assert page_background(page) == css_rgb(light)
+    assert page.evaluate(key) == "light"
+    assert charts["points-map"]["maps"] == 1
+    for chart in charts.values():
+        assert abs(chart["width"] - chart["element"]) <= SIZE_TOLERANCE_PX
+
+    page.emulate_media(color_scheme="dark")
+    page.evaluate("() => chooseTheme('system')")
+    wait_for_charts(page, dark, "basemap-dark-en-")
+    assert page_background(page) == css_rgb(dark)
+    assert page.evaluate(key) is None
+
+    page.emulate_media(color_scheme="light")
+    wait_for_charts(page, light, "basemap-light-en-")
+    assert page_background(page) == css_rgb(light)
+    assert page.evaluate("() => window.sameDocument") is True
+    assert errors == []
+    page.context.close()
+
+
+def test_a_page_restored_from_the_cache_applies_the_choice_stored_since(
+    browser, site_url
+):
+    errors: list[str] = []
+    page = open_site(browser, site_url, "light", errors=errors)
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+
+    page.evaluate(f"() => localStorage.setItem({THEME_KEY!r}, 'dark')")
+    page.evaluate(
+        "() => window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}))"
+    )
+
+    dark = theme_colours(True).page
+    wait_for_charts(page, dark, "basemap-dark-en-")
+    assert page_background(page) == css_rgb(dark)
+    assert errors == []
+    page.context.close()
+
+
+def test_with_a_storage_that_throws_the_page_follows_the_system_and_the_entry_changes_the_open_page(
+    browser, site_url
+):
+    errors: list[str] = []
+    page = open_site(
+        browser, site_url, "dark", init_scripts=(BLOCKED_STORAGE,), errors=errors
+    )
+    dark = theme_colours(True).page
+    light = theme_colours(False).page
+    wait_for_charts(page, dark, "basemap-dark-en-")
+    assert page_background(page) == css_rgb(dark)
+
+    page.evaluate("() => chooseTheme('light')")
+
+    wait_for_charts(page, light, "basemap-light-en-")
+    assert page_background(page) == css_rgb(light)
+    assert errors == []
     page.context.close()
 
 
@@ -182,7 +359,7 @@ def test_a_change_of_the_setting_while_the_page_is_open_redraws_both_charts_with
     page.context.close()
 
 
-def test_with_the_theme_script_blocked_the_page_shows_the_light_figure_of_each_chart(
+def test_with_the_theme_script_blocked_the_page_follows_the_system_and_the_charts_are_light(
     browser, site_url
 ):
     page = open_site(browser, site_url, "dark", block_theme_script=True)
@@ -192,6 +369,7 @@ def test_with_the_theme_script_blocked_the_page_shows_the_light_figure_of_each_c
 
     assert charts["timeline"]["paper"] == light
     assert charts["points-map"]["maps"] == 1
+    assert page_background(page) == css_rgb(theme_colours(True).page)
     page.context.close()
 
 
