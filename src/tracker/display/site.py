@@ -8,15 +8,17 @@ Streamlit code and imports nothing from `src/app/`, so it runs where Streamlit i
 not installed. The page shows the state of the last data run, not live data.
 
 The site folder holds `index.html` (a redirect to the English page), `<language>/index.html`,
-the script `plotly.min.js`, the preview image `preview.png` and the style sheet `site.css` that every page loads, and `static/` with the style
-file of the basemap, which the map reads from the site.
+the script `plotly.min.js`, the preview image `preview.png`, the style sheet `site.css` that every page loads,
+`fonts/` with the font file and its licence, and `static/` with the style file of
+the basemap, which the map reads from the site.
 """
 
 import hashlib
 import html
 import logging
 import shutil
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from string import Template
 from typing import Any
 
 import pandas as pd
@@ -26,7 +28,14 @@ from plotly.offline import get_plotlyjs
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import charts, i18n
-from tracker.display.design import page_theme, shared_design, theme_colours
+from tracker.display.design import (
+    CONTENT_WIDTH,
+    WHITE,
+    FontFace,
+    page_theme,
+    shared_design,
+    theme_colours,
+)
 from tracker.display.hub import Published
 from tracker.display.steps import map_inputs, timeline_inputs
 from tracker.display.texts import (
@@ -60,6 +69,10 @@ PLOTLY_FILE = "plotly.min.js"
 STATIC_FOLDER = "static"
 """The folder of the site that holds the style file of the basemap."""
 
+FONTS_FOLDER = "fonts"
+"""The folder of the site that holds the font file and its licence file. It is not
+`static/`, which holds only the style files of the basemap."""
+
 PREVIEW_FILE = "preview.png"
 """The name of the preview image at the root of the site."""
 
@@ -69,28 +82,82 @@ PREVIEW_SOURCE = STATIC_DIR / PREVIEW_FILE
 OG_LOCALES = {"en": "en_GB", "fr": "fr_FR"}
 """The Open Graph locale of each language of the site, as language_TERRITORY."""
 
-STYLE = """
-body{font:16px/1.5 system-ui,sans-serif;margin:0;color:INK;background:SURFACE}
-main{max-width:70rem;margin:0 auto;padding:1rem}
-a{color:#0b5cad}
+STYLE = Template(
+    """@font-face{font-family:$face;src:url($font_file) format("woff2");\
+font-weight:$weight;font-style:$style;font-display:swap}
+:root{color-scheme:light dark;$light}
+@media (prefers-color-scheme: dark){:root{$dark}}
+body{font-family:$font;line-height:1.5;margin:0;\
+color:var(--text);background:var(--page)}
+h1,h2,h3,h4,h5,h6{font-family:$heading_font}
+$headings
+main{max-width:${width}px;margin:0 auto;padding:1rem}
+a{color:var(--link)}
+a:focus-visible,button:focus-visible,.modebar-btn:focus-visible{\
+outline:2px solid var(--link);outline-offset:2px}
 nav{display:flex;justify-content:space-between;align-items:center}
+section,.figures li{border:1px solid var(--border);border-radius:.5rem;\
+padding:.75rem;margin:1rem 0}
 .figures{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0;padding:0;list-style:none}
-.figures li{flex:1 1 10rem;border:1px solid BORDER;border-radius:.5rem;padding:.75rem}
-.figures .value{display:block;font-size:2rem;font-weight:600}
-.button{display:inline-block;margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;
-background:INK;color:#fff;text-decoration:none}
+.figures li{flex:1 1 10rem;margin:0}
+.figures .value{display:block;font-size:$metric_size;font-weight:600}
+.button{display:inline-block;margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;\
+background:var(--primary);color:var(--button-text);text-decoration:none}
 footer{margin-top:2rem;font-size:.875rem}
 """
-"""The style sheet of the site, with the placeholders SURFACE, INK and BORDER for the page colours of the config."""
+)
+"""The style sheet of the site, with the design values of `.streamlit/config.toml` filled in by `style_sheet`."""
+
+
+def colour_variables(dark: bool) -> str:
+    """The custom properties of one theme: the colours of the config and the white of the button text."""
+    colours = theme_colours(dark)
+    values = {
+        "page": colours.page,
+        "text": colours.text,
+        "border": colours.border,
+        "primary": colours.primary,
+        "link": colours.link,
+        "button-text": WHITE,
+    }
+    return ";".join(f"--{name}:{value}" for name, value in values.items())
+
+
+def body_face() -> FontFace:
+    """The font face of the body font of the config, the one that the page loads from the site.
+
+    Raises:
+        ValueError: The config has no face for the body font, or several.
+    """
+    shared = shared_design()
+    (face,) = [f for f in shared.font_faces if f.family in shared.font]
+    return face
 
 
 def style_sheet() -> str:
-    """The style sheet of the site, with the light page colours of `.streamlit/config.toml`."""
-    colours = theme_colours(False)
-    return (
-        STYLE.replace("SURFACE", colours.page)
-        .replace("INK", colours.text)
-        .replace("BORDER", colours.border)
+    """The style sheet of the site: the colours of both themes, the fonts, the sizes and the width of the config.
+
+    The light colours are the base, the dark colours apply under
+    `prefers-color-scheme: dark`, and `color-scheme` follows the same setting.
+    """
+    shared = shared_design()
+    face = body_face()
+    headings = "\n".join(
+        f"h{level}{{font-size:{size}}}"
+        for level, size in enumerate(shared.heading_sizes, start=1)
+    )
+    return STYLE.substitute(
+        face=f'"{face.family}"',
+        font_file=f"{FONTS_FOLDER}/{PurePosixPath(face.url).name}",
+        weight=face.weight,
+        style=face.style,
+        light=colour_variables(False),
+        dark=colour_variables(True),
+        font=shared.font,
+        heading_font=shared.heading_font,
+        headings=headings,
+        metric_size=shared.metric_value_size,
+        width=CONTENT_WIDTH,
     )
 
 
@@ -324,9 +391,20 @@ def build_site(published: Published, out: Path) -> None:
         shutil.copy(STATIC_DIR / style, out / STATIC_FOLDER / style)
     (out / PLOTLY_FILE).write_text(get_plotlyjs(), encoding="utf-8")
     shutil.copy(PREVIEW_SOURCE, out / PREVIEW_FILE)
-    (out / STYLE_FILE).write_text(style_sheet().lstrip(), encoding="utf-8")
+    (out / STYLE_FILE).write_text(style_sheet(), encoding="utf-8")
+    copy_fonts(out)
     (out / "index.html").write_text(root_page(), encoding="utf-8")
     logger.info("Wrote %d pages to %s", len(i18n.LANGUAGES), out)
+
+
+def copy_fonts(out: Path) -> None:
+    """Copy the font file of the page and its licence file to the site, so that no visitor loads a font from another host."""
+    folder = out / FONTS_FOLDER
+    folder.mkdir(parents=True, exist_ok=True)
+    name = PurePosixPath(body_face().url).name
+    licence = f"OFL-{name.split('-')[0]}.txt"
+    for file in (name, licence):
+        shutil.copy(STATIC_DIR / "fonts" / file, folder / file)
 
 
 def root_page() -> str:

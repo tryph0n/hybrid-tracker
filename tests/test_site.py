@@ -1,8 +1,10 @@
 """The static front page: the files that the build writes and what each page holds."""
 
+import re
 import struct
 import subprocess
 import sys
+from pathlib import PurePosixPath
 
 import pytest
 from colour_helpers import config_colours
@@ -13,6 +15,7 @@ from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import i18n, site
 from tracker.display.hub import Published
 from tracker.errors import UserError
+from tracker.paths import STATIC_DIR
 
 HEAD_LIMIT = 300_000
 """WhatsApp reads only the first 300 KB of a page."""
@@ -197,17 +200,6 @@ def test_the_preview_address_has_a_query_string_that_changes_with_the_image(
     assert after.startswith(f"{SITE_URL}preview.png?v=")
 
 
-def test_the_style_sheet_takes_the_light_page_colours_of_the_config(built):
-    css = (built / "site.css").read_text(encoding="utf-8").lower()
-    colours = config_colours(False)
-    assert (
-        f"color:{colours['textColor']};background:{colours['backgroundColor']}".lower()
-        in css
-    )
-    assert f"border:1px solid {colours['borderColor']}".lower() in css
-    assert f"background:{colours['textColor']};color:#fff".lower() in css
-
-
 def test_a_page_built_from_a_source_that_starts_inside_a_month_marks_its_first_bar_in_the_chart_and_the_note(
     sample_data_dir, tmp_path
 ):
@@ -271,3 +263,19 @@ def test_the_figures_of_the_page_carry_the_streamlit_template_and_not_the_plotly
         assert layout.hoverlabel.bordercolor == colours["borderColor"]
         assert layout.xaxis.gridcolor.startswith("rgba(")
     assert "#E5ECF6" not in text
+
+
+def test_the_site_holds_the_font_and_its_licence_and_the_style_sheet_loads_the_font_from_the_site(
+    built,
+):
+    css = (built / "site.css").read_text(encoding="utf-8")
+    face = site.body_face()
+    name = PurePosixPath(face.url).name
+
+    assert (built / "fonts" / name).read_bytes() == (
+        STATIC_DIR / "fonts" / name
+    ).read_bytes()
+    assert (built / "fonts" / "OFL-AtkinsonHyperlegibleNext.txt").is_file()
+    assert f"url(fonts/{name})" in css
+    assert not re.search(r"https?:|//", css)
+    assert css == site.style_sheet()

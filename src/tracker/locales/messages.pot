@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-23 20:41+0100\n"
+"POT-Creation-Date: 2026-12-25 03:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -308,7 +308,7 @@ msgid "Filters of the event sources"
 msgstr ""
 
 #: src/app/data_limits.py:391 src/tracker/display/labels.py:64
-#: src/tracker/display/views.py:1300
+#: src/tracker/display/views.py:1449
 msgid "Source"
 msgstr ""
 
@@ -360,27 +360,27 @@ msgstr ""
 msgid "Documentation"
 msgstr ""
 
-#: src/app/language.py:121
+#: src/app/language.py:114
 msgid "Language"
 msgstr ""
 
-#: src/app/overview.py:93
+#: src/app/overview.py:92
 msgid "vs. prior 30 days"
 msgstr ""
 
-#: src/app/overview.py:351
+#: src/app/overview.py:350
 msgid "Place given by the sources"
 msgstr ""
 
-#: src/app/overview.py:356
+#: src/app/overview.py:355
 msgid "See them on the map (Geography)"
 msgstr ""
 
-#: src/app/overview.py:376
+#: src/app/overview.py:375
 msgid "Latest events"
 msgstr ""
 
-#: src/app/overview.py:380
+#: src/app/overview.py:379
 #, python-format
 msgid ""
 "The event with the newest date. An event with a date known to the month "
@@ -394,32 +394,32 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app/overview.py:416 src/app/page_countries.py:36
+#: src/app/overview.py:415 src/app/page_countries.py:36
 #: src/app/page_countries.py:62 src/tracker/display/texts.py:42
 msgid "Countries affected"
 msgstr ""
 
-#: src/app/overview.py:419
+#: src/app/overview.py:418
 #, python-format
 msgid "Countries affected: top %(count)d"
 msgstr ""
 
-#: src/app/overview.py:425 src/app/page_countries.py:146
+#: src/app/overview.py:424 src/app/page_countries.py:146
 #: src/app/page_countries.py:275 src/tracker/display/labels.py:68
-#: src/tracker/display/views.py:984
+#: src/tracker/display/views.py:1093
 msgid "Country"
 msgstr ""
 
-#: src/app/overview.py:454
+#: src/app/overview.py:453
 #, python-format
 msgid "States named by the sources: top %(count)d"
 msgstr ""
 
-#: src/app/overview.py:458
+#: src/app/overview.py:457
 msgid "See all states named (Actors)"
 msgstr ""
 
-#: src/app/overview.py:494
+#: src/app/overview.py:493
 msgid ""
 "Each bar is the share of the incidents of the selection. An incident can "
 "count in several countries, several states and several levels. A state "
@@ -694,7 +694,7 @@ msgstr ""
 msgid "Who makes each dataset, where it comes from and how to credit it."
 msgstr ""
 
-#: src/app/page_credits.py:29 src/tracker/display/views.py:1307
+#: src/app/page_credits.py:29 src/tracker/display/views.py:1456
 msgid "Licence"
 msgstr ""
 
@@ -869,7 +869,7 @@ msgid "The About page gives the published datasets and their licences."
 msgstr ""
 
 #: src/app/page_events.py:42 src/app/page_events.py:88
-#: src/tracker/display/views.py:1302
+#: src/tracker/display/views.py:1451
 msgid "Events"
 msgstr ""
 
@@ -1027,7 +1027,7 @@ msgstr ""
 msgid "Who links the event to the actor. Every level is shown by default."
 msgstr ""
 
-#: src/app/sidebar.py:264 src/tracker/display/views.py:1494
+#: src/app/sidebar.py:264 src/tracker/display/views.py:1643
 msgid "Event status"
 msgstr ""
 
@@ -1049,28 +1049,28 @@ msgstr ""
 msgid "Reset filters"
 msgstr ""
 
-#: src/app/where.py:73 src/tracker/display/site.py:228
+#: src/app/where.py:68 src/tracker/display/site.py:307
 msgid "Where"
 msgstr ""
 
-#: src/app/where.py:140
+#: src/app/where.py:126
 #, python-format
 msgid "Show all %(count)s countries"
 msgstr ""
 
-#: src/app/where.py:205
+#: src/app/where.py:191
 msgid "List the incidents of a place with several incidents"
 msgstr ""
 
-#: src/app/where.py:209
+#: src/app/where.py:195
 msgid "Choose a place"
 msgstr ""
 
-#: src/app/where.py:230
+#: src/app/where.py:216
 msgid "Incidents per country"
 msgstr ""
 
-#: src/app/where.py:237
+#: src/app/where.py:223
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
@@ -1333,7 +1333,7 @@ msgstr ""
 msgid "Attributed by"
 msgstr ""
 
-#: src/tracker/display/labels.py:83 src/tracker/display/views.py:1308
+#: src/tracker/display/labels.py:83 src/tracker/display/views.py:1457
 msgid "Link"
 msgstr ""
 
@@ -1379,17 +1379,17 @@ msgid ""
 "only."
 msgstr ""
 
-#: src/tracker/display/site.py:255
+#: src/tracker/display/site.py:332
 msgid ""
 "Incidents of hybrid activity against European states, from public "
 "sources, on a timeline and a map."
 msgstr ""
 
-#: src/tracker/display/site.py:268
+#: src/tracker/display/site.py:345
 msgid "Open the dashboard"
 msgstr ""
 
-#: src/tracker/display/site.py:276
+#: src/tracker/display/site.py:353
 msgid ""
 "This page is served by GitHub Pages. GitHub keeps the addresses of the "
 "visitors in its logs."
@@ -1898,7 +1898,7 @@ msgid_plural "Last refreshed %(time)s. Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/views.py:900
+#: src/tracker/display/views.py:1009
 #, python-format
 msgid ""
 "%(domain)s<br>%(total)s incident: %(solid)s name only %(country)s, "
@@ -1909,79 +1909,79 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/views.py:985
+#: src/tracker/display/views.py:1094
 msgid "All domains"
 msgstr ""
 
-#: src/tracker/display/views.py:1299 src/tracker/display/views.py:1400
+#: src/tracker/display/views.py:1448 src/tracker/display/views.py:1549
 msgid "Short name"
 msgstr ""
 
-#: src/tracker/display/views.py:1301
+#: src/tracker/display/views.py:1450
 msgid "Update"
 msgstr ""
 
-#: src/tracker/display/views.py:1303
+#: src/tracker/display/views.py:1452
 msgid "Downloaded"
 msgstr ""
 
-#: src/tracker/display/views.py:1304
+#: src/tracker/display/views.py:1453
 msgid "Updated by source"
 msgstr ""
 
-#: src/tracker/display/views.py:1305
+#: src/tracker/display/views.py:1454
 msgid "From"
 msgstr ""
 
-#: src/tracker/display/views.py:1306
+#: src/tracker/display/views.py:1455
 msgid "To"
 msgstr ""
 
-#: src/tracker/display/views.py:1360
+#: src/tracker/display/views.py:1509
 msgid "Daily refresh"
 msgstr ""
 
-#: src/tracker/display/views.py:1362
+#: src/tracker/display/views.py:1511
 msgid "Frozen snapshot"
 msgstr ""
 
-#: src/tracker/display/views.py:1401
+#: src/tracker/display/views.py:1550
 msgid "Rows"
 msgstr ""
 
-#: src/tracker/display/views.py:1402
+#: src/tracker/display/views.py:1551
 msgid "Added"
 msgstr ""
 
-#: src/tracker/display/views.py:1403
+#: src/tracker/display/views.py:1552
 msgid "Removed"
 msgstr ""
 
-#: src/tracker/display/views.py:1404
+#: src/tracker/display/views.py:1553
 msgid "Newest event"
 msgstr ""
 
-#: src/tracker/display/views.py:1405
+#: src/tracker/display/views.py:1554
 msgid "Last fetch"
 msgstr ""
 
-#: src/tracker/display/views.py:1410
+#: src/tracker/display/views.py:1559
 msgid "Kind"
 msgstr ""
 
-#: src/tracker/display/views.py:1411
+#: src/tracker/display/views.py:1560
 msgid "Code"
 msgstr ""
 
-#: src/tracker/display/views.py:1412
+#: src/tracker/display/views.py:1561
 msgid "Label"
 msgstr ""
 
-#: src/tracker/display/views.py:1413
+#: src/tracker/display/views.py:1562
 msgid "Meaning"
 msgstr ""
 
-#: src/tracker/display/views.py:1478
+#: src/tracker/display/views.py:1627
 #, python-format
 msgid "Categories: %(names)s."
 msgstr ""

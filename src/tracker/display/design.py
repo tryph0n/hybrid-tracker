@@ -16,6 +16,10 @@ from tracker.paths import STREAMLIT_CONFIG
 CONTENT_WIDTH = 1440
 """The widest the content of a dashboard page gets, in pixels."""
 
+WHITE = "#FFFFFF"
+"""The text colour of the main button of the front page. The config has no white
+key, and white reaches 4.5:1 on the primary colour of both themes."""
+
 
 @dataclass(frozen=True)
 class ThemeColours:
