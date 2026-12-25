@@ -569,7 +569,6 @@ flowchart TB
   module_tracker_display_design --> module_tracker_paths
   module_tracker_display_formats --> module_tracker_countries
   module_tracker_display_formats --> module_tracker_display_i18n
-  module_tracker_display_gnss_view --> module_tracker_display_charts
   module_tracker_display_gnss_view --> module_tracker_display_formats
   module_tracker_display_gnss_view --> module_tracker_display_gnss_look
   module_tracker_display_gnss_view --> module_tracker_display_i18n

@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from plotly.colors import hex_to_rgb, sample_colorscale
+from plotly.colors import sample_colorscale
 
 from tracker.display import formats, gnss_look, i18n
 from tracker.display.country_map import FEATURE_KEY, Box, read_table, union
@@ -785,7 +785,7 @@ def gnss_trace(layer: GnssLayer, dark: bool) -> go.Choroplethmap:
     total = rows["total_aircraft_count"].to_numpy(dtype="int64")
     share = (low * 1000 // total / 10).astype("float32")
     scale = [
-        [position, faded(look.fills[level], look.alpha)]
+        [position, gnss_look.fill_rgba(level, dark)]
         for position, level in zip((0, 0.5, 1), gnss_look.LEVELS, strict=True)
     ]
     return go.Choroplethmap(
@@ -813,8 +813,8 @@ def gnss_trace(layer: GnssLayer, dark: bool) -> go.Choroplethmap:
             [
                 f"<b>{gettext('GNSS cell')}</b>",
                 gettext(
-                    "%(share)s %% of aircraft-hours with low navigation quality",
-                    share="%{text:.1f}",
+                    "%(share)s of aircraft-hours with low navigation quality",
+                    share=formats.percent_text("%{text:.1f}"),
                 ),
                 gettext(
                     "Aircraft-hours with low navigation quality: %(low)s",
@@ -1138,8 +1138,7 @@ def faded(colour: str, opacity: float) -> str:
         colour: A `#rrggbb` colour.
         opacity: The share of the colour that stays, 0 to 1.
     """
-    red, green, blue = hex_to_rgb(colour)
-    return f"rgba({red}, {green}, {blue}, {opacity})"
+    return gnss_look.rgba(colour, opacity)
 
 
 def streamlit_template(

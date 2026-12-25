@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 14:14+0100\n"
+"POT-Creation-Date: 2026-12-25 15:27+0100\n"
 "PO-Revision-Date: 2026-12-23 00:28+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -1328,8 +1328,8 @@ msgstr "Cellule GNSS"
 
 #: src/tracker/display/charts.py:816
 #, python-format
-msgid "%(share)s %% of aircraft-hours with low navigation quality"
-msgstr "%(share)s %% des heures-aéronef avec une faible qualité de navigation"
+msgid "%(share)s of aircraft-hours with low navigation quality"
+msgstr "%(share)s des heures-aéronef avec une faible qualité de navigation"
 
 #: src/tracker/display/charts.py:820
 #, python-format
@@ -1350,11 +1350,6 @@ msgstr "Jours avec données : %(days)s"
 msgid "Hatched: also names other countries"
 msgstr "Hachuré : nomme aussi d'autres pays"
 
-#: src/tracker/display/gnss_view.py:99
-#, python-format
-msgid "%(value)s%%"
-msgstr "%(value)s %%"
-
 #: src/tracker/display/gnss_view.py:106
 #, python-format
 msgid "Low: under %(medium)s"
@@ -1370,7 +1365,7 @@ msgstr "Moyen : de %(medium)s à moins de %(high)s"
 msgid "High: %(high)s or more"
 msgstr "Élevé : %(high)s ou plus"
 
-#: src/tracker/display/gnss_view.py:135
+#: src/tracker/display/gnss_view.py:134
 #, python-format
 msgid ""
 "Share of aircraft-hours with low navigation quality in each H3 cell of "
@@ -1382,7 +1377,7 @@ msgstr ""
 "les interférences, pas leur cause. Une zone vide signifie une absence de "
 "données, pas une absence d'interférences."
 
-#: src/tracker/display/gnss_view.py:142
+#: src/tracker/display/gnss_view.py:141
 #, python-format
 msgid ""
 "Thick outline: %(count)d aircraft-hours or fewer in this period. One "
@@ -1393,7 +1388,7 @@ msgstr ""
 "seule heure-aéronef avec une faible qualité de navigation suffit à placer"
 " une telle cellule au niveau élevé."
 
-#: src/tracker/display/gnss_view.py:154
+#: src/tracker/display/gnss_view.py:153
 #, python-format
 msgid ""
 "The data of the last %(count)d days, from %(first)s to %(last)s, may be "

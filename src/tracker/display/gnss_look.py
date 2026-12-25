@@ -127,3 +127,24 @@ DARK = Look(
 def look(dark: bool) -> Look:
     """The look of the layer in the light or the dark theme."""
     return DARK if dark else LIGHT
+
+
+def rgba(colour: str, opacity: float) -> str:
+    """A `#rrggbb` colour with an opacity, as `rgba()`.
+
+    Args:
+        colour: A `#rrggbb` colour.
+        opacity: The share of the colour that stays, 0 to 1.
+    """
+    red, green, blue = (int(colour[i : i + 2], 16) for i in (1, 3, 5))
+    return f"rgba({red}, {green}, {blue}, {opacity})"
+
+
+def fill_rgba(level: Level, dark: bool) -> str:
+    """The `rgba()` fill of a level in the light or the dark theme.
+
+    The one place that the colour scale of the map and the swatches of the legend
+    take their fill from.
+    """
+    shown = look(dark)
+    return rgba(shown.fills[level], shown.alpha)

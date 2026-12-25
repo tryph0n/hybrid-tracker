@@ -13,7 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 from tracker import gnss_cells
-from tracker.display import charts, formats, gnss_look
+from tracker.display import formats, gnss_look
 from tracker.display.i18n import gettext
 from tracker.paths import STATIC_DIR
 from tracker.periods import period_code
@@ -96,7 +96,7 @@ def layer_period(layer: pd.DataFrame | None, days: int | None) -> LayerPeriod | 
 
 def percent(value: float) -> str:
     """A bound as a text, for example `10%`."""
-    return gettext("%(value)s%%", value=formats.decimal_text(f"{value:g}"))
+    return formats.percent_text(formats.decimal_text(f"{value:g}"))
 
 
 def level_lines() -> list[str]:
@@ -115,8 +115,7 @@ def level_lines() -> list[str]:
 
 def swatch(level: gnss_look.Level, dark: bool) -> str:
     """A small square in the fill of a level, as Markdown."""
-    look = gnss_look.look(dark)
-    colour = charts.faded(look.fills[level], look.alpha)
+    colour = gnss_look.fill_rgba(level, dark)
     return f':color[\u2003]{{background="{colour}"}}'
 
 

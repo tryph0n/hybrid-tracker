@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 14:14+0100\n"
+"POT-Creation-Date: 2026-12-25 15:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1103,7 +1103,7 @@ msgstr ""
 
 #: src/tracker/display/charts.py:816
 #, python-format
-msgid "%(share)s %% of aircraft-hours with low navigation quality"
+msgid "%(share)s of aircraft-hours with low navigation quality"
 msgstr ""
 
 #: src/tracker/display/charts.py:820
@@ -1125,11 +1125,6 @@ msgstr ""
 msgid "Hatched: also names other countries"
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:99
-#, python-format
-msgid "%(value)s%%"
-msgstr ""
-
 #: src/tracker/display/gnss_view.py:106
 #, python-format
 msgid "Low: under %(medium)s"
@@ -1145,7 +1140,7 @@ msgstr ""
 msgid "High: %(high)s or more"
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:135
+#: src/tracker/display/gnss_view.py:134
 #, python-format
 msgid ""
 "Share of aircraft-hours with low navigation quality in each H3 cell of "
@@ -1153,7 +1148,7 @@ msgid ""
 "not its cause. An empty area means no data, not no interference."
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:142
+#: src/tracker/display/gnss_view.py:141
 #, python-format
 msgid ""
 "Thick outline: %(count)d aircraft-hours or fewer in this period. One "
@@ -1161,7 +1156,7 @@ msgid ""
 "high."
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:154
+#: src/tracker/display/gnss_view.py:153
 #, python-format
 msgid ""
 "The data of the last %(count)d days, from %(first)s to %(last)s, may be "
