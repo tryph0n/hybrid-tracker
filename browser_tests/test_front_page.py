@@ -14,7 +14,7 @@ from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
 from playwright.sync_api import Browser, Page, Route
 
-from tracker.addresses import SITE_URL
+from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import hub, i18n, site
 from tracker.display.design import theme_colours
 from tracker.schema import read_csv
@@ -186,3 +186,26 @@ def test_with_the_theme_script_blocked_the_page_shows_the_light_figure_of_each_c
     assert charts["timeline"]["paper"] == light
     assert charts["points-map"]["maps"] == 1
     page.context.close()
+
+
+def test_the_page_sends_one_wake_request_on_load_and_shows_no_error_when_the_dashboard_is_down(
+    browser, site_url
+):
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    page = context.new_page()
+    requested: list[str] = []
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+
+    def refuse(route: Route) -> None:
+        requested.append(route.request.url)
+        route.abort()
+
+    page.route(f"{DASHBOARD_URL}/**", refuse)
+    page.goto(f"{site_url}/en/")
+    page.wait_for_selector("#timeline .main-svg")
+
+    assert requested == [f"{DASHBOARD_URL}/_stcore/health"]
+    assert errors == []
+    assert page.locator("text=The dashboard can take about one minute").count() == 1
+    context.close()

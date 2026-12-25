@@ -1,26 +1,17 @@
-"""The French front page: each label that it shares with the dashboard comes from the catalogue."""
+"""The static front page with the committed French catalogue."""
 
-from conftest import FRENCH_MARK, build_from, read_all_events
+from conftest import build_from, read_all_events
 
 
-def test_each_label_that_the_page_shares_with_the_dashboard_is_a_message_of_the_catalogue(
-    sample_data_dir, marked_french_catalogue, tmp_path
+def test_the_french_page_has_the_french_wait_line_and_note(
+    sample_data_dir, real_french_catalogue, tmp_path
 ):
-    text = (build_from(read_all_events(), tmp_path) / "fr" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    built = build_from(read_all_events(), tmp_path)
+    text = (built / "fr" / "index.html").read_text(encoding="utf-8")
 
-    for label in (
-        "All incidents",
-        "Rank the countries",
-        "vs. prior 30 days",
-        "By an authority",
-        "Data and method",
-        "Credits",
-        "About",
-        "Report an error",
-        "Source code",
-        "Documentation",
-        "Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0.",
-    ):
-        assert f"{FRENCH_MARK}{label}" in text
+    assert (
+        "<p>Le tableau de bord peut mettre environ une minute à s&#x27;ouvrir.</p>"
+        in text
+    )
+    assert "<p>Cette page est un résumé. Seul le tableau de bord a les filtres" in text
+    assert "can take about one minute" not in text

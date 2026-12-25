@@ -16,6 +16,7 @@ from the site. Each chart holds its light and its dark figure (see `site_charts`
 
 import hashlib
 import html
+import json
 import logging
 import shutil
 from pathlib import Path, PurePosixPath
@@ -105,6 +106,9 @@ FONTS_FOLDER = "fonts"
 
 MODES = {"light": False, "dark": True}
 """The themes of the page, by the names of the figures of a chart, with the `dark` flag of each."""
+
+WAKE_PATH = "_stcore/health"
+"""The path of the dashboard that the front page requests to start it, the health path that the deploy check also requests."""
 
 LOGO_FILE = "logo.svg"
 """The name of the logo at the root of the site, the same file as the logo of the dashboard."""
@@ -262,6 +266,19 @@ def head_tags(code: str, title: str, description: str) -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"<title>{html.escape(title)}</title>\n"
         f'<link rel="stylesheet" href="../{STYLE_FILE}">'
+    )
+
+
+def wake_script() -> str:
+    """The script that starts the dashboard while the visitor reads: one request, no wait for the answer, no error shown.
+
+    The request is `no-cors`, so its answer is opaque, which is enough: any HTTP
+    request to the sleeping service starts it. The path is the health path, not
+    `/robots.txt`, which Render answers itself without starting the service.
+    """
+    url = json.dumps(f"{DASHBOARD_URL}/{WAKE_PATH}")
+    return (
+        f'fetch({url}, {{mode: "no-cors", cache: "no-store"}}).catch(function () {{}});'
     )
 
 
@@ -463,6 +480,7 @@ def page(
 {head_tags(code, title, description)}
 <script src="../{PLOTLY_FILE}" charset="utf-8"></script>
 <script src="../{THEME_FILE}"></script>
+<script>{wake_script()}</script>
 </head>
 <body>
 <header class="band"><div>
@@ -473,6 +491,8 @@ def page(
 <h1>{html.escape(title)}</h1>
 <p>{html.escape(description)}</p>
 <a class="button" href="{html.escape(DASHBOARD_URL)}">{html.escape(i18n.gettext("Open the dashboard"))}</a>
+<p>{html.escape(i18n.gettext("The dashboard can take about one minute to open."))}</p>
+<p>{html.escape(i18n.gettext("This page is a summary. Only the dashboard has the filters, the table of incidents with its search and its detail panel, the pages by country and by actor, and the CSV downloads."))}</p>
 {figures_list(shown)}
 <p>{html.escape(refresh_of(quality, len(listed)))}</p>
 <section><h2>{html.escape(timeline_title(weekly))}</h2>

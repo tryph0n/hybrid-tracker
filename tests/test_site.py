@@ -405,3 +405,31 @@ def test_the_page_draws_the_light_figure_unless_the_theme_script_says_dark(built
     assert text.count('if (window.pageTheme !== "dark")') == 2
     assert text.count("Plotly.newPlot(") == 2
     assert (built / "theme.js").read_text(encoding="utf-8") == site.THEME_SCRIPT
+
+
+def test_the_page_wakes_the_dashboard_with_one_request_that_it_does_not_wait_for(built):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    head = text[: text.index("</head>")]
+    (script,) = re.findall(r"<script>(fetch\(.*?)</script>", head)
+
+    assert script == (
+        f'fetch("{DASHBOARD_URL}/_stcore/health", '
+        '{mode: "no-cors", cache: "no-store"}).catch(function () {});'
+    )
+    assert "robots.txt" not in text
+    assert "await" not in script
+    assert ".then(" not in script
+    assert "fetch(" not in (built / "theme.js").read_text(encoding="utf-8")
+
+
+def test_the_page_tells_the_wait_and_names_what_only_the_dashboard_gives_before_the_figures(
+    built,
+):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    button = text.index(f'<a class="button" href="{DASHBOARD_URL}">')
+    wait = text.index("<p>The dashboard can take about one minute to open.</p>")
+    note = text.index("<p>This page is a summary. Only the dashboard has the filters")
+    figures = text.index('<ul class="figures"')
+
+    assert button < wait < note < figures
+    assert "the CSV downloads.</p>" in text
