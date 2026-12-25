@@ -8,8 +8,6 @@ import streamlit as st
 
 from app import cache, option_labels, overview, sidebar
 from app.blocks import (
-    EVENTS_PATH,
-    LIST_ALL_LABEL,
     Tile,
     TileLink,
     domain_mix_card,
@@ -22,12 +20,13 @@ from app.blocks import (
     tile_row,
 )
 from app.filter_query import COUNTRIES_KEY
-from app.page_controls import COUNTRIES_PATH, COUNTRY_CHOSEN_KEY, COUNTRY_KEY
+from app.page_controls import COUNTRY_CHOSEN_KEY, COUNTRY_KEY
 from app.state import page_view
 from tracker.display import charts, formats
 from tracker.display.countries import country_ranking
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import country_name
+from tracker.display.pages import COUNTRIES_PATH, EVENTS_PATH, LIST_ALL_LABEL
 from tracker.display.texts import figure_values
 from tracker.display.views import Filters, Shown, SourceStop
 from tracker.schema import EUROPEAN_STATES

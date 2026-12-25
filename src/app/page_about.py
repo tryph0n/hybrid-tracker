@@ -7,6 +7,7 @@ import streamlit as st
 from app import page_credits
 from app.blocks import CREDITS_ICON, TEXT_WIDTH
 from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.pages import ABOUT_PATH, ABOUT_TITLE
 from tracker.sources import (
     DATASETS,
     LICENSE_URL,
@@ -15,8 +16,8 @@ from tracker.sources import (
     dataset_url,
 )
 
-URL_PATH = "about"
-TITLE = lazy_gettext("About")
+URL_PATH = ABOUT_PATH
+TITLE = ABOUT_TITLE
 DESCRIPTION = lazy_gettext(
     "Who maintains the project, the licences and how to contribute."
 )

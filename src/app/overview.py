@@ -9,7 +9,6 @@ import streamlit as st
 from app import cache
 from app.blocks import (
     ACTORS_ICON,
-    AUTHORITY_LABEL,
     MAP_ICON,
     WHERE_ALL,
     Tile,
@@ -35,15 +34,16 @@ from app.filter_query import (
     SOURCES_KEY,
 )
 from app.language import session_language
-from tracker.display import formats
 from tracker.display.charts import Theme, chart_config
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext, ngettext
+from tracker.display.pages import AUTHORITY_LABEL, VS_PRIOR_LABEL
 from tracker.display.steps import timeline_inputs
 from tracker.display.texts import (
     COUNTRIES_HELP,
     TILE_LABELS,
     figure_values,
+    last_30_change,
     last_30_note,
     no_country_note,
     outside_note,
@@ -88,8 +88,8 @@ def last_30_tile(
         str(TILE_LABELS["Last 30 days"]),
         value,
         help=help_text,
-        change=formats.number(int(shown.last_30 - shown.previous_30)),
-        change_description=gettext("vs. prior 30 days"),
+        change=last_30_change(shown),
+        change_description=str(VS_PRIOR_LABEL),
         link=link,
     )
 

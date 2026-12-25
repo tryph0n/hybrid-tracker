@@ -8,10 +8,11 @@ from tracker.display import formats
 from tracker.display.credits import Credit, credits_of
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import SHOWN_NAMES
+from tracker.display.pages import CREDITS_PATH, CREDITS_TITLE
 from tracker.sources import REFERENCES, SOURCES
 
-URL_PATH = "credits"
-TITLE = lazy_gettext("Credits")
+URL_PATH = CREDITS_PATH
+TITLE = CREDITS_TITLE
 DESCRIPTION = lazy_gettext(
     "Who makes each dataset, where it comes from and how to credit it."
 )

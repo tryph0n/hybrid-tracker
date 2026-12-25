@@ -282,6 +282,7 @@ flowchart TB
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
+  module_tracker_display_pages["tracker.display.pages"]
   module_tracker_display_site["tracker.display.site"]
   module_tracker_display_static_files["tracker.display.static_files"]
   module_tracker_display_steps["tracker.display.steps"]
@@ -335,6 +336,7 @@ flowchart TB
   module_app_blocks --> module_tracker_display_formats
   module_app_blocks --> module_tracker_display_i18n
   module_app_blocks --> module_tracker_display_labels
+  module_app_blocks --> module_tracker_display_pages
   module_app_blocks --> module_tracker_display_texts
   module_app_blocks --> module_tracker_display_views
   module_app_cache --> module_app_language
@@ -361,7 +363,7 @@ flowchart TB
   module_app_footer --> module_app_page_data
   module_app_footer --> module_tracker
   module_app_footer --> module_tracker_display_hub
-  module_app_footer --> module_tracker_display_i18n
+  module_app_footer --> module_tracker_display_pages
   module_app_footer --> module_tracker_display_texts
   module_app_footer --> module_tracker_sources
   module_app_language --> module_app_state
@@ -382,14 +384,15 @@ flowchart TB
   module_app_overview --> module_app_language
   module_app_overview --> module_tracker_display_charts
   module_app_overview --> module_tracker_display_countries
-  module_app_overview --> module_tracker_display_formats
   module_app_overview --> module_tracker_display_i18n
+  module_app_overview --> module_tracker_display_pages
   module_app_overview --> module_tracker_display_steps
   module_app_overview --> module_tracker_display_texts
   module_app_overview --> module_tracker_display_views
   module_app_page_about --> module_app_blocks
   module_app_page_about --> module_app_page_credits
   module_app_page_about --> module_tracker_display_i18n
+  module_app_page_about --> module_tracker_display_pages
   module_app_page_about --> module_tracker_sources
   module_app_page_actors --> module_app_blocks
   module_app_page_actors --> module_app_cache
@@ -401,11 +404,13 @@ flowchart TB
   module_app_page_actors --> module_tracker_display_formats
   module_app_page_actors --> module_tracker_display_i18n
   module_app_page_actors --> module_tracker_display_labels
+  module_app_page_actors --> module_tracker_display_pages
   module_app_page_actors --> module_tracker_display_texts
   module_app_page_actors --> module_tracker_display_views
   module_app_page_actors --> module_tracker_reference_actors
   module_app_page_actors --> module_tracker_sources
   module_app_page_controls --> module_app_blocks
+  module_app_page_controls --> module_tracker_display_pages
   module_app_page_controls --> module_tracker_display_views
   module_app_page_controls --> module_tracker_schema
   module_app_page_countries --> module_app_blocks
@@ -421,6 +426,7 @@ flowchart TB
   module_app_page_countries --> module_tracker_display_formats
   module_app_page_countries --> module_tracker_display_i18n
   module_app_page_countries --> module_tracker_display_labels
+  module_app_page_countries --> module_tracker_display_pages
   module_app_page_countries --> module_tracker_display_texts
   module_app_page_countries --> module_tracker_display_views
   module_app_page_countries --> module_tracker_schema
@@ -430,6 +436,7 @@ flowchart TB
   module_app_page_credits --> module_tracker_display_formats
   module_app_page_credits --> module_tracker_display_i18n
   module_app_page_credits --> module_tracker_display_labels
+  module_app_page_credits --> module_tracker_display_pages
   module_app_page_credits --> module_tracker_sources
   module_app_page_data --> module_app_blocks
   module_app_page_data --> module_app_cache
@@ -440,6 +447,7 @@ flowchart TB
   module_app_page_data --> module_tracker_display_formats
   module_app_page_data --> module_tracker_display_i18n
   module_app_page_data --> module_tracker_display_labels
+  module_app_page_data --> module_tracker_display_pages
   module_app_page_data --> module_tracker_display_texts
   module_app_page_data --> module_tracker_display_views
   module_app_page_data --> module_tracker_schema
@@ -451,6 +459,7 @@ flowchart TB
   module_app_page_events --> module_app_state
   module_app_page_events --> module_tracker_display_i18n
   module_app_page_events --> module_tracker_display_labels
+  module_app_page_events --> module_tracker_display_pages
   module_app_page_events --> module_tracker_display_texts
   module_app_page_events --> module_tracker_display_views
   module_app_page_events --> module_tracker_schema
@@ -550,6 +559,7 @@ flowchart TB
   module_tracker_display_labels --> module_tracker_display_formats
   module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_labels --> module_tracker_sources
+  module_tracker_display_pages --> module_tracker_display_i18n
   module_tracker_display_site --> module_tracker_addresses
   module_tracker_display_site --> module_tracker_clock
   module_tracker_display_site --> module_tracker_display_charts
@@ -779,6 +789,7 @@ flowchart TB
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours, country names and source names of the dashboard. |  |
+| `tracker.display.pages` | `src/tracker/display/pages.py` | The labels and the address paths that the dashboard and the static front page share. |  |
 | `tracker.display.site` | `src/tracker/display/site.py` | The static front page: one HTML page per language, built from the published tables. | pandas, plotly |
 | `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash and notice helpers that the scripts of \`src/static/\` files share. |  |
 | `tracker.display.steps` | `src/tracker/display/steps.py` | The steps that turn the shown tables into the inputs of the timeline and the map. | pandas |
