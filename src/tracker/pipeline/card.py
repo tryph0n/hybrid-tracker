@@ -254,7 +254,8 @@ def gnss_section() -> list[str]:
             "takes the newest stored file of each day. The table `gnss_layer` "
             "gives, for each period of the filter of the app, from one month to all "
             "time, the share of aircraft-hours with low navigation quality in "
-            "each cell and the shape of the cell. The columns and the "
+            "each cell, with the two counts that the share comes from and the number "
+            "of days with a row for the cell. The columns and the "
             f"rest of the rules are in the [data dictionary]({DICTIONARY_URL}"
             "#gnss-interference)."
         ),
