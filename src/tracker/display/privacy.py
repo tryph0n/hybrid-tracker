@@ -180,6 +180,16 @@ def privacy_sections() -> tuple[Section, ...]:
                     ),
                     basis=art_6,
                 ),
+                paragraph(
+                    gettext(
+                        "The pages of the dashboard that draw a country map also load "
+                        "a file of country outlines from cdn.plot.ly, the content "
+                        "network of Plotly, to draw the map. Its operator receives "
+                        "the IP address of each such request. No policy of this "
+                        "host was read for this text, so the text gives no basis and "
+                        "no storage time for it."
+                    )
+                ),
             ),
         ),
         Section(
@@ -198,7 +208,15 @@ def privacy_sections() -> tuple[Section, ...]:
                 ),
                 paragraph(
                     gettext(
-                        "This value needs no consent: the French data protection "
+                        "The dashboard also sets one cookie, a random token that "
+                        "protects it against requests from other sites (XSRF). It is "
+                        "needed for the dashboard to work and is not used to follow "
+                        "you."
+                    )
+                ),
+                paragraph(
+                    gettext(
+                        "The theme value needs no consent: the French data protection "
                         "authority exempts the trackers that personalise the user "
                         "interface when this is an intrinsic and expected part of "
                         "the service ({deliberation})."

@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 11:58+0100\n"
+"POT-Creation-Date: 2026-12-25 12:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1512,15 +1512,24 @@ msgid ""
 "investigation, at most 30 days."
 msgstr ""
 
-#: src/tracker/display/privacy.py:186
+#: src/tracker/display/privacy.py:185
+msgid ""
+"The pages of the dashboard that draw a country map also load a file of "
+"country outlines from cdn.plot.ly, the content network of Plotly, to draw"
+" the map. Its operator receives the IP address of each such request. No "
+"policy of this host was read for this text, so the text gives no basis "
+"and no storage time for it."
+msgstr ""
+
+#: src/tracker/display/privacy.py:196
 msgid "Cookies and stored values"
 msgstr ""
 
-#: src/tracker/display/privacy.py:188
+#: src/tracker/display/privacy.py:198
 msgid "The front page stores nothing on your device."
 msgstr ""
 
-#: src/tracker/display/privacy.py:191
+#: src/tracker/display/privacy.py:201
 msgid ""
 "The dashboard stores one value in the local storage of your browser: the "
 "theme setting (System, Light or Dark), under a key that starts with "
@@ -1529,23 +1538,30 @@ msgid ""
 " light or dark, to draw the charts in that theme."
 msgstr ""
 
-#: src/tracker/display/privacy.py:201
+#: src/tracker/display/privacy.py:211
+msgid ""
+"The dashboard also sets one cookie, a random token that protects it "
+"against requests from other sites (XSRF). It is needed for the dashboard "
+"to work and is not used to follow you."
+msgstr ""
+
+#: src/tracker/display/privacy.py:219
 #, python-brace-format
 msgid ""
-"This value needs no consent: the French data protection authority exempts"
-" the trackers that personalise the user interface when this is an "
+"The theme value needs no consent: the French data protection authority "
+"exempts the trackers that personalise the user interface when this is an "
 "intrinsic and expected part of the service ({deliberation})."
 msgstr ""
 
-#: src/tracker/display/privacy.py:207
+#: src/tracker/display/privacy.py:225
 msgid "CNIL, deliberation 2020-091, point 49"
 msgstr ""
 
-#: src/tracker/display/privacy.py:213
+#: src/tracker/display/privacy.py:231
 msgid "Your rights"
 msgstr ""
 
-#: src/tracker/display/privacy.py:217
+#: src/tracker/display/privacy.py:235
 #, python-brace-format
 msgid ""
 "You can ask the controller for access to your data, for its rectification"
@@ -1555,20 +1571,20 @@ msgid ""
 " their policies are linked above."
 msgstr ""
 
-#: src/tracker/display/privacy.py:228
+#: src/tracker/display/privacy.py:246
 #, python-brace-format
 msgid "You can lodge a complaint with a supervisory authority ({authorities})."
 msgstr ""
 
-#: src/tracker/display/privacy.py:232
+#: src/tracker/display/privacy.py:250
 msgid "list of the authorities"
 msgstr ""
 
-#: src/tracker/display/privacy.py:238
+#: src/tracker/display/privacy.py:256
 msgid "Date of this text"
 msgstr ""
 
-#: src/tracker/display/privacy.py:242
+#: src/tracker/display/privacy.py:260
 #, python-brace-format
 msgid ""
 "The policies cited here were read on {date}. Each policy can change "
