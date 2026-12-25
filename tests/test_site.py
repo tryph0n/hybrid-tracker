@@ -16,6 +16,7 @@ from tracker.display import i18n, site
 from tracker.display.hub import Published
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
+from tracker.sources import DOCUMENTATION_URL, ERROR_FORM_URL, REPOSITORY_URL
 
 HEAD_LIMIT = 300_000
 """WhatsApp reads only the first 300 KB of a page."""
@@ -100,7 +101,7 @@ def test_the_timeline_notes_are_the_blocks_of_the_dashboard_and_name_no_missing_
 
     assert "<details><summary>How to read the counts</summary>" in text
     assert "An incident counts in each domain" in text
-    assert "Data and method" not in text
+    assert "Data and method" not in text.split("<footer>")[0]
 
 
 def test_the_map_has_under_it_the_help_on_approximate_dates_and_the_notes_of_the_dashboard(
@@ -279,3 +280,70 @@ def test_the_site_holds_the_font_and_its_licence_and_the_style_sheet_loads_the_f
     assert f"url(fonts/{name})" in css
     assert not re.search(r"https?:|//", css)
     assert css == site.style_sheet()
+
+
+@pytest.mark.parametrize(
+    ("code", "other"), [("en", "fr"), ("fr", "en")], ids=["en", "fr"]
+)
+def test_the_band_has_the_logo_the_current_language_as_marked_text_and_a_link_to_the_other(
+    built, code, other
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+    band = text[text.index('<header class="band">') : text.index("</header>")]
+
+    assert '<img src="../logo.svg" alt="Europe Hybrid Incidents Tracker">' in band
+    assert (built / "logo.svg").read_bytes() == (STATIC_DIR / "logo.svg").read_bytes()
+    assert f'<span class="current" aria-current="true">{code.upper()}</span>' in band
+    assert f">{code.upper()}</a>" not in band
+    assert (
+        f'<a href="../{other}/" hreflang="{other}" lang="{other}">'
+        f"{other.upper()}</a>" in band
+    )
+    assert text.index("</header>") < text.index("<h1>")
+
+
+def test_the_four_tiles_have_a_label_a_value_and_the_line_of_the_overview(built):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    tiles = re.findall(
+        r"<li>(.*?)</li>", text[text.index('<ul class="figures">') :], re.DOTALL
+    )[:4]
+    by_label = {
+        re.search(r'class="label">([^<]*)<', tile).group(1): tile for tile in tiles
+    }
+
+    assert list(by_label) == [
+        "Incidents",
+        "Last 30 days",
+        "Countries affected",
+        "Officially attributed",
+    ]
+    assert (
+        f'<a href="{DASHBOARD_URL}/events">All incidents</a>' in by_label["Incidents"]
+    )
+    assert (
+        f'<a href="{DASHBOARD_URL}/countries">Rank the countries</a>'
+        in by_label["Countries affected"]
+    )
+    last_30 = by_label["Last 30 days"]
+    assert re.search(r'<span class="chip">[+-]?[0-9,]+</span> ', last_30)
+    assert '<span class="caption">vs. prior 30 days</span>' in last_30
+    assert "<a " not in by_label["Last 30 days"]
+    assert "By an authority" in by_label["Officially attributed"]
+    assert "<a " not in by_label["Officially attributed"]
+
+
+def test_the_footer_has_the_six_links_the_licence_line_and_the_line_on_the_logs(built):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    footer = text[text.index("<footer>") : text.index("</footer>")]
+
+    assert re.findall(r'<a href="([^"]*)">([^<]*)</a>', footer) == [
+        (f"{DASHBOARD_URL}/data", "Data and method"),
+        (f"{DASHBOARD_URL}/credits", "Credits"),
+        (f"{DASHBOARD_URL}/about", "About"),
+        (ERROR_FORM_URL, "Report an error"),
+        (REPOSITORY_URL, "Source code"),
+        (DOCUMENTATION_URL, "Documentation"),
+    ]
+    assert "<p>Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0.</p>" in footer
+    assert "GitHub keeps the addresses of the visitors in its logs" in footer
+    assert footer.index("Apache 2.0") < footer.index("GitHub keeps")

@@ -6,7 +6,7 @@ from datetime import date
 import pandas as pd
 import plotly.graph_objects as go
 import pytest
-from colour_helpers import blend, config_colours, config_theme, contrast, land_colour
+from colour_helpers import config_colours, config_theme, contrast, land_colour
 from conftest import ROOT
 
 from tracker.display import charts
@@ -21,6 +21,7 @@ from tracker.display.charts import (
     static_url,
     timeline_chart,
 )
+from tracker.display.design import blend
 from tracker.display.labels import FIELD_LABELS
 from tracker.display.views import Place
 from tracker.schema import EUROPEAN_STATES

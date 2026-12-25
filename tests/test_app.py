@@ -5413,8 +5413,9 @@ def test_the_front_page_shows_the_four_figures_of_the_dashboard_at_its_defaults(
 
     on_page = {
         label: value
-        for value, label in re.findall(
-            r'<span class="value">(.*?)</span> (.*?)</li>', text
+        for label, value in re.findall(
+            r'<span class="label">([^<]*)</span> <span class="value">([^<]*)</span>',
+            text,
         )
     }
 

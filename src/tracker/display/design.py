@@ -21,6 +21,16 @@ WHITE = "#FFFFFF"
 key, and white reaches 4.5:1 on the primary colour of both themes."""
 
 
+PRIMARY_TINT = 0.10
+"""The share of the primary colour in its tint, the background of the current language (the selected option of the language control of the dashboard)."""
+
+CHIP_TINT = 0.08
+"""The share of the text colour in the background of the change chip."""
+
+CAPTION_OPACITY = 0.6
+"""The share of the text colour in the caption colour, as the caption of the dashboard."""
+
+
 @dataclass(frozen=True)
 class ThemeColours:
     """The colours of one theme, as `#rrggbb` in the case of the config."""
@@ -125,6 +135,23 @@ def shared_design() -> SharedDesign:
         heading_sizes=tuple(_value(theme, "theme", "headingFontSizes")),
         metric_value_size=_value(theme, "theme", "metricValueFontSize"),
     )
+
+
+def blend(top: str, below: str, opacity: float) -> str:
+    """The `#rrggbb` colour of `top` at `opacity` over `below`, both `#rrggbb`.
+
+    CSS cannot give a solid colour that is a share of another colour on a
+    known background, and a transparent colour has a contrast that depends on
+    what is behind it, so the page uses the mixed solid colour.
+    """
+    mixed = (
+        round(
+            int(top[i : i + 2], 16) * opacity
+            + int(below[i : i + 2], 16) * (1 - opacity)
+        )
+        for i in (1, 3, 5)
+    )
+    return "#" + "".join(f"{value:02x}" for value in mixed)
 
 
 def page_theme(dark: bool) -> charts.Theme:

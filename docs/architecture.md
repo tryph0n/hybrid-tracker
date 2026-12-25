@@ -566,6 +566,7 @@ flowchart TB
   module_tracker_display_site --> module_tracker_display_design
   module_tracker_display_site --> module_tracker_display_hub
   module_tracker_display_site --> module_tracker_display_i18n
+  module_tracker_display_site --> module_tracker_display_pages
   module_tracker_display_site --> module_tracker_display_steps
   module_tracker_display_site --> module_tracker_display_texts
   module_tracker_display_site --> module_tracker_display_views

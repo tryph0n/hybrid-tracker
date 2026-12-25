@@ -4,9 +4,10 @@ import tomllib
 import xml.etree.ElementTree as ET
 
 import pytest
-from colour_helpers import blend, contrast
+from colour_helpers import contrast
 from conftest import ROOT
 
+from tracker.display.design import blend
 from tracker.paths import STATIC_DIR
 
 CONFIG = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text())

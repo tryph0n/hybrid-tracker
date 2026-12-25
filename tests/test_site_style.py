@@ -7,8 +7,12 @@ from colour_helpers import contrast
 
 from tracker.display import site
 from tracker.display.design import (
+    CAPTION_OPACITY,
+    CHIP_TINT,
     CONTENT_WIDTH,
+    PRIMARY_TINT,
     WHITE,
+    blend,
     shared_design,
     theme_colours,
 )
@@ -50,7 +54,7 @@ def resolve(value, variables):
 
 
 @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
-def test_each_theme_set_holds_the_colours_of_the_config_and_the_white_of_the_button(
+def test_each_theme_set_holds_the_colours_of_the_config_the_white_of_the_button_and_the_named_mixes(
     sheet, dark
 ):
     light, dark_set, _, _ = sheet
@@ -67,6 +71,11 @@ def test_each_theme_set_holds_the_colours_of_the_config_and_the_white_of_the_but
         "--primary": colours.primary.lower(),
         "--link": colours.link.lower(),
         "--button-text": WHITE.lower(),
+        "--band": colours.sidebar.lower(),
+        "--accent": (colours.link if dark else colours.primary).lower(),
+        "--tint": blend(colours.primary, colours.sidebar, PRIMARY_TINT),
+        "--caption": blend(colours.text, colours.page, CAPTION_OPACITY),
+        "--chip": blend(colours.text, colours.page, CHIP_TINT),
     }
 
 
@@ -110,6 +119,46 @@ def test_each_text_reaches_4_5_and_each_border_and_outline_reaches_3_on_its_back
     assert contrast(resolve(border_colour, variables), page) >= OUTLINE_RATIO
     assert contrast(resolve(outline_colour, variables), page) >= OUTLINE_RATIO
     assert outline["outline-offset"] == "2px"
+
+
+@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+def test_the_band_the_current_language_the_caption_and_the_chip_reach_the_ratios(
+    sheet, dark
+):
+    light, dark_set, rules, _ = sheet
+    variables = {
+        name.removeprefix("--"): value
+        for name, value in (dark_set if dark else light).items()
+    }
+    page = resolve(rules["body"]["background"], variables)
+    band = resolve(rules[".band"]["background"], variables)
+    current = rules[".languages .current"]
+    chip = rules[".chip"]
+    outline = rules["a:focus-visible,button:focus-visible,.modebar-btn:focus-visible"]
+
+    assert contrast(resolve(rules["body"]["color"], variables), band) >= TEXT_RATIO
+    assert contrast(resolve(rules["a"]["color"], variables), band) >= TEXT_RATIO
+    assert (
+        contrast(
+            resolve(current["color"], variables),
+            resolve(current["background"], variables),
+        )
+        >= TEXT_RATIO
+    )
+    assert contrast(resolve(rules[".caption"]["color"], variables), page) >= TEXT_RATIO
+    assert (
+        contrast(
+            resolve(chip["color"], variables), resolve(chip["background"], variables)
+        )
+        >= TEXT_RATIO
+    )
+    outline_colour = resolve(outline["outline"].removeprefix("2px solid "), variables)
+    assert contrast(outline_colour, band) >= OUTLINE_RATIO
+
+
+def test_the_mix_of_two_colours_at_an_opacity_is_rounded_per_channel():
+    assert blend("#000000", "#ffffff", 0.5) == "#808080"
+    assert blend("#ff0000", "#0000ff", 0.25) == "#4000bf"
 
 
 def test_the_sheet_holds_the_heading_sizes_the_figure_size_the_width_and_the_fonts_of_the_config(
