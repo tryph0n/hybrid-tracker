@@ -9,7 +9,13 @@ the dataset. The module has no Streamlit code and no plotly code.
 from dataclasses import dataclass
 from typing import Literal
 
+import numpy as np
+import numpy.typing as npt
+
 Level = Literal["low", "medium", "high"]
+
+LEVELS: tuple[Level, ...] = ("low", "medium", "high")
+"""The levels from the lowest share, in the order of the `z` values and the colour scale."""
 
 
 @dataclass(frozen=True)
@@ -39,27 +45,39 @@ THRESHOLD = BOUNDS.threshold
 """The aircraft-hours at or under which a cell gets the mark: 10 for a high bound of 10%."""
 
 
-def cell_class(
-    low_quality_count: int, total_aircraft_count: int, bounds: Bounds = BOUNDS
-) -> tuple[Level, bool]:
-    """The level and the mark of a cell, from its two counts.
+def cell_levels(
+    low_quality_count: npt.ArrayLike,
+    total_aircraft_count: npt.ArrayLike,
+    bounds: Bounds = BOUNDS,
+) -> tuple[npt.NDArray[np.int8], npt.NDArray[np.bool_]]:
+    """The level and the mark of each cell, from its two counts.
+
+    The one place of the rule: `cell_class` is its form for one cell. The counts are
+    compared with whole numbers, so a count at a bound falls on the right side.
 
     Args:
-        low_quality_count: The aircraft-hours with low navigation quality.
-        total_aircraft_count: All the aircraft-hours of the cell, above 0.
+        low_quality_count: The aircraft-hours with low navigation quality of each cell.
+        total_aircraft_count: All the aircraft-hours of each cell, above 0.
         bounds: The bounds of the levels; the threshold of the mark comes from them.
 
     Returns:
-        The level, and True when the cell has few aircraft-hours and gets the mark.
+        The index of the level in `LEVELS` and the mark (True when the cell has
+        few aircraft-hours), one for each cell.
     """
-    scaled = low_quality_count * 100
-    if scaled >= bounds.high * total_aircraft_count:
-        level: Level = "high"
-    elif scaled >= bounds.medium * total_aircraft_count:
-        level = "medium"
-    else:
-        level = "low"
-    return level, total_aircraft_count <= bounds.threshold
+    low = np.asarray(low_quality_count, dtype=np.int64) * 100
+    total = np.asarray(total_aircraft_count, dtype=np.int64)
+    codes = (low >= bounds.medium * total).astype(np.int8) + (
+        low >= bounds.high * total
+    ).astype(np.int8)
+    return codes, total <= bounds.threshold
+
+
+def cell_class(
+    low_quality_count: int, total_aircraft_count: int, bounds: Bounds = BOUNDS
+) -> tuple[Level, bool]:
+    """The level and the mark of one cell, from its two counts (see `cell_levels`)."""
+    codes, marked = cell_levels([low_quality_count], [total_aircraft_count], bounds)
+    return LEVELS[int(codes[0])], bool(marked[0])
 
 
 @dataclass(frozen=True)
