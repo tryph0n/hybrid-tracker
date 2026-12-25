@@ -6,6 +6,7 @@ import pytest
 
 from tracker.addresses import PRIVACY_CONTACT, PRIVACY_CONTROLLER
 from tracker.display import i18n, privacy
+from tracker.display.pages import THEME_KEY
 
 PARAGRAPHS = [
     item for section in privacy.privacy_sections() for item in section.paragraphs
@@ -34,6 +35,13 @@ def test_the_text_names_the_controller_and_the_contact_and_dates_its_sources():
     assert f">{PRIVACY_CONTROLLER}</a>" in html_text
     assert f'<a href="mailto:{PRIVACY_CONTACT}">{PRIVACY_CONTACT}</a>' in html_text
     assert "were read on 25 December 2026." in html_text
+
+
+def test_the_text_names_the_key_of_the_theme_script_and_no_longer_says_the_front_page_stores_nothing():
+    html_text = "".join(privacy.paragraph_html(item) for item in PARAGRAPHS)
+
+    assert f"under the key {THEME_KEY}." in html_text
+    assert "The front page stores nothing on your device." not in html_text
 
 
 def test_the_real_french_text_gives_the_read_date_in_words(real_french_catalogue):

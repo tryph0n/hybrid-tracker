@@ -8,7 +8,7 @@ Streamlit code and imports nothing from `src/app/`, so it runs where Streamlit i
 not installed. The page shows the state of the last data run, not live data.
 
 The site folder holds `index.html` (a redirect to the English page), `<language>/index.html`,
-`<language>/privacy/index.html` (the Data and privacy text, with no script),
+`<language>/privacy/index.html` (the Data and privacy text, with the theme script only),
 the script `plotly.min.js`, the preview image `preview.png`, the style sheet `site.css` that every page loads,
 `fonts/` with the font file and its licence, the logo `logo.svg`, the theme script `theme.js`, and
 `static/` with the light and the dark style file of the basemap of each language, which the map reads
@@ -64,7 +64,12 @@ from tracker.display.pages import (
     VS_PRIOR_LABEL,
 )
 from tracker.display.privacy import paragraph_html, privacy_sections
-from tracker.display.site_charts import THEME_FILE, THEME_SCRIPT, chart_html
+from tracker.display.site_charts import (
+    THEME_CONTROL_ID,
+    THEME_FILE,
+    THEME_SCRIPT,
+    chart_html,
+)
 from tracker.display.steps import map_inputs, timeline_inputs
 from tracker.display.texts import (
     LICENCE_LINE,
@@ -128,19 +133,26 @@ STYLE = Template(
     """@font-face{font-family:$face;src:url($font_file) format("woff2");\
 font-weight:$weight;font-style:$style;font-display:swap}
 :root{color-scheme:light dark;$light}
-@media (prefers-color-scheme: dark){:root{$dark}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){$dark}}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark;$dark}
 body{font-family:$font;line-height:1.5;margin:0;\
 color:var(--text);background:var(--page)}
 h1,h2,h3,h4,h5,h6{font-family:$heading_font}
 $headings
 main{max-width:${width}px;margin:0 auto;padding:1rem}
 a{color:var(--link)}
-a:focus-visible,button:focus-visible,.modebar-btn:focus-visible{\
+a:focus-visible,button:focus-visible,select:focus-visible,.modebar-btn:focus-visible{\
 outline:2px solid var(--link);outline-offset:2px}
 .band{background:var(--band)}
-.band div{display:flex;justify-content:space-between;align-items:center;\
+.band>div{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;align-items:center;\
 max-width:${width}px;margin:0 auto;padding:.5rem 1rem}
 .band img{display:block;height:2.5rem;width:auto}
+.settings{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem}
+.theme-control{display:none;align-items:center;gap:.5rem;color:var(--text)}
+:root[data-theme-script] .theme-control{display:flex}
+.theme-control select{font:inherit;padding:.25rem .5rem;border-radius:.25rem;\
+color:var(--text);background:var(--band);border:1px solid var(--border)}
 .languages{display:flex;align-items:center;gap:.5rem}
 .languages a,.languages .current{padding:.25rem .5rem;border-radius:.25rem}
 .languages .current{color:var(--accent);background:var(--tint);font-weight:600}
@@ -201,8 +213,12 @@ def body_face() -> FontFace:
 def style_sheet() -> str:
     """The style sheet of the site: the colours of both themes, the fonts, the sizes and the width of the config.
 
-    The light colours are the base, the dark colours apply under
-    `prefers-color-scheme: dark`, and `color-scheme` follows the same setting.
+    The light colours are the base. The theme script sets `data-theme` on
+    `<html>` to `light` or `dark` when the visitor has chosen one, and sets
+    nothing for System. A chosen theme gives its own colours and its own
+    `color-scheme`, whatever the system setting. With no attribute (System, or
+    no script), the dark colours apply under `prefers-color-scheme: dark`, and
+    `color-scheme` is `light dark`, so the page follows the system setting.
     """
     shared = shared_design()
     face = body_face()
@@ -367,8 +383,32 @@ def language_switch(code: str, folder: str = "") -> str:
     return '<span aria-hidden="true">|</span>'.join(items)
 
 
+def theme_control() -> str:
+    """The control of the theme: a label and a list of System, Light and Dark, in the language of the session.
+
+    The style sheet shows it only when the theme script has run, because the
+    control cannot work without the script. The script keeps it in step with the
+    choice and calls `chooseTheme` on a change. `autocomplete="off"` stops the
+    browser from restoring an old value of the control after a back or forward
+    navigation, which would show a choice that is no longer the stored one.
+    """
+    options = "".join(
+        f'<option value="{value}">{html.escape(label)}</option>'
+        for value, label in (
+            ("system", i18n.gettext("System")),
+            ("light", i18n.gettext("Light")),
+            ("dark", i18n.gettext("Dark")),
+        )
+    )
+    return (
+        '<div class="theme-control">'
+        f'<label for="{THEME_CONTROL_ID}">{html.escape(i18n.gettext("Theme"))}</label>'
+        f'<select id="{THEME_CONTROL_ID}" autocomplete="off">{options}</select></div>'
+    )
+
+
 def band_html(code: str, title: str, folder: str = "") -> str:
-    """The band at the top of a page: the logo and the language switch.
+    """The band at the top of a page: the logo, the control of the theme and the language switch.
 
     Args:
         code: The language code of the page.
@@ -378,7 +418,9 @@ def band_html(code: str, title: str, folder: str = "") -> str:
     return (
         '<header class="band"><div>\n'
         f'<img src="{root_of(folder)}{LOGO_FILE}" alt="{html.escape(title)}">\n'
-        f'<nav class="languages">{language_switch(code, folder)}</nav>\n</div></header>'
+        f'<div class="settings">{theme_control()}\n'
+        f'<nav class="languages">{language_switch(code, folder)}</nav></div>\n'
+        "</div></header>"
     )
 
 
@@ -539,8 +581,9 @@ def page(
 def privacy_page(code: str) -> str:
     """The Data and privacy page of a language, with the band, the style and the footer of the front page.
 
-    The page has no script: it must not send the wake request, because a reader of
-    the text has not asked for the dashboard.
+    The page loads the theme script and no other script: it must not send the wake
+    request, because a reader of the text has not asked for the dashboard. It has
+    no chart, so the theme script draws nothing there.
     """
     with i18n.language_of(code):
         title = str(PRIVACY_TITLE)
@@ -556,6 +599,7 @@ def privacy_page(code: str) -> str:
 <html lang="{code}">
 <head>
 {head_tags(code, title, description, folder)}
+<script src="{root_of(folder)}{THEME_FILE}"></script>
 </head>
 <body>
 {band_html(code, SITE_NAME, folder)}

@@ -1148,8 +1148,12 @@ stop another container while the tests run: a Docker network change drops the
 requests of the browser. `uv run pytest` with no path runs no browser test.
 
 `browser_tests/test_front_page.py` needs no running app: it builds the static
-front page from the sample events, serves it from a local port of the test
-process, and checks that the charts follow the colour scheme of the browser.
+site from the sample events and serves it from a local port of the test
+process. It checks that the page and the charts take the theme that the visitor
+chose (System, Light or Dark, kept in the local storage of the browser) or else
+the colour scheme of the browser, that the control of the theme in the band
+works with the keyboard and keeps its choice from page to page, and that the
+band fits a phone screen.
 
 ## Pipeline
 

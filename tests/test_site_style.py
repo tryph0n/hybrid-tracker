@@ -17,8 +17,13 @@ from tracker.display.design import (
     theme_colours,
 )
 
-DARK_BLOCK = re.compile(r"@media \(prefers-color-scheme: dark\)\{:root\{([^{}]*)\}\}")
+DARK_BLOCK = re.compile(
+    r'@media \(prefers-color-scheme: dark\)\{:root:not\(\[data-theme="light"\]\)\{([^{}]*)\}\}'
+)
+CHOSEN_DARK_BLOCK = re.compile(r':root\[data-theme="dark"\]\{([^{}]*)\}')
+CHOSEN_LIGHT_BLOCK = re.compile(r':root\[data-theme="light"\]\{([^{}]*)\}')
 ROOT_BLOCK = re.compile(r":root\{([^{}]*)\}")
+FOCUS_RULE = "a:focus-visible,button:focus-visible,select:focus-visible,.modebar-btn:focus-visible"
 TEXT_RATIO = 4.5
 OUTLINE_RATIO = 3.0
 
@@ -30,11 +35,18 @@ def declarations(block):
 
 
 def split_sheet(css):
-    """The light variables, the dark variables and the plain rules (selector to declarations) of the sheet."""
+    """The light variables, the dark variables and the plain rules (selector to declarations) of the sheet.
+
+    The dark variables are those of the system setting, in the `@media` rule. The
+    rules of a chosen theme (`data-theme`) are removed from the plain rules; the
+    tests read them with `CHOSEN_DARK_BLOCK` and `CHOSEN_LIGHT_BLOCK`.
+    """
     (dark,) = DARK_BLOCK.findall(css)
-    without_dark = DARK_BLOCK.sub("", css)
-    (light,) = ROOT_BLOCK.findall(without_dark)
-    plain = ROOT_BLOCK.sub("", without_dark)
+    without_themes = CHOSEN_LIGHT_BLOCK.sub(
+        "", CHOSEN_DARK_BLOCK.sub("", DARK_BLOCK.sub("", css))
+    )
+    (light,) = ROOT_BLOCK.findall(without_themes)
+    plain = ROOT_BLOCK.sub("", without_themes)
     rules = {
         selector.strip(): declarations(body)
         for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", plain)
@@ -92,6 +104,18 @@ def test_the_rules_hold_no_colour_literal_and_the_page_follows_the_system_settin
     assert rules["a"]["color"] == "var(--link)"
 
 
+def test_a_chosen_theme_gives_its_colours_and_its_color_scheme_whatever_the_system_setting(
+    sheet,
+):
+    css = site.style_sheet()
+    _, dark_set, _, _ = sheet
+    (chosen_dark,) = CHOSEN_DARK_BLOCK.findall(css)
+    (chosen_light,) = CHOSEN_LIGHT_BLOCK.findall(css)
+
+    assert declarations(chosen_dark) == {"color-scheme": "dark", **dark_set}
+    assert declarations(chosen_light) == {"color-scheme": "light"}
+
+
 @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
 def test_each_text_reaches_4_5_and_each_border_and_outline_reaches_3_on_its_background(
     sheet, dark
@@ -103,7 +127,7 @@ def test_each_text_reaches_4_5_and_each_border_and_outline_reaches_3_on_its_back
     }
     page = resolve(rules["body"]["background"], variables)
     button = rules[".button"]
-    outline = rules["a:focus-visible,button:focus-visible,.modebar-btn:focus-visible"]
+    outline = rules[FOCUS_RULE]
     outline_colour = outline["outline"].removeprefix("2px solid ")
     border_colour = rules["section,.figures li"]["border"].removeprefix("1px solid ")
 
@@ -134,7 +158,7 @@ def test_the_band_the_current_language_the_caption_and_the_chip_reach_the_ratios
     band = resolve(rules[".band"]["background"], variables)
     current = rules[".languages .current"]
     chip = rules[".chip"]
-    outline = rules["a:focus-visible,button:focus-visible,.modebar-btn:focus-visible"]
+    outline = rules[FOCUS_RULE]
 
     assert contrast(resolve(rules["body"]["color"], variables), band) >= TEXT_RATIO
     assert contrast(resolve(rules["a"]["color"], variables), band) >= TEXT_RATIO
@@ -154,6 +178,29 @@ def test_the_band_the_current_language_the_caption_and_the_chip_reach_the_ratios
     )
     outline_colour = resolve(outline["outline"].removeprefix("2px solid "), variables)
     assert contrast(outline_colour, band) >= OUTLINE_RATIO
+
+
+@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+def test_the_control_of_the_theme_reaches_the_ratios_on_the_band_and_has_the_focus_outline(
+    sheet, dark
+):
+    light, dark_set, rules, _ = sheet
+    variables = {
+        name.removeprefix("--"): value
+        for name, value in (dark_set if dark else light).items()
+    }
+    band = resolve(rules[".band"]["background"], variables)
+    select = rules[".theme-control select"]
+    border = resolve(select["border"].removeprefix("1px solid "), variables)
+
+    assert resolve(select["background"], variables) == band
+    assert contrast(resolve(select["color"], variables), band) >= TEXT_RATIO
+    assert (
+        contrast(resolve(rules[".theme-control"]["color"], variables), band)
+        >= TEXT_RATIO
+    )
+    assert contrast(border, band) >= OUTLINE_RATIO
+    assert rules[FOCUS_RULE]["outline"] == "2px solid var(--link)"
 
 
 def test_the_mix_of_two_colours_at_an_opacity_is_rounded_per_channel():

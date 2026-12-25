@@ -590,6 +590,7 @@ flowchart TB
   module_tracker_display_privacy --> module_tracker_addresses
   module_tracker_display_privacy --> module_tracker_display_formats
   module_tracker_display_privacy --> module_tracker_display_i18n
+  module_tracker_display_privacy --> module_tracker_display_pages
   module_tracker_display_site --> module_tracker_addresses
   module_tracker_display_site --> module_tracker_clock
   module_tracker_display_site --> module_tracker_display_charts
@@ -605,6 +606,7 @@ flowchart TB
   module_tracker_display_site --> module_tracker_errors
   module_tracker_display_site --> module_tracker_paths
   module_tracker_display_site --> module_tracker_sources
+  module_tracker_display_site_charts --> module_tracker_display_pages
   module_tracker_display_static_files --> module_tracker_errors
   module_tracker_display_steps --> module_tracker_display_basemap
   module_tracker_display_steps --> module_tracker_display_labels
@@ -840,10 +842,10 @@ flowchart TB
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours, country names and source names of the dashboard. |  |
-| `tracker.display.pages` | `src/tracker/display/pages.py` | The labels and the address paths that the dashboard and the static front page share. |  |
+| `tracker.display.pages` | `src/tracker/display/pages.py` | The labels, the address paths and the storage key that the dashboard and the static front page share. |  |
 | `tracker.display.privacy` | `src/tracker/display/privacy.py` | The "Data and privacy" text: who receives which data of a visitor, why, for how long, and what the visitor can do. |  |
 | `tracker.display.site` | `src/tracker/display/site.py` | The static front page: one HTML page per language, built from the published tables. | pandas, plotly |
-| `tracker.display.site_charts` | `src/tracker/display/site_charts.py` | The charts of the front page in both themes, and the script that draws the one of the setting. | plotly |
+| `tracker.display.site_charts` | `src/tracker/display/site_charts.py` | The charts of the front page in both themes, and the script that applies the theme of the page. | plotly |
 | `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash and notice helpers that the scripts of \`src/static/\` files share. |  |
 | `tracker.display.steps` | `src/tracker/display/steps.py` | The steps that turn the shown tables into the inputs of the timeline and the map. | pandas |
 | `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |

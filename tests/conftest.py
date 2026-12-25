@@ -140,9 +140,10 @@ def real_french_catalogue(tmp_path, monkeypatch):
     po_file = REAL_LOCALES / "fr" / "LC_MESSAGES" / "messages.po"
     if not po_file.exists():
         pytest.skip("the French catalogue is not committed yet")
-    compile_catalogue(po_file, tmp_path)
-    monkeypatch.setattr(i18n, "LOCALES", tmp_path)
-    return tmp_path
+    target = tmp_path / "real_locales"
+    compile_catalogue(po_file, target)
+    monkeypatch.setattr(i18n, "LOCALES", target)
+    return target
 
 
 @pytest.fixture
