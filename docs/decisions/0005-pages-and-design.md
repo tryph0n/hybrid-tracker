@@ -3,6 +3,11 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-25: issue #771 moves `CONTENT_WIDTH` from `src/streamlit_app.py` to
+`src/tracker/display/design.py`, the one reader of the design values, so the
+static front page can use them too. The decision does not change, only the file
+that holds the width.
+
 2026-12-23: issue #752 removes the incidents per million from the Countries
 affected page. The Population and Incidents per million columns of the ranking
 and the three notes under the table go, and so do the World Bank population
