@@ -37,6 +37,7 @@ from conftest import (
     events_path,
     geonames_archive,
     missing_actors_table,
+    missing_layer_table,
     missing_quality_table,
     read_all_events,
     read_events,
@@ -190,6 +191,7 @@ def default_page(tmp_path_factory):
         )
         patch.setattr(hub, "fetch_quality", missing_quality_table)
         patch.setattr(hub, "fetch_actors", missing_actors_table)
+        patch.setattr(hub, "fetch_layer", missing_layer_table)
         patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
         st.cache_resource.clear()
         return run_app()
@@ -211,6 +213,7 @@ def map_page(tmp_path_factory):
         )
         patch.setattr(hub, "fetch_quality", missing_quality_table)
         patch.setattr(hub, "fetch_actors", missing_actors_table)
+        patch.setattr(hub, "fetch_layer", missing_layer_table)
         patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
         st.cache_resource.clear()
         return run_map()

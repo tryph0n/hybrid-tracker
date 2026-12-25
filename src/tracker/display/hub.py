@@ -4,7 +4,9 @@ The dashboard reads `events.parquet` of the NonCommercial dataset, which holds
 the rows of both licence families, and its `quality.parquet` for the dates of
 each source (blank when that file cannot be read), and its
 `threat_actors.parquet` for the aliases and the countries of the groups (none
-when that file cannot be read). For a context source
+when that file cannot be read), and its `gnss_layer.parquet` for the GNSS
+interference layer, with the id of each cell in place of its H3 index (none when
+that file cannot be read). For a context source
 (`Source.table`), it reads the first and the newest day from the Parquet
 statistics of the oldest and the newest month file, not the rows (blank when
 those files cannot be read). When the Hub cannot be read, it gives the data of
@@ -29,8 +31,15 @@ from pathlib import Path
 import pandas as pd
 import pyarrow.parquet as pq
 
+from tracker import gnss_cells
 from tracker.errors import UserError
-from tracker.layout import ACTORS_FILE, EVENTS_FILE, MONTH_FILE_PATTERN, QUALITY_FILE
+from tracker.layout import (
+    ACTORS_FILE,
+    EVENTS_FILE,
+    GNSS_LAYER_FILE,
+    MONTH_FILE_PATTERN,
+    QUALITY_FILE,
+)
 from tracker.paths import SNAPSHOT_DIR
 from tracker.sources import CONTEXT_TABLES, DATASETS
 from tracker.store import hub_gave_no_answer
@@ -86,6 +95,12 @@ class Published:
     """The table of the threat groups (`threat_actors.parquet`) at the same
     revision, or None when it cannot be read (the snapshot, a revision before
     2.11.0)."""
+
+    layer: pd.DataFrame | None = None
+    """The GNSS interference layer at the same revision (`gnss_layer.parquet`),
+    with `cell_id` (the id of the cell in the shapes file, see
+    `tracker.gnss_cells`) in place of `h3_index`, in the smallest integer types.
+    None when it cannot be read (the snapshot, a revision before 2.13.0)."""
 
     context: dict[str, tuple[datetime.date, datetime.date] | None] = field(
         default_factory=dict
@@ -154,6 +169,37 @@ def fetch_actors(commit: str) -> pd.DataFrame:
     return fetch_table(ACTORS_FILE, commit)
 
 
+def layer_ids(layer: pd.DataFrame, ids: Mapping[str, int]) -> pd.DataFrame:
+    """The layer with the id of each cell in place of its H3 index.
+
+    The integer columns take the smallest integer type that holds them, so the
+    table stays small in memory. A row whose cell is not in `ids` is dropped and
+    logged: the data run refuses such a file, so only a file made for another
+    shapes file has one.
+
+    Args:
+        layer: The table of `gnss_layer.parquet`.
+        ids: The id of each H3 index of the shapes file.
+    """
+    cell_id = layer["h3_index"].map(ids)
+    unknown = cell_id.isna()
+    if unknown.any():
+        logger.warning(
+            "%s has %d rows whose cell is not in the shapes file, dropped",
+            GNSS_LAYER_FILE,
+            int(unknown.sum()),
+        )
+    layer = layer.assign(cell_id=cell_id).loc[~unknown].drop(columns="h3_index")
+    for column in layer.columns[layer.dtypes.map(pd.api.types.is_integer_dtype)]:
+        layer[column] = pd.to_numeric(layer[column], downcast="integer")
+    return layer.reset_index(drop=True)
+
+
+def fetch_layer(commit: str) -> pd.DataFrame:
+    """Download `gnss_layer.parquet` at a commit hash and read it with cell ids."""
+    return layer_ids(fetch_table(GNSS_LAYER_FILE, commit), gnss_cells.cell_ids())
+
+
 def read_optional(
     fetcher: Callable[[str], pd.DataFrame], file: str, commit: str, effect: str
 ) -> pd.DataFrame | None:
@@ -190,6 +236,13 @@ def read_actors(commit: str) -> pd.DataFrame | None:
         ACTORS_FILE,
         commit,
         "the groups show without aliases and countries",
+    )
+
+
+def read_layer(commit: str) -> pd.DataFrame | None:
+    """The layer at a commit, or None when it cannot be read."""
+    return read_optional(
+        fetch_layer, GNSS_LAYER_FILE, commit, "the GNSS layer is not offered"
     )
 
 
@@ -347,6 +400,7 @@ def load_published(
         from_snapshot=False,
         quality=read_quality(commit),
         actors=read_actors(commit),
+        layer=read_layer(commit),
         context=read_context(commit),
     )
 

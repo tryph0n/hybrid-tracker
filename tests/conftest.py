@@ -500,9 +500,20 @@ def missing_quality_table(commit):
     raise FileNotFoundError("quality.parquet")
 
 
+def missing_layer_table(commit):
+    """Fake of `hub.fetch_layer` for a revision with no layer file."""
+    raise FileNotFoundError("gnss_layer.parquet")
+
+
 def missing_actors_table(commit):
     """Fake of `hub.fetch_actors` for a revision with no table of the groups."""
     raise FileNotFoundError("threat_actors.parquet")
+
+
+@pytest.fixture(autouse=True)
+def no_layer(monkeypatch):
+    """No test reads the GNSS layer from the Hub unless it sets one."""
+    monkeypatch.setattr(hub, "fetch_layer", missing_layer_table)
 
 
 @pytest.fixture
