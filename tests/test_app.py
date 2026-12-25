@@ -57,6 +57,7 @@ from tracker.clock import utc_today
 from tracker.display import charts, formats, gnss_view, hub, i18n, privacy, site
 from tracker.display.basemap_files import read_files
 from tracker.display.hub import Published
+from tracker.display.pages import PROJECT_SENTENCE, WARNING
 from tracker.display.texts import SITE_NAME
 from tracker.display.views import DEFAULT_STATUSES, default_filters
 from tracker.pipeline import build, ingest, quality
@@ -664,6 +665,14 @@ def test_the_count_columns_of_the_data_page_follow_the_page_language(
         for column in columns
     }
     assert set(formats_of.values()) == {COUNT_FORMATS[lang]}
+
+
+def test_the_overview_paragraph_is_the_shared_sentence_and_warning_then_the_pointer_to_the_filters(
+    default_page,
+):
+    assert [
+        m.value for m in default_page.markdown if str(PROJECT_SENTENCE) in m.value
+    ] == [f"{PROJECT_SENTENCE} {WARNING} Use the filters."]
 
 
 def test_the_overview_timeline_note_names_the_data_and_method_page(default_page):

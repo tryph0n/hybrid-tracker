@@ -3,11 +3,12 @@
 import streamlit as st
 
 from app.state import view_state
+from tracker.addresses import LANGUAGE_PARAM
 from tracker.display import i18n
 from tracker.display.i18n import LANGUAGES
 
 KEY = "language"
-PARAM = "lang"
+PARAM = LANGUAGE_PARAM
 IN_ADDRESS_KEY = "language_in_address"
 
 

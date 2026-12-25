@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 23:10+0100\n"
+"POT-Creation-Date: 2026-12-26 00:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -336,7 +336,7 @@ msgstr ""
 msgid "By a filter of the tracker:"
 msgstr ""
 
-#: src/app/language.py:114
+#: src/app/language.py:115
 msgid "Language"
 msgstr ""
 
@@ -549,7 +549,7 @@ msgstr ""
 msgid "No incident at this level"
 msgstr ""
 
-#: src/app/page_actors.py:361 src/app/page_overview.py:96
+#: src/app/page_actors.py:361 src/app/page_overview.py:88
 msgid "Incidents per domain"
 msgstr ""
 
@@ -927,24 +927,19 @@ msgid ""
 "country."
 msgstr ""
 
-#: src/app/page_overview.py:27
+#: src/app/page_overview.py:28
 msgid "Overview"
 msgstr ""
 
-#: src/app/page_overview.py:29
+#: src/app/page_overview.py:30
 msgid ""
 "The headline figures, the place tiles, the latest events, the timeline "
 "and the incidents per domain, with the countries affected and the states "
 "named."
 msgstr ""
 
-#: src/app/page_overview.py:51
-msgid ""
-"Maps and charts of drone incidents, sabotage, cyber incidents and other "
-"events in Europe since 2022, as open and NonCommercial datasets record "
-"them. A reported incident is not a confirmed one, and a confirmed one is "
-"not an attribution. An attribution is a statement of the source named in "
-"each event, not an established fact: use the filters."
+#: src/app/page_overview.py:50
+msgid "Use the filters."
 msgstr ""
 
 #: src/app/sidebar.py:41
@@ -1021,7 +1016,7 @@ msgstr ""
 msgid "Reset filters"
 msgstr ""
 
-#: src/app/where.py:76 src/tracker/display/site.py:514
+#: src/app/where.py:76 src/tracker/display/site.py:525
 msgid "Where"
 msgstr ""
 
@@ -1455,6 +1450,20 @@ msgid ""
 "visitor can do."
 msgstr ""
 
+#: src/tracker/display/pages.py:69
+msgid ""
+"Maps and charts of drone incidents, sabotage, cyber incidents and other "
+"events in Europe since 2022, as open and NonCommercial datasets record "
+"them."
+msgstr ""
+
+#: src/tracker/display/pages.py:76
+msgid ""
+"A reported incident is not a confirmed one, and a confirmed one is not an"
+" attribution. An attribution is a statement of the source named in each "
+"event, not an established fact."
+msgstr ""
+
 #: src/tracker/display/privacy.py:72
 msgid "Art. 6(1)(f) GDPR"
 msgstr ""
@@ -1654,37 +1663,31 @@ msgid ""
 "later, and this text does not follow it."
 msgstr ""
 
-#: src/tracker/display/site.py:398
+#: src/tracker/display/site.py:409
 msgid "System"
 msgstr ""
 
-#: src/tracker/display/site.py:399
+#: src/tracker/display/site.py:410
 msgid "Light"
 msgstr ""
 
-#: src/tracker/display/site.py:400
+#: src/tracker/display/site.py:411
 msgid "Dark"
 msgstr ""
 
-#: src/tracker/display/site.py:405
+#: src/tracker/display/site.py:416
 msgid "Theme"
 msgstr ""
 
-#: src/tracker/display/site.py:547
-msgid ""
-"Incidents of hybrid activity against European states, from public "
-"sources, on a timeline and a map."
-msgstr ""
-
-#: src/tracker/display/site.py:563
+#: src/tracker/display/site.py:571
 msgid "Open the dashboard"
 msgstr ""
 
-#: src/tracker/display/site.py:564
+#: src/tracker/display/site.py:572
 msgid "The dashboard can take about one minute to open."
 msgstr ""
 
-#: src/tracker/display/site.py:565
+#: src/tracker/display/site.py:573
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "

@@ -22,13 +22,14 @@ import logging
 import shutil
 from pathlib import Path, PurePosixPath
 from string import Template
+from urllib.parse import urlencode
 
 import pandas as pd
 import plotly.graph_objects as go
 from plotly.offline import get_plotlyjs
 
 from tracker import clock
-from tracker.addresses import DASHBOARD_URL, SITE_URL, WAKE_PATH
+from tracker.addresses import DASHBOARD_URL, LANGUAGE_PARAM, SITE_URL, WAKE_PATH
 from tracker.display import charts, i18n
 from tracker.display.design import (
     CAPTION_OPACITY,
@@ -59,9 +60,11 @@ from tracker.display.pages import (
     PRIVACY_DESCRIPTION,
     PRIVACY_PATH,
     PRIVACY_TITLE,
+    PROJECT_SENTENCE,
     RANK_COUNTRIES_LABEL,
     SOURCE_LABEL,
     VS_PRIOR_LABEL,
+    WARNING,
 )
 from tracker.display.privacy import paragraph_html, privacy_sections
 from tracker.display.site_charts import (
@@ -310,11 +313,19 @@ def wake_script() -> str:
     )
 
 
+def dashboard_url(path: str) -> str:
+    """The address of a page of the dashboard, with no filter, in the language of the page.
+
+    The dashboard takes its language from the address first, so a reader of the
+    French page does not land on an English dashboard because of the browser.
+    """
+    query = urlencode({LANGUAGE_PARAM: i18n.current_language()})
+    return f"{DASHBOARD_URL}/{path}?{query}"
+
+
 def dashboard_link(path: str, label: str) -> str:
-    """A link to a page of the dashboard, with no filter."""
-    return (
-        f'<a href="{html.escape(f"{DASHBOARD_URL}/{path}")}">{html.escape(label)}</a>'
-    )
+    """A link to a page of the dashboard, with no filter, in the language of the page."""
+    return f'<a href="{html.escape(dashboard_url(path))}">{html.escape(label)}</a>'
 
 
 def tile_lines(shown: Shown) -> dict[str, str]:
@@ -543,10 +554,7 @@ def page(
                 f"{note_blocks_html(where_map.notes)}</section>"
             )
         title = SITE_NAME
-        description = i18n.gettext(
-            "Incidents of hybrid activity against European states, from public "
-            "sources, on a timeline and a map."
-        )
+        description = str(PROJECT_SENTENCE)
         body = f"""<!DOCTYPE html>
 <html lang="{code}">
 <head>
@@ -559,8 +567,8 @@ def page(
 {band_html(code, title)}
 <main>
 <h1>{html.escape(title)}</h1>
-<p>{html.escape(description)}</p>
-<a class="button" href="{html.escape(DASHBOARD_URL)}">{html.escape(i18n.gettext("Open the dashboard"))}</a>
+<p>{html.escape(f"{description} {WARNING}")}</p>
+<a class="button" href="{html.escape(dashboard_url(""))}">{html.escape(i18n.gettext("Open the dashboard"))}</a>
 <p>{html.escape(i18n.gettext("The dashboard can take about one minute to open."))}</p>
 <p>{html.escape(i18n.gettext("This page is a summary. Only the dashboard has the filters, the table of incidents with its search and its detail panel, the pages by country and by actor, and the CSV downloads."))}</p>
 {figures_list(shown)}

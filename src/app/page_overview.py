@@ -21,6 +21,7 @@ from app.blocks import (
 )
 from app.state import page_view
 from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.pages import PROJECT_SENTENCE, WARNING
 from tracker.display.texts import SITE_NAME
 
 URL_PATH = "overview"
@@ -46,16 +47,7 @@ def render(
 
     st.title(SITE_NAME)
     page_lines(loaded, with_date=False)
-    st.markdown(
-        gettext(
-            "Maps and charts of drone incidents, sabotage, cyber incidents and "
-            "other events in Europe since 2022, as open and NonCommercial datasets "
-            "record them. A reported incident is not a confirmed one, "
-            "and a confirmed one is not an attribution. An attribution is a "
-            "statement of the source named in each event, not an established fact: "
-            "use the filters."
-        )
-    )
+    st.markdown(f"{PROJECT_SENTENCE} {WARNING} {gettext('Use the filters.')}")
 
     key = cache.state_key(loaded, filters)
     tables = cache.tables_at(loaded, key)

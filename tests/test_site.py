@@ -1,10 +1,12 @@
 """The static front page: the files that the build writes and what each page holds."""
 
+import html
 import json
 import re
 import struct
 import subprocess
 import sys
+import tomllib
 from pathlib import PurePosixPath
 from types import SimpleNamespace
 
@@ -15,6 +17,7 @@ from conftest import ROOT, build_from, read_all_events
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, PRIVACY_CONTACT, SITE_URL
 from tracker.display import charts, i18n, site
+from tracker.display.pages import PROJECT_SENTENCE, WARNING
 from tracker.display.site_charts import THEME_CONTROL_ID
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
@@ -83,7 +86,7 @@ def test_the_page_shows_the_figures_the_charts_and_the_dashboard_link(built, cod
     assert '<span class="value">' in text
     assert 'id="timeline"' in text
     assert 'id="points-map"' in text
-    assert f'<a class="button" href="{DASHBOARD_URL}">' in text
+    assert f'<a class="button" href="{DASHBOARD_URL}/?lang={code}">' in text
     assert f'<a href="../{"fr" if code == "en" else "en"}/"' in text
 
 
@@ -311,10 +314,11 @@ def test_the_four_tiles_have_a_label_a_value_and_the_line_of_the_overview(built)
         "Officially attributed",
     ]
     assert (
-        f'<a href="{DASHBOARD_URL}/events">All incidents</a>' in by_label["Incidents"]
+        f'<a href="{DASHBOARD_URL}/events?lang=en">All incidents</a>'
+        in by_label["Incidents"]
     )
     assert (
-        f'<a href="{DASHBOARD_URL}/countries">Rank the countries</a>'
+        f'<a href="{DASHBOARD_URL}/countries?lang=en">Rank the countries</a>'
         in by_label["Countries affected"]
     )
     last_30 = by_label["Last 30 days"]
@@ -332,9 +336,9 @@ def test_the_footer_has_the_seven_links_and_the_licence_line_and_no_line_on_the_
     footer = text[text.index("<footer>") : text.index("</footer>")]
 
     assert re.findall(r'<a href="([^"]*)">([^<]*)</a>', footer) == [
-        (f"{DASHBOARD_URL}/data", "Data and method"),
-        (f"{DASHBOARD_URL}/credits", "Credits"),
-        (f"{DASHBOARD_URL}/about", "About"),
+        (f"{DASHBOARD_URL}/data?lang=en", "Data and method"),
+        (f"{DASHBOARD_URL}/credits?lang=en", "Credits"),
+        (f"{DASHBOARD_URL}/about?lang=en", "About"),
         ("../en/privacy/", "Data and privacy"),
         (ERROR_FORM_URL, "Report an error"),
         (REPOSITORY_URL, "Source code"),
@@ -426,7 +430,7 @@ def test_the_page_tells_the_wait_and_names_what_only_the_dashboard_gives_before_
     built,
 ):
     text = (built / "en" / "index.html").read_text(encoding="utf-8")
-    button = text.index(f'<a class="button" href="{DASHBOARD_URL}">')
+    button = text.index(f'<a class="button" href="{DASHBOARD_URL}/?lang=en">')
     wait = text.index("<p>The dashboard can take about one minute to open.</p>")
     note = text.index("<p>This page is a summary. Only the dashboard has the filters")
     figures = text.index('<ul class="figures"')
@@ -505,3 +509,46 @@ def test_the_french_page_shows_the_french_texts_of_the_control(
     assert [value for value, _ in french[1]] == [value for value, _ in english[1]]
     assert french[0] != english[0]
     assert not {text for _, text in french[1]} & {text for _, text in english[1]}
+
+
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_the_lead_is_the_project_sentence_and_the_warning_and_the_preview_holds_the_sentence(
+    built, code
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+    with i18n.language_of(code):
+        sentence = html.escape(str(PROJECT_SENTENCE))
+        warning = html.escape(str(WARNING))
+    head = text[: text.index("</head>")]
+
+    assert (
+        f"<h1>Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>" in text
+    )
+    assert f'<meta name="description" content="{html.escape(sentence)}">' in head
+    assert f'<meta property="og:description" content="{html.escape(sentence)}">' in head
+    assert "hybrid activity" not in text
+
+
+@pytest.mark.parametrize(("code", "folder"), PAGES, ids=lambda value: value or "front")
+def test_each_link_to_the_dashboard_holds_the_language_of_the_page_and_the_wake_request_none(
+    built, code, folder
+):
+    text = (built / code / folder / "index.html").read_text(encoding="utf-8")
+    links = re.findall(r'href="(https://hybrid-tracker\.onrender\.com[^"]*)"', text)
+
+    assert len(links) == (3 if folder else 6)
+    assert all(link.endswith(f"?lang={code}") for link in links)
+    assert "lang" not in site.wake_script()
+
+
+def test_the_project_sentence_of_the_readme_and_the_package_is_the_shared_text():
+    sentence = str(PROJECT_SENTENCE)
+    readme = " ".join(
+        (ROOT / "README.md").read_text(encoding="utf-8").split("\n\n")[1].split()
+    )
+    description = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
+        "project"
+    ]["description"]
+
+    assert readme == sentence
+    assert description == sentence

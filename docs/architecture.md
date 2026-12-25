@@ -378,6 +378,7 @@ flowchart TB
   module_app_footer --> module_tracker_display_texts
   module_app_footer --> module_tracker_sources
   module_app_language --> module_app_state
+  module_app_language --> module_tracker_addresses
   module_app_language --> module_tracker_display_i18n
   module_app_navigation --> module_app_cache
   module_app_navigation --> module_app_page_about
@@ -493,6 +494,7 @@ flowchart TB
   module_app_page_overview --> module_app_page_map
   module_app_page_overview --> module_app_state
   module_app_page_overview --> module_tracker_display_i18n
+  module_app_page_overview --> module_tracker_display_pages
   module_app_page_overview --> module_tracker_display_texts
   module_app_page_privacy --> module_app_blocks
   module_app_page_privacy --> module_tracker_display_pages
