@@ -226,9 +226,9 @@ def privacy_sections() -> tuple[Section, ...]:
                 paragraph(
                     gettext(
                         "The theme value needs no consent: the French data protection "
-                        "authority exempts the trackers that personalise the user "
-                        "interface when this is an intrinsic and expected part of "
-                        "the service ({deliberation})."
+                        "authority considers that the trackers that personalise the "
+                        "user interface can be regarded as exempt when this is an "
+                        "intrinsic and expected part of the service ({deliberation})."
                     ),
                     deliberation=Link(
                         gettext("CNIL, deliberation 2020-091, point 49"), CNIL_URL

@@ -26,18 +26,14 @@ def test_each_label_that_the_page_shares_with_the_dashboard_is_a_message_of_the_
         assert f"{FRENCH_MARK}{label}" in text
 
 
-def test_the_french_page_has_the_french_wait_line_and_note(
-    sample_data_dir, real_french_catalogue, tmp_path
+def test_the_french_page_takes_its_wait_line_and_note_from_the_catalogue(
+    sample_data_dir, marked_french_catalogue, tmp_path
 ):
     built = build_from(read_all_events(), tmp_path)
     text = (built / "fr" / "index.html").read_text(encoding="utf-8")
 
-    assert (
-        "<p>Le tableau de bord peut mettre environ une minute à s&#x27;ouvrir.</p>"
-        in text
-    )
-    assert "<p>Cette page est un résumé. Seul le tableau de bord a les filtres" in text
-    assert "can take about one minute" not in text
+    assert f"{FRENCH_MARK}The dashboard can take about one minute to open." in text
+    assert f"{FRENCH_MARK}This page is a summary." in text
 
 
 def test_the_french_privacy_page_takes_its_texts_and_its_footer_from_the_catalogue(

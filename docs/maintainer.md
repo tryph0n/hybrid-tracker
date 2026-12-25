@@ -1056,7 +1056,7 @@ test the names: the review of the French text does.
 | controller (GDPR) | responsable du traitement |
 | processor (GDPR) | sous-traitant |
 | recipients (GDPR) | destinataires |
-| purpose (GDPR) | finalité |
+| purpose (GDPR) | finalité (for ... purposes: à des fins de, aux fins de) |
 | basis (GDPR) | base juridique |
 | legitimate interest | intérêt légitime |
 | storage time | durée de conservation |
