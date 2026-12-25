@@ -36,12 +36,10 @@ from conftest import (
     ROOT,
     events_path,
     geonames_archive,
-    missing_actors_table,
-    missing_layer_table,
-    missing_quality_table,
     read_all_events,
     read_events,
     recorded_payloads,
+    set_hub_fakes,
 )
 from streamlit.elements.lib import policies
 from streamlit.proto.Block_pb2 import Block
@@ -186,13 +184,7 @@ def default_page(tmp_path_factory):
     published = tmp_path_factory.mktemp("default-page") / "published.parquet"
     read_all_events().to_parquet(published)
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            hub, "fetch", lambda revision: (published, REVISION, REVISION_DATE)
-        )
-        patch.setattr(hub, "fetch_quality", missing_quality_table)
-        patch.setattr(hub, "fetch_actors", missing_actors_table)
-        patch.setattr(hub, "fetch_layer", missing_layer_table)
-        patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
+        set_hub_fakes(patch, lambda revision: (published, REVISION, REVISION_DATE))
         st.cache_resource.clear()
         return run_app()
 
@@ -208,13 +200,7 @@ def map_page(tmp_path_factory):
     published = tmp_path_factory.mktemp("map-page") / "published.parquet"
     read_all_events().to_parquet(published)
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            hub, "fetch", lambda revision: (published, REVISION, REVISION_DATE)
-        )
-        patch.setattr(hub, "fetch_quality", missing_quality_table)
-        patch.setattr(hub, "fetch_actors", missing_actors_table)
-        patch.setattr(hub, "fetch_layer", missing_layer_table)
-        patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
+        set_hub_fakes(patch, lambda revision: (published, REVISION, REVISION_DATE))
         st.cache_resource.clear()
         return run_map()
 

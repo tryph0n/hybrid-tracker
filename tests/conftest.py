@@ -510,6 +510,20 @@ def missing_actors_table(commit):
     raise FileNotFoundError("threat_actors.parquet")
 
 
+def set_hub_fakes(patch, fetch):
+    """Set the Hub fakes of a page run: the events read, no other table, no month file.
+
+    Args:
+        patch: A `pytest.MonkeyPatch`.
+        fetch: The fake of `hub.fetch`.
+    """
+    patch.setattr(hub, "fetch", fetch)
+    patch.setattr(hub, "fetch_quality", missing_quality_table)
+    patch.setattr(hub, "fetch_actors", missing_actors_table)
+    patch.setattr(hub, "fetch_layer", missing_layer_table)
+    patch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
+
+
 @pytest.fixture(autouse=True)
 def no_layer(monkeypatch):
     """No test reads the GNSS layer from the Hub unless it sets one."""
@@ -543,10 +557,7 @@ def hub_fetches(tmp_path, monkeypatch):
         read_all_events().to_parquet(path)
         return path, REVISION, REVISION_DATE
 
-    monkeypatch.setattr(hub, "fetch", fake_fetch)
-    monkeypatch.setattr(hub, "fetch_quality", missing_quality_table)
-    monkeypatch.setattr(hub, "fetch_actors", missing_actors_table)
-    monkeypatch.setattr(hub, "fetch_month_ends", lambda commit, folder: {})
+    set_hub_fakes(monkeypatch, fake_fetch)
     return fetches
 
 
