@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from tracker.addresses import PRIVACY_CONTACT, PRIVACY_CONTROLLER
 from tracker.display.i18n import gettext
 
-SOURCES_READ_ON = "2026-12-24"
+SOURCES_READ_ON = "2026-12-25"
 """The date on which the policies that the text cites were read, shown in the text."""
 
 GDPR_ART_6 = "https://gdpr-info.eu/art-6-gdpr/"
@@ -25,6 +25,7 @@ GITHUB_DPF_URL = f"{GITHUB_PRIVACY_URL}#data-privacy-framework-dpf"
 RENDER_DPA_URL = "https://render.com/dpa"
 RENDER_DPF_URL = "https://render.com/changelog/render-achieves-certification-under-the-eu-us-data-privacy-framework"
 OPENFREEMAP_URL = "https://openfreemap.org/privacy/"
+PLOTLY_PRIVACY_URL = "https://plotly.com/privacy/"
 CNIL_URL = "https://www.cnil.fr/sites/default/files/atoms/files/lignes_directrices_de_la_cnil_sur_les_cookies_et_autres_traceurs.pdf"
 AUTHORITIES_URL = "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
 """The addresses of the policies and the laws that the text cites."""
@@ -150,7 +151,7 @@ def privacy_sections() -> tuple[Section, ...]:
                 paragraph(
                     gettext(
                         "OpenFreeMap serves the map tiles of the front page and of "
-                        "the map pages of the dashboard. For the sites that use its "
+                        "the map page of the dashboard. For the sites that use its "
                         "maps, it is an independent controller ({policy})."
                     ),
                     policy=Link(gettext("OpenFreeMap privacy"), OPENFREEMAP_URL),
@@ -182,13 +183,20 @@ def privacy_sections() -> tuple[Section, ...]:
                 ),
                 paragraph(
                     gettext(
-                        "The pages of the dashboard that draw a country map also load "
-                        "a file of country outlines from cdn.plot.ly, the content "
-                        "network of Plotly, to draw the map. Its operator receives "
-                        "the IP address of each such request. No policy of this "
-                        "host was read for this text, so the text gives no basis and "
-                        "no storage time for it."
-                    )
+                        "The map page of the dashboard also loads a file of country "
+                        "outlines from cdn.plot.ly to draw the country map. Plotly "
+                        "Technologies Inc., based in Canada, runs this address and "
+                        "receives the IP address of each such request. The basis is "
+                        "the legitimate interest of the controller ({basis}). Plotly "
+                        "says that it may transfer personal data to Canada, the "
+                        "United States or other countries, for example under "
+                        "standard contracts approved for this purpose, and that it "
+                        "keeps data as long as the purposes of its collection need "
+                        "({policy}). Its policy gives no storage time and does not "
+                        "name this address, so this text gives none."
+                    ),
+                    basis=art_6,
+                    policy=Link(gettext("Plotly privacy policy"), PLOTLY_PRIVACY_URL),
                 ),
             ),
         ),
@@ -198,20 +206,21 @@ def privacy_sections() -> tuple[Section, ...]:
                 paragraph(gettext("The front page stores nothing on your device.")),
                 paragraph(
                     gettext(
-                        "The dashboard stores one value in the local storage of your "
-                        "browser: the theme setting (System, Light or Dark), under a "
-                        "key that starts with stActiveTheme. It holds no identifier, "
-                        "and the browser does not send it to the server. Of the "
-                        "theme, the server receives only whether the page is light or "
-                        "dark, to draw the charts in that theme."
+                        "The dashboard stores the theme setting (System, Light or "
+                        "Dark) in the local storage of your browser, under one key "
+                        "for each page that you open, each starting with "
+                        "stActiveTheme. These keys hold no identifier, and the "
+                        "browser does not send them to the server. Of the theme, the "
+                        "server receives only whether the page is light or dark, to "
+                        "draw the charts in that theme."
                     )
                 ),
                 paragraph(
                     gettext(
-                        "The dashboard also sets one cookie, a random token that "
-                        "protects it against requests from other sites (XSRF). It is "
-                        "needed for the dashboard to work and is not used to follow "
-                        "you."
+                        "Streamlit, the framework of the dashboard, also sets one "
+                        "cookie for the browser session: a random token that "
+                        "protects the dashboard against requests from other sites "
+                        "(XSRF). It is not used to follow you."
                     )
                 ),
                 paragraph(
@@ -234,10 +243,9 @@ def privacy_sections() -> tuple[Section, ...]:
                     gettext(
                         "You can ask the controller for access to your data, for its "
                         "rectification or erasure, or for a restriction of its "
-                        "processing. You can object to the processing, and you have "
-                        "the right to data portability. Write to {contact}. For the "
-                        "logs of GitHub, Render and OpenFreeMap, write to them: "
-                        "their policies are linked above."
+                        "processing, and you can object to the processing. Write to "
+                        "{contact}. For the logs of GitHub, Render, OpenFreeMap and "
+                        "Plotly, write to them: their policies are linked above."
                     ),
                     contact=contact,
                 ),

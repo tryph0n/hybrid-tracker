@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 12:02+0100\n"
+"POT-Creation-Date: 2026-12-25 12:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1389,50 +1389,50 @@ msgid ""
 "visitor can do."
 msgstr ""
 
-#: src/tracker/display/privacy.py:69
+#: src/tracker/display/privacy.py:70
 msgid "Art. 6(1)(f) GDPR"
 msgstr ""
 
-#: src/tracker/display/privacy.py:72
+#: src/tracker/display/privacy.py:73
 msgid "Who is responsible"
 msgstr ""
 
-#: src/tracker/display/privacy.py:76
+#: src/tracker/display/privacy.py:77
 #, python-brace-format
 msgid ""
 "The controller of the front page and of the dashboard is {controller}, "
 "the GitHub user that maintains the project."
 msgstr ""
 
-#: src/tracker/display/privacy.py:85
+#: src/tracker/display/privacy.py:86
 #, python-brace-format
 msgid ""
 "To ask about your data or to use a right below, write to {contact}. This "
 "address forwards to the controller. A message is used only to answer it."
 msgstr ""
 
-#: src/tracker/display/privacy.py:93
+#: src/tracker/display/privacy.py:94
 msgid ""
 "The project keeps no data of its visitors itself. It has no analytics, "
 "and the dashboard sends no usage statistics."
 msgstr ""
 
-#: src/tracker/display/privacy.py:100
+#: src/tracker/display/privacy.py:101
 msgid "Who receives data when you visit"
 msgstr ""
 
-#: src/tracker/display/privacy.py:104
+#: src/tracker/display/privacy.py:105
 #, python-brace-format
 msgid ""
 "GitHub Pages serves the front page. GitHub logs and stores the IP address"
 " of each visitor for security purposes ({source})."
 msgstr ""
 
-#: src/tracker/display/privacy.py:109
+#: src/tracker/display/privacy.py:110
 msgid "GitHub Pages, data collection"
 msgstr ""
 
-#: src/tracker/display/privacy.py:114
+#: src/tracker/display/privacy.py:115
 #, python-brace-format
 msgid ""
 "GitHub gives as its basis that it processes data for purposes in its "
@@ -1442,15 +1442,15 @@ msgid ""
 " so this text gives none."
 msgstr ""
 
-#: src/tracker/display/privacy.py:121
+#: src/tracker/display/privacy.py:122
 msgid "GitHub privacy statement"
 msgstr ""
 
-#: src/tracker/display/privacy.py:123
+#: src/tracker/display/privacy.py:124
 msgid "GitHub, Data Privacy Framework"
 msgstr ""
 
-#: src/tracker/display/privacy.py:128
+#: src/tracker/display/privacy.py:129
 #, python-brace-format
 msgid ""
 "When a front page opens, it sends one request to the dashboard server to "
@@ -1460,7 +1460,7 @@ msgid ""
 " basis is the legitimate interest of the controller ({basis})."
 msgstr ""
 
-#: src/tracker/display/privacy.py:140
+#: src/tracker/display/privacy.py:141
 #, python-brace-format
 msgid ""
 "Render makes transfers outside the EEA under the Data Privacy Framework "
@@ -1470,27 +1470,27 @@ msgid ""
 "so this text gives none."
 msgstr ""
 
-#: src/tracker/display/privacy.py:147
+#: src/tracker/display/privacy.py:148
 msgid "Render DPA, 6.2"
 msgstr ""
 
-#: src/tracker/display/privacy.py:148
+#: src/tracker/display/privacy.py:149
 msgid "Render changelog"
 msgstr ""
 
-#: src/tracker/display/privacy.py:152
+#: src/tracker/display/privacy.py:153
 #, python-brace-format
 msgid ""
-"OpenFreeMap serves the map tiles of the front page and of the map pages "
-"of the dashboard. For the sites that use its maps, it is an independent "
+"OpenFreeMap serves the map tiles of the front page and of the map page of"
+" the dashboard. For the sites that use its maps, it is an independent "
 "controller ({policy})."
 msgstr ""
 
-#: src/tracker/display/privacy.py:156
+#: src/tracker/display/privacy.py:157
 msgid "OpenFreeMap privacy"
 msgstr ""
 
-#: src/tracker/display/privacy.py:160
+#: src/tracker/display/privacy.py:161
 msgid ""
 "OpenFreeMap logs the time, the response status and size, the referring "
 "page and the User-Agent of each request, with no IP address and no URL. "
@@ -1499,7 +1499,7 @@ msgid ""
 "for a time to investigate."
 msgstr ""
 
-#: src/tracker/display/privacy.py:170
+#: src/tracker/display/privacy.py:171
 #, python-brace-format
 msgid ""
 "OpenFreeMap uses this data only to run the service and keep it secure, on"
@@ -1512,40 +1512,50 @@ msgid ""
 "investigation, at most 30 days."
 msgstr ""
 
-#: src/tracker/display/privacy.py:185
+#: src/tracker/display/privacy.py:186
+#, python-brace-format
 msgid ""
-"The pages of the dashboard that draw a country map also load a file of "
-"country outlines from cdn.plot.ly, the content network of Plotly, to draw"
-" the map. Its operator receives the IP address of each such request. No "
-"policy of this host was read for this text, so the text gives no basis "
-"and no storage time for it."
+"The map page of the dashboard also loads a file of country outlines from "
+"cdn.plot.ly to draw the country map. Plotly Technologies Inc., based in "
+"Canada, runs this address and receives the IP address of each such "
+"request. The basis is the legitimate interest of the controller "
+"({basis}). Plotly says that it may transfer personal data to Canada, the "
+"United States or other countries, for example under standard contracts "
+"approved for this purpose, and that it keeps data as long as the purposes"
+" of its collection need ({policy}). Its policy gives no storage time and "
+"does not name this address, so this text gives none."
 msgstr ""
 
-#: src/tracker/display/privacy.py:196
+#: src/tracker/display/privacy.py:199
+msgid "Plotly privacy policy"
+msgstr ""
+
+#: src/tracker/display/privacy.py:204
 msgid "Cookies and stored values"
 msgstr ""
 
-#: src/tracker/display/privacy.py:198
+#: src/tracker/display/privacy.py:206
 msgid "The front page stores nothing on your device."
 msgstr ""
 
-#: src/tracker/display/privacy.py:201
+#: src/tracker/display/privacy.py:209
 msgid ""
-"The dashboard stores one value in the local storage of your browser: the "
-"theme setting (System, Light or Dark), under a key that starts with "
-"stActiveTheme. It holds no identifier, and the browser does not send it "
-"to the server. Of the theme, the server receives only whether the page is"
-" light or dark, to draw the charts in that theme."
+"The dashboard stores the theme setting (System, Light or Dark) in the "
+"local storage of your browser, under one key for each page that you open,"
+" each starting with stActiveTheme. These keys hold no identifier, and the"
+" browser does not send them to the server. Of the theme, the server "
+"receives only whether the page is light or dark, to draw the charts in "
+"that theme."
 msgstr ""
 
-#: src/tracker/display/privacy.py:211
+#: src/tracker/display/privacy.py:220
 msgid ""
-"The dashboard also sets one cookie, a random token that protects it "
-"against requests from other sites (XSRF). It is needed for the dashboard "
-"to work and is not used to follow you."
+"Streamlit, the framework of the dashboard, also sets one cookie for the "
+"browser session: a random token that protects the dashboard against "
+"requests from other sites (XSRF). It is not used to follow you."
 msgstr ""
 
-#: src/tracker/display/privacy.py:219
+#: src/tracker/display/privacy.py:228
 #, python-brace-format
 msgid ""
 "The theme value needs no consent: the French data protection authority "
@@ -1553,38 +1563,37 @@ msgid ""
 "intrinsic and expected part of the service ({deliberation})."
 msgstr ""
 
-#: src/tracker/display/privacy.py:225
+#: src/tracker/display/privacy.py:234
 msgid "CNIL, deliberation 2020-091, point 49"
 msgstr ""
 
-#: src/tracker/display/privacy.py:231
+#: src/tracker/display/privacy.py:240
 msgid "Your rights"
 msgstr ""
 
-#: src/tracker/display/privacy.py:235
+#: src/tracker/display/privacy.py:244
 #, python-brace-format
 msgid ""
 "You can ask the controller for access to your data, for its rectification"
-" or erasure, or for a restriction of its processing. You can object to "
-"the processing, and you have the right to data portability. Write to "
-"{contact}. For the logs of GitHub, Render and OpenFreeMap, write to them:"
-" their policies are linked above."
+" or erasure, or for a restriction of its processing, and you can object "
+"to the processing. Write to {contact}. For the logs of GitHub, Render, "
+"OpenFreeMap and Plotly, write to them: their policies are linked above."
 msgstr ""
 
-#: src/tracker/display/privacy.py:246
+#: src/tracker/display/privacy.py:254
 #, python-brace-format
 msgid "You can lodge a complaint with a supervisory authority ({authorities})."
 msgstr ""
 
-#: src/tracker/display/privacy.py:250
+#: src/tracker/display/privacy.py:258
 msgid "list of the authorities"
 msgstr ""
 
-#: src/tracker/display/privacy.py:256
+#: src/tracker/display/privacy.py:264
 msgid "Date of this text"
 msgstr ""
 
-#: src/tracker/display/privacy.py:260
+#: src/tracker/display/privacy.py:268
 #, python-brace-format
 msgid ""
 "The policies cited here were read on {date}. Each policy can change "
