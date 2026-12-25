@@ -7,6 +7,7 @@ import h3
 import pytest
 from conftest import ROOT
 
+from tracker.gnss_cells import read_table
 from tracker.paths import STATIC_DIR
 from tracker.sources import stanford
 
@@ -16,8 +17,7 @@ spec = importlib.util.spec_from_file_location(
 make_cells = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(make_cells)
 
-TABLE_PATH = ROOT / "src" / "tracker" / "reference" / "gnss_cells.json"
-TABLE = json.loads(TABLE_PATH.read_text())
+TABLE = read_table()
 PARIS_CELL = "841fb47ffffffff"
 PARIS_RING = [
     [2.2491, 49.0362],
