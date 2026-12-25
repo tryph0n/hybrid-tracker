@@ -142,6 +142,16 @@ BODY_BACKGROUND = """new MutationObserver((records, observer) => {
 """An init script that keeps the background of the page at the moment its `<body>` element is added."""
 
 
+CONTROL = "#theme-choice"
+"""The selector of the control of the theme in the band."""
+
+CONTROL_VALUE = f"() => document.querySelector('{CONTROL}').value"
+"""Read the value that the control shows."""
+
+STORED_CHOICE = f"() => localStorage.getItem({THEME_KEY!r})"
+"""Read the stored theme choice."""
+
+
 def open_site(
     browser: Browser,
     site_url: str,
@@ -261,7 +271,7 @@ def test_a_stored_dark_choice_gives_the_dark_colours_when_the_body_element_is_ad
     page = open_site(
         browser, site_url, "light", stored="dark", init_scripts=(BODY_BACKGROUND,)
     )
-    page.wait_for_selector("#timeline .main-svg")
+    wait_for_charts(page, theme_colours(True).page, "basemap-dark-en-")
 
     assert page.evaluate("() => window.bodyBackground") == css_rgb(
         theme_colours(True).page
@@ -396,12 +406,11 @@ def test_the_entry_of_the_theme_script_redraws_the_page_and_both_charts_keeps_th
     light = theme_colours(False).page
     wait_for_charts(page, light, "basemap-light-en-")
     page.evaluate("() => { window.sameDocument = true; }")
-    key = f"() => localStorage.getItem({THEME_KEY!r})"
 
     page.evaluate("() => chooseTheme('dark')")
     charts = wait_for_charts(page, dark, "basemap-dark-en-")
     assert page_background(page) == css_rgb(dark)
-    assert page.evaluate(key) == "dark"
+    assert page.evaluate(STORED_CHOICE) == "dark"
     assert charts["points-map"]["maps"] == 1
     for chart in charts.values():
         assert abs(chart["width"] - chart["element"]) <= SIZE_TOLERANCE_PX
@@ -409,7 +418,7 @@ def test_the_entry_of_the_theme_script_redraws_the_page_and_both_charts_keeps_th
     page.evaluate("() => chooseTheme('light')")
     charts = wait_for_charts(page, light, "basemap-light-en-")
     assert page_background(page) == css_rgb(light)
-    assert page.evaluate(key) == "light"
+    assert page.evaluate(STORED_CHOICE) == "light"
     assert charts["points-map"]["maps"] == 1
     for chart in charts.values():
         assert abs(chart["width"] - chart["element"]) <= SIZE_TOLERANCE_PX
@@ -418,7 +427,7 @@ def test_the_entry_of_the_theme_script_redraws_the_page_and_both_charts_keeps_th
     page.evaluate("() => chooseTheme('system')")
     wait_for_charts(page, dark, "basemap-dark-en-")
     assert page_background(page) == css_rgb(dark)
-    assert page.evaluate(key) is None
+    assert page.evaluate(STORED_CHOICE) is None
 
     page.emulate_media(color_scheme="light")
     wait_for_charts(page, light, "basemap-light-en-")
@@ -428,12 +437,13 @@ def test_the_entry_of_the_theme_script_redraws_the_page_and_both_charts_keeps_th
     page.context.close()
 
 
-def test_a_page_restored_from_the_cache_applies_the_choice_stored_since(
+def test_a_page_restored_from_the_cache_applies_the_choice_stored_since_and_shows_it_in_the_control(
     browser, site_url
 ):
     errors: list[str] = []
     page = open_site(browser, site_url, "light", errors=errors)
     wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    assert page.evaluate(CONTROL_VALUE) == "system"
 
     page.evaluate(f"() => localStorage.setItem({THEME_KEY!r}, 'dark')")
     page.evaluate(
@@ -443,6 +453,7 @@ def test_a_page_restored_from_the_cache_applies_the_choice_stored_since(
     dark = theme_colours(True).page
     wait_for_charts(page, dark, "basemap-dark-en-")
     assert page_background(page) == css_rgb(dark)
+    assert page.evaluate(CONTROL_VALUE) == "dark"
     assert errors == []
     page.context.close()
 
@@ -502,27 +513,19 @@ def test_with_the_theme_script_blocked_the_page_follows_the_system_and_the_chart
     assert charts["timeline"]["paper"] == light
     assert charts["points-map"]["maps"] == 1
     assert page_background(page) == css_rgb(theme_colours(True).page)
+    assert page.locator(CONTROL).is_visible() is False
+    assert page.locator("nav.languages").is_visible() is True
     page.context.close()
 
 
-CONTROL = "#theme-choice"
-"""The selector of the control of the theme in the band."""
-
-CONTROL_VALUE = f"() => document.querySelector('{CONTROL}').value"
-"""Read the value that the control shows."""
-
-STORED_CHOICE = f"() => localStorage.getItem({THEME_KEY!r})"
-"""Read the stored theme choice."""
-
-
-def choose_with_the_keyboard(page: Page, label: str) -> None:
-    """Tab to the control of the theme, then choose its option that starts with the first letter of this label."""
+def choose_with_the_keyboard(page: Page, key: str) -> None:
+    """Tab to the control of the theme, then press this key on it."""
     for _ in range(5):
         page.keyboard.press("Tab")
         if page.evaluate("() => document.activeElement.id") == CONTROL[1:]:
             break
     assert page.evaluate("() => document.activeElement.id") == CONTROL[1:]
-    page.keyboard.press(label[0])
+    page.keyboard.press(key)
 
 
 def test_the_keyboard_alone_chooses_the_theme_on_the_front_page_and_the_choice_carries_to_the_french_privacy_page(
@@ -536,7 +539,7 @@ def test_the_keyboard_alone_chooses_the_theme_on_the_front_page_and_the_choice_c
     page.evaluate("() => { window.sameDocument = true; }")
     assert page.evaluate(CONTROL_VALUE) == "system"
 
-    choose_with_the_keyboard(page, "Dark")
+    choose_with_the_keyboard(page, "End")
 
     charts = wait_for_charts(page, dark, "basemap-dark-en-")
     assert page.evaluate("() => window.sameDocument") is True
@@ -549,13 +552,18 @@ def test_the_keyboard_alone_chooses_the_theme_on_the_front_page_and_the_choice_c
     assert page.evaluate(CONTROL_VALUE) == "dark"
     assert page_background(page) == css_rgb(dark)
 
-    choose_with_the_keyboard(page, "System")
+    choose_with_the_keyboard(page, "Home")
 
     page.wait_for_function(
         f"() => localStorage.getItem({THEME_KEY!r}) === null", timeout=SETTLE_MS
     )
     assert page.evaluate(CONTROL_VALUE) == "system"
     assert page_background(page) == css_rgb(light)
+
+    page.go_back()
+
+    wait_for_charts(page, light, "basemap-light-en-")
+    assert page.evaluate(CONTROL_VALUE) == "system"
     assert errors == []
     page.context.close()
 
@@ -580,32 +588,6 @@ def test_a_stored_dark_choice_gives_the_dark_colours_to_the_french_privacy_page_
     )
     assert page.evaluate(CONTROL_VALUE) == "dark"
     assert errors == []
-    page.context.close()
-
-
-def test_a_page_restored_from_the_cache_shows_the_choice_stored_since_in_the_control(
-    browser, site_url
-):
-    page = open_site(browser, site_url, "light")
-    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
-    assert page.evaluate(CONTROL_VALUE) == "system"
-
-    page.evaluate(f"() => localStorage.setItem({THEME_KEY!r}, 'dark')")
-    page.evaluate(
-        "() => window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}))"
-    )
-
-    assert page.evaluate(CONTROL_VALUE) == "dark"
-    wait_for_charts(page, theme_colours(True).page, "basemap-dark-en-")
-    page.context.close()
-
-
-def test_with_the_theme_script_blocked_the_page_shows_no_control(browser, site_url):
-    page = open_site(browser, site_url, "dark", block_theme_script=True)
-    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
-
-    assert page.locator(CONTROL).is_visible() is False
-    assert page.locator("nav.languages").is_visible() is True
     page.context.close()
 
 

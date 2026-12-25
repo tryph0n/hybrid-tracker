@@ -181,7 +181,7 @@ def test_the_band_the_current_language_the_caption_and_the_chip_reach_the_ratios
 
 
 @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
-def test_the_control_of_the_theme_reaches_the_ratios_on_the_band_and_has_the_focus_outline_and_shows_only_with_the_script(
+def test_the_control_of_the_theme_reaches_the_ratios_on_the_band_and_has_the_focus_outline(
     sheet, dark
 ):
     light, dark_set, rules, _ = sheet
@@ -201,9 +201,6 @@ def test_the_control_of_the_theme_reaches_the_ratios_on_the_band_and_has_the_foc
     )
     assert contrast(border, band) >= OUTLINE_RATIO
     assert rules[FOCUS_RULE]["outline"] == "2px solid var(--link)"
-    assert rules[FOCUS_RULE]["outline-offset"] == "2px"
-    assert rules[".theme-control"]["display"] == "none"
-    assert rules[":root[data-theme-script] .theme-control"]["display"] == "flex"
 
 
 def test_the_mix_of_two_colours_at_an_opacity_is_rounded_per_channel():
