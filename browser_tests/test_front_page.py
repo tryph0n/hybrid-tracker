@@ -43,11 +43,16 @@ READ_CHARTS = """() => Object.fromEntries(['timeline', 'points-map'].map((id) =>
 """Read the drawn state of each chart of the page."""
 
 
-MAP_IDLE = """() => {
+MAP_DRAWN = """() => {
     const map = document.getElementById('points-map')._fullLayout.map._subplot.map;
-    return map.isStyleLoaded() && !map.isMoving();
+    return map.isStyleLoaded() && !map.isMoving()
+        && map.getStyle().layers.some((layer) => layer.id.startsWith('plotly-trace-layer'));
 }"""
-"""True when the map of the page has loaded its style: a new style while the last one loads makes the map report an error."""
+"""True when the map of the page has loaded its style and holds the layers of its event points. A new draw while the map loads its style leaves it with no such layer and makes it report an error later."""
+
+DRAWS_SETTLED = """() => Promise.allSettled(
+    [...document.querySelectorAll('[data-figures]')].map((div) => div.drawing))"""
+"""Wait for the last draw of each chart to settle."""
 
 
 def compile_french(target: Path) -> None:
@@ -185,7 +190,7 @@ def wait_for_charts(page: Page, background: str, style_name: str) -> dict[str, d
         arg=[background, style_name],
         timeout=SETTLE_MS,
     )
-    page.wait_for_function(MAP_IDLE, timeout=SETTLE_MS)
+    page.wait_for_function(MAP_DRAWN, timeout=SETTLE_MS)
     return page.evaluate(READ_CHARTS)
 
 
@@ -264,37 +269,62 @@ def test_with_a_stored_choice_a_change_of_the_setting_changes_neither_the_page_n
     page.context.close()
 
 
-CHOOSE_LIGHT_AT_SECOND_CHART = """new MutationObserver((records, observer) => {
+CHOOSE_AT_SECOND_CHART = """new MutationObserver((records, observer) => {
     if (document.querySelectorAll('[data-figures]').length === 2) {
-        window.chooseTheme('light');
+        window.chooseTheme('NAME');
         observer.disconnect();
     }
 }).observe(document, {childList: true, subtree: true})"""
-"""An init script that chooses Light when the element of the second chart is added, between the scripts of the two charts."""
+"""An init script that makes the choice NAME when the element of the second chart is added, between the scripts of the two charts."""
 
 
-def test_a_choice_made_while_the_page_loads_leaves_both_charts_drawn_in_it(
-    browser, site_url
+@pytest.mark.parametrize(
+    ("scheme", "chosen"),
+    [("dark", "light"), ("light", "dark")],
+    ids=["light-chosen-on-dark-system", "dark-chosen-on-light-system"],
+)
+def test_a_choice_made_while_the_page_loads_leaves_both_charts_drawn_in_it_with_the_points(
+    browser, site_url, scheme, chosen
 ):
     errors: list[str] = []
     page = open_site(
         browser,
         site_url,
-        "dark",
-        init_scripts=(CHOOSE_LIGHT_AT_SECOND_CHART,),
+        scheme,
+        init_scripts=(CHOOSE_AT_SECOND_CHART.replace("NAME", chosen),),
         errors=errors,
     )
-    light = theme_colours(False).page
+    colour = theme_colours(chosen == "dark").page
 
-    charts = wait_for_charts(page, light, "basemap-light-en-")
+    charts = wait_for_charts(page, colour, f"basemap-{chosen}-en-")
 
-    assert charts["timeline"]["paper"] == light
+    assert charts["timeline"]["paper"] == colour
     assert charts["points-map"]["maps"] == 1
     assert errors == []
     page.context.close()
 
 
-def test_a_choice_that_keeps_the_shown_theme_draws_the_charts_again_for_no_one(
+def test_two_choices_in_a_short_time_end_in_the_last_one_with_the_points(
+    browser, site_url
+):
+    errors: list[str] = []
+    page = open_site(browser, site_url, "light", errors=errors)
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+
+    page.evaluate(
+        "() => { chooseTheme('dark'); setTimeout(() => chooseTheme('light'), 50); }"
+    )
+
+    light = theme_colours(False).page
+    page.wait_for_function(DRAWS_SETTLED)
+    charts = wait_for_charts(page, light, "basemap-light-en-")
+    assert page_background(page) == css_rgb(light)
+    assert charts["points-map"]["maps"] == 1
+    assert errors == []
+    page.context.close()
+
+
+def test_a_choice_that_keeps_the_shown_theme_does_not_draw_the_charts_again(
     browser, site_url
 ):
     page = open_site(browser, site_url, "light")
@@ -308,10 +338,12 @@ def test_a_choice_that_keeps_the_shown_theme_draws_the_charts_again_for_no_one(
     )
 
     page.evaluate("() => { chooseTheme('light'); chooseTheme('system'); }")
+    page.evaluate(DRAWS_SETTLED)
     assert page.evaluate("() => window.redraws") == 0
 
     page.evaluate("() => chooseTheme('dark')")
     wait_for_charts(page, theme_colours(True).page, "basemap-dark-en-")
+    page.evaluate(DRAWS_SETTLED)
     assert page.evaluate("() => window.redraws") == 2
     page.context.close()
 

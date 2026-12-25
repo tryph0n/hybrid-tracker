@@ -18,6 +18,12 @@ had at the first run, so that each chart script acts on the same theme even
 when a choice is made while the page loads; the script then draws again the
 charts that the theme of that moment needs.
 
+Each chart keeps the theme that it shows (`shown`) and the promise of its last
+draw (`drawing`). A draw starts only when the last draw of that chart has
+settled, and it draws the theme of that moment, so a choice made while a map
+loads its style, or two choices in a short time, never start a second draw
+on a map that is still loading: that loses the points of the map.
+
 The script gives one entry, `chooseTheme(name)` (`system`, `light` or `dark`),
 that applies a choice at once, draws the figures of the new theme again with no
 reload, and keeps the choice: it writes the key, or removes it for System. The
@@ -53,7 +59,7 @@ THEME_SCRIPT = Template("""(function () {
   var root = document.documentElement;
   var query = window.matchMedia("(prefers-color-scheme: dark)");
   var choice = "system";
-  var drawn = null;
+  var ready = false;
   function read() {
     try {
       var value = window.localStorage.getItem(key);
@@ -73,13 +79,20 @@ THEME_SCRIPT = Template("""(function () {
     return choice === "system" ? (query.matches ? "dark" : "light") : choice;
   }
   function draw() {
-    if (drawn === null || theme() === drawn) {
+    if (!ready) {
       return;
     }
-    drawn = theme();
     document.querySelectorAll("[data-figures]").forEach(function (div) {
-      var data = JSON.parse(document.getElementById(div.dataset.figures).textContent);
-      Plotly.react(div, data[drawn].data, data[drawn].layout, data.config);
+      function next() {
+        var name = theme();
+        if (name === div.shown) {
+          return undefined;
+        }
+        div.shown = name;
+        var data = JSON.parse(document.getElementById(div.dataset.figures).textContent);
+        return Plotly.react(div, data[name].data, data[name].layout, data.config);
+      }
+      div.drawing = Promise.resolve(div.drawing).then(next, next);
     });
   }
   function apply() {
@@ -88,7 +101,7 @@ THEME_SCRIPT = Template("""(function () {
     } else {
       root.setAttribute("data-theme", choice);
     }
-    if (drawn !== null || window.pageTheme === undefined) {
+    if (ready || window.pageTheme === undefined) {
       window.pageTheme = theme();
     }
     draw();
@@ -110,7 +123,7 @@ THEME_SCRIPT = Template("""(function () {
     }
   });
   document.addEventListener("DOMContentLoaded", function () {
-    drawn = window.pageTheme === "dark" ? "none" : "light";
+    ready = true;
     window.pageTheme = theme();
     draw();
   });
@@ -142,7 +155,9 @@ def chart_html(
         'style="height:100%; width:100%;"></div>\n'
         f'<script type="application/json" id="{data_id}">{figures_json}</script>\n'
         '<script>if (window.pageTheme !== "dark") {'
+        f'var div = document.getElementById("{div_id}");'
         f'var data = JSON.parse(document.getElementById("{data_id}").textContent);'
-        f'Plotly.newPlot("{div_id}", data.light.data, data.light.layout, data.config);'
+        'div.shown = "light";'
+        "div.drawing = Plotly.newPlot(div, data.light.data, data.light.layout, data.config);"
         "}</script>"
     )
