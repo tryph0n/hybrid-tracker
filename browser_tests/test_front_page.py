@@ -236,7 +236,7 @@ def test_the_front_page_and_the_privacy_page_set_no_cookie_and_no_stored_value_a
         assert stored == 0
         assert context.cookies() == []
 
-    assert "tiles.openfreemap.org" in hosts
+    assert {"tiles.openfreemap.org"} <= hosts
     assert hosts <= {
         "127.0.0.1",
         urlsplit(DASHBOARD_URL).hostname,
