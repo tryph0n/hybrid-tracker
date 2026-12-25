@@ -3392,9 +3392,9 @@ def test_the_chart_details_sit_in_blocks_closed_on_load(sample_data_dir, monkeyp
     assert not any(block.proto.expanded for block in at.expander)
     assert all(block.proto.type == Block.Expandable.COMPACT for block in at.expander)
     details = blocks(at)
-    assert any(
-        "It is not the Domain filter" in text for text in details["Markers and legend"]
-    )
+    markers = " ".join(details["Markers and legend"])
+    assert "choose the place in the list under the map" in markers
+    assert "It is not the Domain filter" in markers
     where = " ".join(details["Sources with and without coordinates"])
     assert f"Sources with coordinates: {EODI_SHOWN}." in where
     assert f"Sources with no coordinates: {LEIDEN_SHOWN}." in where

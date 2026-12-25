@@ -72,7 +72,11 @@ class MapInputs:
 
 
 def map_inputs(
-    shown: Shown, coverage: CoordinateCoverage, dark: bool, language: str
+    shown: Shown,
+    coverage: CoordinateCoverage,
+    dark: bool,
+    language: str,
+    data_page: bool = True,
 ) -> MapInputs:
     """Find the located lines and the texts of the points map.
 
@@ -81,9 +85,12 @@ def map_inputs(
         coverage: The sources of `shown.listed` with and without coordinates.
         dark: True for the dark theme.
         language: The language code of the page.
+        data_page: False for the front page, whose map help names no list and no filter.
     """
     located = shown.lines[has_point(shown.lines)]
     without = [SHOWN_NAMES[name] for name in coverage.sources_without]
     note = no_coordinates_note(without) if located.empty else None
-    notes = map_notes([SHOWN_NAMES[name] for name in coverage.sources_with], without)
+    notes = map_notes(
+        [SHOWN_NAMES[name] for name in coverage.sources_with], without, data_page
+    )
     return MapInputs(located, note, basemap(dark, language), approximate_help(), notes)
