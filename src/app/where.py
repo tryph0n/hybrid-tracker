@@ -16,7 +16,7 @@ from app.blocks import (
     where_parts,
 )
 from app.language import session_language
-from tracker.display import charts, formats
+from tracker.display import charts, formats, gnss_view
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext
 from tracker.display.steps import map_inputs
@@ -34,6 +34,7 @@ from tracker.display.views import (
 )
 
 BARS_ALL_KEY = "country_only_all"
+LAYER_KEY = "gnss_layer"
 
 
 def static_file_url(name: str) -> str:
@@ -52,6 +53,7 @@ def render_where(
     countries: list[str],
     events_page: st.Page,
     events_params: dict[str, list[str]],
+    layer: gnss_view.LayerPeriod | None = None,
 ) -> None:
     """Draw the Where section: the points map, the bars of the incidents in a country only and the count tiles of the parts.
 
@@ -62,6 +64,7 @@ def render_where(
         countries: The countries chosen in the sidebar.
         events_page: The Events page, which the tiles under the split line open.
         events_params: The query parameters of the tile links, as `view_params` gives them.
+        layer: The GNSS layer of the selected period, or None when the page has none to offer.
     """
     lines = shown.lines
     bars = shown.bars
@@ -77,6 +80,7 @@ def render_where(
         if inputs.none_note is not None:
             st.info(inputs.none_note)
         else:
+            on = layer if st.session_state.get(LAYER_KEY, False) else None
             st.plotly_chart(
                 cache.points_map(
                     located,
@@ -85,10 +89,14 @@ def render_where(
                     static_file_url(inputs.base.style_file),
                     inputs.base.number_font,
                     session_language(),
+                    (key.revision, on.period) if on else None,
+                    map_layer(on),
                 ),
                 config=chart_config(),
             )
             map_credit(inputs.base.credit)
+            if layer is not None:
+                layer_controls(layer, theme)
             st.caption(inputs.approximate)
             chart_blocks(inputs.notes)
     if not located.empty:
@@ -109,6 +117,28 @@ def render_where(
             )
     if shown_bars is not None:
         draw_bars_table(country_bars(bars.counts, shown_bars), list(theme.colors))
+
+
+def map_layer(layer: gnss_view.LayerPeriod | None) -> charts.GnssLayer | None:
+    """The layer for the figure of the map, or None when there is no layer to draw."""
+    if layer is None:
+        return None
+    return charts.GnssLayer(layer.rows, static_file_url(layer.shapes_name))
+
+
+def layer_controls(layer: gnss_view.LayerPeriod, theme: Theme) -> None:
+    """Draw the toggle of the GNSS layer under the map, and its legend and warning when it is on.
+
+    The map reads the state of the toggle (`LAYER_KEY`) before this draws it, so the
+    toggle stays under the map and the figure still has the layer or not.
+
+    Args:
+        layer: The layer of the selected period.
+        theme: The theme of the charts.
+    """
+    if st.toggle(gettext("Show GNSS interference"), key=LAYER_KEY):
+        st.markdown(gnss_view.legend(layer, theme.dark))
+        st.warning(gnss_view.warning(layer))
 
 
 def bars_shown(countries: int) -> int:

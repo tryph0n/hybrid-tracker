@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 13:41+0100\n"
+"POT-Creation-Date: 2026-12-25 13:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -21,8 +21,8 @@ msgstr ""
 #: src/app/blocks.py:249 src/app/page_actors.py:209 src/app/page_actors.py:326
 #: src/app/page_countries.py:234 src/app/page_countries.py:276
 #: src/tracker/display/charts.py:352 src/tracker/display/charts.py:484
-#: src/tracker/display/charts.py:542 src/tracker/display/charts.py:956
-#: src/tracker/display/charts.py:961 src/tracker/display/charts.py:1080
+#: src/tracker/display/charts.py:542 src/tracker/display/charts.py:961
+#: src/tracker/display/charts.py:966 src/tracker/display/charts.py:1085
 #: src/tracker/display/texts.py:40
 msgid "Incidents"
 msgstr ""
@@ -917,11 +917,11 @@ msgstr ""
 msgid "All fields"
 msgstr ""
 
-#: src/app/page_map.py:13 src/app/page_map.py:31
+#: src/app/page_map.py:14 src/app/page_map.py:32
 msgid "Geography"
 msgstr ""
 
-#: src/app/page_map.py:15
+#: src/app/page_map.py:16
 msgid ""
 "Where the events happened: the points map and the incidents in each "
 "country."
@@ -1021,28 +1021,32 @@ msgstr ""
 msgid "Reset filters"
 msgstr ""
 
-#: src/app/where.py:68 src/tracker/display/site.py:472
+#: src/app/where.py:71 src/tracker/display/site.py:472
 msgid "Where"
 msgstr ""
 
-#: src/app/where.py:126
+#: src/app/where.py:137
+msgid "Show GNSS interference"
+msgstr ""
+
+#: src/app/where.py:156
 #, python-format
 msgid "Show all %(count)s countries"
 msgstr ""
 
-#: src/app/where.py:191
+#: src/app/where.py:221
 msgid "List the incidents of a place with several incidents"
 msgstr ""
 
-#: src/app/where.py:195
+#: src/app/where.py:225
 msgid "Choose a place"
 msgstr ""
 
-#: src/app/where.py:216
+#: src/app/where.py:246
 msgid "Incidents per country"
 msgstr ""
 
-#: src/app/where.py:223
+#: src/app/where.py:253
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
@@ -1093,27 +1097,70 @@ msgstr ""
 msgid "Several domains"
 msgstr ""
 
-#: src/tracker/display/charts.py:809
+#: src/tracker/display/charts.py:814
 msgid "GNSS cell"
 msgstr ""
 
-#: src/tracker/display/charts.py:811
+#: src/tracker/display/charts.py:816
 #, python-format
 msgid "%(share)s %% of aircraft-hours with low navigation quality"
 msgstr ""
 
-#: src/tracker/display/charts.py:815
+#: src/tracker/display/charts.py:820
 #, python-format
 msgid "%(low)s of %(total)s aircraft-hours"
 msgstr ""
 
-#: src/tracker/display/charts.py:819
+#: src/tracker/display/charts.py:824
 #, python-format
 msgid "Days with data: %(days)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:1056
+#: src/tracker/display/charts.py:1061
 msgid "Hatched: also names other countries"
+msgstr ""
+
+#: src/tracker/display/gnss_view.py:99
+#, python-format
+msgid "%(value)s%%"
+msgstr ""
+
+#: src/tracker/display/gnss_view.py:106
+#, python-format
+msgid "Low: under %(medium)s"
+msgstr ""
+
+#: src/tracker/display/gnss_view.py:108
+#, python-format
+msgid "Medium: %(medium)s to under %(high)s"
+msgstr ""
+
+#: src/tracker/display/gnss_view.py:112
+#, python-format
+msgid "High: %(high)s or more"
+msgstr ""
+
+#: src/tracker/display/gnss_view.py:135
+#, python-format
+msgid ""
+"Share of aircraft-hours with low navigation quality in each H3 cell of "
+"resolution 4, from %(first)s to %(last)s. The layer shows interference, "
+"not its cause. An empty area means no data, not no interference."
+msgstr ""
+
+#: src/tracker/display/gnss_view.py:142
+#, python-format
+msgid ""
+"Thick outline: %(count)d aircraft-hours or fewer in this period. One "
+"aircraft-hour with low navigation quality is enough to make such a cell "
+"high."
+msgstr ""
+
+#: src/tracker/display/gnss_view.py:154
+#, python-format
+msgid ""
+"The data of the last %(count)d days, from %(first)s to %(last)s, may be "
+"incomplete: the source can still change them."
 msgstr ""
 
 #: src/tracker/display/labels.py:15

@@ -281,6 +281,7 @@ flowchart TB
   module_tracker_display_design["tracker.display.design"]
   module_tracker_display_formats["tracker.display.formats"]
   module_tracker_display_gnss_look["tracker.display.gnss_look"]
+  module_tracker_display_gnss_view["tracker.display.gnss_view"]
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
@@ -480,6 +481,7 @@ flowchart TB
   module_app_page_map --> module_app_page_events
   module_app_page_map --> module_app_state
   module_app_page_map --> module_app_where
+  module_app_page_map --> module_tracker_display_gnss_view
   module_app_page_map --> module_tracker_display_i18n
   module_app_page_overview --> module_app_blocks
   module_app_page_overview --> module_app_cache
@@ -516,6 +518,7 @@ flowchart TB
   module_app_where --> module_app_language
   module_app_where --> module_tracker_display_charts
   module_app_where --> module_tracker_display_formats
+  module_app_where --> module_tracker_display_gnss_view
   module_app_where --> module_tracker_display_i18n
   module_app_where --> module_tracker_display_steps
   module_app_where --> module_tracker_display_texts
@@ -566,6 +569,14 @@ flowchart TB
   module_tracker_display_design --> module_tracker_paths
   module_tracker_display_formats --> module_tracker_countries
   module_tracker_display_formats --> module_tracker_display_i18n
+  module_tracker_display_gnss_view --> module_tracker_display_charts
+  module_tracker_display_gnss_view --> module_tracker_display_formats
+  module_tracker_display_gnss_view --> module_tracker_display_gnss_look
+  module_tracker_display_gnss_view --> module_tracker_display_i18n
+  module_tracker_display_gnss_view --> module_tracker_gnss_cells
+  module_tracker_display_gnss_view --> module_tracker_paths
+  module_tracker_display_gnss_view --> module_tracker_periods
+  module_tracker_display_gnss_view --> module_tracker_sources
   module_tracker_display_hub --> module_tracker_errors
   module_tracker_display_hub --> module_tracker_gnss_cells
   module_tracker_display_hub --> module_tracker_layout
@@ -821,6 +832,7 @@ flowchart TB
 | `tracker.display.design` | `src/tracker/display/design.py` | The design values that the dashboard and the static front page share. |  |
 | `tracker.display.formats` | `src/tracker/display/formats.py` | Numbers, dates and country names in the language of the page. |  |
 | `tracker.display.gnss_look` | `src/tracker/display/gnss_look.py` | The levels, the mark and the look of the GNSS interference layer. | numpy |
+| `tracker.display.gnss_view` | `src/tracker/display/gnss_view.py` | What the Geography page shows about the GNSS layer: the period, the legend and the warning. | pandas |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours, country names and source names of the dashboard. |  |

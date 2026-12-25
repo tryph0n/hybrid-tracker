@@ -66,6 +66,7 @@ DASHBOARD_MODULES = (
     "tracker.display.credits",
     "tracker.display.design",
     "tracker.display.formats",
+    "tracker.display.gnss_view",
     "tracker.display.hub",
     "tracker.display.i18n",
     "tracker.display.labels",

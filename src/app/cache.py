@@ -257,9 +257,15 @@ def points_map(
     style_url: str,
     number_font: str,
     language: str,
+    layer_key: tuple[str, str] | None = None,
+    _layer: charts.GnssLayer | None = None,
 ) -> go.Figure:
-    """Cache `charts.points_map` for each theme, style URL and language."""
-    return charts.points_map(located, in_domain, theme, style_url, number_font)
+    """Cache `charts.points_map` for each theme, style URL, language and layer.
+
+    The layer is not hashed: `layer_key`, the revision and the period of its
+    rows, stands for it.
+    """
+    return charts.points_map(located, in_domain, theme, style_url, number_font, _layer)
 
 
 @figure_cache
@@ -430,6 +436,7 @@ class Loaded(NamedTuple):
     from_snapshot: bool
     quality: pd.DataFrame | None
     actors: pd.DataFrame | None
+    layer: pd.DataFrame | None
     context: dict[str, tuple[date, date] | None]
     published: list[str]
     listed_sources: list[str]
@@ -454,6 +461,7 @@ def load_in(language: str) -> Loaded:
         from_snapshot=published.from_snapshot,
         quality=published.quality,
         actors=published.actors,
+        layer=published.layer,
         context=published.context,
         published=published_sources(events, list(SOURCES)),
         listed_sources=published_sources(events, list(SOURCES), published.context),
