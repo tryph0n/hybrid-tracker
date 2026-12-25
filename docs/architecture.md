@@ -292,6 +292,7 @@ flowchart TB
   module_tracker_display_texts["tracker.display.texts"]
   module_tracker_display_views["tracker.display.views"]
   module_tracker_errors["tracker.errors"]
+  module_tracker_gnss_cells["tracker.gnss_cells"]
   module_tracker_http["tracker.http"]
   module_tracker_layout["tracker.layout"]
   module_tracker_paths["tracker.paths"]
@@ -327,6 +328,7 @@ flowchart TB
   module_cut_country_map_py["cut_country_map.py"]
   module_make_basemap_styles_py["make_basemap_styles.py"]
   module_make_formats_py["make_formats.py"]
+  module_make_gnss_cells_py["make_gnss_cells.py"]
   module_make_logo_py["make_logo.py"]
   module_make_preview_py["make_preview.py"]
   module_measure_load_py["measure_load.py"]
@@ -637,6 +639,7 @@ flowchart TB
   module_tracker_pipeline_dedup --> module_tracker_text
   module_tracker_pipeline_gnss_layer --> module_tracker_clock
   module_tracker_pipeline_gnss_layer --> module_tracker_errors
+  module_tracker_pipeline_gnss_layer --> module_tracker_gnss_cells
   module_tracker_pipeline_gnss_layer --> module_tracker_layout
   module_tracker_pipeline_gnss_layer --> module_tracker_periods
   module_tracker_pipeline_ingest --> module_tracker_errors
@@ -760,6 +763,10 @@ flowchart TB
   module_make_formats_py --> module_tracker_countries
   module_make_formats_py --> module_tracker_display_i18n
   module_make_formats_py --> module_tracker_paths
+  module_make_gnss_cells_py --> module_tracker_display_static_files
+  module_make_gnss_cells_py --> module_tracker_gnss_cells
+  module_make_gnss_cells_py --> module_tracker_paths
+  module_make_gnss_cells_py --> module_tracker_sources_stanford
   module_make_logo_py --> module_tracker_paths
   module_make_preview_py --> module_tracker_addresses
   module_make_preview_py --> module_tracker_display_design
@@ -822,6 +829,7 @@ flowchart TB
 | `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | numpy, pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |
+| `tracker.gnss_cells` | `src/tracker/gnss_cells.py` | The contract between the script that makes the GNSS cell shapes and its readers. |  |
 | `tracker.http` | `src/tracker/http.py` | One HTTP GET and one User-Agent text for every source and reference dataset. |  |
 | `tracker.layout` | `src/tracker/layout.py` | Paths in the raw store, the names of the published files, and the alerts file. |  |
 | `tracker.paths` | `src/tracker/paths.py` | The folders of the repository, found from the path of this file. |  |
@@ -830,7 +838,7 @@ flowchart TB
 | `tracker.pipeline.build` | `src/tracker/pipeline/build.py` | Build the published tables from the clean tables of the raw store. | duckdb, pandas, pyarrow |
 | `tracker.pipeline.card` | `src/tracker/pipeline/card.py` | Text of the dataset cards: licences, titles, intro, credits and the sections on the context tables. |  |
 | `tracker.pipeline.dedup` | `src/tracker/pipeline/dedup.py` | Clusters of the rows that two sources record for one incident. | pandas, pycountry, rapidfuzz |
-| `tracker.pipeline.gnss_layer` | `src/tracker/pipeline/gnss_layer.py` | The GNSS interference layer file: the share of each cell over each period. | h3, pandas, pyarrow |
+| `tracker.pipeline.gnss_layer` | `src/tracker/pipeline/gnss_layer.py` | The GNSS interference layer file: the share of each cell over each period. | pandas, pyarrow |
 | `tracker.pipeline.ingest` | `src/tracker/pipeline/ingest.py` | Download sources, keep their payloads in the raw store and write clean tables. | pandas |
 | `tracker.pipeline.publish` | `src/tracker/pipeline/publish.py` | Publish the tables of \`tracker build\` to the two public Hugging Face datasets. | huggingface_hub, pandas |
 | `tracker.pipeline.quality` | `src/tracker/pipeline/quality.py` | Quality table and run summary: one row per source and per run. | pandas |
@@ -857,6 +865,7 @@ flowchart TB
 | `cut_country_map.py` | `scripts/cut_country_map.py` | Cut the Natural Earth admin-0 countries file for the countries map. |  |
 | `make_basemap_styles.py` | `scripts/make_basemap_styles.py` | Make the basemap style files of the points map. |  |
 | `make_formats.py` | `scripts/make_formats.py` | Write the language files of the app from the Babel locale data. | babel, pycountry |
+| `make_gnss_cells.py` | `scripts/make_gnss_cells.py` | Make the shapes of the H3 cells of the GNSS interference layer. | h3 |
 | `make_logo.py` | `scripts/make_logo.py` | Draw the wordmark of the site as letter paths and write \`src/static/logo.svg\`. | fontTools |
 | `make_preview.py` | `scripts/make_preview.py` | Draw the preview image of the static front page and write \`src/static/preview.png\`. | PIL, fontTools |
 | `measure_load.py` | `scripts/measure_load.py` | Measure the load and interaction times of the dashboard in a limited process. | playwright |
