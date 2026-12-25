@@ -565,6 +565,7 @@ flowchart TB
   module_tracker_display_formats --> module_tracker_countries
   module_tracker_display_formats --> module_tracker_display_i18n
   module_tracker_display_hub --> module_tracker_errors
+  module_tracker_display_hub --> module_tracker_gnss_cells
   module_tracker_display_hub --> module_tracker_layout
   module_tracker_display_hub --> module_tracker_paths
   module_tracker_display_hub --> module_tracker_sources
