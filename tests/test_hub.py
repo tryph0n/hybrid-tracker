@@ -13,7 +13,7 @@ import pytest
 from conftest import ROOT
 
 from tracker import gnss_cells
-from tracker.display import hub
+from tracker.display import charts, hub
 from tracker.errors import UserError
 from tracker.layout import EVENTS_FILE
 
@@ -469,3 +469,29 @@ def test_an_exact_read_whose_quality_table_fails_raises_naming_the_dataset_and_t
 
     with pytest.raises(UserError, match=rf"quality.parquet of {hub.REPO_ID} at main"):
         hub.read_exact("main")
+
+
+def test_two_layer_traces_of_one_loaded_revision_read_the_layer_file_once(
+    tmp_path, monkeypatch, snapshot, no_months
+):
+    path = tmp_path / "events.parquet"
+    pd.DataFrame({"event_id": ["new:1"]}).to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, SHA, "2026-11-26"))
+    asked = []
+
+    def fetch_layer(commit):
+        asked.append(commit)
+        return hub.layer_ids(layer_rows([PARIS]), gnss_cells.cell_ids())
+
+    monkeypatch.setattr(hub, "fetch_layer", fetch_layer)
+    published = hub.load_published("main", snapshot)
+
+    traces = [
+        charts.gnss_trace(charts.GnssLayer(published.layer, "/cells.geojson"), dark)
+        for dark in (False, True)
+    ]
+
+    assert asked == [SHA]
+    assert [t.locations.tolist() for t in traces] == [
+        [gnss_cells.cell_ids()[PARIS]]
+    ] * 2

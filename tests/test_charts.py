@@ -1183,3 +1183,90 @@ def test_the_streamlit_template_follows_the_pinned_streamlit_version():
         "CustomTheme.tsx of the new version again, change the template, then set "
         "STREAMLIT_LOOK_VERSION"
     )
+
+
+def layer_of(shapes_url="/app/static/cells.geojson"):
+    """A layer of three cells: low, high and marked, medium."""
+    rows = pd.DataFrame(
+        {
+            "cell_id": [5, 7, 9],
+            "low_quality_percent": [0.0, 10.0, 3.04],
+            "low_quality_count": [0, 1, 3],
+            "total_aircraft_count": [40, 10, 100],
+            "days_with_data": [30, 2, 28],
+        }
+    )
+    return charts.GnssLayer(rows, shapes_url)
+
+
+LIGHT_SCALE = [
+    [0, "rgba(231, 229, 220, 0.75)"],
+    [0.5, "rgba(202, 199, 186, 0.75)"],
+    [1, "rgba(145, 142, 130, 0.75)"],
+]
+DARK_SCALE = [
+    [0, "rgba(30, 37, 48, 1.0)"],
+    [0.5, "rgba(59, 74, 99, 1.0)"],
+    [1, "rgba(216, 222, 233, 1.0)"],
+]
+
+
+@pytest.mark.parametrize(
+    ("dark", "below", "scale", "plain", "mark"),
+    [
+        (False, "boundary_3", LIGHT_SCALE, ("#5B6578", 0.5), ("#151513", 1.5)),
+        (True, "boundary_state", DARK_SCALE, ("#0C0C0C", 0), ("#6E7687", 1.5)),
+    ],
+    ids=["light", "dark"],
+)
+def test_the_layer_trace_comes_first_with_the_look_of_the_theme(
+    dark, below, scale, plain, mark
+):
+    theme = config_theme(dark)
+
+    fig = points_map(
+        *every_colour_frames(theme),
+        theme,
+        STYLE_URL,
+        NUMBER_FONT,
+        layer_of(),
+    )
+
+    layers = [t for t in fig.data if t.type == "choroplethmap"]
+    assert layers == [fig.data[0]]
+    layer = fig.data[0]
+    assert layer.below == below
+    assert [list(step) for step in layer.colorscale] == scale
+    assert layer.marker.opacity == 1
+    assert layer.locations.tolist() == [5, 7, 9]
+    assert layer.z.tolist() == [0, 2, 1]
+    assert layer.geojson == "/app/static/cells.geojson"
+    assert layer.marker.line.color.tolist() == [plain[0], mark[0], plain[0]]
+    assert layer.marker.line.width.tolist() == [plain[1], mark[1], plain[1]]
+    events = fig.data[1:]
+    assert len(events) == 9
+    assert {t.below for t in events} == {""}
+
+
+def test_a_map_with_no_layer_has_no_layer_trace():
+    theme = config_theme(False)
+
+    fig = points_map(*every_colour_frames(theme), theme, STYLE_URL, NUMBER_FONT)
+
+    assert {t.type for t in fig.data} == {"scattermap"}
+
+
+def test_the_hover_of_a_layer_cell_names_the_cell_and_gives_its_share_counts_and_days():
+    layer = charts.gnss_trace(layer_of(), False)
+
+    lines = layer.hovertemplate.split("<br>")
+    row = layer.locations.tolist().index(9)
+
+    assert lines[0] == "<b>GNSS cell</b>"
+    assert lines[1] == "%{text:.1f} % of aircraft-hours with low navigation quality"
+    assert lines[2] == "%{customdata[0]:,d} of %{customdata[1]:,d} aircraft-hours"
+    assert lines[3] == "Days with data: %{customdata[2]:,d}<extra></extra>"
+    assert (layer.text[row], layer.customdata[row].tolist()) == (
+        pytest.approx(3.0),
+        [3, 100, 28],
+    )
