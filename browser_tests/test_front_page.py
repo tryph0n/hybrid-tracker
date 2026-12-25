@@ -7,13 +7,14 @@ import threading
 from collections.abc import Iterator
 from functools import partial
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 import pandas as pd
 import pytest
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
-from playwright.sync_api import Browser, Page, Route
+from playwright.sync_api import Browser, Page, Playwright, Route
 
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import hub, i18n, site
@@ -150,8 +151,10 @@ def open_site(
     stored: str | None = None,
     init_scripts: tuple[str, ...] = (),
     errors: list[str] | None = None,
+    path: str = "en/",
+    context_args: dict[str, Any] | None = None,
 ) -> Page:
-    """Open the English page in a browser of this colour scheme.
+    """Open a page of the site in a browser of this colour scheme, by default the English front page.
 
     The map reads its style from the address of the live site, which has no dark
     style yet, so that address goes to the local site. A blocked theme script
@@ -165,9 +168,12 @@ def open_site(
         stored: A value to put in the theme key of the local storage before the page loads.
         init_scripts: Scripts that run in the page before its own scripts.
         errors: A list that receives the script errors of the page.
+        path: The path of the page in the site.
+        context_args: The arguments of the browser context, by default a desktop window.
     """
     context = browser.new_context(
-        color_scheme=scheme, viewport={"width": 1280, "height": 900}
+        color_scheme=scheme,
+        **(context_args or {"viewport": {"width": 1280, "height": 900}}),
     )
     page = context.new_page()
     if errors is not None:
@@ -180,7 +186,7 @@ def open_site(
     serve_static_locally(page, site_url)
     if block_theme_script:
         page.route("**/theme.js", lambda route: route.abort())
-    page.goto(f"{site_url}/en/")
+    page.goto(f"{site_url}/{path}")
     return page
 
 
@@ -496,6 +502,141 @@ def test_with_the_theme_script_blocked_the_page_follows_the_system_and_the_chart
     assert charts["timeline"]["paper"] == light
     assert charts["points-map"]["maps"] == 1
     assert page_background(page) == css_rgb(theme_colours(True).page)
+    page.context.close()
+
+
+CONTROL = "#theme-choice"
+"""The selector of the control of the theme in the band."""
+
+CONTROL_VALUE = f"() => document.querySelector('{CONTROL}').value"
+"""Read the value that the control shows."""
+
+STORED_CHOICE = f"() => localStorage.getItem({THEME_KEY!r})"
+"""Read the stored theme choice."""
+
+
+def choose_with_the_keyboard(page: Page, label: str) -> None:
+    """Tab to the control of the theme, then choose its option that starts with the first letter of this label."""
+    for _ in range(5):
+        page.keyboard.press("Tab")
+        if page.evaluate("() => document.activeElement.id") == CONTROL[1:]:
+            break
+    assert page.evaluate("() => document.activeElement.id") == CONTROL[1:]
+    page.keyboard.press(label[0])
+
+
+def test_the_keyboard_alone_chooses_the_theme_on_the_front_page_and_the_choice_carries_to_the_french_privacy_page(
+    browser, site_url
+):
+    errors: list[str] = []
+    page = open_site(browser, site_url, "light", errors=errors)
+    light = theme_colours(False).page
+    dark = theme_colours(True).page
+    wait_for_charts(page, light, "basemap-light-en-")
+    page.evaluate("() => { window.sameDocument = true; }")
+    assert page.evaluate(CONTROL_VALUE) == "system"
+
+    choose_with_the_keyboard(page, "Dark")
+
+    charts = wait_for_charts(page, dark, "basemap-dark-en-")
+    assert page.evaluate("() => window.sameDocument") is True
+    assert page_background(page) == css_rgb(dark)
+    assert charts["points-map"]["maps"] == 1
+    assert page.evaluate(STORED_CHOICE) == "dark"
+
+    page.goto(f"{site_url}/fr/privacy/")
+
+    assert page.evaluate(CONTROL_VALUE) == "dark"
+    assert page_background(page) == css_rgb(dark)
+
+    choose_with_the_keyboard(page, "System")
+
+    page.wait_for_function(
+        f"() => localStorage.getItem({THEME_KEY!r}) === null", timeout=SETTLE_MS
+    )
+    assert page.evaluate(CONTROL_VALUE) == "system"
+    assert page_background(page) == css_rgb(light)
+    assert errors == []
+    page.context.close()
+
+
+def test_a_stored_dark_choice_gives_the_dark_colours_to_the_french_privacy_page_when_its_body_element_is_added(
+    browser, site_url
+):
+    errors: list[str] = []
+    page = open_site(
+        browser,
+        site_url,
+        "light",
+        stored="dark",
+        init_scripts=(BODY_BACKGROUND,),
+        errors=errors,
+        path="fr/privacy/",
+    )
+    page.wait_for_selector("footer")
+
+    assert page.evaluate("() => window.bodyBackground") == css_rgb(
+        theme_colours(True).page
+    )
+    assert page.evaluate(CONTROL_VALUE) == "dark"
+    assert errors == []
+    page.context.close()
+
+
+def test_a_page_restored_from_the_cache_shows_the_choice_stored_since_in_the_control(
+    browser, site_url
+):
+    page = open_site(browser, site_url, "light")
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    assert page.evaluate(CONTROL_VALUE) == "system"
+
+    page.evaluate(f"() => localStorage.setItem({THEME_KEY!r}, 'dark')")
+    page.evaluate(
+        "() => window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}))"
+    )
+
+    assert page.evaluate(CONTROL_VALUE) == "dark"
+    wait_for_charts(page, theme_colours(True).page, "basemap-dark-en-")
+    page.context.close()
+
+
+def test_with_the_theme_script_blocked_the_page_shows_no_control(browser, site_url):
+    page = open_site(browser, site_url, "dark", block_theme_script=True)
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+
+    assert page.locator(CONTROL).is_visible() is False
+    assert page.locator("nav.languages").is_visible() is True
+    page.context.close()
+
+
+BAND_BOXES = """() => ['.band img', '#theme-choice', '.languages'].map((selector) => {
+    const box = document.querySelector(selector).getBoundingClientRect();
+    return {selector, left: box.left, right: box.right, width: box.width};
+})"""
+"""The boxes of the logo, the control and the language switch in the band."""
+
+
+@pytest.mark.parametrize("path", ["en/", "fr/privacy/"])
+@pytest.mark.parametrize("device", ["320", "phone"])
+def test_the_band_holds_the_logo_the_control_and_the_language_switch_with_no_horizontal_scroll_on_a_phone(
+    browser, playwright: Playwright, site_url, device, path
+):
+    arguments = (
+        {"viewport": {"width": 320, "height": 640}}
+        if device == "320"
+        else {**playwright.devices["iPhone 13"], "device_scale_factor": 1}
+    )
+    page = open_site(browser, site_url, "light", path=path, context_args=arguments)
+    if path == "en/":
+        wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    page.wait_for_selector("footer")
+    width = page.evaluate("() => document.documentElement.clientWidth")
+
+    boxes = page.evaluate(BAND_BOXES)
+
+    assert all(box["width"] > 0 for box in boxes)
+    assert all(0 <= box["left"] and box["right"] <= width for box in boxes)
+    assert page.evaluate("() => document.documentElement.scrollWidth") <= width
     page.context.close()
 
 
