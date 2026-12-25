@@ -1,4 +1,4 @@
-"""The hash and notice helpers that the scripts of `src/static/` files share.
+"""The hash, notice and write helpers that the scripts of `src/static/` files share.
 
 The scripts `scripts/cut_country_map.py`, `scripts/make_basemap_styles.py`,
 `scripts/make_gnss_cells.py` and `scripts/make_country_outline.py` write files
@@ -10,6 +10,8 @@ its file prefix.
 
 import hashlib
 import json
+import shutil
+from pathlib import Path
 
 from tracker.errors import UserError
 
@@ -64,3 +66,51 @@ def merge_notice(old: str | None, entry: str, prefix: str) -> str:
     block = blocks[own[0]]
     blocks[own[0]] = entry.rstrip("\n") + block[len(block.rstrip("\n")) :]
     return "\n\n".join(blocks)
+
+
+def write_static(
+    static_dir: Path,
+    prefix: str,
+    suffix: str,
+    files: dict[str, bytes],
+    entry: str,
+    table_path: Path,
+    table: object,
+) -> None:
+    """Write the files of one script, its notice entry and its table.
+
+    The notice is merged first, the only step that can fail, so a run that stops
+    changes no file. Then the old entries of the script are removed, then the new
+    files, the notice and the table are written.
+
+    Args:
+        static_dir: The folder of the static files.
+        prefix: The start of the names of the script: its notice entry starts
+            with it, and so do the old entries that it removes.
+        suffix: The end of the names of the old entries, for example `.geojson`;
+            empty when they are folders. An old entry that is a folder is removed
+            with its content.
+        files: The bytes of each file to write, by path relative to `static_dir`.
+            The folders of a path are made.
+        entry: The new entry of `NOTICE.txt`, with its final newline.
+        table_path: The reference JSON.
+        table: The value of the reference JSON, written with a final newline.
+
+    Raises:
+        UserError: When `NOTICE.txt` holds more than one entry of the script.
+    """
+    notice_path = static_dir / "NOTICE.txt"
+    old_notice = notice_path.read_text() if notice_path.exists() else None
+    notice = merge_notice(old_notice, entry, prefix)
+    static_dir.mkdir(parents=True, exist_ok=True)
+    for old in static_dir.glob(f"{prefix}*{suffix}"):
+        if old.is_dir():
+            shutil.rmtree(old)
+        else:
+            old.unlink()
+    for name, content in files.items():
+        path = static_dir / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    notice_path.write_text(notice)
+    table_path.write_bytes(serialize(table) + b"\n")

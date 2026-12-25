@@ -42,7 +42,7 @@ from typing import Any
 from tracker import http
 from tracker.display.basemap_files import FILE_PREFIX, TABLE_PATH, THEMES
 from tracker.display.i18n import LANGUAGES
-from tracker.display.static_files import hashed_name, merge_notice, serialize
+from tracker.display.static_files import hashed_name, serialize, write_static
 from tracker.paths import STATIC_DIR
 
 logger = logging.getLogger(__name__)
@@ -182,23 +182,18 @@ def write_files(
             name = hashed_name(content, f"{FILE_PREFIX}{theme}-{language}-", ".json")
             contents[name] = content
             table[theme][language] = name
-    notice_path = static_dir / "NOTICE.txt"
-    notice = merge_notice(
-        notice_path.read_text() if notice_path.exists() else None,
-        notice_entry(sorted(contents), copied),
+    files = contents | {
+        f"{LICENCE_DIR}/{name}": licence for name, licence in licences.items()
+    }
+    write_static(
+        static_dir,
         FILE_PREFIX,
+        ".json",
+        files,
+        notice_entry(sorted(contents), copied),
+        table_path,
+        {"files": table},
     )
-
-    static_dir.mkdir(parents=True, exist_ok=True)
-    for old in static_dir.glob(f"{FILE_PREFIX}*.json"):
-        old.unlink()
-    for name, content in contents.items():
-        (static_dir / name).write_bytes(content)
-    (static_dir / LICENCE_DIR).mkdir(exist_ok=True)
-    for name, licence in licences.items():
-        (static_dir / LICENCE_DIR / name).write_bytes(licence)
-    notice_path.write_text(notice)
-    table_path.write_bytes(serialize({"files": table}) + b"\n")
     return table
 
 
