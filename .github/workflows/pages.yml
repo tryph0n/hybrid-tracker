@@ -76,4 +76,3 @@ jobs:
             [ "$code" = 200 ] || failed=1
           done
           exit "$failed"
-
