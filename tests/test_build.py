@@ -18,7 +18,7 @@ from conftest import (
 from second_context import MONTH, put_month, register_second
 from stanford_helpers import FIXTURE, seed
 
-from tracker import cli, clock, sources
+from tracker import cli, clock, gnss_cells, sources
 from tracker.errors import UserError
 from tracker.layout import ACTORS_FILE, GNSS_LAYER_FILE, clean_path, month_path
 from tracker.pipeline import build
@@ -890,3 +890,16 @@ def test_the_nc_build_writes_the_layer_file_from_its_month_files(
         date(2026, 10, 31),
         date(2026, 11, 1),
     )
+
+
+def test_the_nc_build_fails_before_the_publish_when_a_layer_cell_has_no_shape(
+    store, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(clock, "utc_today", lambda: pd.Timestamp("2026-11-10"))
+    monkeypatch.setattr(gnss_cells, "cell_ids", dict)
+    add_context_source(store, CONTEXT_DAYS)
+
+    with pytest.raises(
+        UserError, match=r"not in the shapes file, for example [0-9a-f]{15}"
+    ):
+        build.build(store, tmp_path / "out")
