@@ -9,8 +9,9 @@ not installed. The page shows the state of the last data run, not live data.
 
 The site folder holds `index.html` (a redirect to the English page), `<language>/index.html`,
 the script `plotly.min.js`, the preview image `preview.png`, the style sheet `site.css` that every page loads,
-`fonts/` with the font file and its licence, the logo `logo.svg`, and `static/` with the style file of
-the basemap, which the map reads from the site.
+`fonts/` with the font file and its licence, the logo `logo.svg`, the theme script `theme.js`, and
+`static/` with the light and the dark style file of the basemap of each language, which the map reads
+from the site. Each chart holds its light and its dark figure (see `site_charts`).
 """
 
 import hashlib
@@ -19,7 +20,6 @@ import logging
 import shutil
 from pathlib import Path, PurePosixPath
 from string import Template
-from typing import Any
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -58,6 +58,7 @@ from tracker.display.pages import (
     SOURCE_LABEL,
     VS_PRIOR_LABEL,
 )
+from tracker.display.site_charts import THEME_FILE, THEME_SCRIPT, chart_html
 from tracker.display.steps import map_inputs, timeline_inputs
 from tracker.display.texts import (
     LICENCE_LINE,
@@ -101,6 +102,9 @@ STATIC_FOLDER = "static"
 FONTS_FOLDER = "fonts"
 """The folder of the site that holds the font file and its licence file. It is not
 `static/`, which holds only the style files of the basemap."""
+
+MODES = {"light": False, "dark": True}
+"""The themes of the page, by the names of the figures of a chart, with the `dark` flag of each."""
 
 LOGO_FILE = "logo.svg"
 """The name of the logo at the root of the site, the same file as the logo of the dashboard."""
@@ -314,21 +318,12 @@ def note_blocks_html(notes: ChartNotes) -> str:
     )
 
 
-def chart_template() -> go.layout.Template:
-    """The Plotly template of the page charts: the look of the dashboard charts, in the light theme."""
-    colours = theme_colours(False)
+def chart_template(dark: bool) -> go.layout.Template:
+    """The Plotly template of the page charts: the look of the dashboard charts, in one theme."""
+    colours = theme_colours(dark)
     shared = shared_design()
     return charts.streamlit_template(
         colours.page, colours.text, colours.border, shared.font, shared.heading_font
-    )
-
-
-def chart_html(fig: go.Figure, config: dict[str, Any], div_id: str) -> str:
-    """A figure as an HTML fragment that reads the shared plotly.js file."""
-    return str(
-        fig.to_html(
-            full_html=False, include_plotlyjs=False, config=config, div_id=div_id
-        )
     )
 
 
@@ -374,7 +369,7 @@ def page(
     quality: pd.DataFrame | None,
     today: pd.Timestamp,
     data_date: str,
-) -> tuple[str, str]:
+) -> tuple[str, list[str]]:
     """Build the page of one language.
 
     Args:
@@ -385,7 +380,8 @@ def page(
         data_date: The date of the published data, `Published.date`.
 
     Returns:
-        The HTML of the page and the name of the style file of its basemap.
+        The HTML of the page and the names of the style files of its basemap,
+        one for each theme.
 
     Raises:
         UserError: No event passes the default filters.
@@ -400,23 +396,30 @@ def page(
             raise UserError("No event passes the default filters: no page to build")
         inputs = timeline_inputs(filters.days, tables.stops)
         weekly = inputs.weekly
-        theme = page_theme(False)
         config = charts.chart_config()
-        timeline = charts.timeline_chart(
-            shown.timeline,
-            theme,
-            weekly,
-            inputs.marks,
-            data_date,
-            shown.first_day,
-        )
+        timelines = {}
+        for name, dark in MODES.items():
+            timelines[name] = charts.timeline_chart(
+                shown.timeline,
+                page_theme(dark),
+                weekly,
+                inputs.marks,
+                data_date,
+                shown.first_day,
+            )
+            timelines[name].update_layout(
+                template=chart_template(dark), uirevision=name
+            )
         notes = shown_timeline_notes(
             shown, tables.stops, weekly, data_date, data_page=False
         )
-        template = chart_template()
-        timeline.update_layout(template=template)
         note_blocks = note_blocks_html(notes)
-        where_map = map_inputs(shown, coordinate_coverage(shown.listed), False, code)
+        coverage = coordinate_coverage(shown.listed)
+        where_maps = {
+            name: map_inputs(shown, coverage, dark, code)
+            for name, dark in MODES.items()
+        }
+        where_map = where_maps["light"]
         base = where_map.base
         where = html.escape(i18n.gettext("Where"))
         if where_map.none_note is not None:
@@ -425,15 +428,23 @@ def page(
                 f"<p>{html.escape(where_map.none_note)}</p></section>"
             )
         else:
-            style_url = f"{SITE_URL}{STATIC_FOLDER}/{base.style_file}"
-            points = charts.points_map(
-                where_map.located, shown.in_domain, theme, style_url, base.number_font
-            )
+            points = {}
+            for name, dark in MODES.items():
+                chosen = where_maps[name].base
+                points[name] = charts.points_map(
+                    where_map.located,
+                    shown.in_domain,
+                    page_theme(dark),
+                    f"{SITE_URL}{STATIC_FOLDER}/{chosen.style_file}",
+                    chosen.number_font,
+                )
+                points[name].update_layout(
+                    template=chart_template(dark), uirevision=name
+                )
             credit = " ".join(
                 f'<a href="{html.escape(link.url)}">{html.escape(link.text)}</a>'
                 for link in base.credit
             )
-            points.update_layout(template=template)
             map_section = (
                 f"<section><h2>{where}</h2>\n"
                 f"{chart_html(points, config, 'points-map')}\n"
@@ -451,6 +462,7 @@ def page(
 <head>
 {head_tags(code, title, description)}
 <script src="../{PLOTLY_FILE}" charset="utf-8"></script>
+<script src="../{THEME_FILE}"></script>
 </head>
 <body>
 <header class="band"><div>
@@ -464,7 +476,7 @@ def page(
 {figures_list(shown)}
 <p>{html.escape(refresh_of(quality, len(listed)))}</p>
 <section><h2>{html.escape(timeline_title(weekly))}</h2>
-{chart_html(timeline, config, "timeline")}
+{chart_html(timelines, config, "timeline")}
 <p>{html.escape(notes.visible)}</p>
 {note_blocks}</section>
 {map_section}
@@ -473,7 +485,7 @@ def page(
 </body>
 </html>
 """
-        return body, base.style_file
+        return body, [where_maps[name].base.style_file for name in MODES]
 
 
 def build_site(published: Published, out: Path) -> None:
@@ -497,10 +509,10 @@ def build_site(published: Published, out: Path) -> None:
     day = clock.utc_today()
     styles: set[str] = set()
     for code in i18n.LANGUAGES:
-        text, style = page(
+        text, files = page(
             code, published.events, published.quality, day, published.date
         )
-        styles.add(style)
+        styles.update(files)
         path = out / code / "index.html"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
@@ -511,6 +523,7 @@ def build_site(published: Published, out: Path) -> None:
     shutil.copy(PREVIEW_SOURCE, out / PREVIEW_FILE)
     shutil.copy(STATIC_DIR / LOGO_FILE, out / LOGO_FILE)
     (out / STYLE_FILE).write_text(style_sheet(), encoding="utf-8")
+    (out / THEME_FILE).write_text(THEME_SCRIPT, encoding="utf-8")
     copy_fonts(out)
     (out / "index.html").write_text(root_page(), encoding="utf-8")
     logger.info("Wrote %d pages to %s", len(i18n.LANGUAGES), out)

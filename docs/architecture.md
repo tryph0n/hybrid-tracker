@@ -284,6 +284,7 @@ flowchart TB
   module_tracker_display_labels["tracker.display.labels"]
   module_tracker_display_pages["tracker.display.pages"]
   module_tracker_display_site["tracker.display.site"]
+  module_tracker_display_site_charts["tracker.display.site_charts"]
   module_tracker_display_static_files["tracker.display.static_files"]
   module_tracker_display_steps["tracker.display.steps"]
   module_tracker_display_texts["tracker.display.texts"]
@@ -567,6 +568,7 @@ flowchart TB
   module_tracker_display_site --> module_tracker_display_hub
   module_tracker_display_site --> module_tracker_display_i18n
   module_tracker_display_site --> module_tracker_display_pages
+  module_tracker_display_site --> module_tracker_display_site_charts
   module_tracker_display_site --> module_tracker_display_steps
   module_tracker_display_site --> module_tracker_display_texts
   module_tracker_display_site --> module_tracker_display_views
@@ -792,6 +794,7 @@ flowchart TB
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours, country names and source names of the dashboard. |  |
 | `tracker.display.pages` | `src/tracker/display/pages.py` | The labels and the address paths that the dashboard and the static front page share. |  |
 | `tracker.display.site` | `src/tracker/display/site.py` | The static front page: one HTML page per language, built from the published tables. | pandas, plotly |
+| `tracker.display.site_charts` | `src/tracker/display/site_charts.py` | The charts of the front page in both themes, and the script that draws the one of the setting. | plotly |
 | `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash and notice helpers that the scripts of \`src/static/\` files share. |  |
 | `tracker.display.steps` | `src/tracker/display/steps.py` | The steps that turn the shown tables into the inputs of the timeline and the map. | pandas |
 | `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |

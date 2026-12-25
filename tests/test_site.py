@@ -1,5 +1,6 @@
 """The static front page: the files that the build writes and what each page holds."""
 
+import json
 import re
 import struct
 import subprocess
@@ -13,7 +14,7 @@ from conftest import ROOT, build_from, read_all_events
 
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, SITE_URL
-from tracker.display import i18n, site
+from tracker.display import charts, i18n, site
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
 from tracker.sources import DOCUMENTATION_URL, ERROR_FORM_URL, REPOSITORY_URL
@@ -42,9 +43,10 @@ def test_the_build_writes_a_page_for_each_language_and_the_files_that_they_read(
         "fr/index.html",
         "plotly.min.js",
         "site.css",
+        "theme.js",
     }
     assert "url=en/" in (built / "index.html").read_text(encoding="utf-8")
-    assert [path.suffix for path in (built / "static").iterdir()] == [".json"] * 2
+    assert [path.suffix for path in (built / "static").iterdir()] == [".json"] * 4
     for code in ("en", "fr"):
         text = (built / code / "index.html").read_text(encoding="utf-8")
         assert f'<html lang="{code}">' in text
@@ -129,7 +131,7 @@ def test_the_map_reads_its_style_from_the_site(built):
     text = (built / "en" / "index.html").read_text(encoding="utf-8")
     text = text.replace("\\u002f", "/")
     [style] = [
-        path.name for path in (built / "static").iterdir() if "-en-" in path.name
+        path.name for path in (built / "static").iterdir() if "-light-en-" in path.name
     ]
 
     assert f"{SITE_URL}static/{style}" in text
@@ -239,20 +241,20 @@ def test_the_figures_of_the_page_carry_the_streamlit_template_and_not_the_plotly
     figures = []
     original = site.chart_html
 
-    def record(fig, config, div_id):
-        figures.append(fig)
-        return original(fig, config, div_id)
+    def record(figs, config, div_id):
+        figures.extend(figs.items())
+        return original(figs, config, div_id)
 
     monkeypatch.setattr(site, "chart_html", record)
-    colours = config_colours(False)
 
     text = (build_from(read_all_events(), tmp_path) / "en" / "index.html").read_text(
         encoding="utf-8"
     )
 
-    assert len(figures) == 2 * len(i18n.LANGUAGES)
-    for fig in figures:
+    assert len(figures) == 4 * len(i18n.LANGUAGES)
+    for name, fig in figures:
         layout = fig.layout.template.layout
+        colours = config_colours(name == "dark")
         assert layout.plot_bgcolor == colours["backgroundColor"]
         assert layout.hoverlabel.bordercolor == colours["borderColor"]
         assert layout.xaxis.gridcolor.startswith("rgba(")
@@ -355,3 +357,51 @@ def test_the_change_of_the_last_30_days_has_a_plus_when_it_is_positive_and_the_m
     line = site.tile_lines(shown)["Last 30 days"]
 
     assert f'<span class="chip">{chip}</span>' in line
+
+
+def figures_of(text, div_id):
+    """The figures of a chart of a built page, by theme, and its config."""
+    match = re.search(
+        rf'<script type="application/json" id="{div_id}-figures">(.*?)</script>',
+        text,
+        re.DOTALL,
+    )
+    assert match
+    return json.loads(match.group(1))
+
+
+def test_each_chart_holds_its_light_and_dark_figure_with_the_colours_and_the_basemap_of_the_theme(
+    built,
+):
+    for code in ("en", "fr"):
+        text = (built / code / "index.html").read_text(encoding="utf-8")
+        timeline = figures_of(text, "timeline")
+        points = figures_of(text, "points-map")
+        for name in ("light", "dark"):
+            dark = name == "dark"
+            colours = config_colours(dark)
+            palette = charts.DARK_PALETTE if dark else charts.LIGHT_PALETTE
+            template = timeline[name]["layout"]["template"]["layout"]
+            assert template["plot_bgcolor"] == colours["backgroundColor"]
+            assert template["paper_bgcolor"] == colours["backgroundColor"]
+            traces = points[name]["data"]
+            used = {trace["marker"]["color"] for trace in traces}
+            assert used
+            assert used <= set(palette.values())
+            assert {trace["cluster"]["opacity"] for trace in traces} == {
+                charts.DARK_CLUSTER_OPACITY if dark else charts.LIGHT_CLUSTER_OPACITY
+            }
+            style = f"{SITE_URL}static/basemap-{name}-{code}-"
+            assert style in json.dumps(points[name]["layout"]).replace("\\/", "/")
+        assert timeline["light"] != timeline["dark"]
+        assert points["light"] != points["dark"]
+        assert [path for path in (built / "static").glob(f"basemap-dark-{code}-*.json")]
+
+
+def test_the_page_draws_the_light_figure_unless_the_theme_script_says_dark(built):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+
+    assert '<script src="../theme.js"></script>' in text
+    assert text.count('if (window.pageTheme !== "dark")') == 2
+    assert text.count("Plotly.newPlot(") == 2
+    assert (built / "theme.js").read_text(encoding="utf-8") == site.THEME_SCRIPT
