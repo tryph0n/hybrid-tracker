@@ -25,7 +25,6 @@ GITHUB_DPF_URL = f"{GITHUB_PRIVACY_URL}#data-privacy-framework-dpf"
 RENDER_DPA_URL = "https://render.com/dpa"
 RENDER_DPF_URL = "https://render.com/changelog/render-achieves-certification-under-the-eu-us-data-privacy-framework"
 OPENFREEMAP_URL = "https://openfreemap.org/privacy/"
-PLOTLY_PRIVACY_URL = "https://plotly.com/privacy/"
 CNIL_URL = "https://www.cnil.fr/sites/default/files/atoms/files/lignes_directrices_de_la_cnil_sur_les_cookies_et_autres_traceurs.pdf"
 AUTHORITIES_URL = "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
 """The addresses of the policies and the laws that the text cites."""
@@ -180,23 +179,6 @@ def privacy_sections() -> tuple[Section, ...]:
                         "days."
                     ),
                     basis=art_6,
-                ),
-                paragraph(
-                    gettext(
-                        "The map page of the dashboard also loads a file of country "
-                        "outlines from cdn.plot.ly to draw the country map. Plotly "
-                        "Technologies Inc., based in Canada, runs this address and "
-                        "receives the IP address of each such request. The basis is "
-                        "the legitimate interest of the controller ({basis}). Plotly "
-                        "says that it may transfer personal data to Canada, the "
-                        "United States or other countries, for example under "
-                        "standard contracts approved for this purpose, and that it "
-                        "keeps data as long as the purposes of its collection need "
-                        "({policy}). Its policy gives no storage time and does not "
-                        "name this address, so this text gives none."
-                    ),
-                    basis=art_6,
-                    policy=Link(gettext("Plotly privacy policy"), PLOTLY_PRIVACY_URL),
                 ),
             ),
         ),

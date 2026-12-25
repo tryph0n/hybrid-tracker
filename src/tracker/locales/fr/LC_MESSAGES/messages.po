@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 15:27+0100\n"
+"POT-Creation-Date: 2026-12-25 18:28+0100\n"
 "PO-Revision-Date: 2026-12-23 00:28+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -22,9 +22,9 @@ msgstr ""
 
 #: src/app/blocks.py:249 src/app/page_actors.py:209 src/app/page_actors.py:326
 #: src/app/page_countries.py:234 src/app/page_countries.py:276
-#: src/tracker/display/charts.py:352 src/tracker/display/charts.py:484
-#: src/tracker/display/charts.py:542 src/tracker/display/charts.py:964
-#: src/tracker/display/charts.py:969 src/tracker/display/charts.py:1088
+#: src/tracker/display/charts.py:359 src/tracker/display/charts.py:491
+#: src/tracker/display/charts.py:549 src/tracker/display/charts.py:988
+#: src/tracker/display/charts.py:993 src/tracker/display/charts.py:1112
 #: src/tracker/display/texts.py:40
 msgid "Incidents"
 msgstr "Incidents"
@@ -1244,32 +1244,32 @@ msgstr "Tous les pays"
 msgid "Reset filters"
 msgstr "Réinitialiser les filtres"
 
-#: src/app/where.py:71 src/tracker/display/site.py:472
+#: src/app/where.py:76 src/tracker/display/site.py:472
 msgid "Where"
 msgstr "Où"
 
-#: src/app/where.py:139
+#: src/app/where.py:144
 msgid "Show GNSS interference"
 msgstr "Afficher les interférences GNSS"
 
-#: src/app/where.py:156
+#: src/app/where.py:161
 #, python-format
 msgid "Show all %(count)s countries"
 msgstr "Afficher les %(count)s pays"
 
-#: src/app/where.py:221
+#: src/app/where.py:226
 msgid "List the incidents of a place with several incidents"
 msgstr "Lister les incidents d'un lieu qui compte plusieurs incidents"
 
-#: src/app/where.py:225
+#: src/app/where.py:230
 msgid "Choose a place"
 msgstr "Choisir un lieu"
 
-#: src/app/where.py:246
+#: src/app/where.py:251
 msgid "Incidents per country"
 msgstr "Incidents par pays"
 
-#: src/app/where.py:253
+#: src/app/where.py:258
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
@@ -1281,72 +1281,72 @@ msgstr ""
 msgid "© OpenStreetMap contributors"
 msgstr "© les contributeurs d'OpenStreetMap"
 
-#: src/tracker/display/charts.py:138
+#: src/tracker/display/charts.py:145
 msgid "Coordinates from the source"
 msgstr "Coordonnées de la source"
 
-#: src/tracker/display/charts.py:139
+#: src/tracker/display/charts.py:146
 msgid "Town centre (GeoNames) of the place that the source names"
 msgstr "Centre de la localité (GeoNames) du lieu que nomme la source"
 
-#: src/tracker/display/charts.py:389
+#: src/tracker/display/charts.py:396
 #, python-format
 msgid "%(name)s ends"
 msgstr "%(name)s s'arrête"
 
-#: src/tracker/display/charts.py:418
+#: src/tracker/display/charts.py:425
 #, python-format
 msgid "Counts up to %(date)s; the period is not over."
 msgstr "Décompte jusqu'au %(date)s ; la période n'est pas terminée."
 
-#: src/tracker/display/charts.py:427
+#: src/tracker/display/charts.py:434
 #, python-format
 msgid "Counts from %(date)s; the period starts inside this bin."
 msgstr "Décompte à partir du %(date)s ; la période commence dans cette barre."
 
-#: src/tracker/display/charts.py:617 src/tracker/display/charts.py:646
+#: src/tracker/display/charts.py:624 src/tracker/display/charts.py:653
 msgid "Point"
 msgstr "Point"
 
-#: src/tracker/display/charts.py:634
+#: src/tracker/display/charts.py:641
 #, python-format
 msgid "%(count)s incidents here"
 msgstr "%(count)s incidents ici"
 
-#: src/tracker/display/charts.py:650
+#: src/tracker/display/charts.py:657
 #, python-format
 msgid "+%(count)s more"
 msgstr "+%(count)s autres"
 
-#: src/tracker/display/charts.py:689
+#: src/tracker/display/charts.py:696
 msgid "Several domains"
 msgstr "Plusieurs domaines"
 
-#: src/tracker/display/charts.py:814
+#: src/tracker/display/charts.py:821
 msgid "GNSS cell"
 msgstr "Cellule GNSS"
 
-#: src/tracker/display/charts.py:816
+#: src/tracker/display/charts.py:823
 #, python-format
 msgid "%(share)s of aircraft-hours with low navigation quality"
 msgstr "%(share)s des heures-aéronef avec une faible qualité de navigation"
 
-#: src/tracker/display/charts.py:820
+#: src/tracker/display/charts.py:827
 #, python-format
 msgid "Aircraft-hours with low navigation quality: %(low)s"
 msgstr "Heures-aéronef avec une faible qualité de navigation : %(low)s"
 
-#: src/tracker/display/charts.py:824
+#: src/tracker/display/charts.py:831
 #, python-format
 msgid "Aircraft-hours: %(total)s"
 msgstr "Heures-aéronef : %(total)s"
 
-#: src/tracker/display/charts.py:827
+#: src/tracker/display/charts.py:834
 #, python-format
 msgid "Days with data: %(days)s"
 msgstr "Jours avec données : %(days)s"
 
-#: src/tracker/display/charts.py:1064
+#: src/tracker/display/charts.py:1088
 msgid "Hatched: also names other countries"
 msgstr "Hachuré : nomme aussi d'autres pays"
 
@@ -1697,15 +1697,15 @@ msgstr ""
 "Qui reçoit quelles données d'un visiteur, pourquoi, pour combien de "
 "temps, et ce que le visiteur peut faire."
 
-#: src/tracker/display/privacy.py:70
+#: src/tracker/display/privacy.py:69
 msgid "Art. 6(1)(f) GDPR"
 msgstr "article 6, paragraphe 1, point f), du RGPD"
 
-#: src/tracker/display/privacy.py:73
+#: src/tracker/display/privacy.py:72
 msgid "Who is responsible"
 msgstr "Responsable du traitement"
 
-#: src/tracker/display/privacy.py:77
+#: src/tracker/display/privacy.py:76
 #, python-brace-format
 msgid ""
 "The controller of the front page and of the dashboard is {controller}, "
@@ -1714,7 +1714,7 @@ msgstr ""
 "Le responsable du traitement de la page d'accueil et du tableau de bord "
 "est {controller}, l'utilisateur GitHub qui maintient le projet."
 
-#: src/tracker/display/privacy.py:86
+#: src/tracker/display/privacy.py:85
 #, python-brace-format
 msgid ""
 "To ask about your data or to use a right below, write to {contact}. This "
@@ -1724,7 +1724,7 @@ msgstr ""
 "dessous, écrivez à {contact}. Cette adresse transmet les messages au "
 "responsable du traitement. Un message sert seulement à y répondre."
 
-#: src/tracker/display/privacy.py:94
+#: src/tracker/display/privacy.py:93
 msgid ""
 "The project keeps no data of its visitors itself. It has no analytics, "
 "and the dashboard sends no usage statistics."
@@ -1733,11 +1733,11 @@ msgstr ""
 "aucun outil de mesure d'audience, et le tableau de bord n'envoie aucune "
 "statistique d'utilisation."
 
-#: src/tracker/display/privacy.py:101
+#: src/tracker/display/privacy.py:100
 msgid "Who receives data when you visit"
 msgstr "Destinataires des données lors de votre visite"
 
-#: src/tracker/display/privacy.py:105
+#: src/tracker/display/privacy.py:104
 #, python-brace-format
 msgid ""
 "GitHub Pages serves the front page. GitHub logs and stores the IP address"
@@ -1746,11 +1746,11 @@ msgstr ""
 "GitHub Pages fournit la page d'accueil. GitHub enregistre et conserve "
 "l'adresse IP de chaque visiteur à des fins de sécurité ({source})."
 
-#: src/tracker/display/privacy.py:110
+#: src/tracker/display/privacy.py:109
 msgid "GitHub Pages, data collection"
 msgstr "GitHub Pages, collecte de données"
 
-#: src/tracker/display/privacy.py:115
+#: src/tracker/display/privacy.py:114
 #, python-brace-format
 msgid ""
 "GitHub gives as its basis that it processes data for purposes in its "
@@ -1766,15 +1766,15 @@ msgstr ""
 "donnent pas de durée de conservation pour ces journaux, donc ce texte "
 "n'en donne pas."
 
-#: src/tracker/display/privacy.py:122
+#: src/tracker/display/privacy.py:121
 msgid "GitHub privacy statement"
 msgstr "Déclaration de confidentialité de GitHub"
 
-#: src/tracker/display/privacy.py:124
+#: src/tracker/display/privacy.py:123
 msgid "GitHub, Data Privacy Framework"
 msgstr "GitHub, cadre de protection des données"
 
-#: src/tracker/display/privacy.py:129
+#: src/tracker/display/privacy.py:128
 #, python-brace-format
 msgid ""
 "When a front page opens, it sends one request to the dashboard server to "
@@ -1791,7 +1791,7 @@ msgstr ""
 "page présente. La base juridique est l'intérêt légitime du responsable du"
 " traitement ({basis})."
 
-#: src/tracker/display/privacy.py:141
+#: src/tracker/display/privacy.py:140
 #, python-brace-format
 msgid ""
 "Render makes transfers outside the EEA under the Data Privacy Framework "
@@ -1807,15 +1807,15 @@ msgstr ""
 "pas de durée de conservation pour ces journaux, donc ce texte n'en donne "
 "pas."
 
-#: src/tracker/display/privacy.py:148
+#: src/tracker/display/privacy.py:147
 msgid "Render DPA, 6.2"
 msgstr "Render, avenant relatif au traitement des données, 6.2"
 
-#: src/tracker/display/privacy.py:149
+#: src/tracker/display/privacy.py:148
 msgid "Render changelog"
 msgstr "Journal des modifications de Render"
 
-#: src/tracker/display/privacy.py:153
+#: src/tracker/display/privacy.py:152
 #, python-brace-format
 msgid ""
 "OpenFreeMap serves the map tiles of the front page and of the map page of"
@@ -1827,11 +1827,11 @@ msgstr ""
 "cartes, OpenFreeMap est un responsable du traitement indépendant "
 "({policy})."
 
-#: src/tracker/display/privacy.py:157
+#: src/tracker/display/privacy.py:156
 msgid "OpenFreeMap privacy"
 msgstr "OpenFreeMap, confidentialité"
 
-#: src/tracker/display/privacy.py:161
+#: src/tracker/display/privacy.py:160
 msgid ""
 "OpenFreeMap logs the time, the response status and size, the referring "
 "page and the User-Agent of each request, with no IP address and no URL. "
@@ -1846,7 +1846,7 @@ msgstr ""
 "abus, il peut enregistrer des adresses IP pendant un certain temps, pour "
 "enquêter."
 
-#: src/tracker/display/privacy.py:171
+#: src/tracker/display/privacy.py:170
 #, python-brace-format
 msgid ""
 "OpenFreeMap uses this data only to run the service and keep it secure, on"
@@ -1869,43 +1869,14 @@ msgstr ""
 "de sécurité après l'enquête, au plus tard après 30 jours."
 
 #: src/tracker/display/privacy.py:186
-#, python-brace-format
-msgid ""
-"The map page of the dashboard also loads a file of country outlines from "
-"cdn.plot.ly to draw the country map. Plotly Technologies Inc., based in "
-"Canada, runs this address and receives the IP address of each such "
-"request. The basis is the legitimate interest of the controller "
-"({basis}). Plotly says that it may transfer personal data to Canada, the "
-"United States or other countries, for example under standard contracts "
-"approved for this purpose, and that it keeps data as long as the purposes"
-" of its collection need ({policy}). Its policy gives no storage time and "
-"does not name this address, so this text gives none."
-msgstr ""
-"La page de la carte du tableau de bord charge aussi un fichier de "
-"contours des pays depuis cdn.plot.ly pour dessiner la carte des pays. "
-"Plotly Technologies Inc., établie au Canada, exploite cette adresse et "
-"reçoit l'adresse IP de chacune de ces requêtes. La base juridique est "
-"l'intérêt légitime du responsable du traitement ({basis}). Plotly indique"
-" pouvoir transférer des données à caractère personnel vers le Canada, les"
-" États-Unis ou d'autres pays, par exemple au titre de contrats types "
-"approuvés à cette fin, et conserver les données aussi longtemps que les "
-"finalités de leur collecte l'exigent ({policy}). Sa politique ne donne "
-"pas de durée de conservation et ne nomme pas cette adresse, donc ce texte"
-" n'en donne pas."
-
-#: src/tracker/display/privacy.py:199
-msgid "Plotly privacy policy"
-msgstr "Politique de confidentialité de Plotly"
-
-#: src/tracker/display/privacy.py:204
 msgid "Cookies and stored values"
 msgstr "Cookies et valeurs stockées"
 
-#: src/tracker/display/privacy.py:206
+#: src/tracker/display/privacy.py:188
 msgid "The front page stores nothing on your device."
 msgstr "La page d'accueil ne stocke rien sur votre appareil."
 
-#: src/tracker/display/privacy.py:209
+#: src/tracker/display/privacy.py:191
 msgid ""
 "The dashboard stores the theme setting (System, Light or Dark) in the "
 "local storage of your browser, under one key for each page that you open,"
@@ -1921,7 +1892,7 @@ msgstr ""
 "serveur. Du thème, le serveur reçoit seulement l'apparence de la page, "
 "claire ou sombre, pour dessiner les graphiques dans ce thème."
 
-#: src/tracker/display/privacy.py:220
+#: src/tracker/display/privacy.py:202
 msgid ""
 "Streamlit, the framework of the dashboard, also sets one cookie for the "
 "browser session: a random token that protects the dashboard against "
@@ -1932,7 +1903,7 @@ msgstr ""
 " le tableau de bord contre les requêtes venant d'autres sites (XSRF). Il "
 "ne sert pas à vous suivre."
 
-#: src/tracker/display/privacy.py:228
+#: src/tracker/display/privacy.py:210
 #, python-brace-format
 msgid ""
 "The theme value needs no consent: the French data protection authority "
@@ -1946,15 +1917,15 @@ msgstr ""
 "exemptés, lorsqu'une telle personnalisation constitue un élément "
 "intrinsèque et attendu du service ({deliberation})."
 
-#: src/tracker/display/privacy.py:234
+#: src/tracker/display/privacy.py:216
 msgid "CNIL, deliberation 2020-091, point 49"
 msgstr "CNIL, délibération 2020-091, point 49"
 
-#: src/tracker/display/privacy.py:240
+#: src/tracker/display/privacy.py:222
 msgid "Your rights"
 msgstr "Vos droits"
 
-#: src/tracker/display/privacy.py:244
+#: src/tracker/display/privacy.py:226
 #, python-brace-format
 msgid ""
 "You can ask the controller for access to your data, for its rectification"
@@ -1968,22 +1939,22 @@ msgstr ""
 "{contact}. Pour les journaux de GitHub, Render, OpenFreeMap et Plotly, "
 "écrivez-leur : les liens vers leurs politiques figurent plus haut."
 
-#: src/tracker/display/privacy.py:254
+#: src/tracker/display/privacy.py:236
 #, python-brace-format
 msgid "You can lodge a complaint with a supervisory authority ({authorities})."
 msgstr ""
 "Vous pouvez introduire une réclamation auprès d'une autorité de contrôle "
 "({authorities})."
 
-#: src/tracker/display/privacy.py:258
+#: src/tracker/display/privacy.py:240
 msgid "list of the authorities"
 msgstr "liste des autorités"
 
-#: src/tracker/display/privacy.py:264
+#: src/tracker/display/privacy.py:246
 msgid "Date of this text"
 msgstr "Date de ce texte"
 
-#: src/tracker/display/privacy.py:268
+#: src/tracker/display/privacy.py:250
 #, python-brace-format
 msgid ""
 "The policies cited here were read on {date}. Each policy can change "
