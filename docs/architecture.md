@@ -277,11 +277,11 @@ flowchart TB
   module_tracker_display_countries["tracker.display.countries"]
   module_tracker_display_country_map["tracker.display.country_map"]
   module_tracker_display_credits["tracker.display.credits"]
+  module_tracker_display_design["tracker.display.design"]
   module_tracker_display_formats["tracker.display.formats"]
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
-  module_tracker_display_page_colours["tracker.display.page_colours"]
   module_tracker_display_site["tracker.display.site"]
   module_tracker_display_static_files["tracker.display.static_files"]
   module_tracker_display_steps["tracker.display.steps"]
@@ -331,10 +331,10 @@ flowchart TB
   module_app_blocks --> module_tracker_display_actors
   module_app_blocks --> module_tracker_display_basemap
   module_app_blocks --> module_tracker_display_charts
+  module_app_blocks --> module_tracker_display_design
   module_app_blocks --> module_tracker_display_formats
   module_app_blocks --> module_tracker_display_i18n
   module_app_blocks --> module_tracker_display_labels
-  module_app_blocks --> module_tracker_display_page_colours
   module_app_blocks --> module_tracker_display_texts
   module_app_blocks --> module_tracker_display_views
   module_app_cache --> module_app_language
@@ -504,6 +504,7 @@ flowchart TB
   module_streamlit_app_py --> module_app_navigation
   module_streamlit_app_py --> module_app_sidebar
   module_streamlit_app_py --> module_app_state
+  module_streamlit_app_py --> module_tracker_display_design
   module_streamlit_app_py --> module_tracker_display_labels
   module_streamlit_app_py --> module_tracker_display_texts
   module_streamlit_app_py --> module_tracker_display_views
@@ -537,6 +538,8 @@ flowchart TB
   module_tracker_display_countries --> module_tracker_schema
   module_tracker_display_credits --> module_tracker_display_i18n
   module_tracker_display_credits --> module_tracker_sources
+  module_tracker_display_design --> module_tracker_display_charts
+  module_tracker_display_design --> module_tracker_paths
   module_tracker_display_formats --> module_tracker_countries
   module_tracker_display_formats --> module_tracker_display_i18n
   module_tracker_display_hub --> module_tracker_errors
@@ -547,14 +550,12 @@ flowchart TB
   module_tracker_display_labels --> module_tracker_display_formats
   module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_labels --> module_tracker_sources
-  module_tracker_display_page_colours --> module_tracker_display_charts
-  module_tracker_display_page_colours --> module_tracker_paths
   module_tracker_display_site --> module_tracker_addresses
   module_tracker_display_site --> module_tracker_clock
   module_tracker_display_site --> module_tracker_display_charts
+  module_tracker_display_site --> module_tracker_display_design
   module_tracker_display_site --> module_tracker_display_hub
   module_tracker_display_site --> module_tracker_display_i18n
-  module_tracker_display_site --> module_tracker_display_page_colours
   module_tracker_display_site --> module_tracker_display_steps
   module_tracker_display_site --> module_tracker_display_texts
   module_tracker_display_site --> module_tracker_display_views
@@ -728,7 +729,7 @@ flowchart TB
   module_make_formats_py --> module_tracker_paths
   module_make_logo_py --> module_tracker_paths
   module_make_preview_py --> module_tracker_addresses
-  module_make_preview_py --> module_tracker_display_page_colours
+  module_make_preview_py --> module_tracker_display_design
   module_make_preview_py --> module_tracker_display_texts
   module_make_preview_py --> module_tracker_paths
   module_make_preview_py --> module_tracker_pipeline_card
@@ -773,11 +774,11 @@ flowchart TB
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents. | pandas |
 | `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
+| `tracker.display.design` | `src/tracker/display/design.py` | The design values that the dashboard and the static front page share. |  |
 | `tracker.display.formats` | `src/tracker/display/formats.py` | Numbers, dates and country names in the language of the page. |  |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours, country names and source names of the dashboard. |  |
-| `tracker.display.page_colours` | `src/tracker/display/page_colours.py` | The page colours of the app theme, read from \`.streamlit/config.toml\`. |  |
 | `tracker.display.site` | `src/tracker/display/site.py` | The static front page: one HTML page per language, built from the published tables. | pandas, plotly |
 | `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash and notice helpers that the scripts of \`src/static/\` files share. |  |
 | `tracker.display.steps` | `src/tracker/display/steps.py` | The steps that turn the shown tables into the inputs of the timeline and the map. | pandas |

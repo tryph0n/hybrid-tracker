@@ -26,8 +26,8 @@ from plotly.offline import get_plotlyjs
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import charts, i18n
+from tracker.display.design import page_theme, theme_colours
 from tracker.display.hub import Published
-from tracker.display.page_colours import page_colours, page_theme
 from tracker.display.steps import map_inputs, timeline_inputs
 from tracker.display.texts import (
     SITE_NAME,
@@ -86,10 +86,10 @@ footer{margin-top:2rem;font-size:.875rem}
 
 def style_sheet() -> str:
     """The style sheet of the site, with the light page colours of `.streamlit/config.toml`."""
-    colours = page_colours(False)
+    colours = theme_colours(False)
     return (
-        STYLE.replace("SURFACE", colours.surface)
-        .replace("INK", colours.ink)
+        STYLE.replace("SURFACE", colours.page)
+        .replace("INK", colours.text)
         .replace("BORDER", colours.border)
     )
 

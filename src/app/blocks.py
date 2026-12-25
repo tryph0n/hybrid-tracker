@@ -17,13 +17,13 @@ from tracker.display import formats
 from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
 from tracker.display.charts import Theme, chart_config
+from tracker.display.design import page_theme
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     FIELD_LABELS,
     SOURCE_NAMES,
 )
-from tracker.display.page_colours import page_theme
 from tracker.display.texts import (
     ChartNotes,
     approximate_help,
