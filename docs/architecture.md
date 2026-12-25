@@ -108,6 +108,7 @@ flowchart LR
 | Docker build check | Check that the container serves the country map file |  | a script |
 | Docker build check | Check that the container serves the basemap style files |  | a script |
 | Docker build check | Check that the container runs the entry with the warm-up |  | a script |
+| Docker build check | Check that the container logs the Arrow memory pool as system |  | a script |
 | Docker build check | Check that the warm-up reads the snapshot with no network |  | a script |
 | Docker build check | Install the browser |  | a script |
 | Docker build check | Run the browser tests against the container |  | a script |
@@ -740,7 +741,7 @@ flowchart TB
 | `app.state` | `src/app/state.py` | The view state: the one object that holds the page, the filters and the language. | streamlit |
 | `app.warmup` | `src/app/warmup.py` | Fill the caches that the first visit of the default page reads, with no session. |  |
 | `app.where` | `src/app/where.py` | The Where section and the countries section of the page. | pandas, streamlit |
-| `start.py` | `src/start.py` | Entry of the image: serves the dashboard and warms the process in the background. | streamlit |
+| `start.py` | `src/start.py` | Entry of the image: serves the dashboard and warms the process in the background. | pyarrow, streamlit |
 | `streamlit_app.py` | `src/streamlit_app.py` | Dashboard: maps and charts of the unified hybrid-incident dataset. | streamlit |
 | `tracker.addresses` | `src/tracker/addresses.py` | Web addresses that the data run and the display layer both use. |  |
 | `tracker.cli` | `src/tracker/cli.py` | The \`tracker\` command: one subcommand per action. |  |

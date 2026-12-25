@@ -181,6 +181,14 @@ jobs:
           done
           docker logs check
           exit 1
+      - name: Check that the container logs the Arrow memory pool as system
+        run: |
+          # The image sets ARROW_DEFAULT_MEMORY_POOL=system. Arrow ignores a value
+          # that it does not support and logs only a warning, so the saving is lost
+          # with no failure. src/start.py logs the backend of the default pool.
+          pool=$(docker logs check 2>&1 | sed -n 's/.*start: Arrow memory pool: //p')
+          echo "the container logged the pool: '$pool'"
+          if [ "$pool" != system ]; then docker logs check; exit 1; fi
       - name: Check that the warm-up reads the snapshot with no network
         run: |
           # With no network the Hub read fails after about 23 s, then the app reads

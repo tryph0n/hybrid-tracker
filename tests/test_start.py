@@ -7,6 +7,7 @@ import importlib.util
 import logging
 import sys
 import threading
+import types
 
 import pytest
 import streamlit as st
@@ -68,6 +69,22 @@ def test_the_lifespan_yields_before_the_warm_up_ends_and_runs_it_once(monkeypatc
     release.set()
     assert ended.wait(timeout=10)
     assert calls == [1]
+
+
+def test_the_lifespan_logs_the_arrow_pool_backend_that_the_ci_check_reads(
+    monkeypatch, caplog
+):
+    monkeypatch.setattr(start, "warm_up", lambda: None)
+    monkeypatch.setattr(
+        start.pa,
+        "default_memory_pool",
+        lambda: types.SimpleNamespace(backend_name="system"),
+    )
+    with caplog.at_level(logging.INFO, logger="start"):
+        run_lifespan()
+    assert [r.getMessage() for r in caplog.records if r.name == "start"] == [
+        "Arrow memory pool: system"
+    ]
 
 
 def test_a_warm_up_that_raises_logs_one_warning_and_no_end(monkeypatch, caplog):

@@ -44,6 +44,13 @@ WORKDIR /app
 COPY --from=builder --chown=app:app /app/.venv ./.venv
 ENV PATH="/app/.venv/bin:$PATH"
 
+# Memory that the allocators keep after the app frees it, on the 512 MB of the free
+# plan: Arrow takes its memory from the malloc of the C library, not from mimalloc,
+# and glibc makes at most 2 arenas, not one for each visible CPU. src/start.py logs
+# the pool at start, and the Docker build check fails when it is not "system".
+ENV ARROW_DEFAULT_MEMORY_POOL=system \
+    MALLOC_ARENA_MAX=2
+
 COPY --chown=app:app .streamlit/ ./.streamlit/
 COPY --chown=app:app src/ ./src/
 COPY --from=builder --chown=app:app /app/src/tracker/locales/ ./src/tracker/locales/
