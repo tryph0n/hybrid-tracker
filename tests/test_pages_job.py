@@ -1,4 +1,4 @@
-"""The Pages job of data.yml, which cannot run on a pull request, so a read of the file checks it, and the pins of the actions of every workflow."""
+"""The Pages workflow and its two callers, which cannot run on a pull request, so a read of the files checks them, and the pins of the actions of every workflow."""
 
 import re
 import subprocess
@@ -8,21 +8,46 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-JOBS = yaml.safe_load(
-    (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-)["jobs"]
-PAGES = JOBS["pages"]
+FOLDER = ROOT / ".github" / "workflows"
+
+
+def load(name):
+    return yaml.safe_load((FOLDER / name).read_text(encoding="utf-8"))
+
+
+PAGES_FILE = load("pages.yml")
+PAGES = PAGES_FILE["jobs"]["pages"]
+DATA = load("data.yml")["jobs"]
+DEPLOY = load("deploy.yml")["jobs"]
 CHECK = next(
     s for s in PAGES["steps"] if s.get("name") == "Check that both pages answer"
 )
+CALLER_PERMISSIONS = {"contents": "read", "pages": "write", "id-token": "write"}
 
 
-def test_the_pages_job_runs_on_main_only_and_builds_without_streamlit():
-    commands = [step.get("run", "") for step in PAGES["steps"]]
+def test_the_pages_workflow_starts_on_a_call_and_by_hand_only():
+    # PyYAML reads the key `on` as True.
+    assert set(PAGES_FILE[True]) == {"workflow_call", "workflow_dispatch"}
+
+
+def test_the_pages_job_runs_on_main_only_in_one_queued_group_with_the_pages_environment():
     assert PAGES["if"] == "github.ref == 'refs/heads/main'"
-    assert PAGES["needs"] == "publish"
+    assert PAGES["environment"]["name"] == "github-pages"
+    assert PAGES["concurrency"] == {
+        "group": "pages",
+        "cancel-in-progress": False,
+        "queue": "max",
+    }
+
+
+def test_the_pages_job_checks_out_main_and_builds_without_streamlit_and_without_an_artifact():
+    steps = PAGES["steps"]
+    commands = [step.get("run", "") for step in steps]
+    [checkout] = [s for s in steps if s.get("uses", "").startswith("actions/checkout@")]
+    assert checkout["with"]["ref"] == "main"
     assert "uv sync --locked --no-install-package streamlit" in commands
     assert "uv run --no-sync tracker site --out site" in commands
+    assert [s for s in steps if "download-artifact" in s.get("uses", "")] == []
 
 
 def test_the_pages_job_compiles_the_catalogues_before_it_builds_the_site():
@@ -30,6 +55,26 @@ def test_the_pages_job_compiles_the_catalogues_before_it_builds_the_site():
     compile_step = "uv run --no-sync pybabel compile -d src/tracker/locales"
     build_step = "uv run --no-sync tracker site --out site"
     assert commands.index(compile_step) < commands.index(build_step)
+
+
+def test_the_merge_run_calls_pages_after_the_checks_only_and_next_to_the_image():
+    call = DEPLOY["pages"]
+    assert call["uses"] == "./.github/workflows/pages.yml"
+    assert call["needs"] == "checks"
+    assert call["permissions"] == CALLER_PERMISSIONS
+    assert "pages" not in DEPLOY["image"].get("needs", [])
+    assert "concurrency" not in call
+
+
+def test_the_data_run_calls_pages_after_the_publish_and_the_failure_jobs_wait_for_it():
+    call = DATA["pages"]
+    assert call["uses"] == "./.github/workflows/pages.yml"
+    assert call["needs"] == "publish"
+    assert "if" not in call
+    assert call["permissions"] == CALLER_PERMISSIONS
+    assert "concurrency" not in call
+    assert "pages" in DATA["report-failure"]["needs"]
+    assert "pages" in DATA["close-failure"]["needs"]
 
 
 WORKFLOWS = sorted(

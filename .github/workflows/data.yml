@@ -131,67 +131,18 @@ jobs:
           HF_OIDC_RESOURCE: datasets/sam-bot/europe-hybrid-incidents-nc
         run: uv run tracker publish nc
 
-  # The static front page: built from the published dataset on the Hub, after the publish job,
-  # with Streamlit not installed, then deployed to GitHub Pages. The last step checks that both pages answer.
-  # Only report-failure and close-failure need it: the heartbeat does not wait for it, so a
-  # failed Pages job opens the failure issue and does not stop the ping.
+  # The static front page: the reusable workflow pages.yml builds it from the published dataset
+  # on the Hub, so it runs after the publish job. Only report-failure and close-failure need it:
+  # the heartbeat does not wait for it, so a failed Pages job opens the failure issue and does
+  # not stop the ping. A failed or skipped publish skips it, and the live page stays.
   pages:
     name: GitHub Pages
     needs: publish
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    uses: ./.github/workflows/pages.yml
     permissions:
       contents: read
-      pages: write # deploy-pages publishes the artifact
-      id-token: write # deploy-pages checks that the deploy comes from this run
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - name: Install without Streamlit
-        run: uv sync --locked --no-install-package streamlit
-      - name: Get the published tables
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: published-tables
-          path: build
-      - name: Compile the catalogues
-        run: uv run --no-sync pybabel compile -d src/tracker/locales
-      - name: Build the site
-        run: uv run --no-sync tracker site --out site
-      - name: Keep the site for the deploy
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: site
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-      # Plain requests: no script of the page runs, so the wake script of the dashboard stays
-      # idle. The page can be the one of the run before (cache-control max-age=600): the step
-      # tests that each page answers, and tries again before it fails.
-      - name: Check that both pages answer
-        env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-        run: |
-          base="${PAGE_URL%/}"
-          failed=0
-          for language in en fr; do
-            url="$base/$language/"
-            code=000
-            for attempt in 1 2 3 4 5; do
-              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
-              echo "$url answered HTTP $code (attempt $attempt)"
-              [ "$code" = 200 ] && break
-              [ "$attempt" = 5 ] || sleep 15
-            done
-            [ "$code" = 200 ] || failed=1
-          done
-          exit "$failed"
+      pages: write
+      id-token: write
 
   # Alerts. Every job of the run is listed in needs of report-failure and close-failure, so a
   # failure in any of them is seen. Each job does nothing until its secret is set, where it needs one.
