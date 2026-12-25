@@ -542,16 +542,17 @@ def privacy_page(code: str) -> str:
     The page has no script: it must not send the wake request, because a reader of
     the text has not asked for the dashboard.
     """
-    title = str(PRIVACY_TITLE)
-    folder = f"{PRIVACY_PATH}/"
-    description = str(PRIVACY_DESCRIPTION)
-    sections = "\n".join(
-        f"<section><h2>{html.escape(section.title)}</h2>\n"
-        + "\n".join(paragraph_html(item) for item in section.paragraphs)
-        + "</section>"
-        for section in privacy_sections()
-    )
-    return f"""<!DOCTYPE html>
+    with i18n.language_of(code):
+        title = str(PRIVACY_TITLE)
+        folder = f"{PRIVACY_PATH}/"
+        description = str(PRIVACY_DESCRIPTION)
+        sections = "\n".join(
+            f"<section><h2>{html.escape(section.title)}</h2>\n"
+            + "\n".join(paragraph_html(item) for item in section.paragraphs)
+            + "</section>"
+            for section in privacy_sections()
+        )
+        return f"""<!DOCTYPE html>
 <html lang="{code}">
 <head>
 {head_tags(code, title, description, folder)}

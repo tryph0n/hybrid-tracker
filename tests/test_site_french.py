@@ -38,3 +38,17 @@ def test_the_french_page_has_the_french_wait_line_and_note(
     )
     assert "<p>Cette page est un résumé. Seul le tableau de bord a les filtres" in text
     assert "can take about one minute" not in text
+
+
+def test_the_french_privacy_page_takes_its_texts_and_its_footer_from_the_catalogue(
+    sample_data_dir, marked_french_catalogue, tmp_path
+):
+    built = build_from(read_all_events(), tmp_path)
+    text = (built / "fr" / "privacy" / "index.html").read_text(encoding="utf-8")
+
+    for label in (
+        "Data and privacy",
+        "Who receives data when you visit",
+        "Source code",
+    ):
+        assert f"{FRENCH_MARK}{label}" in text
