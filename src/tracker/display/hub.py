@@ -189,7 +189,8 @@ def layer_ids(layer: pd.DataFrame, ids: Mapping[str, int]) -> pd.DataFrame:
             GNSS_LAYER_FILE,
             int(unknown.sum()),
         )
-    layer = layer.assign(cell_id=cell_id).loc[~unknown].drop(columns="h3_index")
+    layer = layer.assign(cell_id=cell_id.astype("float64")).loc[~unknown]
+    layer = layer.drop(columns="h3_index").astype({"cell_id": "int64"})
     for column in layer.columns[layer.dtypes.map(pd.api.types.is_integer_dtype)]:
         layer[column] = pd.to_numeric(layer[column], downcast="integer")
     return layer.reset_index(drop=True)
