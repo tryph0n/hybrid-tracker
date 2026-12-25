@@ -1,29 +1,26 @@
 """The static front page: the files that the build writes and what each page holds."""
 
+import json
+import re
 import struct
 import subprocess
 import sys
+from pathlib import PurePosixPath
+from types import SimpleNamespace
 
 import pytest
 from colour_helpers import config_colours
-from conftest import ROOT, read_all_events
+from conftest import ROOT, build_from, read_all_events
 
+from tracker import clock
 from tracker.addresses import DASHBOARD_URL, SITE_URL
-from tracker.display import i18n, site
+from tracker.display import charts, i18n, site
 from tracker.errors import UserError
+from tracker.paths import STATIC_DIR
+from tracker.sources import DOCUMENTATION_URL, ERROR_FORM_URL, REPOSITORY_URL
 
 HEAD_LIMIT = 300_000
 """WhatsApp reads only the first 300 KB of a page."""
-
-
-def build_from(events, tmp_path):
-    """Build the site from these events and return the site folder."""
-    source = tmp_path / "tables"
-    source.mkdir()
-    events.to_parquet(source / "events.parquet")
-    out = tmp_path / "site"
-    site.build_site(source, out)
-    return out
 
 
 @pytest.fixture(autouse=True)
@@ -46,9 +43,10 @@ def test_the_build_writes_a_page_for_each_language_and_the_files_that_they_read(
         "fr/index.html",
         "plotly.min.js",
         "site.css",
+        "theme.js",
     }
     assert "url=en/" in (built / "index.html").read_text(encoding="utf-8")
-    assert [path.suffix for path in (built / "static").iterdir()] == [".json"] * 2
+    assert [path.suffix for path in (built / "static").iterdir()] == [".json"] * 4
     for code in ("en", "fr"):
         text = (built / code / "index.html").read_text(encoding="utf-8")
         assert f'<html lang="{code}">' in text
@@ -98,7 +96,21 @@ def test_the_timeline_notes_are_the_blocks_of_the_dashboard_and_name_no_missing_
 
     assert "<details><summary>How to read the counts</summary>" in text
     assert "An incident counts in each domain" in text
-    assert "Data and method" not in text
+    assert "Data and method" not in text.split("<footer>")[0]
+
+
+def test_the_map_has_under_it_the_help_on_approximate_dates_and_the_notes_of_the_dashboard(
+    built,
+):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    under_map = text[text.index('id="points-map"') :]
+
+    assert "A date shows to the precision that the source gives" in under_map
+    assert "<details><summary>Markers and legend</summary>" in under_map
+    assert (
+        "<details><summary>Sources with and without coordinates</summary>" in under_map
+    )
+    assert "It is not the Domain filter" in under_map
 
 
 def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
@@ -119,19 +131,15 @@ def test_the_map_reads_its_style_from_the_site(built):
     text = (built / "en" / "index.html").read_text(encoding="utf-8")
     text = text.replace("\\u002f", "/")
     [style] = [
-        path.name for path in (built / "static").iterdir() if "-en-" in path.name
+        path.name for path in (built / "static").iterdir() if "-light-en-" in path.name
     ]
 
     assert f"{SITE_URL}static/{style}" in text
 
 
 def test_a_build_with_no_event_in_the_default_filters_fails(sample_data_dir, tmp_path):
-    source = tmp_path / "tables"
-    source.mkdir()
-    read_all_events().iloc[:0].to_parquet(source / "events.parquet")
-
     with pytest.raises(UserError):
-        site.build_site(source, tmp_path / "site")
+        build_from(read_all_events().iloc[:0], tmp_path)
 
 
 def test_a_build_with_no_compiled_french_catalogue_fails_and_writes_no_page(
@@ -188,17 +196,6 @@ def test_the_preview_address_has_a_query_string_that_changes_with_the_image(
     assert after.startswith(f"{SITE_URL}preview.png?v=")
 
 
-def test_the_style_sheet_takes_the_light_page_colours_of_the_config(built):
-    css = (built / "site.css").read_text(encoding="utf-8").lower()
-    colours = config_colours(False)
-    assert (
-        f"color:{colours['textColor']};background:{colours['backgroundColor']}".lower()
-        in css
-    )
-    assert f"border:1px solid {colours['borderColor']}".lower() in css
-    assert f"background:{colours['textColor']};color:#fff".lower() in css
-
-
 def test_a_page_built_from_a_source_that_starts_inside_a_month_marks_its_first_bar_in_the_chart_and_the_note(
     sample_data_dir, tmp_path
 ):
@@ -225,3 +222,186 @@ def test_a_page_built_from_a_source_dated_on_the_first_of_the_month_marks_no_fir
 
     assert "the period starts inside this bin" not in text
     assert "The lighter first bar" not in text
+
+
+def test_the_timeline_is_dated_with_the_commit_of_the_data_not_the_day_of_the_build(
+    sample_data_dir, tmp_path
+):
+    built = build_from(read_all_events(), tmp_path, date="2024-12-30")
+
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+
+    assert "2024-12-30" in text
+    assert clock.utc_today().strftime("%Y-%m-%d") not in text
+
+
+def test_the_figures_of_the_page_carry_the_streamlit_template_and_not_the_plotly_default(
+    sample_data_dir, tmp_path, monkeypatch
+):
+    figures = []
+    original = site.chart_html
+
+    def record(figs, config, div_id):
+        figures.extend(figs.items())
+        return original(figs, config, div_id)
+
+    monkeypatch.setattr(site, "chart_html", record)
+
+    text = (build_from(read_all_events(), tmp_path) / "en" / "index.html").read_text(
+        encoding="utf-8"
+    )
+
+    assert len(figures) == 4 * len(i18n.LANGUAGES)
+    for name, fig in figures:
+        layout = fig.layout.template.layout
+        colours = config_colours(name == "dark")
+        assert layout.plot_bgcolor == colours["backgroundColor"]
+        assert layout.hoverlabel.bordercolor == colours["borderColor"]
+        assert layout.xaxis.gridcolor.startswith("rgba(")
+    assert "#E5ECF6" not in text
+
+
+def test_the_site_holds_the_font_and_its_licence_and_the_style_sheet_loads_the_font_from_the_site(
+    built,
+):
+    css = (built / "site.css").read_text(encoding="utf-8")
+    face = site.body_face()
+    name = PurePosixPath(face.url).name
+
+    assert (built / "fonts" / name).read_bytes() == (
+        STATIC_DIR / "fonts" / name
+    ).read_bytes()
+    assert (built / "fonts" / "OFL-AtkinsonHyperlegibleNext.txt").is_file()
+    assert f"url(fonts/{name})" in css
+    assert not re.search(r"https?:|//", css)
+    assert css == site.style_sheet()
+
+
+@pytest.mark.parametrize(
+    ("code", "other"), [("en", "fr"), ("fr", "en")], ids=["en", "fr"]
+)
+def test_the_band_has_the_logo_the_current_language_as_marked_text_and_a_link_to_the_other(
+    built, code, other
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+    band = text[text.index('<header class="band">') : text.index("</header>")]
+
+    assert '<img src="../logo.svg" alt="Europe Hybrid Incidents Tracker">' in band
+    assert (built / "logo.svg").read_bytes() == (STATIC_DIR / "logo.svg").read_bytes()
+    assert f'<span class="current" aria-current="true">{code.upper()}</span>' in band
+    assert f">{code.upper()}</a>" not in band
+    assert (
+        f'<a href="../{other}/" hreflang="{other}" lang="{other}">'
+        f"{other.upper()}</a>" in band
+    )
+    assert text.index("</header>") < text.index("<h1>")
+
+
+def test_the_four_tiles_have_a_label_a_value_and_the_line_of_the_overview(built):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    tiles = re.findall(
+        r"<li>(.*?)</li>", text[text.index('<ul class="figures">') :], re.DOTALL
+    )[:4]
+    by_label = {
+        re.search(r'class="label">([^<]*)<', tile).group(1): tile for tile in tiles
+    }
+
+    assert list(by_label) == [
+        "Incidents",
+        "Last 30 days",
+        "Countries affected",
+        "Officially attributed",
+    ]
+    assert (
+        f'<a href="{DASHBOARD_URL}/events">All incidents</a>' in by_label["Incidents"]
+    )
+    assert (
+        f'<a href="{DASHBOARD_URL}/countries">Rank the countries</a>'
+        in by_label["Countries affected"]
+    )
+    last_30 = by_label["Last 30 days"]
+    assert '<span class="chip">0</span> ' in last_30
+    assert '<span class="caption">vs. prior 30 days</span>' in last_30
+    assert "<a " not in by_label["Last 30 days"]
+    assert "By an authority" in by_label["Officially attributed"]
+    assert "<a " not in by_label["Officially attributed"]
+
+
+def test_the_footer_has_the_six_links_the_licence_line_and_the_line_on_the_logs(built):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    footer = text[text.index("<footer>") : text.index("</footer>")]
+
+    assert re.findall(r'<a href="([^"]*)">([^<]*)</a>', footer) == [
+        (f"{DASHBOARD_URL}/data", "Data and method"),
+        (f"{DASHBOARD_URL}/credits", "Credits"),
+        (f"{DASHBOARD_URL}/about", "About"),
+        (ERROR_FORM_URL, "Report an error"),
+        (REPOSITORY_URL, "Source code"),
+        (DOCUMENTATION_URL, "Documentation"),
+    ]
+    assert "<p>Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0.</p>" in footer
+    assert "GitHub keeps the addresses of the visitors in its logs" in footer
+    assert footer.index("Apache 2.0") < footer.index("GitHub keeps")
+
+
+@pytest.mark.parametrize(
+    ("last", "previous", "chip"),
+    [(5, 2, "+3"), (2, 5, "-3"), (3, 3, "0"), (1500, 100, "+1,400")],
+    ids=["up", "down", "same", "thousands"],
+)
+def test_the_change_of_the_last_30_days_has_a_plus_when_it_is_positive_and_the_minus_when_it_is_negative(
+    last, previous, chip
+):
+    shown = SimpleNamespace(last_30=last, previous_30=previous)
+
+    line = site.tile_lines(shown)["Last 30 days"]
+
+    assert f'<span class="chip">{chip}</span>' in line
+
+
+def figures_of(text, div_id):
+    """The figures of a chart of a built page, by theme, and its config."""
+    match = re.search(
+        rf'<script type="application/json" id="{div_id}-figures">(.*?)</script>',
+        text,
+        re.DOTALL,
+    )
+    assert match
+    return json.loads(match.group(1))
+
+
+def test_each_chart_holds_its_light_and_dark_figure_with_the_colours_and_the_basemap_of_the_theme(
+    built,
+):
+    for code in ("en", "fr"):
+        text = (built / code / "index.html").read_text(encoding="utf-8")
+        timeline = figures_of(text, "timeline")
+        points = figures_of(text, "points-map")
+        for name in ("light", "dark"):
+            dark = name == "dark"
+            colours = config_colours(dark)
+            palette = charts.DARK_PALETTE if dark else charts.LIGHT_PALETTE
+            template = timeline[name]["layout"]["template"]["layout"]
+            assert template["plot_bgcolor"] == colours["backgroundColor"]
+            assert template["paper_bgcolor"] == colours["backgroundColor"]
+            traces = points[name]["data"]
+            used = {trace["marker"]["color"] for trace in traces}
+            assert used
+            assert used <= set(palette.values())
+            assert {trace["cluster"]["opacity"] for trace in traces} == {
+                charts.DARK_CLUSTER_OPACITY if dark else charts.LIGHT_CLUSTER_OPACITY
+            }
+            style = f"{SITE_URL}static/basemap-{name}-{code}-"
+            assert style in json.dumps(points[name]["layout"]).replace("\\/", "/")
+        assert timeline["light"] != timeline["dark"]
+        assert points["light"] != points["dark"]
+        assert [path for path in (built / "static").glob(f"basemap-dark-{code}-*.json")]
+
+
+def test_the_page_draws_the_light_figure_unless_the_theme_script_says_dark(built):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+
+    assert '<script src="../theme.js"></script>' in text
+    assert text.count('if (window.pageTheme !== "dark")') == 2
+    assert text.count("Plotly.newPlot(") == 2
+    assert (built / "theme.js").read_text(encoding="utf-8") == site.THEME_SCRIPT

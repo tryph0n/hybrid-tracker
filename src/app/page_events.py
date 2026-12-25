@@ -7,7 +7,6 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
-    EVENTS_PATH,
     WHERE_ALL,
     WHERE_KEY,
     incident_table,
@@ -24,6 +23,7 @@ from app.page_controls import (
 from app.state import page_view
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import FIELD_LABELS, SOURCE_NAMES, translated
+from tracker.display.pages import EVENTS_PATH
 from tracker.display.texts import as_written, where_label
 from tracker.display.views import (
     WHERE_PARTS,

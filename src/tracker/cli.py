@@ -107,13 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     site_cmd = commands.add_parser(
         "site",
-        help="write the static front page of each language from the published tables",
-    )
-    site_cmd.add_argument(
-        "--build",
-        type=Path,
-        default=Path("build"),
-        help="folder of `tracker build` (default: build)",
+        help="write the static front page of each language from the published dataset on the Hub",
     )
     site_cmd.add_argument(
         "--out",
@@ -162,6 +156,6 @@ def main(argv: Sequence[str] | None = None) -> None:
         elif args.command == "publish":
             publish.run(args.family, args.build)
         elif args.command == "site":
-            site.build_site(args.build / hub.FAMILY, args.out)
+            site.build_site(hub.read_exact(hub.configured_revision()), args.out)
     except (UserError, StoreError) as error:
         raise SystemExit(str(error)) from None

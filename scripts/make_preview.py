@@ -24,7 +24,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image, ImageDraw, ImageFont
 
 from tracker.addresses import SITE_URL
-from tracker.display.page_colours import page_colours
+from tracker.display.design import theme_colours
 from tracker.display.texts import SITE_NAME
 from tracker.paths import APP_FONT, STATIC_DIR
 from tracker.pipeline.card import INTRO
@@ -32,7 +32,7 @@ from tracker.pipeline.card import INTRO
 PREVIEW = STATIC_DIR / "preview.png"
 SIZE = (1200, 630)
 MARGIN = 80
-BACKGROUND = page_colours(False).ink
+BACKGROUND = theme_colours(False).text
 BAND = "#d9822b"
 TITLE_COLOUR = "#ffffff"
 TEXT_COLOUR = "#d8d7d0"

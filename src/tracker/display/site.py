@@ -8,16 +8,18 @@ Streamlit code and imports nothing from `src/app/`, so it runs where Streamlit i
 not installed. The page shows the state of the last data run, not live data.
 
 The site folder holds `index.html` (a redirect to the English page), `<language>/index.html`,
-the script `plotly.min.js`, the preview image `preview.png` and the style sheet `site.css` that every page loads, and `static/` with the style
-file of the basemap, which the map reads from the site.
+the script `plotly.min.js`, the preview image `preview.png`, the style sheet `site.css` that every page loads,
+`fonts/` with the font file and its licence, the logo `logo.svg`, the theme script `theme.js`, and
+`static/` with the light and the dark style file of the basemap of each language, which the map reads
+from the site. Each chart holds its light and its dark figure (see `site_charts`).
 """
 
 import hashlib
 import html
 import logging
 import shutil
-from pathlib import Path
-from typing import Any
+from pathlib import Path, PurePosixPath
+from string import Template
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -26,34 +28,65 @@ from plotly.offline import get_plotlyjs
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import charts, i18n
-from tracker.display.basemap import basemap
-from tracker.display.hub import read_snapshot
-from tracker.display.labels import SHOWN_NAMES
-from tracker.display.page_colours import page_colours, page_theme
+from tracker.display.design import (
+    CAPTION_OPACITY,
+    CHIP_TINT,
+    CONTENT_WIDTH,
+    PRIMARY_TINT,
+    WHITE,
+    FontFace,
+    blend,
+    page_theme,
+    shared_design,
+    theme_colours,
+)
+from tracker.display.hub import Published
+from tracker.display.pages import (
+    ABOUT_PATH,
+    ABOUT_TITLE,
+    AUTHORITY_LABEL,
+    COUNTRIES_PATH,
+    CREDITS_PATH,
+    CREDITS_TITLE,
+    DATA_PATH,
+    DATA_TITLE,
+    DOCUMENTATION_LABEL,
+    ERROR_LABEL,
+    EVENTS_PATH,
+    LIST_ALL_LABEL,
+    RANK_COUNTRIES_LABEL,
+    SOURCE_LABEL,
+    VS_PRIOR_LABEL,
+)
+from tracker.display.site_charts import THEME_FILE, THEME_SCRIPT, chart_html
+from tracker.display.steps import map_inputs, timeline_inputs
 from tracker.display.texts import (
+    LICENCE_LINE,
     SITE_NAME,
     TILE_LABELS,
+    ChartNotes,
     figure_values,
-    no_coordinates_note,
+    last_30_change,
     refresh_of,
     shown_timeline_notes,
     timeline_title,
 )
 from tracker.display.views import (
+    Shown,
     coordinate_coverage,
     default_filters,
-    has_point,
-    is_weekly,
     prepare_events,
     published_sources,
     registry_tables,
-    stop_marks,
 )
 from tracker.errors import UserError
-from tracker.layout import QUALITY_FILE
 from tracker.paths import STATIC_DIR
-from tracker.schema import DAY_FORMAT
-from tracker.sources import SOURCES
+from tracker.sources import (
+    DOCUMENTATION_URL,
+    ERROR_FORM_URL,
+    REPOSITORY_URL,
+    SOURCES,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +99,16 @@ PLOTLY_FILE = "plotly.min.js"
 STATIC_FOLDER = "static"
 """The folder of the site that holds the style file of the basemap."""
 
+FONTS_FOLDER = "fonts"
+"""The folder of the site that holds the font file and its licence file. It is not
+`static/`, which holds only the style files of the basemap."""
+
+MODES = {"light": False, "dark": True}
+"""The themes of the page, by the names of the figures of a chart, with the `dark` flag of each."""
+
+LOGO_FILE = "logo.svg"
+"""The name of the logo at the root of the site, the same file as the logo of the dashboard."""
+
 PREVIEW_FILE = "preview.png"
 """The name of the preview image at the root of the site."""
 
@@ -75,28 +118,104 @@ PREVIEW_SOURCE = STATIC_DIR / PREVIEW_FILE
 OG_LOCALES = {"en": "en_GB", "fr": "fr_FR"}
 """The Open Graph locale of each language of the site, as language_TERRITORY."""
 
-STYLE = """
-body{font:16px/1.5 system-ui,sans-serif;margin:0;color:INK;background:SURFACE}
-main{max-width:70rem;margin:0 auto;padding:1rem}
-a{color:#0b5cad}
-nav{display:flex;justify-content:space-between;align-items:center}
+STYLE = Template(
+    """@font-face{font-family:$face;src:url($font_file) format("woff2");\
+font-weight:$weight;font-style:$style;font-display:swap}
+:root{color-scheme:light dark;$light}
+@media (prefers-color-scheme: dark){:root{$dark}}
+body{font-family:$font;line-height:1.5;margin:0;\
+color:var(--text);background:var(--page)}
+h1,h2,h3,h4,h5,h6{font-family:$heading_font}
+$headings
+main{max-width:${width}px;margin:0 auto;padding:1rem}
+a{color:var(--link)}
+a:focus-visible,button:focus-visible,.modebar-btn:focus-visible{\
+outline:2px solid var(--link);outline-offset:2px}
+.band{background:var(--band)}
+.band div{display:flex;justify-content:space-between;align-items:center;\
+max-width:${width}px;margin:0 auto;padding:.5rem 1rem}
+.band img{display:block;height:2.5rem;width:auto}
+.languages{display:flex;align-items:center;gap:.5rem}
+.languages a,.languages .current{padding:.25rem .5rem;border-radius:.25rem}
+.languages .current{color:var(--accent);background:var(--tint);font-weight:600}
+.caption{color:var(--caption)}
+.chip{padding:.125rem .5rem;border-radius:.25rem;color:var(--text);\
+background:var(--chip)}
+.footer-links{display:flex;flex-wrap:wrap;gap:1rem;margin:0;padding:0;list-style:none}
+section,.figures li{border:1px solid var(--border);border-radius:.5rem;\
+padding:.75rem;margin:1rem 0}
 .figures{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0;padding:0;list-style:none}
-.figures li{flex:1 1 10rem;border:1px solid BORDER;border-radius:.5rem;padding:.75rem}
-.figures .value{display:block;font-size:2rem;font-weight:600}
-.button{display:inline-block;margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;
-background:INK;color:#fff;text-decoration:none}
+.figures li{flex:1 1 10rem;margin:0}
+.figures .label,.figures .value,.figures .line{display:block}
+.figures .value{font-size:$metric_size;font-weight:600}
+.button{display:inline-block;margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;\
+background:var(--primary);color:var(--button-text);text-decoration:none}
 footer{margin-top:2rem;font-size:.875rem}
 """
-"""The style sheet of the site, with the placeholders SURFACE, INK and BORDER for the page colours of the config."""
+)
+"""The style sheet of the site, with the design values of `.streamlit/config.toml` filled in by `style_sheet`."""
+
+
+def colour_variables(dark: bool) -> str:
+    """The custom properties of one theme.
+
+    They are the colours of the config, the white of the button text, and four
+    colours that the config has no key for: the accent text (the primary colour
+    in light, the link colour in dark, because the dark primary is under 4.5:1
+    as text), and the solid mixes of the tint, the caption and the chip.
+    """
+    colours = theme_colours(dark)
+    values = {
+        "page": colours.page,
+        "text": colours.text,
+        "border": colours.border,
+        "primary": colours.primary,
+        "link": colours.link,
+        "button-text": WHITE,
+        "band": colours.sidebar,
+        "accent": colours.link if dark else colours.primary,
+        "tint": blend(colours.primary, colours.sidebar, PRIMARY_TINT),
+        "caption": blend(colours.text, colours.page, CAPTION_OPACITY),
+        "chip": blend(colours.text, colours.page, CHIP_TINT),
+    }
+    return ";".join(f"--{name}:{value}" for name, value in values.items())
+
+
+def body_face() -> FontFace:
+    """The font face of the body font of the config, the one that the page loads from the site.
+
+    Raises:
+        ValueError: The config has no face for the body font, or several.
+    """
+    shared = shared_design()
+    (face,) = [f for f in shared.font_faces if f.family in shared.font]
+    return face
 
 
 def style_sheet() -> str:
-    """The style sheet of the site, with the light page colours of `.streamlit/config.toml`."""
-    colours = page_colours(False)
-    return (
-        STYLE.replace("SURFACE", colours.surface)
-        .replace("INK", colours.ink)
-        .replace("BORDER", colours.border)
+    """The style sheet of the site: the colours of both themes, the fonts, the sizes and the width of the config.
+
+    The light colours are the base, the dark colours apply under
+    `prefers-color-scheme: dark`, and `color-scheme` follows the same setting.
+    """
+    shared = shared_design()
+    face = body_face()
+    headings = "\n".join(
+        f"h{level}{{font-size:{size}}}"
+        for level, size in enumerate(shared.heading_sizes, start=1)
+    )
+    return STYLE.substitute(
+        face=f'"{face.family}"',
+        font_file=f"{FONTS_FOLDER}/{PurePosixPath(face.url).name}",
+        weight=face.weight,
+        style=face.style,
+        light=colour_variables(False),
+        dark=colour_variables(True),
+        font=shared.font,
+        heading_font=shared.heading_font,
+        headings=headings,
+        metric_size=shared.metric_value_size,
+        width=CONTENT_WIDTH,
     )
 
 
@@ -146,31 +265,101 @@ def head_tags(code: str, title: str, description: str) -> str:
     )
 
 
-def figures_list(shown_values: dict[str, str]) -> str:
-    """The headline figures as a list, in the order and with the labels of `TILE_LABELS`."""
+def dashboard_link(path: str, label: str) -> str:
+    """A link to a page of the dashboard, with no filter."""
+    return (
+        f'<a href="{html.escape(f"{DASHBOARD_URL}/{path}")}">{html.escape(label)}</a>'
+    )
+
+
+def tile_lines(shown: Shown) -> dict[str, str]:
+    """The line under the value of each figure, by the key of `TILE_LABELS`, as the Overview has it.
+
+    The caption colour is not drawn on the chip, so the change is in the text
+    colour and the base period outside the chip. "By an authority" is plain
+    text, because a link of the page carries no filter and would open all the
+    incidents.
+    """
+    change = last_30_change(shown)
+    sign = "+" if shown.last_30 > shown.previous_30 else ""
+    return {
+        "Incidents": dashboard_link(EVENTS_PATH, str(LIST_ALL_LABEL)),
+        "Last 30 days": (
+            f'<span class="chip">{html.escape(sign + change)}</span> '
+            f'<span class="caption">{html.escape(str(VS_PRIOR_LABEL))}</span>'
+        ),
+        "Countries": dashboard_link(COUNTRIES_PATH, str(RANK_COUNTRIES_LABEL)),
+        "Officially attributed": (
+            f'<span class="caption">{html.escape(str(AUTHORITY_LABEL))}</span>'
+        ),
+    }
+
+
+def figures_list(shown: Shown) -> str:
+    """The headline figures as tiles, in the order and with the labels of `TILE_LABELS`."""
+    values = figure_values(shown)
+    lines = tile_lines(shown)
     items = "\n".join(
-        f'<li><span class="value">{html.escape(shown_values[key])}</span> '
-        f"{html.escape(str(label))}</li>"
+        f'<li><span class="label">{html.escape(str(label))}</span> '
+        f'<span class="value">{html.escape(values[key])}</span> '
+        f'<span class="line">{lines[key]}</span></li>'
         for key, label in TILE_LABELS.items()
     )
     return f'<ul class="figures">\n{items}\n</ul>'
 
 
-def chart_html(fig: go.Figure, config: dict[str, Any], div_id: str) -> str:
-    """A figure as an HTML fragment that reads the shared plotly.js file."""
-    return str(
-        fig.to_html(
-            full_html=False, include_plotlyjs=False, config=config, div_id=div_id
-        )
+def note_blocks_html(notes: ChartNotes) -> str:
+    """The help blocks of a chart as closed `details` elements, one for each block."""
+    return "\n".join(
+        f"<details><summary>{html.escape(label)}</summary>"
+        + "".join(f"<p>{html.escape(text)}</p>" for text in paragraphs)
+        + "</details>"
+        for label, paragraphs in notes.blocks
     )
 
 
-def language_links(code: str) -> str:
-    """The links to the pages of the other languages, relative to the page."""
-    return " ".join(
-        f'<a href="../{other}/" hreflang="{other}" lang="{other}">{name}</a>'
-        for other, name in i18n.LANGUAGES.items()
-        if other != code
+def chart_template(dark: bool) -> go.layout.Template:
+    """The Plotly template of the page charts: the look of the dashboard charts, in one theme."""
+    colours = theme_colours(dark)
+    shared = shared_design()
+    return charts.streamlit_template(
+        colours.page, colours.text, colours.border, shared.font, shared.heading_font
+    )
+
+
+def language_switch(code: str) -> str:
+    """The language switch: the current language as marked text, the others as links relative to the page."""
+    items = [
+        '<span class="current" aria-current="true">' + other.upper() + "</span>"
+        if other == code
+        else f'<a href="../{other}/" hreflang="{other}" lang="{other}">{other.upper()}</a>'
+        for other in i18n.LANGUAGES
+    ]
+    return '<span aria-hidden="true">|</span>'.join(items)
+
+
+def footer_html() -> str:
+    """The footer: the links of the dashboard footer, the licence line and the line on the logs of GitHub Pages."""
+    links = [
+        dashboard_link(DATA_PATH, str(DATA_TITLE)),
+        dashboard_link(CREDITS_PATH, str(CREDITS_TITLE)),
+        dashboard_link(ABOUT_PATH, str(ABOUT_TITLE)),
+        *(
+            f'<a href="{html.escape(url)}">{html.escape(str(label))}</a>'
+            for url, label in [
+                (ERROR_FORM_URL, ERROR_LABEL),
+                (REPOSITORY_URL, SOURCE_LABEL),
+                (DOCUMENTATION_URL, DOCUMENTATION_LABEL),
+            ]
+        ),
+    ]
+    items = "\n".join(f"<li>{link}</li>" for link in links)
+    logs = i18n.gettext(
+        "This page is served by GitHub Pages. GitHub keeps the addresses of the visitors in its logs."
+    )
+    return (
+        f'<footer><ul class="footer-links">\n{items}\n</ul>\n'
+        f"<p>{html.escape(str(LICENCE_LINE))}</p>\n<p>{html.escape(logs)}</p></footer>"
     )
 
 
@@ -179,17 +368,20 @@ def page(
     events: pd.DataFrame,
     quality: pd.DataFrame | None,
     today: pd.Timestamp,
-) -> tuple[str, str]:
+    data_date: str,
+) -> tuple[str, list[str]]:
     """Build the page of one language.
 
     Args:
         code: The language code of the page.
         events: The published events, as read from `events.parquet`.
-        quality: The quality table of the run, or None.
+        quality: The quality table at the same revision, or None.
         today: The UTC day of the build.
+        data_date: The date of the published data, `Published.date`.
 
     Returns:
-        The HTML of the page and the name of the style file of its basemap.
+        The HTML of the page and the names of the style files of its basemap,
+        one for each theme.
 
     Raises:
         UserError: No event passes the default filters.
@@ -202,45 +394,53 @@ def page(
         shown = tables.shown
         if shown is None:
             raise UserError("No event passes the default filters: no page to build")
-        weekly = is_weekly(filters.days)
-        data_date = today.strftime(DAY_FORMAT)
-        theme = page_theme(False)
+        inputs = timeline_inputs(filters.days, tables.stops)
+        weekly = inputs.weekly
         config = charts.chart_config()
-        timeline = charts.timeline_chart(
-            shown.timeline,
-            theme,
-            weekly,
-            stop_marks(tables.stops, weekly),
-            data_date,
-            shown.first_day,
-        )
+        timelines = {}
+        for name, dark in MODES.items():
+            timelines[name] = charts.timeline_chart(
+                shown.timeline,
+                page_theme(dark),
+                weekly,
+                inputs.marks,
+                data_date,
+                shown.first_day,
+            )
+            timelines[name].update_layout(
+                template=chart_template(dark), uirevision=name
+            )
         notes = shown_timeline_notes(
             shown, tables.stops, weekly, data_date, data_page=False
         )
-        note_blocks = "\n".join(
-            f"<details><summary>{html.escape(label)}</summary>"
-            + "".join(f"<p>{html.escape(text)}</p>" for text in paragraphs)
-            + "</details>"
-            for label, paragraphs in notes.blocks
-        )
-        located = shown.lines[has_point(shown.lines)]
-        base = basemap(False, code)
+        note_blocks = note_blocks_html(notes)
+        coverage = coordinate_coverage(shown.listed)
+        where_maps = {
+            name: map_inputs(shown, coverage, dark, code)
+            for name, dark in MODES.items()
+        }
+        where_map = where_maps["light"]
+        base = where_map.base
         where = html.escape(i18n.gettext("Where"))
-        if located.empty:
-            none_text = no_coordinates_note(
-                [
-                    SHOWN_NAMES[name]
-                    for name in coordinate_coverage(shown.listed).sources_without
-                ]
-            )
+        if where_map.none_note is not None:
             map_section = (
-                f"<section><h2>{where}</h2>\n<p>{html.escape(none_text)}</p></section>"
+                f"<section><h2>{where}</h2>\n"
+                f"<p>{html.escape(where_map.none_note)}</p></section>"
             )
         else:
-            style_url = f"{SITE_URL}{STATIC_FOLDER}/{base.style_file}"
-            points = charts.points_map(
-                located, shown.in_domain, theme, style_url, base.number_font
-            )
+            points = {}
+            for name, dark in MODES.items():
+                chosen = where_maps[name].base
+                points[name] = charts.points_map(
+                    where_map.located,
+                    shown.in_domain,
+                    page_theme(dark),
+                    f"{SITE_URL}{STATIC_FOLDER}/{chosen.style_file}",
+                    chosen.number_font,
+                )
+                points[name].update_layout(
+                    template=chart_template(dark), uirevision=name
+                )
             credit = " ".join(
                 f'<a href="{html.escape(link.url)}">{html.escape(link.text)}</a>'
                 for link in base.credit
@@ -248,7 +448,9 @@ def page(
             map_section = (
                 f"<section><h2>{where}</h2>\n"
                 f"{chart_html(points, config, 'points-map')}\n"
-                f"<p>{credit}</p></section>"
+                f"<p>{credit}</p>\n"
+                f"<p>{html.escape(where_map.approximate)}</p>\n"
+                f"{note_blocks_html(where_map.notes)}</section>"
             )
         title = SITE_NAME
         description = i18n.gettext(
@@ -260,37 +462,41 @@ def page(
 <head>
 {head_tags(code, title, description)}
 <script src="../{PLOTLY_FILE}" charset="utf-8"></script>
+<script src="../{THEME_FILE}"></script>
 </head>
 <body>
+<header class="band"><div>
+<img src="../{LOGO_FILE}" alt="{html.escape(title)}">
+<nav class="languages">{language_switch(code)}</nav>
+</div></header>
 <main>
-<nav><h1>{html.escape(title)}</h1><span>{language_links(code)}</span></nav>
+<h1>{html.escape(title)}</h1>
 <p>{html.escape(description)}</p>
 <a class="button" href="{html.escape(DASHBOARD_URL)}">{html.escape(i18n.gettext("Open the dashboard"))}</a>
-{figures_list(figure_values(shown))}
+{figures_list(shown)}
 <p>{html.escape(refresh_of(quality, len(listed)))}</p>
 <section><h2>{html.escape(timeline_title(weekly))}</h2>
-{chart_html(timeline, config, "timeline")}
+{chart_html(timelines, config, "timeline")}
 <p>{html.escape(notes.visible)}</p>
 {note_blocks}</section>
 {map_section}
-<footer><p>{html.escape(i18n.gettext("This page is served by GitHub Pages. GitHub keeps the addresses of the visitors in its logs."))}</p></footer>
+{footer_html()}
 </main>
 </body>
 </html>
 """
-        return body, base.style_file
+        return body, [where_maps[name].base.style_file for name in MODES]
 
 
-def build_site(source: Path, out: Path) -> None:
+def build_site(published: Published, out: Path) -> None:
     """Write the front page of each language, and the files that the pages read.
 
     Args:
-        source: The folder of the published tables of one licence family, with
-            `events.parquet` and, when there is one, `quality.parquet`.
+        published: The published data, from `hub.read_exact`. Its date is the
+            data date of the timeline.
         out: The site folder, created when it does not exist.
 
     Raises:
-        FileNotFoundError: The source folder has no `events.parquet`.
         UserError: A language other than the default has no compiled catalogue,
             or no event passes the default filters.
     """
@@ -301,13 +507,12 @@ def build_site(source: Path, out: Path) -> None:
             "English text. Run `pybabel compile -d src/tracker/locales`."
         )
     day = clock.utc_today()
-    events = read_snapshot(source).events
-    quality_path = source / QUALITY_FILE
-    quality = pd.read_parquet(quality_path) if quality_path.exists() else None
     styles: set[str] = set()
     for code in i18n.LANGUAGES:
-        text, style = page(code, events, quality, day)
-        styles.add(style)
+        text, files = page(
+            code, published.events, published.quality, day, published.date
+        )
+        styles.update(files)
         path = out / code / "index.html"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
@@ -316,9 +521,22 @@ def build_site(source: Path, out: Path) -> None:
         shutil.copy(STATIC_DIR / style, out / STATIC_FOLDER / style)
     (out / PLOTLY_FILE).write_text(get_plotlyjs(), encoding="utf-8")
     shutil.copy(PREVIEW_SOURCE, out / PREVIEW_FILE)
-    (out / STYLE_FILE).write_text(style_sheet().lstrip(), encoding="utf-8")
+    shutil.copy(STATIC_DIR / LOGO_FILE, out / LOGO_FILE)
+    (out / STYLE_FILE).write_text(style_sheet(), encoding="utf-8")
+    (out / THEME_FILE).write_text(THEME_SCRIPT, encoding="utf-8")
+    copy_fonts(out)
     (out / "index.html").write_text(root_page(), encoding="utf-8")
     logger.info("Wrote %d pages to %s", len(i18n.LANGUAGES), out)
+
+
+def copy_fonts(out: Path) -> None:
+    """Copy the font file of the page and its licence file to the site, so that no visitor loads a font from another host."""
+    folder = out / FONTS_FOLDER
+    folder.mkdir(parents=True, exist_ok=True)
+    name = PurePosixPath(body_face().url).name
+    licence = f"OFL-{name.split('-')[0]}.txt"
+    for file in (name, licence):
+        shutil.copy(STATIC_DIR / "fonts" / file, folder / file)
 
 
 def root_page() -> str:

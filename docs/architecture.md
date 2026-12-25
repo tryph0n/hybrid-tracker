@@ -122,14 +122,14 @@ flowchart LR
   job_history["Stanford history"]:::conditional
   job_data["Data"]
   job_publish["Hugging Face publish"]:::conditional
-  job_pages["GitHub Pages"]:::conditional
+  job_pages["GitHub Pages"]
   job_report_failure["Report failure"]:::conditional
   job_source_alerts["Source alerts"]:::conditional
   job_close_failure["Close failure issue"]:::conditional
   job_heartbeat["Heartbeat"]:::conditional
   job_data --> job_history
   job_data --> job_publish
-  job_data --> job_pages
+  job_publish --> job_pages
   job_data --> job_report_failure
   job_publish --> job_report_failure
   job_pages --> job_report_failure
@@ -151,7 +151,7 @@ flowchart LR
 | Stanford history | `inputs.history && github.ref == 'refs/heads/main'` |  |
 | Data |  | `EUVSDISINFO_API_KEY` (secret), `EUVSDISINFO_API_URL` (secret) |
 | Hugging Face publish | `github.ref == 'refs/heads/main'` |  |
-| GitHub Pages | `github.ref == 'refs/heads/main'` |  |
+| GitHub Pages |  |  |
 | Report failure | `failure() \|\| (!cancelled() && contains(needs.*.result, 'cancelled'))` |  |
 | Source alerts | `github.ref == 'refs/heads/main'` |  |
 | Close failure issue | `${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && inputs.scheduled }}` |  |
@@ -171,13 +171,6 @@ flowchart LR
 | Hugging Face publish | Get the published tables |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 | Hugging Face publish | Publish the open dataset |  | `uv run tracker publish open` |
 | Hugging Face publish | Publish the NonCommercial dataset |  | `uv run tracker publish nc` |
-| GitHub Pages | Install without Streamlit |  | `uv sync --locked --no-install-package streamlit` |
-| GitHub Pages | Get the published tables |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
-| GitHub Pages | Compile the catalogues |  | `uv run --no-sync pybabel compile -d src/tracker/locales` |
-| GitHub Pages | Build the site |  | `uv run --no-sync tracker site --build build --out site` |
-| GitHub Pages | Keep the site for the deploy |  | `actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf` |
-| GitHub Pages | Deploy to GitHub Pages |  | `actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346` |
-| GitHub Pages | Check that both pages answer |  | a script |
 | Report failure | Open an issue, or comment on the open one |  | a script |
 | Source alerts | Install |  | `uv sync --locked` |
 | Source alerts | Get the alerts of the quality check |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
@@ -191,8 +184,10 @@ flowchart LR
 flowchart LR
   classDef conditional stroke-dasharray: 6 4
   job_checks["Checks"]
+  job_pages["GitHub Pages"]
   job_image["Docker image"]:::conditional
   job_deploy["Deploy to Render"]:::conditional
+  job_checks --> job_pages
   job_checks --> job_image
   job_image -->|image| job_deploy
 ```
@@ -200,6 +195,7 @@ flowchart LR
 | Job | Runs if | Secrets and variables |
 | --- | --- | --- |
 | Checks |  |  |
+| GitHub Pages |  |  |
 | Docker image | `vars.DOCKER_IMAGE != ''` | `DOCKERHUB_TOKEN` (secret), `DOCKER_IMAGE` (variable) |
 | Deploy to Render | `needs.image.outputs.image != ''` | `RENDER_DEPLOY_HOOK_URL` (secret) |
 
@@ -218,6 +214,27 @@ flowchart LR
 | Deploy to Render | Deploy to Render |  | a script |
 | Deploy to Render | Wait for the new image to answer | `steps.deploy.outputs.called == 'true'` | a script |
 | Deploy to Render | Check the health path of the live app | `steps.deploy.outputs.called == 'true'` | a script |
+
+`pages.yml` runs on `workflow_call`, `workflow_dispatch`.
+
+```mermaid
+flowchart LR
+  classDef conditional stroke-dasharray: 6 4
+  job_pages["GitHub Pages"]:::conditional
+```
+
+| Job | Runs if | Secrets and variables |
+| --- | --- | --- |
+| GitHub Pages | `github.ref == 'refs/heads/main'` |  |
+
+| Job | Step | Runs if | Runs |
+| --- | --- | --- | --- |
+| GitHub Pages | Install without Streamlit |  | `uv sync --locked --no-install-package streamlit` |
+| GitHub Pages | Compile the catalogues |  | `uv run --no-sync pybabel compile -d src/tracker/locales` |
+| GitHub Pages | Build the site |  | `uv run --no-sync tracker site --out site` |
+| GitHub Pages | Keep the site for the deploy |  | `actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf` |
+| GitHub Pages | Deploy to GitHub Pages |  | `actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346` |
+| GitHub Pages | Check that both pages answer |  | a script |
 
 ## Modules
 
@@ -260,13 +277,16 @@ flowchart TB
   module_tracker_display_countries["tracker.display.countries"]
   module_tracker_display_country_map["tracker.display.country_map"]
   module_tracker_display_credits["tracker.display.credits"]
+  module_tracker_display_design["tracker.display.design"]
   module_tracker_display_formats["tracker.display.formats"]
   module_tracker_display_hub["tracker.display.hub"]
   module_tracker_display_i18n["tracker.display.i18n"]
   module_tracker_display_labels["tracker.display.labels"]
-  module_tracker_display_page_colours["tracker.display.page_colours"]
+  module_tracker_display_pages["tracker.display.pages"]
   module_tracker_display_site["tracker.display.site"]
+  module_tracker_display_site_charts["tracker.display.site_charts"]
   module_tracker_display_static_files["tracker.display.static_files"]
+  module_tracker_display_steps["tracker.display.steps"]
   module_tracker_display_texts["tracker.display.texts"]
   module_tracker_display_views["tracker.display.views"]
   module_tracker_errors["tracker.errors"]
@@ -315,10 +335,11 @@ flowchart TB
   module_app_blocks --> module_tracker_display_actors
   module_app_blocks --> module_tracker_display_basemap
   module_app_blocks --> module_tracker_display_charts
+  module_app_blocks --> module_tracker_display_design
   module_app_blocks --> module_tracker_display_formats
   module_app_blocks --> module_tracker_display_i18n
   module_app_blocks --> module_tracker_display_labels
-  module_app_blocks --> module_tracker_display_page_colours
+  module_app_blocks --> module_tracker_display_pages
   module_app_blocks --> module_tracker_display_texts
   module_app_blocks --> module_tracker_display_views
   module_app_cache --> module_app_language
@@ -345,7 +366,7 @@ flowchart TB
   module_app_footer --> module_app_page_data
   module_app_footer --> module_tracker
   module_app_footer --> module_tracker_display_hub
-  module_app_footer --> module_tracker_display_i18n
+  module_app_footer --> module_tracker_display_pages
   module_app_footer --> module_tracker_display_texts
   module_app_footer --> module_tracker_sources
   module_app_language --> module_app_state
@@ -366,13 +387,15 @@ flowchart TB
   module_app_overview --> module_app_language
   module_app_overview --> module_tracker_display_charts
   module_app_overview --> module_tracker_display_countries
-  module_app_overview --> module_tracker_display_formats
   module_app_overview --> module_tracker_display_i18n
+  module_app_overview --> module_tracker_display_pages
+  module_app_overview --> module_tracker_display_steps
   module_app_overview --> module_tracker_display_texts
   module_app_overview --> module_tracker_display_views
   module_app_page_about --> module_app_blocks
   module_app_page_about --> module_app_page_credits
   module_app_page_about --> module_tracker_display_i18n
+  module_app_page_about --> module_tracker_display_pages
   module_app_page_about --> module_tracker_sources
   module_app_page_actors --> module_app_blocks
   module_app_page_actors --> module_app_cache
@@ -384,11 +407,13 @@ flowchart TB
   module_app_page_actors --> module_tracker_display_formats
   module_app_page_actors --> module_tracker_display_i18n
   module_app_page_actors --> module_tracker_display_labels
+  module_app_page_actors --> module_tracker_display_pages
   module_app_page_actors --> module_tracker_display_texts
   module_app_page_actors --> module_tracker_display_views
   module_app_page_actors --> module_tracker_reference_actors
   module_app_page_actors --> module_tracker_sources
   module_app_page_controls --> module_app_blocks
+  module_app_page_controls --> module_tracker_display_pages
   module_app_page_controls --> module_tracker_display_views
   module_app_page_controls --> module_tracker_schema
   module_app_page_countries --> module_app_blocks
@@ -404,6 +429,7 @@ flowchart TB
   module_app_page_countries --> module_tracker_display_formats
   module_app_page_countries --> module_tracker_display_i18n
   module_app_page_countries --> module_tracker_display_labels
+  module_app_page_countries --> module_tracker_display_pages
   module_app_page_countries --> module_tracker_display_texts
   module_app_page_countries --> module_tracker_display_views
   module_app_page_countries --> module_tracker_schema
@@ -413,6 +439,7 @@ flowchart TB
   module_app_page_credits --> module_tracker_display_formats
   module_app_page_credits --> module_tracker_display_i18n
   module_app_page_credits --> module_tracker_display_labels
+  module_app_page_credits --> module_tracker_display_pages
   module_app_page_credits --> module_tracker_sources
   module_app_page_data --> module_app_blocks
   module_app_page_data --> module_app_cache
@@ -423,6 +450,7 @@ flowchart TB
   module_app_page_data --> module_tracker_display_formats
   module_app_page_data --> module_tracker_display_i18n
   module_app_page_data --> module_tracker_display_labels
+  module_app_page_data --> module_tracker_display_pages
   module_app_page_data --> module_tracker_display_texts
   module_app_page_data --> module_tracker_display_views
   module_app_page_data --> module_tracker_schema
@@ -434,6 +462,7 @@ flowchart TB
   module_app_page_events --> module_app_state
   module_app_page_events --> module_tracker_display_i18n
   module_app_page_events --> module_tracker_display_labels
+  module_app_page_events --> module_tracker_display_pages
   module_app_page_events --> module_tracker_display_texts
   module_app_page_events --> module_tracker_display_views
   module_app_page_events --> module_tracker_schema
@@ -475,11 +504,10 @@ flowchart TB
   module_app_where --> module_app_blocks
   module_app_where --> module_app_cache
   module_app_where --> module_app_language
-  module_app_where --> module_tracker_display_basemap
   module_app_where --> module_tracker_display_charts
   module_app_where --> module_tracker_display_formats
   module_app_where --> module_tracker_display_i18n
-  module_app_where --> module_tracker_display_labels
+  module_app_where --> module_tracker_display_steps
   module_app_where --> module_tracker_display_texts
   module_app_where --> module_tracker_display_views
   module_start_py --> module_app_warmup
@@ -489,6 +517,7 @@ flowchart TB
   module_streamlit_app_py --> module_app_navigation
   module_streamlit_app_py --> module_app_sidebar
   module_streamlit_app_py --> module_app_state
+  module_streamlit_app_py --> module_tracker_display_design
   module_streamlit_app_py --> module_tracker_display_labels
   module_streamlit_app_py --> module_tracker_display_texts
   module_streamlit_app_py --> module_tracker_display_views
@@ -522,6 +551,8 @@ flowchart TB
   module_tracker_display_countries --> module_tracker_schema
   module_tracker_display_credits --> module_tracker_display_i18n
   module_tracker_display_credits --> module_tracker_sources
+  module_tracker_display_design --> module_tracker_display_charts
+  module_tracker_display_design --> module_tracker_paths
   module_tracker_display_formats --> module_tracker_countries
   module_tracker_display_formats --> module_tracker_display_i18n
   module_tracker_display_hub --> module_tracker_errors
@@ -532,24 +563,26 @@ flowchart TB
   module_tracker_display_labels --> module_tracker_display_formats
   module_tracker_display_labels --> module_tracker_display_i18n
   module_tracker_display_labels --> module_tracker_sources
-  module_tracker_display_page_colours --> module_tracker_display_charts
-  module_tracker_display_page_colours --> module_tracker_paths
+  module_tracker_display_pages --> module_tracker_display_i18n
   module_tracker_display_site --> module_tracker_addresses
   module_tracker_display_site --> module_tracker_clock
-  module_tracker_display_site --> module_tracker_display_basemap
   module_tracker_display_site --> module_tracker_display_charts
+  module_tracker_display_site --> module_tracker_display_design
   module_tracker_display_site --> module_tracker_display_hub
   module_tracker_display_site --> module_tracker_display_i18n
-  module_tracker_display_site --> module_tracker_display_labels
-  module_tracker_display_site --> module_tracker_display_page_colours
+  module_tracker_display_site --> module_tracker_display_pages
+  module_tracker_display_site --> module_tracker_display_site_charts
+  module_tracker_display_site --> module_tracker_display_steps
   module_tracker_display_site --> module_tracker_display_texts
   module_tracker_display_site --> module_tracker_display_views
   module_tracker_display_site --> module_tracker_errors
-  module_tracker_display_site --> module_tracker_layout
   module_tracker_display_site --> module_tracker_paths
-  module_tracker_display_site --> module_tracker_schema
   module_tracker_display_site --> module_tracker_sources
   module_tracker_display_static_files --> module_tracker_errors
+  module_tracker_display_steps --> module_tracker_display_basemap
+  module_tracker_display_steps --> module_tracker_display_labels
+  module_tracker_display_steps --> module_tracker_display_texts
+  module_tracker_display_steps --> module_tracker_display_views
   module_tracker_display_texts --> module_tracker_display_formats
   module_tracker_display_texts --> module_tracker_display_i18n
   module_tracker_display_texts --> module_tracker_display_labels
@@ -719,7 +752,7 @@ flowchart TB
   module_make_formats_py --> module_tracker_paths
   module_make_logo_py --> module_tracker_paths
   module_make_preview_py --> module_tracker_addresses
-  module_make_preview_py --> module_tracker_display_page_colours
+  module_make_preview_py --> module_tracker_display_design
   module_make_preview_py --> module_tracker_display_texts
   module_make_preview_py --> module_tracker_paths
   module_make_preview_py --> module_tracker_pipeline_card
@@ -764,13 +797,16 @@ flowchart TB
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents. | pandas |
 | `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the script that cuts the country map and the charts. |  |
 | `tracker.display.credits` | `src/tracker/display/credits.py` | The credit entries of the Credits page, read from the registry. |  |
+| `tracker.display.design` | `src/tracker/display/design.py` | The design values that the dashboard and the static front page share. |  |
 | `tracker.display.formats` | `src/tracker/display/formats.py` | Numbers, dates and country names in the language of the page. |  |
 | `tracker.display.hub` | `src/tracker/display/hub.py` | Read the published tables from the public Hugging Face dataset. | huggingface_hub, pandas, pyarrow |
 | `tracker.display.i18n` | `src/tracker/display/i18n.py` | The gettext function of the core and its lazy form. |  |
 | `tracker.display.labels` | `src/tracker/display/labels.py` | Labels, colours, country names and source names of the dashboard. |  |
-| `tracker.display.page_colours` | `src/tracker/display/page_colours.py` | The page colours of the app theme, read from \`.streamlit/config.toml\`. |  |
+| `tracker.display.pages` | `src/tracker/display/pages.py` | The labels and the address paths that the dashboard and the static front page share. |  |
 | `tracker.display.site` | `src/tracker/display/site.py` | The static front page: one HTML page per language, built from the published tables. | pandas, plotly |
+| `tracker.display.site_charts` | `src/tracker/display/site_charts.py` | The charts of the front page in both themes, and the script that draws the one of the setting. | plotly |
 | `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash and notice helpers that the scripts of \`src/static/\` files share. |  |
+| `tracker.display.steps` | `src/tracker/display/steps.py` | The steps that turn the shown tables into the inputs of the timeline and the map. | pandas |
 | `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | numpy, pandas |
 | `tracker.errors` | `src/tracker/errors.py` | Errors that the code raises on purpose with a message for the user. |  |

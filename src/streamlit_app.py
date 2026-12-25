@@ -9,14 +9,11 @@ import streamlit as st
 
 from app import cache, footer, language, navigation, sidebar
 from app.state import view_state
+from tracker.display.design import CONTENT_WIDTH
 from tracker.display.labels import SHOWN_NAMES
 from tracker.display.texts import month_note
 from tracker.display.views import default_filters
 from tracker.paths import STATIC_DIR
-
-# The widest the content of a page gets, in pixels. A bare string here would be
-# drawn by Streamlit as text, so this is a comment and not a docstring.
-CONTENT_WIDTH = 1440
 
 st.set_page_config(layout="wide", page_icon=STATIC_DIR / "favicon.svg")
 st.logo(STATIC_DIR / "logo.svg", size="large", icon_image=STATIC_DIR / "favicon.svg")

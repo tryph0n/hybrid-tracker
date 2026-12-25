@@ -50,7 +50,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the common footer (`src/app/footer.py`). The language switch,
   the page and the footer draw inside one column, centred and at most 1440 px
   wide (`st.container(horizontal_alignment="center")` around
-  `container(width=CONTENT_WIDTH, key="page")`, 1440 px, `src/streamlit_app.py`),
+  `container(width=CONTENT_WIDTH, key="page")`, 1440 px, set in `src/tracker/display/design.py`),
   so that a wide screen does not stretch the content. The column is the one
   child of the main area, so a test reads the elements of a page from
   `page_column(at)` and not from `at.main.children`. The top menu and the
@@ -1124,17 +1124,22 @@ go to `browser-screenshots/` (`--screenshots-dir` changes it). Do not start or
 stop another container while the tests run: a Docker network change drops the
 requests of the browser. `uv run pytest` with no path runs no browser test.
 
+`browser_tests/test_front_page.py` needs no running app: it builds the static
+front page from the sample events, serves it from a local port of the test
+process, and checks that the charts follow the colour scheme of the browser.
+
 ## Pipeline
 
-Three workflows in `.github/workflows/` run the system. The
+Four workflows in `.github/workflows/` run the system. The
 [job table of the architecture page](architecture.md#pipeline) lists the jobs,
 how they connect and when each one runs.
 
 | File | Runs on | Does |
 |---|---|---|
 | `ci.yml` | each pull request, each push to `main`, and a call from `deploy.yml` | The checks. It needs no secret. |
-| `data.yml` | a dispatch call of the external scheduler each day at 04:17 UTC (input `scheduled` true), and by hand | Refresh, build, publish, quality, the static front page on GitHub Pages, alerts and heartbeat. One run at a time (concurrency group `data`). |
-| `deploy.yml` | a push to `main` that changes a file of the image | Checks, then image, deploy and a health check. |
+| `data.yml` | a dispatch call of the external scheduler each day at 04:17 UTC (input `scheduled` true), and by hand | Refresh, build, publish, quality, the static front page (a call of `pages.yml` after the publish), alerts and heartbeat. One run at a time (concurrency group `data`). |
+| `deploy.yml` | a push to `main` that changes a file of the image | Checks, then image, deploy and a health check, and the static front page (a call of `pages.yml` after the checks, next to the image). |
+| `pages.yml` | a call from `deploy.yml` or `data.yml`, and by hand | The static front page on GitHub Pages. One deploy at a time (concurrency group `pages`, queued, never cancelled). |
 
 The jobs of `ci.yml` have fixed names, and a branch rule can require them by
 name: `Lint`, `Tests`, `Docs`, `Changelog` and `Docker build check`. Do not add
@@ -1146,12 +1151,16 @@ keep `if:` out of these jobs, so a required check always runs.
   published tables. The bot writes nothing to `main`: the data goes to the raw
   store and, with the publish job, to the two datasets. The tests do not run
   there: Tests runs in `ci.yml`.
-- The Pages job runs after Data, on `main` only. It reads the artifact `published-tables` (`build/nc`),
-  installs without Streamlit, compiles the catalogues (`pybabel compile`), builds the site with
+- The Pages job is in `pages.yml`. `deploy.yml` calls it after the checks of each merge that changes an
+  image file, `data.yml` calls it after Publish (and only when Publish succeeded), and it can run by hand.
+  It runs on `main` only and checks out the head of `main`. It reads no artifact: `tracker site` reads the
+  published dataset on the Hub at the revision of the dashboard (`HYBRID_TRACKER_REVISION` is set on Render only, so the page
+  reads `main`). The job installs without Streamlit, compiles the catalogues (`pybabel compile`), builds the site with
   `tracker site`, which fails when a language has no compiled catalogue, deploys it through the
   `github-pages` environment (branch policy `main`), then requests `/en/` and `/fr/` and fails
   unless both answer 200. The site is at https://tryph0n.github.io/hybrid-tracker/ after the first
-  data run on `main`.
+  run of the job on `main`. A change to `pages.yml` alone goes live at the next data run or a manual run,
+  because it is not a file of the image.
 - A data run changes no file of the repository, so it starts no `deploy.yml` run. A new
   snapshot of the published events reaches the image with the next change of an
   image file. This is acceptable, because the app reads the Hub first.
@@ -1477,7 +1486,7 @@ a deletion: keep this time short.
 
 ## Runbook
 
-A failed run shows a red job in Actions. Read the log of that job first. The jobs of a pull request come from `ci.yml`, the jobs of the daily run from `data.yml`, and the image and Deploy jobs from `deploy.yml`.
+A failed run shows a red job in Actions. Read the log of that job first. The jobs of a pull request come from `ci.yml`, the jobs of the daily run from `data.yml`, the image and Deploy jobs from `deploy.yml`, and the GitHub Pages job from `pages.yml` (it shows in the run that called it).
 
 | Failed job | Likely cause | Action |
 |---|---|---|
@@ -1499,9 +1508,9 @@ A failed run shows a red job in Actions. Read the log of that job first. The job
 | Hugging Face publish | `invalid_grant`: the Trusted Publisher claims do not match, or one of the two datasets has no Trusted Publisher; or a Hugging Face outage | Check the Trusted Publisher settings, then run the job again. The upload is idempotent. |
 | Hugging Face publish | "Read-back failed": the downloaded dataset commit does not hold the same bytes as the build folder, or still holds a deleted file: a file that the upload skipped, or that differs on the Hub | Run the job again, then compare the files on the Hub. |
 | Hugging Face publish | A warning "Could not create the tag": the run token cannot create tags | Create the tag by hand, see [Change the schema](#change-the-schema). |
-| GitHub Pages, build | The step "Build the site" is red, for example a `UserError` when no event passes the default filters | The cause is in the log of the step. Run `uv run tracker site` on the `published-tables` artifact to see it. |
-| GitHub Pages, deploy | The step "Deploy to GitHub Pages" is red: Pages is not set to the source GitHub Actions, or the `github-pages` environment refuses the branch | Check Settings, Pages (source GitHub Actions) and Settings, Environments, `github-pages` (branch `main`), then run the job again. |
-| GitHub Pages, check | The step "Check that both pages answer" shows a code other than 200 for `/en/` or `/fr/` after five tries: the site has no such folder, or Pages serves it late | Read the log of the step and open the page, then run the job again. The step requests only the two pages with `curl`, so it wakes nothing. |
+| GitHub Pages, build (`pages.yml`) | The step "Build the site" is red, for example a `UserError` when the Hub cannot be read or no event passes the default filters | The cause is in the log of the step. Run `uv run tracker site` to see it: it reads the dataset on the Hub. |
+| GitHub Pages, deploy (`pages.yml`) | The step "Deploy to GitHub Pages" is red: Pages is not set to the source GitHub Actions, or the `github-pages` environment refuses the branch | Check Settings, Pages (source GitHub Actions) and Settings, Environments, `github-pages` (branch `main`), then run the job again. |
+| GitHub Pages, check (`pages.yml`) | The step "Check that both pages answer" shows a code other than 200 for `/en/` or `/fr/` after five tries: the site has no such folder, or Pages serves it late | Read the log of the step and open the page, then run the job again. The step requests only the two pages with `curl`, so it wakes nothing. |
 | Read the Docs | A warning or error in the docs build on Read the Docs. On a pull request it shows as a failed check; for `latest`, see Builds in the Read the Docs project. | `latest` stays on the previous version. Fix the docs and push. |
 | Changelog | A data version has no data entry, or an entry of a release section has no commit link at its end. In the draft, the squash commit that changed `SCHEMA_VERSION` has no `Data-Version` trailer, or a trailer is wrong: more than one in a message, not in the last paragraph, not of the form `Data-Version: X.Y.Z <change>`, or on a commit that does not set `SCHEMA_VERSION` to its version (on a pull request, no commit of the branch sets it). In `CHANGELOG.md`, the release pull request lacks the entry. The job reads the full history. | Add or fix the trailer in the commit message of the pull request, or, for a commit already on `main`, add a `commit_preprocessors` line for that commit in `cliff.toml` (see [Release](#release)); or add the entry or the link to `CHANGELOG.md`, then push. On a pull request or on the push run of `ci.yml` for a squash message already on `main`, the message `Cannot find the base of the pull request: <revision>; fetch it or pass a revision.` means the base is not in the clone: fetch the base branch or pass an existing revision. A failure does not stop the data refresh. |
 
@@ -1523,7 +1532,7 @@ Three signals tell the owner that the data does not refresh.
   or ping the heartbeat monitor. A cancel by hand in a run with no failed job
   opens no issue, closes none and sends no ping.
 - The heartbeat waits for Data, Hugging Face publish and Source alerts only: a failed GitHub Pages job
-  opens the failure issue and does not stop the ping.
+  (a call of `pages.yml`) opens the failure issue and does not stop the ping.
 - A successful daily run pings a heartbeat monitor (an OpenStatus heartbeat
   with a period of 1 day and a grace of 1 day), with the address in
   `HEARTBEAT_URL`. A manual run without the input `scheduled` does not ping. The monitor alerts the owner

@@ -56,6 +56,7 @@ from tracker import clock
 from tracker.clock import utc_today
 from tracker.display import charts, formats, hub, i18n, site
 from tracker.display.basemap_files import read_files
+from tracker.display.hub import Published
 from tracker.display.texts import SITE_NAME
 from tracker.display.views import DEFAULT_STATUSES, default_filters
 from tracker.pipeline import build, ingest, quality
@@ -5404,16 +5405,17 @@ def test_the_front_page_shows_the_four_figures_of_the_dashboard_at_its_defaults(
     sample_data_dir, tmp_path, labels_catalogue
 ):
     at = run_app()
-    source = tmp_path / "tables"
-    source.mkdir()
-    read_all_events().to_parquet(source / "events.parquet")
-    site.build_site(source, tmp_path / "site")
+    site.build_site(
+        Published(read_all_events(), REVISION, REVISION_DATE, from_snapshot=False),
+        tmp_path / "site",
+    )
     text = (tmp_path / "site" / "en" / "index.html").read_text(encoding="utf-8")
 
     on_page = {
         label: value
-        for value, label in re.findall(
-            r'<span class="value">(.*?)</span> (.*?)</li>', text
+        for label, value in re.findall(
+            r'<span class="label">([^<]*)</span> <span class="value">([^<]*)</span>',
+            text,
         )
     }
 

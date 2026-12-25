@@ -1,0 +1,78 @@
+name: pages
+
+# The static front page: built from the published dataset on the Hub with Streamlit not
+# installed, then deployed to GitHub Pages. deploy.yml calls it after the checks of each
+# merge, data.yml after the publish job, and it can be run by hand. The job runs on main
+# only: the github-pages environment publishes the live site.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  pages:
+    name: GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One deploy at a time, set here and not on the callers, so that a manual run is in the
+    # same group. A queued run waits and is never cancelled: a cancelled page job of a data
+    # run would open a failure issue. queue: max needs cancel-in-progress: false.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pages: write # deploy-pages publishes the artifact
+      id-token: write # deploy-pages checks that the deploy comes from this run
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # The head of main when the job starts, not the commit of the calling run: the queue
+      # keeps no order, so an older run must not deploy a page of older code after a newer one.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install without Streamlit
+        run: uv sync --locked --no-install-package streamlit
+      - name: Compile the catalogues
+        run: uv run --no-sync pybabel compile -d src/tracker/locales
+      - name: Build the site
+        run: uv run --no-sync tracker site --out site
+      - name: Keep the site for the deploy
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # Plain requests: no script of the page runs, so the wake script of the dashboard stays
+      # idle. The page can be the one of the run before (cache-control max-age=600): the step
+      # tests that each page answers, and tries again before it fails.
+      - name: Check that both pages answer
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          base="${PAGE_URL%/}"
+          failed=0
+          for language in en fr; do
+            url="$base/$language/"
+            code=000
+            for attempt in 1 2 3 4 5; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
+              echo "$url answered HTTP $code (attempt $attempt)"
+              [ "$code" = 200 ] && break
+              [ "$attempt" = 5 ] || sleep 15
+            done
+            [ "$code" = 200 ] || failed=1
+          done
+          exit "$failed"

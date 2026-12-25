@@ -17,13 +17,14 @@ from tracker.display import formats
 from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
 from tracker.display.charts import Theme, chart_config
-from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.design import page_theme
+from tracker.display.i18n import gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     FIELD_LABELS,
     SOURCE_NAMES,
 )
-from tracker.display.page_colours import page_theme
+from tracker.display.pages import LIST_ALL_LABEL, RANK_COUNTRIES_LABEL
 from tracker.display.texts import (
     ChartNotes,
     approximate_help,
@@ -79,15 +80,6 @@ CREDITS_ICON = ":material/copyright:"
 
 ABOUT_ICON = ":material/info:"
 """The icon of a link that opens the About page."""
-
-LIST_ALL_LABEL = lazy_gettext("All incidents")
-"""The label of every link that opens the list of all the incidents."""
-
-AUTHORITY_LABEL = lazy_gettext("By an authority")
-"""The label of every link that opens the incidents attributed by an authority."""
-
-EVENTS_PATH = "events"
-"""The address path of the Events page."""
 
 
 def view_params(view: ViewState, query: str | None = None) -> dict[str, list[str]]:
@@ -329,7 +321,7 @@ def rank_countries_link(
     countries_page: st.Page, params: dict[str, list[str]]
 ) -> TileLink:
     """Return the link "Rank the countries" to the Countries affected page."""
-    return TileLink(countries_page, gettext("Rank the countries"), RANK_ICON, params)
+    return TileLink(countries_page, str(RANK_COUNTRIES_LABEL), RANK_ICON, params)
 
 
 def draw_link(link: TileLink, *, stretch: bool = False) -> None:
