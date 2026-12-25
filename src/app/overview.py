@@ -36,7 +36,7 @@ from app.filter_query import (
 from app.language import session_language
 from tracker.display.charts import Theme, chart_config
 from tracker.display.countries import top_countries
-from tracker.display.i18n import gettext, ngettext
+from tracker.display.i18n import gettext
 from tracker.display.pages import AUTHORITY_LABEL, VS_PRIOR_LABEL
 from tracker.display.steps import timeline_inputs
 from tracker.display.texts import (
@@ -45,6 +45,8 @@ from tracker.display.texts import (
     figure_values,
     last_30_change,
     last_30_note,
+    latest_caption,
+    latest_heading,
     no_country_note,
     outside_note,
     refresh_of,
@@ -56,13 +58,11 @@ from tracker.display.views import (
     Filters,
     Shown,
     SourceStop,
+    latest_lines,
 )
 
 TOP_ROWS = 5
 """The most rows of the tables of the countries affected and of the states named."""
-
-LATEST_EVENTS = 5
-"""The number of events in the table of the latest events."""
 
 LATEST_COLUMNS = ("date", "title", "country_names", "domain_label")
 """The columns of the table of the latest events, in this order: What comes second, so
@@ -371,21 +371,10 @@ def latest_events(
         events_page: The Events page.
         events_params: The query parameters of the link, as `view_params` gives them.
     """
-    latest = shown.lines.head(LATEST_EVENTS)
-    st.header(gettext("Latest events"))
+    latest = latest_lines(shown)
+    st.header(latest_heading())
     incident_table(latest, shown.link_sources, columns=LATEST_COLUMNS)
-    st.caption(
-        ngettext(
-            "The event with the newest date. An event with a date known to the "
-            "month or year only shows the month or the year, and stands at the 1st "
-            "of the month or 1 January in the order.",
-            "The %(count)d events with the newest dates, newest first, one line "
-            "for each incident. An event with a date known to the month or year "
-            "only shows the month or the year, and stands at the 1st of the "
-            "month or 1 January in the order.",
-            len(latest),
-        )
-    )
+    st.caption(latest_caption(len(latest)))
     draw_link(list_all_link(events_page, events_params))
 
 

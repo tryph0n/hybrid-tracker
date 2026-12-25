@@ -181,6 +181,29 @@ def approximate_help() -> str:
     )
 
 
+def latest_heading() -> str:
+    """The heading of the block of the latest incidents, on the Overview and on the static front page."""
+    return gettext("Latest events")
+
+
+def latest_caption(count: int) -> str:
+    """The caption under the latest incidents: their order and the dates known to the month or the year.
+
+    Args:
+        count: The number of incidents listed.
+    """
+    return ngettext(
+        "The event with the newest date. An event with a date known to the "
+        "month or year only shows the month or the year, and stands at the 1st "
+        "of the month or 1 January in the order.",
+        "The %(count)d events with the newest dates, newest first, one line "
+        "for each incident. An event with a date known to the month or year "
+        "only shows the month or the year, and stands at the 1st of the "
+        "month or 1 January in the order.",
+        count,
+    )
+
+
 def where_label(code: WherePart, at_sea: bool) -> str:
     """Give the label of one part of the split: its tile, its link and its filter choice.
 

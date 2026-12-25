@@ -1790,15 +1790,22 @@ class Tables:
     shown: Shown | None
 
 
-def add_link_columns(
-    lines: pd.DataFrame, listed: pd.DataFrame, link_sources: Sequence[str]
-) -> None:
-    """Add to `lines` one `link_<source>` column with the URL of each incident.
+def source_links(
+    listed: pd.DataFrame, link_sources: Sequence[str]
+) -> dict[str, dict[str, str]]:
+    """Give the URL of each incident in each wanted source.
+
+    A source with a row for the incident gives the URL of its first row, which can
+    be empty. A source with no row for the incident has no entry for it: this is how
+    the sources of an incident are told from the `link_<source>` columns, which hold
+    "" for both a missing row and an empty URL.
 
     Args:
-        lines: The incident lines, changed in place.
-        listed: The rows in scope of the incidents in `lines`.
-        link_sources: The sources that get a column.
+        listed: The rows in scope of the incidents.
+        link_sources: The sources to give, each with a mapping even when it has no row.
+
+    Returns:
+        For each wanted source, the URL of each `cluster_id`.
     """
     wanted = set(link_sources)
     links: dict[str, dict[str, str]] = {name: {} for name in link_sources}
@@ -1810,10 +1817,37 @@ def add_link_columns(
     ):
         if source in wanted:
             links[source].setdefault(cluster, url)
+    return links
+
+
+def add_link_columns(
+    lines: pd.DataFrame, listed: pd.DataFrame, link_sources: Sequence[str]
+) -> None:
+    """Add to `lines` one `link_<source>` column with the URL of each incident.
+
+    Args:
+        lines: The incident lines, changed in place.
+        listed: The rows in scope of the incidents in `lines`.
+        link_sources: The sources that get a column.
+    """
+    links = source_links(listed, link_sources)
     for name in link_sources:
         lines[f"link_{name}"] = [
             links[name].get(c, "") for c in lines["cluster_id"].to_numpy(dtype=object)
         ]
+
+
+LATEST_COUNT = 5
+"""The number of incidents in the block of the latest incidents, on the Overview and on the static front page."""
+
+
+def latest_lines(shown: Shown) -> pd.DataFrame:
+    """The lines of the latest incidents: the first of the lines, newest first.
+
+    Args:
+        shown: The tables of the filter state.
+    """
+    return shown.lines.head(LATEST_COUNT)
 
 
 def registry_tables(
