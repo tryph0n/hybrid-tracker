@@ -5,28 +5,21 @@ import struct
 import subprocess
 import sys
 from pathlib import PurePosixPath
+from types import SimpleNamespace
 
 import pytest
 from colour_helpers import config_colours
-from conftest import REVISION, REVISION_DATE, ROOT, read_all_events
+from conftest import ROOT, build_from, read_all_events
 
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import i18n, site
-from tracker.display.hub import Published
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
 from tracker.sources import DOCUMENTATION_URL, ERROR_FORM_URL, REPOSITORY_URL
 
 HEAD_LIMIT = 300_000
 """WhatsApp reads only the first 300 KB of a page."""
-
-
-def build_from(events, tmp_path, date=REVISION_DATE):
-    """Build the site from these events, as read at a commit of this date, and return the site folder."""
-    out = tmp_path / "site"
-    site.build_site(Published(events, REVISION, date, from_snapshot=False), out)
-    return out
 
 
 @pytest.fixture(autouse=True)
@@ -325,7 +318,7 @@ def test_the_four_tiles_have_a_label_a_value_and_the_line_of_the_overview(built)
         in by_label["Countries affected"]
     )
     last_30 = by_label["Last 30 days"]
-    assert re.search(r'<span class="chip">[+-]?[0-9,]+</span> ', last_30)
+    assert '<span class="chip">0</span> ' in last_30
     assert '<span class="caption">vs. prior 30 days</span>' in last_30
     assert "<a " not in by_label["Last 30 days"]
     assert "By an authority" in by_label["Officially attributed"]
@@ -347,3 +340,18 @@ def test_the_footer_has_the_six_links_the_licence_line_and_the_line_on_the_logs(
     assert "<p>Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0.</p>" in footer
     assert "GitHub keeps the addresses of the visitors in its logs" in footer
     assert footer.index("Apache 2.0") < footer.index("GitHub keeps")
+
+
+@pytest.mark.parametrize(
+    ("last", "previous", "chip"),
+    [(5, 2, "+3"), (2, 5, "-3"), (3, 3, "0"), (1500, 100, "+1,400")],
+    ids=["up", "down", "same", "thousands"],
+)
+def test_the_change_of_the_last_30_days_has_a_plus_when_it_is_positive_and_the_minus_when_it_is_negative(
+    last, previous, chip
+):
+    shown = SimpleNamespace(last_30=last, previous_30=previous)
+
+    line = site.tile_lines(shown)["Last 30 days"]
+
+    assert f'<span class="chip">{chip}</span>' in line

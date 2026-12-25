@@ -39,7 +39,7 @@ from stanford_helpers import FIXTURE
 
 from app import cache
 from tracker import http as shared_http
-from tracker.display import hub, i18n
+from tracker.display import hub, i18n, site
 from tracker.schema import read_csv
 from tracker.sources import SOURCES, cedb, eodi, eurepoc, euvsdisinfo, leiden
 
@@ -60,6 +60,15 @@ DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 LEIDEN_LINK = "https://example.org/report"
 REVISION = "4a22c978a3094102a3487dab5cdbdb4c52d6600d"
 REVISION_DATE = "2026-11-26"
+
+
+def build_from(events, tmp_path, date=REVISION_DATE):
+    """Build the site from these events, as read at a commit of this date, and return the site folder."""
+    out = tmp_path / "site"
+    site.build_site(hub.Published(events, REVISION, date, from_snapshot=False), out)
+    return out
+
+
 DATA_DIR = FIXTURES / "events"
 
 SOCKET_WARNING = "A test tried to use socket"
