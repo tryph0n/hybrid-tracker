@@ -14,7 +14,7 @@ import yaml
 
 import tracker
 from tracker import cli
-from tracker.display import site
+from tracker.display import hub, site
 from tracker.pipeline import alerts, build, publish
 
 RUN = "import sys; from tracker.cli import main; main(sys.argv[1:])"
@@ -111,15 +111,38 @@ def test_publish_runs_one_family_with_the_build_folder(monkeypatch, tmp_path):
     run.assert_called_once_with("nc", tmp_path)
 
 
-def test_site_builds_the_page_from_the_family_folder_of_the_build_folder(
+def test_site_builds_the_page_from_the_hub_read_of_the_configured_revision(
     monkeypatch, tmp_path
 ):
+    published = object()
+    read_exact = create_autospec(hub.read_exact, return_value=published)
     build_site = create_autospec(site.build_site)
+    monkeypatch.setenv(hub.REVISION_VARIABLE, "v2.1.0")
+    monkeypatch.setattr(cli.hub, "read_exact", read_exact)
     monkeypatch.setattr(cli.site, "build_site", build_site)
 
-    cli.main(["site", "--build", str(tmp_path), "--out", str(tmp_path / "out")])
+    cli.main(["site", "--out", str(tmp_path / "out")])
 
-    build_site.assert_called_once_with(tmp_path / "nc", tmp_path / "out")
+    read_exact.assert_called_once_with("v2.1.0")
+    build_site.assert_called_once_with(published, tmp_path / "out")
+
+
+def test_site_exits_with_the_message_and_writes_no_page_when_the_hub_cannot_be_read(
+    monkeypatch, tmp_path
+):
+    def refuse(revision):
+        raise ConnectionError("no network")
+
+    monkeypatch.delenv(hub.REVISION_VARIABLE, raising=False)
+    monkeypatch.setattr(hub, "fetch", refuse)
+
+    with pytest.raises(SystemExit) as stopped:
+        cli.main(["site", "--out", str(tmp_path / "out")])
+
+    assert str(stopped.value) == (
+        f"Could not read the events of {hub.REPO_ID} at main: no network"
+    )
+    assert not (tmp_path / "out").exists()
 
 
 def fake_gh(monkeypatch):

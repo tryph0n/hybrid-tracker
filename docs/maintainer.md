@@ -1146,7 +1146,7 @@ keep `if:` out of these jobs, so a required check always runs.
   published tables. The bot writes nothing to `main`: the data goes to the raw
   store and, with the publish job, to the two datasets. The tests do not run
   there: Tests runs in `ci.yml`.
-- The Pages job runs after Data, on `main` only. It reads the artifact `published-tables` (`build/nc`),
+- The Pages job runs after Data, on `main` only. It reads no artifact: `tracker site` reads the published dataset on the Hub,
   installs without Streamlit, compiles the catalogues (`pybabel compile`), builds the site with
   `tracker site`, which fails when a language has no compiled catalogue, deploys it through the
   `github-pages` environment (branch policy `main`), then requests `/en/` and `/fr/` and fails
@@ -1499,7 +1499,7 @@ A failed run shows a red job in Actions. Read the log of that job first. The job
 | Hugging Face publish | `invalid_grant`: the Trusted Publisher claims do not match, or one of the two datasets has no Trusted Publisher; or a Hugging Face outage | Check the Trusted Publisher settings, then run the job again. The upload is idempotent. |
 | Hugging Face publish | "Read-back failed": the downloaded dataset commit does not hold the same bytes as the build folder, or still holds a deleted file: a file that the upload skipped, or that differs on the Hub | Run the job again, then compare the files on the Hub. |
 | Hugging Face publish | A warning "Could not create the tag": the run token cannot create tags | Create the tag by hand, see [Change the schema](#change-the-schema). |
-| GitHub Pages, build | The step "Build the site" is red, for example a `UserError` when no event passes the default filters | The cause is in the log of the step. Run `uv run tracker site` on the `published-tables` artifact to see it. |
+| GitHub Pages, build | The step "Build the site" is red, for example a `UserError` when the Hub cannot be read or no event passes the default filters | The cause is in the log of the step. Run `uv run tracker site` to see it: it reads the dataset on the Hub. |
 | GitHub Pages, deploy | The step "Deploy to GitHub Pages" is red: Pages is not set to the source GitHub Actions, or the `github-pages` environment refuses the branch | Check Settings, Pages (source GitHub Actions) and Settings, Environments, `github-pages` (branch `main`), then run the job again. |
 | GitHub Pages, check | The step "Check that both pages answer" shows a code other than 200 for `/en/` or `/fr/` after five tries: the site has no such folder, or Pages serves it late | Read the log of the step and open the page, then run the job again. The step requests only the two pages with `curl`, so it wakes nothing. |
 | Read the Docs | A warning or error in the docs build on Read the Docs. On a pull request it shows as a failed check; for `latest`, see Builds in the Read the Docs project. | `latest` stays on the previous version. Fix the docs and push. |

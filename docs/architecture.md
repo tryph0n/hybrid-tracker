@@ -174,7 +174,7 @@ flowchart LR
 | GitHub Pages | Install without Streamlit |  | `uv sync --locked --no-install-package streamlit` |
 | GitHub Pages | Get the published tables |  | `actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 | GitHub Pages | Compile the catalogues |  | `uv run --no-sync pybabel compile -d src/tracker/locales` |
-| GitHub Pages | Build the site |  | `uv run --no-sync tracker site --build build --out site` |
+| GitHub Pages | Build the site |  | `uv run --no-sync tracker site --out site` |
 | GitHub Pages | Keep the site for the deploy |  | `actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf` |
 | GitHub Pages | Deploy to GitHub Pages |  | `actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346` |
 | GitHub Pages | Check that both pages answer |  | a script |
@@ -542,9 +542,7 @@ flowchart TB
   module_tracker_display_site --> module_tracker_display_texts
   module_tracker_display_site --> module_tracker_display_views
   module_tracker_display_site --> module_tracker_errors
-  module_tracker_display_site --> module_tracker_layout
   module_tracker_display_site --> module_tracker_paths
-  module_tracker_display_site --> module_tracker_schema
   module_tracker_display_site --> module_tracker_sources
   module_tracker_display_static_files --> module_tracker_errors
   module_tracker_display_texts --> module_tracker_display_formats

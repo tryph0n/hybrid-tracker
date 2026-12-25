@@ -163,7 +163,7 @@ jobs:
       - name: Compile the catalogues
         run: uv run --no-sync pybabel compile -d src/tracker/locales
       - name: Build the site
-        run: uv run --no-sync tracker site --build build --out site
+        run: uv run --no-sync tracker site --out site
       - name: Keep the site for the deploy
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

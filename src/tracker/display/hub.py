@@ -349,3 +349,37 @@ def load_published(
         actors=read_actors(commit),
         context=read_context(commit),
     )
+
+
+def read_exact(revision: str) -> Published:
+    """Read the events and the quality table at a revision, with no fallback.
+
+    Unlike `load_published`, this never gives older data: a page built from a
+    snapshot or from the last good read would show old data as new.
+
+    Args:
+        revision: A branch, a tag or a commit hash.
+
+    Returns:
+        The events and the quality table at the commit of the revision, with the
+        date of that commit.
+
+    Raises:
+        UserError: The events or the quality table cannot be read. The message
+            names the dataset and the revision.
+    """
+    try:
+        path, commit, committed = fetch(revision)
+        events = pd.read_parquet(path)
+    except Exception as error:
+        raise UserError(
+            f"Could not read the events of {REPO_ID} at {revision}: {error}"
+        ) from error
+    try:
+        quality = fetch_quality(commit)
+    except Exception as error:
+        raise UserError(
+            f"Could not read {QUALITY_FILE} of {REPO_ID} at {revision} "
+            f"(commit {commit}): {error}"
+        ) from error
+    return Published(events, commit, committed, from_snapshot=False, quality=quality)
