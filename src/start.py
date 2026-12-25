@@ -46,6 +46,7 @@ DASHBOARD_MODULES = (
     "app.page_events",
     "app.page_map",
     "app.page_overview",
+    "app.page_privacy",
     "app.sidebar",
     "app.state",
     "app.where",

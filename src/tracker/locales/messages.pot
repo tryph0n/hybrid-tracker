@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 03:42+0100\n"
+"POT-Creation-Date: 2026-12-25 11:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: src/app/blocks.py:246 src/app/page_actors.py:209 src/app/page_actors.py:326
+#: src/app/blocks.py:249 src/app/page_actors.py:209 src/app/page_actors.py:326
 #: src/app/page_countries.py:234 src/app/page_countries.py:276
 #: src/tracker/display/charts.py:351 src/tracker/display/charts.py:483
 #: src/tracker/display/charts.py:541 src/tracker/display/charts.py:877
@@ -27,35 +27,35 @@ msgstr ""
 msgid "Incidents"
 msgstr ""
 
-#: src/app/blocks.py:273
+#: src/app/blocks.py:276
 msgid "No state named"
 msgstr ""
 
-#: src/app/blocks.py:290
+#: src/app/blocks.py:293
 msgid "Official"
 msgstr ""
 
-#: src/app/blocks.py:291
+#: src/app/blocks.py:294
 msgid "Assessed"
 msgstr ""
 
-#: src/app/blocks.py:292
+#: src/app/blocks.py:295
 msgid "Claimed"
 msgstr ""
 
-#: src/app/blocks.py:300
+#: src/app/blocks.py:303
 msgid "State"
 msgstr ""
 
-#: src/app/blocks.py:527
+#: src/app/blocks.py:530
 msgid "No event matches these filters."
 msgstr ""
 
-#: src/app/blocks.py:647
+#: src/app/blocks.py:650
 msgid "Open"
 msgstr ""
 
-#: src/app/blocks.py:688
+#: src/app/blocks.py:691
 msgid ""
 "An incident in two domains counts in both, so the bars can add up to more"
 " than the incidents."
@@ -1021,7 +1021,7 @@ msgstr ""
 msgid "Reset filters"
 msgstr ""
 
-#: src/app/where.py:68 src/tracker/display/site.py:439
+#: src/app/where.py:68 src/tracker/display/site.py:472
 msgid "Where"
 msgstr ""
 
@@ -1379,27 +1379,217 @@ msgstr ""
 msgid "Documentation"
 msgstr ""
 
-#: src/tracker/display/site.py:373
-msgid ""
-"This page is served by GitHub Pages. GitHub keeps the addresses of the "
-"visitors in its logs."
+#: src/tracker/display/pages.py:57
+msgid "Data and privacy"
 msgstr ""
 
-#: src/tracker/display/site.py:472
+#: src/tracker/display/pages.py:61
+msgid ""
+"Who receives which data of a visitor, why, for how long, and what the "
+"visitor can do."
+msgstr ""
+
+#: src/tracker/display/privacy.py:69
+msgid "Art. 6(1)(f) GDPR"
+msgstr ""
+
+#: src/tracker/display/privacy.py:72
+msgid "Who is responsible"
+msgstr ""
+
+#: src/tracker/display/privacy.py:76
+#, python-brace-format
+msgid ""
+"The controller of the front page and of the dashboard is {controller}, "
+"the GitHub user that maintains the project."
+msgstr ""
+
+#: src/tracker/display/privacy.py:85
+#, python-brace-format
+msgid ""
+"To ask about your data or to use a right below, write to {contact}. This "
+"address forwards to the controller. A message is used only to answer it."
+msgstr ""
+
+#: src/tracker/display/privacy.py:93
+msgid ""
+"The project keeps no data of its visitors itself. It has no analytics, "
+"and the dashboard sends no usage statistics."
+msgstr ""
+
+#: src/tracker/display/privacy.py:100
+msgid "Who receives data when you visit"
+msgstr ""
+
+#: src/tracker/display/privacy.py:104
+#, python-brace-format
+msgid ""
+"GitHub Pages serves the front page. GitHub logs and stores the IP address"
+" of each visitor for security purposes ({source})."
+msgstr ""
+
+#: src/tracker/display/privacy.py:109
+msgid "GitHub Pages, data collection"
+msgstr ""
+
+#: src/tracker/display/privacy.py:114
+#, python-brace-format
+msgid ""
+"GitHub gives as its basis that it processes data for purposes in its "
+"legitimate interests, such as securing its services ({basis}). For the "
+"transfer outside the EU, GitHub complies with the EU-U.S. Data Privacy "
+"Framework ({framework}). The sources give no storage time for these logs,"
+" so this text gives none."
+msgstr ""
+
+#: src/tracker/display/privacy.py:121
+msgid "GitHub privacy statement"
+msgstr ""
+
+#: src/tracker/display/privacy.py:123
+msgid "GitHub, Data Privacy Framework"
+msgstr ""
+
+#: src/tracker/display/privacy.py:128
+#, python-brace-format
+msgid ""
+"When a front page opens, it sends one request to the dashboard server to "
+"start it. Render Services, Inc. hosts the dashboard and receives the IP "
+"address of each request to it, from the front page or from the dashboard."
+" The purpose is a fast start of the dashboard that the page presents. The"
+" basis is the legitimate interest of the controller ({basis})."
+msgstr ""
+
+#: src/tracker/display/privacy.py:140
+#, python-brace-format
+msgid ""
+"Render makes transfers outside the EEA under the Data Privacy Framework "
+"or, if it does not apply, under the EU standard contractual clauses "
+"({dpa}). Render has been certified under the framework since 6 January "
+"2025 ({certification}). The sources give no storage time for these logs, "
+"so this text gives none."
+msgstr ""
+
+#: src/tracker/display/privacy.py:147
+msgid "Render DPA, 6.2"
+msgstr ""
+
+#: src/tracker/display/privacy.py:148
+msgid "Render changelog"
+msgstr ""
+
+#: src/tracker/display/privacy.py:152
+#, python-brace-format
+msgid ""
+"OpenFreeMap serves the map tiles of the front page and of the map pages "
+"of the dashboard. For the sites that use its maps, it is an independent "
+"controller ({policy})."
+msgstr ""
+
+#: src/tracker/display/privacy.py:156
+msgid "OpenFreeMap privacy"
+msgstr ""
+
+#: src/tracker/display/privacy.py:160
+msgid ""
+"OpenFreeMap logs the time, the response status and size, the referring "
+"page and the User-Agent of each request, with no IP address and no URL. "
+"If a request fails, the error log may include the IP address and the "
+"requested URL. If it detects an attack or abuse, it may log IP addresses "
+"for a time to investigate."
+msgstr ""
+
+#: src/tracker/display/privacy.py:170
+#, python-brace-format
+msgid ""
+"OpenFreeMap uses this data only to run the service and keep it secure, on"
+" the basis of its legitimate interest ({basis}). Its tile servers are "
+"hosted by Hetzner Online GmbH in Germany and Finland, where all logs are "
+"stored. Its website and tile service are delivered through Cloudflare, "
+"which processes requests as its processor, with the EU standard "
+"contractual clauses for transfers outside the EEA. It deletes access and "
+"error logs after 7 days, and security incident logs after the "
+"investigation, at most 30 days."
+msgstr ""
+
+#: src/tracker/display/privacy.py:186
+msgid "Cookies and stored values"
+msgstr ""
+
+#: src/tracker/display/privacy.py:188
+msgid "The front page stores nothing on your device."
+msgstr ""
+
+#: src/tracker/display/privacy.py:191
+msgid ""
+"The dashboard stores one value in the local storage of your browser: the "
+"theme setting (System, Light or Dark), under a key that starts with "
+"stActiveTheme. It holds no identifier, and the browser does not send it "
+"to the server. Of the theme, the server receives only whether the page is"
+" light or dark, to draw the charts in that theme."
+msgstr ""
+
+#: src/tracker/display/privacy.py:201
+#, python-brace-format
+msgid ""
+"This value needs no consent: the French data protection authority exempts"
+" the trackers that personalise the user interface when this is an "
+"intrinsic and expected part of the service ({deliberation})."
+msgstr ""
+
+#: src/tracker/display/privacy.py:207
+msgid "CNIL, deliberation 2020-091, point 49"
+msgstr ""
+
+#: src/tracker/display/privacy.py:213
+msgid "Your rights"
+msgstr ""
+
+#: src/tracker/display/privacy.py:217
+#, python-brace-format
+msgid ""
+"You can ask the controller for access to your data, for its rectification"
+" or erasure, or for a restriction of its processing. You can object to "
+"the processing, and you have the right to data portability. Write to "
+"{contact}. For the logs of GitHub, Render and OpenFreeMap, write to them:"
+" their policies are linked above."
+msgstr ""
+
+#: src/tracker/display/privacy.py:228
+#, python-brace-format
+msgid "You can lodge a complaint with a supervisory authority ({authorities})."
+msgstr ""
+
+#: src/tracker/display/privacy.py:232
+msgid "list of the authorities"
+msgstr ""
+
+#: src/tracker/display/privacy.py:238
+msgid "Date of this text"
+msgstr ""
+
+#: src/tracker/display/privacy.py:242
+#, python-brace-format
+msgid ""
+"The policies cited here were read on {date}. Each policy can change "
+"later, and this text does not follow it."
+msgstr ""
+
+#: src/tracker/display/site.py:505
 msgid ""
 "Incidents of hybrid activity against European states, from public "
 "sources, on a timeline and a map."
 msgstr ""
 
-#: src/tracker/display/site.py:491
+#: src/tracker/display/site.py:521
 msgid "Open the dashboard"
 msgstr ""
 
-#: src/tracker/display/site.py:492
+#: src/tracker/display/site.py:522
 msgid "The dashboard can take about one minute to open."
 msgstr ""
 
-#: src/tracker/display/site.py:493
+#: src/tracker/display/site.py:523
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "

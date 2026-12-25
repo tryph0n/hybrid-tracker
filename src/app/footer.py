@@ -2,8 +2,8 @@
 
 import streamlit as st
 
-from app import cache, navigation, page_about, page_credits, page_data
-from app.blocks import ABOUT_ICON, CREDITS_ICON, DATA_ICON
+from app import cache, navigation, page_about, page_credits, page_data, page_privacy
+from app.blocks import ABOUT_ICON, CREDITS_ICON, DATA_ICON, PRIVACY_ICON
 from tracker import __version__
 from tracker.display.hub import REPO_ID, UNREACHABLE
 from tracker.display.pages import DOCUMENTATION_LABEL, ERROR_LABEL, SOURCE_LABEL
@@ -36,6 +36,7 @@ def render(loaded: cache.Loaded, url_path: str) -> None:
             (page_data.URL_PATH, str(page_data.TITLE), DATA_ICON),
             (page_credits.URL_PATH, str(page_credits.TITLE), CREDITS_ICON),
             (page_about.URL_PATH, str(page_about.TITLE), ABOUT_ICON),
+            (page_privacy.URL_PATH, str(page_privacy.TITLE), PRIVACY_ICON),
         ]:
             st.page_link(navigation.page_of(loaded, path), label=label, icon=icon)
         for url, label, icon in [
