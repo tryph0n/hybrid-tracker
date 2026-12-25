@@ -62,8 +62,9 @@ def test_the_merge_run_calls_pages_after_the_checks_only_and_next_to_the_image()
     assert call["uses"] == "./.github/workflows/pages.yml"
     assert call["needs"] == "checks"
     assert call["permissions"] == CALLER_PERMISSIONS
-    assert "pages" not in DEPLOY["image"].get("needs", [])
+    assert DEPLOY["image"]["needs"] == "checks"
     assert "concurrency" not in call
+    assert "if" not in call
 
 
 def test_the_data_run_calls_pages_after_the_publish_and_the_failure_jobs_wait_for_it():
