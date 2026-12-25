@@ -7,14 +7,16 @@ page builds without Streamlit. Each sentence is in English here, wrapped by
 the source that its link gives, or from the code of the project.
 """
 
+import datetime
 import html
 from collections.abc import Mapping
 from dataclasses import dataclass
 
 from tracker.addresses import PRIVACY_CONTACT, PRIVACY_CONTROLLER
+from tracker.display import formats
 from tracker.display.i18n import gettext
 
-SOURCES_READ_ON = "2026-12-25"
+SOURCES_READ_ON = datetime.date(2026, 12, 25)
 """The date on which the policies that the text cites were read, shown in the text."""
 
 GDPR_ART_6 = "https://gdpr-info.eu/art-6-gdpr/"
@@ -249,7 +251,7 @@ def privacy_sections() -> tuple[Section, ...]:
                     gettext(
                         "The policies cited here were read on {date}. Each policy "
                         "can change later, and this text does not follow it."
-                    ).format(date=SOURCES_READ_ON)
+                    ).format(date=formats.day_month_year(SOURCES_READ_ON))
                 ),
             ),
         ),

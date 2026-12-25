@@ -968,6 +968,9 @@ an entry that the template no longer has, or a plural entry with an empty form.
 It also checks each French text, because `pybabel compile` lets these through:
 the placeholder names of each plural form are those of the English entry (the
 first French form follows the English singular, the others the English plural);
+the brace marks (`{name}`, filled by `str.format`) of each form are those of the
+English entry, in any order, and its braces pair (`{{` and `}}` are literal
+braces, not marks; an English text that does not parse has no mark);
 a `%` of a plural entry, or of an entry with a placeholder, is written `%%`
 (a lone `%` compiles, then raises `ValueError` when the page shows the text);
 and no plain space comes before `:` `;` `!` `?`, after `«` or before `»` (write
@@ -978,8 +981,8 @@ step while the folder holds no `.po` file.
 
 To check only that the template follows the code, run
 `uv run python scripts/check_translations.py app --english-only`. It skips the
-checks of each catalogue (missing, fuzzy and obsolete entries, placeholders, `%`
-and spaces before punctuation) and exits 1 on a template problem, else 0. Use it
+checks of each catalogue (missing, fuzzy and obsolete entries, placeholders,
+brace marks, `%` and spaces before punctuation) and exits 1 on a template problem, else 0. Use it
 while the French entries of a change are not written yet.
 
 Each test that uses the fixture `real_french_catalogue` carries the marker

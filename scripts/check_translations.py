@@ -6,10 +6,12 @@ the catalogue of each language, and fails on a message with no translation, a
 fuzzy message (a message whose English text changed: the page shows the
 English text for it) and a message that the template no longer has. It also
 fails on a French text that drops or renames a placeholder of its English
-entry (in any plural form), on a lone `%` in a plural entry or in an entry
+entry (in any plural form), on a French text whose brace marks (`{name}`, filled
+by `str.format`) are not those of its English entry or whose braces do not pair
+(`{{` and `}}` are not marks), on a lone `%` in a plural entry or in an entry
 with a placeholder, and on a plain space before `:` `;` `!` `?`, after `«` or
-before `»`: `pybabel compile` lets these through, and the first two fail only
-when the page shows the text. With `--english-only`, `app` runs only the
+before `»`: `pybabel compile` lets these through, and the lone `%` and the wrong
+brace marks fail only when the page shows the text. With `--english-only`, `app` runs only the
 template check.
 
 Usage (from the repository root):
@@ -20,6 +22,7 @@ maintainer guide, section "Update the app catalogue" (`docs/maintainer.md`).
 """
 
 import re
+import string
 import sys
 import tempfile
 from pathlib import Path
@@ -37,6 +40,16 @@ APP_TEMPLATE = APP_LOCALES / f"{i18n.DOMAIN}.pot"
 PLACEHOLDER = re.compile(r"%\((\w+)\)[-#0 +]*\d*(?:\.\d+)?[a-zA-Z]")
 LONE_PERCENT = re.compile(r"%(?!%)")
 PLAIN_SPACE_MARK = re.compile(r" [:;!?»]|« ")
+
+
+def brace_marks(text: str) -> set[str] | None:
+    """The names of the `{name}` marks of a text, or None when its braces do not pair."""
+    try:
+        return {
+            name for _, name, _, _ in string.Formatter().parse(text) if name is not None
+        }
+    except ValueError:
+        return None
 
 
 def shown_id(message_id: str | tuple[str, ...]) -> str:
@@ -102,6 +115,18 @@ def text_problems(domain: str, english: Message, french: Message) -> list[str]:
             problems.append(
                 f"{domain}: form {number} of {shown!r} has the placeholders "
                 f"{sorted(found)}, the English text has {sorted(wanted)}."
+            )
+        wanted_marks = brace_marks(model) or set()
+        found_marks = brace_marks(form)
+        if found_marks is None:
+            problems.append(
+                f"{domain}: form {number} of {shown!r} has a brace that does not "
+                "pair: write `{{` or `}}` for a literal brace."
+            )
+        elif wanted_marks != found_marks:
+            problems.append(
+                f"{domain}: form {number} of {shown!r} has the marks "
+                f"{sorted(found_marks)}, the English text has {sorted(wanted_marks)}."
             )
         bare = PLACEHOLDER.sub("", form.replace("%%", ""))
         if plural_or_placeholder and LONE_PERCENT.search(bare):

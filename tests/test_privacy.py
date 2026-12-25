@@ -33,10 +33,17 @@ def test_the_text_names_the_controller_and_the_contact_and_dates_its_sources():
 
     assert f">{PRIVACY_CONTROLLER}</a>" in html_text
     assert f'<a href="mailto:{PRIVACY_CONTACT}">{PRIVACY_CONTACT}</a>' in html_text
-    assert f"were read on {privacy.SOURCES_READ_ON}." in html_text
+    assert "were read on 25 December 2026." in html_text
 
 
-def test_the_real_french_text_keeps_the_marks_of_each_paragraph_and_has_no_english_title_or_paragraph(
+def test_the_real_french_text_gives_the_read_date_in_words(real_french_catalogue):
+    with i18n.language_of("fr"):
+        french = privacy.privacy_sections()
+
+    assert "lues le 25 décembre 2026." in french[-1].paragraphs[0].text
+
+
+def test_the_real_french_text_has_no_english_title_or_paragraph(
     real_french_catalogue,
 ):
     with i18n.language_of("en"):
@@ -48,11 +55,6 @@ def test_the_real_french_text_keeps_the_marks_of_each_paragraph_and_has_no_engli
     }
     french_paragraphs = [item for section in french for item in section.paragraphs]
 
-    assert [
-        item.text
-        for item in french_paragraphs
-        if set(re.findall(r"\{(\w+)\}", item.text)) != set(item.links)
-    ] == []
     assert [
         text
         for text in [section.title for section in french]

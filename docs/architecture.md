@@ -588,6 +588,7 @@ flowchart TB
   module_tracker_display_labels --> module_tracker_sources
   module_tracker_display_pages --> module_tracker_display_i18n
   module_tracker_display_privacy --> module_tracker_addresses
+  module_tracker_display_privacy --> module_tracker_display_formats
   module_tracker_display_privacy --> module_tracker_display_i18n
   module_tracker_display_site --> module_tracker_addresses
   module_tracker_display_site --> module_tracker_clock
