@@ -15,7 +15,7 @@ from typing import Any
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from plotly.colors import sample_colorscale
+from plotly.colors import hex_to_rgb, sample_colorscale
 
 from tracker.display import formats, i18n
 from tracker.display.country_map import FEATURE_KEY, Box, read_table, union
@@ -1028,3 +1028,125 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme, limit: int) -> go.Fig
     fig.update_layout(margin_b=BARS_BOTTOM_PX)
     lock_zoom(fig)
     return fig
+
+
+STREAMLIT_LOOK_VERSION = "1.68.0"
+"""The Streamlit version whose chart look `streamlit_template` copies.
+
+The copy follows two files of that version: `streamlit_plotly_theme.py`
+(`lib/streamlit/elements/lib/`) and `CustomTheme.tsx`
+(`frontend/lib/src/components/elements/PlotlyChart/`), with the theme values of
+`frontend/lib/src/theme/`. A test fails when the Streamlit pin of `pyproject.toml`
+differs, so that the copy is read again at each upgrade.
+"""
+
+PX_PER_REM = 16
+"""The pixels of one rem, as `convertRemToPx` of Streamlit takes it."""
+
+
+def faded(colour: str, opacity: float) -> str:
+    """The colour of the text with an opacity, as `rgba()`, like `transparentize` of Streamlit.
+
+    Args:
+        colour: A `#rrggbb` colour.
+        opacity: The share of the colour that stays, 0 to 1.
+    """
+    red, green, blue = hex_to_rgb(colour)
+    return f"rgba({red}, {green}, {blue}, {opacity})"
+
+
+def streamlit_template(
+    background: str, text: str, border: str, font: str, heading_font: str
+) -> go.layout.Template:
+    """The Plotly template that copies the look of `st.plotly_chart` with `theme="streamlit"`.
+
+    It follows Streamlit `STREAMLIT_LOOK_VERSION`. It takes the design values
+    as arguments and reads no file. A value that a chart function sets in its own
+    layout wins over the template.
+
+    Args:
+        background: The page colour, `backgroundColor` of the theme.
+        text: The text colour, `textColor` of the theme.
+        border: The border colour, `borderColor` of the theme.
+        font: The body font, `font` of `[theme]`.
+        heading_font: The heading font, `headingFont` of `[theme]`.
+    """
+    secondary = faded(text, 0.7)
+    line = faded(text, 0.1)
+    small = 0.75 * PX_PER_REM
+    medium = 0.875 * PX_PER_REM
+    transparent = "rgba(0, 0, 0, 0)"
+    axis_title = {"font": {"color": secondary, "size": medium}}
+    tick_font = {"color": secondary, "size": small}
+    layout = go.Layout(
+        font={"color": secondary, "family": font, "size": small, "weight": 400},
+        title={
+            "font": {"family": heading_font, "size": PX_PER_REM, "color": text},
+            "pad": {"l": 0.25 * PX_PER_REM},
+            "xanchor": "left",
+            "x": 0,
+        },
+        legend={
+            "title": {"font": {"size": small, "color": secondary}, "side": "top"},
+            "valign": "top",
+            "bordercolor": transparent,
+            "borderwidth": 0,
+            "font": {"size": small, "color": text},
+        },
+        paper_bgcolor=background,
+        plot_bgcolor=background,
+        yaxis={
+            "ticklabelposition": "outside",
+            "zerolinecolor": line,
+            "title": {**axis_title, "standoff": 1.5 * PX_PER_REM},
+            "tickcolor": line,
+            "tickfont": tick_font,
+            "gridcolor": line,
+            "minor": {"gridcolor": line},
+            "automargin": True,
+        },
+        xaxis={
+            "zerolinecolor": line,
+            "gridcolor": line,
+            "showgrid": False,
+            "tickfont": tick_font,
+            "tickcolor": line,
+            "title": {**axis_title, "standoff": 1.25 * PX_PER_REM},
+            "minor": {"gridcolor": line},
+            "zeroline": False,
+            "automargin": True,
+            "rangeselector": {
+                "bgcolor": background,
+                "bordercolor": line,
+                "borderwidth": 1,
+                "x": 0,
+            },
+        },
+        margin={"pad": 0.5 * PX_PER_REM, "r": 0, "l": 0},
+        hoverlabel={
+            "bgcolor": background,
+            "bordercolor": border,
+            "font": {"color": secondary, "family": font, "size": small},
+        },
+        coloraxis={
+            "colorbar": {
+                "thickness": 16,
+                "xpad": 1.5 * PX_PER_REM,
+                "ticklabelposition": "outside",
+                "outlinecolor": transparent,
+                "outlinewidth": 8,
+                "len": 0.75,
+                "y": 0.5745,
+                "title": axis_title,
+                "tickfont": tick_font,
+            }
+        },
+    )
+    data = go.layout.template.Data(
+        scatter=[
+            go.layout.template.data.Scatter(
+                marker=go.scatter.Marker(line=go.scatter.marker.Line(width=0))
+            )
+        ]
+    )
+    return go.layout.Template(data=data, layout=layout)

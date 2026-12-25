@@ -245,3 +245,29 @@ def test_the_timeline_is_dated_with_the_commit_of_the_data_not_the_day_of_the_bu
 
     assert "2024-12-30" in text
     assert clock.utc_today().strftime("%Y-%m-%d") not in text
+
+
+def test_the_figures_of_the_page_carry_the_streamlit_template_and_not_the_plotly_default(
+    sample_data_dir, tmp_path, monkeypatch
+):
+    figures = []
+    original = site.chart_html
+
+    def record(fig, config, div_id):
+        figures.append(fig)
+        return original(fig, config, div_id)
+
+    monkeypatch.setattr(site, "chart_html", record)
+    colours = config_colours(False)
+
+    text = (build_from(read_all_events(), tmp_path) / "en" / "index.html").read_text(
+        encoding="utf-8"
+    )
+
+    assert len(figures) == 2 * len(i18n.LANGUAGES)
+    for fig in figures:
+        layout = fig.layout.template.layout
+        assert layout.plot_bgcolor == colours["backgroundColor"]
+        assert layout.hoverlabel.bordercolor == colours["borderColor"]
+        assert layout.xaxis.gridcolor.startswith("rgba(")
+    assert "#E5ECF6" not in text

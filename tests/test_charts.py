@@ -4,8 +4,10 @@ import re
 from datetime import date
 
 import pandas as pd
+import plotly.graph_objects as go
 import pytest
-from colour_helpers import blend, config_theme, contrast, land_colour
+from colour_helpers import blend, config_colours, config_theme, contrast, land_colour
+from conftest import ROOT
 
 from tracker.display import charts
 from tracker.display.basemap import NUMBER_FONT, basemap
@@ -1131,3 +1133,52 @@ def test_marking_the_first_bin_leaves_every_bar_height_as_it_was():
         }
 
     assert heights(marked) == heights(plain)
+
+
+@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+def test_the_streamlit_template_has_the_font_the_backgrounds_and_the_grid_of_its_theme(
+    dark,
+):
+    colours = config_colours(dark)
+    text = colours["textColor"]
+    red, green, blue = (int(text[i : i + 2], 16) for i in (1, 3, 5))
+
+    layout = charts.streamlit_template(
+        colours["backgroundColor"], text, colours["borderColor"], "Body", "Heading"
+    ).layout
+
+    assert layout.font.family == "Body"
+    assert layout.title.font.family == "Heading"
+    assert layout.paper_bgcolor == layout.plot_bgcolor == colours["backgroundColor"]
+    assert layout.hoverlabel.bgcolor == colours["backgroundColor"]
+    assert layout.hoverlabel.bordercolor == colours["borderColor"]
+    assert layout.yaxis.gridcolor == f"rgba({red}, {green}, {blue}, 0.1)"
+    assert layout.font.color == f"rgba({red}, {green}, {blue}, 0.7)"
+    assert layout.title.font.color == text
+    assert layout.xaxis.showgrid is False
+
+
+def test_a_value_that_a_figure_sets_wins_over_the_streamlit_template():
+    template = charts.streamlit_template("#ffffff", "#000000", "#888888", "F", "F")
+    fig = go.Figure(go.Bar(x=[1], y=[1]))
+    charts.set_layout(fig, top=33)
+
+    fig.update_layout(template=template)
+
+    assert fig.layout.margin.t == 33
+    assert fig.layout.margin.l == 0
+    assert fig.layout.template.layout.plot_bgcolor == "#ffffff"
+
+
+def test_the_streamlit_template_follows_the_pinned_streamlit_version():
+    pinned = re.search(
+        r'"streamlit==([\d.]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    )
+    assert pinned, "no streamlit== pin in pyproject.toml"
+
+    assert pinned.group(1) == charts.STREAMLIT_LOOK_VERSION, (
+        f"Streamlit is pinned to {pinned.group(1)} but charts.streamlit_template "
+        f"copies {charts.STREAMLIT_LOOK_VERSION}: read streamlit_plotly_theme.py and "
+        "CustomTheme.tsx of the new version again, change the template, then set "
+        "STREAMLIT_LOOK_VERSION"
+    )

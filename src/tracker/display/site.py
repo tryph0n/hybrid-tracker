@@ -26,7 +26,7 @@ from plotly.offline import get_plotlyjs
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import charts, i18n
-from tracker.display.design import page_theme, theme_colours
+from tracker.display.design import page_theme, shared_design, theme_colours
 from tracker.display.hub import Published
 from tracker.display.steps import map_inputs, timeline_inputs
 from tracker.display.texts import (
@@ -160,6 +160,15 @@ def note_blocks_html(notes: ChartNotes) -> str:
     )
 
 
+def chart_template() -> go.layout.Template:
+    """The Plotly template of the page charts: the look of the dashboard charts, in the light theme."""
+    colours = theme_colours(False)
+    shared = shared_design()
+    return charts.streamlit_template(
+        colours.page, colours.text, colours.border, shared.font, shared.heading_font
+    )
+
+
 def chart_html(fig: go.Figure, config: dict[str, Any], div_id: str) -> str:
     """A figure as an HTML fragment that reads the shared plotly.js file."""
     return str(
@@ -223,6 +232,8 @@ def page(
         notes = shown_timeline_notes(
             shown, tables.stops, weekly, data_date, data_page=False
         )
+        template = chart_template()
+        timeline.update_layout(template=template)
         note_blocks = note_blocks_html(notes)
         where_map = map_inputs(shown, coordinate_coverage(shown.listed), False, code)
         base = where_map.base
@@ -241,6 +252,7 @@ def page(
                 f'<a href="{html.escape(link.url)}">{html.escape(link.text)}</a>'
                 for link in base.credit
             )
+            points.update_layout(template=template)
             map_section = (
                 f"<section><h2>{where}</h2>\n"
                 f"{chart_html(points, config, 'points-map')}\n"
