@@ -44,6 +44,7 @@ from tracker.display.design import (
     theme_colours,
 )
 from tracker.display.hub import Published
+from tracker.display.labels import SOURCE_NAMES
 from tracker.display.pages import (
     ABOUT_PATH,
     ABOUT_TITLE,
@@ -81,6 +82,8 @@ from tracker.display.texts import (
     ChartNotes,
     figure_values,
     last_30_change,
+    last_30_sources,
+    map_count_line,
     refresh_of,
     shown_timeline_notes,
     timeline_title,
@@ -338,11 +341,16 @@ def tile_lines(shown: Shown) -> dict[str, str]:
     """
     change = last_30_change(shown)
     sign = "+" if shown.last_30 > shown.previous_30 else ""
+    counted = last_30_sources(shown.no_delay_sources, shown.delayed_names)
+    counted_html = (
+        f' <span class="caption">{html.escape(counted)}</span>' if counted else ""
+    )
     return {
         "Incidents": dashboard_link(EVENTS_PATH, str(LIST_ALL_LABEL)),
         "Last 30 days": (
             f'<span class="chip">{html.escape(sign + change)}</span> '
             f'<span class="caption">{html.escape(str(VS_PRIOR_LABEL))}</span>'
+            f"{counted_html}"
         ),
         "Countries": dashboard_link(COUNTRIES_PATH, str(RANK_COUNTRIES_LABEL)),
         "Officially attributed": (
@@ -517,7 +525,7 @@ def page(
         note_blocks = note_blocks_html(notes)
         coverage = coordinate_coverage(shown.listed)
         where_maps = {
-            name: map_inputs(shown, coverage, dark, code)
+            name: map_inputs(shown, coverage, dark, code, data_page=False)
             for name, dark in MODES.items()
         }
         where_map = where_maps["light"]
@@ -546,8 +554,14 @@ def page(
                 f'<a href="{html.escape(link.url)}">{html.escape(link.text)}</a>'
                 for link in base.credit
             )
+            count_line = map_count_line(
+                len(where_map.located),
+                len(shown.lines),
+                [SOURCE_NAMES[name] for name in coverage.sources_with],
+            )
             map_section = (
                 f"<section><h2>{where}</h2>\n"
+                f"<p>{html.escape(count_line)}</p>\n"
                 f"{chart_html(points, config, 'points-map')}\n"
                 f"<p>{credit}</p>\n"
                 f"<p>{html.escape(where_map.approximate)}</p>\n"

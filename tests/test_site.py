@@ -19,6 +19,7 @@ from tracker.addresses import DASHBOARD_URL, PRIVACY_CONTACT, SITE_URL
 from tracker.display import charts, i18n, site
 from tracker.display.pages import PROJECT_SENTENCE, WARNING
 from tracker.display.site_charts import THEME_CONTROL_ID
+from tracker.display.texts import map_notes
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
 from tracker.sources import DOCUMENTATION_URL, ERROR_FORM_URL, REPOSITORY_URL
@@ -111,7 +112,6 @@ def test_the_map_has_under_it_the_help_on_approximate_dates_and_the_notes_of_the
     assert (
         "<details><summary>Sources with and without coordinates</summary>" in under_map
     )
-    assert "It is not the Domain filter" in under_map
 
 
 def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
@@ -126,6 +126,7 @@ def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
 
     assert "None of the selected events has coordinates. Sources with no" in text
     assert 'id="points-map"' not in text
+    assert "have a point on the map" not in text
 
 
 def test_the_map_reads_its_style_from_the_site(built):
@@ -324,6 +325,7 @@ def test_the_four_tiles_have_a_label_a_value_and_the_line_of_the_overview(built)
     last_30 = by_label["Last 30 days"]
     assert '<span class="chip">0</span> ' in last_30
     assert '<span class="caption">vs. prior 30 days</span>' in last_30
+    assert last_30.endswith('<span class="caption">EODI only</span></span>')
     assert "<a " not in by_label["Last 30 days"]
     assert "By an authority" in by_label["Officially attributed"]
     assert "<a " not in by_label["Officially attributed"]
@@ -356,7 +358,9 @@ def test_the_footer_has_the_seven_links_and_the_licence_line_and_no_line_on_the_
 def test_the_change_of_the_last_30_days_has_a_plus_when_it_is_positive_and_the_minus_when_it_is_negative(
     last, previous, chip
 ):
-    shown = SimpleNamespace(last_30=last, previous_30=previous)
+    shown = SimpleNamespace(
+        last_30=last, previous_30=previous, no_delay_sources=[], delayed_names=[]
+    )
 
     line = site.tile_lines(shown)["Last 30 days"]
 
@@ -573,3 +577,65 @@ def test_the_project_sentence_of_the_readme_and_the_package_is_the_shared_text()
 
     assert readme == sentence
     assert description == sentence
+
+
+def where_section_of(built):
+    """The Where section of the built English front page: its heading, then up to its end."""
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    start = text.index("<h2>Where</h2>")
+    return text[start : text.index("</section>", start)]
+
+
+def test_the_english_map_help_holds_its_two_blocks_and_names_no_list_and_no_filter(
+    built,
+):
+    under_map = where_section_of(built)
+
+    assert "<details><summary>Markers and legend</summary>" in under_map
+    assert (
+        "<details><summary>Sources with and without coordinates</summary>" in under_map
+    )
+    assert "list under the map" not in under_map
+    assert "Domain filter" not in under_map
+
+
+def test_the_french_map_help_holds_its_two_blocks_and_not_the_french_text_of_the_list_and_the_filter(
+    real_french_catalogue, built
+):
+    text = (built / "fr" / "index.html").read_text(encoding="utf-8")
+    under_map = text[text.index('id="points-map"') :]
+    with i18n.language_of("fr"):
+        french = map_notes(["EODI"], [])
+    with i18n.language_of("en"):
+        english = map_notes(["EODI"], [])
+    (markers, _), (sources, _) = french.blocks
+
+    assert f"<details><summary>{html.escape(markers)}</summary>" in under_map
+    assert f"<details><summary>{html.escape(sources)}</summary>" in under_map
+    list_text, _, filter_text = french.blocks[0][1]
+    assert list_text != english.blocks[0][1][0]
+    assert filter_text != english.blocks[0][1][2]
+    assert html.escape(list_text) not in under_map
+    assert html.escape(filter_text) not in under_map
+
+
+def test_the_count_line_stands_under_the_where_heading_outside_the_blocks(built):
+    section = where_section_of(built)
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+
+    assert section.startswith(
+        "<h2>Where</h2>\n<p>8 of 18 incidents have a point on the map, all from EODI.</p>\n"
+    )
+    assert section.index("have a point") < section.index("<details>")
+    assert '<span class="label">Incidents</span> <span class="value">18</span>' in text
+
+
+def test_the_count_line_names_each_source_with_coordinates(sample_data_dir, tmp_path):
+    events = read_all_events()
+    events.loc[events["source"] == "leiden", ["lat", "lon"]] = [52.16, 4.49]
+
+    section = where_section_of(build_from(events, tmp_path))
+
+    assert section.startswith(
+        "<h2>Where</h2>\n<p>16 of 18 incidents have a point on the map, all from EODI, Leiden.</p>"
+    )

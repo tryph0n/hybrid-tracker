@@ -599,6 +599,7 @@ flowchart TB
   module_tracker_display_site --> module_tracker_display_design
   module_tracker_display_site --> module_tracker_display_hub
   module_tracker_display_site --> module_tracker_display_i18n
+  module_tracker_display_site --> module_tracker_display_labels
   module_tracker_display_site --> module_tracker_display_pages
   module_tracker_display_site --> module_tracker_display_privacy
   module_tracker_display_site --> module_tracker_display_site_charts
