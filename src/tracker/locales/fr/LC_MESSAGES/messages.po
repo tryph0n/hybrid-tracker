@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 19:02+0100\n"
+"POT-Creation-Date: 2026-12-25 23:10+0100\n"
 "PO-Revision-Date: 2026-12-23 00:28+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -506,7 +506,7 @@ msgstr ""
 msgid "Who maintains the project, the licences and how to contribute."
 msgstr "Qui maintient le projet, les licences et comment contribuer."
 
-#: src/app/page_about.py:37 src/tracker/display/pages.py:30
+#: src/app/page_about.py:37 src/tracker/display/pages.py:33
 msgid "About"
 msgstr "À propos"
 
@@ -813,7 +813,7 @@ msgstr "Licence"
 msgid "Citation"
 msgstr "Citation"
 
-#: src/app/page_credits.py:41 src/tracker/display/pages.py:24
+#: src/app/page_credits.py:41 src/tracker/display/pages.py:27
 msgid "Credits"
 msgstr "Crédits"
 
@@ -861,7 +861,7 @@ msgstr "Limites connues"
 msgid "Published datasets"
 msgstr "Jeux de données publiés"
 
-#: src/app/page_data.py:103 src/tracker/display/pages.py:18
+#: src/app/page_data.py:103 src/tracker/display/pages.py:21
 msgid "Data and method"
 msgstr "Données et méthode"
 
@@ -1244,7 +1244,7 @@ msgstr "Tous les pays"
 msgid "Reset filters"
 msgstr "Réinitialiser les filtres"
 
-#: src/app/where.py:76 src/tracker/display/site.py:472
+#: src/app/where.py:76 src/tracker/display/site.py:514
 msgid "Where"
 msgstr "Où"
 
@@ -1657,39 +1657,39 @@ msgstr ""
 "Aucune source n'attribue l'événement à un État : aucun État nommé, ou "
 "simple soupçon."
 
-#: src/tracker/display/pages.py:33
+#: src/tracker/display/pages.py:36
 msgid "All incidents"
 msgstr "Tous les incidents"
 
-#: src/tracker/display/pages.py:36
+#: src/tracker/display/pages.py:39
 msgid "By an authority"
 msgstr "Par une autorité"
 
-#: src/tracker/display/pages.py:39
+#: src/tracker/display/pages.py:42
 msgid "Rank the countries"
 msgstr "Classer les pays"
 
-#: src/tracker/display/pages.py:42
+#: src/tracker/display/pages.py:45
 msgid "vs. prior 30 days"
 msgstr "vs 30 jours précédents"
 
-#: src/tracker/display/pages.py:45
+#: src/tracker/display/pages.py:48
 msgid "Report an error"
 msgstr "Signaler une erreur"
 
-#: src/tracker/display/pages.py:48
+#: src/tracker/display/pages.py:51
 msgid "Source code"
 msgstr "Code source"
 
-#: src/tracker/display/pages.py:51
+#: src/tracker/display/pages.py:54
 msgid "Documentation"
 msgstr "Documentation"
 
-#: src/tracker/display/pages.py:57
+#: src/tracker/display/pages.py:60
 msgid "Data and privacy"
 msgstr "Données et confidentialité"
 
-#: src/tracker/display/pages.py:61
+#: src/tracker/display/pages.py:64
 msgid ""
 "Who receives which data of a visitor, why, for how long, and what the "
 "visitor can do."
@@ -1697,15 +1697,15 @@ msgstr ""
 "Qui reçoit quelles données d'un visiteur, pourquoi, pour combien de "
 "temps, et ce que le visiteur peut faire."
 
-#: src/tracker/display/privacy.py:69
+#: src/tracker/display/privacy.py:72
 msgid "Art. 6(1)(f) GDPR"
 msgstr "article 6, paragraphe 1, point f), du RGPD"
 
-#: src/tracker/display/privacy.py:72
+#: src/tracker/display/privacy.py:75
 msgid "Who is responsible"
 msgstr "Responsable du traitement"
 
-#: src/tracker/display/privacy.py:76
+#: src/tracker/display/privacy.py:79
 #, python-brace-format
 msgid ""
 "The controller of the front page and of the dashboard is {controller}, "
@@ -1714,7 +1714,7 @@ msgstr ""
 "Le responsable du traitement de la page d'accueil et du tableau de bord "
 "est {controller}, l'utilisateur GitHub qui maintient le projet."
 
-#: src/tracker/display/privacy.py:85
+#: src/tracker/display/privacy.py:88
 #, python-brace-format
 msgid ""
 "To ask about your data or to use a right below, write to {contact}. This "
@@ -1724,7 +1724,7 @@ msgstr ""
 "dessous, écrivez à {contact}. Cette adresse transmet les messages au "
 "responsable du traitement. Un message sert seulement à y répondre."
 
-#: src/tracker/display/privacy.py:93
+#: src/tracker/display/privacy.py:96
 msgid ""
 "The project keeps no data of its visitors itself. It has no analytics, "
 "and the dashboard sends no usage statistics."
@@ -1733,11 +1733,11 @@ msgstr ""
 "aucun outil de mesure d'audience, et le tableau de bord n'envoie aucune "
 "statistique d'utilisation."
 
-#: src/tracker/display/privacy.py:100
+#: src/tracker/display/privacy.py:103
 msgid "Who receives data when you visit"
 msgstr "Destinataires des données lors de votre visite"
 
-#: src/tracker/display/privacy.py:104
+#: src/tracker/display/privacy.py:107
 #, python-brace-format
 msgid ""
 "GitHub Pages serves the front page. GitHub logs and stores the IP address"
@@ -1746,11 +1746,11 @@ msgstr ""
 "GitHub Pages fournit la page d'accueil. GitHub enregistre et conserve "
 "l'adresse IP de chaque visiteur à des fins de sécurité ({source})."
 
-#: src/tracker/display/privacy.py:109
+#: src/tracker/display/privacy.py:112
 msgid "GitHub Pages, data collection"
 msgstr "GitHub Pages, collecte de données"
 
-#: src/tracker/display/privacy.py:114
+#: src/tracker/display/privacy.py:117
 #, python-brace-format
 msgid ""
 "GitHub gives as its basis that it processes data for purposes in its "
@@ -1766,15 +1766,15 @@ msgstr ""
 "donnent pas de durée de conservation pour ces journaux, donc ce texte "
 "n'en donne pas."
 
-#: src/tracker/display/privacy.py:121
+#: src/tracker/display/privacy.py:124
 msgid "GitHub privacy statement"
 msgstr "Déclaration de confidentialité de GitHub"
 
-#: src/tracker/display/privacy.py:123
+#: src/tracker/display/privacy.py:126
 msgid "GitHub, Data Privacy Framework"
 msgstr "GitHub, cadre de protection des données"
 
-#: src/tracker/display/privacy.py:128
+#: src/tracker/display/privacy.py:131
 #, python-brace-format
 msgid ""
 "When a front page opens, it sends one request to the dashboard server to "
@@ -1791,7 +1791,7 @@ msgstr ""
 "page présente. La base juridique est l'intérêt légitime du responsable du"
 " traitement ({basis})."
 
-#: src/tracker/display/privacy.py:140
+#: src/tracker/display/privacy.py:143
 #, python-brace-format
 msgid ""
 "Render makes transfers outside the EEA under the Data Privacy Framework "
@@ -1807,15 +1807,15 @@ msgstr ""
 "pas de durée de conservation pour ces journaux, donc ce texte n'en donne "
 "pas."
 
-#: src/tracker/display/privacy.py:147
+#: src/tracker/display/privacy.py:150
 msgid "Render DPA, 6.2"
 msgstr "Render, avenant relatif au traitement des données, 6.2"
 
-#: src/tracker/display/privacy.py:148
+#: src/tracker/display/privacy.py:151
 msgid "Render changelog"
 msgstr "Journal des modifications de Render"
 
-#: src/tracker/display/privacy.py:152
+#: src/tracker/display/privacy.py:155
 #, python-brace-format
 msgid ""
 "OpenFreeMap serves the map tiles of the front page and of the map page of"
@@ -1827,11 +1827,11 @@ msgstr ""
 "cartes, OpenFreeMap est un responsable du traitement indépendant "
 "({policy})."
 
-#: src/tracker/display/privacy.py:156
+#: src/tracker/display/privacy.py:159
 msgid "OpenFreeMap privacy"
 msgstr "OpenFreeMap, confidentialité"
 
-#: src/tracker/display/privacy.py:160
+#: src/tracker/display/privacy.py:163
 msgid ""
 "OpenFreeMap logs the time, the response status and size, the referring "
 "page and the User-Agent of each request, with no IP address and no URL. "
@@ -1846,7 +1846,7 @@ msgstr ""
 "abus, il peut enregistrer des adresses IP pendant un certain temps, pour "
 "enquêter."
 
-#: src/tracker/display/privacy.py:170
+#: src/tracker/display/privacy.py:173
 #, python-brace-format
 msgid ""
 "OpenFreeMap uses this data only to run the service and keep it secure, on"
@@ -1868,15 +1868,25 @@ msgstr ""
 "journaux d'accès et d'erreurs après 7 jours, et les journaux d'incidents "
 "de sécurité après l'enquête, au plus tard après 30 jours."
 
-#: src/tracker/display/privacy.py:186
+#: src/tracker/display/privacy.py:189
 msgid "Cookies and stored values"
 msgstr "Cookies et valeurs stockées"
 
-#: src/tracker/display/privacy.py:188
-msgid "The front page stores nothing on your device."
-msgstr "La page d'accueil ne stocke rien sur votre appareil."
+#: src/tracker/display/privacy.py:193
+#, python-brace-format
+msgid ""
+"When you choose Light or Dark, the front page keeps this choice in the "
+"local storage of your browser, under the key {key}. When you choose "
+"System, it removes the key. The key holds only the word \"light\" or "
+"\"dark\", no identifier, and the page sends it to no server."
+msgstr ""
+"Lorsque vous choisissez Clair ou Sombre, la page d'accueil conserve ce "
+"choix dans le stockage local de votre navigateur, sous la clé {key}. "
+"Lorsque vous choisissez Système, elle supprime la clé. La clé contient "
+"seulement le mot « light » ou « dark », aucun identifiant, et la page "
+"ne l'envoie à aucun serveur."
 
-#: src/tracker/display/privacy.py:191
+#: src/tracker/display/privacy.py:202
 msgid ""
 "The dashboard stores the theme setting (System, Light or Dark) in the "
 "local storage of your browser, under one key for each page that you open,"
@@ -1892,7 +1902,7 @@ msgstr ""
 "serveur. Du thème, le serveur reçoit seulement l'apparence de la page, "
 "claire ou sombre, pour dessiner les graphiques dans ce thème."
 
-#: src/tracker/display/privacy.py:202
+#: src/tracker/display/privacy.py:213
 msgid ""
 "Streamlit, the framework of the dashboard, also sets one cookie for the "
 "browser session: a random token that protects the dashboard against "
@@ -1903,29 +1913,30 @@ msgstr ""
 " le tableau de bord contre les requêtes venant d'autres sites (XSRF). Il "
 "ne sert pas à vous suivre."
 
-#: src/tracker/display/privacy.py:210
+#: src/tracker/display/privacy.py:221
 #, python-brace-format
 msgid ""
-"The theme value needs no consent: the French data protection authority "
-"considers that the trackers that personalise the user interface can be "
-"regarded as exempt when this is an intrinsic and expected part of the "
-"service ({deliberation})."
+"The theme values of the front page and of the dashboard need no consent: "
+"the French data protection authority considers that the trackers that "
+"personalise the user interface can be regarded as exempt when this is an "
+"intrinsic and expected part of the service ({deliberation})."
 msgstr ""
-"La valeur du thème ne nécessite pas de consentement : l'autorité "
+"Les valeurs du thème de la page d'accueil et du tableau de bord ne "
+"nécessitent pas de consentement : l'autorité "
 "française de protection des données estime que les traceurs de "
 "personnalisation de l'interface utilisateur peuvent être regardés comme "
 "exemptés, lorsqu'une telle personnalisation constitue un élément "
 "intrinsèque et attendu du service ({deliberation})."
 
-#: src/tracker/display/privacy.py:216
+#: src/tracker/display/privacy.py:228
 msgid "CNIL, deliberation 2020-091, point 49"
 msgstr "CNIL, délibération 2020-091, point 49"
 
-#: src/tracker/display/privacy.py:222
+#: src/tracker/display/privacy.py:234
 msgid "Your rights"
 msgstr "Vos droits"
 
-#: src/tracker/display/privacy.py:226
+#: src/tracker/display/privacy.py:238
 #, python-brace-format
 msgid ""
 "You can ask the controller for access to your data, for its rectification"
@@ -1936,25 +1947,25 @@ msgstr ""
 "Vous pouvez demander au responsable du traitement l'accès à vos données, "
 "leur rectification ou leur effacement, ou une limitation de leur "
 "traitement, et vous pouvez vous opposer au traitement. Écrivez à "
-"{contact}. Pour les journaux de GitHub, Render et OpenFreeMap, "
-"écrivez-leur : les liens vers leurs politiques figurent plus haut."
+"{contact}. Pour les journaux de GitHub, Render et OpenFreeMap, écrivez-"
+"leur : les liens vers leurs politiques figurent plus haut."
 
-#: src/tracker/display/privacy.py:236
+#: src/tracker/display/privacy.py:248
 #, python-brace-format
 msgid "You can lodge a complaint with a supervisory authority ({authorities})."
 msgstr ""
 "Vous pouvez introduire une réclamation auprès d'une autorité de contrôle "
 "({authorities})."
 
-#: src/tracker/display/privacy.py:240
+#: src/tracker/display/privacy.py:252
 msgid "list of the authorities"
 msgstr "liste des autorités"
 
-#: src/tracker/display/privacy.py:246
+#: src/tracker/display/privacy.py:258
 msgid "Date of this text"
 msgstr "Date de ce texte"
 
-#: src/tracker/display/privacy.py:250
+#: src/tracker/display/privacy.py:262
 #, python-brace-format
 msgid ""
 "The policies cited here were read on {date}. Each policy can change "
@@ -1963,7 +1974,23 @@ msgstr ""
 "Les politiques citées ici ont été lues le {date}. Chaque politique peut "
 "changer ensuite, et ce texte ne suit pas ces changements."
 
-#: src/tracker/display/site.py:505
+#: src/tracker/display/site.py:398
+msgid "System"
+msgstr "Système"
+
+#: src/tracker/display/site.py:399
+msgid "Light"
+msgstr "Clair"
+
+#: src/tracker/display/site.py:400
+msgid "Dark"
+msgstr "Sombre"
+
+#: src/tracker/display/site.py:405
+msgid "Theme"
+msgstr "Thème"
+
+#: src/tracker/display/site.py:547
 msgid ""
 "Incidents of hybrid activity against European states, from public "
 "sources, on a timeline and a map."
@@ -1971,15 +1998,15 @@ msgstr ""
 "Incidents d'activité hybride contre des États européens, issus de sources"
 " publiques, sur une frise chronologique et une carte."
 
-#: src/tracker/display/site.py:521
+#: src/tracker/display/site.py:563
 msgid "Open the dashboard"
 msgstr "Ouvrir le tableau de bord"
 
-#: src/tracker/display/site.py:522
+#: src/tracker/display/site.py:564
 msgid "The dashboard can take about one minute to open."
 msgstr "Le tableau de bord peut mettre environ une minute à s'ouvrir."
 
-#: src/tracker/display/site.py:523
+#: src/tracker/display/site.py:565
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "
