@@ -105,7 +105,7 @@ flowchart LR
 | Docker build check | Build the image |  | `docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc` |
 | Docker build check | Check the user and the health check |  | a script |
 | Docker build check | Start the container and wait for the health answer |  | a script |
-| Docker build check | Check that the container serves the country map file |  | a script |
+| Docker build check | Check that the container serves the country map files |  | a script |
 | Docker build check | Check that the container serves the basemap style files |  | a script |
 | Docker build check | Check that the container runs the entry with the warm-up |  | a script |
 | Docker build check | Check that the container logs the Arrow memory pool as system |  | a script |
