@@ -511,22 +511,43 @@ def test_the_french_page_shows_the_french_texts_of_the_control(
     assert not {text for _, text in french[1]} & {text for _, text in english[1]}
 
 
-@pytest.mark.parametrize("code", ["en", "fr"])
-def test_the_lead_is_the_project_sentence_and_the_warning_and_the_preview_holds_the_sentence(
-    built, code
-):
+def lead_and_preview_of(built, code):
+    """The page text, and the escaped project sentence and warning in the page language."""
     text = (built / code / "index.html").read_text(encoding="utf-8")
     with i18n.language_of(code):
-        sentence = html.escape(str(PROJECT_SENTENCE))
-        warning = html.escape(str(WARNING))
+        return text, html.escape(str(PROJECT_SENTENCE)), html.escape(str(WARNING))
+
+
+def test_the_english_lead_is_the_project_sentence_and_the_warning_and_the_preview_holds_the_sentence(
+    built,
+):
+    text, sentence, warning = lead_and_preview_of(built, "en")
     head = text[: text.index("</head>")]
 
     assert (
         f"<h1>Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>" in text
     )
-    assert f'<meta name="description" content="{html.escape(sentence)}">' in head
-    assert f'<meta property="og:description" content="{html.escape(sentence)}">' in head
+    assert f'<meta name="description" content="{sentence}">' in head
+    assert f'<meta property="og:description" content="{sentence}">' in head
     assert "hybrid activity" not in text
+
+
+def test_the_french_lead_is_the_french_project_sentence_and_the_warning_and_the_preview_holds_the_sentence(
+    real_french_catalogue, built
+):
+    text, sentence, warning = lead_and_preview_of(built, "fr")
+    head = text[: text.index("</head>")]
+    with i18n.language_of("en"):
+        english = html.escape(str(PROJECT_SENTENCE))
+
+    assert sentence != english
+    assert (
+        f"<h1>Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>" in text
+    )
+    assert f'<meta name="description" content="{sentence}">' in head
+    assert f'<meta property="og:description" content="{sentence}">' in head
+    assert "hybrid activity" not in text
+    assert "activité hybride" not in text
 
 
 @pytest.mark.parametrize(("code", "folder"), PAGES, ids=lambda value: value or "front")
