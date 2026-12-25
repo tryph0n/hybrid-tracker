@@ -27,7 +27,7 @@ from typing import Any
 
 import h3
 
-from tracker.display.static_files import hashed_name, merge_notice, serialize
+from tracker.display.static_files import hashed_name, serialize, write_static
 from tracker.gnss_cells import TABLE_PATH
 from tracker.paths import STATIC_DIR
 from tracker.sources.stanford import centre_in_box
@@ -87,24 +87,18 @@ def write_cells(cells: list[str], static_dir: Path, table_path: Path) -> str:
     # The end-of-file hook of pre-commit adds a final newline; the hash must cover it.
     content = serialize(collection) + b"\n"
     name = hashed_name(content, FILE_PREFIX, ".geojson")
-    notice_path = static_dir / "NOTICE.txt"
-    old_notice = notice_path.read_text() if notice_path.exists() else None
-    notice = merge_notice(
-        old_notice,
+    entry = (
         f"{name}: the shapes of the {len(cells)} H3 cells of resolution {RESOLUTION}\n"
         "whose centre is in the box of the data. It holds the H3 grid of the box\n"
         "and no data of the source.\n"
         f"Source: made for this project with h3 {h3.__version__}.\n"
         f"Licence: {LICENCE}\n"
-        "Made again with: uv run python scripts/make_gnss_cells.py\n",
-        FILE_PREFIX,
+        "Made again with: uv run python scripts/make_gnss_cells.py\n"
     )
-    static_dir.mkdir(parents=True, exist_ok=True)
-    for old in static_dir.glob(f"{FILE_PREFIX}*.geojson"):
-        old.unlink()
-    (static_dir / name).write_bytes(content)
-    notice_path.write_text(notice)
-    table_path.write_bytes(serialize({"file": name, "cells": cells}) + b"\n")
+    table = {"file": name, "cells": cells}
+    write_static(
+        static_dir, FILE_PREFIX, ".geojson", {name: content}, entry, table_path, table
+    )
     return name
 
 

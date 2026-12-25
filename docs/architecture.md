@@ -849,7 +849,7 @@ flowchart TB
 | `tracker.display.privacy` | `src/tracker/display/privacy.py` | The "Data and privacy" text: who receives which data of a visitor, why, for how long, and what the visitor can do. |  |
 | `tracker.display.site` | `src/tracker/display/site.py` | The static front page: one HTML page per language, built from the published tables. | pandas, plotly |
 | `tracker.display.site_charts` | `src/tracker/display/site_charts.py` | The charts of the front page in both themes, and the script that applies the theme of the page. | plotly |
-| `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash and notice helpers that the scripts of \`src/static/\` files share. |  |
+| `tracker.display.static_files` | `src/tracker/display/static_files.py` | The hash, notice and write helpers that the scripts of \`src/static/\` files share. |  |
 | `tracker.display.steps` | `src/tracker/display/steps.py` | The steps that turn the shown tables into the inputs of the timeline and the map. | pandas |
 | `tracker.display.texts` | `src/tracker/display/texts.py` | Texts of the dashboard that the page shows beside its tables and charts. | pandas |
 | `tracker.display.views` | `src/tracker/display/views.py` | Filters and headline counts of the dashboard, as plain functions on a frame. | numpy, pandas |

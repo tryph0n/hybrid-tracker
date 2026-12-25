@@ -33,7 +33,7 @@ from typing import Any
 
 from tracker import http
 from tracker.display.country_map import CODE_FIELD, TABLE_PATH, Box, union
-from tracker.display.static_files import hashed_name, merge_notice, serialize
+from tracker.display.static_files import hashed_name, serialize, write_static
 from tracker.paths import STATIC_DIR
 from tracker.schema import EUROPEAN_STATES
 
@@ -209,29 +209,22 @@ def write_cut(collection: dict[str, Any], static_dir: Path, table_path: Path) ->
     # The end-of-file hook of pre-commit adds a final newline; the hash must cover it.
     content = serialize(cut) + b"\n"
     name = hashed_name(content, FILE_PREFIX, ".geojson")
-    notice_path = static_dir / "NOTICE.txt"
-    old_notice = notice_path.read_text() if notice_path.exists() else None
-    notice = merge_notice(
-        old_notice,
-        f"{name}: a cut of Natural Earth 1:50m admin-0 countries,\n"
-        f"the {len(EUROPEAN_STATES)} states of the European list only.\n"
-        f"Source: {SOURCE_URL}\n"
-        f"Version: {VERSION}\n"
-        f"Licence: {LICENCE}\n"
-        "Made again with: uv run python scripts/cut_country_map.py\n",
-        FILE_PREFIX,
-    )
-    static_dir.mkdir(parents=True, exist_ok=True)
-    for old in static_dir.glob(f"{FILE_PREFIX}*.geojson"):
-        old.unlink()
-    (static_dir / name).write_bytes(content)
-    notice_path.write_text(notice)
     table = {
         "file": name,
         "ranges": list(MAP_RANGES),
         "boxes": code_boxes(cut),
     }
-    table_path.write_bytes(serialize(table) + b"\n")
+    entry = (
+        f"{name}: a cut of Natural Earth 1:50m admin-0 countries,\n"
+        f"the {len(EUROPEAN_STATES)} states of the European list only.\n"
+        f"Source: {SOURCE_URL}\n"
+        f"Version: {VERSION}\n"
+        f"Licence: {LICENCE}\n"
+        "Made again with: uv run python scripts/cut_country_map.py\n"
+    )
+    write_static(
+        static_dir, FILE_PREFIX, ".geojson", {name: content}, entry, table_path, table
+    )
     return name
 
 
