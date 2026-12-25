@@ -1021,6 +1021,7 @@ test the names: the review of the French text does.
 | Data and method | Données et méthode |
 | About | À propos |
 | Credits | Crédits |
+| Data and privacy | Données et confidentialité |
 | cluster (records of one incident) | regroupement |
 | count (noun) | décompte |
 | group (threat group) | groupe |
@@ -1034,7 +1035,7 @@ test the names: the review of the French text does.
 | hover (noun) | survol |
 | town centre (GeoNames) | centre de la localité |
 | place below the country | lieu plus précis que le pays |
-| serve (rows, a file) | fournir |
+| serve (rows, a file, a page, map tiles) | fournir |
 | fetch | récupération |
 | download | téléchargement |
 | de-duplication | déduplication |
@@ -1048,6 +1049,21 @@ test the names: the review of the French text does.
 | Ruled out | Écarté |
 | top N | top N |
 | tracker (the processing of the project) | tracker |
+| dashboard | tableau de bord |
+| front page (the site on GitHub Pages) | page d'accueil |
+| map tiles | tuiles de carte |
+| log (of a host) | journal |
+| controller (GDPR) | responsable du traitement |
+| processor (GDPR) | sous-traitant |
+| recipients (GDPR) | destinataires |
+| purpose (GDPR) | finalité |
+| basis (GDPR) | base juridique |
+| legitimate interest | intérêt légitime |
+| storage time | durée de conservation |
+| personal data | données à caractère personnel |
+| standard contractual clauses | clauses contractuelles types |
+| EU-U.S. Data Privacy Framework | cadre de protection des données UE-États-Unis |
+| supervisory authority | autorité de contrôle |
 
 A proper name stays as it is: the site name, the names of the sources, GeoNames,
 Hugging Face and the Hub. A new term goes in this table in the commit that uses it.
