@@ -768,7 +768,9 @@ def gnss_trace(layer: GnssLayer, dark: bool) -> go.Choroplethmap:
     """The trace of the GNSS layer: the cells by their id, coloured by level.
 
     The trace holds only what the colours and the hover use, in small number
-    types; the shapes stay in the file of the URL, which the browser fetches.
+    types; the shapes stay in the file of the URL, which the browser fetches. The
+    hover share is the share cut down to 0.1, not rounded, so a cell under a bound
+    never shows the bound.
 
     Args:
         layer: The layer of the period.
@@ -779,6 +781,9 @@ def gnss_trace(layer: GnssLayer, dark: bool) -> go.Choroplethmap:
     codes, marked = gnss_look.cell_levels(
         rows["low_quality_count"], rows["total_aircraft_count"]
     )
+    low = rows["low_quality_count"].to_numpy(dtype="int64")
+    total = rows["total_aircraft_count"].to_numpy(dtype="int64")
+    share = (low * 1000 // total / 10).astype("float32")
     scale = [
         [position, faded(look.fills[level], look.alpha)]
         for position, level in zip((0, 0.5, 1), gnss_look.LEVELS, strict=True)
@@ -800,7 +805,7 @@ def gnss_trace(layer: GnssLayer, dark: bool) -> go.Choroplethmap:
                 "width": np.where(marked, look.mark.width, look.plain.width),
             },
         },
-        text=rows["low_quality_percent"].round(1).to_numpy(dtype="float32"),
+        text=share,
         customdata=rows[
             ["low_quality_count", "total_aircraft_count", "days_with_data"]
         ].to_numpy(dtype="int32"),

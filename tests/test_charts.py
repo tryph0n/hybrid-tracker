@@ -1270,3 +1270,25 @@ def test_the_hover_of_a_layer_cell_names_the_cell_and_gives_its_share_counts_and
         pytest.approx(3.0),
         [3, 100, 28],
     )
+
+
+@pytest.mark.parametrize(
+    ("low", "total", "shown"),
+    [(1, 51, 1.9), (249, 2500, 9.9), (1, 50, 2.0), (1, 10, 10.0)],
+    ids=["under_2", "under_10", "at_2", "at_10"],
+)
+def test_the_hover_share_is_cut_down_so_a_cell_under_a_bound_never_shows_it(
+    low, total, shown
+):
+    rows = pd.DataFrame(
+        {
+            "cell_id": [1],
+            "low_quality_count": [low],
+            "total_aircraft_count": [total],
+            "days_with_data": [3],
+        }
+    )
+
+    trace = charts.gnss_trace(charts.GnssLayer(rows, "/cells.geojson"), False)
+
+    assert trace.text.tolist() == [pytest.approx(shown)]
