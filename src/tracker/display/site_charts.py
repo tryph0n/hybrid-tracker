@@ -157,7 +157,7 @@ THEME_SCRIPT = Template("""(function () {
   root.setAttribute("data-theme-script", "");
 })();
 """).substitute(key=json.dumps(THEME_KEY), control_id=json.dumps(THEME_CONTROL_ID))
-"""The theme script. It sets `pageTheme` last at load, so that a failure leaves it unset and the charts light."""
+"""The theme script. At load it sets `pageTheme`, then `data-theme-script` last, so that a failure leaves the charts light and the control hidden."""
 
 
 def chart_html(

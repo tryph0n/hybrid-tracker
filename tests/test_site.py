@@ -282,7 +282,7 @@ def test_the_band_has_the_logo_the_current_language_as_marked_text_and_a_link_to
     built, code, other
 ):
     text = (built / code / "index.html").read_text(encoding="utf-8")
-    band = text[text.index('<header class="band">') : text.index("</header>")]
+    band = band_of(text)
 
     assert '<img src="../logo.svg" alt="Europe Hybrid Incidents Tracker">' in band
     assert (built / "logo.svg").read_bytes() == (STATIC_DIR / "logo.svg").read_bytes()
@@ -435,6 +435,11 @@ def test_the_page_tells_the_wait_and_names_what_only_the_dashboard_gives_before_
     assert "the CSV downloads.</p>" in text
 
 
+def band_of(text):
+    """The band of a built page."""
+    return text[text.index('<header class="band">') : text.index("</header>")]
+
+
 @pytest.mark.parametrize("code", ["en", "fr"])
 def test_each_language_has_a_privacy_page_that_names_the_controller_the_contact_and_loads_only_the_theme_script(
     built, code
@@ -464,17 +469,12 @@ PAGES = [
 ]
 
 
-def band_of(text):
-    """The band of a built page."""
-    return text[text.index('<header class="band">') : text.index("</header>")]
-
-
 def control_of(text):
     """The label, the values and the texts of the options, and the id of the control in the band of a built page."""
     band = band_of(text)
     label = re.search(r'<label for="([^"]*)">([^<]*)</label>', band)
     assert label
-    select = re.search(rf'<select id="{label.group(1)}">(.*?)</select>', band)
+    select = re.search(rf'<select id="{label.group(1)}"[^>]*>(.*?)</select>', band)
     assert select
     return label.group(2), re.findall(
         r'<option value="([^"]*)">([^<]*)</option>', select.group(1)
@@ -492,7 +492,7 @@ def test_each_page_has_the_control_of_the_theme_in_the_band_next_to_the_language
     assert label == "Theme"
     assert options == [("system", "System"), ("light", "Light"), ("dark", "Dark")]
     assert band.index('class="theme-control"') < band.index('<nav class="languages">')
-    assert f'<select id="{THEME_CONTROL_ID}">' in band
+    assert f'<select id="{THEME_CONTROL_ID}" autocomplete="off">' in band
     assert f"document.getElementById({json.dumps(THEME_CONTROL_ID)})" in (
         built / "theme.js"
     ).read_text(encoding="utf-8")
