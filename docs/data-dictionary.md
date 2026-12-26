@@ -72,7 +72,8 @@ row of it is, and the dataset that holds it.
 | `quality.parquet` | One source in one data run. | both |
 
 The tables on disinformation and on GNSS interference are context tables: they hold
-no event, and no column joins them to `events`. They have one file for each month.
+no event, and no column joins them to `events`. `disinformation_cases` and
+`gnss_interference` have one file for each month.
 
 Read the data of today, or the data of a version with its tag:
 
@@ -112,7 +113,9 @@ The counts are those of the source, before the project adds the
 The table `events` has these columns, in this order, then the
 [cluster columns](#cluster-columns).
 
+```{container} columns-table
 {{ columns_table }}
+```
 
 An empty cell is null in the Parquet file and an empty field in the CSV file.
 
@@ -137,8 +140,7 @@ Two rows of different sources join one cluster when all of these are true:
 - Both have coordinates, less than 25 km apart, or the place of one is in the title
   of the other and the two titles are similar.
 
-The project corrects some pairs by hand, and a cluster never holds two rows of one
-source. The domain is not a condition, because two sources can put one incident in
+The project corrects some pairs by hand. The domain is not a condition, because two sources can put one incident in
 two domains. [Decision record 0004](decisions/0004-deduplication.md) gives the
 reasons and the measures.
 

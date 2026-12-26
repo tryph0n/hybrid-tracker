@@ -56,8 +56,8 @@ default_role = "literal"
 # Keep the straight quotes of docstrings and comments, as in the code.
 smartquotes = False
 
-# AutoAPI parses the source without importing it: the docs need none of the
-# app dependencies. Only the tracker package: the Streamlit page is a script.
+# AutoAPI parses the source without importing it. Only the tracker package: the
+# Streamlit page is a script.
 autoapi_dirs = ["../src/tracker"]
 autoapi_options = ["members", "undoc-members", "show-module-summary"]
 
@@ -69,11 +69,12 @@ html_css_files = ["mermaid.css"]
 html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")
 
 
-def schema_nodes(source: str) -> dict[str, ast.expr]:
-    """The top-level assignments of schema.py, read without importing it."""
+@functools.cache
+def assignments(path: Path) -> dict[str, ast.expr]:
+    """The top-level assignments of a module, read without importing it."""
     return {
         node.targets[0].id: node.value
-        for node in ast.parse(source).body
+        for node in ast.parse(path.read_text("utf-8")).body
         if isinstance(node, ast.Assign)
     }
 
@@ -84,7 +85,7 @@ def module_constants(path: Path, *keys: str) -> dict[str, object]:
     Reads a literal, a tuple of literals, `timedelta(days=N)` as the number N
     and `date(Y, M, D)` as a date.
     """
-    nodes = schema_nodes(path.read_text("utf-8"))
+    nodes = assignments(path)
     values = {}
     for key in keys:
         node = nodes[key]
@@ -137,11 +138,9 @@ def described_columns(path: Path, node: ast.expr) -> list[tuple[str, str]]:
         case ast.Constant(value=str(name)):
             return [(name, line_comments(path).get(node.lineno, ""))]
         case ast.Name(id=name):
-            return described_columns(
-                SCHEMA, schema_nodes(SCHEMA.read_text("utf-8"))[name]
-            )
+            return described_columns(SCHEMA, assignments(SCHEMA)[name])
         case ast.Starred(value=ast.Name(id=name)):
-            return described_columns(path, schema_nodes(path.read_text("utf-8"))[name])
+            return described_columns(path, assignments(path)[name])
         case ast.ListComp(elt=ast.JoinedStr(values=parts)):
             name = "".join(
                 part.value if isinstance(part, ast.Constant) else f"<{part.value.id}>"
@@ -158,7 +157,7 @@ def columns_table(list_name: str = "COLUMNS", required_name: str = "REQUIRED") -
         list_name: The list of the columns.
         required_name: The list of the columns that are never empty.
     """
-    nodes = schema_nodes(SCHEMA.read_text(encoding="utf-8"))
+    nodes = assignments(SCHEMA)
     required = ast.literal_eval(nodes[required_name])
     allowed = {
         key.value: ast.literal_eval(nodes[value.id])
@@ -177,14 +176,14 @@ def columns_table(list_name: str = "COLUMNS", required_name: str = "REQUIRED") -
 
 def described_table(path: Path, list_name: str) -> str:
     """Markdown table of the columns of a list of a module: name and description."""
-    node = schema_nodes(path.read_text("utf-8"))[list_name]
+    node = assignments(path)[list_name]
     rows = [f"| `{name}` | {text} |" for name, text in described_columns(path, node)]
     return "\n".join(["| Column | Description |", "|---|---|", *rows])
 
 
 def european_states() -> str:
     """The states of the scope, by name, each one with its code."""
-    codes = schema_nodes(SCHEMA.read_text("utf-8"))["EUROPEAN_STATES"].args[0]
+    codes = assignments(SCHEMA)["EUROPEAN_STATES"].args[0]
     names = sorted((country_name(code), code) for code in ast.literal_eval(codes))
     return ", ".join(f"{name} (`{code}`)" for name, code in names)
 
@@ -213,7 +212,5 @@ myst_substitutions = {
     "sources_table": described_table(SCHEMA, "SOURCE_COLUMNS"),
     "quality_table": described_table(SOURCE_DIR / "pipeline" / "quality.py", "COLUMNS"),
     "european_states": european_states(),
-    "schema_version": schema_nodes(SCHEMA.read_text(encoding="utf-8"))[
-        "SCHEMA_VERSION"
-    ].value,
+    "schema_version": assignments(SCHEMA)["SCHEMA_VERSION"].value,
 }

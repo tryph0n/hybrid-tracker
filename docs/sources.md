@@ -7,9 +7,9 @@ then the sources that wait for a permission and those that the project does not 
 
 ## In the data
 
-The key names a source in the [published tables](data-dictionary.md#tables). The
-project uses GeoNames and MISP galaxy only to complete the other sources, so their
-keys are in no table.
+The key names a source in the [published tables](data-dictionary.md#tables).
+GeoNames gives the coordinates of towns and MISP galaxy gives the table
+`threat_actors`, so their keys are in no `source` column.
 
 | Source | Key | Dataset | Licence | Checked |
 | --- | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ request.
 | --- | --- | --- |
 | ISD, Authoritarian Interference Tracker | [No bulk republication without written permission](https://interference.isdglobal.org/terms) | 24 November 2026 |
 | Washington Institute, Iranian External Operations | [All rights reserved](https://www.washingtoninstitute.org/about/rights-permissions) | 24 November 2026 |
-| Freedom House, transnational repression | [No redistribution without written permission](https://freedomhouse.org/about-us/content-permissions) | 24 November 2026 |
+| Freedom House, transnational repression (no data file; database on request) | [No redistribution without written permission](https://freedomhouse.org/about-us/content-permissions) | 24 November 2026 |
 | GPSJam | [None stated](https://gpsjam.org/about) | 24 November 2026 |
 
 A yes moves a source to "In the data", and a no moves it to "Not used".
