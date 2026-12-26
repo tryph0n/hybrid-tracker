@@ -3,7 +3,7 @@
 from collections.abc import Callable
 
 import pytest
-from checks import SCROLL_SELECTOR, watch
+from checks import SCROLL_SELECTOR, SETTLED, watch
 from conftest import WIDTHS
 from playwright.sync_api import Browser, Page, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
@@ -141,6 +141,7 @@ def test_the_frame_is_hidden_and_leaves_the_page_where_it_is(open_page, width):
         assert frame.get_attribute("tabindex") == "-1"
         assert frame.bounding_box()["height"] <= 1
         assert moves_into_view(page)
+        page.wait_for_function(SETTLED, timeout=SETTLE_MS)
 
         downloads = page.evaluate(TOP_OF_DOWNLOADS)
         page.evaluate(
