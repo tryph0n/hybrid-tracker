@@ -1,40 +1,47 @@
 # High-level design
 
-This page shows how the parts of the system fit and why they are built so. It
-gives the reasons that a decision record or the maintainer guide holds, and it
-links them. For the detail, it links the generated [architecture page](architecture.md),
-the [data dictionary](data-dictionary.md), the [maintainer guide](maintainer.md)
-and the [decision records](decisions/index.md), and it copies none of their tables.
+Once a day, the project downloads the new data of its sources on hybrid
+incidents in Europe, builds one table of events from them, and publishes two
+public datasets on Hugging Face. A dashboard and a static front page show the
+dataset that holds the rows of every source.
 
-A part that is not yet built is marked "planned", with its ticket.
+Three other pages hold the detail: the [data dictionary](data-dictionary.md)
+lists the columns, the [architecture page](architecture.md) shows how the code is
+split, and the [maintainer guide](maintainer.md) gives the procedures.
+
+How does the data get from the sources to the readers? Each arrow says what
+moves:
 
 ```mermaid
-flowchart LR
-  sources("Sources and references")
-  pipeline["Pipeline (GitHub Actions)"]
-  raw[("Private raw store")]
-  open[("Open dataset, CC BY 4.0")]
-  nc[("NonCommercial dataset, CC BY-NC 4.0")]
-  image("Docker image on Docker Hub")
-  render("App on Render")
-  docs("Docs on Read the Docs")
-  pages("Front page on GitHub Pages")
-  alerts("Alerts to the owner")
-  sources --> pipeline
-  pipeline <--> raw
-  pipeline --> open
-  pipeline --> nc
-  pipeline --> image
-  image --> render
-  nc --> render
-  pipeline --> pages
-  pipeline --> alerts
-  repo("GitHub repository") --> docs
+flowchart TB
+  accTitle: Data path, from the sources to the readers
+  sources["Source datasets and reference files"]
+  run["Daily data run on GitHub Actions"]
+  subgraph stores["Hugging Face stores"]
+    nc[("NonCommercial dataset<br>CC BY-NC 4.0")]
+    raw[("Private raw store")]
+    open[("Open dataset<br>CC BY 4.0")]
+  end
+  dashboard["Dashboard on Render"]
+  front["Front page on GitHub Pages"]
+  visitors["Visitors"]
+  users["Data users"]
+  sources -- "downloaded files" --> run
+  run -- "rows of every source" --> nc
+  run -- "downloaded files" --> raw
+  run -- "rows under an open licence" --> open
+  nc -- "published tables" --> dashboard
+  nc -- "published tables" --> front
+  nc -- "Parquet and CSV files" --> users
+  open -- "Parquet and CSV files" --> users
+  dashboard -- "maps, charts and filters" --> visitors
+  front -- "one-page summary" --> visitors
 ```
 
 ## Sources
 
-A source is a dataset that gives events. The registry `SOURCES` in
+A source is a dataset that gives events or a context table. The registry
+`SOURCES` in
 [`src/tracker/sources/__init__.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources/__init__.py)
 holds the sources, for example `eodi`, `leiden`, `eurepoc`, `cedb`, `stanford` and
 `euvsdisinfo`. A source has a kind: `live` is downloaded again each day, `static`
@@ -50,54 +57,86 @@ Each entry has a licence family, `open` or `nc` (NonCommercial). The family
 decides which published dataset holds the rows, because a NonCommercial source
 cannot be merged into a CC BY table
 ([record 0003](decisions/0003-storage.md)). The licence of each source, and the
-page that states it, are in [sources](sources.md); the source table of the
-[architecture page](architecture.md) lists them as the code has them.
+page that states it, are in [sources](sources.md).
 
-## Pipeline and schedule
+## Runs
 
-Three workflows run the system:
+Four GitHub Actions workflows run the system:
 [`ci.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/ci.yml)
 checks the code,
 [`data.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/data.yml)
-refreshes and publishes the data, and
+refreshes and publishes the data,
 [`deploy.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/deploy.yml)
-publishes and deploys the image. The [architecture page](architecture.md) shows
-the job graph and the condition of each job. The runs are:
+publishes the image of the dashboard, and
+[`pages.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/pages.yml)
+builds the front page. This table gives the jobs of each run, and what the run
+changes outside GitHub Actions:
 
-- A pull request run (`ci.yml`): Lint, Tests, Docs, Changelog and Docker build
-  check. It refreshes no data, publishes nothing and deploys nothing.
-- A push to `main`: `ci.yml` runs all its jobs, the Docker build check included. When the push changes a file of
-  the image, `deploy.yml` also runs: Checks (a call of `ci.yml`), then Docker
-  image and Deploy to Render, once the variable and the secret of each are set.
-  A failed check stops the deploy.
-- The daily run (`data.yml`): an external scheduler starts it at 04:17 UTC with
-  a dispatch call that sets the input `scheduled` to true. It runs Data, then
-  Hugging Face publish, GitHub Pages, Source alerts, Close failure issue and
-  Heartbeat. Report failure runs on a failure. GitHub Pages deploys the static
-  front page and checks that its two pages answer; no job changes a file of the
-  repository.
-- A manual run of `data.yml` on `main`: as the daily run, except that it never
-  runs Close failure issue or Heartbeat, because the input `scheduled` is false
-  by default. A manual run with `scheduled` true is the way to start a missed
-  daily run. With the `history` input set, it also runs Stanford history.
-- A manual run of `data.yml` on another branch: Data starts, but the raw store
-  refuses its token, because the `branch` claim is not `main`. Hugging Face
-  publish, GitHub Pages and Source alerts need the branch `main`, so they do
-  not run. Report failure runs on a failure.
+| Run | Workflow | Jobs | What it changes |
+| --- | --- | --- | --- |
+| Pull request | `ci.yml` | Lint, Tests, Docs, Changelog and Docker build check | Nothing |
+| Push to `main` | `ci.yml` | The same five jobs | Nothing |
+| Push to `main` that changes a file of the image | `ci.yml` and `deploy.yml` | In `deploy.yml`: Checks (the five jobs of `ci.yml`), then Docker image and GitHub Pages at the same time, then Deploy to Render after Docker image | The image on Docker Hub, the dashboard and the front page |
+| Daily, at 04:17 UTC | `data.yml` with the input `scheduled` | The jobs of the diagram below, then Close failure issue and Heartbeat | The three stores, the front page and the alert issues |
+| Manual, on `main` | `data.yml` | The jobs of the diagram below, and Stanford history with the input `history` | The three stores, the front page and the source alert issues. It closes no failure issue and sends no ping, unless the input `scheduled` is true |
+| Manual, on another branch | `data.yml` | Data, which fails because the raw store accepts only `main`, then Report failure | The failure issue |
+| Front page, by hand on `main` | `pages.yml` | GitHub Pages | The front page |
+
+A failed check stops `deploy.yml` before the image and the front page.
+
+What does each job of the daily run pass to the next one?
+
+```mermaid
+flowchart TB
+  accTitle: Daily run, the jobs on the path of the data
+  scheduler["External scheduler, 04:17 UTC"]
+  subgraph workflow["The data.yml workflow"]
+    direction TB
+    data["Data"]
+    publish["Hugging Face publish"]
+    alerts["Source alerts"]
+    pages["GitHub Pages"]
+    data -- "published tables" --> publish
+    data -- "alerts file" --> alerts
+    publish -- "NonCommercial dataset" --> pages
+  end
+  scheduler -- "starts the run" --> workflow
+```
+
+Data downloads the live sources, keeps the files in the raw store, builds the
+tables from that store and checks each source. GitHub Pages waits for the
+publish, because it builds the front page from the published dataset and not
+from the files of the run.
+
+Four more jobs of `data.yml` pass nothing to the jobs of the diagram:
+
+| Job | When it runs | What it does |
+| --- | --- | --- |
+| Report failure | A job of the run failed or reached its time limit. | It opens the failure issue, or comments on the open one. |
+| Close failure issue | The input `scheduled` is true, and no job of the run failed. | It closes the failure issue. |
+| Heartbeat | The input `scheduled` is true, and Data, Hugging Face publish and Source alerts did not fail. It does not wait for GitHub Pages or Stanford history. | It pings a monitor, which alerts the owner when no ping arrives. |
+| Stanford history | The input `history` is true, on `main`, after Data. | It adds the older days of the Stanford table to the raw store. The next data run publishes them. |
 
 `data.yml` has no `schedule` trigger, because GitHub does not start such a run
 on time: "The `schedule` event can be delayed during periods of high loads of
 GitHub Actions workflow runs"
 ([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
 The daily runs of 2026-11-24 to 2026-11-30 started between 13:08 and 15:35 UTC
-for a cron of 04:17 UTC. The external scheduler sends the dispatch call on
-time, and a late GitHub tick would also start a second run each day.
+for a cron of 04:17 UTC. An external scheduler now sends the dispatch call on
+time, with the input `scheduled` set to true, and a late GitHub tick would
+start a second run each day.
 
-Only one run of a concurrency group goes at a time, and no run cancels another.
-`data.yml` has the group `data`, because the daily run and a manual run
-must not publish, tag and write the quality table together. `deploy.yml` has the
-group `deploy`. `ci.yml` has one group for each branch and each caller, so a
-pull request never holds back a run of `main`.
+Runs of one concurrency group go one at a time, and a new run never cancels the
+one that runs:
+
+- `data`: a daily run and a manual run must not publish, tag and write the
+  quality table together.
+- `deploy`: a second push waits until the deploy of the first one ends.
+- `pages`: the front page has one deploy at a time, whichever run starts it. No
+  waiting job is dropped, because a cancelled job of a data run would open the
+  failure issue.
+- `ci.yml` has one group for each branch and each caller, so a pull request
+  never holds back a run of `main`.
 
 ## Stores and published datasets
 
@@ -120,95 +159,86 @@ A schema change creates a version tag on the datasets. A tag is never moved
 or recreated, because a reader who pins a tag must get the same data. The
 columns are in the [data dictionary](data-dictionary.md).
 
-## App and docs
+## App, front page and docs
 
-The dashboard is a Streamlit app in a Docker image. The pipeline pushes the
-image to Docker Hub and tells Render to deploy it. The app reads
-`events.parquet` of the NonCommercial dataset, at a revision that defaults to
-`main`. After one hour, it reads the file again in the background and shows
-the data that it has in the meantime. When the Hub cannot be read, it keeps
-the data of its last good read, or reads a snapshot that the image build
-bundles when it has none, and the footer says which (section
-[Dashboard data](maintainer.md#dashboard-data) of the maintainer guide). A free
-Render service stops after 15 minutes without traffic and takes about one
-minute to restart ([record 0005](decisions/0005-pages-and-design.md)).
+The dashboard is a Streamlit app in a Docker image, on Render. When a push to
+`main` changes a file of the image,
+[`deploy.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/deploy.yml)
+builds the image, scans it, pushes it to Docker Hub and calls the deploy hook of
+Render.
 
-The docs are the `docs/` folder. Read the Docs builds them with Sphinx. The API
-pages come from the docstrings, and the architecture page comes from the code
-([`scripts/architecture.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/scripts/architecture.py)).
-Read the Docs also builds each pull request, and the Docs job builds the same
-pages with warnings as errors, so a broken page fails before the merge.
+The dashboard reads the NonCommercial dataset on the Hub: the events, the
+quality table, the threat groups and the GNSS interference layer. It reads the
+revision `main` by default, so new data needs no deploy. After one hour, it
+reads the dataset again in the background and shows the data that it has in the
+meantime. When the Hub cannot be read, it keeps the data of its last good read.
+When it has none, it reads the snapshot of the events that the image holds. The
+footer says which data the page shows (section
+[Dashboard data](maintainer.md#dashboard-data) of the maintainer guide).
 
-The data run builds a static front page and deploys it to GitHub Pages, at
-https://tryph0n.github.io/hybrid-tracker/ after the first data run on `main`
-([#73](https://github.com/tryph0n/hybrid-tracker/issues/73)).
+A free Render service stops after 15 minutes without traffic and takes about one
+minute to restart ([record 0005](decisions/0005-pages-and-design.md)). The
+[front page](https://tryph0n.github.io/hybrid-tracker/) is static, so it opens
+at once while the dashboard restarts.
+[`pages.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/pages.yml)
+builds the front page from the NonCommercial dataset on the Hub.
+
+The docs are the `docs/` folder. Read the Docs builds them with Sphinx, and the
+API pages come from the docstrings. Read the Docs also builds each pull request,
+and the Docs job builds the same pages with warnings as errors, so a broken page
+fails before the merge.
 
 ## Alerts
 
-These signals tell the owner that the data does not refresh. The section
-[Alerts](maintainer.md#alerts) of the maintainer guide holds the detail and the
-actions.
+Three signals tell the owner that the data does not refresh:
 
-- A failed daily or manual run opens one issue with the label
-  `pipeline-failure`. The next successful daily run closes it.
-- A successful daily run pings a heartbeat monitor, which alerts the owner
-  when no ping arrives. It catches a daily run that the external scheduler does
-  not start, which fails nothing. The scheduler holds a GitHub token with the
-  repository permission "Actions: write" on this repository only, because the
-  dispatch call needs it and nothing more
-  ([GitHub REST](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens)).
-- The heartbeat waits for Data, Hugging Face publish and Source alerts only: a
-  failed GitHub Pages job opens the failure issue and does not stop the ping.
-- A source with a cause in the quality check gets its own issue, with the label
-  `source-alert`.
+- a failed data run opens an issue;
+- a heartbeat monitor sends an alert when no ping of a daily run arrives, also
+  when the run never started;
+- a source with a problem in the quality check gets its own issue.
+
+The section [Alerts](maintainer.md#alerts) of the maintainer guide gives the
+action for each one.
 
 ## Trust boundaries and permissions
 
-A job gets `contents: read` by default. A job that needs more sets its own
-permissions, which replace the default. Each job below adds what its comment or
-its work needs. The jobs with no block keep the default.
+A job gets `contents: read` by default, in each workflow file. This table lists
+the jobs that set other permissions, which replace the default:
 
 | Job | Permissions | Why |
 | --- | --- | --- |
 | Data | `contents: read`, `id-token: write` | The raw store signs in with the OIDC token of the run. |
-| Stanford history | `contents: read`, `id-token: write` | The same, for the history run. |
+| Stanford history | `contents: read`, `id-token: write` | The same, for the history. |
 | Hugging Face publish | `contents: read`, `id-token: write` | The publisher signs in with the OIDC token of the run. |
-| Docker image | `contents: read`, `id-token: write`, `attestations: write`, `artifact-metadata: write` | The attestation of the build provenance is signed with the OIDC token of the run (step "Attest the build provenance"). |
-| Lint | `contents: read` | The default: it only reads the repository. |
-| Tests | `contents: read` | The default: it only reads the repository. |
-| Checks | `contents: read` | It calls `ci.yml`, whose jobs only read the repository. |
-| Docs | `contents: read` | The default: it only reads the repository. |
-| Changelog | `contents: read` | The default: it only reads the repository. |
-| Docker build check | `contents: read` | The default: it only reads the repository. |
-| Deploy to Render | none | It has no checkout and calls no GitHub API: it calls the deploy hook with a secret. |
-| Heartbeat | `contents: read` | The default: it pings the monitor with a secret and needs nothing more. |
-| Report failure | `issues: write` | It opens or comments on the failure issue. |
-| GitHub Pages | `contents: read`, `pages: write`, `id-token: write` | It deploys the site artifact to GitHub Pages, which checks the OIDC token of the run. |
+| GitHub Pages | `contents: read`, `pages: write`, `id-token: write` | It deploys the front page to GitHub Pages, which checks the OIDC token of the run. |
 | Source alerts | `contents: read`, `issues: write` | It opens, comments on or closes the source alert issues. |
+| Report failure | `issues: write` | It opens or comments on the failure issue. |
 | Close failure issue | `issues: write` | It closes the failure issue. |
+| Docker image | `contents: read`, `id-token: write`, `attestations: write`, `artifact-metadata: write` | The attestation of the build provenance is signed with the OIDC token of the run. |
+| Deploy to Render | none | It has no checkout and calls no GitHub API: it calls the deploy hook with a secret. |
 
-A test compares this table with the workflow files, so a change of the
+Lint, Tests, Docs, Changelog, Docker build check, Checks and Heartbeat keep the
+default. A test compares this section with the workflow files, so a change of the
 permissions of one job fails until the table follows.
 
 Access to the stores is keyless. Each store has a Trusted Publisher with the
 repository `tryph0n/hybrid-tracker`, the branch `main` and the workflow
 `data.yml`, and it accepts a token only when these claims match exactly
-([record 0003](decisions/0003-storage.md)). The steps of the Data job that use
-the raw store run in each run of `data.yml`, with no branch condition. A pull
-request run does not run them, because `ci.yml` has no such job. A manual run on another branch
-runs them with a token whose `branch` claim is not `main`. A pull request from
-a fork gets no repository secrets and a read-only token
+([record 0003](decisions/0003-storage.md)). A pull request from a fork gets no
+repository secrets and a read-only token
 ([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)).
 
 The external scheduler that starts the daily run is outside this repository. It
 holds a GitHub token with the repository permission "Actions: write" on this
-repository only ([GitHub REST](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens)),
-because the dispatch call needs it and nothing more.
+repository only, because the dispatch call needs it and nothing more
+([GitHub REST](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens)).
 
 The repository secrets are `DOCKERHUB_TOKEN`, `RENDER_DEPLOY_HOOK_URL`,
-`EUVSDISINFO_API_URL`, `EUVSDISINFO_API_KEY` and `HEARTBEAT_URL`, and the repository variable is `DOCKER_IMAGE`; the section
-[Settings](maintainer.md#settings) of the maintainer guide says what each one holds.
-The datasets, the docs and the app are public and need no credential to read.
+`EUVSDISINFO_API_URL`, `EUVSDISINFO_API_KEY` and `HEARTBEAT_URL`, and the
+repository variable is `DOCKER_IMAGE`. The section
+[Settings](maintainer.md#settings) of the maintainer guide says what each one
+holds. The two datasets, the docs, the dashboard and the front page are public
+and need no credential to read.
 
 ## Main decisions
 
@@ -229,6 +259,5 @@ Each record holds the reason and the alternatives rejected.
 - [Record 0008](decisions/0008-no-news-pipeline.md): the project builds no news
   pipeline, so new events come only from the event sources of the registry.
 
-The hosts (Render, Docker Hub, GitHub Pages, the heartbeat monitor and Read the Docs) have no
-record: the page states them as facts, and no record gives the reason of the
-choice.
+No record gives the reason for the hosts (Render, Docker Hub, GitHub Pages, the
+heartbeat monitor and Read the Docs).

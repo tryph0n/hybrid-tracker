@@ -66,9 +66,10 @@ disinformation cases, one row per case, with no event, in both datasets.
 | [Stanford GNSS interference](https://rfi.stanford.edu) | Daily share of aircraft with a low navigation integrity category, by H3 cell (a context table, in the NonCommercial dataset only). Source: Stanford GPS Lab, rfi.stanford.edu. | Daily refresh | CC BY-NC 4.0 |
 | [EUvsDisinfo, Disinfo Database](https://euvsdisinfo.eu/) | Cases of pro-Kremlin disinformation that EUvsDisinfo records since 2022, one row per case (a context table, not events; the countries are those that the claim is about). Source: EUvsDisinfo, East StratCom Task Force of the EEAS. | Daily refresh | Reuse authorised with acknowledgement of the source (EEAS legal notice) |
 
-Each day at 04:17 UTC, the pipeline downloads each daily source again, checks every row,
-publishes the two datasets, then updates the dashboard. See the
-[architecture page](https://hybrid-tracker.readthedocs.io/en/latest/architecture.html).
+Each day at 04:17 UTC, the pipeline downloads each daily source again, checks every row
+and publishes the two datasets. The dashboard then reads the new version by itself. The
+[high-level design](https://hybrid-tracker.readthedocs.io/en/latest/high-level-design.html#runs)
+lists each run and what it changes.
 
 ## How it is built
 
@@ -76,32 +77,33 @@ Python 3.13, with pandas, DuckDB, Streamlit, Plotly, huggingface_hub,
 RapidFuzz, h3, pycountry, openpyxl and brotli at run time, each pinned to an
 exact version in `pyproject.toml`, with the lockfile `uv.lock`.
 
-The parts of the system, as the
-[high-level design](https://hybrid-tracker.readthedocs.io/en/latest/high-level-design.html)
-shows them:
+How does the data get from the sources to the readers? Each arrow says what
+moves:
 
 ```mermaid
-flowchart LR
-  sources("Sources and references")
-  pipeline["Pipeline (GitHub Actions)"]
-  raw[("Private raw store")]
-  open[("Open dataset, CC BY 4.0")]
-  nc[("NonCommercial dataset, CC BY-NC 4.0")]
-  image("Docker image on Docker Hub")
-  render("App on Render")
-  docs("Docs on Read the Docs")
-  pages("Front page on GitHub Pages")
-  alerts("Alerts to the owner")
-  sources --> pipeline
-  pipeline <--> raw
-  pipeline --> open
-  pipeline --> nc
-  pipeline --> image
-  image --> render
-  nc --> render
-  pipeline --> pages
-  pipeline --> alerts
-  repo("GitHub repository") --> docs
+flowchart TB
+  accTitle: Data path, from the sources to the readers
+  sources["Source datasets and reference files"]
+  run["Daily data run on GitHub Actions"]
+  subgraph stores["Hugging Face stores"]
+    nc[("NonCommercial dataset<br>CC BY-NC 4.0")]
+    raw[("Private raw store")]
+    open[("Open dataset<br>CC BY 4.0")]
+  end
+  dashboard["Dashboard on Render"]
+  front["Front page on GitHub Pages"]
+  visitors["Visitors"]
+  users["Data users"]
+  sources -- "downloaded files" --> run
+  run -- "rows of every source" --> nc
+  run -- "downloaded files" --> raw
+  run -- "rows under an open licence" --> open
+  nc -- "published tables" --> dashboard
+  nc -- "published tables" --> front
+  nc -- "Parquet and CSV files" --> users
+  open -- "Parquet and CSV files" --> users
+  dashboard -- "maps, charts and filters" --> visitors
+  front -- "one-page summary" --> visitors
 ```
 
 The five required checks of a pull request are `Lint`, `Tests`, `Docs`,
@@ -118,8 +120,8 @@ More detail:
 and [permissions](https://hybrid-tracker.readthedocs.io/en/latest/permissions.html)
 of the sources.
 
-The data run also builds a static front page and deploys it to GitHub Pages
-([#73](https://github.com/tryph0n/hybrid-tracker/issues/73)).
+The static front page on GitHub Pages is built from the NonCommercial dataset: after
+each data run, after a merge that changes a file of the dashboard image, or by hand.
 
 Planned, not built yet: an adapter for
 each source that gives its permission

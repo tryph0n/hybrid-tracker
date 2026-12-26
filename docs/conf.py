@@ -33,11 +33,13 @@ mermaid_version = "12.4.0"
 # the Dagre layout and the classic look of Mermaid 11. The extension sets the
 # theme. startOnLoad stays false: the extension starts the render itself.
 # wrappingWidth stops Mermaid 12 from wrapping the labels that 11 kept on one line.
+# useMaxWidth false writes the natural size on each diagram: _static/mermaid.css
+# keeps it and only shrinks a diagram that is wider than the text.
 mermaid_init_config = {
     "startOnLoad": False,
     "layout": "dagre",
     "look": "classic",
-    "flowchart": {"wrappingWidth": 1000},
+    "flowchart": {"wrappingWidth": 1000, "useMaxWidth": False},
 }
 exclude_patterns = ["_build"]
 # Docstrings use single backticks for code, as Markdown does.
@@ -52,6 +54,8 @@ autoapi_options = ["members", "undoc-members", "show-module-summary"]
 
 html_theme = "furo"
 html_title = project
+html_static_path = ["_static"]
+html_css_files = ["mermaid.css"]
 # Set by Read the Docs; empty in local and CI builds.
 html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")
 
