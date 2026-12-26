@@ -281,21 +281,12 @@ def timeline_alt(weekly: bool, group: str | None = None) -> str:
         group: The group that the chart is about, when a page draws one chart
             for each group, or None.
     """
-    if group is None:
-        return (
-            gettext("Bar chart of the incidents per week, by domain")
-            if weekly
-            else gettext("Bar chart of the incidents per month, by domain")
-        )
-    return (
-        gettext(
-            "Bar chart of the incidents per week, by domain: %(group)s", group=group
-        )
+    name = (
+        gettext("Bar chart of the incidents per week, by domain")
         if weekly
-        else gettext(
-            "Bar chart of the incidents per month, by domain: %(group)s", group=group
-        )
+        else gettext("Bar chart of the incidents per month, by domain")
     )
+    return name if group is None else formats.join(name, group)
 
 
 def domain_mix_alt(group: str | None = None) -> str:
@@ -304,9 +295,8 @@ def domain_mix_alt(group: str | None = None) -> str:
     Args:
         group: The group that the chart is about, or None.
     """
-    if group is None:
-        return gettext("Bar chart of the incidents per domain")
-    return gettext("Bar chart of the incidents per domain: %(group)s", group=group)
+    name = gettext("Bar chart of the incidents per domain")
+    return name if group is None else formats.join(name, group)
 
 
 def tile_helps(

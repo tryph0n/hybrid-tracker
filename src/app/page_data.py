@@ -128,9 +128,7 @@ def sources_section(
     section_header("sources")
     st.dataframe(
         table.drop(columns=["Key", "From", "To"]),
-        alt=gettext(
-            "Table of the sources, with their update, rows, dates, licence and link"
-        ),
+        alt=gettext("Sources, with their rows, dates and licence"),
         # A missing value shows as a blank cell, not "None", and Rows stays a
         # number column, so it sorts as numbers.
         placeholder="",
@@ -242,10 +240,7 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
         return
     st.dataframe(
         table,
-        alt=gettext(
-            "Table of the freshness of each source, with its rows, the rows added "
-            "and removed, its newest event and its last fetch"
-        ),
+        alt=gettext("Freshness of each source"),
         hide_index=True,
         column_config=column_config(
             FRESHNESS_LABELS,
@@ -286,9 +281,7 @@ def definitions_section() -> None:
     section_header("definitions")
     st.dataframe(
         definitions_table(),
-        alt=gettext(
-            "Table of the definitions of each domain, attribution and event status"
-        ),
+        alt=gettext("Definitions of each domain, attribution and event status"),
         hide_index=True,
         column_config=column_config(DEFINITIONS_LABELS),
     )

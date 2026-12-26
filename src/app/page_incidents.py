@@ -173,7 +173,7 @@ def render(loaded: cache.Loaded) -> None:
     chosen = incident_table(
         lines,
         link_sources,
-        gettext("Table of the incidents of the selection, one line for each incident"),
+        gettext("Incidents of the selection, one line for each incident"),
         with_place=True,
         column_order=incidents_columns(where),
         pin_date=True,

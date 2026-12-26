@@ -307,6 +307,7 @@ def timeline(
     theme: Theme,
     data_date: str,
     level: Literal[2, 3],
+    group: str | None = None,
 ) -> None:
     """Draw the timeline by domain with its notes.
 
@@ -318,6 +319,8 @@ def timeline(
         data_date: The date of the data, `Loaded.revision_date`: the bar of its
             bin is drawn lighter. An empty text draws every bar in full.
         level: The level of the heading: 2 for a section, 3 for a sub-section.
+        group: The country that the chart is about, for its name, or None when it
+            shows the whole selection.
     """
     weekly = timeline_inputs(filters.days, stops).weekly
     timeline_text = shown_timeline_notes(shown, stops, weekly, data_date)
@@ -327,7 +330,7 @@ def timeline(
                 shown, stops, filters, theme, data_date, session_language()
             ),
             config=chart_config(),
-            alt=timeline_alt(weekly),
+            alt=timeline_alt(weekly, group),
         )
         st.markdown(timeline_text.visible)
         chart_blocks(timeline_text)
@@ -385,9 +388,7 @@ def latest_incidents(
     incident_table(
         latest,
         shown.link_sources,
-        gettext(
-            "Table of the latest incidents, with their date, title, country and domain"
-        ),
+        gettext("Latest incidents"),
         columns=LATEST_COLUMNS,
     )
     st.caption(latest_caption(len(latest)))
@@ -423,9 +424,7 @@ def countries_block(
         st.header(gettext("Countries affected: top %(count)d", count=len(top)))
         st.dataframe(
             top[["country", "events"]],
-            alt=gettext(
-                "Table of the countries with the most incidents, with the count of each"
-            ),
+            alt=gettext("Countries affected, with the incidents of each"),
             hide_index=True,
             placeholder="",
             column_config={

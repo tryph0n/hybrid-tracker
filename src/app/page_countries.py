@@ -183,15 +183,14 @@ def country_panels(
         incidents_page: The Incidents page.
     """
     tiles(shown, incidents_page, code)
-    overview.timeline(shown, stops, filters, theme, data_date, level=3)
-    domain_mix_card(gettext("Domains"), shown.in_domain, theme, level=3)
+    name = country_name(code)
+    overview.timeline(shown, stops, filters, theme, data_date, level=3, group=name)
+    domain_mix_card(gettext("Domains"), shown.in_domain, theme, level=3, group=name)
     st.subheader(gettext("Latest incidents"))
     incident_table(
         shown.lines.head(LATEST),
         shown.link_sources,
-        gettext(
-            "Table of the latest incidents of this country, with their date, title and domain"
-        ),
+        formats.join(gettext("Latest incidents"), name),
         columns=("date", "title", "domain_label"),
     )
     st.caption(
@@ -269,8 +268,7 @@ def ranking_table(ranking: pd.DataFrame, theme: charts.Theme) -> None:
     st.dataframe(
         ranking[["rank", "country", "events", "main_domain"]],
         alt=gettext(
-            "Table of the ranking of the states, with the rank, the incidents and "
-            "the main domain of each"
+            "Ranking of the states, with the incidents and the main domain of each"
         ),
         hide_index=True,
         placeholder="",

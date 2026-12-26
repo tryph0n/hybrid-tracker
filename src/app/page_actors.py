@@ -234,10 +234,7 @@ def groups_block(rows: pd.DataFrame, loaded: cache.Loaded) -> None:
     order = [name for name in config if name in found.columns]
     st.dataframe(
         found,
-        alt=gettext(
-            "Table of the groups, with their aliases, incidents, sources, country "
-            "of origin and the words of the publisher"
-        ),
+        alt=gettext("Groups named by the sources, with the incidents of each"),
         hide_index=True,
         column_config={name: config[name] for name in order},
         column_order=order,
@@ -347,10 +344,7 @@ def level_row(
                     "incidents": list(found.attributed_by.values()),
                 }
             ),
-            alt=gettext(
-                "Table of who attributed the incidents, with their count: %(group)s",
-                group=group,
-            ),
+            alt=formats.join(gettext("Who attributed the incidents"), group),
             hide_index=True,
             placeholder="",
             column_config={
@@ -409,10 +403,9 @@ def charts_of(
         cache.country_domain_chart(
             counts.by_country_domain, counts.by_country, theme, TOP_COUNTRIES, lang
         ),
-        alt=gettext(
-            "Stacked bar chart of the incidents per country affected, by domain: "
-            "%(group)s",
-            group=group,
+        alt=formats.join(
+            gettext("Bar chart of the incidents per country affected, by domain"),
+            group,
         ),
         config=charts.chart_config(),
         key=f"{key}_countries",

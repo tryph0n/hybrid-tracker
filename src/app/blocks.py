@@ -297,10 +297,7 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
     }
     st.dataframe(
         top[["state", "incidents", *levels, "origin_only"]],
-        alt=gettext(
-            "Table of the states named by the sources, with their incidents, "
-            "in total and at each level"
-        ),
+        alt=gettext("States named by the sources, with the incidents at each level"),
         hide_index=True,
         placeholder="",
         column_config={
@@ -718,6 +715,7 @@ def domain_mix_card(
     theme: Theme,
     level: Literal[2, 3],
     note: DomainNote | None = None,
+    group: str | None = None,
 ) -> None:
     """Draw the card of the domain bars: its heading, the chart, its note and its caption.
 
@@ -730,12 +728,14 @@ def domain_mix_card(
         theme: The theme of the chart.
         level: The level of the heading, as for `chart_card`.
         note: The facts of the note after the chart, or None for no note.
+        group: The country that the bars are about, for the name of the chart, or
+            None when they show the whole selection.
     """
     with chart_card(heading, level=level):
         st.plotly_chart(
             cache.domain_mix_chart(in_domain, theme, session_language()),
             config=chart_config(),
-            alt=domain_mix_alt(),
+            alt=domain_mix_alt(group),
         )
         if note is not None:
             st.markdown(domain_note_text(note))

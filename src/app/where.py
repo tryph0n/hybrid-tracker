@@ -99,7 +99,14 @@ def render_where(
                     map_layer(on),
                 ),
                 config=chart_config(),
-                alt=gettext("Map of the incidents at a place, coloured by domain"),
+                alt=(
+                    gettext(
+                        "Map of the incidents at a place, coloured by domain, "
+                        "with GNSS interference"
+                    )
+                    if on
+                    else gettext("Map of the incidents at a place, coloured by domain")
+                ),
             )
             map_credit(inputs.base.credit)
             if layer is not None:
@@ -187,10 +194,7 @@ def draw_bars_table(
     country, *numbers = table.columns
     st.dataframe(
         table,
-        alt=gettext(
-            "Table of the incidents per country, with the count in each domain, "
-            "for the incidents in a country only"
-        ),
+        alt=gettext("Incidents in a country only, per country and domain"),
         hide_index=True,
         placeholder="",
         column_config={
@@ -250,7 +254,7 @@ def render_places(
         incident_table(
             several[chosen].incidents,
             shown.link_sources,
-            gettext("Table of the incidents at the chosen place"),
+            gettext("Incidents at the chosen place"),
         )
 
 
@@ -279,8 +283,7 @@ def render_countries(
             ),
             config=charts.countries_map_config(base_path()),
             alt=gettext(
-                "Map of the incidents per country: each state of the European "
-                "list, coloured by its count"
+                "Map of the incidents per country, states of the European list only"
             ),
         )
         st.markdown(
