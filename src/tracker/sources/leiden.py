@@ -5,8 +5,9 @@ the latest published version on Harvard Dataverse and stops when the licence
 is not CC BY 4.0 or when the version is not `PINNED_VERSION`, so a new
 version never enters the data without a review. When a new version is
 published: check its licence, read its sheet for new labels, set
-`PINNED_VERSION`, run `tracker ingest leiden`, read the diff of the
-CSV and update the citation (see docs/maintainer.md). Licence: CC BY 4.0.
+`PINNED_VERSION`, run `tracker ingest leiden`, compare the new clean table
+with the old one and update the credits (see docs/add-a-source.md).
+Licence: CC BY 4.0.
 https://doi.org/10.7910/DVN/TQ0FMQ
 """
 

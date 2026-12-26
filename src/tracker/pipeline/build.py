@@ -35,6 +35,10 @@ A source with no clean table is left out: `build` returns its name, and the
 registry, the clusters, the row-count check and the `sources` table all use
 the other sources only. The build fails when no source has a clean table. A
 family that no built source feeds is written with no row and the schema types.
+
+The events are sorted by `source` and `event_id`, so the same input gives the same
+bytes. A Parquet file holds the version of DuckDB: after an upgrade of DuckDB,
+compare the contents of two files, not their hashes.
 """
 
 import hashlib

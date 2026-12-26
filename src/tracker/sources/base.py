@@ -70,7 +70,8 @@ class EventSource(ABC):
             files: The bytes of the payloads, by file name.
 
         Returns:
-            The date as UTC ISO 8601 text, or None when the source gives none.
+            The date as UTC ISO 8601 text (see `tracker.clock.utc_text`), or None
+            when the source gives none.
         """
 
     def download(self, name: str, url: str, *, timeout: int = http.TIMEOUT) -> Payload:

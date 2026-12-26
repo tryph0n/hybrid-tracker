@@ -775,7 +775,8 @@ def full_read(
     The read ends at a page whose last case is dated before `SCOPE_START`, or that
     holds fewer than `PAGE_SIZE` cases. It stops at `MAX_FULL_PAGES` pages, or when
     `FULL_BUDGET` has passed since `start`: no call starts after that. Each page
-    names `start` in its URL, and the end page adds an end mark.
+    names `start` in its URL, and the end page adds an end mark. A new case moves
+    each later case one place, so a full read stores almost every page again.
 
     Args:
         store: The raw store.
