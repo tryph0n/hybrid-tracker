@@ -110,14 +110,25 @@ def test_template_check_names_a_new_and_a_dropped_message(tmp_path):
     ]
 
 
+GLOSSARY_HEAD = "### French glossary\n\nIntro.\n\n| English | French |\n|---|---|\n"
+
+
+def clean_guide(tmp_path):
+    """A guide whose glossary has one row with no straight apostrophe."""
+    guide = tmp_path / "maintainer.md"
+    guide.write_text(GLOSSARY_HEAD + "| a | a |\n")
+    return guide
+
+
 def test_app_check_passes_on_the_branch_with_no_catalogue(tmp_path):
     template = ROOT / "src" / "tracker" / "locales" / "messages.pot"
-    assert check.app_problems(tmp_path, template) == []
+    assert check.app_problems(tmp_path, template, clean_guide(tmp_path)) == []
 
 
-def test_app_check_reads_the_catalogue_of_each_language(tmp_path, monkeypatch):
+def write_catalogues(tmp_path, monkeypatch, template_text, french_text):
+    """Write a template and a French catalogue, and point the app check at them."""
     template = tmp_path / "messages.pot"
-    template.write_text(catalogue(("", "text", "")))
+    template.write_text(template_text)
     monkeypatch.setattr(
         check,
         "extract_template",
@@ -125,30 +136,34 @@ def test_app_check_reads_the_catalogue_of_each_language(tmp_path, monkeypatch):
     )
     fr = tmp_path / "fr" / "LC_MESSAGES"
     fr.mkdir(parents=True)
-    (fr / "messages.po").write_text(catalogue(("", "text", "")))
-    assert check.app_problems(tmp_path, template) == [
+    (fr / "messages.po").write_text(french_text)
+    monkeypatch.setattr(check, "APP_LOCALES", tmp_path)
+    monkeypatch.setattr(check, "APP_TEMPLATE", template)
+    monkeypatch.setattr(check, "GUIDE", clean_guide(tmp_path))
+    return template
+
+
+def test_app_check_reads_the_catalogue_of_each_language(tmp_path, monkeypatch):
+    text = catalogue(("", "text", ""))
+    template = write_catalogues(tmp_path, monkeypatch, text, text)
+
+    assert check.app_problems(tmp_path, template, clean_guide(tmp_path)) == [
         "app/fr: no translation for 'text'."
     ]
 
 
 def test_english_only_skips_the_catalogues_but_not_the_template(tmp_path, monkeypatch):
-    template = tmp_path / "messages.pot"
-    template.write_text(catalogue(("", "text", "")))
-    fresh = {"text": template.read_text()}
-    monkeypatch.setattr(
-        check, "extract_template", lambda target: target.write_text(fresh["text"])
-    )
-    fr = tmp_path / "fr" / "LC_MESSAGES"
-    fr.mkdir(parents=True)
-    (fr / "messages.po").write_text(catalogue(("", "text", "")))
-    monkeypatch.setattr(check, "APP_LOCALES", tmp_path)
-    monkeypatch.setattr(check, "APP_TEMPLATE", template)
+    text = catalogue(("", "text", ""))
+    write_catalogues(tmp_path, monkeypatch, text, text)
     app = ["check_translations.py", "app"]
 
     assert check.main(app) == 1
     assert check.main([*app, "--english-only"]) == 0
 
-    fresh["text"] = catalogue(("", "other", ""))
+    other = catalogue(("", "other", ""))
+    monkeypatch.setattr(
+        check, "extract_template", lambda target: target.write_text(other)
+    )
     assert check.main(app) == 1
     assert check.main([*app, "--english-only"]) == 1
 
@@ -257,20 +272,14 @@ def test_text_problems_name_each_rule_that_a_french_text_breaks(
 def test_the_app_check_reports_the_text_rules_of_a_catalogue_with_the_entry_named(
     tmp_path, monkeypatch
 ):
-    template = tmp_path / "messages.pot"
-    template.write_text(catalogue(("", "%(n)s left", ""), ("", "Done", "")))
-    monkeypatch.setattr(
-        check,
-        "extract_template",
-        lambda target: target.write_text(template.read_text()),
-    )
-    fr = tmp_path / "fr" / "LC_MESSAGES"
-    fr.mkdir(parents=True)
-    (fr / "messages.po").write_text(
-        catalogue(("", "%(n)s left", "reste 5%"), ("", "Done", "Fini !"))
+    template = write_catalogues(
+        tmp_path,
+        monkeypatch,
+        catalogue(("", "%(n)s left", ""), ("", "Done", "")),
+        catalogue(("", "%(n)s left", "reste 5%"), ("", "Done", "Fini !")),
     )
 
-    assert check.app_problems(tmp_path, template) == [
+    assert check.app_problems(tmp_path, template, clean_guide(tmp_path)) == [
         (
             "app/fr: form 0 of '%(n)s left' has the placeholders [], the English "
             "text has ['n']."
@@ -281,3 +290,168 @@ def test_the_app_check_reports_the_text_rules_of_a_catalogue_with_the_entry_name
             "`\u00bb` or after `\u00ab`: write U+00A0."
         ),
     ]
+
+
+@pytest.mark.parametrize(
+    ("text", "offsets"),
+    [
+        ("l\u2019État", []),
+        ("qu'`Undetermined` et d'autres", [2, 22]),
+        ("le `l'État` de code", []),
+        ("un `span sans fin et l'État", [22]),
+        ("`a`'`b`", [3]),
+    ],
+    ids=[
+        "typographic",
+        "right before a code span",
+        "inside a code span",
+        "unpaired backtick is no span",
+        "between two spans",
+    ],
+)
+def test_straight_apostrophes_ignore_only_the_code_spans(text, offsets):
+    assert check.straight_apostrophes(text) == offsets
+
+
+APOSTROPHE_TEMPLATE = (
+    'msgid "The source\'s analysts judge."\nmsgstr ""\n\n'
+    'msgid "%(n)s event"\nmsgid_plural "%(n)s events"\nmsgstr[0] ""\n'
+    'msgstr[1] ""\n\n'
+    'msgid "Plain"\nmsgstr ""\n\n'
+    'msgid "Code"\nmsgstr ""\n\n'
+)
+APOSTROPHE_CATALOGUE = (
+    'msgid "The source\'s analysts judge."\n'
+    'msgstr ""\n"Les analystes de la source jugent "\n"l\'État responsable."\n\n'
+    'msgid "%(n)s event"\nmsgid_plural "%(n)s events"\n'
+    'msgstr[0] "%(n)s incident"\nmsgstr[1] "%(n)s d\'incidents"\n\n'
+    'msgid "Plain"\nmsgstr "Ce qu\u2019il faut"\n\n'
+    'msgid "Code"\nmsgstr "Plus qu\'`Undetermined` et `l\'État`"\n\n'
+)
+
+
+def write_apostrophe_catalogue(tmp_path, monkeypatch):
+    """A French catalogue with four entries, and the template that it follows."""
+    return write_catalogues(
+        tmp_path,
+        monkeypatch,
+        PLURAL_HEADER + APOSTROPHE_TEMPLATE,
+        PLURAL_HEADER + APOSTROPHE_CATALOGUE,
+    )
+
+
+def test_the_app_check_names_the_line_of_each_straight_apostrophe(
+    tmp_path, monkeypatch
+):
+    template = write_apostrophe_catalogue(tmp_path, monkeypatch)
+    po = tmp_path / "fr" / "LC_MESSAGES" / "messages.po"
+    lines = po.read_text().split("\n")
+    wrapped = lines.index('"l\'État responsable."') + 1
+    plural = lines.index('msgstr[1] "%(n)s d\'incidents"') + 1
+    code = lines.index("msgstr \"Plus qu'`Undetermined` et `l'État`\"") + 1
+
+    problems = check.app_problems(tmp_path, template, clean_guide(tmp_path))
+
+    named = [p.split(" has ")[0] for p in problems]
+    assert named == [
+        f"app/fr: {po.as_posix()} line {line}" for line in (wrapped, plural, code)
+    ]
+    assert repr("The source's analysts judge.") in problems[0]
+    assert "'%(n)s event'" in problems[1]
+    assert "'Code'" in problems[2]
+
+
+@pytest.mark.parametrize(
+    ("entries", "lines"),
+    [
+        ('msgid "a"\nmsgstr "l\'a"\nmsgid "b"\nmsgstr "l\'b"\n', [2, 4]),
+        ('msgid "a"\nmsgid_plural "b"\nmsgstr[0] "a"\n\nmsgstr[1] "l\'b"\n', [5]),
+        ('msgid "a"\nmsgstr "l\'a"\n#~ msgid "b"\n#~ msgstr "l\'b"\n', [2]),
+    ],
+    ids=[
+        "no blank line between two entries",
+        "blank line before a plural form",
+        "obsolete entry right after an entry",
+    ],
+)
+def test_the_apostrophe_rule_reads_the_layouts_that_babel_reads(
+    tmp_path, entries, lines
+):
+    po = tmp_path / "d.po"
+    po.write_text(entries)
+
+    problems = check.apostrophe_problems("d", po)
+
+    assert [p.split(" has ")[0] for p in problems] == [
+        f"d: {po.as_posix()} line {line}" for line in lines
+    ]
+
+
+def test_english_only_leaves_the_straight_apostrophes_out(tmp_path, monkeypatch):
+    write_apostrophe_catalogue(tmp_path, monkeypatch)
+    app = ["check_translations.py", "app"]
+
+    assert check.main(app) == 1
+    assert check.main([*app, "--english-only"]) == 0
+
+
+@pytest.mark.parametrize(
+    ("rows", "lines"),
+    [
+        ("| a | l'a |\n| b | b |\n| c | d'c |\n", [7, 9]),
+        ("| a | a |\n b | l'b\n", [8]),
+        ("| it's | l\u2019a |\n", []),
+        ("| a | l'a et d'a |\n", [7]),
+        ("| a | a |\n\n### Next\n\n| a | l'a |\n", []),
+    ],
+    ids=[
+        "straight apostrophe in the French column",
+        "indented row with no outer pipe",
+        "straight apostrophe in the English column only",
+        "two apostrophes in one row",
+        "table after the next heading",
+    ],
+)
+def test_the_glossary_rule_names_each_row_with_a_straight_apostrophe(
+    tmp_path, rows, lines
+):
+    path = tmp_path / "maintainer.md"
+    path.write_text(GLOSSARY_HEAD + rows)
+
+    problems = check.glossary_problems(path)
+
+    assert [p.split(" has ")[0] for p in problems] == [
+        f"guide: {path.as_posix()} line {line}" for line in lines
+    ]
+
+
+@pytest.mark.parametrize(
+    ("guide", "expected"),
+    [
+        (
+            GLOSSARY_HEAD.replace("French glossary", "Glossary") + "| a | a |\n",
+            "no row",
+        ),
+        (GLOSSARY_HEAD, "no row"),
+        (GLOSSARY_HEAD + "| a | b | c |\n", "3 cells"),
+    ],
+    ids=["heading renamed", "table with no row", "row with three cells"],
+)
+def test_the_glossary_rule_fails_on_a_glossary_that_it_cannot_read(
+    tmp_path, guide, expected
+):
+    path = tmp_path / "maintainer.md"
+    path.write_text(guide)
+
+    problems = check.glossary_problems(path)
+
+    assert len(problems) == 1 and expected in problems[0]
+
+
+def test_english_only_leaves_the_glossary_out(tmp_path):
+    guide = tmp_path / "maintainer.md"
+    guide.write_text(GLOSSARY_HEAD + "| a | l'a |\n")
+    template = ROOT / "src" / "tracker" / "locales" / "messages.pot"
+
+    assert check.app_problems(tmp_path, template, guide, english_only=True) == []
+    assert len(check.app_problems(tmp_path, template, guide)) == 1

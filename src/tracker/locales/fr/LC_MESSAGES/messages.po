@@ -58,8 +58,8 @@ msgid ""
 "The incidents in which every row that names the state names it only as "
 "the country of origin of the group."
 msgstr ""
-"Les incidents dont chaque ligne qui nomme l'État ne le nomme que comme "
-"pays d'origine du groupe."
+"Les incidents dont chaque ligne qui nomme l’État ne le nomme que comme "
+"pays d’origine du groupe."
 
 #: src/app/blocks.py:546
 msgid "No incident matches these filters."
@@ -91,12 +91,12 @@ msgstr "Lignes que la source fournit"
 
 #: src/app/data_limits.py:57
 msgid "A target country, or the European Union"
-msgstr "Un pays cible, ou l'Union européenne"
+msgstr "Un pays cible, ou l’Union européenne"
 
 #: src/app/data_limits.py:61
 #, python-format
 msgid "Target on the European list of %(count)d states, or the European Union"
-msgstr "Cible sur la liste européenne de %(count)d États, ou l'Union européenne"
+msgstr "Cible sur la liste européenne de %(count)d États, ou l’Union européenne"
 
 #: src/app/data_limits.py:66 src/app/data_limits.py:79
 msgid "Start on or after 1 January 2022"
@@ -104,11 +104,11 @@ msgstr "Début le 1er janvier 2022 ou après"
 
 #: src/app/data_limits.py:69
 msgid "Actor type not `Criminal`, `Terrorist` or `Hobbyist`"
-msgstr "Type d'acteur autre que `Criminal`, `Terrorist` ou `Hobbyist`"
+msgstr "Type d’acteur autre que `Criminal`, `Terrorist` ou `Hobbyist`"
 
 #: src/app/data_limits.py:74
 msgid "An event type other than `Undetermined`: published"
-msgstr "Un type d'événement autre qu'`Undetermined` : publié"
+msgstr "Un type d’événement autre qu’`Undetermined` : publié"
 
 #: src/app/data_limits.py:77
 msgid "Incidents that the source serves"
@@ -127,12 +127,12 @@ msgid ""
 "At least one initiator that is not a criminal, a terrorist, an individual"
 " hacker or a hacker for hire with no state link"
 msgstr ""
-"Au moins un initiateur qui n'est ni un criminel, ni un terroriste, ni un "
+"Au moins un initiateur qui n’est ni un criminel, ni un terroriste, ni un "
 "pirate individuel, ni un pirate à gages sans lien avec un État"
 
 #: src/app/data_limits.py:95
 msgid "An incident type other than \"Not available\": published"
-msgstr "Un type d'incident autre que « Not available » : publié"
+msgstr "Un type d’incident autre que « Not available » : publié"
 
 #: src/app/data_limits.py:98
 msgid "Rows that the source serves, all published"
@@ -147,7 +147,7 @@ msgid ""
 "Rows with an incident year (19 blank rows and 4 notes of the author left "
 "out): published"
 msgstr ""
-"Lignes avec une année d'incident (19 lignes vides et 4 notes de l'auteur "
+"Lignes avec une année d’incident (19 lignes vides et 4 notes de l’auteur "
 "écartées) : publiées"
 
 #: src/app/data_limits.py:111
@@ -155,7 +155,7 @@ msgid ""
 "The steps are in the order in which the tracker applies them, so a row "
 "that fails two filters counts at the first one."
 msgstr ""
-"Les étapes suivent l'ordre dans lequel le tracker les applique : une "
+"Les étapes suivent l’ordre dans lequel le tracker les applique : une "
 "ligne qui échoue à deux filtres est donc comptée au premier."
 
 #: src/app/data_limits.py:118
@@ -173,10 +173,10 @@ msgid ""
 " of 11 January 2025 on Italian institutional and company sites. 159 CEDB "
 "rows share their title with another CEDB row (47 titles)."
 msgstr ""
-"CEDB peut enregistrer une vague d'attaques en plusieurs lignes, une par "
+"CEDB peut enregistrer une vague d’attaques en plusieurs lignes, une par "
 "organisation touchée : 12 lignes de CEDB enregistrent les attaques DDoS "
-"de NoName057(16) du 11 janvier 2025 contre des sites d'institutions et "
-"d'entreprises italiennes. 159 lignes de CEDB partagent leur titre avec "
+"de NoName057(16) du 11 janvier 2025 contre des sites d’institutions et "
+"d’entreprises italiennes. 159 lignes de CEDB partagent leur titre avec "
 "une autre ligne de CEDB (47 titres)."
 
 #: src/app/data_limits.py:136
@@ -185,7 +185,7 @@ msgid ""
 "rows have the same title."
 msgstr ""
 "EuRepoC enregistre une ligne par incident ou par campagne. Deux lignes "
-"d'EuRepoC n'ont jamais le même titre."
+"d’EuRepoC n’ont jamais le même titre."
 
 #: src/app/data_limits.py:143
 msgid ""
@@ -195,13 +195,13 @@ msgid ""
 msgstr ""
 "Leiden peut enregistrer une longue activité en une ligne par période : 24"
 " lignes de Leiden partagent leur titre avec une autre ligne de Leiden (10"
-" titres), par exemple l'opération Doppelganger (4 lignes, de mai 2022 à "
+" titres), par exemple l’opération Doppelganger (4 lignes, de mai 2022 à "
 "janvier 2025)."
 
 #: src/app/data_limits.py:152
 msgid "EODI: 6 rows share their title with another EODI row (3 titles)."
 msgstr ""
-"EODI : 6 lignes partagent leur titre avec une autre ligne d'EODI (3 "
+"EODI : 6 lignes partagent leur titre avec une autre ligne d’EODI (3 "
 "titres)."
 
 #: src/app/data_limits.py:158
@@ -211,14 +211,14 @@ msgid ""
 "Duplicates in one source](%(url)s)), so each of these rows counts as one "
 "incident."
 msgstr ""
-"Le tracker garde à part les lignes d'une même source ([fiche de décision "
+"Le tracker garde à part les lignes d’une même source ([fiche de décision "
 "0004, Doublons dans une source](%(url)s)), si bien que chacune de ces "
 "lignes compte pour un incident."
 
 #: src/app/data_limits.py:170
 msgid "The de-duplication joins rows of EODI and Leiden only: 11 incidents."
 msgstr ""
-"La déduplication ne réunit que des lignes d'EODI et de Leiden : 11 "
+"La déduplication ne réunit que des lignes d’EODI et de Leiden : 11 "
 "incidents."
 
 #: src/app/data_limits.py:176
@@ -227,8 +227,8 @@ msgid ""
 " one row, below the country, is close to the title of the other."
 msgstr ""
 "Une paire correspond seulement quand les deux lignes ont des coordonnées,"
-" ou quand le lieu d'une ligne, plus précis que le pays, est proche du "
-"titre de l'autre."
+" ou quand le lieu d’une ligne, plus précis que le pays, est proche du "
+"titre de l’autre."
 
 #: src/app/data_limits.py:184
 #, python-format
@@ -237,9 +237,9 @@ msgid ""
 "EuRepoC, CEDB or Leiden row can join only an EODI row ([decision record "
 "0004, Match rule](%(url)s))."
 msgstr ""
-"Seules les lignes d'EODI ont des coordonnées ou un lieu plus précis que "
-"le pays : une ligne d'EuRepoC, de CEDB ou de Leiden ne peut donc "
-"rejoindre qu'une ligne d'EODI ([fiche de décision 0004, Règle de "
+"Seules les lignes d’EODI ont des coordonnées ou un lieu plus précis que "
+"le pays : une ligne d’EuRepoC, de CEDB ou de Leiden ne peut donc "
+"rejoindre qu’une ligne d’EODI ([fiche de décision 0004, Règle de "
 "correspondance](%(url)s))."
 
 #: src/app/data_limits.py:193
@@ -265,7 +265,7 @@ msgstr ""
 "Selon le codage de la source : parmi les lignes de CEDB de 2022 ou après "
 "avec une cible européenne, CEDB code 1 221 `Criminal` et 11 `Hobbyist`. "
 "Le tracker les écarte comme criminalité de droit commun, car il prend le "
-"type d'acteur que la source enregistre. 25 des lignes `Criminal` donnent "
+"type d’acteur que la source enregistre. 25 des lignes `Criminal` donnent "
 "le motif Protest (13), Political-Espionage (8) ou Sabotage (4)."
 
 #: src/app/data_limits.py:218
@@ -274,8 +274,8 @@ msgid ""
 "with the incident type \"Not available\": the tracker has no category for"
 " them."
 msgstr ""
-"9 lignes de CEDB avec le type d'événement `Undetermined` et 1 incident "
-"d'EuRepoC avec le type d'incident « Not available » : le tracker n'a pas "
+"9 lignes de CEDB avec le type d’événement `Undetermined` et 1 incident "
+"d’EuRepoC avec le type d’incident « Not available » : le tracker n’a pas "
 "de catégorie pour eux."
 
 #: src/app/data_limits.py:226
@@ -283,8 +283,8 @@ msgid ""
 "23 EuRepoC incidents with a European receiver, a kept initiator and an "
 "incident type, and no start date: the tracker cannot place them in time."
 msgstr ""
-"23 incidents d'EuRepoC avec un destinataire européen, un initiateur "
-"retenu et un type d'incident, mais sans date de début : le tracker ne "
+"23 incidents d’EuRepoC avec un destinataire européen, un initiateur "
+"retenu et un type d’incident, mais sans date de début : le tracker ne "
 "peut pas les situer dans le temps."
 
 #: src/app/data_limits.py:234
@@ -293,7 +293,7 @@ msgid ""
 " into 2022: about 5, for example EuRepoC 1502, the disruption of Albanian"
 " government services in July 2022, which starts on 1 May 2021."
 msgstr ""
-"Les incidents d'EuRepoC qui débutent avant 2022 sont écartés, même s'ils "
+"Les incidents d’EuRepoC qui débutent avant 2022 sont écartés, même s’ils "
 "se prolongent en 2022 : environ 5, par exemple EuRepoC 1502, la "
 "perturbation de services du gouvernement albanais en juillet 2022, qui "
 "débute le 1er mai 2021."
@@ -312,7 +312,7 @@ msgid ""
 "2 CEDB rows of 2026 on Greenland, which is not on the European list of "
 "%(count)d states."
 msgstr ""
-"2 lignes de CEDB de 2026 sur le Groenland, qui n'est pas sur la liste "
+"2 lignes de CEDB de 2026 sur le Groenland, qui n’est pas sur la liste "
 "européenne de %(count)d États."
 
 #: src/app/data_limits.py:261
@@ -320,7 +320,7 @@ msgid ""
 "In all, about 81 rows of CEDB and EuRepoC (25 + 9 + 1 + 23 + 5 + 16 + 2 ="
 " 81), against 1,248 published rows of these two sources."
 msgstr ""
-"En tout, environ 81 lignes de CEDB et d'EuRepoC (25 + 9 + 1 + 23 + 5 + 16"
+"En tout, environ 81 lignes de CEDB et d’EuRepoC (25 + 9 + 1 + 23 + 5 + 16"
 " + 2 = 81), contre 1 248 lignes publiées de ces deux sources."
 
 #: src/app/data_limits.py:270
@@ -334,10 +334,10 @@ msgid ""
 msgstr ""
 "Le jeu de données de Leiden liste dans une feuille séparée 78 incidents "
 "de 2022 à 2025 que son auteur laisse hors du jeu de données ; les raisons"
-" que donne la feuille incluent l'absence de lien clair avec la Russie. Le"
+" que donne la feuille incluent l’absence de lien clair avec la Russie. Le"
 " tracker ne prend que les lignes du jeu de données, parce que la règle "
-"d'inclusion retient les événements qu'une source enregistre, et que "
-"l'auteur n'enregistre pas ceux-ci comme des événements du jeu de données."
+"d’inclusion retient les événements qu’une source enregistre, et que "
+"l’auteur n’enregistre pas ceux-ci comme des événements du jeu de données."
 
 #: src/app/data_limits.py:284
 msgid ""
@@ -347,11 +347,11 @@ msgid ""
 "aircraft. A day with no row has no measure; it does not show that no "
 "interference took place."
 msgstr ""
-"La table des interférences GNSS n'a aucune ligne pour 6 jours : les 8 et "
+"La table des interférences GNSS n’a aucune ligne pour 6 jours : les 8 et "
 "10 octobre 2022, le 31 octobre 2024, le 24 décembre 2025, le 17 février "
 "2026 et le 9 mai 2026. Le 31 octobre 2024, chaque ligne du fichier que la"
-" source a fourni compte 0 aéronef. Un jour sans ligne n'a pas de mesure ;"
-" cela ne montre pas qu'aucune interférence ne s'est produite."
+" source a fourni compte 0 aéronef. Un jour sans ligne n’a pas de mesure ;"
+" cela ne montre pas qu’aucune interférence ne s’est produite."
 
 #: src/app/data_limits.py:297
 #, python-format
@@ -365,12 +365,12 @@ msgid ""
 "change of August 2025, because no source states one."
 msgstr ""
 "Les cas par mois dans le tracker : 77 à 199 de janvier 2022 à mai 2024, "
-"29 en juin 2024, 127 à 207 de juillet 2024 à juillet 2025, 10 à 57 d'août"
+"29 en juin 2024, 127 à 207 de juillet 2024 à juillet 2025, 10 à 57 d’août"
 " 2025 à novembre 2026. De mai 2025 à novembre 2026, chaque décompte par "
-"mois égale celui que donne le serveur d'EUvsDisinfo avec son filtre de "
+"mois égale celui que donne le serveur d’EUvsDisinfo avec son filtre de "
 "date, et les 6 500 cas depuis janvier 2022 égalent son total à partir de "
-"cette date (vérifié le %(date)s). Cette partie n'avance aucune cause pour"
-" le changement d'août 2025, parce qu'aucune source n'en donne."
+"cette date (vérifié le %(date)s). Cette partie n’avance aucune cause pour"
+" le changement d’août 2025, parce qu’aucune source n’en donne."
 
 #: src/app/data_limits.py:372
 #, python-format
@@ -389,15 +389,15 @@ msgid ""
 msgstr ""
 "Les décomptes de cette partie sont des valeurs fixes mesurées le "
 "%(date)s. Les lignes que les filtres écartent ne sont pas dans les "
-"données publiées, donc l'application ne peut pas les compter. Cette "
+"données publiées, donc l’application ne peut pas les compter. Cette "
 "partie fait exception à la règle de la page selon laquelle chaque chiffre"
-" porte sur l'ensemble des données publiées : ses décomptes couvrent aussi"
+" porte sur l’ensemble des données publiées : ses décomptes couvrent aussi"
 " les lignes que les sources ont fournies et que les filtres écartent. Ils"
-" ne suivent pas les filtres de l'application."
+" ne suivent pas les filtres de l’application."
 
 #: src/app/data_limits.py:387
 msgid "Filters of the event sources"
-msgstr "Filtres des sources d'événements"
+msgstr "Filtres des sources d’événements"
 
 #: src/app/data_limits.py:392 src/tracker/display/labels.py:64
 #: src/tracker/display/views.py:1518
@@ -414,7 +414,7 @@ msgstr "Lignes restantes"
 
 #: src/app/data_limits.py:403
 msgid "What one row is in each source"
-msgstr "Ce qu'est une ligne dans chaque source"
+msgstr "Ce qu’est une ligne dans chaque source"
 
 #: src/app/data_limits.py:407
 msgid "Cyber incidents counted twice"
@@ -430,11 +430,11 @@ msgstr "Jours sans ligne chez Stanford"
 
 #: src/app/data_limits.py:414
 msgid "EUvsDisinfo cases per month"
-msgstr "Cas d'EUvsDisinfo par mois"
+msgstr "Cas d’EUvsDisinfo par mois"
 
 #: src/app/data_limits.py:433
 msgid "Rows that the filters leave out and that the inclusion rule can take"
-msgstr "Lignes que les filtres écartent et que la règle d'inclusion peut retenir"
+msgstr "Lignes que les filtres écartent et que la règle d’inclusion peut retenir"
 
 #: src/app/data_limits.py:437
 msgid "By a filter of the tracker:"
@@ -486,7 +486,7 @@ msgid ""
 msgstr ""
 "Chaque barre est la part des incidents de la sélection. Un incident peut "
 "compter dans plusieurs pays, plusieurs États et plusieurs niveaux. Le "
-"décompte d'un État est ce qu'une source déclare, au niveau que donne la "
+"décompte d’un État est ce qu’une source déclare, au niveau que donne la "
 "source, non un fait établi."
 
 #: src/app/page_about.py:22
@@ -530,7 +530,7 @@ msgid ""
 "from an issue that the maintainer decides."
 msgstr ""
 "Les issues sont bienvenues. Les pull requests ne sont pas acceptées : "
-"chaque changement part d'une issue sur laquelle le mainteneur statue."
+"chaque changement part d’une issue sur laquelle le mainteneur statue."
 
 #: src/app/page_about.py:64
 #, python-brace-format
@@ -570,7 +570,7 @@ msgid ""
 "levels, so the counts of the panels can add up to more than the incidents"
 " of the selection."
 msgstr ""
-"Chaque décompte est le nombre d'incidents qu'une source relie à l'État, "
+"Chaque décompte est le nombre d’incidents qu’une source relie à l’État, "
 "au niveau que donne cette source. Les décomptes suivent la couverture des"
 " sources. Un incident peut compter dans plusieurs États et à plusieurs "
 "niveaux, donc les décomptes des panneaux peuvent totaliser plus que les "
@@ -588,7 +588,7 @@ msgid ""
 "group. The rule is in the section %(section)s of the page %(page)s."
 msgstr ""
 "La colonne Origine du groupe seulement compte les incidents dont chaque "
-"ligne qui nomme l'État ne le nomme que comme pays d'origine du groupe. La"
+"ligne qui nomme l’État ne le nomme que comme pays d’origine du groupe. La"
 " règle est dans la section %(section)s de la page %(page)s."
 
 #: src/app/page_actors.py:191
@@ -600,7 +600,7 @@ msgid ""
 "The country of a group is its country of origin, not proof that a state "
 "directs it."
 msgstr ""
-"Le pays d'un groupe est son pays d'origine, non la preuve qu'un État le "
+"Le pays d’un groupe est son pays d’origine, non la preuve qu’un État le "
 "dirige."
 
 #: src/app/page_actors.py:202
@@ -613,7 +613,7 @@ msgid ""
 "The aliases and the countries of the groups could not be read, so the "
 "search covers the group names only."
 msgstr ""
-"Les alias et les pays des groupes n'ont pas pu être lus ; la recherche ne"
+"Les alias et les pays des groupes n’ont pas pu être lus ; la recherche ne"
 " porte donc que sur les noms des groupes."
 
 #: src/app/page_actors.py:215
@@ -642,7 +642,7 @@ msgstr "Sources qui nomment le groupe"
 
 #: src/app/page_actors.py:229
 msgid "Country of origin"
-msgstr "Pays d'origine"
+msgstr "Pays d’origine"
 
 #: src/app/page_actors.py:230
 msgid "Country given by"
@@ -650,7 +650,7 @@ msgstr "Pays donné par"
 
 #: src/app/page_actors.py:231
 msgid "Words of the publisher"
-msgstr "Mots de l'éditeur"
+msgstr "Mots de l’éditeur"
 
 #: src/app/page_actors.py:284
 msgid ""
@@ -658,8 +658,8 @@ msgid ""
 "that another row links to a state, so its count can be higher than the "
 "count of No state named."
 msgstr ""
-"La page Incidents filtrée sur l'absence d'attribution liste aussi les "
-"incidents qu'une autre ligne relie à un État, donc son décompte peut "
+"La page Incidents filtrée sur l’absence d’attribution liste aussi les "
+"incidents qu’une autre ligne relie à un État, donc son décompte peut "
 "dépasser celui de la ligne « Aucun État nommé »."
 
 #: src/app/page_actors.py:318
@@ -680,7 +680,7 @@ msgid ""
 "The %(count)d countries with the most incidents. An incident in two "
 "countries or two domains counts in both."
 msgstr ""
-"Les %(count)d pays qui comptent le plus d'incidents. Un incident dans "
+"Les %(count)d pays qui comptent le plus d’incidents. Un incident dans "
 "deux pays ou deux domaines compte dans les deux."
 
 #: src/app/page_actors.py:417
@@ -699,15 +699,15 @@ msgid ""
 "the incidents of one country."
 msgstr ""
 "Un classement des %(count)d États de la liste européenne selon les "
-"incidents, et les incidents d'un pays."
+"incidents, et les incidents d’un pays."
 
 #: src/app/page_countries.py:65
 msgid ""
 "An incident counts in each country that a source gives it: the country "
 "where the source places the incident, or the country of its target."
 msgstr ""
-"Un incident compte dans chaque pays qu'une source lui donne : le pays où "
-"la source place l'incident, ou le pays de sa cible."
+"Un incident compte dans chaque pays qu’une source lui donne : le pays où "
+"la source place l’incident, ou le pays de sa cible."
 
 #: src/app/page_countries.py:84
 msgid "One country"
@@ -723,7 +723,7 @@ msgstr ""
 "Les chiffres, la chronologie, les domaines et les derniers incidents ci-"
 "dessous ne portent que sur un pays : %(country)s. Cette page remplace le "
 "filtre Pays de la barre latérale par ce pays. Les autres filtres "
-"s'appliquent."
+"s’appliquent."
 
 #: src/app/page_countries.py:96
 msgid "No incident of this country matches these filters."
@@ -735,9 +735,9 @@ msgid ""
 "then by name. The number in brackets is the incidents of the state with "
 "the filters of the sidebar, except the Countries filter."
 msgstr ""
-"Les États sont classés selon leurs incidents : le plus d'incidents "
-"d'abord, puis par nom. Le nombre entre parenthèses est le nombre "
-"d'incidents de l'État avec les filtres de la barre latérale, sauf le "
+"Les États sont classés selon leurs incidents : le plus d’incidents "
+"d’abord, puis par nom. Le nombre entre parenthèses est le nombre "
+"d’incidents de l’État avec les filtres de la barre latérale, sauf le "
 "filtre Pays."
 
 #: src/app/page_countries.py:187
@@ -751,7 +751,7 @@ msgstr "Derniers incidents"
 #: src/app/page_countries.py:196
 #, python-format
 msgid "Up to %(count)d incidents of this country, the newest first."
-msgstr "Jusqu'à %(count)d incidents de ce pays, les plus récents d'abord."
+msgstr "Jusqu’à %(count)d incidents de ce pays, les plus récents d’abord."
 
 #: src/app/page_countries.py:236
 msgid "The incidents of this country that pass the filters."
@@ -770,7 +770,7 @@ msgid ""
 "header sorts the rows, and the ranks stay."
 msgstr ""
 "Les %(count)d États de la liste européenne, avec les filtres de la barre "
-"latérale sauf le filtre Pays. Le rang suit le nombre d'incidents, et les "
+"latérale sauf le filtre Pays. Le rang suit le nombre d’incidents, et les "
 "États qui ont le même nombre partagent un rang. Un clic sur un en-tête "
 "trie les lignes, et les rangs restent."
 
@@ -792,13 +792,13 @@ msgid ""
 "brackets. Domains that share the highest number are all named. An "
 "incident in two domains counts in both."
 msgstr ""
-"Le domaine qui compte le plus d'incidents de l'État, avec son nombre "
+"Le domaine qui compte le plus d’incidents de l’État, avec son nombre "
 "entre parenthèses. Les domaines qui partagent le nombre le plus haut sont"
 " tous nommés. Un incident dans deux domaines compte dans les deux."
 
 #: src/app/page_credits.py:17
 msgid "Who makes each dataset, where it comes from and how to credit it."
-msgstr "Qui produit chaque jeu de données, d'où il vient et comment le citer."
+msgstr "Qui produit chaque jeu de données, d’où il vient et comment le citer."
 
 #: src/app/page_credits.py:30 src/tracker/display/views.py:1525
 msgid "Licence"
@@ -825,8 +825,8 @@ msgid ""
 "Where the data comes from, how fresh it is, and what is counted and what "
 "is not."
 msgstr ""
-"D'où viennent les données, leur fraîcheur, ce qui est compté et ce qui ne"
-" l'est pas."
+"D’où viennent les données, leur fraîcheur, ce qui est compté et ce qui ne"
+" l’est pas."
 
 #: src/app/page_data.py:48 src/app/sidebar.py:201
 msgid "Sources"
@@ -861,7 +861,7 @@ msgid ""
 "Every figure on this page is about the whole published data and ignores "
 "the filters."
 msgstr ""
-"Chaque chiffre de cette page porte sur l'ensemble des données publiées et"
+"Chaque chiffre de cette page porte sur l’ensemble des données publiées et"
 " ignore les filtres."
 
 #: src/app/page_data.py:145
@@ -873,7 +873,7 @@ msgid ""
 msgstr ""
 "Les lignes de la source dans les données publiées, quels que soient les "
 "filtres. Un incident peut avoir des lignes de plusieurs sources, donc la "
-"page Incidents, qui compte des incidents, montre d'autres nombres. Vide :"
+"page Incidents, qui compte des incidents, montre d’autres nombres. Vide :"
 " la source ne contient aucun incident (voir la note ci-dessous)."
 
 #: src/app/page_data.py:154
@@ -901,7 +901,7 @@ msgid ""
 "Each bar runs from the first to the newest event day of a source. A rise "
 "in counts can follow a new source and not a real change."
 msgstr ""
-"Chaque barre va du premier au dernier jour d'événement d'une source. Une "
+"Chaque barre va du premier au dernier jour d’événement d’une source. Une "
 "hausse des décomptes peut suivre une nouvelle source et non un vrai "
 "changement."
 
@@ -936,9 +936,9 @@ msgid ""
 "no state is named, or only suspicion, and then `actors` is empty. "
 "Terrorism and common crime with no state link stay out."
 msgstr ""
-"Chaque événement d'une catégorie dans le périmètre qu'enregistre une "
+"Chaque événement d’une catégorie dans le périmètre qu’enregistre une "
 "source du registre est dans les données, quelle que soit son attribution."
-" L'attribution `none` signifie qu'aucun État n'est nommé, ou seulement un"
+" L’attribution `none` signifie qu’aucun État n’est nommé, ou seulement un"
 " soupçon, et alors `actors` est vide. Le terrorisme et la criminalité de "
 "droit commun sans lien avec un État restent exclus."
 
@@ -949,9 +949,9 @@ msgid ""
 " state for an event, the event takes that state as the source gives it, "
 "and `attributed_by` says who gives it."
 msgstr ""
-"Un lien avec un État est une déclaration d'une source. Le projet ne "
-"déduit jamais un État de la nationalité ou de l'origine d'un auteur. "
-"Quand une source enregistre un État pour un événement, l'événement prend "
+"Un lien avec un État est une déclaration d’une source. Le projet ne "
+"déduit jamais un État de la nationalité ou de l’origine d’un auteur. "
+"Quand une source enregistre un État pour un événement, l’événement prend "
 "cet État tel que la source le donne, et `attributed_by` dit qui le donne."
 
 #: src/app/page_data.py:311
@@ -966,11 +966,11 @@ msgid ""
 " of the source, not an inference of the project: the project reads it "
 "from a field of the source and does not derive it from the group."
 msgstr ""
-"Certaines sources enregistrent comme État le pays d'origine du groupe "
-"qu'elles nomment : CEDB pour les types d'acteur `Hacktivist` et "
-"`Undetermined`, EuRepoC pour les catégories d'initiateur `Non-state-"
+"Certaines sources enregistrent comme État le pays d’origine du groupe "
+"qu’elles nomment : CEDB pour les types d’acteur `Hacktivist` et "
+"`Undetermined`, EuRepoC pour les catégories d’initiateur `Non-state-"
 "group`, `Unknown` et `Other` et les sous-catégories `Hacktivist(s)`, "
-"`Ethnic actors` et `Religious actors`. L'événement prend aussi cet État, "
+"`Ethnic actors` et `Religious actors`. L’événement prend aussi cet État, "
 "et son `attributed_by` contient les mots « %(note)s ». Un tel État est "
 "une déclaration de la source, non une déduction du projet : le projet le "
 "lit dans un champ de la source et ne le déduit pas du groupe."
@@ -979,12 +979,12 @@ msgstr ""
 msgid "Counts are de-duplicated across sources only, not inside one source."
 msgstr ""
 "Les décomptes sont dédupliqués entre les sources seulement, pas à "
-"l'intérieur d'une source."
+"l’intérieur d’une source."
 
 #: src/app/page_data.py:343
 msgid "A CEDB row and the EuRepoC row of one incident count twice."
 msgstr ""
-"Une ligne de CEDB et la ligne d'EuRepoC d'un même incident comptent deux "
+"Une ligne de CEDB et la ligne d’EuRepoC d’un même incident comptent deux "
 "fois."
 
 #: src/app/page_data.py:348
@@ -1001,9 +1001,9 @@ msgid ""
 "of the month that the source gives, or 1 January when the source gives "
 "the year only."
 msgstr ""
-"Certaines dates sont données au mois ou à l'année seulement : l'événement"
+"Certaines dates sont données au mois ou à l’année seulement : l’événement"
 " est daté du 1er du mois que donne la source, ou du 1er janvier quand la "
-"source donne l'année seule."
+"source donne l’année seule."
 
 #: src/app/page_data.py:369
 #, python-format
@@ -1012,7 +1012,7 @@ msgid ""
 "form asks for the fields that a fix needs."
 msgstr ""
 "Pour signaler une erreur dans les données, [ouvrez une issue Data "
-"error](%(url)s) : le formulaire demande les champs qu'une correction "
+"error](%(url)s) : le formulaire demande les champs qu’une correction "
 "exige."
 
 #: src/app/page_data.py:377
@@ -1021,9 +1021,9 @@ msgid ""
 "the next refresh brings the fix. A frozen snapshot changes only with a "
 "new version of the source."
 msgstr ""
-"Signalez une erreur dans les données d'origine à la source concernée. "
+"Signalez une erreur dans les données d’origine à la source concernée. "
 "Pour une source quotidienne, la prochaine actualisation apporte la "
-"correction. Un instantané figé ne change qu'avec une nouvelle version de "
+"correction. Un instantané figé ne change qu’avec une nouvelle version de "
 "la source."
 
 #: src/app/page_data.py:389
@@ -1082,7 +1082,7 @@ msgstr "Télécharger la sélection, CC BY-NC (CSV)"
 
 #: src/app/page_incidents.py:225
 msgid "No row of the selection comes from a CC BY source."
-msgstr "Aucune ligne de la sélection ne vient d'une source CC BY."
+msgstr "Aucune ligne de la sélection ne vient d’une source CC BY."
 
 #: src/app/page_incidents.py:227
 msgid "Credits of the CC BY file:"
@@ -1098,7 +1098,7 @@ msgstr "Tous"
 
 #: src/app/page_incidents.py:273
 msgid "Detail of the incident"
-msgstr "Détail de l'incident"
+msgstr "Détail de l’incident"
 
 #: src/app/page_incidents.py:280
 msgid "Moves the page to the detail of the chosen incident"
@@ -1135,7 +1135,7 @@ msgstr ""
 
 #: src/app/page_overview.py:28
 msgid "Overview"
-msgstr "Vue d'ensemble"
+msgstr "Vue d’ensemble"
 
 #: src/app/page_overview.py:30
 msgid ""
@@ -1173,7 +1173,7 @@ msgstr "Filtres"
 
 #: src/app/sidebar.py:190
 msgid "This page does not use the filters"
-msgstr "Cette page n'utilise pas les filtres"
+msgstr "Cette page n’utilise pas les filtres"
 
 #: src/app/sidebar.py:193
 msgid "Period"
@@ -1200,23 +1200,23 @@ msgid ""
 "A state that a source links to the event. Empty keeps every event, also "
 "those with no state named."
 msgstr ""
-"Un État qu'une source relie à l'événement. Vide, le filtre garde chaque "
+"Un État qu’une source relie à l’événement. Vide, le filtre garde chaque "
 "événement, aussi ceux sans État nommé."
 
 #: src/app/sidebar.py:243
 msgid "Who links the event to the actor. Every level is shown by default."
-msgstr "Qui relie l'événement à l'acteur. Chaque niveau est affiché par défaut."
+msgstr "Qui relie l’événement à l’acteur. Chaque niveau est affiché par défaut."
 
 #: src/app/sidebar.py:249 src/tracker/display/views.py:1771
 msgid "Event status"
-msgstr "Statut de l'événement"
+msgstr "Statut de l’événement"
 
 #: src/app/sidebar.py:253
 msgid ""
 "Dismissed events (a source or an authority denies that the incident "
 "happened) are hidden by default."
 msgstr ""
-"Les événements rejetés (une source ou une autorité nie que l'incident ait"
+"Les événements rejetés (une source ou une autorité nie que l’incident ait"
 " eu lieu) sont masqués par défaut."
 
 #: src/app/sidebar.py:260
@@ -1252,7 +1252,7 @@ msgstr "Afficher les %(count)s pays"
 
 #: src/app/where.py:234
 msgid "List the incidents of a place with several incidents"
-msgstr "Lister les incidents d'un lieu qui compte plusieurs incidents"
+msgstr "Lister les incidents d’un lieu qui compte plusieurs incidents"
 
 #: src/app/where.py:238
 msgid "Choose a place"
@@ -1268,11 +1268,11 @@ msgid ""
 "counts once in each country that one of its sources gives it."
 msgstr ""
 "Incidents par pays, États de la liste européenne seulement. Un incident "
-"compte une fois dans chaque pays que lui donne l'une de ses sources."
+"compte une fois dans chaque pays que lui donne l’une de ses sources."
 
 #: src/tracker/display/basemap.py:68
 msgid "© OpenStreetMap contributors"
-msgstr "© les contributeurs d'OpenStreetMap"
+msgstr "© les contributeurs d’OpenStreetMap"
 
 #: src/tracker/display/charts.py:147
 msgid "Coordinates from the source"
@@ -1285,12 +1285,12 @@ msgstr "Centre de la localité (GeoNames) du lieu que nomme la source"
 #: src/tracker/display/charts.py:398
 #, python-format
 msgid "%(name)s ends"
-msgstr "%(name)s s'arrête"
+msgstr "%(name)s s’arrête"
 
 #: src/tracker/display/charts.py:427
 #, python-format
 msgid "Counts up to %(date)s; the period is not over."
-msgstr "Décompte jusqu'au %(date)s ; la période n'est pas terminée."
+msgstr "Décompte jusqu’au %(date)s ; la période n’est pas terminée."
 
 #: src/tracker/display/charts.py:436
 #, python-format
@@ -1341,7 +1341,7 @@ msgstr "Jours avec données : %(days)s"
 
 #: src/tracker/display/charts.py:1095
 msgid "Hatched: also names other countries"
-msgstr "Hachuré : nomme aussi d'autres pays"
+msgstr "Hachuré : nomme aussi d’autres pays"
 
 #: src/tracker/display/gnss_view.py:106
 #, python-format
@@ -1368,7 +1368,7 @@ msgstr ""
 "Part des heures-aéronef avec une faible qualité de navigation dans chaque"
 " cellule H3 de résolution 4, du %(first)s au %(last)s. La couche montre "
 "les interférences, pas leur cause. Une zone vide signifie une absence de "
-"données, pas une absence d'interférences."
+"données, pas une absence d’interférences."
 
 #: src/tracker/display/gnss_view.py:141
 #, python-format
@@ -1428,15 +1428,15 @@ msgstr "Survol par drone"
 
 #: src/tracker/display/labels.py:27
 msgid "Airport disruption"
-msgstr "Perturbation d'aéroport"
+msgstr "Perturbation d’aéroport"
 
 #: src/tracker/display/labels.py:28
 msgid "Airspace incursion"
-msgstr "Violation de l'espace aérien"
+msgstr "Violation de l’espace aérien"
 
 #: src/tracker/display/labels.py:29
 msgid "Airspace disruption"
-msgstr "Perturbation de l'espace aérien"
+msgstr "Perturbation de l’espace aérien"
 
 #: src/tracker/display/labels.py:31
 msgid "Arson"
@@ -1472,7 +1472,7 @@ msgstr "Vol ou fuite de données"
 
 #: src/tracker/display/labels.py:39
 msgid "Influence operation"
-msgstr "Opération d'influence"
+msgstr "Opération d’influence"
 
 #: src/tracker/display/labels.py:40
 msgid "Symbolic vandalism"
@@ -1532,7 +1532,7 @@ msgstr "Aucune attribution dans la source"
 
 #: src/tracker/display/labels.py:63
 msgid "Event id"
-msgstr "Identifiant de l'événement"
+msgstr "Identifiant de l’événement"
 
 #: src/tracker/display/labels.py:65
 msgid "Date"
@@ -1604,7 +1604,7 @@ msgstr "Lien"
 
 #: src/tracker/display/labels.py:84
 msgid "Incident id"
-msgstr "Identifiant de l'incident"
+msgstr "Identifiant de l’incident"
 
 #: src/tracker/display/labels.py:85
 msgid "Sources in this cluster"
@@ -1616,38 +1616,38 @@ msgstr "Première source du regroupement"
 
 #: src/tracker/display/labels.py:93
 msgid "The event itself is established."
-msgstr "L'événement lui-même est établi."
+msgstr "L’événement lui-même est établi."
 
 #: src/tracker/display/labels.py:95
 msgid "The source records the event as reported, not as confirmed."
-msgstr "La source enregistre l'événement comme signalé, non comme confirmé."
+msgstr "La source enregistre l’événement comme signalé, non comme confirmé."
 
 #: src/tracker/display/labels.py:98
 msgid "The source or an authority denies that the incident happened."
-msgstr "La source ou une autorité nie que l'incident ait eu lieu."
+msgstr "La source ou une autorité nie que l’incident ait eu lieu."
 
 #: src/tracker/display/labels.py:103
 msgid "A government, prosecutor, court or intelligence service named the state."
 msgstr ""
 "Un gouvernement, un parquet, un tribunal ou un service de renseignement a"
-" nommé l'État."
+" nommé l’État."
 
 #: src/tracker/display/labels.py:106
 msgid "The source's analysts or a security vendor judge the state responsible."
 msgstr ""
 "Les analystes de la source ou un éditeur de solutions de sécurité jugent "
-"l'État responsable."
+"l’État responsable."
 
 #: src/tracker/display/labels.py:108
 msgid "A group claimed the act and declares its allegiance."
-msgstr "Un groupe a revendiqué l'acte et déclare son allégeance."
+msgstr "Un groupe a revendiqué l’acte et déclare son allégeance."
 
 #: src/tracker/display/labels.py:110
 msgid ""
 "No source attributes the event to a state: no state named, or suspicion "
 "only."
 msgstr ""
-"Aucune source n'attribue l'événement à un État : aucun État nommé, ou "
+"Aucune source n’attribue l’événement à un État : aucun État nommé, ou "
 "simple soupçon."
 
 #: src/tracker/display/pages.py:24
@@ -1695,7 +1695,7 @@ msgid ""
 "Who receives which data of a visitor, why, for how long, and what the "
 "visitor can do."
 msgstr ""
-"Qui reçoit quelles données d'un visiteur, pourquoi, pour combien de "
+"Qui reçoit quelles données d’un visiteur, pourquoi, pour combien de "
 "temps, et ce que le visiteur peut faire."
 
 #: src/tracker/display/pages.py:75
@@ -1705,7 +1705,7 @@ msgid ""
 "them."
 msgstr ""
 "Cartes et graphiques des incidents de drones, de sabotage, des incidents "
-"cyber et d'autres événements en Europe depuis 2022, tels que les "
+"cyber et d’autres événements en Europe depuis 2022, tels que les "
 "enregistrent des jeux de données ouverts et non commerciaux."
 
 #: src/tracker/display/pages.py:82
@@ -1714,8 +1714,8 @@ msgid ""
 " attribution. An attribution is a statement of the source named in each "
 "event, not an established fact."
 msgstr ""
-"Un incident signalé n'est pas un incident confirmé, et un incident "
-"confirmé n'est pas une attribution. Une attribution est une déclaration "
+"Un incident signalé n’est pas un incident confirmé, et un incident "
+"confirmé n’est pas une attribution. Une attribution est une déclaration "
 "de la source nommée dans chaque événement, non un fait établi."
 
 #: src/tracker/display/privacy.py:72
@@ -1732,8 +1732,8 @@ msgid ""
 "The controller of the front page and of the dashboard is {controller}, "
 "the GitHub user that maintains the project."
 msgstr ""
-"Le responsable du traitement de la page d'accueil et du tableau de bord "
-"est {controller}, l'utilisateur GitHub qui maintient le projet."
+"Le responsable du traitement de la page d’accueil et du tableau de bord "
+"est {controller}, l’utilisateur GitHub qui maintient le projet."
 
 #: src/tracker/display/privacy.py:88
 #, python-brace-format
@@ -1750,9 +1750,9 @@ msgid ""
 "The project keeps no data of its visitors itself. It has no analytics, "
 "and the dashboard sends no usage statistics."
 msgstr ""
-"Le projet ne conserve lui-même aucune donnée de ses visiteurs. Il n'a "
-"aucun outil de mesure d'audience, et le tableau de bord n'envoie aucune "
-"statistique d'utilisation."
+"Le projet ne conserve lui-même aucune donnée de ses visiteurs. Il n’a "
+"aucun outil de mesure d’audience, et le tableau de bord n’envoie aucune "
+"statistique d’utilisation."
 
 #: src/tracker/display/privacy.py:103
 msgid "Who receives data when you visit"
@@ -1764,8 +1764,8 @@ msgid ""
 "GitHub Pages serves the front page. GitHub logs and stores the IP address"
 " of each visitor for security purposes ({source})."
 msgstr ""
-"GitHub Pages fournit la page d'accueil. GitHub enregistre et conserve "
-"l'adresse IP de chaque visiteur à des fins de sécurité ({source})."
+"GitHub Pages fournit la page d’accueil. GitHub enregistre et conserve "
+"l’adresse IP de chaque visiteur à des fins de sécurité ({source})."
 
 #: src/tracker/display/privacy.py:112
 msgid "GitHub Pages, data collection"
@@ -1780,12 +1780,12 @@ msgid ""
 "Framework ({framework}). The sources give no storage time for these logs,"
 " so this text gives none."
 msgstr ""
-"Comme base juridique, GitHub indique qu'il traite des données aux fins de"
+"Comme base juridique, GitHub indique qu’il traite des données aux fins de"
 " ses intérêts légitimes, par exemple la sécurisation de ses services "
-"({basis}). Pour le transfert hors de l'UE, GitHub respecte le cadre de "
+"({basis}). Pour le transfert hors de l’UE, GitHub respecte le cadre de "
 "protection des données UE-États-Unis ({framework}). Les sources ne "
 "donnent pas de durée de conservation pour ces journaux, donc ce texte "
-"n'en donne pas."
+"n’en donne pas."
 
 #: src/tracker/display/privacy.py:124
 msgid "GitHub privacy statement"
@@ -1804,12 +1804,12 @@ msgid ""
 " The purpose is a fast start of the dashboard that the page presents. The"
 " basis is the legitimate interest of the controller ({basis})."
 msgstr ""
-"Quand une page d'accueil s'ouvre, elle envoie une requête au serveur du "
+"Quand une page d’accueil s’ouvre, elle envoie une requête au serveur du "
 "tableau de bord pour le démarrer. Render Services, Inc. héberge le "
-"tableau de bord et reçoit l'adresse IP de chaque requête envoyée au "
-"tableau de bord, depuis la page d'accueil ou depuis le tableau de bord "
+"tableau de bord et reçoit l’adresse IP de chaque requête envoyée au "
+"tableau de bord, depuis la page d’accueil ou depuis le tableau de bord "
 "lui-même. La finalité est un démarrage rapide du tableau de bord que la "
-"page présente. La base juridique est l'intérêt légitime du responsable du"
+"page présente. La base juridique est l’intérêt légitime du responsable du"
 " traitement ({basis})."
 
 #: src/tracker/display/privacy.py:143
@@ -1821,11 +1821,11 @@ msgid ""
 "2025 ({certification}). The sources give no storage time for these logs, "
 "so this text gives none."
 msgstr ""
-"Render effectue les transferts hors de l'EEE au titre du cadre de "
-"protection des données ou, s'il ne s'applique pas, au titre des clauses "
-"contractuelles types de l'UE ({dpa}). Render est certifié au titre de ce "
+"Render effectue les transferts hors de l’EEE au titre du cadre de "
+"protection des données ou, s’il ne s’applique pas, au titre des clauses "
+"contractuelles types de l’UE ({dpa}). Render est certifié au titre de ce "
 "cadre depuis le 6 janvier 2025 ({certification}). Les sources ne donnent "
-"pas de durée de conservation pour ces journaux, donc ce texte n'en donne "
+"pas de durée de conservation pour ces journaux, donc ce texte n’en donne "
 "pas."
 
 #: src/tracker/display/privacy.py:150
@@ -1843,7 +1843,7 @@ msgid ""
 " the dashboard. For the sites that use its maps, it is an independent "
 "controller ({policy})."
 msgstr ""
-"OpenFreeMap fournit les tuiles de carte de la page d'accueil et de la "
+"OpenFreeMap fournit les tuiles de carte de la page d’accueil et de la "
 "page de la carte du tableau de bord. Pour les sites qui utilisent ses "
 "cartes, OpenFreeMap est un responsable du traitement indépendant "
 "({policy})."
@@ -1860,10 +1860,10 @@ msgid ""
 "requested URL. If it detects an attack or abuse, it may log IP addresses "
 "for a time to investigate."
 msgstr ""
-"OpenFreeMap enregistre l'heure, le statut et la taille de la réponse, la "
+"OpenFreeMap enregistre l’heure, le statut et la taille de la réponse, la "
 "page de provenance et le User-Agent de chaque requête, sans adresse IP ni"
 " URL. Si une requête échoue, le journal des erreurs peut contenir "
-"l'adresse IP et l'URL demandée. Si OpenFreeMap détecte une attaque ou un "
+"l’adresse IP et l’URL demandée. Si OpenFreeMap détecte une attaque ou un "
 "abus, il peut enregistrer des adresses IP pendant un certain temps, pour "
 "enquêter."
 
@@ -1884,10 +1884,10 @@ msgstr ""
 "Ses serveurs de tuiles sont hébergés par Hetzner Online GmbH en Allemagne"
 " et en Finlande, où tous les journaux sont stockés. Son site web et son "
 "service de tuiles passent par Cloudflare, qui traite les requêtes en tant"
-" que sous-traitant d'OpenFreeMap, avec les clauses contractuelles types "
-"de l'UE pour les transferts hors de l'EEE. OpenFreeMap supprime les "
-"journaux d'accès et d'erreurs après 7 jours, et les journaux d'incidents "
-"de sécurité après l'enquête, au plus tard après 30 jours."
+" que sous-traitant d’OpenFreeMap, avec les clauses contractuelles types "
+"de l’UE pour les transferts hors de l’EEE. OpenFreeMap supprime les "
+"journaux d’accès et d’erreurs après 7 jours, et les journaux d’incidents "
+"de sécurité après l’enquête, au plus tard après 30 jours."
 
 #: src/tracker/display/privacy.py:189
 msgid "Cookies and stored values"
@@ -1901,11 +1901,11 @@ msgid ""
 "System, it removes the key. The key holds only the word \"light\" or "
 "\"dark\", no identifier, and the page sends it to no server."
 msgstr ""
-"Lorsque vous choisissez Clair ou Sombre, la page d'accueil conserve ce "
+"Lorsque vous choisissez Clair ou Sombre, la page d’accueil conserve ce "
 "choix dans le stockage local de votre navigateur, sous la clé {key}. "
 "Lorsque vous choisissez Système, elle supprime la clé. La clé contient "
 "seulement le mot « light » ou « dark », aucun identifiant, et la page ne "
-"l'envoie à aucun serveur."
+"l’envoie à aucun serveur."
 
 #: src/tracker/display/privacy.py:202
 msgid ""
@@ -1920,7 +1920,7 @@ msgstr ""
 "dans le stockage local de votre navigateur, sous une clé pour chaque page"
 " que vous ouvrez, chaque clé commençant par stActiveTheme. Ces clés ne "
 "contiennent aucun identifiant, et le navigateur ne les envoie pas au "
-"serveur. Du thème, le serveur reçoit seulement l'apparence de la page, "
+"serveur. Du thème, le serveur reçoit seulement l’apparence de la page, "
 "claire ou sombre, pour dessiner les graphiques dans ce thème."
 
 #: src/tracker/display/privacy.py:213
@@ -1931,7 +1931,7 @@ msgid ""
 msgstr ""
 "Streamlit, le logiciel sur lequel repose le tableau de bord, dépose aussi"
 " un cookie pour la session du navigateur : un jeton aléatoire qui protège"
-" le tableau de bord contre les requêtes venant d'autres sites (XSRF). Il "
+" le tableau de bord contre les requêtes venant d’autres sites (XSRF). Il "
 "ne sert pas à vous suivre."
 
 #: src/tracker/display/privacy.py:221
@@ -1942,10 +1942,10 @@ msgid ""
 "personalise the user interface can be regarded as exempt when this is an "
 "intrinsic and expected part of the service ({deliberation})."
 msgstr ""
-"Les valeurs du thème de la page d'accueil et du tableau de bord ne "
-"nécessitent pas de consentement : l'autorité française de protection des "
-"données estime que les traceurs de personnalisation de l'interface "
-"utilisateur peuvent être regardés comme exemptés, lorsqu'une telle "
+"Les valeurs du thème de la page d’accueil et du tableau de bord ne "
+"nécessitent pas de consentement : l’autorité française de protection des "
+"données estime que les traceurs de personnalisation de l’interface "
+"utilisateur peuvent être regardés comme exemptés, lorsqu’une telle "
 "personnalisation constitue un élément intrinsèque et attendu du service "
 "({deliberation})."
 
@@ -1965,7 +1965,7 @@ msgid ""
 "to the processing. Write to {contact}. For the logs of GitHub, Render and"
 " OpenFreeMap, write to them: their policies are linked above."
 msgstr ""
-"Vous pouvez demander au responsable du traitement l'accès à vos données, "
+"Vous pouvez demander au responsable du traitement l’accès à vos données, "
 "leur rectification ou leur effacement, ou une limitation de leur "
 "traitement, et vous pouvez vous opposer au traitement. Écrivez à "
 "{contact}. Pour les journaux de GitHub, Render et OpenFreeMap, écrivez-"
@@ -1975,7 +1975,7 @@ msgstr ""
 #, python-brace-format
 msgid "You can lodge a complaint with a supervisory authority ({authorities})."
 msgstr ""
-"Vous pouvez introduire une réclamation auprès d'une autorité de contrôle "
+"Vous pouvez introduire une réclamation auprès d’une autorité de contrôle "
 "({authorities})."
 
 #: src/tracker/display/privacy.py:252
@@ -2017,7 +2017,7 @@ msgstr "Ouvrir le tableau de bord"
 
 #: src/tracker/display/site.py:669
 msgid "The dashboard can take about one minute to open."
-msgstr "Le tableau de bord peut mettre environ une minute à s'ouvrir."
+msgstr "Le tableau de bord peut mettre environ une minute à s’ouvrir."
 
 #: src/tracker/display/site.py:670
 msgid ""
@@ -2058,15 +2058,15 @@ msgid_plural ""
 "They still count in the totals."
 msgstr[0] ""
 "%(number)s incident de cette sélection est exclu des barres, car sa date "
-"n'est connue qu'à l'année et les barres sont hebdomadaires (%(years)s). "
+"n’est connue qu’à l’année et les barres sont hebdomadaires (%(years)s). "
 "Il compte quand même dans les totaux."
 msgstr[1] ""
-"%(number)s d'incidents de cette sélection sont exclus des barres, car "
-"leur date n'est connue qu'à l'année et les barres sont hebdomadaires "
+"%(number)s d’incidents de cette sélection sont exclus des barres, car "
+"leur date n’est connue qu’à l’année et les barres sont hebdomadaires "
 "(%(years)s). Ils comptent quand même dans les totaux."
 msgstr[2] ""
 "%(number)s incidents de cette sélection sont exclus des barres, car leur "
-"date n'est connue qu'à l'année et les barres sont hebdomadaires "
+"date n’est connue qu’à l’année et les barres sont hebdomadaires "
 "(%(years)s). Ils comptent quand même dans les totaux."
 
 #: src/tracker/display/texts.py:114
@@ -2081,15 +2081,15 @@ msgid_plural ""
 "They still count in the totals."
 msgstr[0] ""
 "%(number)s incident de cette sélection est exclu des barres, car sa date "
-"n'est connue qu'à l'année et les barres sont mensuelles (%(years)s). Il "
+"n’est connue qu’à l’année et les barres sont mensuelles (%(years)s). Il "
 "compte quand même dans les totaux."
 msgstr[1] ""
-"%(number)s d'incidents de cette sélection sont exclus des barres, car "
-"leur date n'est connue qu'à l'année et les barres sont mensuelles "
+"%(number)s d’incidents de cette sélection sont exclus des barres, car "
+"leur date n’est connue qu’à l’année et les barres sont mensuelles "
 "(%(years)s). Ils comptent quand même dans les totaux."
 msgstr[2] ""
 "%(number)s incidents de cette sélection sont exclus des barres, car leur "
-"date n'est connue qu'à l'année et les barres sont mensuelles (%(years)s)."
+"date n’est connue qu’à l’année et les barres sont mensuelles (%(years)s)."
 " Ils comptent quand même dans les totaux."
 
 #: src/tracker/display/texts.py:126
@@ -2104,15 +2104,15 @@ msgid_plural ""
 "They still count in the totals."
 msgstr[0] ""
 "%(number)s incident de cette sélection est exclu des barres, car sa date "
-"n'est connue qu'au mois et les barres sont hebdomadaires (%(years)s). Il "
+"n’est connue qu’au mois et les barres sont hebdomadaires (%(years)s). Il "
 "compte quand même dans les totaux."
 msgstr[1] ""
-"%(number)s d'incidents de cette sélection sont exclus des barres, car "
-"leur date n'est connue qu'au mois et les barres sont hebdomadaires "
+"%(number)s d’incidents de cette sélection sont exclus des barres, car "
+"leur date n’est connue qu’au mois et les barres sont hebdomadaires "
 "(%(years)s). Ils comptent quand même dans les totaux."
 msgstr[2] ""
 "%(number)s incidents de cette sélection sont exclus des barres, car leur "
-"date n'est connue qu'au mois et les barres sont hebdomadaires "
+"date n’est connue qu’au mois et les barres sont hebdomadaires "
 "(%(years)s). Ils comptent quand même dans les totaux."
 
 #: src/tracker/display/texts.py:138
@@ -2127,15 +2127,15 @@ msgid_plural ""
 " They still count in the totals."
 msgstr[0] ""
 "%(number)s incident de cette sélection est exclu des barres, car sa date "
-"n'est connue qu'au mois et les barres sont mensuelles (%(years)s). Il "
+"n’est connue qu’au mois et les barres sont mensuelles (%(years)s). Il "
 "compte quand même dans les totaux."
 msgstr[1] ""
-"%(number)s d'incidents de cette sélection sont exclus des barres, car "
-"leur date n'est connue qu'au mois et les barres sont mensuelles "
+"%(number)s d’incidents de cette sélection sont exclus des barres, car "
+"leur date n’est connue qu’au mois et les barres sont mensuelles "
 "(%(years)s). Ils comptent quand même dans les totaux."
 msgstr[2] ""
 "%(number)s incidents de cette sélection sont exclus des barres, car leur "
-"date n'est connue qu'au mois et les barres sont mensuelles (%(years)s). "
+"date n’est connue qu’au mois et les barres sont mensuelles (%(years)s). "
 "Ils comptent quand même dans les totaux."
 
 #: src/tracker/display/texts.py:150
@@ -2150,15 +2150,15 @@ msgid_plural ""
 "(%(years)s). They still count in the totals."
 msgstr[0] ""
 "%(number)s incident de cette sélection est exclu des barres, car sa date "
-"n'est connue qu'au mois ou à l'année et les barres sont hebdomadaires "
+"n’est connue qu’au mois ou à l’année et les barres sont hebdomadaires "
 "(%(years)s). Il compte quand même dans les totaux."
 msgstr[1] ""
-"%(number)s d'incidents de cette sélection sont exclus des barres, car "
-"leur date n'est connue qu'au mois ou à l'année et les barres sont "
+"%(number)s d’incidents de cette sélection sont exclus des barres, car "
+"leur date n’est connue qu’au mois ou à l’année et les barres sont "
 "hebdomadaires (%(years)s). Ils comptent quand même dans les totaux."
 msgstr[2] ""
 "%(number)s incidents de cette sélection sont exclus des barres, car leur "
-"date n'est connue qu'au mois ou à l'année et les barres sont "
+"date n’est connue qu’au mois ou à l’année et les barres sont "
 "hebdomadaires (%(years)s). Ils comptent quand même dans les totaux."
 
 #: src/tracker/display/texts.py:161
@@ -2173,15 +2173,15 @@ msgid_plural ""
 "(%(years)s). They still count in the totals."
 msgstr[0] ""
 "%(number)s incident de cette sélection est exclu des barres, car sa date "
-"n'est connue qu'au mois ou à l'année et les barres sont mensuelles "
+"n’est connue qu’au mois ou à l’année et les barres sont mensuelles "
 "(%(years)s). Il compte quand même dans les totaux."
 msgstr[1] ""
-"%(number)s d'incidents de cette sélection sont exclus des barres, car "
-"leur date n'est connue qu'au mois ou à l'année et les barres sont "
+"%(number)s d’incidents de cette sélection sont exclus des barres, car "
+"leur date n’est connue qu’au mois ou à l’année et les barres sont "
 "mensuelles (%(years)s). Ils comptent quand même dans les totaux."
 msgstr[2] ""
 "%(number)s incidents de cette sélection sont exclus des barres, car leur "
-"date n'est connue qu'au mois ou à l'année et les barres sont mensuelles "
+"date n’est connue qu’au mois ou à l’année et les barres sont mensuelles "
 "(%(years)s). Ils comptent quand même dans les totaux."
 
 #: src/tracker/display/texts.py:176
@@ -2199,8 +2199,8 @@ msgid ""
 "or the year. A day followed by %(mark)s is a day that the source marks as"
 " approximate."
 msgstr ""
-"Une date s'affiche à la précision que donne la source : le jour, le mois "
-"ou l'année. Un jour suivi de %(mark)s est un jour que la source marque "
+"Une date s’affiche à la précision que donne la source : le jour, le mois "
+"ou l’année. Un jour suivi de %(mark)s est un jour que la source marque "
 "comme approximatif."
 
 #: src/tracker/display/texts.py:203
@@ -2215,19 +2215,19 @@ msgid_plural ""
 "shows the month or the year, and stands at the 1st of the month or 1 "
 "January in the order."
 msgstr[0] ""
-"L'incident à la date la plus récente. Un incident dont la date est connue"
-" au mois ou à l'année seulement s'affiche au mois ou à l'année, et se "
-"place au 1er du mois ou au 1er janvier dans l'ordre."
+"L’incident à la date la plus récente. Un incident dont la date est connue"
+" au mois ou à l’année seulement s’affiche au mois ou à l’année, et se "
+"place au 1er du mois ou au 1er janvier dans l’ordre."
 msgstr[1] ""
 "Les %(count)d incidents aux dates les plus récentes, les plus récents "
-"d'abord, une ligne pour chaque incident. Un incident dont la date est "
-"connue au mois ou à l'année seulement s'affiche au mois ou à l'année, et "
-"se place au 1er du mois ou au 1er janvier dans l'ordre."
+"d’abord, une ligne pour chaque incident. Un incident dont la date est "
+"connue au mois ou à l’année seulement s’affiche au mois ou à l’année, et "
+"se place au 1er du mois ou au 1er janvier dans l’ordre."
 msgstr[2] ""
 "Les %(count)d incidents aux dates les plus récentes, les plus récents "
-"d'abord, une ligne pour chaque incident. Un incident dont la date est "
-"connue au mois ou à l'année seulement s'affiche au mois ou à l'année, et "
-"se place au 1er du mois ou au 1er janvier dans l'ordre."
+"d’abord, une ligne pour chaque incident. Un incident dont la date est "
+"connue au mois ou à l’année seulement s’affiche au mois ou à l’année, et "
+"se place au 1er du mois ou au 1er janvier dans l’ordre."
 
 #: src/tracker/display/texts.py:230
 msgid "At a place"
@@ -2250,7 +2250,7 @@ msgid ""
 "The incidents with no point on the map whose source names only a sea and "
 "no country."
 msgstr ""
-"Les incidents sans point sur la carte dont la source ne nomme qu'une mer "
+"Les incidents sans point sur la carte dont la source ne nomme qu’une mer "
 "et aucun pays."
 
 #: src/tracker/display/texts.py:259
@@ -2285,8 +2285,8 @@ msgid ""
 " fewer events in the last 30 days."
 msgstr ""
 "Comparé aux 30 jours précédents. Ignore le filtre de période. Exclut "
-"%(names)s : une source qui publie avec du retard ou qui s'est arrêtée a "
-"toujours moins d'événements sur les 30 derniers jours."
+"%(names)s : une source qui publie avec du retard ou qui s’est arrêtée a "
+"toujours moins d’événements sur les 30 derniers jours."
 
 #: src/tracker/display/texts.py:310
 msgid "Compared with the 30 days before. Ignores the period filter."
@@ -2308,7 +2308,7 @@ msgid ""
 "No incident of this selection has an official attribution. An attribution"
 " is a statement of its author, not a fact."
 msgstr ""
-"Aucun incident de cette sélection n'a d'attribution officielle. Une "
+"Aucun incident de cette sélection n’a d’attribution officielle. Une "
 "attribution est une déclaration de son auteur, non un fait."
 
 #: src/tracker/display/texts.py:348
@@ -2346,7 +2346,7 @@ msgstr "%(count)s sans pays"
 msgid "%(total)s incident: %(located)s, %(countries)s, %(last)s"
 msgid_plural "%(total)s incidents: %(located)s, %(countries)s, %(last)s"
 msgstr[0] "%(total)s incident : %(located)s, %(countries)s, %(last)s"
-msgstr[1] "%(total)s d'incidents : %(located)s, %(countries)s, %(last)s"
+msgstr[1] "%(total)s d’incidents : %(located)s, %(countries)s, %(last)s"
 msgstr[2] "%(total)s incidents : %(located)s, %(countries)s, %(last)s"
 
 #: src/tracker/display/texts.py:425
@@ -2369,17 +2369,17 @@ msgstr ""
 #: src/tracker/display/texts.py:435
 msgid "A lower bar after a source stops does not mean fewer incidents."
 msgstr ""
-"Une barre plus basse après l'arrêt d'une source ne signifie pas moins "
-"d'incidents."
+"Une barre plus basse après l’arrêt d’une source ne signifie pas moins "
+"d’incidents."
 
 #: src/tracker/display/texts.py:439
 msgid ""
 "An incident counts in each domain that one of its sources gives it, so "
 "the counts by domain can add up to more than the number of incidents."
 msgstr ""
-"Un incident compte dans chaque domaine que lui donne l'une de ses "
+"Un incident compte dans chaque domaine que lui donne l’une de ses "
 "sources, donc les décomptes par domaine peuvent totaliser plus que le "
-"nombre d'incidents."
+"nombre d’incidents."
 
 #: src/tracker/display/texts.py:447
 #, python-format
@@ -2396,8 +2396,8 @@ msgid ""
 "The lighter last bar counts the incidents up to %(date)s, the date of the"
 " data: its period is not over."
 msgstr ""
-"La dernière barre, plus claire, compte les incidents jusqu'au %(date)s, "
-"date des données : sa période n'est pas terminée."
+"La dernière barre, plus claire, compte les incidents jusqu’au %(date)s, "
+"date des données : sa période n’est pas terminée."
 
 #: src/tracker/display/texts.py:462
 msgid "How to read the counts"
@@ -2405,7 +2405,7 @@ msgstr "Comment lire les décomptes"
 
 #: src/tracker/display/texts.py:464
 msgid "Where each source stops"
-msgstr "Où chaque source s'arrête"
+msgstr "Où chaque source s’arrête"
 
 #: src/tracker/display/texts.py:478
 #, python-format
@@ -2425,11 +2425,11 @@ msgid ""
 "list under the map. Zoomed in, a place with several incidents shows no "
 "number, and hovering over it gives the count."
 msgstr ""
-"Chaque incident est un point. La carte regroupe les points proches d'une "
+"Chaque incident est un point. La carte regroupe les points proches d’une "
 "même couleur en un disque portant leur nombre, et un groupe se divise "
-"quand on zoome. Le survol d'un groupe n'affiche rien : zoomez jusqu'à ce "
-"qu'il se divise, ou choisissez le lieu dans la liste sous la carte. En "
-"zoom avant, un lieu avec plusieurs incidents n'affiche aucun nombre, et "
+"quand on zoome. Le survol d’un groupe n’affiche rien : zoomez jusqu’à ce "
+"qu’il se divise, ou choisissez le lieu dans la liste sous la carte. En "
+"zoom avant, un lieu avec plusieurs incidents n’affiche aucun nombre, et "
 "son survol donne le décompte."
 
 #: src/tracker/display/texts.py:516
@@ -2438,7 +2438,7 @@ msgid ""
 " one domain, and \"Several domains\". It is not the Domain filter."
 msgstr ""
 "La légende ne liste que les couleurs de la carte : le domaine de chaque "
-"lieu d'un seul domaine, et « Plusieurs domaines ». Ce n'est pas le filtre"
+"lieu d’un seul domaine, et « Plusieurs domaines ». Ce n’est pas le filtre"
 " Domaine."
 
 #: src/tracker/display/texts.py:522
@@ -2448,10 +2448,10 @@ msgid ""
 "group has no hover: zoom in until it splits. Zoomed in, a place with "
 "several incidents shows no number, and hovering over it gives the count."
 msgstr ""
-"Chaque incident est un point. La carte regroupe les points proches d'une "
+"Chaque incident est un point. La carte regroupe les points proches d’une "
 "même couleur en un disque portant leur nombre, et un groupe se divise "
-"quand on zoome. Un groupe n'a pas de survol : zoomez jusqu'à ce qu'il se "
-"divise. En zoom avant, un lieu avec plusieurs incidents n'affiche aucun "
+"quand on zoome. Un groupe n’a pas de survol : zoomez jusqu’à ce qu’il se "
+"divise. En zoom avant, un lieu avec plusieurs incidents n’affiche aucun "
 "nombre, et son survol donne le décompte."
 
 #: src/tracker/display/texts.py:529
@@ -2460,7 +2460,7 @@ msgid ""
 " one domain, and \"Several domains\"."
 msgstr ""
 "La légende ne liste que les couleurs de la carte : le domaine de chaque "
-"lieu d'un seul domaine, et « Plusieurs domaines »."
+"lieu d’un seul domaine, et « Plusieurs domaines »."
 
 #: src/tracker/display/texts.py:535
 msgid ""
@@ -2492,7 +2492,7 @@ msgstr[0] ""
 "%(located)s sur %(total)s incident a un point sur la carte, tous de "
 "%(names)s."
 msgstr[1] ""
-"%(located)s sur %(total)s d'incidents ont un point sur la carte, tous de "
+"%(located)s sur %(total)s d’incidents ont un point sur la carte, tous de "
 "%(names)s."
 msgstr[2] ""
 "%(located)s sur %(total)s incidents ont un point sur la carte, tous de "
@@ -2503,7 +2503,7 @@ msgstr[2] ""
 msgid "%(number)s incident at a place"
 msgid_plural "%(number)s incidents at a place"
 msgstr[0] "%(number)s incident en un lieu"
-msgstr[1] "%(number)s d'incidents en un lieu"
+msgstr[1] "%(number)s d’incidents en un lieu"
 msgstr[2] "%(number)s incidents en un lieu"
 
 #: src/tracker/display/texts.py:587
@@ -2511,7 +2511,7 @@ msgstr[2] "%(number)s incidents en un lieu"
 msgid "%(number)s incident in a country only (no point on the map)"
 msgid_plural "%(number)s incidents in a country only (no point on the map)"
 msgstr[0] "%(number)s incident dans un pays seulement (aucun point sur la carte)"
-msgstr[1] "%(number)s d'incidents dans un pays seulement (aucun point sur la carte)"
+msgstr[1] "%(number)s d’incidents dans un pays seulement (aucun point sur la carte)"
 msgstr[2] "%(number)s incidents dans un pays seulement (aucun point sur la carte)"
 
 #: src/tracker/display/texts.py:601
@@ -2519,7 +2519,7 @@ msgstr[2] "%(number)s incidents dans un pays seulement (aucun point sur la carte
 msgid "%(number)s incident in the selection."
 msgid_plural "%(number)s incidents in the selection."
 msgstr[0] "%(number)s incident dans la sélection."
-msgstr[1] "%(number)s d'incidents dans la sélection."
+msgstr[1] "%(number)s d’incidents dans la sélection."
 msgstr[2] "%(number)s incidents dans la sélection."
 
 #: src/tracker/display/texts.py:617
@@ -2541,7 +2541,7 @@ msgstr "Données du %(date)s"
 msgid "%(state)s: %(number)s incident"
 msgid_plural "%(state)s: %(number)s incidents"
 msgstr[0] "%(state)s : %(number)s incident"
-msgstr[1] "%(state)s : %(number)s d'incidents"
+msgstr[1] "%(state)s : %(number)s d’incidents"
 msgstr[2] "%(state)s : %(number)s incidents"
 
 #: src/tracker/display/texts.py:657
@@ -2549,7 +2549,7 @@ msgstr[2] "%(state)s : %(number)s incidents"
 msgid "No state named: %(number)s incident"
 msgid_plural "No state named: %(number)s incidents"
 msgstr[0] "Aucun État nommé : %(number)s incident"
-msgstr[1] "Aucun État nommé : %(number)s d'incidents"
+msgstr[1] "Aucun État nommé : %(number)s d’incidents"
 msgstr[2] "Aucun État nommé : %(number)s incidents"
 
 #: src/tracker/display/texts.py:671
@@ -2557,7 +2557,7 @@ msgstr[2] "Aucun État nommé : %(number)s incidents"
 msgid "%(number)s incident"
 msgid_plural "%(number)s incidents"
 msgstr[0] "%(number)s incident"
-msgstr[1] "%(number)s d'incidents"
+msgstr[1] "%(number)s d’incidents"
 msgstr[2] "%(number)s incidents"
 
 #: src/tracker/display/texts.py:708
@@ -2581,8 +2581,8 @@ msgid ""
 "The Hub could not be reached: showing the snapshot bundled with the app "
 "(%(note)s). The data may be older than the published tables."
 msgstr ""
-"Le Hub est inaccessible : affichage de l'instantané fourni avec "
-"l'application (%(note)s). Les données peuvent être plus anciennes que les"
+"Le Hub est inaccessible : affichage de l’instantané fourni avec "
+"l’application (%(note)s). Les données peuvent être plus anciennes que les"
 " tables publiées."
 
 #: src/tracker/display/texts.py:733
@@ -2602,8 +2602,8 @@ msgid ""
 "snapshot bundled with the app (%(note)s). The data may be older than the "
 "published tables."
 msgstr ""
-"Les données n'ont pas pu être lues à la révision %(configured)s : "
-"affichage de l'instantané fourni avec l'application (%(note)s). Les "
+"Les données n’ont pas pu être lues à la révision %(configured)s : "
+"affichage de l’instantané fourni avec l’application (%(note)s). Les "
 "données peuvent être plus anciennes que les tables publiées."
 
 #: src/tracker/display/texts.py:749
@@ -2613,7 +2613,7 @@ msgid ""
 "of the last successful read (%(note)s). The data may be older than the "
 "published tables."
 msgstr ""
-"Les données n'ont pas pu être lues à la révision %(configured)s : "
+"Les données n’ont pas pu être lues à la révision %(configured)s : "
 "affichage des données de la dernière lecture réussie (%(note)s). Les "
 "données peuvent être plus anciennes que les tables publiées."
 
@@ -2669,7 +2669,7 @@ msgid ""
 "None of the selected incidents has coordinates. Sources with no "
 "coordinates: %(names)s."
 msgstr ""
-"Aucun des incidents sélectionnés n'a de coordonnées. Sources sans "
+"Aucun des incidents sélectionnés n’a de coordonnées. Sources sans "
 "coordonnées : %(names)s."
 
 #: src/tracker/display/texts.py:919
@@ -2677,8 +2677,8 @@ msgid ""
 "No selected source is counted: each one publishes with a delay or has "
 "stopped."
 msgstr ""
-"Aucune source sélectionnée n'est comptée : chacune publie avec un délai "
-"ou s'est arrêtée."
+"Aucune source sélectionnée n’est comptée : chacune publie avec un délai "
+"ou s’est arrêtée."
 
 #: src/tracker/display/texts.py:923
 #, python-format
@@ -2694,7 +2694,7 @@ msgid ""
 msgstr ""
 "Dernière date couverte par %(name)s : %(when)s. %(reason)s Après cette "
 "date, les barres omettent cette source ; une barre plus basse ensuite ne "
-"signifie donc pas moins d'incidents."
+"signifie donc pas moins d’incidents."
 
 #: src/tracker/display/texts.py:979
 #, python-format
@@ -2752,10 +2752,10 @@ msgid ""
 msgstr ""
 "Les barres utilisent une échelle linéaire, donc les petites parts peuvent"
 " être trop fines pour être vues : le tableau sous le graphique donne "
-"chaque décompte. Le nombre au bout d'une barre compte tous les domaines "
+"chaque décompte. Le nombre au bout d’une barre compte tous les domaines "
 "et garde ce décompte quand un domaine est masqué. Un clic sur un domaine "
-"dans la légende masque ses barres ; un double-clic l'affiche seul, avec "
-"l'échelle ajustée sur lui."
+"dans la légende masque ses barres ; un double-clic l’affiche seul, avec "
+"l’échelle ajustée sur lui."
 
 #: src/tracker/display/texts.py:1059
 msgid ""
@@ -2776,9 +2776,9 @@ msgid ""
 "inside it, so an event of the month that contains the period start can be"
 " left out."
 msgstr ""
-"Certaines dates ne sont connues qu'au mois ou à l'année (%(names)s) : "
-"l'événement est daté du 1er du mois que donne la source, ou du 1er "
-"janvier quand elle ne donne que l'année. Un tel événement ne compte dans "
+"Certaines dates ne sont connues qu’au mois ou à l’année (%(names)s) : "
+"l’événement est daté du 1er du mois que donne la source, ou du 1er "
+"janvier quand elle ne donne que l’année. Un tel événement ne compte dans "
 "une période que si cette date y tombe, donc un événement du mois qui "
 "contient le début de la période peut être exclu."
 
@@ -2788,7 +2788,7 @@ msgid ""
 "the month or 1 January, and counts in a window only if that date falls "
 "inside it."
 msgstr ""
-"Un événement dont la date n'est connue qu'au mois ou à l'année est daté "
+"Un événement dont la date n’est connue qu’au mois ou à l’année est daté "
 "du 1er du mois ou du 1er janvier, et ne compte dans une fenêtre que si "
 "cette date y tombe."
 
@@ -2796,22 +2796,22 @@ msgstr ""
 #, python-format
 msgid "Refresh time unknown. Data from %(sources)d source."
 msgid_plural "Refresh time unknown. Data from %(sources)d sources."
-msgstr[0] "Heure d'actualisation inconnue. Données de %(sources)d source."
-msgstr[1] "Heure d'actualisation inconnue. Données de %(sources)d de sources."
-msgstr[2] "Heure d'actualisation inconnue. Données de %(sources)d sources."
+msgstr[0] "Heure d’actualisation inconnue. Données de %(sources)d source."
+msgstr[1] "Heure d’actualisation inconnue. Données de %(sources)d de sources."
+msgstr[2] "Heure d’actualisation inconnue. Données de %(sources)d sources."
 
 #: src/tracker/display/texts.py:1127
 #, python-format
 msgid "Refresh time unknown (no quality table). Data from %(sources)d source."
 msgid_plural "Refresh time unknown (no quality table). Data from %(sources)d sources."
 msgstr[0] ""
-"Heure d'actualisation inconnue (aucune table de qualité). Données de "
+"Heure d’actualisation inconnue (aucune table de qualité). Données de "
 "%(sources)d source."
 msgstr[1] ""
-"Heure d'actualisation inconnue (aucune table de qualité). Données de "
+"Heure d’actualisation inconnue (aucune table de qualité). Données de "
 "%(sources)d de sources."
 msgstr[2] ""
-"Heure d'actualisation inconnue (aucune table de qualité). Données de "
+"Heure d’actualisation inconnue (aucune table de qualité). Données de "
 "%(sources)d sources."
 
 #: src/tracker/display/texts.py:1133
@@ -2832,13 +2832,13 @@ msgid_plural ""
 "%(hatched)s also name other countries"
 msgstr[0] ""
 "%(domain)s<br>%(total)s incident : %(solid)s ne nommant que ce pays "
-"(%(country)s), %(hatched)s nommant aussi d'autres pays"
+"(%(country)s), %(hatched)s nommant aussi d’autres pays"
 msgstr[1] ""
-"%(domain)s<br>%(total)s d'incidents : %(solid)s ne nommant que ce pays "
-"(%(country)s), %(hatched)s nommant aussi d'autres pays"
+"%(domain)s<br>%(total)s d’incidents : %(solid)s ne nommant que ce pays "
+"(%(country)s), %(hatched)s nommant aussi d’autres pays"
 msgstr[2] ""
 "%(domain)s<br>%(total)s incidents : %(solid)s ne nommant que ce pays "
-"(%(country)s), %(hatched)s nommant aussi d'autres pays"
+"(%(country)s), %(hatched)s nommant aussi d’autres pays"
 
 #: src/tracker/display/views.py:1036
 #, python-format
@@ -2952,12 +2952,12 @@ msgstr ""
 
 #: src/tracker/sources/__init__.py:213
 msgid "Non-commercial use, by written permission of 2 December 2026"
-msgstr "Usage non commercial, avec l'autorisation écrite du 2 décembre 2026"
+msgstr "Usage non commercial, avec l’autorisation écrite du 2 décembre 2026"
 
 #: src/tracker/sources/__init__.py:226
 msgid "It publishes the events of a month about two weeks after the month ends."
 msgstr ""
-"Cette source publie les événements d'un mois environ deux semaines après "
+"Cette source publie les événements d’un mois environ deux semaines après "
 "la fin du mois."
 
 #: src/tracker/sources/__init__.py:228
@@ -2972,8 +2972,8 @@ msgstr ""
 
 #: src/tracker/sources/euvsdisinfo.py:1098
 msgid "cases that EUvsDisinfo records as disinformation, by day"
-msgstr "des cas qu'EUvsDisinfo enregistre comme de la désinformation, par jour"
+msgstr "des cas qu’EUvsDisinfo enregistre comme de la désinformation, par jour"
 
 #: src/tracker/sources/stanford.py:922
 msgid "GNSS interference by day"
-msgstr "des mesures d'interférences GNSS par jour"
+msgstr "des mesures d’interférences GNSS par jour"
