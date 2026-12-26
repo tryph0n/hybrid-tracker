@@ -455,6 +455,14 @@ longer shows the two lines of the published datasets, because the About page
 gives them with their licences; a link under "Published datasets" opens the
 About page. The decision does not change.
 
+2026-12-26: issue #788 moves the two dataset lines to the section "Published
+datasets" of the Data and method page, each with its link to the Hub and its
+licence, because the About page is not in the menu and a reader of the section
+found one sentence and a link. A statement stays in one place, so the section
+"Licences" of the About page keeps the licence of the code and the link to
+Credits, and names the Data and method section for the datasets. The decision
+does not change.
+
 2026-12-02: issue #315 changed the layout of the Map page. It replaced the one
 wide map with a switch between incidents and countries by four charts: two
 maps and two bar charts. 2026-12-08: issues #480 and #481 put every chart one
