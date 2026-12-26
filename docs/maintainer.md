@@ -137,7 +137,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   only when the address holds it (`blocks.view_params`), because the table is a
   preview and the Events page lists every incident. The Overview draws no map: a map stays only if it adds
   a synthesis. After the timeline come the card "Incidents per domain"
-  (`blocks.domain_mix_card`, the card of the Countries affected page too) and
+  (`blocks.domain_mix_card`, the card of the Countries affected page too),
+  with a note after the chart on the Overview only (`texts.domain_note_text`):
+  the sources of cyber, and the domains that only frozen snapshots record, with
+  the end of their last source. The filters except the period decide what it
+  names; all the published rows decide what a source records and where it ends
+  (`views.domain_note`), and
   two blocks side by side, which stack on a narrow screen. "Countries affected"
   (left) lists the five first countries of the ranking of the Countries
   affected page (`countries.top_countries`, which calls `country_ranking`),
