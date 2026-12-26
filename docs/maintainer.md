@@ -1297,8 +1297,12 @@ keep `if:` out of these jobs, so a required check always runs.
   fails the job before the push. An unfixed finding does not. The job then
   logs in to Docker Hub (after the scan, so the token is not on the runner while
   the scan runs),
-  pushes the tag with a build provenance attestation, and moves `latest` to
-  it only after the attestation succeeds. To check it, run
+  pushes the tag with a build provenance attestation, compares the layer list
+  of the pushed image with the one of the scanned image after the push and
+  before the attestation, and moves `latest` to it only after the attestation
+  succeeds. A failed comparison (a different list, an empty list or a failed
+  read) leaves the tag on Docker Hub with no attestation and `latest` unmoved,
+  so the Deploy job does not run and a rerun builds the tag again. To check it, run
   `gh attestation verify oci://index.docker.io/<DOCKER_IMAGE>:<tag> --repo tryph0n/hybrid-tracker`.
   A tag that is already published and attested is not built again. A
   published tag without a valid attestation, such as a tag from before the

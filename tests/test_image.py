@@ -90,3 +90,20 @@ def test_no_step_before_the_last_scan_holds_the_docker_hub_login():
     for step in steps[: last_scan + 1]:
         assert "DOCKERHUB_TOKEN" not in step.get("env", {}), step["name"]
         assert "docker login" not in step.get("run", ""), step["name"]
+
+
+def step_index(steps, name):
+    return next(i for i, step in enumerate(steps) if step.get("name") == name)
+
+
+def test_the_layers_are_compared_after_the_push_and_before_the_attestation_and_latest():
+    steps = workflow("deploy.yml")["jobs"]["image"]["steps"]
+    check = step_index(steps, "Check that the pushed image is the scanned image")
+    assert (
+        step_index(steps, "Publish the image with its provenance")
+        < check
+        < step_index(steps, "Attest the build provenance")
+        < step_index(steps, "Move latest to the attested image")
+    )
+    assert steps[check]["if"] == "steps.image.outputs.published != 'true'"
+    assert "${{ steps.push.outputs.digest }}" == steps[check]["env"]["DIGEST"]
