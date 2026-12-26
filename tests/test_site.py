@@ -1,5 +1,6 @@
 """The static front page: the files that the build writes and what each page holds."""
 
+import base64
 import html
 import json
 import re
@@ -10,6 +11,8 @@ import tomllib
 from pathlib import PurePosixPath
 from types import SimpleNamespace
 
+import numpy as np
+import pandas as pd
 import pytest
 from colour_helpers import config_colours
 from conftest import ROOT, build_from, read_all_events
@@ -17,9 +20,16 @@ from conftest import ROOT, build_from, read_all_events
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, PRIVACY_CONTACT, SITE_URL
 from tracker.display import charts, i18n, site
-from tracker.display.pages import PROJECT_SENTENCE, WARNING
-from tracker.display.site_charts import THEME_CONTROL_ID
-from tracker.display.texts import latest_caption, latest_heading, map_notes
+from tracker.display.pages import INCIDENTS_PATH, PROJECT_SENTENCE, WARNING
+from tracker.display.site_charts import THEME_CONTROL_ID, table_html
+from tracker.display.texts import (
+    latest_caption,
+    latest_heading,
+    map_notes,
+    points_map_alt,
+    timeline_alt,
+    where_label,
+)
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
 from tracker.sources import DOCUMENTATION_URL, ERROR_FORM_URL, REPOSITORY_URL
@@ -243,9 +253,9 @@ def test_the_figures_of_the_page_carry_the_streamlit_template_and_not_the_plotly
     figures = []
     original = site.chart_html
 
-    def record(figs, config, div_id):
+    def record(figs, config, div_id, name):
         figures.extend(figs.items())
-        return original(figs, config, div_id)
+        return original(figs, config, div_id, name)
 
     monkeypatch.setattr(site, "chart_html", record)
 
@@ -561,8 +571,8 @@ def test_each_link_to_the_dashboard_holds_the_language_of_the_page_and_the_wake_
     text = (built / code / folder / "index.html").read_text(encoding="utf-8")
     links = re.findall(r'href="(https://hybrid-tracker\.onrender\.com[^"]*)"', text)
 
-    assert len(links) == (3 if folder else 6)
-    assert all(link.endswith(f"?lang={code}") for link in links)
+    assert len(links) == (3 if folder else 7)
+    assert all(f"?lang={code}" in link for link in links)
     assert "lang" not in site.wake_script()
 
 
@@ -848,3 +858,157 @@ def test_a_page_with_fewer_than_five_incidents_lists_each_and_the_caption_has_th
 
     assert len(items) == rows
     assert text.startswith(caption)
+
+
+def chart_element_of(text, div_id):
+    """The attributes of the element of a chart in a built page, as a dictionary."""
+    match = re.search(rf'<div id="{div_id}"([^>]*)>', text)
+    assert match
+    return dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(1)))
+
+
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_each_chart_has_the_role_figure_and_the_name_that_says_what_it_shows_in_the_page_language(
+    built, code
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+
+    with i18n.language_of(code):
+        timeline = {timeline_alt(True), timeline_alt(False)}
+        points = points_map_alt()
+    named = [chart_element_of(text, "timeline"), chart_element_of(text, "points-map")]
+    assert [chart["role"] for chart in named] == ["figure", "figure"]
+    assert html.unescape(named[0]["aria-label"]) in timeline
+    assert html.unescape(named[1]["aria-label"]) == points
+    assert named[0]["aria-label"] != named[1]["aria-label"]
+
+
+def decoded(values):
+    """The numbers of a trace, which Plotly 7 writes as base64 data."""
+    if isinstance(values, dict):
+        return np.frombuffer(
+            base64.b64decode(values["bdata"]), dtype=values["dtype"]
+        ).tolist()
+    return list(values)
+
+
+def timeline_table_of(text):
+    """The timeline table of a built page: its head, then each row as its header and the text of its cells."""
+    start = text.index("<table")
+    table = text[start : text.index("</table>", start)]
+    head = re.findall(r'<th scope="col">(.*?)</th>', table)
+    rows = {
+        row[0]: row[1]
+        .replace("</td><td>", "|")
+        .removeprefix("<td>")
+        .removesuffix("</td>")
+        .split("|")
+        for row in re.findall(r'<tr><th scope="row">(.*?)</th>(.*?)</tr>', table)
+    }
+    return head, rows
+
+
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_the_table_of_the_timeline_gives_the_counts_of_the_bars_and_an_empty_cell_where_no_bar_is_drawn(
+    built, code
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+    bars = {}
+    for trace in figures_of(text, "timeline")["light"]["data"]:
+        for day, count in zip(trace["x"], decoded(trace["y"]), strict=True):
+            bars[(day[:7], trace["name"])] = int(count)
+
+    head, rows = timeline_table_of(text)
+
+    domains = head[1:]
+    shown = {
+        (period, domain): int(cell.replace(chr(0x202F), ""))
+        for period, cells in rows.items()
+        for domain, cell in zip(domains, cells, strict=True)
+        if cell
+    }
+    assert shown == bars
+    assert shown
+    assert all(len(cells) == len(domains) for cells in rows.values())
+    assert any(cell == "" for cells in rows.values() for cell in cells)
+    assert "&lt;NA&gt;" not in text
+    assert "<NA>" not in text
+
+
+def test_the_table_of_the_timeline_comes_under_its_chart_in_a_closed_details_with_its_note_and_name(
+    built,
+):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    section = text[text.index('id="timeline"') : text.index("<h2>Where</h2>")]
+
+    assert section.index("</script>") < section.index("<details><summary>Incidents per")
+    assert "<details open" not in section
+    assert "<summary>Incidents per month, as a table</summary>" in section
+    assert '<table aria-label="Incidents per month, by domain">' in section
+    assert (
+        "An empty cell means no incident. A month with no incident has no row."
+        in section
+    )
+
+
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_the_points_map_has_a_link_to_the_incidents_at_a_place_in_the_language_of_the_page(
+    built, code
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+    under_map = text[text.index('id="points-map"') :]
+
+    with i18n.language_of(code):
+        label = where_label("located", False)
+    assert (
+        f'<a href="{DASHBOARD_URL}/{INCIDENTS_PATH}?lang={code}&amp;where=located">{label}</a>'
+        in under_map
+    )
+
+
+def test_a_page_with_no_point_on_the_map_has_no_link_to_the_incidents_at_a_place(
+    sample_data_dir, tmp_path
+):
+    events = read_all_events()
+    events[["lat", "lon"]] = None
+
+    text = (build_from(events, tmp_path) / "en" / "index.html").read_text(
+        encoding="utf-8"
+    )
+
+    assert "where=located" not in text
+
+
+@pytest.mark.parametrize(
+    ("code", "cells"),
+    [
+        ("en", ["1,234", ""]),
+        ("fr", ["1\u202f234", ""]),
+    ],
+)
+def test_a_table_gives_row_and_column_headers_the_numbers_of_the_page_language_and_empty_cells(
+    code, cells
+):
+    table = pd.DataFrame(
+        {
+            "Month": ["2026-01"],
+            "Air <b>": pd.array([1234], dtype="Int64"),
+            "Sea": pd.array([pd.NA], dtype="Int64"),
+        }
+    )
+
+    with i18n.language_of(code):
+        text = table_html(table, "Label", "Name", "Note")
+
+    assert '<th scope="col">Air &lt;b&gt;</th>' in text
+    assert '<tr><th scope="row">2026-01</th>' in text
+    assert "".join(f"<td>{cell}</td>" for cell in cells) in text
+    assert "NA" not in text.replace("Name", "")
+    assert '<table aria-label="Name">' in text
+    assert 'role="region" tabindex="0" aria-label="Label"' in text
+
+
+def test_a_table_with_no_row_gives_no_element():
+    assert (
+        table_html(pd.DataFrame({"Month": pd.Series(dtype=str)}), "L", "N", "T") == ""
+    )
