@@ -240,8 +240,9 @@ def glossary_rows(lines: list[str]) -> list[tuple[int, list[str]]]:
     for number, line in enumerate(lines[start + 1 :], start + 2):
         if line.startswith("#"):
             break
-        if line.startswith("|"):
-            rows.append((number, [cell.strip() for cell in line.strip("|").split("|")]))
+        if "|" in line:
+            cells = line.strip().strip("|").split("|")
+            rows.append((number, [cell.strip() for cell in cells]))
     return rows[2:]
 
 
@@ -262,10 +263,8 @@ def glossary_problems(guide: Path) -> list[str]:
                 "the glossary has 2."
             )
             continue
-        problems += [
-            apostrophe_problem("guide", guide, number, cells[1])
-            for _ in straight_apostrophes(cells[1])
-        ]
+        if straight_apostrophes(cells[1]):
+            problems.append(apostrophe_problem("guide", guide, number, cells[1]))
     return problems
 
 
@@ -315,7 +314,7 @@ def extract_template(target: Path) -> None:
 
 
 def app_problems(
-    locales: Path, template: Path, english_only: bool = False, guide: Path = GUIDE
+    locales: Path, template: Path, guide: Path, english_only: bool = False
 ) -> list[str]:
     """The template check, then the checks of each catalogue and of the glossary.
 
@@ -355,7 +354,7 @@ def main(argv: list[str]) -> int:
     if command == "app":
         english_only = "--english-only" in argv[2:]
         return report(
-            app_problems(APP_LOCALES, APP_TEMPLATE, english_only),
+            app_problems(APP_LOCALES, APP_TEMPLATE, GUIDE, english_only),
             "The app template follows the code."
             if english_only
             else "The app template and catalogues follow the code.",
