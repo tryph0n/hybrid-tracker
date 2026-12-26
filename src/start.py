@@ -52,6 +52,7 @@ DASHBOARD_MODULES = (
     "app.where",
     "streamlit.delta_generator",
     "tracker",
+    "tracker.addresses",
     "tracker.clock",
     "tracker.paths",
     "tracker.periods",

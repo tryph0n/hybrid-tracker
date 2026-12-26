@@ -14,6 +14,7 @@ from tracker.display.texts import (
     as_written,
     count_title,
     country_only_caption,
+    last_30_sources,
     left_out_note,
     map_notes,
     month_note,
@@ -2565,3 +2566,22 @@ def test_a_period_filter_starts_the_first_covered_day_at_the_first_day_that_it_k
 
     assert tables.shown.first_day == "2026-09-03"
     assert tables.shown.rows["line_date"].min() > pd.Timestamp("2026-09-02")
+
+
+@pytest.mark.parametrize(
+    ("counted", "left_out", "line"),
+    [
+        pytest.param(["eodi"], ["Leiden"], "EODI only", id="counted-with-left-out"),
+        pytest.param(["eodi", "leiden"], [], "", id="none-left-out"),
+        pytest.param(
+            [],
+            ["EODI", "Leiden"],
+            "No selected source is counted: each one publishes with a delay or has stopped.",
+            id="none-counted",
+        ),
+    ],
+)
+def test_the_line_of_the_last_30_days_names_the_counted_sources_only_when_it_leaves_one_out(
+    counted, left_out, line
+):
+    assert last_30_sources(counted, left_out) == line

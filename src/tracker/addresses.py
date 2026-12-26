@@ -6,6 +6,9 @@ SITE_URL = "https://tryph0n.github.io/hybrid-tracker/"
 DASHBOARD_URL = "https://hybrid-tracker.onrender.com"
 """The address of the dashboard, the one home that the cards and the front page read."""
 
+LANGUAGE_PARAM = "lang"
+"""The name of the address parameter that sets the language of the dashboard: the dashboard reads it and the front page writes it in each link to the dashboard."""
+
 WAKE_PATH = "_stcore/health"
 """The path of the dashboard that the front page requests to start it, the health path that the deploy check also requests."""
 

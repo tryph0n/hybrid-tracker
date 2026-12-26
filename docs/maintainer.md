@@ -1028,6 +1028,7 @@ test the names: the review of the French text does.
 | cluster (records of one incident) | regroupement |
 | count (noun) | décompte |
 | group (threat group) | groupe |
+| group (map: close points of one colour) | groupe |
 | alias | alias |
 | table (data table: quality table, published tables) | table (table de qualité, tables publiées) |
 | table drawn on a page (Sources table) | tableau (tableau Sources) |

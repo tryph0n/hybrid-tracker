@@ -64,3 +64,17 @@ PRIVACY_DESCRIPTION = lazy_gettext(
     "Who receives which data of a visitor, why, for how long, and what the visitor can do."
 )
 """The one-sentence description of the Data and privacy page, for the menu help and the link preview."""
+
+PROJECT_SENTENCE = lazy_gettext(
+    "Maps and charts of drone incidents, sabotage, cyber incidents and "
+    "other events in Europe since 2022, as open and NonCommercial datasets "
+    "record them."
+)
+"""The project sentence of the README, the package description, the Overview and the front page."""
+
+WARNING = lazy_gettext(
+    "A reported incident is not a confirmed one, and a confirmed one is not an "
+    "attribution. An attribution is a statement of the source named in each "
+    "event, not an established fact."
+)
+"""The warning that follows the project sentence on the Overview and on the front page."""

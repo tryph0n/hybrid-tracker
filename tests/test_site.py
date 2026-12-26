@@ -1,10 +1,12 @@
 """The static front page: the files that the build writes and what each page holds."""
 
+import html
 import json
 import re
 import struct
 import subprocess
 import sys
+import tomllib
 from pathlib import PurePosixPath
 from types import SimpleNamespace
 
@@ -15,7 +17,9 @@ from conftest import ROOT, build_from, read_all_events
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, PRIVACY_CONTACT, SITE_URL
 from tracker.display import charts, i18n, site
+from tracker.display.pages import PROJECT_SENTENCE, WARNING
 from tracker.display.site_charts import THEME_CONTROL_ID
+from tracker.display.texts import latest_caption, latest_heading, map_notes
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
 from tracker.sources import DOCUMENTATION_URL, ERROR_FORM_URL, REPOSITORY_URL
@@ -83,7 +87,7 @@ def test_the_page_shows_the_figures_the_charts_and_the_dashboard_link(built, cod
     assert '<span class="value">' in text
     assert 'id="timeline"' in text
     assert 'id="points-map"' in text
-    assert f'<a class="button" href="{DASHBOARD_URL}">' in text
+    assert f'<a class="button" href="{DASHBOARD_URL}/?lang={code}">' in text
     assert f'<a href="../{"fr" if code == "en" else "en"}/"' in text
 
 
@@ -108,7 +112,6 @@ def test_the_map_has_under_it_the_help_on_approximate_dates_and_the_notes_of_the
     assert (
         "<details><summary>Sources with and without coordinates</summary>" in under_map
     )
-    assert "It is not the Domain filter" in under_map
 
 
 def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
@@ -123,6 +126,7 @@ def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
 
     assert "None of the selected events has coordinates. Sources with no" in text
     assert 'id="points-map"' not in text
+    assert "have a point on the map" not in text
 
 
 def test_the_map_reads_its_style_from_the_site(built):
@@ -311,15 +315,17 @@ def test_the_four_tiles_have_a_label_a_value_and_the_line_of_the_overview(built)
         "Officially attributed",
     ]
     assert (
-        f'<a href="{DASHBOARD_URL}/events">All incidents</a>' in by_label["Incidents"]
+        f'<a href="{DASHBOARD_URL}/events?lang=en">All incidents</a>'
+        in by_label["Incidents"]
     )
     assert (
-        f'<a href="{DASHBOARD_URL}/countries">Rank the countries</a>'
+        f'<a href="{DASHBOARD_URL}/countries?lang=en">Rank the countries</a>'
         in by_label["Countries affected"]
     )
     last_30 = by_label["Last 30 days"]
     assert '<span class="chip">0</span> ' in last_30
     assert '<span class="caption">vs. prior 30 days</span>' in last_30
+    assert last_30.endswith('<span class="caption">EODI only</span></span>')
     assert "<a " not in by_label["Last 30 days"]
     assert "By an authority" in by_label["Officially attributed"]
     assert "<a " not in by_label["Officially attributed"]
@@ -332,9 +338,9 @@ def test_the_footer_has_the_seven_links_and_the_licence_line_and_no_line_on_the_
     footer = text[text.index("<footer>") : text.index("</footer>")]
 
     assert re.findall(r'<a href="([^"]*)">([^<]*)</a>', footer) == [
-        (f"{DASHBOARD_URL}/data", "Data and method"),
-        (f"{DASHBOARD_URL}/credits", "Credits"),
-        (f"{DASHBOARD_URL}/about", "About"),
+        (f"{DASHBOARD_URL}/data?lang=en", "Data and method"),
+        (f"{DASHBOARD_URL}/credits?lang=en", "Credits"),
+        (f"{DASHBOARD_URL}/about?lang=en", "About"),
         ("../en/privacy/", "Data and privacy"),
         (ERROR_FORM_URL, "Report an error"),
         (REPOSITORY_URL, "Source code"),
@@ -352,7 +358,9 @@ def test_the_footer_has_the_seven_links_and_the_licence_line_and_no_line_on_the_
 def test_the_change_of_the_last_30_days_has_a_plus_when_it_is_positive_and_the_minus_when_it_is_negative(
     last, previous, chip
 ):
-    shown = SimpleNamespace(last_30=last, previous_30=previous)
+    shown = SimpleNamespace(
+        last_30=last, previous_30=previous, no_delay_sources=[], delayed_names=[]
+    )
 
     line = site.tile_lines(shown)["Last 30 days"]
 
@@ -426,7 +434,7 @@ def test_the_page_tells_the_wait_and_names_what_only_the_dashboard_gives_before_
     built,
 ):
     text = (built / "en" / "index.html").read_text(encoding="utf-8")
-    button = text.index(f'<a class="button" href="{DASHBOARD_URL}">')
+    button = text.index(f'<a class="button" href="{DASHBOARD_URL}/?lang=en">')
     wait = text.index("<p>The dashboard can take about one minute to open.</p>")
     note = text.index("<p>This page is a summary. Only the dashboard has the filters")
     figures = text.index('<ul class="figures"')
@@ -505,3 +513,338 @@ def test_the_french_page_shows_the_french_texts_of_the_control(
     assert [value for value, _ in french[1]] == [value for value, _ in english[1]]
     assert french[0] != english[0]
     assert not {text for _, text in french[1]} & {text for _, text in english[1]}
+
+
+def lead_and_preview_of(built, code):
+    """The page text, and the escaped project sentence and warning in the page language."""
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+    with i18n.language_of(code):
+        return text, html.escape(str(PROJECT_SENTENCE)), html.escape(str(WARNING))
+
+
+def test_the_english_lead_is_the_project_sentence_and_the_warning_and_the_preview_holds_the_sentence(
+    built,
+):
+    text, sentence, warning = lead_and_preview_of(built, "en")
+    head = text[: text.index("</head>")]
+
+    assert (
+        f"<h1>Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>" in text
+    )
+    assert f'<meta name="description" content="{sentence}">' in head
+    assert f'<meta property="og:description" content="{sentence}">' in head
+    assert "hybrid activity" not in text
+
+
+def test_the_french_lead_is_the_french_project_sentence_and_the_warning_and_the_preview_holds_the_sentence(
+    real_french_catalogue, built
+):
+    text, sentence, warning = lead_and_preview_of(built, "fr")
+    head = text[: text.index("</head>")]
+    with i18n.language_of("en"):
+        english = html.escape(str(PROJECT_SENTENCE))
+
+    assert sentence != english
+    assert (
+        f"<h1>Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>" in text
+    )
+    assert f'<meta name="description" content="{sentence}">' in head
+    assert f'<meta property="og:description" content="{sentence}">' in head
+    assert "hybrid activity" not in text
+    assert "activité hybride" not in text
+
+
+@pytest.mark.parametrize(("code", "folder"), PAGES, ids=lambda value: value or "front")
+def test_each_link_to_the_dashboard_holds_the_language_of_the_page_and_the_wake_request_none(
+    built, code, folder
+):
+    text = (built / code / folder / "index.html").read_text(encoding="utf-8")
+    links = re.findall(r'href="(https://hybrid-tracker\.onrender\.com[^"]*)"', text)
+
+    assert len(links) == (3 if folder else 6)
+    assert all(link.endswith(f"?lang={code}") for link in links)
+    assert "lang" not in site.wake_script()
+
+
+def test_the_project_sentence_of_the_readme_and_the_package_is_the_shared_text():
+    sentence = str(PROJECT_SENTENCE)
+    readme = " ".join(
+        (ROOT / "README.md").read_text(encoding="utf-8").split("\n\n")[1].split()
+    )
+    description = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
+        "project"
+    ]["description"]
+
+    assert readme == sentence
+    assert description == sentence
+
+
+def where_section_of(built):
+    """The Where section of the built English front page: its heading, then up to its end."""
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+    start = text.index("<h2>Where</h2>")
+    return text[start : text.index("</section>", start)]
+
+
+def test_the_english_map_help_holds_its_two_blocks_and_names_no_list_and_no_filter(
+    built,
+):
+    under_map = where_section_of(built)
+
+    assert "<details><summary>Markers and legend</summary>" in under_map
+    assert (
+        "<details><summary>Sources with and without coordinates</summary>" in under_map
+    )
+    assert "list under the map" not in under_map
+    assert "Domain filter" not in under_map
+
+
+def test_the_french_map_help_holds_its_two_blocks_and_not_the_french_text_of_the_list_and_the_filter(
+    real_french_catalogue, built
+):
+    text = (built / "fr" / "index.html").read_text(encoding="utf-8")
+    under_map = text[text.index('id="points-map"') :]
+    with i18n.language_of("fr"):
+        french = map_notes(["EODI"], [])
+    with i18n.language_of("en"):
+        english = map_notes(["EODI"], [])
+    (markers, _), (sources, _) = french.blocks
+
+    assert f"<details><summary>{html.escape(markers)}</summary>" in under_map
+    assert f"<details><summary>{html.escape(sources)}</summary>" in under_map
+    list_text, _, filter_text = french.blocks[0][1]
+    assert list_text != english.blocks[0][1][0]
+    assert filter_text != english.blocks[0][1][2]
+    assert html.escape(list_text) not in under_map
+    assert html.escape(filter_text) not in under_map
+
+
+def test_the_count_line_stands_under_the_where_heading_outside_the_blocks(built):
+    section = where_section_of(built)
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+
+    assert section.startswith(
+        "<h2>Where</h2>\n<p>8 of 18 incidents have a point on the map, all from EODI.</p>\n"
+    )
+    assert section.index("have a point") < section.index("<details>")
+    assert '<span class="label">Incidents</span> <span class="value">18</span>' in text
+
+
+def test_the_count_line_names_each_source_with_coordinates(sample_data_dir, tmp_path):
+    events = read_all_events()
+    events.loc[events["source"] == "leiden", ["lat", "lon"]] = [52.16, 4.49]
+
+    section = where_section_of(build_from(events, tmp_path))
+
+    assert section.startswith(
+        "<h2>Where</h2>\n<p>16 of 18 incidents have a point on the map, all from EODI, Leiden.</p>"
+    )
+
+
+NEWEST = "eodi:EODI-2026-00148"
+"""The newest incident of the sample events, first of the lines of the default filters."""
+
+LATEST_TITLES = [
+    "Possible drone flies over Moldovan airspace after massive attacks on Ukraine",
+    "Drones over Hanover airport force flight diversions",
+    "A Gerbera drone crashes onto a house in Cuhureștii de Jos, Moldova",
+    "Possible drones fly over Beauvechain military base and other locations in Belgium",
+    "Vilnius airport closure due to suspected balloons",
+]
+"""The titles of the first five lines of the default filters, in their order."""
+
+LATEST_SECTION = re.compile(
+    r'<section><h2>([^<]*)</h2>\n<ol class="latest">\n(.*?)\n</ol>\n'
+    r'<p class="caption">([^<]*)</p></section>',
+    re.DOTALL,
+)
+
+
+def latest_of(text):
+    """The heading, the items and the caption of the section of the newest incidents.
+
+    Each item is its text with no tag, and the addresses that it links.
+    """
+    heading, items, caption = LATEST_SECTION.search(text).groups()
+    return (
+        html.unescape(heading),
+        [
+            (
+                " ".join(
+                    html.unescape(
+                        re.sub(r"<[^>]+>", "", item.replace("<br>", " "))
+                    ).split()
+                ),
+                re.findall(r'href="([^"]*)"', item),
+            )
+            for item in items.split("<li>")[1:]
+        ],
+        html.unescape(caption),
+    )
+
+
+def clustered(events):
+    """These events with one incident for each row, as the tables of the dataset have them."""
+    return events.assign(
+        cluster_id=events["event_id"], n_sources=1, is_canonical=True
+    ).reset_index(drop=True)
+
+
+def latest_in(events, tmp_path):
+    """Build the site from these events and read the section of the newest incidents of the English page."""
+    text = (build_from(events, tmp_path) / "en" / "index.html").read_text("utf-8")
+    return latest_of(text)
+
+
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_the_five_newest_incidents_come_after_the_refresh_line_and_before_the_timeline_with_the_heading_and_caption_of_the_overview(
+    built, code
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+
+    heading, items, caption = latest_of(text)
+
+    with i18n.language_of(code):
+        assert heading == latest_heading()
+        assert caption == latest_caption(5)
+    assert text.index("Data from 2 sources.") < text.index('<ol class="latest">')
+    assert text.index("</ol>") < text.index('id="timeline"')
+    starts = [
+        f"{date} {title}"
+        for date, title in zip(
+            ["2026-09-26", "2025-12-26", "2025-11-25", "2025-11-17", "2025-10-04"],
+            LATEST_TITLES,
+        )
+    ]
+    assert len(items) == 5
+    assert [item[0][: len(start)] for item, start in zip(items, starts)] == starts
+
+
+def test_each_item_gives_the_countries_the_domain_the_status_and_the_linked_source_of_its_incident(
+    built,
+):
+    text = (built / "en" / "index.html").read_text(encoding="utf-8")
+
+    _, items, _ = latest_of(text)
+
+    assert items[0] == (
+        (
+            "2026-09-26 Possible drone flies over Moldovan airspace after massive attacks "
+            "on Ukraine Moldova Air Status Reported, not confirmed Source EODI"
+        ),
+        ["https://droneobservatory.eu/EODI-2026-00148"],
+    )
+    assert items[1][0].endswith("Germany Air Status Confirmed Source EODI")
+    assert items[1][1] == ["https://droneobservatory.eu/EODI-2025-00001"]
+
+
+def test_the_french_page_lists_the_newest_incidents_with_the_french_heading_caption_and_labels_and_the_title_of_the_source(
+    real_french_catalogue, built
+):
+    text = (built / "fr" / "index.html").read_text(encoding="utf-8")
+    with i18n.language_of("fr"):
+        caption = html.escape(latest_caption(5))
+    with i18n.language_of("en"):
+        english = html.escape(latest_caption(5))
+
+    heading, items, _ = latest_of(text)
+
+    assert caption != english
+    assert f'<p class="caption">{caption}</p></section>' in text
+    assert heading == "Derniers événements"
+    assert items[0][0] == (
+        "2026-09-26 Possible drone flies over Moldovan airspace after massive attacks "
+        "on Ukraine Moldavie Aérien Statut Signalé, non confirmé Source EODI"
+    )
+
+
+def test_an_approximate_date_and_a_month_date_show_as_the_tables_of_the_dashboard_write_them(
+    sample_data_dir, tmp_path
+):
+    events = read_all_events()
+    newest = events["event_id"] == NEWEST
+    events.loc[newest, "date_precision"] = "approximate"
+    second = events["event_id"] == "eodi:EODI-2025-00001"
+    events.loc[second, "date_precision"] = "month"
+
+    _, items, _ = latest_in(events, tmp_path)
+
+    assert items[0][0].startswith("2026-09-26~ Possible drone")
+    assert items[1][0].startswith("2025-12 Drones over Hanover")
+
+
+def test_an_incident_from_two_sources_names_each_source_once_in_the_source_order_with_its_link_and_the_other_incidents_name_one(
+    sample_data_dir, tmp_path
+):
+    events = clustered(read_all_events())
+    leiden = events["source"] == "leiden"
+    events.loc[leiden, "url"] = "https://example.org/leiden-record"
+    events.loc[events.index[leiden][0], ["cluster_id", "n_sources"]] = [NEWEST, 2]
+    events.loc[events["event_id"] == NEWEST, "n_sources"] = 2
+
+    _, items, _ = latest_in(events.iloc[::-1], tmp_path)
+
+    assert items[0][0].endswith("Source EODI, Leiden")
+    assert items[0][1] == [
+        "https://droneobservatory.eu/EODI-2026-00148",
+        "https://example.org/leiden-record",
+    ]
+    assert all("Leiden" not in item[0] for item in items[1:])
+    assert all(len(item[1]) == 1 for item in items[1:])
+
+
+def test_an_incident_with_no_country_has_no_country_text_and_no_empty_mark(
+    sample_data_dir, tmp_path
+):
+    events = read_all_events()
+    events.loc[events["event_id"] == NEWEST, "countries"] = ""
+
+    _, items, _ = latest_in(events, tmp_path)
+
+    assert items[0][0] == (
+        "2026-09-26 Possible drone flies over Moldovan airspace after massive attacks "
+        "on Ukraine Air Status Reported, not confirmed Source EODI"
+    )
+
+
+@pytest.mark.parametrize(
+    "url", ["javascript:alert(1)", None], ids=["scheme", "missing"]
+)
+def test_a_source_url_that_is_not_a_web_address_gives_the_name_as_text_and_a_title_with_a_tag_shows_as_text(
+    sample_data_dir, tmp_path, url
+):
+    events = read_all_events()
+    newest = events["event_id"] == NEWEST
+    events.loc[newest, "url"] = url
+    events.loc[newest, "title"] = "<script>alert(2)</script>"
+
+    out = build_from(events, tmp_path)
+    text = (out / "en" / "index.html").read_text(encoding="utf-8")
+    _, items, _ = latest_of(text)
+
+    assert items[0] == (
+        "2026-09-26 <script>alert(2)</script> Moldova Air Status Reported, not confirmed Source EODI",
+        [],
+    )
+    assert "<script>alert(2)" not in text
+    assert "javascript:" not in text
+
+
+@pytest.mark.parametrize(
+    ("rows", "caption"),
+    [
+        (1, "The event with the newest date."),
+        (3, "The 3 events with the newest dates, newest first"),
+    ],
+    ids=["one", "three"],
+)
+def test_a_page_with_fewer_than_five_incidents_lists_each_and_the_caption_has_the_form_for_that_count(
+    sample_data_dir, tmp_path, rows, caption
+):
+    events = read_all_events()
+    events = events[events["source"] == "eodi"].sort_values("date").head(rows)
+
+    _, items, text = latest_in(events, tmp_path)
+
+    assert len(items) == rows
+    assert text.startswith(caption)

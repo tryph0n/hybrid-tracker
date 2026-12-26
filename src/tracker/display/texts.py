@@ -15,7 +15,7 @@ import pandas as pd
 
 from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
-from tracker.display.labels import SHOWN_NAMES, country_name
+from tracker.display.labels import SHOWN_NAMES, SOURCE_NAMES, country_name
 from tracker.display.views import (
     APPROXIMATE_MARK,
     CountryOnly,
@@ -178,6 +178,29 @@ def approximate_help() -> str:
         "or the year. A day followed by %(mark)s is a day that the source marks "
         "as approximate.",
         mark=APPROXIMATE_MARK,
+    )
+
+
+def latest_heading() -> str:
+    """The heading of the block of the latest incidents, on the Overview and on the static front page."""
+    return gettext("Latest events")
+
+
+def latest_caption(count: int) -> str:
+    """The caption under the latest incidents: their order and the dates known to the month or the year.
+
+    Args:
+        count: The number of incidents listed.
+    """
+    return ngettext(
+        "The event with the newest date. An event with a date known to the "
+        "month or year only shows the month or the year, and stands at the 1st "
+        "of the month or 1 January in the order.",
+        "The %(count)d events with the newest dates, newest first, one line "
+        "for each incident. An event with a date known to the month or year "
+        "only shows the month or the year, and stands at the 1st of the "
+        "month or 1 January in the order.",
+        count,
     )
 
 
@@ -457,36 +480,56 @@ def coordinate_sources(
     return tuple(paragraphs)
 
 
-def map_notes(names_with: Sequence[str], names_without: Sequence[str]) -> ChartNotes:
+def map_notes(
+    names_with: Sequence[str], names_without: Sequence[str], data_page: bool = True
+) -> ChartNotes:
     """Split the note of the points map in its two blocks, with no warning.
 
     Args:
         names_with: The shown names of the sources with coordinates.
         names_without: The shown names of the sources with no coordinates.
+        data_page: True for the dashboard, which has a list under the map and a
+            Domain filter. False for the front page, which has neither, so its
+            texts do not name them.
 
     Returns:
         The blocks "Markers and legend" and "Sources with and without
         coordinates".
     """
-    markers = [
-        gettext(
+    if data_page:
+        group = gettext(
             "Each incident is one point. The map groups the close points of one "
             "colour into a disc with their number, and a group splits when you "
             "zoom in. A group has no hover: zoom in until it splits, or choose "
             "the place in the list under the map. Zoomed in, a place with "
             "several incidents shows no number, and hovering over it gives the "
             "count."
-        ),
+        )
+        legend = gettext(
+            "The legend lists only the colours on the map: the domain of each "
+            'place of one domain, and "Several domains". It is not the Domain '
+            "filter."
+        )
+    else:
+        group = gettext(
+            "Each incident is one point. The map groups the close points of one "
+            "colour into a disc with their number, and a group splits when you "
+            "zoom in. A group has no hover: zoom in until it splits. Zoomed in, "
+            "a place with several incidents shows no number, and hovering over "
+            "it gives the count."
+        )
+        legend = gettext(
+            "The legend lists only the colours on the map: the domain of each "
+            'place of one domain, and "Several domains".'
+        )
+    markers = [
+        group,
         gettext(
             "A place whose incidents are all in one domain has the colour of "
             'that domain. A place with several domains has the colour "Several '
             'domains"; an incident in two domains counts in both.'
         ),
-        gettext(
-            "The legend lists only the colours on the map: the domain of each "
-            'place of one domain, and "Several domains". It is not the Domain '
-            "filter."
-        ),
+        legend,
     ]
     sources = coordinate_sources(names_with, names_without)
     return ChartNotes(
@@ -495,6 +538,26 @@ def map_notes(names_with: Sequence[str], names_without: Sequence[str]) -> ChartN
             (gettext("Markers and legend"), tuple(markers)),
             (gettext("Sources with and without coordinates"), sources),
         ),
+    )
+
+
+def map_count_line(located: int, total: int, names: Sequence[str]) -> str:
+    """Say how many incidents have a point on the map, and from which sources.
+
+    Args:
+        located: The incidents that the map draws.
+        total: The incidents of the selection, the value of the figure
+            "Incidents".
+        names: The short names of the sources with coordinates.
+    """
+    return ngettext(
+        "%(located)s of %(total)s incident has a point on the map, all from %(names)s.",
+        "%(located)s of %(total)s incidents have a point on the map, all from "
+        "%(names)s.",
+        total,
+        located=formats.number(located),
+        total=formats.number(total),
+        names=", ".join(names),
     )
 
 
@@ -772,6 +835,37 @@ def figure_values(shown: Shown) -> dict[str, str]:
         "Countries": formats.number(len(shown.by_country)),
         "Officially attributed": formats.share(shown.official_count / len(shown.lines)),
     }
+
+
+def last_30_sources(
+    no_delay_sources: Sequence[str], delayed_names: Sequence[str]
+) -> str:
+    """Name the sources that the figure "Last 30 days" counts, when it leaves one out.
+
+    The figure counts only the selected sources that publish with no delay, while
+    the other figures count all the selected sources. The dashboard and the
+    static front page both show this line, so they say the same.
+
+    Args:
+        no_delay_sources: The codes of the sources that the figure counts,
+            `Shown.no_delay_sources`.
+        delayed_names: The short names of the selected sources that the figure
+            leaves out, `Shown.delayed_names`.
+
+    Returns:
+        The line, or an empty string when the figure leaves out no source.
+    """
+    if not delayed_names:
+        return ""
+    if not no_delay_sources:
+        return gettext(
+            "No selected source is counted: each one publishes with a delay or "
+            "has stopped."
+        )
+    return gettext(
+        "%(names)s only",
+        names=", ".join(SOURCE_NAMES[name] for name in no_delay_sources),
+    )
 
 
 def last_30_change(shown: Shown) -> str:

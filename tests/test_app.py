@@ -57,6 +57,7 @@ from tracker.clock import utc_today
 from tracker.display import charts, formats, gnss_view, hub, i18n, privacy, site
 from tracker.display.basemap_files import read_files
 from tracker.display.hub import Published
+from tracker.display.pages import PROJECT_SENTENCE, WARNING
 from tracker.display.texts import SITE_NAME
 from tracker.display.views import DEFAULT_STATUSES, default_filters
 from tracker.pipeline import build, ingest, quality
@@ -664,6 +665,14 @@ def test_the_count_columns_of_the_data_page_follow_the_page_language(
         for column in columns
     }
     assert set(formats_of.values()) == {COUNT_FORMATS[lang]}
+
+
+def test_the_overview_paragraph_is_the_shared_sentence_and_warning_then_the_pointer_to_the_filters(
+    default_page,
+):
+    assert [
+        m.value for m in default_page.markdown if str(PROJECT_SENTENCE) in m.value
+    ] == [f"{PROJECT_SENTENCE} {WARNING} Use the filters."]
 
 
 def test_the_overview_timeline_note_names_the_data_and_method_page(default_page):
@@ -3383,9 +3392,9 @@ def test_the_chart_details_sit_in_blocks_closed_on_load(sample_data_dir, monkeyp
     assert not any(block.proto.expanded for block in at.expander)
     assert all(block.proto.type == Block.Expandable.COMPACT for block in at.expander)
     details = blocks(at)
-    assert any(
-        "It is not the Domain filter" in text for text in details["Markers and legend"]
-    )
+    markers = " ".join(details["Markers and legend"])
+    assert "choose the place in the list under the map" in markers
+    assert "It is not the Domain filter" in markers
     where = " ".join(details["Sources with and without coordinates"])
     assert f"Sources with coordinates: {EODI_SHOWN}." in where
     assert f"Sources with no coordinates: {LEIDEN_SHOWN}." in where
