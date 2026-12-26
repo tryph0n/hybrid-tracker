@@ -48,7 +48,7 @@ faults. Run them against a local container of the image:
 docker build -t hybrid-tracker:local .
 docker run -d --name tracker-local -p 8501:8501 hybrid-tracker:local
 curl -s -o /dev/null --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8501/_stcore/health
-uv sync --locked --group browser
+uv sync --locked --group docs --group browser
 uv run --group browser playwright install --only-shell chromium
 uv run --group browser pytest browser_tests --base-url http://127.0.0.1:8501 --check-timeout 20 -n 2 --dist loadgroup
 docker rm -f tracker-local
@@ -89,8 +89,8 @@ For another page, call `axe_faults` of `browser_tests/checks.py`, so that the sc
 has one definition.
 
 A test file that looks for a free port and then starts a server on it needs the
-`xdist_group` mark, as in `browser_tests/test_checks.py`. Without it, two workers can
-take the same port.
+mark `xdist_group("checks")`, the same group as `browser_tests/test_checks.py`. With
+no mark, or with another group, two workers can take the same port.
 
 ## Fix a failed check
 
@@ -101,11 +101,11 @@ check and their fix:
 |---|---|---|
 | `Lint` | A style error or a type error. | For the style, run `uv run ruff check --fix . && uv run ruff format .`. For a type, run `uv run --locked mypy` and correct the code. |
 | `Tests` | A test fails, or the coverage is under the threshold. | Run `uv run pytest --cov`. It names the failed test and gives the lines that no test runs. |
-| `Tests` | A text of the app is not in the catalogue. | [Update the app catalogue](maintainer.md#update-the-app-catalogue). |
+| `Tests` | The app catalogue does not follow the code, or a French text breaks a rule. | [Update the app catalogue](maintainer.md#update-the-app-catalogue). |
 | `Docs` | The build gives a warning on a docstring, a page or a changed `schema.py`. | Run the `sphinx-build` command above and read the warning. |
 | `Docs` | A Mermaid diagram has a syntax error. | The log names the page and the number of the diagram in that page. Correct the text of the diagram. |
 | `Docs` | The log says `mermaid-cli failed`. | The diagram is not the cause: read the error under it. If Chromium is missing, run `npm ci --prefix scripts/mermaid` again. |
-| `Docs` | The log names Mermaid versions that do not agree. | Follow the steps of [Upgrade Mermaid or Streamlit](#upgrade-mermaid-or-streamlit). |
+| `Docs` | The log names Mermaid versions that do not agree, or a version or range that it cannot read. | Follow the steps of [Upgrade Mermaid or Streamlit](#upgrade-mermaid-or-streamlit). |
 | `Changelog` | The commit that changes `SCHEMA_VERSION` has no `Data-Version` trailer, or a wrong one. | Correct the trailer in the commit message. For a commit on `main`, add a `commit_preprocessors` line to `cliff.toml`. |
 | `Changelog` | A release has no entry for a data version, or an entry with no commit link at its end. | Add the entry or the link to `CHANGELOG.md` ([Release](maintainer.md#release)). |
 | `Docker build check` | The image does not build, or the container does not start, answer or warm up. | The log shows the build error or the log of the container. Run `docker build .` and correct the cause. |

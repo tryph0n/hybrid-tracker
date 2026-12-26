@@ -4,7 +4,8 @@ Find the steps of a task, for the person who runs the project. For the data and
 the dashboard, see the [home page](index.md).
 
 - [Run the checks](checks.md): the commands to run before a push, the browser
-  tests, a failed check, and the protection of `main`.
+  tests, a failed check, the upgrade of Mermaid or Streamlit, and the protection
+  of `main`.
 - [Add a source](#add-a-source): the adapter, its tests and its citation.
 - [Change the schema](#change-the-schema): the data version and its tags.
 - [Update the app catalogue](#update-the-app-catalogue): the French texts of the app.
@@ -20,14 +21,13 @@ Install [uv](https://docs.astral.sh/uv/), and Node.js 22.13 or later for the
 Mermaid check of the docs. Then run:
 
 ```bash
-uv sync --locked                 # the package and the dev and pipeline groups, on Python 3.13
+uv sync --locked                 # the package, dev and pipeline groups, on Python 3.13
 uv sync --locked --group docs    # the same, with the tools of the docs build
 uv run pre-commit install        # Ruff and file checks before each commit
 ```
 
-Run each command of this guide with `uv run`. The Git hooks need uv on the `PATH`.
-To run them on every file, use `uv run pre-commit run --all-files`. The tests need
-no environment variable.
+The Git hooks need uv on the `PATH`. To run them on every file, use
+`uv run pre-commit run --all-files`. The tests need no environment variable.
 
 ## Contribution rules
 
@@ -878,8 +878,8 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
 10. Raise `SCHEMA_VERSION`: a new source is a minor version, with the trailer
     `Data-Version` in the squash commit message. See
     [Change the schema](#change-the-schema).
-11. Run the checks below. After the merge of a live source, run the data run
-    by hand (see "Run the data run by hand"): a pull request does not run the
+11. [Run the checks](checks.md). After the merge of a live source, run the data
+    run by hand (see "Run the data run by hand"): a pull request does not run the
     refresh.
 
 ## Change the schema
