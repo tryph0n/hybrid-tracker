@@ -18,10 +18,20 @@ def test_the_page_is_whole(open_page, path, language, theme, width):
         pass
 
 
-def test_the_weekly_timeline_reads_day_month_in_french_and_the_hover_adds_the_year(
-    open_page,
+@pytest.mark.parametrize(
+    ("period", "label_form", "hover_form"),
+    [
+        ("30d", r"^\d{1,2} [^\d\s]+(20\d\d)?$", r"^\d{1,2} [^\d\s]+ 20\d\d, "),
+        ("12m", r"^[^\d\s]+(20\d\d)?$", r"^[^\d\s]+ 20\d\d, "),
+    ],
+    ids=["weekly", "monthly"],
+)
+def test_the_labels_of_a_french_timeline_name_its_bars_and_the_hover_adds_the_year(
+    open_page, period, label_form, hover_form
 ):
-    with open_page("", "lang=fr&period=30d", name="timeline-dates-fr") as page:
+    name = f"timeline-dates-fr-{period}"
+
+    with open_page("", f"lang=fr&period={period}", name=name) as page:
         chart = page.locator(".js-plotly-plot").first
         labels = chart.locator(".xtick text").all_text_contents()
         chart.scroll_into_view_if_needed()
@@ -32,5 +42,5 @@ def test_the_weekly_timeline_reads_day_month_in_french_and_the_hover_adds_the_ye
         hover = chart.locator(".hoverlayer .hovertext text").first.text_content()
 
     assert labels
-    assert all(re.match(r"^\d{1,2} [^\d\s]+(2026|2027)?$", label) for label in labels)
-    assert re.match(r"^\d{1,2} [^\d\s]+ 20\d\d, ", hover)
+    assert all(re.match(label_form, label) for label in labels)
+    assert re.match(hover_form, hover)
