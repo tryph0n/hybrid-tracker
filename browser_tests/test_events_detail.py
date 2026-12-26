@@ -46,7 +46,7 @@ TOP_OF_DOWNLOADS = (
 
 HEADING_BOX = """(selector) => {
     const heading = document.querySelector(selector);
-    const style = getComputedStyle(heading.querySelector('h2'));
+    const style = getComputedStyle(heading);
     return [style.paddingTop, style.paddingBottom, heading.getBoundingClientRect().height];
 }"""
 
@@ -54,13 +54,14 @@ SCROLL_TO_TOP = (
     """() => { document.querySelector('""" + SCROLL_SELECTOR + """').scrollTop = 0; }"""
 )
 
-DETAIL_HEADING = f".st-key-{page_events.DETAIL_KEY} [data-testid='stHeading']"
+DETAIL_HEADING = f".st-key-{page_events.DETAIL_KEY} h2"
 
 
 def choose_line(page: Page, position: int) -> None:
     """Click the selection box of a line of the table."""
     table = page.locator('[data-testid="stDataFrame"]').first
     table.scroll_into_view_if_needed()
+    page.wait_for_timeout(300)
     box = table.bounding_box()
     assert box is not None
     page.mouse.click(
@@ -96,8 +97,13 @@ def test_each_new_choice_moves_the_page_to_the_detail(open_page, width):
 
         page.evaluate(SCROLL_TO_TOP)
         choose_line(page, SECOND_LINE)
+        page.wait_for_function(
+            "(text) => document.querySelector('[data-testid=\"stTable\"]')"
+            ".innerText !== text",
+            arg=first,
+            timeout=SETTLE_MS,
+        )
         assert moves_into_view(page)
-        assert detail_text(page) != first
         assert page.get_by_role("dialog").count() == 0
 
 
@@ -134,9 +140,7 @@ def test_the_detail_heading_has_the_spacing_of_a_heading_in_the_vertical_flow(
     open_page,
 ):
     with open_page("", "lang=en", name="events-detail-overview") as overview:
-        reference = overview.evaluate(
-            HEADING_BOX, "[data-testid='stMain'] [data-testid='stHeading']"
-        )
+        reference = overview.evaluate(HEADING_BOX, "[data-testid='stMain'] h2")
     with open_page(EVENTS_PATH, "lang=en", name="events-detail-spacing") as page:
         choose_line(page, FIRST_LINE)
         page.get_by_role("heading", name=HEADING).wait_for()
