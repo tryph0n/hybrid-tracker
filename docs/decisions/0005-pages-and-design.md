@@ -3,6 +3,11 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-26: issue #789 adds a script that moves the Events page to the detail of a
+chosen incident, sent in an `st.iframe` with fixed text and no style. The Custom CSS
+rule does not cover it, as it covers no script that sets no style. The decision
+does not change.
+
 2026-12-25: issue #771 moves `CONTENT_WIDTH` from `src/streamlit_app.py` to
 `src/tracker/display/design.py`, the one reader of the design values, so the
 static front page can use them too. The decision does not change, only the file
@@ -697,7 +702,9 @@ its ticket states them.
 
 This rule covers the CSS that the app sends to the page. It does not cover a
 script that `st.html` runs and that sets no style (today only the script that
-sets the language of the page, in `src/app/language.py`). It does not cover the
+sets the language of the page, in `src/app/language.py`, and the script that moves
+the Events page to the detail of a chosen incident, in `src/app/page_events.py`,
+sent in an `st.iframe`). It does not cover the
 markup inside a chart figure either: Plotly draws it inside the chart, with the
 colours that the chart functions take for the current theme.
 
