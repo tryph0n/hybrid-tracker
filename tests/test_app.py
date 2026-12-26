@@ -4526,6 +4526,7 @@ def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_but
     assert not expander.proto.expanded
     stored = next(t.value for t in at.table if "`event_status`" in t.value.index)
     assert list(stored.index) == [f"`{c}`" for c in PUBLISHED_COLUMNS]
+    assert stored.index.name == "Field"
     assert list(stored.columns) == [
         "EODI",
         "Leiden",

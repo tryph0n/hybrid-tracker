@@ -44,7 +44,11 @@ def calls_without_name(source: str, path: str) -> list[str]:
         ):
             continue
         alt = [k.value for k in node.keywords if k.arg == "alt"]
-        empty = alt and isinstance(alt[0], ast.Constant) and not alt[0].value
+        empty = (
+            alt
+            and isinstance(alt[0], ast.Constant)
+            and not str(alt[0].value or "").strip()
+        )
         if not alt or empty:
             found.append(f"{path}:{node.lineno}")
     return found
@@ -70,6 +74,7 @@ def test_each_chart_and_table_call_of_the_app_has_a_name():
         "column.table(frame)",
         "st.dataframe(frame, alt=None)",
         'st.table(frame, alt="")',
+        'st.table(frame, alt=" ")',
     ],
 )
 def test_a_call_with_no_name_is_found_with_its_line(call):
@@ -118,25 +123,11 @@ def test_no_two_names_of_the_actors_page_with_every_expander_open_are_equal():
     names = names_of(at)
 
     assert [n for n in names if not n.strip()] == []
-    assert len(names) > 12
     assert len(set(names)) == len(names)
+    assert any(n.endswith("China, Claimed by a group") for n in names)
+    assert any(n.endswith("Ukraine, Assessed by the source's analysts") for n in names)
     assert (
         "Bar chart of the incidents per month, by domain: "
         "Russian Federation, Attributed by an authority"
     ) in names
     assert "Bar chart of the incidents per domain: No state named" in names
-
-
-def test_the_all_fields_table_has_a_text_in_each_header_and_keeps_its_row_headers(
-    sample_data_dir,
-):
-    link_incidents()
-    at = open_page(run_app(), "events")
-    position = list(incident_table(at)["title"]).index(BROGEL_TITLE)
-
-    choose(at, position)
-
-    (table,) = [t.value for t in at.table if "`event_id`" in t.value.index]
-    assert table.index.name == "Field"
-    assert list(table.columns) == ["EODI", "Leiden"]
-    assert "`title`" in table.index
