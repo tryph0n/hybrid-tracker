@@ -53,6 +53,7 @@ from tracker.display.texts import (
     refresh_of,
     shown_timeline_notes,
     tile_helps,
+    timeline_alt,
     timeline_title,
 )
 from tracker.display.views import (
@@ -326,6 +327,7 @@ def timeline(
                 shown, stops, filters, theme, data_date, session_language()
             ),
             config=chart_config(),
+            alt=timeline_alt(weekly),
         )
         st.markdown(timeline_text.visible)
         chart_blocks(timeline_text)
@@ -380,7 +382,14 @@ def latest_incidents(
     """
     latest = latest_lines(shown)
     st.header(latest_heading())
-    incident_table(latest, shown.link_sources, columns=LATEST_COLUMNS)
+    incident_table(
+        latest,
+        shown.link_sources,
+        gettext(
+            "Table of the latest incidents, with their date, title, country and domain"
+        ),
+        columns=LATEST_COLUMNS,
+    )
     st.caption(latest_caption(len(latest)))
     draw_link(list_all_link(incidents_page, incidents_params))
 
@@ -414,6 +423,9 @@ def countries_block(
         st.header(gettext("Countries affected: top %(count)d", count=len(top)))
         st.dataframe(
             top[["country", "events"]],
+            alt=gettext(
+                "Table of the countries with the most incidents, with the count of each"
+            ),
             hide_index=True,
             placeholder="",
             column_config={

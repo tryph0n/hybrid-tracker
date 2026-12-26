@@ -154,6 +154,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
                         shown.rows,
                         key,
                         code,
+                        state,
                         level,
                         theme,
                         weekly,
@@ -233,6 +234,10 @@ def groups_block(rows: pd.DataFrame, loaded: cache.Loaded) -> None:
     order = [name for name in config if name in found.columns]
     st.dataframe(
         found,
+        alt=gettext(
+            "Table of the groups, with their aliases, incidents, sources, country "
+            "of origin and the words of the publisher"
+        ),
         hide_index=True,
         column_config={name: config[name] for name in order},
         column_order=order,
@@ -277,6 +282,7 @@ def none_expander(
                 first_day,
                 NONE_KEY,
                 bins,
+                gettext("No state named"),
             )
             no_attribution_link(incidents_page)
             st.caption(
@@ -292,6 +298,7 @@ def level_row(
     rows: pd.DataFrame,
     key: cache.StateKey,
     code: str,
+    state: str,
     level: str,
     theme: charts.Theme,
     weekly: bool,
@@ -305,6 +312,7 @@ def level_row(
         rows: The passing rows, from `Shown.rows`.
         key: The key of the filter state, from `cache.state_key`.
         code: The state, a two-letter code.
+        state: The name of the state, for the names of the charts and of the table.
         level: One of `LEVELS`.
         theme: The theme of the charts.
         weekly: True for weekly bins in the timeline.
@@ -318,6 +326,9 @@ def level_row(
         st.caption(gettext("No incident at this level"))
         return
     st.caption(texts.level_incidents(found.counts.incidents))
+    group = gettext(
+        "%(state)s, %(level)s", state=state, level=str(ATTRIBUTION_LABELS[level])
+    )
     charts_of(
         found.counts,
         theme,
@@ -326,6 +337,7 @@ def level_row(
         first_day,
         f"{expander_key(code)}_{level}",
         bins,
+        group,
     )
     if found.attributed_by:
         st.dataframe(
@@ -334,6 +346,10 @@ def level_row(
                     "by": list(found.attributed_by),
                     "incidents": list(found.attributed_by.values()),
                 }
+            ),
+            alt=gettext(
+                "Table of who attributed the incidents, with their count: %(group)s",
+                group=group,
             ),
             hide_index=True,
             placeholder="",
@@ -354,6 +370,7 @@ def charts_of(
     first_day: str,
     key: str,
     bins: tuple[pd.Timestamp, pd.Timestamp] | None,
+    group: str,
 ) -> None:
     """Draw the timeline, the domain mix and the countries affected of one group.
 
@@ -365,6 +382,7 @@ def charts_of(
         data_date: The date of the data, `Loaded.revision_date`.
         first_day: The first covered day, `Shown.first_day`.
         bins: The range of every timeline of the page, from `charts.timeline_bins`.
+        group: The state and its level, or "No state named", for the names of the charts.
     """
     lang = session_language()
     st.caption(texts.timeline_title(weekly))
@@ -372,12 +390,14 @@ def charts_of(
         cache.timeline_chart(
             counts.in_domain, theme, weekly, (), data_date, first_day, lang, bins
         ),
+        alt=texts.timeline_alt(weekly, group),
         config=charts.chart_config(),
         key=f"{key}_timeline",
     )
     st.caption(gettext("Incidents per domain"))
     st.plotly_chart(
         cache.domain_mix_chart(counts.in_domain, theme, lang),
+        alt=texts.domain_mix_alt(group),
         config=charts.chart_config(),
         key=f"{key}_domains",
     )
@@ -388,6 +408,11 @@ def charts_of(
     st.plotly_chart(
         cache.country_domain_chart(
             counts.by_country_domain, counts.by_country, theme, TOP_COUNTRIES, lang
+        ),
+        alt=gettext(
+            "Stacked bar chart of the incidents per country affected, by domain: "
+            "%(group)s",
+            group=group,
         ),
         config=charts.chart_config(),
         key=f"{key}_countries",

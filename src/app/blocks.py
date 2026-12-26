@@ -30,6 +30,7 @@ from tracker.display.texts import (
     ChartNotes,
     approximate_help,
     data_line,
+    domain_mix_alt,
     domain_note_text,
     filter_line,
     place_help,
@@ -296,6 +297,10 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
     }
     st.dataframe(
         top[["state", "incidents", *levels, "origin_only"]],
+        alt=gettext(
+            "Table of the states named by the sources, with their incidents, "
+            "in total and at each level"
+        ),
         hide_index=True,
         placeholder="",
         column_config={
@@ -628,6 +633,7 @@ INCIDENT_FIELDS = {
 def incident_table(
     lines: pd.DataFrame,
     link_sources: list[str],
+    alt: str,
     with_place: bool = False,
     columns: Sequence[str] | None = None,
     column_order: Sequence[str] | None = None,
@@ -640,6 +646,7 @@ def incident_table(
         lines: Incident lines, from `incident_lines`. The Date and End date columns show the
             text of the date at its precision (`date_texts`); the lines keep the dates.
         link_sources: The sources that have a link column, from `Shown`.
+        alt: The accessible name of the table: what it lists.
         with_place: True to add the Place column after the Country column. It has
             no effect when `columns` is given.
         columns: The columns to draw, in this order, or None for all of them in
@@ -696,6 +703,7 @@ def incident_table(
     }
     return st.dataframe(
         lines[shown].assign(**texts),
+        alt=alt,
         hide_index=True,
         placeholder="",
         column_config={name: config[name] for name in shown},
@@ -727,6 +735,7 @@ def domain_mix_card(
         st.plotly_chart(
             cache.domain_mix_chart(in_domain, theme, session_language()),
             config=chart_config(),
+            alt=domain_mix_alt(),
         )
         if note is not None:
             st.markdown(domain_note_text(note))

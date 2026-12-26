@@ -189,6 +189,9 @@ def country_panels(
     incident_table(
         shown.lines.head(LATEST),
         shown.link_sources,
+        gettext(
+            "Table of the latest incidents of this country, with their date, title and domain"
+        ),
         columns=("date", "title", "domain_label"),
     )
     st.caption(
@@ -265,6 +268,10 @@ def ranking_table(ranking: pd.DataFrame, theme: charts.Theme) -> None:
     bar_help = gettext("The bar runs from 0 to the highest value of this column.")
     st.dataframe(
         ranking[["rank", "country", "events", "main_domain"]],
+        alt=gettext(
+            "Table of the ranking of the states, with the rank, the incidents and "
+            "the main domain of each"
+        ),
         hide_index=True,
         placeholder="",
         column_config={

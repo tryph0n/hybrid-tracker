@@ -273,6 +273,42 @@ def timeline_title(weekly: bool) -> str:
     return gettext("Incidents per week") if weekly else gettext("Incidents per month")
 
 
+def timeline_alt(weekly: bool, group: str | None = None) -> str:
+    """The accessible name of a timeline: what it shows, and for which group.
+
+    Args:
+        weekly: True for weekly bins, False for monthly bins.
+        group: The group that the chart is about, when a page draws one chart
+            for each group, or None.
+    """
+    if group is None:
+        return (
+            gettext("Bar chart of the incidents per week, by domain")
+            if weekly
+            else gettext("Bar chart of the incidents per month, by domain")
+        )
+    return (
+        gettext(
+            "Bar chart of the incidents per week, by domain: %(group)s", group=group
+        )
+        if weekly
+        else gettext(
+            "Bar chart of the incidents per month, by domain: %(group)s", group=group
+        )
+    )
+
+
+def domain_mix_alt(group: str | None = None) -> str:
+    """The accessible name of the bars of the domains: what they show, and for which group.
+
+    Args:
+        group: The group that the chart is about, or None.
+    """
+    if group is None:
+        return gettext("Bar chart of the incidents per domain")
+    return gettext("Bar chart of the incidents per domain: %(group)s", group=group)
+
+
 def tile_helps(
     countries_help: str,
     delayed_names: Sequence[str],

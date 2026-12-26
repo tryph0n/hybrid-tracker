@@ -387,6 +387,10 @@ def measured_section(listed_sources: list[str]) -> None:
             heading(gettext("Filters of the event sources"))
             st.dataframe(
                 table,
+                alt=gettext(
+                    "Table of the filters of the event sources, with the rows left "
+                    "after each step"
+                ),
                 hide_index=True,
                 column_config={
                     "Source": gettext("Source"),
