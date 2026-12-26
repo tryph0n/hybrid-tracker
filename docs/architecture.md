@@ -260,7 +260,7 @@ flowchart TB
   module_app_page_countries["app.page_countries"]
   module_app_page_credits["app.page_credits"]
   module_app_page_data["app.page_data"]
-  module_app_page_events["app.page_events"]
+  module_app_page_incidents["app.page_incidents"]
   module_app_page_map["app.page_map"]
   module_app_page_overview["app.page_overview"]
   module_app_page_privacy["app.page_privacy"]
@@ -392,7 +392,7 @@ flowchart TB
   module_app_navigation --> module_app_page_countries
   module_app_navigation --> module_app_page_credits
   module_app_navigation --> module_app_page_data
-  module_app_navigation --> module_app_page_events
+  module_app_navigation --> module_app_page_incidents
   module_app_navigation --> module_app_page_map
   module_app_navigation --> module_app_page_overview
   module_app_navigation --> module_app_page_privacy
@@ -475,21 +475,21 @@ flowchart TB
   module_app_page_data --> module_tracker_schema
   module_app_page_data --> module_tracker_sources
   module_app_page_data --> module_tracker_sources_base
-  module_app_page_events --> module_app_blocks
-  module_app_page_events --> module_app_cache
-  module_app_page_events --> module_app_page_controls
-  module_app_page_events --> module_app_state
-  module_app_page_events --> module_tracker_display_i18n
-  module_app_page_events --> module_tracker_display_labels
-  module_app_page_events --> module_tracker_display_pages
-  module_app_page_events --> module_tracker_display_texts
-  module_app_page_events --> module_tracker_display_views
-  module_app_page_events --> module_tracker_schema
-  module_app_page_events --> module_tracker_sources
+  module_app_page_incidents --> module_app_blocks
+  module_app_page_incidents --> module_app_cache
+  module_app_page_incidents --> module_app_page_controls
+  module_app_page_incidents --> module_app_state
+  module_app_page_incidents --> module_tracker_display_i18n
+  module_app_page_incidents --> module_tracker_display_labels
+  module_app_page_incidents --> module_tracker_display_pages
+  module_app_page_incidents --> module_tracker_display_texts
+  module_app_page_incidents --> module_tracker_display_views
+  module_app_page_incidents --> module_tracker_schema
+  module_app_page_incidents --> module_tracker_sources
   module_app_page_map --> module_app_blocks
   module_app_page_map --> module_app_cache
   module_app_page_map --> module_app_page_countries
-  module_app_page_map --> module_app_page_events
+  module_app_page_map --> module_app_page_incidents
   module_app_page_map --> module_app_state
   module_app_page_map --> module_app_where
   module_app_page_map --> module_tracker_display_gnss_view
@@ -499,7 +499,7 @@ flowchart TB
   module_app_page_overview --> module_app_overview
   module_app_page_overview --> module_app_page_actors
   module_app_page_overview --> module_app_page_countries
-  module_app_page_overview --> module_app_page_events
+  module_app_page_overview --> module_app_page_incidents
   module_app_page_overview --> module_app_page_map
   module_app_page_overview --> module_app_state
   module_app_page_overview --> module_tracker_display_i18n
@@ -825,16 +825,16 @@ flowchart TB
 | `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |
 | `app.navigation` | `src/app/navigation.py` | The pages of the dashboard and their navigation. | streamlit |
 | `app.option_labels` | `src/app/option_labels.py` | Keyed selectbox and multiselect that keep their value when the text of the value changes. | streamlit |
-| `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named. | pandas, plotly, streamlit |
+| `app.overview` | `src/app/overview.py` | The blocks of the Overview page: the headline figures, the place tiles, the latest incidents, the timeline, the domains, the countries affected and the states named. | pandas, plotly, streamlit |
 | `app.page_about` | `src/app/page_about.py` | The About page: who maintains the project, the licences and how to contribute. | streamlit |
 | `app.page_actors` | `src/app/page_actors.py` | The Actors page: the incidents linked to each state, and the groups that the sources name. | pandas, streamlit |
-| `app.page_controls` | `src/app/page_controls.py` | The controls of the Events and Countries affected pages that the Reset filters button sets back. | streamlit |
+| `app.page_controls` | `src/app/page_controls.py` | The controls of the Incidents and Countries affected pages that the Reset filters button sets back. | streamlit |
 | `app.page_countries` | `src/app/page_countries.py` | The Countries affected page: a ranking of the 43 states, then the figures of one country. | pandas, streamlit |
 | `app.page_credits` | `src/app/page_credits.py` | The Credits page: who makes each dataset, where it comes from and how to credit it. | streamlit |
 | `app.page_data` | `src/app/page_data.py` | The Data and method page: the sources, the definitions and the known limits. | pandas, streamlit |
-| `app.page_events` | `src/app/page_events.py` | The Events page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |
+| `app.page_incidents` | `src/app/page_incidents.py` | The Incidents page: the incident table, its search, the detail panel and downloads. | pandas, streamlit |
 | `app.page_map` | `src/app/page_map.py` | The Geography page: the points map and the countries. | streamlit |
-| `app.page_overview` | `src/app/page_overview.py` | The Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named. | streamlit |
+| `app.page_overview` | `src/app/page_overview.py` | The Overview page: the headline figures, the place tiles, the latest incidents, the timeline, the domains, the countries affected and the states named. | streamlit |
 | `app.page_privacy` | `src/app/page_privacy.py` | The Data and privacy page: who receives which data of a visitor, why, for how long, and what the visitor can do. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
 | `app.source_records` | `src/app/source_records.py` | The table "What each source records" of the Data and method page. | pandas, streamlit |
