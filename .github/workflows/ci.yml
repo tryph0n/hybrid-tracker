@@ -255,3 +255,90 @@ jobs:
           name: browser-screenshots
           path: browser-screenshots/
           if-no-files-found: warn
+
+  # Trial T3 of #799 (do not merge): the docker-container and docker Buildx drivers,
+  # side by side. Phase 1 primes a scope of its own driver, then times a build that
+  # reads it after a change under src/. Phase 2 times that build with the other driver
+  # reading the scope that phase 1 wrote. The scope holds the run id and the attempt,
+  # so each sample starts from an empty scope and never reads main.
+  t3-same-driver:
+    name: T3 same driver
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        driver: [docker-container, docker]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver: ${{ matrix.driver }}
+          cleanup: false
+      - name: Record the BuildKit version
+        run: |
+          docker buildx inspect
+          docker version --format 'Server {{.Server.Version}}'
+      - name: Prime the scope
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: hybrid-tracker:prime
+          cache-from: type=gha,scope=t3-${{ matrix.driver }}-${{ github.run_id }}-${{ github.run_attempt }}
+          cache-to: type=gha,mode=max,scope=t3-${{ matrix.driver }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Change a file under src
+        run: echo "# t3 ${{ github.run_id }}-${{ github.run_attempt }}" >> src/tracker/__init__.py
+      - name: Build, reading the own scope
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: hybrid-tracker:check
+          cache-from: type=gha,scope=t3-${{ matrix.driver }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Check that the image runs
+        run: docker run --rm --entrypoint python hybrid-tracker:check -c "import tracker; print(tracker.__version__)"
+
+  t3-cross-driver:
+    name: T3 cross driver
+    needs: t3-same-driver
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - reader: docker
+            writer: docker-container
+          - reader: docker-container
+            writer: docker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver: ${{ matrix.reader }}
+          cleanup: false
+      - name: Record the BuildKit version
+        run: |
+          docker buildx inspect
+          docker version --format 'Server {{.Server.Version}}'
+      - name: Change a file under src
+        run: echo "# t3 ${{ github.run_id }}-${{ github.run_attempt }}" >> src/tracker/__init__.py
+      - name: Build, reading the scope of the other driver
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: hybrid-tracker:check
+          cache-from: type=gha,scope=t3-${{ matrix.writer }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Check that the image runs
+        run: docker run --rm --entrypoint python hybrid-tracker:check -c "import tracker; print(tracker.__version__)"
