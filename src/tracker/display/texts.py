@@ -299,6 +299,64 @@ def domain_mix_alt(group: str | None = None) -> str:
     return name if group is None else formats.join(name, group)
 
 
+def timeline_table_alt(weekly: bool, group: str | None = None) -> str:
+    """The accessible name of the table of a timeline: what it shows, and for which group.
+
+    Args:
+        weekly: True for weekly bins, False for monthly bins.
+        group: The group that the table is about, or None.
+    """
+    name = (
+        gettext("Incidents per week, by domain")
+        if weekly
+        else gettext("Incidents per month, by domain")
+    )
+    return name if group is None else formats.join(name, group)
+
+
+def domain_table_alt(group: str | None = None) -> str:
+    """The accessible name of the table of the domain bars.
+
+    Args:
+        group: The group that the table is about, or None.
+    """
+    name = gettext("Incidents per domain")
+    return name if group is None else formats.join(name, group)
+
+
+def country_table_alt(group: str | None = None) -> str:
+    """The accessible name of the table of the country bars.
+
+    Args:
+        group: The group that the table is about, or None.
+    """
+    name = gettext("Incidents per country affected, by domain")
+    return name if group is None else formats.join(name, group)
+
+
+def timeline_table_label(weekly: bool) -> str:
+    """The label of the expander that holds the table of a timeline."""
+    return (
+        gettext("Incidents per week, as a table")
+        if weekly
+        else gettext("Incidents per month, as a table")
+    )
+
+
+def domain_table_label() -> str:
+    """The label of the expander that holds the table of the domain bars."""
+    return gettext("Incidents per domain, as a table")
+
+
+def tables_switch_label(group: str) -> str:
+    """The label of the switch that shows the tables of the charts of one group.
+
+    Args:
+        group: The group of the charts, so that no two switches of a page share a name.
+    """
+    return formats.join(gettext("Show the tables of the charts"), group)
+
+
 def tile_helps(
     countries_help: str,
     delayed_names: Sequence[str],
