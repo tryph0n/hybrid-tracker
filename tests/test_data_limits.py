@@ -56,3 +56,14 @@ def test_each_line_shows_when_every_source_has_published_rows():
 )
 def test_all_listed_needs_every_source_of_the_list(sources, listed, expected):
     assert data_limits.all_listed(sources, listed) is expected
+
+
+def test_the_counted_twice_text_reads_the_date_of_the_check_and_shows_one_percent_sign(
+    monkeypatch,
+):
+    monkeypatch.setattr(data_limits.MEASURE_DATE, "_message", "3 March 2031")
+
+    text = data_limits.shown(data_limits.TWICE_ITEMS, list(SOURCES))[-1]
+
+    assert "A check of the published data of 3 March 2031 found" in text
+    assert "(3.4% to 3.8%)" in text

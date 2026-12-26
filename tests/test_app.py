@@ -481,7 +481,11 @@ def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_o
     text = " ".join(md.value for md in at.markdown)
     limit = "A CEDB row and the EuRepoC row of one incident count twice."
     assert text.count(limit) == 1
-    assert "about 62 to 69 of the 1,821 incidents (3.4% to 3.8%)" in text
+    assert (
+        "A check of the published data of 14 December 2026 found about 62 to 69 "
+        "of the 1,821 incidents (3.4% to 3.8%)" in text
+    )
+    assert "%%" not in text
     assert "add up to the 1,832 rows" in text
 
 
