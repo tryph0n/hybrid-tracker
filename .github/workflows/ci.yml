@@ -122,6 +122,9 @@ jobs:
           load: true
           tags: hybrid-tracker:check
           cache-from: type=gha
+          # Only the push run of this file on main writes the cache: the run that deploy.yml
+          # calls builds the same commit (github.workflow is "deploy" there). The cache
+          # proves nothing, so a failed upload must not fail the check.
           cache-to: ${{ github.ref == 'refs/heads/main' && github.workflow == 'ci' && 'type=gha,mode=max,ignore-error=true' || '' }}
       - name: Check the user and the health check
         run: |
@@ -244,7 +247,7 @@ jobs:
           # The offline container above has started already: a Docker network
           # change while the browser runs drops its requests (net::ERR_NETWORK_CHANGED).
           # Start or stop no container from here on.
-          uv run --locked --group browser pytest browser_tests --base-url http://127.0.0.1:8501 --check-timeout 20 --maxfail=3
+          uv run --locked --group browser pytest browser_tests --base-url http://127.0.0.1:8501 --check-timeout 20 --maxfail=3 -n 2 --dist loadgroup
       - name: Upload the screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
