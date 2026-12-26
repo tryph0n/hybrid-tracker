@@ -257,12 +257,12 @@ jobs:
           if-no-files-found: warn
 
   # Trial T3 of #799 (do not merge): the docker-container and docker Buildx drivers,
-  # side by side. Phase 1 primes a scope of its own driver, then times a build that
-  # reads it after a change under src/. Phase 2 times that build with the other driver
-  # reading the scope that phase 1 wrote. The scope holds the run id and the attempt,
-  # so each sample starts from an empty scope and never reads main.
-  t3-same-driver:
-    name: T3 same driver
+  # side by side. Phase 1 fills one scope with each driver. Phase 2 times a build on a
+  # new runner, as the Docker build check does, for each reader and each writer, after a
+  # change under src/. The scope holds the run id and the attempt, so each sample starts
+  # from an empty scope and never reads main.
+  t3-prime:
+    name: T3 prime
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -291,28 +291,20 @@ jobs:
           tags: hybrid-tracker:prime
           cache-from: type=gha,scope=t3-${{ matrix.driver }}-${{ github.run_id }}-${{ github.run_attempt }}
           cache-to: type=gha,mode=max,scope=t3-${{ matrix.driver }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Change a file under src
-        run: echo "# t3 ${{ github.run_id }}-${{ github.run_attempt }}" >> src/tracker/__init__.py
-      - name: Build, reading the own scope
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          push: false
-          load: true
-          tags: hybrid-tracker:check
-          cache-from: type=gha,scope=t3-${{ matrix.driver }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Check that the image runs
-        run: docker run --rm --entrypoint python hybrid-tracker:check -c "import tracker; print(tracker.__version__)"
 
-  t3-cross-driver:
-    name: T3 cross driver
-    needs: t3-same-driver
+  t3-read:
+    name: T3 read
+    needs: t3-prime
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
+          - reader: docker-container
+            writer: docker-container
+          - reader: docker
+            writer: docker
           - reader: docker
             writer: docker-container
           - reader: docker-container
@@ -332,7 +324,7 @@ jobs:
           docker version --format 'Server {{.Server.Version}}'
       - name: Change a file under src
         run: echo "# t3 ${{ github.run_id }}-${{ github.run_attempt }}" >> src/tracker/__init__.py
-      - name: Build, reading the scope of the other driver
+      - name: Build, reading the scope
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
