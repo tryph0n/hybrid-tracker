@@ -261,6 +261,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   columns, one column for each source) and the two CSV downloads;
   an information box with the hint to choose a line stands right above the
   table and stays when a line is chosen, and is not drawn when no line matches.
+  A new choice (a first line, or another line) moves the page so that the heading
+  "Detail of the incident" is in view under the top bar of Streamlit:
+  `page_events.scroll_html` builds a script that the page sends in an `st.iframe`
+  only on the run of that choice. A later run with the same line, and a cleared
+  choice, leave the page where it is. The detail stays under the table, in a keyed
+  container (`events_detail`), and no popup opens.
   The two download buttons (CC BY first) stand in one horizontal container, and
   the credits of each file follow under the row, "Credits of the CC BY file:"
   then "Credits of the CC BY-NC file:"; the search text is in the

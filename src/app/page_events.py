@@ -44,6 +44,43 @@ DESCRIPTION = lazy_gettext(
     "The table of incidents with a search, a detail panel for each incident and the CSV downloads."
 )
 TABLE_KEY = "events_table"
+DETAIL_KEY = "events_detail"
+SEEN_KEY = "events_detail_seen"
+MOVES_KEY = "events_detail_moves"
+
+
+def scroll_html(moves: int) -> str:
+    """The HTML of the frame that moves the page to the detail of the incident.
+
+    The frame loads again only when this string changes, so each new choice
+    passes a new count. The text is fixed and holds no style and no value of the
+    data, because the frame runs with access to the page. The script does nothing
+    when the page has no detail.
+
+    Args:
+        moves: The count of the moves of the page in this session.
+    """
+    return (
+        f"<!-- {moves} --><script>try{{const detail=window.parent.document"
+        f".querySelector('.st-key-{DETAIL_KEY}');"
+        "if(detail){detail.scrollIntoView({block:'center'});}}catch(error){}</script>"
+    )
+
+
+def new_choice(cluster_id: str | None) -> bool:
+    """Say whether the reader chose another line, and keep the line seen.
+
+    Args:
+        cluster_id: The cluster of the chosen line, None when no line is chosen
+            or the choice has no panel.
+
+    Returns:
+        True for a first choice or a choice of another line; False for the same
+        line as the last run, and when the choice is cleared.
+    """
+    seen = st.session_state.get(SEEN_KEY)
+    st.session_state[SEEN_KEY] = cluster_id
+    return cluster_id is not None and cluster_id != seen
 
 
 def events_columns(where: str) -> list[str]:
@@ -145,8 +182,15 @@ def render(loaded: cache.Loaded) -> None:
     )
 
     panel = incident_panel(lines, listed, chosen.selection.rows)
+    cluster_id = None
     if panel is not None:
-        draw_panel(panel)
+        cluster_id = str(lines["cluster_id"].iloc[chosen.selection.rows[0]])
+    moves = None
+    if new_choice(cluster_id):
+        moves = st.session_state.get(MOVES_KEY, 0) + 1
+        st.session_state[MOVES_KEY] = moves
+    if panel is not None:
+        draw_panel(panel, moves)
 
     def csv_of(rows: pd.DataFrame) -> Callable[[], str]:
         """The builder of the CSV of `rows`, called when the reader clicks."""
@@ -213,13 +257,28 @@ def credits_of_file(heading: str, family: str, rows: pd.DataFrame) -> None:
     st.caption(heading + "\n" + "\n".join(credit_lines(family, set(rows["source"]))))
 
 
-def draw_panel(panel: Panel) -> None:
+def draw_panel(panel: Panel, moves: int | None = None) -> None:
     """Draw the panel of the chosen incident: the count, then one block for each row.
+
+    The heading sits in a keyed container that is always horizontal, so the frame
+    that moves the page adds no gap when a later run leaves it out.
 
     Args:
         panel: The panel, from `incident_panel`.
+        moves: The count of the moves of the page when this run follows a new
+            choice, else None.
     """
-    st.header(gettext("Detail of the incident"))
+    with st.container(key=DETAIL_KEY, horizontal=True, wrap=False):
+        with st.container():
+            st.header(gettext("Detail of the incident"))
+        if moves is not None:
+            st.iframe(
+                scroll_html(moves),
+                width=1,
+                height=1,
+                tab_index=-1,
+                alt=gettext("Moves the page to the detail of the chosen incident"),
+            )
     st.markdown(
         gettext(
             "Sources in this cluster: %(count)d (also counts the sources outside "

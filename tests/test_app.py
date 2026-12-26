@@ -50,7 +50,7 @@ from streamlit.util import calc_hash
 from test_check_translations import check
 
 import tracker
-from app import cache, filter_query, language, sidebar, where
+from app import cache, filter_query, language, page_events, sidebar, where
 from tracker import clock, gnss_cells
 from tracker.addresses import PRIVACY_CONTACT
 from tracker.clock import utc_today
@@ -4473,6 +4473,42 @@ def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_but
     assert [(b.proto.label, b.proto.url) for b in at.get("link_button")] == [
         ("Open the source page", eodi_url)
     ]
+
+
+def scroll_frames(at: AppTest) -> list[str]:
+    """The HTML of each frame that moves the page, as the last run drew them."""
+    return [frame.proto.srcdoc for frame in at.get("iframe")]
+
+
+def test_the_frame_that_moves_the_page_is_sent_only_after_a_new_choice(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "events")
+    assert len(event_table(at)) >= 2
+    assert scroll_frames(at) == []
+
+    choose(at, 0)
+    (first,) = scroll_frames(at)
+    at.run()
+    assert scroll_frames(at) == []
+
+    choose(at, 1)
+    (second,) = scroll_frames(at)
+    assert second != first
+    at.run()
+    assert scroll_frames(at) == []
+
+    choose(at)
+    assert scroll_frames(at) == []
+    assert panel_texts(at) == []
+
+    choose(at, 1)
+    (again,) = scroll_frames(at)
+    assert again not in (first, second)
+
+
+def test_the_html_of_the_frame_holds_no_style():
+    assert "style" not in page_events.scroll_html(1).lower()
 
 
 def draw_one_panel() -> None:
