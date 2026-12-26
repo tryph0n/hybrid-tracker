@@ -8,7 +8,7 @@ Streamlit.
 import html
 import math
 import textwrap
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -317,6 +317,69 @@ def timeline_bins(
     return starts.min(), starts.max()
 
 
+WEEKS_BY_STEP = ((5, 1), (10, 2), (math.inf, 3))
+"""The most weeks on the axis for each step in weeks. A period of 90 days touches 13 or 14 weeks; the last step has no upper limit, so a longer range (sample data in tests) still gets a label every 3 weeks."""
+
+MONTHS_BY_STEP = ((7, "M1"), (14, "M2"))
+"""The most months on the axis for each step; above 14 months plotly.js chooses."""
+
+
+def bin_width_ms(weekly: bool) -> int:
+    """The width of a timeline bin in milliseconds: a week, or 28 days for a month."""
+    return (7 if weekly else 28) * 86_400_000
+
+
+def timeline_span(
+    bins: tuple[pd.Timestamp, pd.Timestamp],
+    weekly: bool,
+    mark_days: Sequence[pd.Timestamp] = (),
+) -> tuple[pd.Timestamp, pd.Timestamp]:
+    """The first days of the first and the last bin that the axis must reach.
+
+    Args:
+        bins: The first and the last bin to show.
+        weekly: True for weekly bins, False for monthly bins.
+        mark_days: The dates of the lines that mark a source that stops. A line
+            is in the middle of a bin and can stand before the first bar.
+
+    Returns:
+        The first day of the earliest and of the latest bin of the bars and the lines.
+    """
+    freq = "W" if weekly else "M"
+    ends = [*bins, *(day.to_period(freq).start_time for day in mark_days)]
+    return min(ends), max(ends)
+
+
+def timeline_step(
+    span: tuple[pd.Timestamp, pd.Timestamp], weekly: bool
+) -> int | str | None:
+    """The step of the labels of a timeline that has as many bins as `span`.
+
+    plotly.js starts the labels of a step in days from a Sunday and can make its
+    range twice as wide as the bars, so a step that fits a phone is set here, with
+    a fixed range that ends at the bars. A label under weekly bars is the Monday
+    that starts the week, a label under monthly bars is a month, and each stands
+    under the middle of its bar.
+
+    Args:
+        span: The first days of the first and the last bin, from `timeline_span`.
+        weekly: True for weekly bins, False for monthly bins.
+
+    Returns:
+        The step in milliseconds for weekly bins or as a plotly.js text (`M2`)
+        for monthly bins, or None for more than 14 months: plotly.js then keeps
+        the step and the range that it chooses.
+    """
+    first, last = span
+    if weekly:
+        weeks = (last - first).days // 7 + 1
+        return next(
+            step for most, step in WEEKS_BY_STEP if weeks <= most
+        ) * bin_width_ms(True)
+    months = (last.year - first.year) * 12 + last.month - first.month + 1
+    return next((step for most, step in MONTHS_BY_STEP if months <= most), None)
+
+
 def timeline_chart(
     in_domain: pd.DataFrame,
     theme: Theme,
@@ -348,7 +411,7 @@ def timeline_chart(
             bars of this chart.
     """
     colors = theme.colors
-    bin_ms = (7 if weekly else 28) * 86_400_000
+    bin_ms = bin_width_ms(weekly)
     counts = timeline_counts(in_domain, weekly)
     fig = px.bar(
         counts,
@@ -374,12 +437,31 @@ def timeline_chart(
         fig, partial_bin_lines(in_domain["line_date"], weekly, data_date, first_day)
     )
     set_layout(fig, legend_y=1.02)
-    fig.update_yaxes(
-        **count_ticks(max(counts.groupby("period")["events"].sum(), default=0))
-    )
-    if bins is not None:
+    highest = max(counts.groupby("period")["events"].sum(), default=0)
+    bars = bins
+    if bars is None and not counts.empty:
+        bars = (counts["period"].min(), counts["period"].max())
+    stops = [day for _, day in marks]
+    span = timeline_span(bars, weekly, stops) if bars is not None else None
+    step = timeline_step(span, weekly) if span is not None else None
+    y_settings = count_ticks(highest)
+    fig.update_xaxes(hoverformat="%-d %b %Y" if weekly else "%b %Y")
+    if span is not None and step is not None:
+        fig.update_xaxes(
+            tick0=span[0],
+            dtick=step,
+            tickformat="%-d %b\n%Y" if weekly else "%b\n%Y",
+        )
+    if span is not None and (bins is not None or step is not None):
         half = pd.Timedelta(milliseconds=bin_ms / 2)
-        fig.update_xaxes(range=[bins[0] - half, bins[1] + half])
+        fig.update_xaxes(range=[span[0] - half, span[1] + half])
+        middle = span[0] + (span[1] - span[0]) / 2
+        if marks:
+            room = highest / (1 - STOP_LABEL_STEP * len(marks))
+            y_settings |= {"autorangeoptions": {"include": room}}
+    else:
+        middle = None
+    fig.update_yaxes(**y_settings)
     for place, (name, day) in enumerate(marks):
         fig.add_shape(
             type="line",
@@ -390,15 +472,16 @@ def timeline_chart(
             yref="paper",
             line={"color": STOP_COLOR, "width": 2, "dash": "dash"},
         )
+        leftwards = middle is not None and day > middle
         fig.add_annotation(
             x=day,
             y=1 - STOP_LABEL_STEP * place,
             yref="paper",
             text=gettext("%(name)s ends", name=name),
             showarrow=False,
-            xanchor="left",
+            xanchor="right" if leftwards else "left",
             yanchor="top",
-            xshift=4,
+            xshift=-4 if leftwards else 4,
         )
     fig.update_annotations(bgcolor=theme.surface, font_color=theme.ink)
     lock_zoom(fig)

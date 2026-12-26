@@ -24,7 +24,7 @@ from tracker.display.charts import (
 from tracker.display.country_map import outline_name
 from tracker.display.design import blend
 from tracker.display.labels import FIELD_LABELS
-from tracker.display.views import Place
+from tracker.display.views import Place, stop_mark
 from tracker.paths import STATIC_DIR
 from tracker.schema import EUROPEAN_STATES
 
@@ -906,12 +906,119 @@ def test_a_timeline_given_bins_ranges_over_the_whole_first_and_last_bars():
         bins[0] - half_bin,
         bins[1] + half_bin,
     )
-    assert (
-        timeline_chart(
-            timeline_frame(), config_theme(False), True, ()
-        ).layout.xaxis.range
-        is None
+
+
+def weekly_bars(count, start="2026-09-28"):
+    """One incident in each of `count` weeks, from the Monday `start`."""
+    first = pd.Timestamp(start)
+    days = [first + pd.Timedelta(weeks=week, days=2) for week in range(count)]
+    return pd.DataFrame({"line_date": days, "value": "Air"})
+
+
+def monthly_bars(count):
+    """One incident in each of `count` months, from July 2025."""
+    days = [
+        pd.Timestamp("2025-07-10") + pd.DateOffset(months=month)
+        for month in range(count)
+    ]
+    return pd.DataFrame({"line_date": days, "value": "Air"})
+
+
+def test_a_timeline_with_no_bins_ranges_over_the_whole_first_and_last_bars_of_its_own():
+    xaxis = timeline_chart(weekly_bars(3), config_theme(False), True, ()).layout.xaxis
+
+    assert tuple(pd.Timestamp(x) for x in xaxis.range) == (
+        pd.Timestamp("2026-09-28") - pd.Timedelta(days=3.5),
+        pd.Timestamp("2026-10-12") + pd.Timedelta(days=3.5),
     )
+
+
+WEEK_MS = 604_800_000
+
+
+@pytest.mark.parametrize(
+    ("weeks", "step_ms"),
+    [
+        (5, WEEK_MS),
+        (6, 2 * WEEK_MS),
+        (10, 2 * WEEK_MS),
+        (11, 3 * WEEK_MS),
+        (14, 3 * WEEK_MS),
+    ],
+)
+def test_weekly_labels_start_on_the_first_monday_and_step_by_the_weeks_that_fit(
+    weeks, step_ms
+):
+    xaxis = timeline_chart(
+        weekly_bars(weeks), config_theme(False), True, ()
+    ).layout.xaxis
+
+    assert pd.Timestamp(xaxis.tick0) == pd.Timestamp("2026-09-28")
+    assert xaxis.dtick == step_ms
+
+
+@pytest.mark.parametrize(
+    ("months", "step"),
+    [(7, "M1"), (8, "M2"), (14, "M2"), (15, None)],
+)
+def test_monthly_labels_are_months_and_a_range_above_14_months_stays_automatic(
+    months, step
+):
+    xaxis = timeline_chart(
+        monthly_bars(months), config_theme(False), False, ()
+    ).layout.xaxis
+
+    assert xaxis.dtick == step
+    assert xaxis.tick0 == (None if step is None else pd.Timestamp("2025-07-01"))
+
+
+@pytest.mark.parametrize(
+    ("weekly", "first_bin"),
+    [(True, "2026-11-23"), (False, "2026-11-01")],
+    ids=["weekly", "monthly"],
+)
+def test_labels_start_on_a_bin_when_a_source_stops_before_the_first_bar(
+    weekly, first_bin
+):
+    frame = pd.DataFrame({"line_date": pd.to_datetime(["2026-12-16"]), "value": "Air"})
+    line = stop_mark(pd.Timestamp("2026-11-25"), weekly)
+
+    xaxis = timeline_chart(
+        frame, config_theme(False), weekly, (("CEDB", line),)
+    ).layout.xaxis
+
+    assert pd.Timestamp(xaxis.tick0) == pd.Timestamp(first_bin)
+
+
+@pytest.mark.parametrize(
+    ("stopped", "anchor", "shift"),
+    [("2026-09-30", "left", 4), ("2026-11-04", "right", -4)],
+    ids=["line-in-the-left-half", "line-in-the-right-half"],
+)
+def test_the_text_of_a_stop_line_stays_inside_the_range_and_the_axis_leaves_room_above_the_bars(
+    stopped, anchor, shift
+):
+    line = stop_mark(pd.Timestamp(stopped), True)
+
+    fig = timeline_chart(
+        weekly_bars(6), config_theme(False), True, (("CEDB", line), ("Leiden", line))
+    )
+
+    note = fig.layout.annotations[0]
+    assert (note.xanchor, note.xshift) == (anchor, shift)
+    assert fig.layout.yaxis.autorangeoptions.include > 1.19
+
+
+def test_a_long_monthly_timeline_keeps_the_text_of_its_stop_line_on_the_right_of_the_line():
+    line = stop_mark(pd.Timestamp("2026-06-04"), False)
+
+    fig = timeline_chart(
+        monthly_bars(30), config_theme(False), False, (("CEDB", line),)
+    )
+
+    note = fig.layout.annotations[0]
+    assert (note.xanchor, note.xshift) == ("left", 4)
+    assert fig.layout.yaxis.autorangeoptions.include is None
 
 
 def incidents_in(domain, count):
