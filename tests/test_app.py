@@ -581,6 +581,7 @@ def section_anchors(at: AppTest) -> list[tuple[str, str]]:
 SECTION_ANCHORS = [
     "sources",
     "period-covered-by-each-source",
+    "what-each-source-records",
     "freshness-of-each-source",
     "definitions",
     "what-the-data-includes",
@@ -1273,6 +1274,13 @@ def sources_table(at: AppTest):
     if at._page_hash != calc_hash("data"):
         open_page(at, "data")
     return table_with(at, "Sources", {"Short name", "Licence"})
+
+
+def records_table(at: AppTest):
+    """The table "What each source records": opens the Data and method page first."""
+    if at._page_hash != calc_hash("data"):
+        open_page(at, "data")
+    return table_with(at, "What each source records", {"Short name", "cyber"})
 
 
 def draw_tables(count: int) -> None:
@@ -2098,6 +2106,41 @@ def test_the_update_column_tells_a_daily_a_monthly_and_a_frozen_source(
     assert table.loc[SOURCES["eodi"].title, "Update"] == "Daily refresh"
     assert table.loc[SOURCES["cedb"].title, "Update"] == "Monthly refresh"
     assert table.loc[SOURCES["leiden"].title, "Update"] == "Frozen snapshot"
+
+
+def test_the_records_table_lists_each_event_source_with_its_period_and_blank_cells(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    add_context_source(monkeypatch, tmp_path)
+    at = open_page(run_app(), "data")
+    sources = sources_table(at).value.dropna(subset=["Events"]).reset_index(drop=True)
+    records = records_table(at).value
+
+    assert records["Short name"].tolist() == sources["Short name"].tolist()
+    assert not set(records["Short name"]) & {"Stanford", "EUvsDisinfo"}
+    assert records[["From text", "To text"]].equals(sources[["From text", "To text"]])
+    assert records[DOMAINS].sum(axis=1).tolist() == sources["Events"].tolist()
+    assert records["maritime"].isna().all()
+    cedb = records.set_index("Short name").loc[SOURCES["cedb"].short_name]
+    assert cedb[DOMAINS].dropna().index.tolist() == ["cyber"]
+    assert cedb["air"] is pd.NA
+    shown = json.loads(records_table(at).proto.columns)
+    assert shown["cyber"]["type_config"]["format"] == "%,d"
+    assert shown["maritime"]["label"] == "Maritime"
+
+
+def test_a_filter_changes_no_cell_of_the_records_table(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb")
+    at = run_app()
+    before = records_table(at).value
+    open_page(at, "overview")
+    at.multiselect(key="sources").set_value(["eodi"]).run()
+    after = records_table(at).value
+
+    assert after.equals(before)
 
 
 def last_30_tile(at):
@@ -4260,9 +4303,9 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     assert french_definitions.loc["air", "Kind"] == "[fr] Domain"
     french_steps = table_with(french_data, "Filters", {"Step", "Rows left"}).value
     assert all(step.startswith("[fr] ") for step in french_steps["Step"])
-    table = table_with(french_data, "Sources", {"Short name"}).value.set_index(
-        "Short name"
-    )
+    table = table_with(
+        french_data, "Sources", {"Short name", "Licence"}
+    ).value.set_index("Short name")
     assert table.loc["CEDB", "Update"] == "[fr] Monthly refresh"
     assert (
         table.loc["CEDB", "Licence"]

@@ -1,7 +1,6 @@
 """The Data and method page: the sources, the definitions and the known limits."""
 
-from collections.abc import Callable, Mapping
-from typing import Any
+from collections.abc import Callable
 
 import pandas as pd
 import streamlit as st
@@ -11,10 +10,12 @@ from app.blocks import (
     CREDITS_ICON,
     TEXT_WIDTH,
     chart_card,
+    column_config,
 )
 from app.datasets import dataset_link
+from app.source_records import records_section
 from tracker.display import charts, formats
-from tracker.display.i18n import LazyString, gettext, lazy_gettext
+from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
 from tracker.display.pages import (
     DATA_PATH,
@@ -46,6 +47,7 @@ DESCRIPTION = lazy_gettext(
 SECTIONS = {
     "sources": lazy_gettext("Sources"),
     "period-covered-by-each-source": lazy_gettext("Period covered by each source"),
+    "what-each-source-records": lazy_gettext("What each source records"),
     "freshness-of-each-source": lazy_gettext("Freshness of each source"),
     "definitions": lazy_gettext("Definitions"),
     "what-the-data-includes": INCLUSION_HEADING,
@@ -72,28 +74,6 @@ def sections_list() -> None:
         "\n".join(f"- [{heading}](#{anchor})" for anchor, heading in SECTIONS.items()),
         width=TEXT_WIDTH,
     )
-
-
-def column_config(
-    labels: Mapping[str, LazyString],
-    special: Mapping[str, Callable[[str], Any]] | None = None,
-) -> dict[str, Any]:
-    """Build the column configuration of a table from the labels of its columns.
-
-    Args:
-        labels: The label of each column, by column name.
-        special: For a column that needs more than a label, the function that
-            builds its configuration from the text of its label.
-
-    Returns:
-        One entry for each column of `labels`: the label as text, or the
-        configuration that `special` builds.
-    """
-    special = special or {}
-    return {
-        name: special[name](str(label)) if name in special else str(label)
-        for name, label in labels.items()
-    }
 
 
 def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
@@ -125,6 +105,8 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     )
     sources_section(table, loaded.listed_sources, page_of(page_credits.URL_PATH))
     coverage_section(table)
+    section_header("what-each-source-records")
+    records_section(loaded.events, table, loaded.listed_sources)
     freshness_section(loaded.quality, loaded.listed_sources)
     definitions_section()
     inclusion_section(loaded.listed_sources)

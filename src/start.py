@@ -49,6 +49,7 @@ DASHBOARD_MODULES = (
     "app.page_overview",
     "app.page_privacy",
     "app.sidebar",
+    "app.source_records",
     "app.state",
     "app.where",
     "streamlit.delta_generator",

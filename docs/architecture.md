@@ -265,6 +265,7 @@ flowchart TB
   module_app_page_overview["app.page_overview"]
   module_app_page_privacy["app.page_privacy"]
   module_app_sidebar["app.sidebar"]
+  module_app_source_records["app.source_records"]
   module_app_state["app.state"]
   module_app_warmup["app.warmup"]
   module_app_where["app.where"]
@@ -463,6 +464,7 @@ flowchart TB
   module_app_page_data --> module_app_data_limits
   module_app_page_data --> module_app_datasets
   module_app_page_data --> module_app_page_credits
+  module_app_page_data --> module_app_source_records
   module_app_page_data --> module_tracker_display_charts
   module_app_page_data --> module_tracker_display_formats
   module_app_page_data --> module_tracker_display_i18n
@@ -515,6 +517,11 @@ flowchart TB
   module_app_sidebar --> module_tracker_display_views
   module_app_sidebar --> module_tracker_periods
   module_app_sidebar --> module_tracker_schema
+  module_app_source_records --> module_app_blocks
+  module_app_source_records --> module_tracker_display_formats
+  module_app_source_records --> module_tracker_display_i18n
+  module_app_source_records --> module_tracker_display_views
+  module_app_source_records --> module_tracker_schema
   module_app_state --> module_tracker_display_i18n
   module_app_state --> module_tracker_display_views
   module_app_warmup --> module_app_blocks
@@ -830,6 +837,7 @@ flowchart TB
 | `app.page_overview` | `src/app/page_overview.py` | The Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named. | streamlit |
 | `app.page_privacy` | `src/app/page_privacy.py` | The Data and privacy page: who receives which data of a visitor, why, for how long, and what the visitor can do. | streamlit |
 | `app.sidebar` | `src/app/sidebar.py` | The filters of the sidebar. | pandas, streamlit |
+| `app.source_records` | `src/app/source_records.py` | The table "What each source records" of the Data and method page. | pandas, streamlit |
 | `app.state` | `src/app/state.py` | The view state: the one object that holds the page, the filters and the language. | streamlit |
 | `app.warmup` | `src/app/warmup.py` | Fill the caches that the first visit of the default page reads, with no session. |  |
 | `app.where` | `src/app/where.py` | The Where section and the countries section of the page. | pandas, streamlit |

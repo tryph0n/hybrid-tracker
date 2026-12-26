@@ -1,6 +1,6 @@
 """The blocks that the chart sections share."""
 
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
@@ -19,7 +19,7 @@ from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
 from tracker.display.charts import Theme, chart_config
 from tracker.display.design import page_theme
-from tracker.display.i18n import gettext
+from tracker.display.i18n import LazyString, gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     FIELD_LABELS,
@@ -727,3 +727,25 @@ def domain_mix_card(
                 "to more than the incidents."
             )
         )
+
+
+def column_config(
+    labels: Mapping[str, LazyString],
+    special: Mapping[str, Callable[[str], Any]] | None = None,
+) -> dict[str, Any]:
+    """Build the column configuration of a table from the labels of its columns.
+
+    Args:
+        labels: The label of each column, by column name.
+        special: For a column that needs more than a label, the function that
+            builds its configuration from the text of its label.
+
+    Returns:
+        One entry for each column of `labels`: the label as text, or the
+        configuration that `special` builds.
+    """
+    special = special or {}
+    return {
+        name: special[name](str(label)) if name in special else str(label)
+        for name, label in labels.items()
+    }
