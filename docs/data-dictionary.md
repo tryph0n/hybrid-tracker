@@ -1,6 +1,13 @@
 # Data dictionary
 
-Schema version: {{ schema_version }}.
+The data lists hybrid incidents reported in Europe since 2022: drone flights,
+sabotage, cyber attacks, influence operations and other hostile acts, as public
+sources record them. Two public datasets on Hugging Face hold it:
+
+- The [open dataset](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents)
+  holds the sources with an open licence, under CC BY 4.0.
+- The [NonCommercial dataset](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc)
+  holds every source, under CC BY-NC 4.0.
 
 ## Reading the data
 
@@ -8,98 +15,162 @@ A reported incident is not a confirmed one, and a confirmed one is not an
 attribution. Four fields keep these questions apart:
 
 - `event_status`: is the event itself established (`confirmed`, `unconfirmed`,
-  `dismissed`)? For EODI it comes from the field `estado`.
-- `drone_presence`: does an authority attribute the incident to a drone
-  (`confirmed`, `not_confirmed`, `not_substantiated`, `ruled_out`)? It is a fact
-  apart from `event_status`, and it is empty for a source with no such field.
-- `actors`: which states a source links to the event (ISO codes joined by ";").
-  It is empty when nobody attributes the event.
-- `attribution`: how strong that link is (`official` authority, `assessed` by
-  the source's analysts, `claimed` by a group, `none`). `attributed_by` names
-  who made the link.
+  `dismissed`)?
+- `drone_presence`: does an authority attribute the event to a drone
+  (`confirmed`, `not_confirmed`, `not_substantiated`, `ruled_out`)? It is empty
+  for a source with no such field.
+- `actors`: which states does a source link to the event? It is empty when nobody
+  attributes the event.
+- `attribution`: how strong is that link (`official` for an authority, `assessed`
+  for the analysts of the source, `claimed` for a group, `none`)? `attributed_by`
+  names who made the link.
 
-`domain` groups the events (air, sabotage, violence, maritime, cyber,
-information, espionage, other), and `category` refines it.
+The dashboard hides the `dismissed` events by default, so it shows fewer events
+than the files hold.
 
-The data has a version, {{ schema_version }} today. The first version (1.0.0) used other
-column names. It stays readable at the tag `v1.0.0` of the dataset, for example
-`pd.read_csv("hf://datasets/sam-bot/europe-hybrid-incidents@v1.0.0/eodi.csv")`.
-See the
-[`Versions` section](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents#versions)
-of the dataset card for the mapping.
+### Scope
 
-The dashboard hides `dismissed` events by default: add "Dismissed by the
-source" to the Event status filter to show them. The Sources table counts all
-stored events, whatever the filters.
+The table `events` holds the events in, or aimed at, one of the European states
+below, from {{ start_day }}. Attribution never decides what is in: an event that
+nobody attributes is in the data too. Terrorism and common crime with no link to a
+state stay out. [Decision record 0002](decisions/0002-schema-v2.md#inclusion-rule)
+gives the reasons.
 
-Known limits: counts are de-duplicated across sources only, not inside one
-source ([#147](https://github.com/tryph0n/hybrid-tracker/issues/147)), and
-counts over time follow each source's coverage period (see the Sources table of the
-dashboard). Some sources give a date to the month or year only (`date_precision` is
-`month` or, since version 2.1.0, `year`) and the event is dated the 1st of the
-month the source gives, or 1 January when the source gives the year only. The period filter places an
-event by that date, so for a period other than "All time" an event of the
-month that contains the period start can be left out, even if it took place
-inside the period. The dashboard shows a note when this can apply.
+{{ european_states }}.
+
+Some events name no state, only a sea or a region such as the European Union.
+Their `countries` is empty.
+
+### Known limits
+
+- Rows are joined across sources, not inside one source
+  ([#147](https://github.com/tryph0n/hybrid-tracker/issues/147)). An incident that
+  one source records twice counts twice.
+- The join rule does not match the Cyber Events Database with EuRepoC. A cyber
+  incident that both record counts twice.
+- Each source covers its own period, so a rise in the counts can come from a source
+  that starts, not from more incidents.
+- The Cyber Events Database changed its collection method in January 2025. It also
+  misses an estimated 40 to 60 records of June 2025, after a network outage.
+- Some sources give only the month or the year of an event. Its `date` is then the
+  1st of the month or 1 January, and `date_precision` says so. A filter that starts
+  in the middle of a month leaves such an event out.
+
+## Tables
+
+A data run updates both datasets once a day. This table gives each file, what one
+row of it is, and the dataset that holds it.
+
+| File | One row is | Dataset |
+| --- | --- | --- |
+| `events.parquet`, `events.csv` | One event, as one source records it. Both files hold the same rows. | both |
+| `disinformation_cases/<YYYY>-<MM>.parquet` | One [disinformation case](#disinformation-cases). | both |
+| `gnss_interference/<YYYY>-<MM>.parquet` | One map cell on one day, with its [GNSS interference](#gnss-interference). | NonCommercial |
+| `gnss_layer.parquet` | One map cell over one period, with its [GNSS interference](#gnss-interference). | NonCommercial |
+| `threat_actors.parquet` | One [threat group](#threat-actors). | both |
+| `sources.parquet` | One source of the dataset. | both |
+| `quality.parquet` | One source in one data run. | both |
+
+The tables on disinformation and on GNSS interference are context tables: they hold
+no event, and no column joins them to `events`. They have one file for each month.
+
+Read the data of today, or the data of a version with its tag:
+
+```python
+import pandas as pd
+
+events = pd.read_parquet("hf://datasets/sam-bot/europe-hybrid-incidents/events.parquet")
+first = pd.read_csv("hf://datasets/sam-bot/europe-hybrid-incidents@v1.0.0/eodi.csv")
+```
+
+The schema version is {{ schema_version }} today. Version 1.0.0 used other column
+names: the section
+[Versions](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents#versions)
+of the dataset card gives the change of each version.
+
+### Sources table
+
+`sources` has one row for each source of the dataset, with these columns:
+
+{{ sources_table }}
+
+[Sources and licences](sources.md) gives the same keys, with the sources that are
+not in the data.
+
+### Quality table
+
+`quality` has one row for each source and each data run, so you can follow how a
+source changes:
+
+{{ quality_table }}
+
+The counts are those of the source, before the project adds the
+[coordinates of a town](#columns) and joins the sources.
 
 ## Columns
 
-The table `events` and the clean tables that {py:func}`tracker.schema.validate`
-checks have these columns, in this order. The other tables have their own
-columns. This table is built from `src/tracker/schema.py` at each docs build,
-so it follows the code.
+The table `events` has these columns, in this order, then the
+[cluster columns](#cluster-columns).
 
 {{ columns_table }}
 
-An empty cell of `end_date`, `countries`, `place`, `subcategory`, `actors` and
-`attributed_by` is null in the Parquet file and an empty field in the CSV file,
-whatever the source. Before 2.12.0 the rows of CEDB, EuRepoC and Leiden held an
-empty text there (`""` in the CSV file). The other columns keep their own
-meaning for null: `actor_name` is null when no group matches, and
-`drone_presence` is null when the source has no such field.
+An empty cell is null in the Parquet file and an empty field in the CSV file.
+
+Some coordinates are approximate. When a source names a place as "Name, Country",
+with one country and no coordinates, the project adds the coordinates of the
+GeoNames town of that name in that country. `geo_precision` is then `place`. When
+no town has that name, `lat` and `lon` stay empty. Coordinates that a source gives
+never change.
 
 ## Cluster columns
 
-The two published tables have three more columns, after the ones above. The
-clean tables that the adapters write do not have them: the build adds them
-after it joins the rows of different sources that record one incident
-(`docs/decisions/0004-deduplication.md`).
+Two sources can record the same incident. The rows of one incident form a cluster,
+and three columns describe it:
 
 {{ cluster_columns_table }}
-A cluster holds at most one row of each source. To count incidents, count the
-rows where `is_canonical` is true, or the distinct `cluster_id`: the two
-numbers are equal. A cluster has one canonical record, the row of the first
-source in the source order. It gives the incident its id, and the app takes
-the title, the dates and the place of a line from the first row of the cluster
-in the source order.
 
-The other fields can differ between the rows of one cluster: one source can
-give another domain, status or attribution. The canonical record does not
-decide them. The dashboard shows the value of each source on the line of the
-incident, and counts an incident once in each domain that one of its rows
-gives it, so the counts by domain can add up to more than the number of
-incidents. To count by domain as the dashboard does, count the distinct
-`cluster_id` for each `domain`, and not only the canonical rows.
+Two rows of different sources join one cluster when all of these are true:
 
-`cluster_id` is the `event_id` of the canonical row. It groups the rows of one
-version of the table: to keep a reference across versions, store an `event_id`
-and look up its `cluster_id` in that version. It changes when a row of a source
-higher in the order joins the cluster, when the canonical row leaves it, when
-the `event_id` of the canonical row changes (a Leiden `event_id` is a hash of
-the row text, made by the adapter), when the source order changes, and when a
-curation line or a rule change moves rows. It can differ between the open dataset and the nc dataset for one
-incident, because each dataset clusters its own rows: do not join the two
-datasets on `cluster_id`. Counts are de-duplicated across sources only (see
-[#147](https://github.com/tryph0n/hybrid-tracker/issues/147)).
+- They share a country.
+- Their dates overlap or are one day apart. A date known to the month or the year
+  covers that whole month or year.
+- Both have coordinates, less than 25 km apart, or the place of one is in the title
+  of the other and the two titles are similar.
+
+The project corrects some pairs by hand, and a cluster never holds two rows of one
+source. The domain is not a condition, because two sources can put one incident in
+two domains. [Decision record 0004](decisions/0004-deduplication.md) gives the
+reasons and the measures.
+
+To count incidents:
+
+- In total, count the rows where `is_canonical` is true.
+- By domain, count the distinct `cluster_id` of each `domain`, as the dashboard
+  does. An incident with two domains counts in both, so the sum can be higher than
+  the total.
+
+The rows of one cluster can also differ in status or attribution. The canonical row
+gives the incident its id, not the right value of the other fields.
+
+To keep a reference to an incident, store an `event_id`, not a `cluster_id`. The
+`cluster_id` of an incident can change from one data run to the next:
+
+- when a row of another source joins the cluster and becomes the canonical row;
+- when the canonical row leaves the cluster, or gets a new `event_id` (the
+  `event_id` of a Leiden row changes with its text);
+- when the project changes the join rule, the order of the sources or a correction
+  made by hand.
+
+Do not join the two datasets on `cluster_id`: each one makes its own clusters, so
+one incident can have two ids.
 
 ## GNSS interference
 
-The NonCommercial dataset has a context table, `gnss_interference` (added in
-2.7.0), from Stanford GPS Lab (CC BY-NC 4.0). It has no event and no `event_id`:
-it is not joined to `events`. It is stored as one file per month,
-`gnss_interference/<YYYY>-<MM>.parquet`. One row is one H3 cell (resolution 4,
-1,770 km2 on average) on one day, for the cells whose centre is in latitude {{ lat_range }}
-and longitude {{ lon_range }}.
+GNSS is satellite navigation, such as GPS. The Stanford GPS Lab counts the aircraft
+that report a poor position from it, which can be a sign of interference. The table
+`gnss_interference` gives these counts by day and by cell of the H3 grid
+(resolution 4, 1,770 km2 on average), for the cells whose centre is in latitude
+{{ lat_range }} and longitude {{ lon_range }}.
 
 | Column | Meaning |
 | --- | --- |
@@ -109,92 +180,81 @@ and longitude {{ lon_range }}.
 | `total_aircraft_count` | All aircraft seen in the cell that day. |
 | `low_quality_percent` | `low_quality_count` / `total_aircraft_count` x 100. The project computes it, the source does not give it. |
 
-A daily count is the sum of the 24 hourly counts of the cell, so it counts
-aircraft-hours, not distinct aircraft: an aircraft seen in a cell during 3 hours
-counts 3 times. A cell with no aircraft has no row, so no row means no data, not
-no interference. The table also leaves out each row of the source with 0
-aircraft (both counts at 0): a source file can list such rows, for example on
-31 October 2024, and they have no measure. The last {{ recheck_days }} days of the table may
-still change: each run fetches these days again, stores a day again only when
-the file of the source changed, and the table takes the newest stored file of
-each day.
+Before you use these counts:
+
+- They are aircraft-hours, not distinct aircraft. A daily count is the sum of 24
+  hourly counts, so an aircraft seen in a cell during 3 hours counts 3 times.
+- No row means no data, not no interference. A cell with no aircraft that day has no
+  row.
+- The last {{ recheck_days }} days can still change, because each data run reads them again.
 
 ### The layer file
 
-The NonCommercial dataset has a second table of the same source, `gnss_layer`
-(added in 2.13.0), in one file, `gnss_layer.parquet`. It gives the share of each
-cell over each period, with the two counts behind it, so that a reader does not
-sum the month files. The file has no shape of the cell. One row
-is one H3 cell over one period. The days of each period count back from the UTC
-day of the run, and a day is in the period when it is after that day minus the
-days of the period.
+`gnss_layer` gives the same counts over four periods, so you do not need to sum the
+month files. One row is one cell over one period. A period ends on the day of the
+data run (UTC).
 
 | Column | Meaning |
 | --- | --- |
 | `period` | The period: `all` (all time), `12m` (365 days), `90d` or `30d`. |
 | `first_day` | The first day of the period that has a row in `gnss_interference`. |
-| `last_day` | The last day of the period that has a row in `gnss_interference`. |
+| `last_day` | The last day of the period that has a row in `gnss_interference`, about 2 days before the data run. |
 | `h3_index` | The H3 cell, as in `gnss_interference`. |
-| `low_quality_percent` | The sum of `low_quality_count` over the days of the period divided by the sum of `total_aircraft_count` over the same days, times 100. It is not the mean of the daily percentages, which would give a day with 2 aircraft the weight of a day with 2,000. |
-| `low_quality_count` | The sum of `low_quality_count` of `gnss_interference` over the days of the period (integer). |
-| `total_aircraft_count` | The sum of `total_aircraft_count` of `gnss_interference` over the same days (integer). |
-| `days_with_data` | The number of days of the period on which `gnss_interference` has a row for the cell (integer). A cell that the source records only on some days of the period has fewer days than the period. |
+| `low_quality_percent` | `low_quality_count` / `total_aircraft_count` x 100, on the two sums of this table. It is not the mean of the daily percentages, which would give a day with 2 aircraft the weight of a day with 2,000. |
+| `low_quality_count` | The sum of `low_quality_count` over the days of the period. |
+| `total_aircraft_count` | The sum of `total_aircraft_count` over the days of the period. |
+| `days_with_data` | The number of days of the period on which the cell has a row in `gnss_interference`. |
 
-A cell with no row in the period has no row here: no row means no data, not no
-interference. A period with no day of data has no row, so a run with no month
-file writes the file with its columns and no row. The days of the period are
-the days of the table, which is about 2 days behind: `last_day` is the newest
-day that the table holds, not the day of the run.
+A cell with no data in a period has no row for it. The file gives the id of each
+cell, not its shape.
 
 ## Disinformation cases
 
-Both datasets have a context table, `disinformation_cases` (added in 2.10.0), from
-EUvsDisinfo, a project of the East StratCom Task Force of the EEAS. The EEAS legal
-notice allows reuse with acknowledgement of the source. It has no event and no
-`event_id`: it is not joined to `events`. It is stored as one file per month,
-`disinformation_cases/<YYYY>-<MM>.parquet`. One row is one case that EUvsDisinfo
-records as disinformation: a published claim, not an incident. The table has no
-point on the map. It holds the cases dated from {{ start_day }}.
+A row of `disinformation_cases` is a claim that EUvsDisinfo records as
+disinformation, not an incident. EUvsDisinfo is a project of the East StratCom Task
+Force of the European External Action Service. The table holds its cases dated from
+{{ start_day }}.
 
 | Column | Meaning |
 | --- | --- |
 | `case_id` | The identifier of the case at EUvsDisinfo, as text. |
 | `day` | The date of the case, as EUvsDisinfo gives it. |
-| `countries_discussed` | The countries that the claim is about, as alpha-2 codes (ISO 3166-1, plus `XK` for Kosovo) joined by `;`, not the place of an attack. A region (for example `EU` or `Europe`) or a former state (for example `USSR`) gives no code, so a case that names only these has an empty cell. |
-| `title` | The headline of the case as EUvsDisinfo writes it. It sums up a claim that EUvsDisinfo records as disinformation, and it is not a statement of fact. |
+| `countries_discussed` | The countries that the claim is about, not the place of an attack: alpha-2 codes (ISO 3166-1, plus `XK` for Kosovo) joined by `;`. A region (for example `EU`) or a former state (for example `USSR`) gives no code, so a case that names only these has an empty cell. |
+| `title` | The headline of the case as EUvsDisinfo writes it. It sums up the claim, and it is not a statement of fact. |
 | `url` | The page of the case on `euvsdisinfo.eu`. |
 
-Each run reads the last {{ head_days }} days again, and a full read reads every case again every
-{{ full_interval }}, so the rows may still change. A case that EUvsDisinfo removes stays in
-the table, and a case dated before the last {{ head_days }} days that it edits keeps its
-stored version, until the next complete full read: every {{ full_interval }}, longer
-when a full read fails, which the alert shows. When EUvsDisinfo removes a case during a full read, the pages shift
-and the full read can miss one other case; that case comes back at the next
-complete full read.
+The rows can change after their first publication:
+
+- Each data run reads the last {{ head_days }} days again. A full read of every case comes every
+  {{ full_interval }}, or later when one fails.
+- Between two full reads, the table keeps an older case as it was, also when
+  EUvsDisinfo edits or removes it.
+- When EUvsDisinfo removes a case during a full read, the table can miss one other
+  case until the next full read.
 
 ## Threat actors
 
-Both datasets have a second table, `threat_actors` (added in 2.3.0 to the open dataset and in 2.11.0 to the NonCommercial one; the rows are the same in both): one row
-per threat group, from the MISP galaxy threat-actor cluster and the curation of
-the project. It has no `event_id` and no join key with `events`: look a name up
-with `tracker.reference.actors.Lookup`. The country is where the group is based; it is
-not proof of state sponsorship, and the lookup never sets `attribution`.
+`threat_actors` lists threat groups with their other names and their country, from
+the [MISP galaxy](https://github.com/MISP/misp-galaxy) and from research of the
+project. The names in `actor_name` of `events` are names of the column `actor`.
+
+The country is where the group is based. It is not proof that this state sponsors
+the group, and the project never takes `actors` or `attribution` from it.
 
 | Column | Meaning |
 | --- | --- |
 | `actor` | Canonical name of the group. |
-| `uuid` | UUID of the group in the MISP galaxy. Empty for a group added by the curation. |
+| `uuid` | UUID of the group in the MISP galaxy. Empty for a group that the project adds. |
 | `aliases` | Other names of the group, as a list. |
 | `country` | ISO 3166-1 alpha-2 code of the country where the group is based. Empty when no source gives it. |
-| `state_sponsor` | ISO alpha-2 code of the suspected state sponsor that the MISP galaxy gives. Empty when it gives none. |
-| `country_source` | Where `country` comes from: `misp-galaxy` or `curation`. |
-| `country_url` | Curated countries only: the public page that says that the group is based in, or operates from, the country. |
-| `country_publisher` | Curated countries only: the publisher of that page. |
-| `country_quote` | Curated countries only: the exact words of that page that support the country. They give the strength of the source, for example "likely based in Russia". |
-| `stance_url` | Curated countries only: a public page that calls the group pro-Russian. |
-| `stance_publisher` | Curated countries only: the publisher of that page. |
-| `stance_quote` | Curated countries only: the exact words of that page. |
+| `state_sponsor` | ISO 3166-1 alpha-2 code of the suspected state sponsor that the MISP galaxy gives. Empty when it gives none. |
+| `country_source` | Where `country` comes from: `misp-galaxy`, or `curation` for the research of the project. |
+| `country_url` | The public page that says that the group is based in, or operates from, the country. |
+| `country_publisher` | The publisher of that page. |
+| `country_quote` | The exact words of that page. They give the strength of the source, for example "likely based in Russia". |
+| `stance_url` | A public page that calls the group pro-Russian. |
+| `stance_publisher` | The publisher of that page. |
+| `stance_quote` | The exact words of that page. |
 
-The six columns from `country_url` to `stance_quote` are empty for a country that
-comes from the MISP galaxy, and for a group with no country. The dataset card of each dataset
-lists the curated countries with these words and links.
+The six columns from `country_url` to `stance_quote` are filled only when
+`country_source` is `curation`.

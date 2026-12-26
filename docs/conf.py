@@ -5,11 +5,14 @@ See https://www.sphinx-doc.org/en/master/usage/configuration.html
 
 import ast
 import datetime
+import functools
 import io
 import os
 import re
 import tokenize
 from pathlib import Path
+
+from tracker.countries import country_name
 
 SOURCE_DIR = Path(__file__).resolve().parents[1] / "src" / "tracker"
 SCHEMA = SOURCE_DIR / "schema.py"
@@ -104,36 +107,86 @@ def number_range(bounds: tuple[float, float]) -> str:
     return f"{bounds[0]:.0f} to {bounds[1]:.0f}"
 
 
-def columns_table(list_name: str = "COLUMNS") -> str:
-    """Markdown table of the columns of a list of schema.py, read without importing it."""
-    source = SCHEMA.read_text(encoding="utf-8")
-    nodes = schema_nodes(source)
-    required = [element.value for element in nodes["REQUIRED"].elts]
+@functools.cache
+def line_comments(path: Path) -> dict[int, str]:
+    """The comment of each line of a module, escaped for a Markdown table."""
+    tokens = tokenize.generate_tokens(io.StringIO(path.read_text("utf-8")).readline)
+    return {
+        token.start[0]: re.sub(r"([\\`*_<>|\[\]])", r"\\\1", token.string.lstrip("# "))
+        for token in tokens
+        if token.type == tokenize.COMMENT
+    }
+
+
+def described_columns(path: Path, node: ast.expr) -> list[tuple[str, str]]:
+    """The name of each column of a list, with the comment on the line of the name.
+
+    Args:
+        path: The module of the list, read without importing it.
+        node: A list of texts, of constants of schema.py and of other lists of the
+            module with a star, or one of these elements. A list built from another
+            one, such as `[f"empty_{column}" for column in ...]`, gives one name,
+            `empty_<column>`.
+
+    Raises:
+        ValueError: The node has another form.
+    """
+    match node:
+        case ast.List(elts=elements):
+            return [pair for e in elements for pair in described_columns(path, e)]
+        case ast.Constant(value=str(name)):
+            return [(name, line_comments(path).get(node.lineno, ""))]
+        case ast.Name(id=name):
+            return described_columns(
+                SCHEMA, schema_nodes(SCHEMA.read_text("utf-8"))[name]
+            )
+        case ast.Starred(value=ast.Name(id=name)):
+            return described_columns(path, schema_nodes(path.read_text("utf-8"))[name])
+        case ast.ListComp(elt=ast.JoinedStr(values=parts)):
+            name = "".join(
+                part.value if isinstance(part, ast.Constant) else f"<{part.value.id}>"
+                for part in parts
+            )
+            return [(name, line_comments(path).get(node.elt.lineno, ""))]
+    raise ValueError(f"{path.name}, line {node.lineno}: not a column of a list")
+
+
+def columns_table(list_name: str = "COLUMNS", required_name: str = "REQUIRED") -> str:
+    """Markdown table of the columns of the events, from two lists of schema.py.
+
+    Args:
+        list_name: The list of the columns.
+        required_name: The list of the columns that are never empty.
+    """
+    nodes = schema_nodes(SCHEMA.read_text(encoding="utf-8"))
+    required = ast.literal_eval(nodes[required_name])
     allowed = {
-        key.value: [element.value for element in nodes[value.id].elts]
+        key.value: ast.literal_eval(nodes[value.id])
         for key, value in zip(
             nodes["ALLOWED_VALUES"].keys, nodes["ALLOWED_VALUES"].values
         )
     }
-    # Each column is described by the comment on its line.
-    comments = {
-        token.start[0]: token.string.lstrip("# ")
-        for token in tokenize.generate_tokens(io.StringIO(source).readline)
-        if token.type == tokenize.COMMENT
-    }
-
     rows = ["| Column | Required | Allowed values | Description |", "|---|---|---|---|"]
-    for element in nodes[list_name].elts:
-        name = element.value
+    for name, description in described_columns(SCHEMA, nodes[list_name]):
         values = ", ".join(f"`{value}`" for value in allowed.get(name, []))
-        # Comments are plain text: escape what Markdown would interpret.
-        description = re.sub(
-            r"([\\`*_<>|\[\]])", r"\\\1", comments.get(element.lineno, "")
-        )
         rows.append(
             f"| `{name}` | {'yes' if name in required else 'no'} | {values} | {description} |"
         )
     return "\n".join(rows)
+
+
+def described_table(path: Path, list_name: str) -> str:
+    """Markdown table of the columns of a list of a module: name and description."""
+    node = schema_nodes(path.read_text("utf-8"))[list_name]
+    rows = [f"| `{name}` | {text} |" for name, text in described_columns(path, node)]
+    return "\n".join(["| Column | Description |", "|---|---|", *rows])
+
+
+def european_states() -> str:
+    """The states of the scope, by name, each one with its code."""
+    codes = schema_nodes(SCHEMA.read_text("utf-8"))["EUROPEAN_STATES"].args[0]
+    names = sorted((country_name(code), code) for code in ast.literal_eval(codes))
+    return ", ".join(f"{name} (`{code}`)" for name, code in names)
 
 
 # Used by data-dictionary.md. The numbers of the sections on the context
@@ -154,7 +207,12 @@ myst_substitutions = {
     "head_days": _euvsdisinfo["HEAD_DAYS"],
     "full_interval": f"{_full_days} or {_full_days + 1} days",
     "columns_table": columns_table(),
-    "cluster_columns_table": columns_table("CLUSTER_COLUMNS"),
+    # The build refuses a published row with an empty cluster column. REQUIRED does
+    # not name them: it is for the clean tables, which do not have them.
+    "cluster_columns_table": columns_table("CLUSTER_COLUMNS", "CLUSTER_COLUMNS"),
+    "sources_table": described_table(SCHEMA, "SOURCE_COLUMNS"),
+    "quality_table": described_table(SOURCE_DIR / "pipeline" / "quality.py", "COLUMNS"),
+    "european_states": european_states(),
     "schema_version": schema_nodes(SCHEMA.read_text(encoding="utf-8"))[
         "SCHEMA_VERSION"
     ].value,
