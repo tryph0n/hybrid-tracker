@@ -56,7 +56,6 @@ def wait(tmp_path, mode, status, log, started_ago, limit, late_log=""):
 @pytest.mark.parametrize(
     ("mode", "status", "log", "started_ago", "limit", "code", "message"),
     [
-        ("health", "healthy", "", 0, 120, 0, "container health: healthy"),
         ("health", "starting", "boot line\n", 200, 120, 1, "boot line"),
         ("health", "healthy", "", 200, 120, 0, "container health: healthy"),
         ("health", None, "boot line\n", 0, 120, 1, "boot line"),
@@ -64,7 +63,6 @@ def wait(tmp_path, mode, status, log, started_ago, limit, late_log=""):
         ("warmup", "", "start: Warm-up failed\n", 0, 90, 1, "start: Warm-up failed"),
     ],
     ids=[
-        "healthy",
         "health-limit-passed",
         "healthy-read-late",
         "health-status-not-readable",

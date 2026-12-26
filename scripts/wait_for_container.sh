@@ -23,11 +23,12 @@ deadline=$(($3 + $4))
 
 case "$mode" in
   health)
-    # The Docker health check has its own start period: poll the status. Docker
-    # keeps only the last probes, not the time when the container turned healthy,
-    # so a wait that starts after the limit (ci.yml, after a slow browser install)
-    # accepts "healthy". The sleep stops at the limit, so a wait that starts with
-    # the container (deploy.yml) reads a last time there.
+    # The Docker health check has its own start period: poll the status. docker
+    # inspect does not tell when the container turned healthy (docker events does,
+    # but the daemon keeps only its last 256 events), so a wait that starts after
+    # the limit (ci.yml, after a slow browser install) accepts "healthy". The sleep
+    # stops at the limit, so a wait that starts with the container (deploy.yml)
+    # reads a last time there.
     while :; do
       status=$(docker inspect "$name" --format '{{.State.Health.Status}}') || { docker logs "$name"; exit 1; }
       echo "container health: $status"
