@@ -1,0 +1,94 @@
+name: trial-t2
+
+# Trial T2 of #799: a stable dependency layer in the Dockerfile.
+# Exists only on the branch test/799-dependency-layer, which never merges.
+# One job for each variant and each sample, all in the same run. A job builds the
+# head twice with the Dockerfile of its variant: the first build fills a cache, the
+# second runs on a new builder, after a change of one file under src/, and reads
+# that cache. The scopes of the trial are named t2-*: the jobs of ci.yml and
+# deploy.yml use the default scope, so the two never read or write the same entry.
+# Nothing is pushed, nothing is deployed and the job reads no secret.
+on:
+  pull_request:
+
+concurrency:
+  group: trial-t2-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: t2-${{ matrix.variant }}-${{ matrix.sample }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [today, split]
+        sample: [1, 2, 3, 4, 5]
+        include:
+          - variant: today
+            file: .github/trial-t2/Dockerfile.today
+          - variant: split
+            file: Dockerfile
+    env:
+      PRIME_SCOPE: t2-prime-${{ matrix.variant }}-${{ matrix.sample }}
+      OUT_SCOPE: t2-out-${{ matrix.variant }}-${{ matrix.sample }}-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: First builder
+        id: first
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
+      - name: Build the head to fill the cache
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          push: false
+          load: true
+          tags: t2:prime
+          cache-from: type=gha,scope=${{ env.PRIME_SCOPE }}
+          cache-to: type=gha,mode=max,scope=${{ env.PRIME_SCOPE }}
+      - name: Remove the first builder
+        run: docker buildx rm --force "${{ steps.first.outputs.name }}"
+      - name: Second builder
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
+      - name: Change one file under src
+        run: echo "# t2 ${{ github.run_id }} ${{ github.run_attempt }} ${{ matrix.variant }} ${{ matrix.sample }}" >> src/tracker/__init__.py
+      - name: Build with the cache, no export
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          push: false
+          load: true
+          tags: t2:second
+          cache-from: type=gha,scope=${{ env.PRIME_SCOPE }}
+      - name: Export the cache
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          push: false
+          cache-from: type=gha,scope=${{ env.PRIME_SCOPE }}
+          cache-to: type=gha,mode=max,scope=${{ env.OUT_SCOPE }}
+      - name: Print the measures
+        if: ${{ !cancelled() }}
+        run: |
+          img=t2:second
+          echo "T2-MEASURE variant=${{ matrix.variant }} sample=${{ matrix.sample }}"
+          echo "T2-MEASURE venv_find=$(docker run --rm --entrypoint sh $img -c 'find /app/.venv -printf "%u %m %p\n" | sort' | sha1sum | cut -c1-12)"
+          echo "T2-MEASURE distributions=$(docker run --rm --entrypoint python $img -c "import importlib.metadata as m; print(sorted(d.metadata['Name'].lower() + '==' + d.version for d in m.distributions()))" | sha1sum | cut -c1-12)"
+          echo "T2-MEASURE version=$(docker run --rm --entrypoint python $img -c 'import tracker; print(tracker.__version__)')"
+          echo "T2-MEASURE uv=$(docker run --rm --entrypoint sh $img -c 'command -v uv || echo none')"
+          echo "T2-MEASURE layers_prime=$(docker image inspect --format '{{json .RootFS.Layers}}' t2:prime)"
+          echo "T2-MEASURE layers_second=$(docker image inspect --format '{{json .RootFS.Layers}}' $img)"
+          echo "T2-MEASURE sizes_second=$(docker history --human=false --format '{{.Size}}' $img | grep -vx 0 | tac | tr '\n' ' ')"
