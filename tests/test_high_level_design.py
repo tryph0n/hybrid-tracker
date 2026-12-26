@@ -1,4 +1,4 @@
-"""The high-level design page names every job, source and permission of the code.
+"""The high-level design page names every job and source, and the permissions of the jobs.
 
 The README copies the figure at the top of the page.
 """
@@ -13,28 +13,38 @@ from tracker.sources import REFERENCES, SOURCES
 PAGE = (ROOT / "docs" / "high-level-design.md").read_text(encoding="utf-8")
 TEXT = re.sub(r"\s+", " ", PAGE)
 MERMAID = re.compile(r"^```mermaid\n(.*?)^```$", re.MULTILINE | re.DOTALL)
+DEFAULT = {"contents: read"}
+"""The permissions that the page states for a job outside its table."""
 
 
-def workflow_jobs() -> dict[str, dict]:
-    """Each job display name with its permissions: its own block, else the file's."""
-    jobs = {}
+def workflow_jobs() -> list[tuple[str, str, set[str]]]:
+    """Each job of each workflow file: the file, the display name and the permissions.
+
+    The permissions are the block of the job, else the one of the file. Two files can
+    hold a job with the same name, so the names are not unique.
+    """
+    jobs = []
     for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml")):
         workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
         for key, job in workflow["jobs"].items():
-            granted = job.get("permissions", workflow.get("permissions"))
-            assert granted is not None, f"{key} has no permissions"
-            jobs[job.get("name", key)] = granted
+            block = job.get("permissions", workflow["permissions"])
+            permissions = {f"{scope}: {level}" for scope, level in block.items()}
+            jobs.append((path.name, job.get("name", key), permissions))
     return jobs
 
 
-def permissions_table() -> dict[str, set[str]]:
-    rows = [line for line in PAGE.splitlines() if line.startswith("| ")][2:]
+def permissions_table() -> list[tuple[str, set[str]]]:
+    """Each row of the table of the permissions section: a job and its permissions."""
+    section = PAGE.split("\n## Trust boundaries and permissions\n")[1].split("\n## ")[0]
+    rows = [line for line in section.splitlines() if line.startswith("| ")][2:]
     cells = [[cell.strip() for cell in row.strip("|").split("|")] for row in rows]
-    return {name: set(re.findall(r"`([^`]+)`", granted)) for name, granted, _ in cells}
+    return [
+        (name, set(re.findall(r"`([^`]+)`", granted))) for name, granted, _ in cells
+    ]
 
 
 def test_page_names_every_job_source_and_reference():
-    jobs = list(workflow_jobs())
+    jobs = [name for _, name, _ in workflow_jobs()]
     keys = [*SOURCES, *REFERENCES]
     assert jobs
     assert keys
@@ -49,9 +59,17 @@ def test_the_readme_figure_is_the_english_figure_of_the_page():
     assert MERMAID.findall(readme) == MERMAID.findall(PAGE)[:1]
 
 
-def test_permissions_table_equals_the_workflow_permissions():
-    expected = {
-        name: {f"{scope}: {level}" for scope, level in granted.items()}
-        for name, granted in workflow_jobs().items()
-    }
-    assert permissions_table() == expected
+def test_permissions_table_holds_every_job_that_leaves_the_default():
+    jobs = workflow_jobs()
+    rows = permissions_table()
+    stated = dict(rows)
+
+    not_as_stated = [
+        (file, name, permissions)
+        for file, name, permissions in jobs
+        if permissions != stated.get(name, DEFAULT)
+    ]
+    exceptions = {name for _, name, permissions in jobs if permissions != DEFAULT}
+
+    assert not_as_stated == []
+    assert sorted(name for name, _ in rows) == sorted(exceptions)

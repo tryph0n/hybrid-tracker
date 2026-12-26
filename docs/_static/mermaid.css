@@ -1,0 +1,7 @@
+/* The extension draws each diagram 500 px high and as wide as the text. Draw it
+   at its natural size, and shrink it only when it is wider than the text. */
+pre.mermaid > svg {
+  width: auto !important;
+  max-width: 100% !important;
+  height: auto !important;
+}
