@@ -480,17 +480,33 @@ does not change.
 
 2026-12-26: issue #72 gives each chart a name and either a table or a link, on
 the dashboard and on the front page (WCAG 2.2, techniques G73 and G14). The
-table of a chart sits in an expander of the default type under its card, never
-inside the card, closed on load, and it is drawn only when the expander is
-open, because the free host has little CPU. On the Actors page, one switch for
-each group of charts, off on load, draws the three tables of the group; a
-group that names no country has no countries table. The card of the points map
-on Geography holds the link "At a place" to the Incidents page, with the
-filters of the view, and shows none when no incident has a point. A chart whose
-table or link already exists on its page (the countries ranking, the sources
-table of the coverage chart, the link "Rank the countries") gets no second one.
-A table and its chart read the same counts from one function. The decision does
-not change.
+rules for a chart, with their reasons:
+
+- The table of a chart on Overview and Countries affected sits in an expander
+  of the default type under its card, because a table is never in a card (rule
+  of the tables, below). The expander is closed on load and draws its table
+  only when it is open, as the expanders of Actors do, because the free host
+  has little CPU.
+- On Actors the charts are already in an expander, and Streamlit advises
+  against an expander in an expander. So one switch for each group of charts,
+  off on load, draws the tables of the group. A group that names no country
+  has no countries table.
+- A table has the same counts as its chart. An empty cell means no incident,
+  and a week or month with no incident has no row; a note above the table says
+  so.
+- The two maps have a link and not a table, because a second copy of a long
+  list on the same page helps no reader.
+- The card of the points map on Geography holds the link "At a place" to the
+  Incidents page, with the filters of the view, because the tile above has the
+  same link, and a reader who goes to the map by its heading does not pass the
+  tiles. Both have the same text, because one list has one label on every
+  page. The card has no link when no incident has a point.
+- A chart whose table or link is already on its page gets no second one: the
+  bars of the incidents in a country only (their table), the coverage chart
+  (the Sources table) and the countries map (the link "Rank the countries").
+  The GNSS layer has no table, because its data is one value for each map cell.
+
+The decision does not change.
 
 2026-12-02: issue #315 changed the layout of the Map page. It replaced the one
 wide map with a switch between incidents and countries by four charts: two
