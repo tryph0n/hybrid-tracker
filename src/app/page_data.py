@@ -16,7 +16,12 @@ from app.blocks import (
 from tracker.display import charts, formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
-from tracker.display.pages import DATA_PATH, DATA_TITLE, ERROR_LABEL
+from tracker.display.pages import (
+    DATA_PATH,
+    DATA_TITLE,
+    ERROR_LABEL,
+    INCLUSION_HEADING,
+)
 from tracker.display.texts import approximate_help
 from tracker.display.views import (
     DEFINITIONS_LABELS,
@@ -42,7 +47,7 @@ SECTIONS = {
     "period-covered-by-each-source": lazy_gettext("Period covered by each source"),
     "freshness-of-each-source": lazy_gettext("Freshness of each source"),
     "definitions": lazy_gettext("Definitions"),
-    "what-the-data-includes": lazy_gettext("What the data includes"),
+    "what-the-data-includes": INCLUSION_HEADING,
     "known-limits": lazy_gettext("Known limits"),
     "report-an-error": ERROR_LABEL,
     "published-datasets": lazy_gettext("Published datasets"),
