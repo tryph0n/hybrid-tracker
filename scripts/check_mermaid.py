@@ -2,12 +2,11 @@
 
 The docs build does not parse a diagram: the browser of the reader does. This
 script takes the text of each diagram out of the built HTML of
-docs/_build/html, so it sees every page, the generated architecture page
-included, and parses each one with mermaid-cli. It first checks that the
-Mermaid that mermaid-cli installed is the `mermaid_version` of docs/conf.py,
-the version that the pages render with, that the override of
-scripts/mermaid/package.json holds the same version, and that the installed
-mermaid-cli accepts it in its `mermaid` range.
+docs/_build/html, so it sees every page, and parses each one with mermaid-cli.
+It first checks that the Mermaid that mermaid-cli installed is the
+`mermaid_version` of docs/conf.py, the version that the pages render with, that
+the override of scripts/mermaid/package.json holds the same version, and that
+the installed mermaid-cli accepts it in its `mermaid` range.
 
 Usage (from the repository root, after the docs build):
     npm ci --prefix scripts/mermaid
