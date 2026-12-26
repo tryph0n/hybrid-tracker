@@ -6,9 +6,8 @@ the dashboard, see the [home page](index.md).
 - [Run the checks](checks.md): the commands to run before a push, the browser
   tests, a failed check, the upgrade of Mermaid or Streamlit, and the protection
   of `main`.
-- [Add a source](#add-a-source): the adapter, its tests and its citation.
-- [Add or change a source](add-a-source.md): a fix of a mapping, a new version, and
-  the corrections by hand.
+- [Add or change a source](add-a-source.md): the checklist of a new source, a fix of
+  a mapping, a new version, and the corrections by hand.
 - [Run the data run by hand](#run-the-data-run-by-hand): after a merge, or for a
   missed day.
 - [Change the schema](#change-the-schema): the data version and its tags.
@@ -493,87 +492,6 @@ The [codemap](architecture.md#codemap) gives the role of each folder.
   object that is in a reference cycle (a Plotly figure) stays in memory when a
   cache drops it, until the process ends.
   `streamlit run src/streamlit_app.py` still runs the dashboard alone.
-
-## Add a source
-
-1. Check the licence. It must allow redistribution under CC BY 4.0 (family
-   `open`) or CC BY-NC 4.0 (family `nc`), because
-   the published data of each family carries its licence. Write down the
-   citation, the licence and the page that states it.
-   Then record the source in the section "In the data" of `docs/sources.md`.
-   Write no adapter for a source that is not there: no source is collected
-   without a recorded licence or permission.
-2. Write `src/tracker/sources/<name>.py`. It holds a subclass of `EventSource`
-   (`src/tracker/sources/base.py`) and one instance of it, `ADAPTER`. The
-   subclass gives `key` and these methods:
-   - `extract()` only downloads and returns a list of `tracker.store.Payload`
-     (file name, bytes as served, URL, HTTP status). Download each file with
-     `self.download(name, url)`.
-   - `normalize(files)` takes a mapping of file name to bytes and returns a
-     DataFrame in the columns of `tracker.schema.COLUMNS`. It must not use the
-     network: a test runs it on recorded files with sockets disabled.
-   - `updated_by_source(files)` returns the date of the last change that the
-     source gives, or `None` when the source gives none. Give the date through
-     `tracker.clock.utc_text`. It reads a time with no zone in the zone of the
-     machine.
-
-   A subclass with a missing method fails at import. Keep the mapping rules as
-   plain functions of the module. An unknown
-   upstream label must stop the ingest: raise, or leave the cell empty so that
-   `validate` rejects it. Start the module docstring with `<Title> - <kind>
-   source.`: the page of the module in the API reference shows that line. Use the
-   existing adapters as examples.
-3. Import the module in `src/tracker/sources/__init__.py` and add a `Source` entry:
-   title, `short_name`, `kind`, homepage, licence, `licence_page`, `family`
-   (`open` or `nc`), citation, `adapter` (the `ADAPTER` of the module). Put the
-   entry at its place in the order of `SOURCES`: this order is the dedup order
-   (the first source is the canonical one). The key is lowercase.
-   It is the clean table name, the `source` value, the prefix of `event_id`
-   (`<name>:<id>`) and the ingest target. Do not use `live` or `static`.
-4. Add any new package with `uv add <package>`, then pin it as `name==version` in
-   `pyproject.toml` and run `uv lock`. Commit `pyproject.toml` and `uv.lock`.
-5. For a new domain, category, status or attribution value: add it to
-   `src/tracker/schema.py` and to the labels of
-   `src/tracker/display/labels.py` (for a domain, also a colour in each of the
-   two palettes, which are keyed by domain, and run the colour-blind check
-   again). For a status or attribution value, also update
-   the list in the section
-   [Reading the data](data-dictionary.md#reading-the-data) of the data
-   dictionary.
-6. If the source needs a secret, export it locally first. Run
-   `uv run tracker ingest <name>`, then `uv run tracker build` to validate
-   the published tables. Commit no data file.
-7. Add `tests/fixtures/events/<name>.csv`: a few rows in the stored format. Add
-   the recorded upstream files of the source to `recorded_payloads()` in
-   `tests/conftest.py` (samples in `tests/fixtures/<name>_<file>`), and the
-   answers that its `extract()` asks for, by URL, to `recorded_answers()` in
-   the same file. The contract test `tests/test_source_contract.py` then
-   checks the key, the payloads that `extract()` returns, the schema, the
-   prefix of the ids, `normalize()` offline and the form of the date. Add
-   `tests/test_<name>.py` for the mapping rules and the stop on an unknown
-   label only.
-   A context source is a subclass of `ContextSource` instead. It gives `key`,
-   `table`, `columns`, `holds` (the text of the note under the Sources table of
-   the app) and the methods of the base class.
-8. Credit the source in `README.md`: a row in the source table, with the
-   homepage, and a line in "Licence and credits", with the citation and the
-   licence. The dataset cards are generated from the registry
-   (`src/tracker/pipeline/card.py`): an `open` source is credited in both cards, an
-   `nc` source in the `nc` card only. If the scope grows, update the card
-   intros in `src/tracker/pipeline/card.py`. If the project changes the data of the
-   source beyond the event mapping, add its line to `modified_lines` in the same
-   file. If its events start before 2022, also update "since
-   2022" in the README description, `pyproject.toml`, the card intros and the
-   app caption (`src/streamlit_app.py`). `tests/test_attribution.py` checks the
-   credits.
-9. A live source that needs a secret: add `env:` to the "Refresh live
-   sources" step and set the secret in the repository.
-10. Raise `SCHEMA_VERSION`: a new source is a minor version, with the trailer
-    `Data-Version` in the squash commit message. See
-    [Change the schema](#change-the-schema).
-11. [Run the checks](checks.md). After the merge of a live source, run the data
-    run by hand (see "Run the data run by hand"): a pull request does not run the
-    refresh.
 
 ## Change the schema
 

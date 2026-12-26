@@ -3,6 +3,126 @@
 Add a dataset to the project, or correct and refresh one that it already has. The
 high-level design explains [the kinds of source](high-level-design.md#sources).
 
+## Add a source
+
+Do these steps in this order, in one pull request. The tests do not find every missed
+step, so go through all of them.
+
+### Check the licence
+
+No test can read a licence, so this comes before any code.
+
+- [ ] Read the licence on the site of the source. It must let the project publish the
+  data again under CC BY 4.0 (family `open`) or CC BY-NC 4.0 (family `nc`).
+- [ ] If it does not, ask for a written permission and record the request in
+  [Permission requests](permissions.md). Wait for a yes before you go on.
+- [ ] Add the source to the table [In the data](sources.md#in-the-data), with the page
+  that states its licence.
+
+### Write the adapter
+
+The adapter is the module `src/tracker/sources/<name>.py`, which downloads the files
+of the source and maps them to the [columns of the data](data-dictionary.md).
+[`tracker.sources.base`](autoapi/tracker/sources/base/index.rst) says what each method
+must do.
+
+- [ ] Start from the closest module: `eodi.py` for a live source of events, `leiden.py`
+  for a static one, `stanford.py` for a context source.
+- [ ] Use the network in `extract` only. `normalize` reads the stored files, so that a
+  mapping fix can be replayed with no download.
+- [ ] Stop on a label that the mapping does not know: raise an error, or leave the cell
+  empty so that the validation refuses it. A label that the source adds later then
+  never enters the data without a review.
+- [ ] Leave out the rows before `SCOPE_START` and those that the
+  [inclusion rule](decisions/0002-schema-v2.md#inclusion-rule) keeps out. No check
+  finds them.
+- [ ] If the clean table holds the names of actors as the source writes them, add the
+  source to `RAW_NAME_RESOLVERS` in `src/tracker/pipeline/build.py`. A raw name can be
+  the name of a person, and the build publishes it when no function replaces it.
+- [ ] If a context source publishes less often than each week, set
+  `max_new_day_age_days`. With the default of 7 days, it opens a false alert.
+- [ ] Start the module docstring with `<Title> - <kind> source.`, the line that the
+  [API reference](autoapi/index.rst) shows.
+- [ ] If the adapter needs a new package, run `uv add <package>`, pin it as
+  `name==version` in `pyproject.toml`, then run `uv lock`.
+
+### Register the source
+
+The registry is `SOURCES` in `src/tracker/sources/__init__.py`. The class
+[`Source`](autoapi/tracker/sources/index.rst) says what each field holds.
+
+- [ ] Choose the key: lowercase, and neither `live` nor `static`. It starts the
+  `event_id` of each event, so it cannot change after the first publish.
+- [ ] Choose the place of the entry. When two sources record the same incident, the
+  first one gives its date, its place and its `cluster_id`. Write the reason in
+  [record 0004](decisions/0004-deduplication.md#source-order).
+- [ ] Set `gap_reason` for a static source, and for a live source that publishes with a
+  delay. No test finds a live source that lacks it.
+- [ ] Set `refresh` if the text "Daily refresh" or "Frozen snapshot" is wrong for the
+  source.
+- [ ] Add each new domain, category, status or attribution value to
+  `src/tracker/schema.py` and `src/tracker/display/labels.py`. A status or an
+  attribution value also goes in
+  [Reading the data](data-dictionary.md#reading-the-data).
+- [ ] Give a new domain a colour in both palettes of `labels.py`. No command checks that
+  a colour-blind reader can tell it from the others: use the method of
+  [record 0005](decisions/0005-pages-and-design.md). A chart holds
+  [eight series at most](decisions/0005-pages-and-design.md#design-rules) and there are
+  eight domains, so a ninth one first needs a change of that rule.
+
+### Test the source
+
+- [ ] Run the source on a local store, with the commands of
+  [How a source runs](#how-a-source-runs). Read its events, and the clusters that join
+  them to another source. Commit no data file.
+- [ ] For a source of events, add a few stored rows in
+  `tests/fixtures/events/<name>.csv`. Add its recorded files to `recorded_payloads()`
+  and `recorded_answers()` in `tests/conftest.py`.
+- [ ] Write `tests/test_<name>.py` for the mapping rules and the stop on an unknown
+  label. For a source of events, `tests/test_source_contract.py` already checks the
+  key, the ids, the dates, the columns and `normalize` without a network.
+- [ ] If the source records the same incidents as another one, label pairs of events by
+  hand in `tests/fixtures/dedup_pairs_<name>.csv` and write the result in
+  [record 0004](decisions/0004-deduplication.md).
+
+### Describe the source
+
+The tests check the credit and the translations, not the other texts.
+
+- [ ] Add a row to the source table of `README.md`, and the credit to its section
+  "Licence and credits". The cards of the datasets take the credit from the registry.
+- [ ] If the project changes more than the form of the data, say so in that section and in
+  `modified_lines` of `src/tracker/pipeline/card.py`. CC BY asks for it.
+- [ ] Add the source to the [Sources](high-level-design.md#sources) section of the
+  high-level design.
+- [ ] Add its [known limits](data-dictionary.md#known-limits) to the data dictionary, and
+  to `src/app/data_limits.py` for the page Data and method, with the number of rows that
+  each rule leaves out.
+- [ ] If its texts can name a person, say so in `personal_information_section` of
+  `card.py`.
+- [ ] For a context source, describe the table in the
+  [data dictionary](data-dictionary.md) and in the `CONTEXT_` constants and
+  `context_section` of `card.py`.
+- [ ] If the project covers more than before, for example an earlier year, correct the
+  sentence that describes it: `PROJECT_SENTENCE` in `src/tracker/display/pages.py`,
+  `INTRO` in `card.py`, `pyproject.toml`, `README.md` and the data dictionary.
+- [ ] Translate each new text of the app:
+  [Update the app catalogue](maintainer.md#update-the-app-catalogue).
+
+### Publish the source
+
+- [ ] If the source needs a secret, add it to the repository secrets, to the step "Refresh
+  live sources" of `data.yml`, to the [Settings](maintainer.md#settings) table and to
+  [the list of secrets](high-level-design.md#trust-boundaries-and-permissions). Say how
+  to renew it in [Rotate a credential](maintainer.md#rotate-a-credential). Never write its
+  value in the repository, a log or an issue.
+- [ ] Raise the minor number of `SCHEMA_VERSION`, with the card entries and the
+  `Data-Version` trailer: [Change the schema](maintainer.md#change-the-schema).
+- [ ] [Run the checks](checks.md). None of them downloads from a source.
+- [ ] After the merge,
+  [run the data run by hand](maintainer.md#run-the-data-run-by-hand). Its summary gives
+  the number of rows of the source, or the error that stopped it.
+
 ## How a source runs
 
 `tracker ingest` downloads the files of a source, keeps them as served in the private
