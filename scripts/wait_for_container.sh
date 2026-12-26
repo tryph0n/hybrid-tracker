@@ -23,17 +23,23 @@ deadline=$(($3 + $4))
 case "$mode" in
   health)
     # The Docker health check has its own start period: poll the status.
+    # A status read after the limit fails, also "healthy": it cannot be told
+    # when the container turned healthy. The sleep stops at the limit, so a wait
+    # that started in time reads a last time at the limit, not after it.
     while :; do
-      status=$(docker inspect "$name" --format '{{.State.Health.Status}}')
+      now=$(date +%s)
+      status=$(docker inspect "$name" --format '{{.State.Health.Status}}') || { docker logs "$name"; exit 1; }
       echo "container health: $status"
-      [ "$status" = healthy ] && exit 0
-      if [ "$(date +%s)" -ge "$deadline" ]; then docker logs "$name"; exit 1; fi
-      sleep 5
+      [ "$status" = healthy ] && [ "$now" -le "$deadline" ] && exit 0
+      if [ "$now" -ge "$deadline" ]; then docker logs "$name"; exit 1; fi
+      left=$((deadline - now))
+      sleep $((left < 5 ? left : 5))
     done
     ;;
   warmup)
     while :; do
-      logs=$(docker logs "$name" 2>&1)
+      # --until hides a line that came after the limit.
+      logs=$(docker logs --until "$deadline" "$name" 2>&1)
       if grep -q 'start: Warm-up done' <<<"$logs"; then
         echo "the $name container logged the warm-up done line"
         exit 0
