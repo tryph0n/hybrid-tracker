@@ -1,9 +1,11 @@
 """A chosen line of the Events table moves the page to the detail, with no popup."""
 
+from collections.abc import Callable
+
 import pytest
 from checks import SCROLL_SELECTOR, watch
 from conftest import WIDTHS
-from playwright.sync_api import Browser, Page
+from playwright.sync_api import Browser, Page, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from app import page_events
@@ -12,13 +14,18 @@ from tracker.display.pages import EVENTS_PATH
 HEADING = "Detail of the incident"
 FRAME_TITLE = "Moves the page to the detail of the chosen incident"
 SETTLE_MS = 15_000
+SHOWN_MS = 5_000
+"""The wait for one click to show its choice, before the click is tried again."""
 """The longest wait for the page to move after a choice."""
 
-HEADER_PX = 35
-ROW_PX = 35
+GRID_ROW_PX = 35
+"""The height of the header and of each line of `st.dataframe` at its default size."""
 SELECTION_BOX_X_PX = 14
 """Where the selection box of a line of `st.dataframe` is: a click on a cell does not
 choose the line, a click on this box at the left edge does."""
+
+CLICK_TRIES = 3
+"""The most clicks on a line before the test fails."""
 
 FIRST_LINE, SECOND_LINE = 2, 4
 """Two lines other than the first one."""
@@ -57,17 +64,34 @@ SCROLL_TO_TOP = (
 DETAIL_HEADING = f".st-key-{page_events.DETAIL_KEY} h2"
 
 
-def choose_line(page: Page, position: int) -> None:
-    """Click the selection box of a line of the table."""
+def choose_line(page: Page, position: int, shown: Callable[[], None]) -> None:
+    """Click the selection box of a line of the table until `shown` holds.
+
+    The grid is a canvas with no row in the page, so a click can reach it before
+    its first paint and do nothing. The click and the check are tried again, up
+    to `CLICK_TRIES` times (Playwright for Python has no `to_pass`).
+
+    Args:
+        page: The page of the Events table.
+        position: The position of the line, from 0.
+        shown: Asserts, with `expect`, that the choice is drawn.
+    """
     table = page.locator('[data-testid="stDataFrame"]').first
-    table.scroll_into_view_if_needed()
-    page.wait_for_timeout(300)
-    box = table.bounding_box()
-    assert box is not None
-    page.mouse.click(
-        box["x"] + SELECTION_BOX_X_PX,
-        box["y"] + HEADER_PX + ROW_PX * position + ROW_PX / 2,
-    )
+
+    for attempt in range(CLICK_TRIES):
+        table.click(
+            position={
+                "x": SELECTION_BOX_X_PX,
+                "y": GRID_ROW_PX * (position + 1) + GRID_ROW_PX / 2,
+            }
+        )
+        try:
+            shown()
+        except AssertionError:
+            if attempt == CLICK_TRIES - 1:
+                raise
+        else:
+            return
 
 
 def moves_into_view(page: Page) -> bool:
@@ -89,19 +113,19 @@ def test_each_new_choice_moves_the_page_to_the_detail(open_page, width):
     with open_page(
         EVENTS_PATH, "lang=en", name=f"events-detail-{width}", width=width
     ) as page:
-        choose_line(page, FIRST_LINE)
-        page.get_by_role("heading", name=HEADING).wait_for()
+        heading = page.get_by_role("heading", name=HEADING)
+        choose_line(page, FIRST_LINE, lambda: expect(heading).to_be_attached())
         assert moves_into_view(page)
         first = detail_text(page)
         assert page.get_by_role("dialog").count() == 0
 
         page.evaluate(SCROLL_TO_TOP)
-        choose_line(page, SECOND_LINE)
-        page.wait_for_function(
-            "(text) => document.querySelector('[data-testid=\"stTable\"]')"
-            ".innerText !== text",
-            arg=first,
-            timeout=SETTLE_MS,
+        choose_line(
+            page,
+            SECOND_LINE,
+            lambda: expect(
+                page.locator('[data-testid="stTable"]').first
+            ).not_to_have_text(first, timeout=SHOWN_MS),
         )
         assert moves_into_view(page)
         assert page.get_by_role("dialog").count() == 0
@@ -112,9 +136,8 @@ def test_the_frame_is_hidden_and_leaves_the_page_where_it_is(open_page, width):
     with open_page(
         EVENTS_PATH, "lang=en", name=f"events-frame-{width}", width=width
     ) as page:
-        choose_line(page, FIRST_LINE)
         frame = page.locator(f'iframe[title="{FRAME_TITLE}"]')
-        frame.wait_for(state="attached")
+        choose_line(page, FIRST_LINE, lambda: expect(frame).to_be_attached())
         assert frame.get_attribute("tabindex") == "-1"
         assert frame.bounding_box()["height"] <= 1
         assert moves_into_view(page)
@@ -142,8 +165,8 @@ def test_the_detail_heading_has_the_spacing_of_a_heading_in_the_vertical_flow(
     with open_page("", "lang=en", name="events-detail-overview") as overview:
         reference = overview.evaluate(HEADING_BOX, "[data-testid='stMain'] h2")
     with open_page(EVENTS_PATH, "lang=en", name="events-detail-spacing") as page:
-        choose_line(page, FIRST_LINE)
-        page.get_by_role("heading", name=HEADING).wait_for()
+        heading = page.get_by_role("heading", name=HEADING)
+        choose_line(page, FIRST_LINE, lambda: expect(heading).to_be_attached())
         assert page.evaluate(HEADING_BOX, DETAIL_HEADING) == reference
 
 

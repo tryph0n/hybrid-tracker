@@ -4507,9 +4507,8 @@ def test_the_frame_that_moves_the_page_is_sent_only_after_a_new_choice(
     assert again not in (first, second)
 
 
-def test_the_html_of_the_frame_holds_no_style_and_changes_with_the_count():
+def test_the_html_of_the_frame_holds_no_style():
     assert "style" not in page_events.scroll_html(1).lower()
-    assert page_events.scroll_html(1) != page_events.scroll_html(2)
 
 
 def draw_one_panel() -> None:

@@ -5,8 +5,9 @@ Date: 2026-11-26.
 
 2026-12-26: issue #789 adds a script that moves the Events page to the detail of a
 chosen incident, sent in an `st.iframe` with fixed text and no style. The Custom CSS
-rule does not cover it, as it covers no script that sets no style. The decision
-does not change.
+rule does not cover it, as it covers CSS and not a script that sets no style. The
+script sits in an `st.iframe` because a script in `st.html` runs once per element
+(measured on Streamlit 1.68.0, ticket #789). The decision does not change.
 
 2026-12-25: issue #771 moves `CONTENT_WIDTH` from `src/streamlit_app.py` to
 `src/tracker/display/design.py`, the one reader of the design values, so the
