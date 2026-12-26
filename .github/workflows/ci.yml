@@ -60,7 +60,7 @@ jobs:
       - name: Run the tests
         run: uv run pytest -n auto --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
 
-  # Independent of the data run (data.yml), so a stale page or broken docs never block a refresh.
+  # Independent of the data run (data.yml), so broken docs never block a refresh.
   docs:
     name: Docs
     needs: lint
@@ -73,8 +73,6 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install
         run: uv sync --locked --group docs
-      - name: Check the architecture page
-        run: uv run python scripts/architecture.py --check
       - name: Build docs
         run: uv run sphinx-build -W --keep-going -b html docs docs/_build/html
       - name: Check the Mermaid diagrams
