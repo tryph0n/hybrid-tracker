@@ -13,7 +13,7 @@ from tracker.display.i18n import gettext, lazy_gettext
 URL_PATH = "map"
 TITLE = lazy_gettext("Geography")
 DESCRIPTION = lazy_gettext(
-    "Where the events happened: the points map and the incidents in each country."
+    "Where the incidents happened: the points map and the incidents in each country."
 )
 
 

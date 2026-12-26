@@ -27,7 +27,7 @@ from tracker.display.texts import SITE_NAME
 URL_PATH = "overview"
 TITLE = lazy_gettext("Overview")
 DESCRIPTION = lazy_gettext(
-    "The headline figures, the place tiles, the latest events, the timeline and the "
+    "The headline figures, the place tiles, the latest incidents, the timeline and the "
     "incidents per domain, with the countries affected and the states named."
 )
 

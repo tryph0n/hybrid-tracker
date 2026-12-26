@@ -166,7 +166,7 @@ def render(loaded: cache.Loaded) -> None:
     show_filter_line(line, loaded, len(lines))
     listed = shown.listed[member(shown.listed["cluster_id"], lines["cluster_id"])]
     if lines.empty:
-        st.info(gettext("No event matches this search and this place."))
+        st.info(gettext("No incident matches this search and this place."))
         return
     link_sources = shown.link_sources
     st.info(gettext("Choose a line of the table to see what each source records."))

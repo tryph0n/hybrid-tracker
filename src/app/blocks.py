@@ -543,7 +543,7 @@ def shown_or_message(tables: Tables) -> Shown | None:
     """
     if tables.shown is not None:
         return tables.shown
-    st.info(gettext("No event matches these filters."))
+    st.info(gettext("No incident matches these filters."))
     if tables.stops:
         stops_note(tables.stops)
     return None

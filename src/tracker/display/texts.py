@@ -190,7 +190,7 @@ def approximate_help() -> str:
 
 def latest_heading() -> str:
     """The heading of the block of the latest incidents, on the Overview and on the static front page."""
-    return gettext("Latest events")
+    return gettext("Latest incidents")
 
 
 def latest_caption(count: int) -> str:
@@ -200,11 +200,11 @@ def latest_caption(count: int) -> str:
         count: The number of incidents listed.
     """
     return ngettext(
-        "The event with the newest date. An event with a date known to the "
+        "The incident with the newest date. An incident with a date known to the "
         "month or year only shows the month or the year, and stands at the 1st "
         "of the month or 1 January in the order.",
-        "The %(count)d events with the newest dates, newest first, one line "
-        "for each incident. An event with a date known to the month or year "
+        "The %(count)d incidents with the newest dates, newest first, one line "
+        "for each incident. An incident with a date known to the month or year "
         "only shows the month or the year, and stands at the 1st of the "
         "month or 1 January in the order.",
         count,
@@ -323,7 +323,7 @@ def tile_helps(
         )
     else:
         attributed = gettext(
-            "No event of this selection has an official attribution. "
+            "No incident of this selection has an official attribution. "
             "An attribution is a statement of its author, not a fact."
         )
     return {
@@ -838,7 +838,7 @@ def no_coordinates_note(names: Sequence[str]) -> str:
         names: The shown names of the sources with no coordinates.
     """
     return gettext(
-        "None of the selected events has coordinates. Sources with no "
+        "None of the selected incidents has coordinates. Sources with no "
         "coordinates: %(names)s.",
         names=", ".join(names),
     )

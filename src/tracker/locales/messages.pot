@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 11:53+0100\n"
+"POT-Creation-Date: 2026-12-26 11:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -58,7 +58,7 @@ msgid ""
 msgstr ""
 
 #: src/app/blocks.py:546
-msgid "No event matches these filters."
+msgid "No incident matches these filters."
 msgstr ""
 
 #: src/app/blocks.py:588 src/app/sidebar.py:292
@@ -615,7 +615,7 @@ msgstr ""
 msgid "Domains"
 msgstr ""
 
-#: src/app/page_countries.py:188
+#: src/app/page_countries.py:188 src/tracker/display/texts.py:193
 msgid "Latest incidents"
 msgstr ""
 
@@ -866,7 +866,7 @@ msgid "Search the title and the place"
 msgstr ""
 
 #: src/app/page_events.py:169
-msgid "No event matches this search and this place."
+msgid "No incident matches this search and this place."
 msgstr ""
 
 #: src/app/page_events.py:172
@@ -926,7 +926,7 @@ msgstr ""
 
 #: src/app/page_map.py:16
 msgid ""
-"Where the events happened: the points map and the incidents in each "
+"Where the incidents happened: the points map and the incidents in each "
 "country."
 msgstr ""
 
@@ -936,9 +936,9 @@ msgstr ""
 
 #: src/app/page_overview.py:30
 msgid ""
-"The headline figures, the place tiles, the latest events, the timeline "
-"and the incidents per domain, with the countries affected and the states "
-"named."
+"The headline figures, the place tiles, the latest incidents, the timeline"
+" and the incidents per domain, with the countries affected and the states"
+" named."
 msgstr ""
 
 #: src/app/page_overview.py:50
@@ -1815,21 +1815,17 @@ msgid ""
 " approximate."
 msgstr ""
 
-#: src/tracker/display/texts.py:193
-msgid "Latest events"
-msgstr ""
-
 #: src/tracker/display/texts.py:203
 #, python-format
 msgid ""
-"The event with the newest date. An event with a date known to the month "
-"or year only shows the month or the year, and stands at the 1st of the "
-"month or 1 January in the order."
+"The incident with the newest date. An incident with a date known to the "
+"month or year only shows the month or the year, and stands at the 1st of "
+"the month or 1 January in the order."
 msgid_plural ""
-"The %(count)d events with the newest dates, newest first, one line for "
-"each incident. An event with a date known to the month or year only shows"
-" the month or the year, and stands at the 1st of the month or 1 January "
-"in the order."
+"The %(count)d incidents with the newest dates, newest first, one line for"
+" each incident. An incident with a date known to the month or year only "
+"shows the month or the year, and stands at the 1st of the month or 1 "
+"January in the order."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1899,8 +1895,8 @@ msgstr ""
 
 #: src/tracker/display/texts.py:326
 msgid ""
-"No event of this selection has an official attribution. An attribution is"
-" a statement of its author, not a fact."
+"No incident of this selection has an official attribution. An attribution"
+" is a statement of its author, not a fact."
 msgstr ""
 
 #: src/tracker/display/texts.py:348
@@ -2184,8 +2180,8 @@ msgstr[1] ""
 #: src/tracker/display/texts.py:841
 #, python-format
 msgid ""
-"None of the selected events has coordinates. Sources with no coordinates:"
-" %(names)s."
+"None of the selected incidents has coordinates. Sources with no "
+"coordinates: %(names)s."
 msgstr ""
 
 #: src/tracker/display/texts.py:919
