@@ -9,6 +9,9 @@ DASHBOARD_URL = "https://hybrid-tracker.onrender.com"
 LANGUAGE_PARAM = "lang"
 """The name of the address parameter that sets the language of the dashboard: the dashboard reads it and the front page writes it in each link to the dashboard."""
 
+WHERE_PARAM = "where"
+"""The name of the address parameter that sets the place filter of the Incidents page: the dashboard reads it and the front page writes it in its link to the incidents at a place."""
+
 WAKE_PATH = "_stcore/health"
 """The path of the dashboard that the front page requests to start it, the health path that the deploy check also requests."""
 

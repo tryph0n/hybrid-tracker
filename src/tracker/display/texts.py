@@ -299,6 +299,20 @@ def domain_mix_alt(group: str | None = None) -> str:
     return name if group is None else formats.join(name, group)
 
 
+def points_map_alt(with_layer: bool = False) -> str:
+    """The accessible name of the map of the incidents at a place.
+
+    Args:
+        with_layer: True when the map also draws the GNSS interference layer.
+    """
+    if with_layer:
+        return gettext(
+            "Map of the incidents at a place, coloured by domain, "
+            "with GNSS interference"
+        )
+    return gettext("Map of the incidents at a place, coloured by domain")
+
+
 def timeline_table_alt(weekly: bool, group: str | None = None) -> str:
     """The accessible name of the table of a timeline: what it shows, and for which group.
 

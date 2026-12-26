@@ -26,6 +26,7 @@ from tracker.display.texts import (
     count_title,
     country_only_caption,
     empty_cell_note,
+    points_map_alt,
     split_line,
     where_label,
 )
@@ -103,14 +104,7 @@ def render_where(
                     map_layer(on),
                 ),
                 config=chart_config(),
-                alt=(
-                    gettext(
-                        "Map of the incidents at a place, coloured by domain, "
-                        "with GNSS interference"
-                    )
-                    if on
-                    else gettext("Map of the incidents at a place, coloured by domain")
-                ),
+                alt=points_map_alt(on is not None),
             )
             map_credit(inputs.base.credit)
             if layer is not None:
