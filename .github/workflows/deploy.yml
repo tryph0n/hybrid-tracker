@@ -162,6 +162,22 @@ jobs:
           cache: false
           skip-setup-trivy: true
           severity: CRITICAL
+      # The scans read the image but never start it. Start it with no network, as
+      # the Docker build check does: the health status and the warm-up from the
+      # snapshot of the image must come within the limits of that check, counted
+      # from the start of the container. The browser tests stay in that check.
+      - name: Start the scanned image with no network
+        if: steps.image.outputs.published != 'true'
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          name=start-check
+          # The container is removed also when a wait fails (the wait prints its log first).
+          trap 'docker rm -f "$name" > /dev/null 2>&1 || true' EXIT
+          docker run -d --network none --name "$name" "$IMAGE"
+          started=$(date +%s)
+          bash scripts/wait_for_container.sh health "$name" "$started" 120
+          bash scripts/wait_for_container.sh warmup "$name" "$started" 90
       # The login comes after the third-party scan steps, so the token is not
       # in ~/.docker/config.json while they run.
       - name: Log in to Docker Hub
@@ -171,6 +187,9 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: echo "$DOCKERHUB_TOKEN" | docker login -u "${DOCKER_IMAGE%%/*}" --password-stdin
       # Only the tag is pushed here. latest moves after the attestation.
+      # No cache-from: the push run of ci.yml writes the gha cache for this commit,
+      # and a layer written between the scan build and this build would differ from
+      # the scanned one. The local cache of the builder makes this build cheap.
       - name: Publish the image with its provenance
         id: push
         if: steps.image.outputs.published != 'true'
@@ -184,7 +203,27 @@ jobs:
             SNAPSHOT_REVISION=${{ steps.image.outputs.snapshot_revision }}
             SNAPSHOT_DATE=${{ steps.image.outputs.snapshot_date }}
           tags: ${{ steps.image.outputs.image }}
-          cache-from: type=gha
+      # The push builds the image a second time: a base image tag that moved between
+      # the two builds, or a cache miss, would publish layers that no scan has read.
+      # The image is read by its digest (a tag can move). A failed check leaves the
+      # tag on Docker Hub with no attestation: it is not counted as published, the
+      # deploy job does not run and a rerun builds it again.
+      - name: Check that the pushed image is the scanned image
+        if: steps.image.outputs.published != 'true'
+        env:
+          DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE }}
+          IMAGE: ${{ steps.image.outputs.image }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          # Each read goes to a file, not into a pipe: the step runs with bash -e and
+          # no pipefail, so a failed read stops the step with its own error.
+          if [ -z "$DIGEST" ]; then
+            echo "$IMAGE: the push gave no digest" >&2
+            exit 1
+          fi
+          docker buildx imagetools inspect "$DOCKER_IMAGE@$DIGEST" --format '{{json .Image}}' > "$RUNNER_TEMP/pushed-image.json"
+          docker image inspect "$IMAGE" --format '{{json .RootFS.Layers}}' > "$RUNNER_TEMP/scanned-layers.json"
+          python3 scripts/compare_layers.py "$DOCKER_IMAGE@$DIGEST" "$RUNNER_TEMP/pushed-image.json" "$RUNNER_TEMP/scanned-layers.json"
       - name: Attest the build provenance
         if: steps.image.outputs.published != 'true'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2

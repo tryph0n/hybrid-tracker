@@ -107,12 +107,12 @@ flowchart LR
 | Docker build check | Start both containers |  | a script |
 | Docker build check | Install the browser |  | a script |
 | Docker build check | Wait for the health answer |  | a script |
-| Docker build check | Wait for the Docker health status |  | a script |
+| Docker build check | Wait for the Docker health status |  | `bash scripts/wait_for_container.sh health check "$CHECK_STARTED" 120` |
 | Docker build check | Check that the container serves the country map files |  | a script |
 | Docker build check | Check that the container serves the basemap style files |  | a script |
 | Docker build check | Check that the container runs the entry with the warm-up |  | a script |
 | Docker build check | Check that the container logs the Arrow memory pool as system |  | a script |
-| Docker build check | Check that the warm-up reads the snapshot with no network |  | a script |
+| Docker build check | Check that the warm-up reads the snapshot with no network |  | `bash scripts/wait_for_container.sh warmup offline "$OFFLINE_STARTED" 90` |
 | Docker build check | Run the browser tests against the container |  | a script |
 | Docker build check | Upload the screenshots | `${{ !cancelled() }}` | `actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 
@@ -209,8 +209,10 @@ flowchart LR
 | Docker image | Scan the image and write the report | `steps.image.outputs.published != 'true'` | `aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25` |
 | Docker image | Add the report to the job summary | `steps.image.outputs.published != 'true'` | a script |
 | Docker image | Fail on a critical finding that has a fix | `steps.image.outputs.published != 'true'` | `aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25` |
+| Docker image | Start the scanned image with no network | `steps.image.outputs.published != 'true'` | a script |
 | Docker image | Log in to Docker Hub | `steps.image.outputs.published != 'true'` | `echo "$DOCKERHUB_TOKEN" \| docker login -u "${DOCKER_IMAGE%%/*}" --password-stdin` |
 | Docker image | Publish the image with its provenance | `steps.image.outputs.published != 'true'` | `docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc` |
+| Docker image | Check that the pushed image is the scanned image | `steps.image.outputs.published != 'true'` | a script |
 | Docker image | Attest the build provenance | `steps.image.outputs.published != 'true'` | `actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6` |
 | Docker image | Move latest to the attested image | `steps.image.outputs.published != 'true'` | `docker buildx imagetools create --tag "$DOCKER_IMAGE:latest" "$DOCKER_IMAGE@$DIGEST"` |
 | Deploy to Render | Deploy to Render |  | a script |
@@ -331,6 +333,7 @@ flowchart TB
   module_check_changelog_py["check_changelog.py"]
   module_check_mermaid_py["check_mermaid.py"]
   module_check_translations_py["check_translations.py"]
+  module_compare_layers_py["compare_layers.py"]
   module_cut_country_map_py["cut_country_map.py"]
   module_make_basemap_styles_py["make_basemap_styles.py"]
   module_make_country_outline_py["make_country_outline.py"]
@@ -903,6 +906,7 @@ flowchart TB
 | `check_changelog.py` | `scripts/check_changelog.py` | Check that the changelog names each data version and links each entry to its commit. |  |
 | `check_mermaid.py` | `scripts/check_mermaid.py` | Fail when a Mermaid diagram of the built docs has a syntax error. |  |
 | `check_translations.py` | `scripts/check_translations.py` | Fail when the app catalogue does not follow the code. | babel |
+| `compare_layers.py` | `scripts/compare_layers.py` | Fail when the pushed image does not hold the layers of the scanned image. |  |
 | `cut_country_map.py` | `scripts/cut_country_map.py` | Cut the Natural Earth admin-0 countries file for the countries map. |  |
 | `make_basemap_styles.py` | `scripts/make_basemap_styles.py` | Make the basemap style files of the points map. |  |
 | `make_country_outline.py` | `scripts/make_country_outline.py` | Make the outline file that plotly.js fetches for the countries map. |  |

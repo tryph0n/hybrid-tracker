@@ -139,7 +139,9 @@ jobs:
         run: |
           # Both containers start here, so the browser install and the first waits
           # overlap their warm-up. Each wait below counts its limit from the start
-          # of its own container, not from the start of its poll.
+          # of its own container, not from the start of its poll. A health status
+          # first read after the limit (a slow browser install) still passes when
+          # it is "healthy": docker inspect does not tell when it became healthy.
           docker run -d --name check -p 8501:8501 hybrid-tracker:check
           echo "CHECK_STARTED=$(date +%s)" >> "$GITHUB_ENV"
           docker run -d --network none --name offline hybrid-tracker:check
@@ -164,16 +166,8 @@ jobs:
             sleep 2
           done
       - name: Wait for the Docker health status
-        run: |
-          # The Docker health check has its own start period: poll the status too.
-          deadline=$((CHECK_STARTED + 120))
-          while :; do
-            status=$(docker inspect check --format '{{.State.Health.Status}}')
-            echo "container health: $status"
-            [ "$status" = healthy ] && exit 0
-            if [ "$(date +%s)" -ge "$deadline" ]; then docker logs check; exit 1; fi
-            sleep 5
-          done
+        # The Docker health check has its own start period: the script polls the status.
+        run: bash scripts/wait_for_container.sh health check "$CHECK_STARTED" 120
       - name: Check that the container serves the country map files
         run: |
           # The page fetches these files in the browser: a missing or not served file
@@ -223,25 +217,11 @@ jobs:
           echo "the container logged the pool: '$pool'"
           if [ "$pool" != system ]; then docker logs check; exit 1; fi
       - name: Check that the warm-up reads the snapshot with no network
-        run: |
-          # With no network the Hub read fails after about 23 s, then the app reads
-          # its snapshot. The line must be "done": an import error, a wrong snapshot
-          # folder or no snapshot logs "failed". The container started with the
-          # first one, so its limit counts from that start.
-          deadline=$((OFFLINE_STARTED + 90))
-          while :; do
-            logs=$(docker logs offline 2>&1)
-            if grep -q 'start: Warm-up done' <<<"$logs"; then
-              echo "the offline container logged the warm-up done line"
-              exit 0
-            fi
-            if grep -q 'start: Warm-up failed' <<<"$logs"; then break; fi
-            if [ "$(date +%s)" -ge "$deadline" ]; then break; fi
-            sleep 2
-          done
-          echo "no good warm-up line from the offline container"
-          docker logs offline
-          exit 1
+        # With no network the Hub read fails after about 23 s, then the app reads
+        # its snapshot. The line must be "done": an import error, a wrong snapshot
+        # folder or no snapshot logs "failed". The container started with the
+        # first one, so its limit counts from that start.
+        run: bash scripts/wait_for_container.sh warmup offline "$OFFLINE_STARTED" 90
       - name: Run the browser tests against the container
         # Under the job limit of 20 minutes, so a slow run fails this step and
         # the upload below still runs (a job timeout cancels it).
