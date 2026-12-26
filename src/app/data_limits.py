@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import pandas as pd
 import streamlit as st
 
-from app.blocks import TEXT_WIDTH
+from app.blocks import TEXT_WIDTH, toolbar_space
 from tracker.display import formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
@@ -385,6 +385,7 @@ def measured_section(listed_sources: list[str]) -> None:
         )
         if not table.empty:
             heading(gettext("Filters of the event sources"))
+            toolbar_space()
             st.dataframe(
                 table,
                 alt=gettext(

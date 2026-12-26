@@ -15,6 +15,7 @@ from app.blocks import (
     map_credit,
     place_link,
     rank_countries_link,
+    toolbar_space,
     where_parts,
 )
 from app.language import session_language
@@ -247,6 +248,7 @@ def render_places(
         placeholder=gettext("Choose a place"),
     )
     if chosen is not None:
+        toolbar_space()
         incident_table(
             several[chosen].incidents,
             shown.link_sources,
