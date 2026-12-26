@@ -347,7 +347,7 @@ def list_all_link(incidents_page: st.Page, params: dict[str, list[str]]) -> Tile
 def rank_countries_link(
     countries_page: st.Page, params: dict[str, list[str]]
 ) -> TileLink:
-    """Return the link "Rank the countries" to the Countries affected page."""
+    """Return the link "Rank countries" to the Countries affected page."""
     return TileLink(countries_page, str(RANK_COUNTRIES_LABEL), RANK_ICON, params)
 
 
@@ -395,7 +395,7 @@ class Tile:
     """
 
     change_description: str | None = None
-    """The base period of the change, shown next to its number."""
+    """The base period of the change, shown under its number. None for no text."""
 
     note: str = ""
     """The words under the figure and its change, drawn in the same element as
@@ -408,26 +408,35 @@ class Tile:
 TILE_COLUMNS = 4
 """The most columns of a row of tiles: the longest rows of the site have four."""
 
-TILE_MIN_WIDTH = 160
-"""The narrowest column of a row of tiles, in pixels: no label and no value of a
-headline figure is cut at that width."""
+TILE_MIN_WIDTH = 190
+"""The narrowest column of a row of tiles, in pixels.
+
+No label, value or link of a tile is cut at that width, in English and in French.
+Four columns still fit in a window of 1280 px with the sidebar open, where the
+page has 810 px beside the scroll bar.
+
+Streamlit cuts a label, a link and the description of a change that are too long,
+and has no option to wrap them. At this width a label has about 136 px beside its
+help icon and a link about 118 px beside its icon. A longer text goes on a caption,
+which wraps, or it gets shorter words.
+"""
 
 
 def tile_row(tiles: Sequence[Tile]) -> None:
     """Draw a row of tiles: the one form of every figure and count tile.
 
-    The row is a grid of at most four columns, none narrower than 160 px, so it
-    wraps one column at a time on a narrow screen. A row of fewer than four tiles
-    keeps the column width of a row of four. Each tile is one bordered cell that
-    holds one container with no border, as high as the cell, that spreads its
-    elements: the figure, with its note when it has one, at the top and its link
-    at the bottom. The links of a
-    row then sit at one level, whatever the change line under a figure or the
-    length of a label. A tile with no link keeps its figure at the top, because
-    a single element of a spread container sits at the top. The figure has no
-    border of its own, because a frame in a cell draws two borders. The tiles
-    set no colour, so the theme colours apply, and every change is grey,
-    whatever its sign.
+    The row is a grid of at most four columns, none narrower than
+    `TILE_MIN_WIDTH`, so it wraps one column at a time on a narrow screen. A row
+    of fewer than four tiles keeps the column width of a row of four. Each tile
+    is one bordered cell that holds one container with no border, as high as the
+    cell, that spreads its elements: the figure at the top, with the base period
+    of its change and its note on captions close under it, and its link at the
+    bottom. The links of a row then sit at one level, whatever the lines under a
+    figure. A tile with no link keeps its figure at the top, because a single
+    element of a spread container sits at the top. The figure has no border of
+    its own, because a frame in a cell draws two borders. The tiles set no
+    colour, so the theme colours apply, and every change is grey, whatever its
+    sign.
 
     Args:
         tiles: The tiles of the row, in order.
@@ -440,15 +449,16 @@ def tile_row(tiles: Sequence[Tile]) -> None:
                 border=False, height="stretch", vertical_alignment="distribute"
             ),
         ):
-            with st.container(border=False):
+            with st.container(border=False, gap="xxsmall"):
                 st.metric(
                     tile.label,
                     tile.value,
                     delta=tile.change,
                     delta_color="off",
-                    delta_description=tile.change_description,
                     help=tile.help,
                 )
+                if tile.change_description:
+                    st.caption(tile.change_description)
                 if tile.note:
                     st.caption(tile.note)
             if tile.link:

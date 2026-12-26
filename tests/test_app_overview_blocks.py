@@ -300,7 +300,7 @@ def test_each_block_links_to_its_page_with_the_filters_and_lang_only_from_the_ad
         }
 
     assert links(overview_at(sources="eodi")) == {
-        "Rank the countries": (
+        "Rank countries": (
             calc_hash("countries"),
             ":material/leaderboard:",
             "sources=eodi",
@@ -315,7 +315,7 @@ def test_each_block_links_to_its_page_with_the_filters_and_lang_only_from_the_ad
         label: link[2]
         for label, link in links(overview_at(sources="eodi", lang="en")).items()
     } == {
-        "Rank the countries": "sources=eodi&lang=en",
+        "Rank countries": "sources=eodi&lang=en",
         "See all states named (Actors)": "sources=eodi&lang=en",
     }
 

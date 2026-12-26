@@ -95,14 +95,14 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   and links to the Geography, Incidents, Countries affected and Actors pages:
   under the title and the intro come the four headline figures (one row of
   tiles, `blocks.tile_row`: a grid of at most four columns, none narrower than
-  160 px, each tile a bordered cell that holds one container with no border,
+  190 px, each tile a bordered cell that holds one container with no border,
   as high as the cell, that spreads its elements, so the tiles get one width and
   one height, the figure sits at the top and its link at the bottom, and the
   row wraps one column at a time on a narrow screen): Incidents (the
   total of the view, with a thousands separator), Last 30 days, Countries
   affected and Officially attributed. Each figure has one link, full width, at
   the bottom of its tile, in its frame: Incidents has "All incidents"
-  and Countries affected "Rank the countries", two `st.page_link` that carry the
+  and Countries affected "Rank countries", two `st.page_link` that carry the
   filters of the view (`blocks.list_all_link` with `where=all`, and
   `blocks.rank_countries_link`); Last 30 days has the page link "Last 30 days"
   and Officially attributed the page link "By an authority"
@@ -146,7 +146,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   two blocks side by side, which stack on a narrow screen. "Countries affected"
   (left) lists the five first countries of the ranking of the Countries
   affected page (`countries.top_countries`, which calls `country_ranking`),
-  with a bar for the incidents and the link "Rank the countries".
+  with a bar for the incidents and the link "Rank countries".
   "States named by the sources" (right) lists the first five entries of the Actors
   page, with a bar for the incidents, and the link "See all states named
   (Actors)". The states (`actors.top_states`, from `state_panels`) have the count
@@ -201,7 +201,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   attributed ("By an authority") have the links of the Overview figures
   (`overview.last_30_link`, `overview.official_link`) with the Countries filter
   on the country, and a tile of 0 has no link. The change of the figure Last 30
-  days reads "vs. prior 30 days" on both pages. The Actors links to the
+  days has the caption "vs. prior 30 days" under it on both pages. The Actors links to the
   incidents with no attribution and to the incidents of each state also use
   `blocks.filter_link`.
   Under the title of the Overview, Geography, Countries affected, Actors and
@@ -1039,12 +1039,14 @@ names.
 | domain | domaine (Air: Aérien) |
 | category | catégorie |
 | attribution | attribution |
+| Officially attributed (figure) | Attribution officielle |
 | attribution levels | Attribuée par une autorité, Évaluée par les analystes de la source, Revendiquée par un groupe, Aucune attribution dans la source |
 | event status | statut de l’événement |
 | state (a political entity) | État |
 | country | pays |
 | actor | acteur |
 | place | lieu |
+| In a country only (place) | Pays seulement (in a sentence: avec le pays seulement) |
 | point (on the map) | point |
 | coordinates | coordonnées |
 | period, filter, legend | période, filtre, légende |
