@@ -3,13 +3,32 @@
 ```
 
 ```{toctree}
+:caption: Use the data
+:hidden:
+
+data-dictionary
+sources
+```
+
+```{toctree}
+:caption: How it is built
 :hidden:
 
 high-level-design
-sources
-permissions
-data-dictionary
 architecture
+Decision records <decisions/index>
+```
+
+```{toctree}
+:caption: Run the project
+:hidden:
+
 maintainer
-decisions/index
+```
+
+```{toctree}
+:caption: Code reference
+:hidden:
+
+API reference <autoapi/index>
 ```

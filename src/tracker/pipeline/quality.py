@@ -95,10 +95,13 @@ COUNT_COLUMNS = [
     QUALITY_ROWS,
     QUALITY_ROWS_ADDED,
     QUALITY_ROWS_REMOVED,
-    "none_events",
-    "none_added",
+    "none_events",  # events with the attribution "none"
+    "none_added",  # events with the attribution "none" that the previous run did not have
 ]
-EMPTY_COLUMNS = [f"empty_{column}" for column in KEY_COLUMNS]
+EMPTY_COLUMNS = [
+    f"empty_{column}"  # share of empty cells (0 to 1) in one column of the source: each required column of events, lat, lon and actors (among the events with an actor link); empty for a context table
+    for column in KEY_COLUMNS
+]
 TEXT_COLUMNS = [
     QUALITY_RUN_AT,
     QUALITY_SOURCE,
@@ -117,7 +120,7 @@ COLUMNS = [
     QUALITY_LAST_FETCH_AT,
     QUALITY_DOWNLOADED_AT,
     QUALITY_UPDATED_BY_SOURCE,
-    "cause",
+    "cause",  # why the source has an alert, empty when it has none
 ]
 
 

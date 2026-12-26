@@ -688,25 +688,25 @@ hashes. The data job runs the command after the refresh, on the daily or a
 manual run.
 
 The build also gives approximate coordinates (`sql/02_geocode.sql`). An event
-that has a place and a single country but no coordinates, and whose
-`geo_precision` is `place`, gets the coordinates of the GeoNames town of that
-name in that country. The end of the place after the last comma ("Name,
-Country") is dropped, and names are compared in lower case and without
-diacritics. A country, a sea, a coast or a region is not in the file, so it
-stays empty. Coordinates that a source gives are never changed: the build fails
-if one changes, or if a row gains coordinates with another precision than
-`place`. When several towns share a name in a country, the first of this order
-is taken: a match on the name before one on an alternate name, the larger
-population, the feature code (`PPLC`, `PPLA`, `PPLA2` to `PPLA5`, then `PPL`),
-the smaller GeoNames id. Sections of a town, abandoned, historical and
-destroyed places are left out (`tracker.reference.geonames`). GeoNames regenerates the
-file every day and keeps no version, so `tracker ingest geonames` keeps each
-download in the raw store with its SHA-256 and its date (in the manifest), and
-the build reads the latest one and logs its digest and date. The data job
-downloads the file when the store has none (`ingest static --if-missing`); to
-refresh it, run `uv run tracker ingest geonames` by hand. GeoNames is in
-`REFERENCES` of `src/tracker/sources/__init__.py`, not in `SOURCES`: it has no events, no
-clean table and no row in the Sources table.
+whose place reads "Name, Country", with a single country but no coordinates, and
+whose `geo_precision` is `place`, gets the coordinates of the GeoNames town of
+that name in that country. The end of the place after the last comma is dropped,
+and names are compared in lower case and without diacritics. A country, a sea, a
+coast or a region is not in the file, so it stays empty. Coordinates that a
+source gives are never changed: the build fails if one changes, or if a row
+gains coordinates with another precision than `place`. When several towns share
+a name in a country, the first of this order is taken: a match on the name
+before one on an alternate name, the larger population, the feature code
+(`PPLC`, `PPLA`, `PPLA2` to `PPLA5`, then `PPL`), the smaller GeoNames id.
+Sections of a town, abandoned, historical and destroyed places are left out
+(`tracker.reference.geonames`). GeoNames regenerates the file every day and
+keeps no version, so `tracker ingest geonames` keeps each download in the raw
+store with its SHA-256 and its date (in the manifest), and the build reads the
+latest one and logs its digest and date. The data job downloads the file when
+the store has none (`ingest static --if-missing`); to refresh it, run `uv run
+tracker ingest geonames` by hand. GeoNames is in `REFERENCES` of
+`src/tracker/sources/__init__.py`, not in `SOURCES`: it has no events, no clean
+table and no row in the Sources table.
 
 Each dataset also gets `threat_actors.parquet` (the NonCommercial one from 2.11.0), the same table in both: one row per threat group,
 with the columns `actor`, `uuid`, `aliases`, `country`, `state_sponsor`,
@@ -795,11 +795,9 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
    `open`) or CC BY-NC 4.0 (family `nc`), because
    the published data of each family carries its licence. Write down the
    citation, the licence and the page that states it.
-   Add no adapter for a source that `docs/sources.md` does not list as
-   usable. Usable means "Use now". A yes in `docs/permissions.md` moves the
-   row of a source from "Ask first" to "Use now": no source is collected without
-   a recorded licence or permission.
-   Record the source in `docs/sources.md` first.
+   Then record the source in the section "In the data" of `docs/sources.md`.
+   Write no adapter for a source that is not there: no source is collected
+   without a recorded licence or permission.
 2. Write `src/tracker/sources/<name>.py`. It holds a subclass of `EventSource`
    (`src/tracker/sources/base.py`) and one instance of it, `ADAPTER`. The
    subclass gives `key` and these methods:
@@ -881,10 +879,13 @@ if the change drops rows on purpose), and update `tests/fixtures/events/` and th
 `tests/test_ingest.py`. `docs/conf.py` reads
 `schema.py` without importing it: keep `COLUMNS`, `CLUSTER_COLUMNS`, `REQUIRED`
 and the lists of `ALLOWED_VALUES` as literal lists, and one comment on each
-column line. It also reads `SCOPE_START` of `schema.py`, `LAT_RANGE`,
-`LON_RANGE` and `RECHECK_DAYS` of `sources/stanford.py` and `HEAD_DAYS` and
-`FULL_INTERVAL` of `sources/euvsdisinfo.py` for the data dictionary: keep them
-as a literal, a tuple of literals, `timedelta(days=N)` and `date(Y, M, D)`.
+column line. It reads in the same way `SOURCE_COLUMNS` of `schema.py` and
+`COLUMNS` of `pipeline/quality.py`, with the comment on the line of each name, and
+`EUROPEAN_STATES` of `schema.py`, a `frozenset` of literals. It also reads
+`SCOPE_START` of `schema.py`, `LAT_RANGE`, `LON_RANGE` and `RECHECK_DAYS` of
+`sources/stanford.py` and `HEAD_DAYS` and `FULL_INTERVAL` of
+`sources/euvsdisinfo.py` for the data dictionary: keep them as a literal, a tuple
+of literals, `timedelta(days=N)` and `date(Y, M, D)`.
 `CLUSTER_COLUMNS` are for the published tables only: the build adds
 them (`tracker.pipeline.dedup`), and `validate` on a clean table does not ask for them.
 
@@ -1745,9 +1746,8 @@ repository settings.
   `gh secret set RENDER_DEPLOY_HOOK_URL`.
 - EUvsDisinfo address: ask EUvsDisinfo for the new address, then run
   `gh secret set EUVSDISINFO_API_URL` (it prompts for the value).
-- EUvsDisinfo key: ask EUvsDisinfo for a new key, as for the first one (see
-  [Permissions](permissions.md)), then run `gh secret set EUVSDISINFO_API_KEY`
-  (it prompts for the value).
+- EUvsDisinfo key: ask EUvsDisinfo for a new key, then run
+  `gh secret set EUVSDISINFO_API_KEY` (it prompts for the value).
 
 ## Roll back
 

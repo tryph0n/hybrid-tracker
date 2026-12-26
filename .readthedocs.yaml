@@ -16,3 +16,10 @@ python:
       command: sync
       groups:
         - docs
+
+# A search for a column name must give the data dictionary first.
+search:
+  ranking:
+    data-dictionary.html: 3
+    autoapi/*: -5
+    decisions/0006-news.html: -8
