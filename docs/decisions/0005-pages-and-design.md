@@ -501,6 +501,16 @@ rules for a chart, with their reasons:
   same link, and a reader who goes to the map by its heading does not pass the
   tiles. Both have the same text, because one list has one label on every
   page. The card has no link when no incident has a point.
+- The static front page has the same link under its points map, with the text
+  "List the incidents on the map" and the address of the Incidents page with
+  the choice "located" (`where=located`), which lists the incidents that have a
+  point, the ones that the map shows. The text is not "At a place": the visitor
+  of the front page sees a map and the sentence "8 of 18 incidents have a point
+  on the map", and "at a place" is a word of the filters of the dashboard. The
+  link stands alone, with no tile or card title that names the list, so its
+  text says where it goes (WCAG 2.2, 2.4.4 Link Purpose in Context; record
+  rule: each link names its list). The page has no link when no incident has a
+  point.
 - A chart whose table or link is already on its page gets no second one: the
   bars of the incidents in a country only (their table), the coverage chart
   (the Sources table) and the countries map (the link "Rank the countries").

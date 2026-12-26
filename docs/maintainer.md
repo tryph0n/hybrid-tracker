@@ -1242,9 +1242,11 @@ works with the keyboard and keeps its choice from page to page, and that the
 band fits a phone screen. It also scans the front page and the privacy page, in
 both languages and both themes, with `axe_faults` of `browser_tests/checks.py`,
 the function that `check_page` calls, so there is one scan and no copy. The
-front page is scanned with its tables open, because axe leaves out a closed
-`details` element. A last test opens the table of the timeline on a phone and
-checks that the page does not scroll sideways.
+front page is scanned with each `details` element open (the table and the help
+blocks), because axe leaves out the content of a closed one. A last test opens
+the table of the timeline on a phone and checks that the table scrolls sideways
+in its own block with its first column in view, that the sentence on the scroll
+shows there and not at 1280 px, and that the page does not scroll sideways.
 
 ## Pipeline
 
