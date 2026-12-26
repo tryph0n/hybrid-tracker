@@ -1001,15 +1001,18 @@ braces, not marks; an English text that does not parse has no mark);
 a `%` of a plural entry, or of an entry with a placeholder, is written `%%`
 (a lone `%` compiles, then raises `ValueError` when the page shows the text);
 and no plain space comes before `:` `;` `!` `?`, after `«` or before `»` (write
-a no-break space U+00A0, so that the mark does not wrap to the next line).
-Run it after step 1, and
+a no-break space U+00A0, so that the mark does not wrap to the next line);
+and no straight apostrophe U+0027 in a French text, outside a code span (see
+"French typography"), in the catalogue or in the French column of the glossary
+below. Run it after step 1, and
 after step 3 for each language. CI then compiles the catalogues, and skips the
 step while the folder holds no `.po` file.
 
 To check only that the template follows the code, run
 `uv run python scripts/check_translations.py app --english-only`. It skips the
 checks of each catalogue (missing, fuzzy and obsolete entries, placeholders,
-brace marks, `%` and spaces before punctuation) and exits 1 on a template problem, else 0. Use it
+brace marks, `%`, spaces before punctuation and straight apostrophes, in the
+catalogues and in the glossary) and exits 1 on a template problem, else 0. Use it
 while the French entries of a change are not written yet.
 
 Each test that uses the fixture `real_french_catalogue` carries the marker
@@ -1019,8 +1022,9 @@ Each test that uses the fixture `real_french_catalogue` carries the marker
 
 ### French glossary
 
-One French name for each term of the app, in every entry. The check does not
-test the names: the review of the French text does.
+One French name for each term of the app, in every entry. The check tests only
+the apostrophe of the French column: the review of the French text tests the
+names.
 
 | English | French |
 |---|---|
@@ -1031,7 +1035,7 @@ test the names: the review of the French text does.
 | category | catégorie |
 | attribution | attribution |
 | attribution levels | Attribuée par une autorité, Évaluée par les analystes de la source, Revendiquée par un groupe, Aucune attribution dans la source |
-| event status | statut de l'événement |
+| event status | statut de l’événement |
 | state (a political entity) | État |
 | country | pays |
 | actor | acteur |
@@ -1043,7 +1047,7 @@ test the names: the review of the French text does.
 | refresh | actualisation |
 | snapshot | instantané |
 | revision | révision |
-| Overview | Vue d'ensemble |
+| Overview | Vue d’ensemble |
 | Geography | Géographie |
 | Countries affected | Pays touchés |
 | Incidents | Incidents |
@@ -1076,7 +1080,7 @@ test the names: the review of the French text does.
 | de-duplication | déduplication |
 | maintainer | mainteneur |
 | register (of sources) | registre |
-| inclusion rule | règle d'inclusion |
+| inclusion rule | règle d’inclusion |
 | dataset | jeu de données |
 | open dataset, NonCommercial dataset | jeu de données ouvert, jeu de données non commercial |
 | Short name (column) | Nom court |
@@ -1085,7 +1089,7 @@ test the names: the review of the French text does.
 | top N | top N |
 | tracker (the processing of the project) | tracker |
 | dashboard | tableau de bord |
-| front page (the site on GitHub Pages) | page d'accueil |
+| front page (the site on GitHub Pages) | page d’accueil |
 | map tiles | tuiles de carte |
 | log (of a host) | journal |
 | controller (GDPR) | responsable du traitement |
@@ -1112,11 +1116,16 @@ Hugging Face and the Hub. A new term goes in this table in the commit that uses 
   a value (a hover line, a count of a year, a line of the Credits page) takes its
   join from `tracker.display.formats.join`, which writes the colon of the page
   language, so a later line does not miss the mark.
-- The apostrophe is the straight `'`.
+- The apostrophe is U+2019 `’`, not the straight `'` of the keyboard: "When text
+  is set, U+2019 ’ RIGHT SINGLE QUOTATION MARK is preferred as apostrophe, but
+  only U+0027 is present on most keyboards" ([Unicode 18.0, section
+  6.2.7](https://www.unicode.org/versions/Unicode18.0.0/core-spec/chapter-6/#G12411)).
+  The app check fails on U+0027 in a French text. English texts (the `msgid`),
+  code, identifiers, SQL literals, regular expressions and code spans keep `'`.
 - No narrow no-break space U+202F in the catalogue: the numbers and the dates
   come from the format module of the app (`tracker.display.formats`).
 - A French plural entry has three forms: the first covers 0 and 1 and follows
-  the English singular, the second is for exact millions (`%(number)s d'incidents`),
+  the English singular, the second is for exact millions (`%(number)s d’incidents`),
   the third is the plural.
 
 ## Run the checks
