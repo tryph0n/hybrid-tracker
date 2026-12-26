@@ -37,7 +37,7 @@ source from "Ask first" to "Use now".
 | MISP galaxy, threat-actor cluster (lookup; used under CC0 1.0) | CC0 1.0 or BSD 2-clause | https://github.com/MISP/misp-galaxy/blob/main/LICENSE.md | 24 November 2026 |
 | OpenSanctions (context) | CC BY-NC 4.0 | https://www.opensanctions.org/docs/commercial/exemption/ | 24 November 2026 |
 | Stanford RFI, GNSS interference (context; daily JSON files at waas-nas.stanford.edu; the GitHub gist only points to a Python package) | CC BY-NC 4.0 | https://rfi.stanford.edu/resources | 24 November 2026 |
-| EUvsDisinfo (context; the cases come through the provider's API, with a key given on request; the EEAS notice does not name euvsdisinfo.eu) | Reuse with acknowledgement of the source, under the EEAS legal notice, which follows the EU legal notice (https://european-union.europa.eu/legal-notice_en: CC BY 4.0) | https://www.eeas.europa.eu/eeas/legal-notice_en#1229 | 9 December 2026 |
+| EUvsDisinfo (context; the cases come through the provider's API, with a key given on request; the EEAS notice does not name euvsdisinfo.eu) | Reuse with acknowledgement of the source, under the EEAS legal notice, which follows the EU legal notice (CC BY 4.0, https://european-union.europa.eu/legal-notice_en) | https://www.eeas.europa.eu/eeas/legal-notice_en#1229 | 9 December 2026 |
 | GeoNames, populated places `cities500` (reference data for the approximate coordinates) | CC BY 4.0 | https://download.geonames.org/export/dump/readme.txt | 25 November 2026 |
 
 ## Official feed

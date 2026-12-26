@@ -24,7 +24,10 @@ extensions = [
     "sphinx.ext.napoleon",
     "sphinxcontrib.mermaid",
 ]
-myst_enable_extensions = ["substitution"]
+myst_enable_extensions = ["linkify", "substitution"]
+# Only a text with http:// or https:// becomes a link: .py and .md are also
+# country domains, so a file name would become one.
+myst_linkify_fuzzy_links = False
 myst_heading_anchors = 3
 myst_fence_as_directive = ["mermaid"]
 # Pinned so that the diagrams render the same way at each build.
