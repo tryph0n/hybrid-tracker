@@ -818,8 +818,8 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
    plain functions of the module. An unknown
    upstream label must stop the ingest: raise, or leave the cell empty so that
    `validate` rejects it. Start the module docstring with `<Title> - <kind>
-   source.`: the architecture page shows that first line. Use the existing
-   adapters as examples.
+   source.`: the page of the module in the API reference shows that line. Use the
+   existing adapters as examples.
 3. Import the module in `src/tracker/sources/__init__.py` and add a `Source` entry:
    title, `short_name`, `kind`, homepage, licence, `licence_page`, `family`
    (`open` or `nc`), citation, `adapter` (the `ADAPTER` of the module). Put the
@@ -868,8 +868,7 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
 10. Raise `SCHEMA_VERSION`: a new source is a minor version, with the trailer
     `Data-Version` in the squash commit message. See
     [Change the schema](#change-the-schema).
-11. Run `uv run python scripts/architecture.py` and commit `docs/architecture.md`.
-12. Run the checks below. After the merge of a live source, run the data run
+11. Run the checks below. After the merge of a live source, run the data run
     by hand (see "Run the data run by hand"): a pull request does not run the
     refresh.
 
@@ -1145,14 +1144,13 @@ uv sync --locked --group docs
 uv run ruff check . && uv run ruff format --check .
 uv run --locked mypy
 uv run pytest
-uv run python scripts/architecture.py --check
 uv run sphinx-build -W --keep-going -b html docs docs/_build/html
 npm ci --prefix scripts/mermaid && uv run python scripts/check_mermaid.py
 ```
 
 `uv run --locked mypy` checks `src/tracker` in strict mode and the app in
 standard mode; an ignore needs its error code and a reason on the same line.
-`uv run pytest` includes the dashboard, run headless on samples. The check of `docs/architecture.md` prints the command that fixes it.
+`uv run pytest` includes the dashboard, run headless on samples.
 The Mermaid check runs after the docs build: it parses each diagram of the built pages with the Mermaid version of `mermaid_version` in `docs/conf.py`.
 
 A new Mermaid major comes in by hand: Dependabot opens no update for a major of `@mermaid-js/mermaid-cli`. Move `mermaid_version` in `docs/conf.py`, `overrides.mermaid` in `scripts/mermaid/package.json` and `@mermaid-js/mermaid-cli` together, to a mermaid-cli whose `mermaid` range includes the pinned version (`npm view @mermaid-js/mermaid-cli@<version> dependencies.mermaid`). Then run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid` and commit the lockfile with the three versions. Check that the diagrams keep their layout and look (`mermaid_init_config` in `docs/conf.py`).
@@ -1254,9 +1252,9 @@ shows there and not at 1280 px, and that the page does not scroll sideways.
 
 ## Pipeline
 
-Four workflows in `.github/workflows/` run the system. The
-[job table of the architecture page](architecture.md#pipeline) lists the jobs,
-how they connect and when each one runs.
+Four workflows in `.github/workflows/` run the system. The section
+[Runs](high-level-design.md#runs) of the high-level design lists the jobs, how
+they connect and when each one runs.
 
 | File | Runs on | Does |
 |---|---|---|
@@ -1392,8 +1390,8 @@ like the daily run. On a branch other than `main`, run `gh workflow run data.yml
 Such a run writes nothing to the raw store and publishes nothing: the store
 accepts only a run of `data.yml` on `main`
 ([record 0003](decisions/0003-storage.md)), and the publish job runs only on
-`main`. The [job table and the step table of the architecture
-page](architecture.md#pipeline) show which jobs and steps run on a branch.
+`main`. The section [Runs](high-level-design.md#runs) of the high-level design
+gives the jobs that run on a branch.
 
 ## Dashboard data
 
@@ -1596,7 +1594,7 @@ Required checks, the jobs of `ci.yml`, by name:
 |---|---|
 | `Lint` | Ruff and the type check. |
 | `Tests` | The test suite. |
-| `Docs` | The architecture page, the docs build and the Mermaid diagrams. |
+| `Docs` | The docs build and the Mermaid diagrams. |
 | `Changelog` | The data entries and the commit links. |
 | `Docker build check` | The image builds, answers its health check, does a good warm-up from its snapshot with no network, and every page of the started container loads in a real browser with no fault and no axe violation (languages, themes and widths; two kinds of `color-contrast` nodes are left out, see "Run the browser tests"). |
 
@@ -1648,7 +1646,6 @@ A failed run shows a red job in Actions. Read the log of that job first. The job
 | Data, a source alert | A cause of one source in the quality check: a refresh that failed after a successful download (for a static source, any failed refresh), no clean table, no row, no successful fetch for more than three days, or, for a context source, no new day stored for more than 7 days (Stanford) or 14 days (EUvsDisinfo). The run stays green. | Open the issue `Source alert: <source>` (label `source-alert`): it lists the causes of the last run. Fix each cause as in the row "Data, refresh". A failed download of a live source of less than three days is no cause: the issue lists it apart, under the heading `Failed download (not a cause by itself, it keeps no issue open):`, and this failure alone neither opens nor keeps the issue open. A cause that comes from an earlier run, when a later download failed, has the time of that run. The issue closes by itself on the first run where the source has no cause. |
 | Data, build | An adapter bug, or a published table that breaks the schema. The error usually names the column. | Find the cause, fix it, push. |
 | Tests | A failing test, or a coverage under the threshold. The job runs `uv run pytest`. | Run `uv run pytest` locally, find the cause, fix it, push. A failed Tests job in the Checks job of `deploy.yml` stops the deploy. A failed push run of `ci.yml` alone does not stop it. |
-| Docs, architecture | The page does not match the code | Run `uv run python scripts/architecture.py` and commit the page. |
 | Docs, build | A docstring or Markdown error, or a changed `schema.py` | Run the `uv run sphinx-build` command above and read the warning. |
 | Docs, Mermaid diagrams | A diagram has a syntax error: the build does not parse diagrams, this check does | Run the two commands of the check above (after the docs build). The log names the page and the diagram number in that page, with the parser error. Fix the diagram text. If the log says `mermaid-cli failed`, the cause is not the diagram text: read the error under it (for example, a missing Chromium: run `npm ci --prefix scripts/mermaid` again). |
 | Docs, Mermaid diagrams, version | The log says `Mermaid X is installed, docs/conf.py pins Y`: `mermaid_version` in `docs/conf.py` changed, or the `overrides` of the check did not | Make `overrides.mermaid` in `scripts/mermaid/package.json` equal `mermaid_version`, run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid`, and commit the lockfile. |
