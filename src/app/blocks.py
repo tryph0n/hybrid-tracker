@@ -482,7 +482,9 @@ def small(text: str) -> str:
 
     `st.caption` draws at 60% opacity, which puts the colour of a link under 4.5:1
     (WCAG 2.2, 1.4.3), so a text that holds a link is not a caption. A text with no
-    link can stay one. The directive does not span a list: wrap each item.
+    link can stay one. The directive does not span a list: wrap each item. An unbalanced
+    `[` or `]` in the text breaks the directive: escape it, or write it as `%5B` or
+    `%5D` in a URL.
 
     Args:
         text: Markdown text.
@@ -493,7 +495,7 @@ def small(text: str) -> str:
 def map_credit(links: Iterable[CreditLink]) -> None:
     """Show the credit of the tiles of the map right under it.
 
-    The credit control of the map folds after a pan, so this caption stays in view.
+    The credit control of the map folds after a pan, so this credit stays in view.
 
     Args:
         links: The links of the credit, from `basemap.Basemap.credit`.
