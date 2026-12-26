@@ -34,14 +34,17 @@ touch screen plotly.js always shows them, at the top right of the figure, and on
 phone they lay over an entry of the legend:
 
 - Each chart has a strip of 28 px at its top for the buttons, on the dashboard and on
-  the front page. The legend starts under the strip, and the figure is higher by the
-  strip, so the plot keeps its height. On a phone, a legend of more than one line
-  takes its other lines from the plot. Fewer entries on the first line of the legend
-  was not taken: the room beside the buttons depends on the language and the width.
+  the front page. The legend starts under the strip, and the figures are 18 to 26 px
+  higher, so each plot keeps its height in a window of 1280 px. On a phone or a
+  tablet, a legend of more than one line takes its other lines from the plot. Fewer
+  entries on the first line of the legend was not taken: the room beside the buttons
+  depends on the language and the width.
 - The icons of the buttons have one grey, #898781, in both themes, also under the
-  pointer: 3.59:1 on the light page and 5.00:1 on the dark one (WCAG 2.2, 1.4.11, asks
-  3:1). A colour for each theme was not taken: a chart that is open when the browser
-  changes theme keeps the colour of the old theme, about 1:1 on the new page.
+  pointer and for the active button (the Pan button of the countries map no longer
+  shows that it is on): 3.59:1 on the light page and 5.00:1 on the dark one (WCAG 2.2,
+  1.4.11, asks 3:1). A colour for each theme was not taken: a chart that is open when
+  the browser changes theme keeps the colour of the old theme, about 1:1 on the new
+  page.
 
 A check of each page load in the browser tests fails on a text under the buttons and
 on an icon under 3:1. The decision does not change.
