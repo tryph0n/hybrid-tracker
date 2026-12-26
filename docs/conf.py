@@ -33,8 +33,8 @@ myst_fence_as_directive = ["mermaid"]
 # Pinned so that the diagrams render the same way at each build.
 mermaid_version = "12.4.0"
 # Mermaid 12 defaults to the ELK layout and the neo look for flowcharts; keep
-# the Dagre layout and the classic look of Mermaid 11. The extension sets the
-# theme. startOnLoad stays false: the extension starts the render itself.
+# the Dagre layout and the classic look of Mermaid 11. startOnLoad stays false:
+# the extension starts the render itself.
 # wrappingWidth stops Mermaid 12 from wrapping the labels that 11 kept on one line.
 # useMaxWidth false writes the natural size on each diagram: _static/mermaid.css
 # keeps it and only shrinks a diagram that is wider than the text.
@@ -44,6 +44,9 @@ mermaid_init_config = {
     "look": "classic",
     "flowchart": {"wrappingWidth": 1000, "useMaxWidth": False},
 }
+# Grey in both themes: a colour has no meaning in a diagram. The dark theme of
+# Mermaid, which the extension uses on a dark page, is grey already.
+mermaid_light_theme = "neutral"
 exclude_patterns = ["_build"]
 # Docstrings use single backticks for code, as Markdown does.
 default_role = "literal"
