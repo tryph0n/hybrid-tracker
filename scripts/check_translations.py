@@ -12,8 +12,10 @@ by `str.format`) are not those of its English entry or whose braces do not pair
 with a placeholder, on a plain space before `:` `;` `!` `?`, after `«` or
 before `»`, and on a straight apostrophe U+0027 outside a code span in a French
 text (U+2019 is the apostrophe of set text, Unicode 18.0, section 6.2.7; the
-English `msgid` keeps U+0027): `pybabel compile` lets these through, and the
-lone `%` and the wrong brace marks fail only when the page shows the text. With
+English `msgid` keeps U+0027), also in the French column of the glossary of
+the maintainer guide (`docs/maintainer.md`; it fails too when the glossary
+table has no row): `pybabel compile` lets these through, and the lone `%` and
+the wrong brace marks fail only when the page shows the text. With
 `--english-only`, `app` runs only the template check.
 
 Usage (from the repository root):
@@ -38,6 +40,8 @@ from tracker.paths import ROOT
 
 APP_LOCALES = i18n.LOCALES
 APP_TEMPLATE = APP_LOCALES / f"{i18n.DOMAIN}.pot"
+GUIDE = ROOT / "docs" / "maintainer.md"
+GLOSSARY_HEADING = "### French glossary"
 
 PLACEHOLDER = re.compile(r"%\((\w+)\)[-#0 +]*\d*(?:\.\d+)?[a-zA-Z]")
 LONE_PERCENT = re.compile(r"%(?!%)")
@@ -160,6 +164,19 @@ def text_problems(domain: str, english: Message, french: Message) -> list[str]:
     return problems
 
 
+def shown_file(path: Path) -> str:
+    """A file for a report: its path from the repository root when it is under it."""
+    return (path.relative_to(ROOT) if path.is_relative_to(ROOT) else path).as_posix()
+
+
+def apostrophe_problem(domain: str, path: Path, line: int, entry: str) -> str:
+    """The report of a straight apostrophe: the file, the line and the text."""
+    return (
+        f"{domain}: {shown_file(path)} line {line} has a straight "
+        f"apostrophe in the text of {entry!r}: write U+2019."
+    )
+
+
 def msgstr_forms(lines: list[str]) -> list[tuple[int, list[tuple[int, str]]]]:
     """The `msgstr` texts of a .po file, one for each plural form.
 
@@ -194,7 +211,6 @@ def apostrophe_problems(domain: str, po: Path) -> list[str]:
     The line named is the line of the apostrophe in the file, not the `msgid`
     line that Babel gives as `Message.lineno`.
     """
-    shown_file = po.relative_to(ROOT) if po.is_relative_to(ROOT) else po
     entries = {m.lineno: shown_id(m.id) for m in catalogue_messages(po).values()}
     problems = []
     for msgid_line, pieces in msgstr_forms(po.read_text(encoding="utf-8").split("\n")):
@@ -203,9 +219,52 @@ def apostrophe_problems(domain: str, po: Path) -> list[str]:
         text = "".join(part for _, part in pieces)
         owners = [number for number, part in pieces for _ in part]
         problems += [
-            f"{domain}: {shown_file.as_posix()} line {owners[offset]} has a straight "
-            f"apostrophe in the text of {entries[msgid_line]!r}: write U+2019."
+            apostrophe_problem(domain, po, owners[offset], entries[msgid_line])
             for offset in straight_apostrophes(text)
+        ]
+    return problems
+
+
+def glossary_rows(lines: list[str]) -> list[tuple[int, list[str]]]:
+    """The (line number, cells) of each row of the French glossary table.
+
+    The table is under `GLOSSARY_HEADING`, up to the next heading. Its header
+    and its separator line are not rows.
+    """
+    start = next(
+        (number for number, line in enumerate(lines) if line == GLOSSARY_HEADING), None
+    )
+    if start is None:
+        return []
+    rows = []
+    for number, line in enumerate(lines[start + 1 :], start + 2):
+        if line.startswith("#"):
+            break
+        if line.startswith("|"):
+            rows.append((number, [cell.strip() for cell in line.strip("|").split("|")]))
+    return rows[2:]
+
+
+def glossary_problems(guide: Path) -> list[str]:
+    """The lines of the glossary whose French cell holds a straight apostrophe.
+
+    A guide with no glossary row, or a row with other than two cells, is a
+    problem: the rule would read nothing and pass.
+    """
+    rows = glossary_rows(guide.read_text(encoding="utf-8").split("\n"))
+    if not rows:
+        return [f"guide: {shown_file(guide)} has no row under {GLOSSARY_HEADING!r}."]
+    problems = []
+    for number, cells in rows:
+        if len(cells) != 2:
+            problems.append(
+                f"guide: {shown_file(guide)} line {number} has {len(cells)} cells, "
+                "the glossary has 2."
+            )
+            continue
+        problems += [
+            apostrophe_problem("guide", guide, number, cells[1])
+            for _ in straight_apostrophes(cells[1])
         ]
     return problems
 
@@ -256,11 +315,13 @@ def extract_template(target: Path) -> None:
 
 
 def app_problems(
-    locales: Path, template: Path, english_only: bool = False
+    locales: Path, template: Path, english_only: bool = False, guide: Path = GUIDE
 ) -> list[str]:
-    """The template check, then the missing and fuzzy entries, and the entries that the template no longer has, of each catalogue.
+    """The template check, then the checks of each catalogue and of the glossary.
 
-    With `english_only`, only the template check runs.
+    The catalogue checks are the missing and fuzzy entries, the entries that the
+    template no longer has and the French text rules. With `english_only`, only
+    the template check runs.
     """
     with tempfile.TemporaryDirectory() as folder:
         fresh = Path(folder) / f"{i18n.DOMAIN}.pot"
@@ -276,7 +337,7 @@ def app_problems(
             if key in english:
                 problems += text_problems(domain, english[key], message)
         problems += apostrophe_problems(domain, po)
-    return problems
+    return problems + glossary_problems(guide)
 
 
 def report(problems: list[str], ok: str) -> int:

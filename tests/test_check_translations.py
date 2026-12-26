@@ -382,3 +382,57 @@ def test_english_only_leaves_the_straight_apostrophes_out(tmp_path, monkeypatch)
 
     assert check.main(app) == 1
     assert check.main([*app, "--english-only"]) == 0
+
+
+GLOSSARY_HEAD = "### French glossary\n\nIntro.\n\n| English | French |\n|---|---|\n"
+
+
+@pytest.mark.parametrize(
+    ("guide", "expected"),
+    [
+        (GLOSSARY_HEAD + "| a | l'a |\n| b | b |\n| c | d'c |\n", [7, 9]),
+        (GLOSSARY_HEAD + "| it's | l\u2019a |\n", []),
+        (GLOSSARY_HEAD + "| a | un `l'a` |\n", []),
+        (GLOSSARY_HEAD + "| a | a |\n\n### Next\n\n| a | l'a |\n", []),
+        ("## Intro\n\n| a | l'a |\n", "no row"),
+        (
+            GLOSSARY_HEAD.replace("French glossary", "Glossary") + "| a | a |\n",
+            "no row",
+        ),
+        (GLOSSARY_HEAD, "no row"),
+        (GLOSSARY_HEAD + "| a | b | c |\n", "3 cells"),
+    ],
+    ids=[
+        "straight apostrophe in the French column",
+        "straight apostrophe in the English column only",
+        "code span",
+        "table after another heading",
+        "no glossary heading",
+        "heading renamed",
+        "table with no row",
+        "row with three cells",
+    ],
+)
+def test_the_glossary_rule_reads_the_french_column_and_fails_on_no_row(
+    tmp_path, guide, expected
+):
+    path = tmp_path / "maintainer.md"
+    path.write_text(guide)
+
+    problems = check.glossary_problems(path)
+
+    if isinstance(expected, str):
+        assert len(problems) == 1 and expected in problems[0]
+    else:
+        assert [p.split(" has ")[0] for p in problems] == [
+            f"guide: {path.as_posix()} line {line}" for line in expected
+        ]
+
+
+def test_english_only_leaves_the_glossary_out(tmp_path):
+    guide = tmp_path / "maintainer.md"
+    guide.write_text(GLOSSARY_HEAD + "| a | l'a |\n")
+    template = ROOT / "src" / "tracker" / "locales" / "messages.pot"
+
+    assert check.app_problems(tmp_path, template, english_only=True, guide=guide) == []
+    assert len(check.app_problems(tmp_path, template, guide=guide)) == 1
