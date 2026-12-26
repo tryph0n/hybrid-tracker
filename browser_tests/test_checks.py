@@ -114,6 +114,15 @@ def test_a_whole_app_passes(browser, serve):
             ),
         ),
         (
+            "covered_text_app.py",
+            "light",
+            (
+                'text under a button bar: "An entry of a legend", '
+                '"A text above a table that is not as wide as the text"; '
+                "icon of a chart button at 1.61:1"
+            ),
+        ),
+        (
             "undrawn_chart_app.py",
             "light",
             "1 of 1 chart elements hold no drawn chart",
