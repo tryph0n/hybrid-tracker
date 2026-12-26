@@ -1111,6 +1111,41 @@ def country_bars(counts: pd.DataFrame, limit: int | None = None) -> pd.DataFrame
     return bars[bars["code"].isin(kept)].reset_index(drop=True)
 
 
+def domain_pivot(counts: pd.DataFrame, value: str, codes: pd.Series) -> pd.DataFrame:
+    """Lay out the counts of each country in each domain, one row for each country.
+
+    The chart of the countries and the tables behind the bars read the counts
+    from this layout, so they agree.
+
+    Args:
+        counts: One line for each country and domain, with `code`, `domain` and
+            the column `value`.
+        value: The name of the column that holds the count.
+        codes: The countries to keep, as a series of codes, in the order of the rows.
+
+    Returns:
+        One row for each code of `codes` and one column for each domain of
+        `counts`. A country with no incident in a domain has a missing cell.
+    """
+    return counts.pivot(index="code", columns="domain", values=value).reindex(codes)
+
+
+def add_domain_columns(
+    table: pd.DataFrame, by_domain: pd.DataFrame, domains: Sequence[str]
+) -> None:
+    """Add one count column to a table for each domain that has a count.
+
+    Args:
+        table: The table to extend, in the order of the rows of `by_domain`.
+        by_domain: The result of `domain_pivot`.
+        domains: The domains in the order of the columns. A domain with no count
+            in `by_domain` has no column.
+    """
+    for domain in domains:
+        if domain in by_domain and by_domain[domain].notna().any():
+            table[domain] = by_domain[domain].astype("Int64").to_numpy()
+
+
 def bars_table(
     bars: pd.DataFrame, domains: Sequence[str], by_country: pd.DataFrame
 ) -> pd.DataFrame:
@@ -1129,9 +1164,7 @@ def bars_table(
         of `bars`. A country with no incident in a domain has a missing cell.
     """
     rows = bars.drop_duplicates("code")
-    by_domain = bars.pivot(index="code", columns="domain", values="count").reindex(
-        rows["code"]
-    )
+    by_domain = domain_pivot(bars, "count", rows["code"])
     all_incidents = (
         by_country.set_index("code")["events"].reindex(rows["code"]).astype("Int64")
     )
@@ -1142,9 +1175,7 @@ def bars_table(
             gettext("No point, all domains"): rows["total"].to_numpy(),
         }
     )
-    for domain in domains:
-        if domain in by_domain:
-            table[domain] = by_domain[domain].astype("Int64").to_numpy()
+    add_domain_columns(table, by_domain, domains)
     return table
 
 

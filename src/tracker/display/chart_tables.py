@@ -2,8 +2,8 @@
 
 Plain functions on frames, with no Streamlit code, so the app and the static
 front page use them alike. The charts (`tracker.display.charts`) take their bars
-from the count functions here, so a table and its chart come from one count and
-cannot differ. A table writes each domain in text, with the label of the page
+from the count functions here and from `domain_pivot`, so a table and its chart
+read the same counts and cannot differ. A table writes each domain in text, with the label of the page
 language that the frames hold, and leaves a cell with no incident empty.
 """
 
@@ -13,7 +13,12 @@ import pandas as pd
 
 from tracker.display.i18n import gettext
 from tracker.display.labels import country_name
-from tracker.display.views import bin_starts, sort_by_name
+from tracker.display.views import (
+    add_domain_columns,
+    bin_starts,
+    domain_pivot,
+    sort_by_name,
+)
 
 
 def timeline_counts(in_domain: pd.DataFrame, weekly: bool) -> pd.DataFrame:
@@ -99,7 +104,7 @@ def timeline_table(
     table = by_period[named].astype("Int64").sort_index()
     form = "%Y-%m-%d" if weekly else "%Y-%m"
     table.insert(0, first, pd.DatetimeIndex(table.index).strftime(form))
-    return table.reset_index(drop=True)
+    return table.reset_index(drop=True).rename_axis(columns=None)
 
 
 def domain_table(in_domain: pd.DataFrame, domains: Sequence[str]) -> pd.DataFrame:
@@ -146,16 +151,12 @@ def country_table(
         no country is named.
     """
     order = country_order(by_country, top)
-    by_domain = by_country_domain.pivot(
-        index="code", columns="domain", values="events"
-    ).reindex(order["code"])
+    by_domain = domain_pivot(by_country_domain, "events", order["code"])
     table = pd.DataFrame(
         {
             gettext("Country"): order["country"].to_numpy(),
             gettext("Incidents"): order["total"].to_numpy(),
         }
     )
-    for domain in domains:
-        if domain in by_domain and by_domain[domain].notna().any():
-            table[domain] = by_domain[domain].astype("Int64").to_numpy()
+    add_domain_columns(table, by_domain, domains)
     return table

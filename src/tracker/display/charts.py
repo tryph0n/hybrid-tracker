@@ -50,6 +50,7 @@ from tracker.display.views import (
     country_hover,
     date_text,
     domain_hover,
+    domain_pivot,
     field_text,
     partial_first_bin_date,
     places,
@@ -520,9 +521,11 @@ def country_domain_chart(
     order = country_order(by_country, top)
     fig = go.Figure()
     stacked = pd.Series(0, index=order["code"])
+    segments = domain_pivot(by_country_domain, "events", order["code"])
     for domain, color in theme.colors.items():
-        own = by_country_domain[by_country_domain["domain"] == domain].set_index("code")
-        bars = own.reindex(order["code"])["events"].fillna(0).astype(int)
+        if domain not in segments:
+            continue
+        bars = segments[domain].fillna(0).astype(int)
         if not bars.any():
             continue
         stacked = stacked + bars

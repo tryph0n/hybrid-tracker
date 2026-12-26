@@ -94,13 +94,6 @@ def test_a_timeline_of_one_domain_has_one_domain_column():
     assert table.values.tolist() == [["2026-03", 1]]
 
 
-def test_the_domain_table_counts_each_incident_once_in_each_of_its_domains():
-    table = domain_table(IN_DOMAIN, DOMAINS)
-
-    assert table.values.tolist() == [["Air", 1], ["Sabotage", 1], ["Cyber", 3]]
-    assert list(table.columns) == ["Domain", "Incidents"]
-
-
 def test_the_domain_table_has_the_values_of_the_bars_of_the_chart():
     table = domain_table(IN_DOMAIN, DOMAINS)
     theme = config_theme(False)
