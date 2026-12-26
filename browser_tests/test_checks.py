@@ -14,11 +14,16 @@ from checks import background_of, check_page
 from tracker.paths import ROOT
 
 APPS = Path(__file__).parent / "apps"
+pytestmark = pytest.mark.xdist_group("checks")  # one worker: see free_port()
+
 START_TIMEOUT_SECONDS = 60
 SHORT_WAIT_MS = 10_000
 
 
 def free_port() -> int:
+    # Binds port 0, closes it, and only then does the caller start the server on
+    # it. Another worker could take the port in that window, so all tests of this
+    # module run in one worker (`pytestmark`, `--dist loadgroup`).
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         return probe.getsockname()[1]

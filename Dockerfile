@@ -20,13 +20,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     uv sync --locked --no-install-project
 
-COPY src/ ./src/
+# Only this stage reads src/ to compile the catalogues: the venv of the builder holds
+# the dependencies and nothing of the project, so it does not change with src/.
+FROM builder AS locales
 
-RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,source=uv.lock,target=uv.lock \
-    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    --mount=type=bind,source=README.md,target=README.md \
-    uv sync --locked
+COPY src/ ./src/
 
 # The page reads the compiled catalogues with Python gettext, so Babel stays out of the
 # runtime groups. `pybabel compile` exits 1 on a folder with no .po file, hence the test.
@@ -53,7 +51,23 @@ ENV ARROW_DEFAULT_MEMORY_POOL=system \
 
 COPY --chown=app:app .streamlit/ ./.streamlit/
 COPY --chown=app:app src/ ./src/
-COPY --from=builder --chown=app:app /app/src/tracker/locales/ ./src/tracker/locales/
+COPY --from=locales --chown=app:app /app/src/tracker/locales/ ./src/tracker/locales/
+
+# The project goes into the venv in its own small layer, as `app`, so that no file of
+# the dependency layer changes owner or mode (a changed file is copied into the new
+# layer). The settings of the builder stage are given again: without them uv installs
+# the dev and pipeline groups. uv stays out of the image (a bind mount from its stage).
+# The uv mount writes `from` before `source`: tests/test_image.py reads the image
+# inputs with the pattern `type=bind,source=...`.
+USER app
+RUN --mount=type=cache,target=/home/app/.cache/uv,uid=1000,gid=1000 \
+    --mount=type=bind,from=uv,source=/uv,target=/bin/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    --mount=type=bind,source=README.md,target=README.md \
+    UV_NO_DEFAULT_GROUPS=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=0 \
+    uv sync --locked --no-compile-bytecode
+USER root
 
 # Snapshot of the published events, read when the Hub cannot be reached. It is not
 # a file of the repository: the pipeline gives its revision and date, and hashes

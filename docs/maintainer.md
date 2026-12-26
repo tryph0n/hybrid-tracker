@@ -1149,7 +1149,7 @@ docker run -d --name tracker-local -p 8501:8501 hybrid-tracker:local
 curl -s -o /dev/null --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8501/_stcore/health
 uv sync --locked --group browser
 uv run --group browser playwright install --only-shell chromium
-uv run --group browser pytest browser_tests --base-url http://127.0.0.1:8501 --check-timeout 20
+uv run --group browser pytest browser_tests --base-url http://127.0.0.1:8501 --check-timeout 20 -n 2 --dist loadgroup
 docker rm -f tracker-local
 ```
 
@@ -1157,6 +1157,15 @@ docker rm -f tracker-local
 go to `browser-screenshots/` (`--screenshots-dir` changes it). Do not start or
 stop another container while the tests run: a Docker network change drops the
 requests of the browser. `uv run pytest` with no path runs no browser test.
+
+CI runs the browser tests on 2 workers (`-n 2 --dist loadgroup`), which cut the
+step from a median of 207 s to 116 s in the trial of #799 (3 workers gave the
+same median, 4 were slower). Without `-n` the tests run one after the other, as
+before. All tests of `browser_tests/test_checks.py` carry the mark
+`xdist_group("checks")`, so `loadgroup` runs them in one worker: `free_port()`
+binds a port, closes it, and only then starts the server, and a second worker
+could take the same port in that window. A new browser test file that binds a
+port the same way needs the same mark.
 
 `browser_tests/test_front_page.py` needs no running app: it builds the static
 site from the sample events and serves it from a local port of the test
@@ -1250,12 +1259,17 @@ keep `if:` out of these jobs, so a required check always runs.
   `IMAGE_TAG`. The poll also wakes a sleeping free service, and the job is
   skipped with the deploy when the secret is not set.
 - The Docker build check builds the image
-  without pushing it, starts the container, and waits for `/_stcore/health` to
-  answer 200. It then starts a second container with no network, and waits up
-  to 90 s for the log line `start: Warm-up done`: the warm-up must read the
-  snapshot of the image, so a failed warm-up fails the check. The first container
-  must also log the line `start: Arrow memory pool: system`. It then installs
-  Chromium and runs `browser_tests` against the first container (the page
+  without pushing it, and checks the user and the health check of the image. It
+  then starts two containers at once: the first, and a second with no network.
+  It installs Chromium while they warm up, then runs the waits. Each wait counts
+  its limit from the start of its own container, not from the start of its poll:
+  60 s for `/_stcore/health` to answer 200, 120 s for the Docker health status
+  `healthy`, 60 s for the first warm-up line, and 90 s for the line
+  `start: Warm-up done` of the second container (it reads the snapshot of the
+  image, so a failed warm-up fails the check). A wait that times out prints the
+  log of its container and fails. The browser tests start only after every one
+  of these checks, and no step starts or stops a container after that. The first container
+  must also log the line `start: Arrow memory pool: system`. The check then runs `browser_tests` against the first container on 2 workers (`-n 2 --dist loadgroup`; the page
   list, in both languages, both themes and both widths, plus the address bar,
   the language switch and the swipe over the charts; the check of the checks,
   `test_checks.py`, serves its small apps from the checkout on the runner), and uploads the
