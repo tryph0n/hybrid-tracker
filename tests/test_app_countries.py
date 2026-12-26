@@ -189,7 +189,7 @@ def test_a_country_with_no_incident_says_so_and_the_ranking_stays(sample_data_di
         "No incident of this country matches these filters."
     ]
     assert not at.metric
-    assert not at.main.button
+    assert [b.key for b in at.main.button] == ["line_reset_filters"]
     assert len(ranking(at)) == 43
 
 
@@ -294,7 +294,7 @@ def test_the_page_draws_the_title_and_its_caption_then_the_ranking_then_one_coun
     order = [child.type for child in page_column(at).children.values()][1:]
     assert order[:12] == [
         "title",
-        "caption",
+        "flex_container",
         "caption",
         "caption",
         "header",
@@ -458,7 +458,7 @@ def test_the_latest_incidents_end_with_the_link_of_the_incidents_tile_that_opens
     sample_data_dir,
 ):
     at = countries_at(country="PL", countries=["FR", "PL"], sources=["leiden"])
-    assert not at.main.button
+    assert [b.key for b in at.main.button] == ["line_reset_filters"]
     tile_link, latest = [
         link for link in at.get("page_link") if link.proto.label == "All incidents"
     ]

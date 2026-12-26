@@ -57,7 +57,9 @@ def test_a_url_with_filters_restores_the_view(open_page):
         expect(domains).to_contain_text("Air")
         expect(domains).not_to_contain_text("Sabotage")
         assert search_of(page) == {"period": PERIOD, "domains": "air"}
-        expect(page.get_by_role("button", name="Reset filters")).to_be_enabled()
+        expect(
+            page.get_by_test_id("stSidebar").get_by_role("button", name="Reset filters")
+        ).to_be_enabled()
 
 
 def test_lang_fr_in_the_address_shows_french(open_page):

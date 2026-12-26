@@ -45,6 +45,7 @@ PERIOD_LABELS = {
 }
 
 RESET_KEY = "reset_filters"
+RESET_ICON = ":material/filter_alt_off:"
 
 
 class Selection(NamedTuple):
@@ -305,7 +306,7 @@ def render(
             gettext("Reset filters"),
             key=RESET_KEY,
             on_click=reset_filters,
-            icon=":material/filter_alt_off:",
+            icon=RESET_ICON,
             args=(published,),
             disabled=unfiltered or not uses_filters,
         )

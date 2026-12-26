@@ -109,3 +109,66 @@ def test_a_revision_with_no_date_draws_no_date_line(sample_data_dir, monkeypatch
 
     assert captions(at)[0] == "No filter: all incidents"
     assert not [text for text in captions(at) if text.startswith("Data of")]
+
+
+def line_reset(at: AppTest) -> list:
+    return [button for button in at.main.button if button.key == "line_reset_filters"]
+
+
+@pytest.mark.parametrize("page", ["overview", *PAGES])
+def test_a_filter_shows_the_reset_next_to_the_line_and_a_click_removes_both(
+    sample_data_dir, page
+):
+    at = (
+        overview_at(domains="sabotage")
+        if page == "overview"
+        else page_at(page, domains="sabotage")
+    )
+
+    assert len(line_reset(at)) == 1
+    assert not reset_button(at).disabled
+
+    line_reset(at)[0].click().run()
+
+    assert not at.exception
+    assert captions(at)[0] == "No filter: all incidents"
+    assert reset_button(at).disabled
+    assert line_reset(at) == []
+
+
+@pytest.mark.parametrize("page", ["overview", *PAGES])
+def test_a_page_with_no_filter_has_no_reset_next_to_the_line(sample_data_dir, page):
+    at = overview_at() if page == "overview" else page_at(page)
+
+    assert line_reset(at) == []
+
+
+def test_the_events_page_with_a_search_draws_the_reset_once_and_a_click_empties_the_search(
+    sample_data_dir,
+):
+    at = page_at("events", search="zzzzqq")
+
+    assert len(line_reset(at)) == 1
+    assert at.text_input(key="search").value == "zzzzqq"
+
+    line_reset(at)[0].click().run()
+
+    assert not at.exception
+    assert at.text_input(key="search").value == ""
+    assert line_reset(at) == []
+
+
+def test_the_countries_page_with_only_a_country_chosen_shows_the_reset_and_a_click_gives_back_the_default(
+    sample_data_dir,
+):
+    default = page_at("countries").selectbox(key="country").value
+    other = "FR" if default != "FR" else "DE"
+    at = page_at("countries", country=other)
+
+    assert at.selectbox(key="country").value == other
+    assert len(line_reset(at)) == 1
+
+    line_reset(at)[0].click().run()
+
+    assert at.selectbox(key="country").value == default
+    assert line_reset(at) == []

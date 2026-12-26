@@ -204,7 +204,13 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   place; the country menu of Countries affected does not change it. M: the
   same count with no filter). "No filter" is the state of the button "Reset
   filters" when it is disabled (`sidebar.is_unfiltered`, kept in
-  `ViewState.unfiltered`), so the line and the button agree. A second caption
+  `ViewState.unfiltered`), so the line and the button agree. When a filter is on
+  (the same state, so also when only a control of Events or Countries affected is
+  on), a tertiary button "Reset filters" sits next to the line in one horizontal
+  container (`blocks.show_reset_button`, key `line_reset_filters`): it runs the
+  callback of the sidebar button (`sidebar.reset_filters`), so the two cannot
+  differ, and it is the only reset control when the sidebar is closed on a phone.
+  It is drawn once in each run, outside the slot that Events redraws. A second caption
   "Data of YYYY-MM-DD" (UTC date of the revision) follows on every page but
   the Overview, whose footer gives it as `YYYY-MM-DD` in its data line; it is left
   out when the revision has no date.

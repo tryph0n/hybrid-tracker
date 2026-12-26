@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 00:38+0100\n"
+"POT-Creation-Date: 2026-12-26 01:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: src/app/blocks.py:249 src/app/page_actors.py:209 src/app/page_actors.py:326
+#: src/app/blocks.py:248 src/app/page_actors.py:209 src/app/page_actors.py:326
 #: src/app/page_countries.py:234 src/app/page_countries.py:276
 #: src/tracker/display/charts.py:360 src/tracker/display/charts.py:492
 #: src/tracker/display/charts.py:550 src/tracker/display/charts.py:989
@@ -27,35 +27,39 @@ msgstr ""
 msgid "Incidents"
 msgstr ""
 
-#: src/app/blocks.py:276
+#: src/app/blocks.py:275
 msgid "No state named"
 msgstr ""
 
-#: src/app/blocks.py:293
+#: src/app/blocks.py:292
 msgid "Official"
 msgstr ""
 
-#: src/app/blocks.py:294
+#: src/app/blocks.py:293
 msgid "Assessed"
 msgstr ""
 
-#: src/app/blocks.py:295
+#: src/app/blocks.py:294
 msgid "Claimed"
 msgstr ""
 
-#: src/app/blocks.py:303
+#: src/app/blocks.py:302
 msgid "State"
 msgstr ""
 
-#: src/app/blocks.py:530
+#: src/app/blocks.py:537
 msgid "No event matches these filters."
 msgstr ""
 
-#: src/app/blocks.py:650
+#: src/app/blocks.py:579 src/app/sidebar.py:306
+msgid "Reset filters"
+msgstr ""
+
+#: src/app/blocks.py:678
 msgid "Open"
 msgstr ""
 
-#: src/app/blocks.py:691
+#: src/app/blocks.py:719
 msgid ""
 "An incident in two domains counts in both, so the bars can add up to more"
 " than the incidents."
@@ -340,40 +344,40 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: src/app/overview.py:350
+#: src/app/overview.py:355
 msgid "Place given by the sources"
 msgstr ""
 
-#: src/app/overview.py:355
+#: src/app/overview.py:360
 msgid "See them on the map (Geography)"
 msgstr ""
 
-#: src/app/overview.py:404 src/app/page_countries.py:35
+#: src/app/overview.py:409 src/app/page_countries.py:35
 #: src/app/page_countries.py:61 src/tracker/display/texts.py:42
 msgid "Countries affected"
 msgstr ""
 
-#: src/app/overview.py:407
+#: src/app/overview.py:412
 #, python-format
 msgid "Countries affected: top %(count)d"
 msgstr ""
 
-#: src/app/overview.py:413 src/app/page_countries.py:145
+#: src/app/overview.py:418 src/app/page_countries.py:145
 #: src/app/page_countries.py:274 src/tracker/display/labels.py:68
 #: src/tracker/display/views.py:1094
 msgid "Country"
 msgstr ""
 
-#: src/app/overview.py:442
+#: src/app/overview.py:447
 #, python-format
 msgid "States named by the sources: top %(count)d"
 msgstr ""
 
-#: src/app/overview.py:446
+#: src/app/overview.py:451
 msgid "See all states named (Actors)"
 msgstr ""
 
-#: src/app/overview.py:482
+#: src/app/overview.py:487
 msgid ""
 "Each bar is the share of the incidents of the selection. An incident can "
 "count in several countries, several states and several levels. A state "
@@ -668,7 +672,7 @@ msgid ""
 "is not."
 msgstr ""
 
-#: src/app/page_data.py:41 src/app/sidebar.py:214
+#: src/app/page_data.py:41 src/app/sidebar.py:215
 msgid "Sources"
 msgstr ""
 
@@ -940,62 +944,58 @@ msgstr ""
 msgid "Last 30 days"
 msgstr ""
 
-#: src/app/sidebar.py:201
+#: src/app/sidebar.py:202
 msgid "Filters"
 msgstr ""
 
-#: src/app/sidebar.py:203
+#: src/app/sidebar.py:204
 msgid "This page does not use the filters"
 msgstr ""
 
-#: src/app/sidebar.py:206
+#: src/app/sidebar.py:207
 msgid "Period"
 msgstr ""
 
-#: src/app/sidebar.py:218
+#: src/app/sidebar.py:219
 msgid ""
 "The full names are in the column Short name of the Sources table on the "
 "Data and method page."
 msgstr ""
 
-#: src/app/sidebar.py:240
+#: src/app/sidebar.py:241
 msgid "Actor"
 msgstr ""
 
-#: src/app/sidebar.py:243
+#: src/app/sidebar.py:244
 msgid "All events"
 msgstr ""
 
-#: src/app/sidebar.py:245
+#: src/app/sidebar.py:246
 msgid ""
 "A state that a source links to the event. Empty keeps every event, also "
 "those with no state named."
 msgstr ""
 
-#: src/app/sidebar.py:256
+#: src/app/sidebar.py:257
 msgid "Who links the event to the actor. Every level is shown by default."
 msgstr ""
 
-#: src/app/sidebar.py:262 src/tracker/display/views.py:1649
+#: src/app/sidebar.py:263 src/tracker/display/views.py:1649
 msgid "Event status"
 msgstr ""
 
-#: src/app/sidebar.py:266
+#: src/app/sidebar.py:267
 msgid ""
 "Dismissed events (a source or an authority denies that the incident "
 "happened) are hidden by default."
 msgstr ""
 
-#: src/app/sidebar.py:273
+#: src/app/sidebar.py:274
 msgid "Countries"
 msgstr ""
 
-#: src/app/sidebar.py:276
+#: src/app/sidebar.py:277
 msgid "All countries"
-msgstr ""
-
-#: src/app/sidebar.py:305
-msgid "Reset filters"
 msgstr ""
 
 #: src/app/where.py:76 src/tracker/display/site.py:616

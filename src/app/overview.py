@@ -10,7 +10,6 @@ from app import cache
 from app.blocks import (
     ACTORS_ICON,
     MAP_ICON,
-    WHERE_ALL,
     Tile,
     TileLink,
     chart_blocks,
@@ -34,6 +33,7 @@ from app.filter_query import (
     SOURCES_KEY,
 )
 from app.language import session_language
+from app.page_controls import WHERE_ALL
 from tracker.display.charts import Theme, chart_config
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext

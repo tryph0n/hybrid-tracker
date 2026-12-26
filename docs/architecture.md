@@ -338,6 +338,8 @@ flowchart TB
   module_app_blocks --> module_app_cache
   module_app_blocks --> module_app_filter_query
   module_app_blocks --> module_app_language
+  module_app_blocks --> module_app_page_controls
+  module_app_blocks --> module_app_sidebar
   module_app_blocks --> module_app_state
   module_app_blocks --> module_tracker_display_actors
   module_app_blocks --> module_tracker_display_basemap
@@ -395,6 +397,7 @@ flowchart TB
   module_app_overview --> module_app_cache
   module_app_overview --> module_app_filter_query
   module_app_overview --> module_app_language
+  module_app_overview --> module_app_page_controls
   module_app_overview --> module_tracker_display_charts
   module_app_overview --> module_tracker_display_countries
   module_app_overview --> module_tracker_display_i18n
@@ -422,7 +425,6 @@ flowchart TB
   module_app_page_actors --> module_tracker_display_views
   module_app_page_actors --> module_tracker_reference_actors
   module_app_page_actors --> module_tracker_sources
-  module_app_page_controls --> module_app_blocks
   module_app_page_controls --> module_tracker_display_pages
   module_app_page_controls --> module_tracker_display_views
   module_app_page_controls --> module_tracker_schema

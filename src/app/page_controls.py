@@ -7,10 +7,15 @@ this module reads them the way their page does on its next draw.
 
 import streamlit as st
 
-from app.blocks import WHERE_ALL, WHERE_KEY
 from tracker.display.pages import COUNTRIES_PATH, EVENTS_PATH
 from tracker.display.views import WHERE_PARTS
 from tracker.schema import EUROPEAN_STATES
+
+WHERE_KEY = "where"
+"""The address parameter and the widget key of the filter by place of the Events page."""
+
+WHERE_ALL = "all"
+"""The code of the place filter that keeps every incident."""
 
 SEARCH_KEY = "search"
 KEPT_SEARCH_KEY = "events_kept_search"

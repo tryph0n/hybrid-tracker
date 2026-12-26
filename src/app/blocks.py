@@ -12,6 +12,8 @@ import streamlit as st
 from app import cache, language
 from app.filter_query import view_query
 from app.language import session_language
+from app.page_controls import WHERE_ALL, WHERE_KEY
+from app.sidebar import RESET_ICON, reset_filters
 from app.state import TOKEN_PARAM, ViewState, next_link_token, view_state
 from tracker.display import formats
 from tracker.display.actors import with_no_state_row
@@ -54,11 +56,8 @@ caps a width in pixels at the width of its parent, so a narrow window is unchang
 """
 
 
-WHERE_KEY = "where"
-"""The address parameter and the widget key of the filter by place of the Events page."""
-
-WHERE_ALL = "all"
-"""The code of the place filter that keeps every incident."""
+LINE_RESET_KEY = "line_reset_filters"
+"""The key of the Reset filters button next to the filter line."""
 
 LIST_ICON = ":material/list:"
 """The icon of a link that opens a list of incidents."""
@@ -567,6 +566,25 @@ def show_filter_line(slot: Any, loaded: cache.Loaded, count: int | None = None) 
     slot.caption(filter_line(view.unfiltered, shown, total))
 
 
+def show_reset_button() -> None:
+    """Draw the button that does what "Reset filters" of the sidebar does.
+
+    It shows when a filter is on, the state in which the sidebar button is
+    enabled, so that a visitor with the sidebar closed can remove the filters.
+    It is drawn once in each run: the key of a button cannot be drawn twice.
+    """
+    view = view_state()
+    if not view.unfiltered:
+        st.button(
+            gettext("Reset filters"),
+            key=LINE_RESET_KEY,
+            type="tertiary",
+            icon=RESET_ICON,
+            on_click=reset_filters,
+            args=(view.published,),
+        )
+
+
 def page_lines(loaded: cache.Loaded, *, with_date: bool = True) -> Any:
     """Draw the filter line and the date line under the title of a page.
 
@@ -578,11 +596,13 @@ def page_lines(loaded: cache.Loaded, *, with_date: bool = True) -> Any:
         with_date: Whether to draw the date line.
 
     Returns:
-        The container of the filter line, for a page that counts with its own
+        The slot of the filter line, for a page that counts with its own
         controls and draws the line again with `show_filter_line`.
     """
-    slot = st.empty()
-    show_filter_line(slot, loaded)
+    with st.container(horizontal=True, vertical_alignment="center"):
+        slot = st.empty()
+        show_filter_line(slot, loaded)
+        show_reset_button()
     if with_date and loaded.revision_date:
         st.caption(data_line(loaded.revision_date))
     return slot
