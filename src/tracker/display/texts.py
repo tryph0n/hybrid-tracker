@@ -348,6 +348,25 @@ def domain_table_label() -> str:
     return gettext("Incidents per domain, as a table")
 
 
+def empty_cell_note() -> str:
+    """The note of a table whose empty cell means that no incident is counted."""
+    return gettext("An empty cell means no incident.")
+
+
+def timeline_table_note(weekly: bool) -> str:
+    """The note of the table of a timeline: its empty cells and its missing bins.
+
+    Args:
+        weekly: True for weekly bins, False for monthly bins.
+    """
+    missing = (
+        gettext("A week with no incident has no row.")
+        if weekly
+        else gettext("A month with no incident has no row.")
+    )
+    return f"{empty_cell_note()} {missing}"
+
+
 def tables_switch_label(group: str) -> str:
     """The label of the switch that shows the tables of the charts of one group.
 

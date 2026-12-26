@@ -3542,6 +3542,9 @@ def test_the_chart_details_sit_in_blocks_closed_on_load(sample_data_dir, monkeyp
     assert [block.label for block in details] == BLOCKS_UNDER_OVERVIEW_CHARTS
     assert not any(block.proto.expanded for block in at.expander)
     assert all(block.proto.type == Block.Expandable.COMPACT for block in details)
+    tables = [b for b in at.expander if b.label.endswith(", as a table")]
+    assert len(tables) == 2
+    assert all(b.proto.type == Block.Expandable.DEFAULT for b in tables)
     bordered = " ".join(bordered_notes(at))
     assert "Counts follow source coverage" in bordered
     assert not any(

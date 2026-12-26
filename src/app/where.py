@@ -8,6 +8,7 @@ from app.blocks import (
     chart_blocks,
     chart_card,
     chart_config,
+    chart_table,
     count_tiles,
     draw_link,
     incident_table,
@@ -200,20 +201,9 @@ def draw_bars_table(
         domains: The domains in the order of the legend.
         by_country: `Shown.by_country`, for the column of all the incidents.
     """
-    table = bars_table(bars, domains, by_country)
-    country, *numbers = table.columns
-    st.dataframe(
-        table,
-        alt=gettext("Incidents in a country only, per country and domain"),
-        hide_index=True,
-        placeholder="",
-        column_config={
-            country: st.column_config.TextColumn(pinned=True),
-            **{
-                name: st.column_config.NumberColumn(format=formats.count_format())
-                for name in numbers
-            },
-        },
+    chart_table(
+        bars_table(bars, domains, by_country),
+        gettext("Incidents in a country only, per country and domain"),
     )
 
 

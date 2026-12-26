@@ -4,6 +4,8 @@ The counts of the tables are proved on frames in `test_chart_tables.py`; these
 tests prove the wiring: where a table sits, when it is drawn and what it is named.
 """
 
+import json
+
 import pandas as pd
 import plotly.io as pio
 import pytest
@@ -30,12 +32,8 @@ DOMAIN_TABLE = "Incidents per domain"
 
 
 def named(at, name: str) -> list:
-    """The tables of the page whose name is this name, or this name and a group."""
-    return [
-        t
-        for t in at.dataframe
-        if t.proto.alt == name or t.proto.alt.startswith(f"{name}: ")
-    ]
+    """The tables of the page that have exactly this name."""
+    return [t for t in at.dataframe if t.proto.alt == name]
 
 
 def open_box(at, key: str, opened: bool):
@@ -43,32 +41,36 @@ def open_box(at, key: str, opened: bool):
     return toggle(at, key, opened)
 
 
-def cells(table) -> list[list]:
-    """The rows of a table, with an empty cell as None."""
-    frame = table.value
-    return frame.astype(object).where(frame.notna(), None).values.tolist()
-
-
-@pytest.mark.parametrize("page", ["overview", "countries"])
+@pytest.mark.parametrize(
+    ("page", "group"), [("overview", ""), ("countries", ": Germany")]
+)
 def test_a_closed_expander_draws_no_table_and_an_open_one_draws_it_and_closing_undoes_it(
-    sample_data_dir, page
+    sample_data_dir, page, group
 ):
     at = open_page(run_app(), page)
     closed = [t.proto.alt for t in at.dataframe]
-    assert MONTH_TABLE not in closed
-    assert DOMAIN_TABLE not in closed
+    assert not [n for n in closed if n.startswith("Incidents per ")]
 
     open_box(at, "table_timeline", True)
     open_box(at, "table_domains", True)
 
-    (months,) = named(at, MONTH_TABLE)
+    (months,) = named(at, f"{MONTH_TABLE}{group}")
+    named(at, f"{DOMAIN_TABLE}{group}")
+    assert [t.proto.alt for t in at.dataframe if t.proto.alt not in closed] == [
+        f"{MONTH_TABLE}{group}",
+        f"{DOMAIN_TABLE}{group}",
+    ]
     assert months.value.columns[0] == "Month"
+    assert "An empty cell means no incident. A month with no incident has no row." in [
+        c.value for c in at.caption
+    ]
+    assert json.loads(months.proto.columns)["Month"]["pinned"] is True
     open_box(at, "table_timeline", False)
     open_box(at, "table_domains", False)
     assert [t.proto.alt for t in at.dataframe] == closed
 
 
-def test_the_tables_of_the_overview_sit_under_the_card_of_their_chart_and_have_the_counts_of_the_bars(
+def test_the_tables_of_the_overview_have_the_counts_of_the_bars(
     sample_data_dir,
 ):
     at = run_app()
@@ -130,6 +132,14 @@ def test_the_switch_of_a_group_draws_its_tables_and_only_it_and_a_group_with_no_
         "Incidents per domain: China, Claimed by a group",
     ]
     toggle(at, "actor_RU_official_tables", True)
+    captions = [c.value for c in at.caption]
+    assert (
+        "Incidents per month. An empty cell means no incident. "
+        "A month with no incident has no row." in captions
+    )
+    assert (
+        "Incidents per country affected. An empty cell means no incident." in captions
+    )
     assert any(
         t.proto.alt == "Incidents per country affected, by domain: "
         "Russian Federation, Attributed by an authority"
@@ -144,12 +154,13 @@ def test_the_card_of_the_points_map_links_to_the_incidents_at_a_place_with_the_f
     sample_data_dir,
 ):
     at = run_map()
+    at.multiselect(key="sources").set_value(["eodi"]).run()
     (tile,) = [t for t in tiles_of(at) if t[0] == "At a place"]
     links = [item.proto for item in page_links(at) if item.proto.label == "At a place"]
 
     assert len(links) == 2
     assert links[0].query_string == tile[2] == links[1].query_string
-    assert "where=located" in links[1].query_string
+    assert links[1].query_string == "sources=eodi&where=located"
 
 
 def test_the_card_of_the_points_map_has_no_link_when_no_incident_has_a_point(

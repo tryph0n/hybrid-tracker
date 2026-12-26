@@ -41,6 +41,7 @@ from tracker.display.texts import (
     stop_texts,
     timeline_table_alt,
     timeline_table_label,
+    timeline_table_note,
     where_label,
 )
 from tracker.display.views import (
@@ -715,22 +716,28 @@ def incident_table(
     )
 
 
-def chart_table(table: pd.DataFrame, alt: str) -> None:
-    """Draw the table behind a chart: its first column is text and the others are counts.
+def chart_table(table: pd.DataFrame, alt: str, caption: str = "") -> None:
+    """Draw the table behind a chart: its first column is text, pinned, and the others are counts.
 
     Args:
         table: The table, from `tracker.display.chart_tables`.
         alt: The accessible name of the table.
+        caption: A caption above the table, or an empty text for none.
     """
+    if caption:
+        st.caption(caption)
+    label, *numbers = table.columns
     st.dataframe(
         table,
         alt=alt,
         hide_index=True,
         placeholder="",
         column_config={
-            name: st.column_config.NumberColumn(format=formats.count_format())
-            for name in table.columns
-            if pd.api.types.is_numeric_dtype(table[name])
+            label: st.column_config.TextColumn(pinned=True),
+            **{
+                name: st.column_config.NumberColumn(format=formats.count_format())
+                for name in numbers
+            },
         },
     )
 
@@ -768,6 +775,7 @@ def timeline_table_box(
             chart_table(
                 timeline_table(timeline, weekly, list(theme.colors)),
                 timeline_table_alt(weekly, group),
+                timeline_table_note(weekly),
             )
 
 

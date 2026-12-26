@@ -438,14 +438,20 @@ def tables_of(counts: Counts, theme: charts.Theme, weekly: bool, group: str) -> 
     chart_table(
         timeline_table(counts.in_domain, weekly, domains),
         texts.timeline_table_alt(weekly, group),
+        f"{texts.timeline_title(weekly)}. {texts.timeline_table_note(weekly)}",
     )
-    chart_table(domain_table(counts.in_domain, domains), texts.domain_table_alt(group))
+    chart_table(
+        domain_table(counts.in_domain, domains),
+        texts.domain_table_alt(group),
+        gettext("Incidents per domain"),
+    )
     if not counts.by_country.empty:
         chart_table(
             country_table(
                 counts.by_country_domain, counts.by_country, domains, TOP_COUNTRIES
             ),
             texts.country_table_alt(group),
+            f"{gettext('Incidents per country affected')}. {texts.empty_cell_note()}",
         )
 
 
