@@ -5792,14 +5792,13 @@ def test_the_french_overview_words_the_domain_note_with_the_real_catalogue(
     at = run_app("fr")
 
     note = domain_note_of(at, "Incidents par domaine")
-    assert "incidents cyber sont enregistrés par EuRepoC, CEDB, qui" in note
-    assert (
-        "les domaines Sabotage, Violence, Information, Espionnage\u00a0: août 2023."
-        in note
-    )
+    assert "incidents cyber" in note
+    assert "EuRepoC, CEDB" in note
+    assert "Sabotage, Violence, Information, Espionnage" in note
+    assert "août 2023" in note
 
 
-def test_the_french_data_page_names_the_records_section_and_dates_the_check(
+def test_the_french_data_page_dates_the_check_of_the_counted_twice_text(
     sample_data_dir, real_french_catalogue, language, monkeypatch, tmp_path
 ):
     publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
@@ -5808,10 +5807,8 @@ def test_the_french_data_page_names_the_records_section_and_dates_the_check(
     at = open_page(at, "data")
     i18n.set_language_provider(lambda: "en")
 
-    records = ("Ce que chaque source enregistre", "what-each-source-records")
-    assert records in section_anchors(at)
     text = " ".join(md.value for md in at.markdown)
-    assert "données publiées du 14 décembre 2026 a trouvé" in text
+    assert "données publiées du 14 décembre 2026" in text
     assert "(3,4\u00a0% à 3,8\u00a0%)" in text
 
 

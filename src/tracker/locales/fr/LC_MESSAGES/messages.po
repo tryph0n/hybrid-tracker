@@ -248,8 +248,8 @@ msgid ""
 "1,821 incidents (3.4%% to 3.8%%) that are a second or third record of a "
 "cyber incident that EuRepoC, CEDB or Leiden also records."
 msgstr ""
-"Un contrôle des données publiées du %(date)s a trouvé environ 62 à 69 des"
-" 1 821 incidents (3,4 %% à 3,8 %%) qui sont un deuxième ou un troisième "
+"Un contrôle des données publiées du %(date)s a montré qu’environ 62 à 69 "
+"des 1 821 incidents (3,4 %% à 3,8 %%) sont un deuxième ou un troisième "
 "enregistrement d’un incident cyber qu’EuRepoC, CEDB ou Leiden "
 "enregistrent aussi."
 
@@ -1239,7 +1239,7 @@ msgid ""
 msgstr ""
 "Chaque cellule donne le nombre de lignes d’une source dans un domaine. Un"
 " incident qui a des lignes de deux sources compte dans la cellule de "
-"chacune. Vide : la source ne contient aucune ligne dans ce domaine."
+"chaque source. Vide : la source ne contient aucune ligne dans ce domaine."
 
 #: src/app/where.py:77 src/tracker/display/site.py:616
 msgid "Where"
@@ -2635,27 +2635,27 @@ msgstr "Version %(version)s."
 msgid "Cyber comes from %(names)s, which records only cyber."
 msgid_plural "Cyber comes from %(names)s, which record only cyber."
 msgstr[0] ""
-"Les incidents cyber sont enregistrés par %(names)s, qui n’enregistre rien"
-" d’autre."
+"Les incidents cyber viennent d’une source qui n’enregistre rien d’autre :"
+" %(names)s."
 msgstr[1] ""
-"Les incidents cyber sont enregistrés par %(names)s, qui n’enregistrent "
-"rien d’autre."
+"Les incidents cyber viennent de sources qui n’enregistrent rien d’autre :"
+" %(names)s."
 msgstr[2] ""
-"Les incidents cyber sont enregistrés par %(names)s, qui n’enregistrent "
-"rien d’autre."
+"Les incidents cyber viennent de sources qui n’enregistrent rien d’autre :"
+" %(names)s."
 
 #: src/tracker/display/texts.py:807
 #, python-format
 msgid "Cyber comes from %(names)s."
-msgstr "Les incidents cyber sont enregistrés par %(names)s."
+msgstr "Sources des incidents cyber : %(names)s."
 
 #: src/tracker/display/texts.py:811
 #, python-format
 msgid "%(names)s records only cyber."
 msgid_plural "%(names)s record only cyber."
 msgstr[0] "%(names)s n’enregistre que des incidents cyber."
-msgstr[1] "%(names)s n’enregistrent que des incidents cyber."
-msgstr[2] "%(names)s n’enregistrent que des incidents cyber."
+msgstr[1] "Sources qui n’enregistrent que des incidents cyber : %(names)s."
+msgstr[2] "Sources qui n’enregistrent que des incidents cyber : %(names)s."
 
 #: src/tracker/display/texts.py:821
 #, python-format
@@ -2663,13 +2663,13 @@ msgid "After %(when)s, no source records this domain: %(domains)s."
 msgid_plural "After %(when)s, no source records these domains: %(domains)s."
 msgstr[0] ""
 "Dernière date couverte pour le domaine %(domains)s : %(when)s. Après "
-"cette date, aucune source ne l’enregistre."
+"cette date, aucune source n’enregistre d’incident dans ce domaine."
 msgstr[1] ""
 "Dernière date couverte pour les domaines %(domains)s : %(when)s. Après "
-"cette date, aucune source ne les enregistre."
+"cette date, aucune source n’enregistre d’incident dans ces domaines."
 msgstr[2] ""
 "Dernière date couverte pour les domaines %(domains)s : %(when)s. Après "
-"cette date, aucune source ne les enregistre."
+"cette date, aucune source n’enregistre d’incident dans ces domaines."
 
 #: src/tracker/display/texts.py:841
 #, python-format
@@ -2985,3 +2985,4 @@ msgstr "des cas qu'EUvsDisinfo enregistre comme de la désinformation, par jour"
 #: src/tracker/sources/stanford.py:922
 msgid "GNSS interference by day"
 msgstr "des mesures d'interférences GNSS par jour"
+
