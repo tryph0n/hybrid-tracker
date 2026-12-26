@@ -63,7 +63,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   licences. The links to pages carry no query parameter, so the filters of the
   session stay. The Overview leaves out the refresh line, because it shows it
   under its figures. The menu has six entries: Overview, Geography, Countries
-  affected, Actors, Events and Data and method. Credits and About are pages with
+  affected, Actors, Incidents and Data and method. Credits and About are pages with
   `visibility="hidden"`: they are not in the menu, the footer and the Data and
   method page link to them, and they open from their address. After
   `st.navigation` returns the page, the entry point calls `st.set_page_config` a
@@ -92,7 +92,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   `page_<name>.py` that only connects widgets to functions of the core. Today
   there are eight pages, six of them in the menu. Overview (`page_overview.py`)
   runs the section module `overview.py`. The Overview sums up the other pages
-  and links to the Geography, Events, Countries affected and Actors pages:
+  and links to the Geography, Incidents, Countries affected and Actors pages:
   under the title and the intro come the four headline figures (one row of
   tiles, `blocks.tile_row`: a grid of at most four columns, none narrower than
   160 px, each tile a bordered cell that holds one container with no border,
@@ -114,7 +114,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   Sources to `Shown.no_delay_sources`, the selected sources that publish with
   no delay, which are the sources of the figure (the figure and its change are
   counted on the rows of these sources alone, each incident dated by its first
-  row among them, as the Events page dates it with this Sources filter; the
+  row among them, as the Incidents page dates it with this Sources filter; the
   Countries affected page shares the count); the second sets the Attribution to
   `official` only. Each of these links opens as many incidents as its figure
   counts, so a figure of 0 has no link; the page links are always drawn. A link
@@ -130,12 +130,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   for each part of the split that has incidents: at a place, in a country only,
   with no country, and no tile "All incidents", because the figure Incidents is
   the total; then the link "See them on the map (Geography)"), the table of the
-  five latest events (Date, What, Country and Domain: What comes second so that
+  five latest incidents (Date, What, Country and Domain: What comes second so that
   the start of each title shows on a narrow screen) and the timeline. Under the
-  table of the latest events the link "All incidents" opens the
-  Events page with the filters of the view in its query, `where=all` and `lang`
+  table of the latest incidents the link "All incidents" opens the
+  Incidents page with the filters of the view in its query, `where=all` and `lang`
   only when the address holds it (`blocks.view_params`), because the table is a
-  preview and the Events page lists every incident. The Overview draws no map: a map stays only if it adds
+  preview and the Incidents page lists every incident. The Overview draws no map: a map stays only if it adds
   a synthesis. After the timeline come the card "Incidents per domain"
   (`blocks.domain_mix_card`, the card of the Countries affected page too),
   with a note after the chart on the Overview only (`texts.domain_note_text`):
@@ -195,7 +195,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   table keeps its default height and its own scroll. Under "Latest incidents" the
   page link "All incidents" (`page_countries.incidents_link`, which calls
   `blocks.filter_link`) sets the Countries filter to that country alone and
-  opens the Events page with the filters of the view and `where=all`; a country
+  opens the Incidents page with the filters of the view and `where=all`; a country
   with no incident has no link. It is the link of the tile Incidents, which
   opens the same list. The tiles Last 30 days ("Last 30 days") and Officially
   attributed ("By an authority") have the links of the Overview figures
@@ -205,19 +205,19 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   incidents with no attribution and to the incidents of each state also use
   `blocks.filter_link`.
   Under the title of the Overview, Geography, Countries affected, Actors and
-  Events (`blocks.page_lines`) a caption says "No filter: all incidents" when no
+  Incidents (`blocks.page_lines`) a caption says "No filter: all incidents" when no
   filter is on, else "Filters on: N of M incidents" (N: the incidents that the
-  page counts with the filters of the sidebar and, on Events, its search and
+  page counts with the filters of the sidebar and, on Incidents, its search and
   place; the country menu of Countries affected does not change it. M: the
   same count with no filter). "No filter" is the state of the button "Reset
   filters" when it is disabled (`sidebar.is_unfiltered`, kept in
   `ViewState.unfiltered`), so the line and the button agree. When a filter is on
-  (the same state, so also when only a control of Events or Countries affected is
+  (the same state, so also when only a control of Incidents or Countries affected is
   on), a tertiary button "Reset filters" sits next to the line in one horizontal
   container (`blocks.show_reset_button`, key `line_reset_filters`): it runs the
   callback of the sidebar button (`page_controls.reset_filters`), so the two cannot
   differ, and it is the only reset control when the sidebar is closed on a phone.
-  It is drawn once in each run, outside the slot that Events redraws. A second caption
+  It is drawn once in each run, outside the slot that Incidents redraws. A second caption
   "Data of YYYY-MM-DD" (UTC date of the revision) follows on every page but
   the Overview, whose footer gives it as `YYYY-MM-DD` in its data line; it is left
   out when the revision has no date.
@@ -258,13 +258,13 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   and one link that has the label of its tile ("All incidents", "At a place",
   "In a country only", "With no country" or "At sea only";
   `blocks.where_parts`, which also gives the help of the tile, from
-  `texts.place_help`) and opens the Events page with the
+  `texts.place_help`) and opens the Incidents page with the
   filters of the view, `lang` when the address holds it, and `where` set to
   `all`, `located`, `country` or `none`. A part with no incident has no tile, and the Overview
   draws the same tiles without the tile "All incidents" (its figure Incidents is
   the total), under the heading "Place given by the sources". The tiles set no
-  colour and no CSS, and wrap onto more rows on a narrow screen. Events
-  (`page_events.py`) draws the search box, the filter by
+  colour and no CSS, and wrap onto more rows on a narrow screen. Incidents
+  (`page_incidents.py`) draws the search box, the filter by
   place, the table of incidents (one line chosen shows the panel
   `incident_panel` gives: the rows of its cluster, with the words of the table
   for the coded fields, the countries and the actors, and the short name of the
@@ -274,10 +274,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   table and stays when a line is chosen, and is not drawn when no line matches.
   A new choice (a first line, or another line) moves the page so that the heading
   "Detail of the incident" is in view under the top bar of Streamlit:
-  `page_events.scroll_html` builds a script that the page sends in an `st.iframe`
+  `page_incidents.scroll_html` builds a script that the page sends in an `st.iframe`
   only on the run of that choice. A later run with the same line, and a cleared
   choice, leave the page where it is. The detail stays under the table, in a keyed
-  container (`events_detail`), and no popup opens.
+  container (`incidents_detail`), and no popup opens.
   The two download buttons (CC BY first) stand in one horizontal container, and
   the credits of each file follow under the row, "Credits of the CC BY file:"
   then "Credits of the CC BY-NC file:"; the search text is in the
@@ -290,7 +290,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   which are the same in every language; the page writes it on each run, "all"
   included, and an unknown value opens "all". The code of each line is
   `where_part` in `tracker/display/views.py`, which `where_split` counts, so
-  that the filter and the split line cannot differ. The Events table shows
+  that the filter and the split line cannot differ. The Incidents table shows
   six columns in this order: Date, Country, What, Status, Attribution and
   Attributed by. Date is pinned. Date and End date are texts at the precision
   of the row (`date_text` in `tracker/display/views.py`: `YYYY-MM-DD`, `YYYY-MM`,
@@ -307,10 +307,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   widget owns. A box and a filter with no value take the address when it holds
   `where` or `search`, else the values of the last visit. "Reset filters" sets
   the search and the place back to an empty search and "all". A link from another
-  page to the Events page carries `where`, so that it opens the list that its
+  page to the Incidents page carries `where`, so that it opens the list that its
   tile counts.
-  Overview, Geography, Actors and Events draw one message when the filters leave
-  no event (`blocks.shown_or_message`) and then return.
+  Overview, Geography, Actors and Incidents draw one message when the filters leave
+  no incident (`blocks.shown_or_message`) and then return.
   No page ends the run (no `st.stop`): the entry
   point draws the footer after `page.run()`, and a page that ends the run
   would leave the footer out. A page that has nothing more to draw returns.
@@ -374,7 +374,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   other parameters stay in the address. The button "Reset filters" (under the
   header "Filters") sets the eight filters back to `filter_query.filter_defaults`,
   and the controls of two pages with them: the search and the place of the
-  Events page, and the chosen country of the Countries affected page
+  Incidents page, and the chosen country of the Countries affected page
   (`page_controls.py`). Its callback writes the defaults into the session and
   deletes the parameters `search`, `where` and `country`; each page then
   starts as on a first visit, and
@@ -1046,7 +1046,7 @@ test the names: the review of the French text does.
 | Overview | Vue d'ensemble |
 | Geography | Géographie |
 | Countries affected | Pays touchés |
-| Events | Événements |
+| Incidents | Incidents |
 | Actors | Acteurs |
 | Data and method | Données et méthode |
 | About | À propos |
