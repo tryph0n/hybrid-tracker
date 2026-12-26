@@ -23,7 +23,7 @@ DARK_BLOCK = re.compile(
 CHOSEN_DARK_BLOCK = re.compile(r':root\[data-theme="dark"\]\{([^{}]*)\}')
 CHOSEN_LIGHT_BLOCK = re.compile(r':root\[data-theme="light"\]\{([^{}]*)\}')
 ROOT_BLOCK = re.compile(r":root\{([^{}]*)\}")
-FOCUS_RULE = "a:focus-visible,button:focus-visible,select:focus-visible,.modebar-btn:focus-visible,.table-scroll:focus-visible"
+FOCUS_RULE = "a:focus-visible,button:focus-visible,select:focus-visible,.table-scroll:focus-visible,div.js-plotly-plot .plotly .modebar-btn:focus-visible"
 TEXT_RATIO = 4.5
 OUTLINE_RATIO = 3.0
 

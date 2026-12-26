@@ -764,3 +764,37 @@ def test_the_table_of_the_timeline_scrolls_in_its_block_with_its_hint_on_a_phone
     page.set_viewport_size({"width": 1280, "height": 900})
     expect(hint).to_be_hidden()
     page.context.close()
+
+
+FOCUSED_RING = """() => {
+    const style = getComputedStyle(document.activeElement);
+    return {
+        mode: document.activeElement.classList.contains('modebar-btn'),
+        colour: style.outlineColor,
+        width: style.outlineWidth,
+        style: style.outlineStyle,
+    };
+}"""
+"""Read whether the focused element is a button of a chart bar, and its outline."""
+
+
+@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+def test_the_keyboard_focus_on_a_button_of_a_chart_bar_shows_the_link_ring_of_the_page(
+    browser, site_url, dark
+):
+    colours = theme_colours(dark)
+    page = open_site(browser, site_url, "dark" if dark else "light")
+    wait_for_charts(page, colours.page, f"basemap-{'dark' if dark else 'light'}-en-")
+    for _ in range(12):
+        page.keyboard.press("Tab")
+        ring = page.evaluate(FOCUSED_RING)
+        if ring["mode"]:
+            break
+
+    assert ring == {
+        "mode": True,
+        "colour": css_rgb(colours.link),
+        "width": "2px",
+        "style": "solid",
+    }
+    page.context.close()

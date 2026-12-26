@@ -173,8 +173,8 @@ h1,h2,h3,h4,h5,h6{font-family:$heading_font}
 $headings
 main{max-width:${width}px;margin:0 auto;padding:1rem}
 a{color:var(--link)}
-a:focus-visible,button:focus-visible,select:focus-visible,.modebar-btn:focus-visible,\
-.table-scroll:focus-visible{\
+a:focus-visible,button:focus-visible,select:focus-visible,\
+.table-scroll:focus-visible,div.js-plotly-plot .plotly .modebar-btn:focus-visible{\
 outline:2px solid var(--link);outline-offset:2px}
 .band{background:var(--band)}
 .band>div{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;align-items:center;\
