@@ -14,6 +14,7 @@ from tracker.display.texts import (
     as_written,
     count_title,
     country_only_caption,
+    domain_note_text,
     last_30_sources,
     left_out_note,
     map_notes,
@@ -35,6 +36,8 @@ from tracker.display.views import (
     PANEL_WORDS,
     SOURCES_LABELS,
     CountryOnly,
+    DomainEnd,
+    DomainNote,
     Filters,
     SourceStop,
     WhereSplit,
@@ -2840,3 +2843,49 @@ def test_the_domain_note_gives_the_sources_of_cyber_and_the_end_of_frozen_domain
     rows, kwargs, expected
 ):
     assert note_facts(rows, **kwargs) == expected
+
+
+def end(day, covers, *domains):
+    return DomainEnd(pd.Timestamp(day), covers, domains)
+
+
+@pytest.mark.parametrize(
+    ("note", "expected"),
+    [
+        pytest.param(
+            DomainNote(
+                ("eurepoc", "cedb"),
+                ("eurepoc", "cedb"),
+                (end("2025-12-31", "month", "sabotage", "violence"),),
+            ),
+            f"Cyber comes from 2 sources that record only cyber: "
+            f"{SOURCE_NAMES['eurepoc']}, {SOURCE_NAMES['cedb']}. "
+            "After December 2025, no source records these domains: Sabotage, Violence.",
+            id="all-cyber-sources-record-only-cyber",
+        ),
+        pytest.param(
+            DomainNote(("eurepoc",), ("eurepoc",), ()),
+            f"Cyber comes from one source, which records only cyber: "
+            f"{SOURCE_NAMES['eurepoc']}.",
+            id="one-source-and-no-end",
+        ),
+        pytest.param(
+            DomainNote(("leiden", "eurepoc"), ("eurepoc",), ()),
+            f"Cyber comes from 2 sources: {SOURCE_NAMES['leiden']}, "
+            f"{SOURCE_NAMES['eurepoc']}. {SOURCE_NAMES['eurepoc']} records only cyber.",
+            id="only-some-cyber-sources-record-only-cyber",
+        ),
+        pytest.param(
+            DomainNote(
+                (),
+                (),
+                (end("2024-12-31", "year", "cyber"), end("2025-08-17", "day", "other")),
+            ),
+            "After 2024, no source records this domain: Cyber. "
+            "After 17 August 2025, no source records this domain: Other.",
+            id="no-cyber-source-and-two-groups-in-date-order",
+        ),
+    ],
+)
+def test_the_domain_note_text_states_each_fact_only_when_it_has_content(note, expected):
+    assert domain_note_text(note) == expected
