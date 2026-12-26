@@ -140,9 +140,9 @@ Two rows of different sources join one cluster when all of these are true:
 - Both have coordinates, less than 25 km apart, or the place of one is in the title
   of the other and the two titles are similar.
 
-The project corrects some pairs by hand. The domain is not a condition, because two sources can put one incident in
-two domains. [Decision record 0004](decisions/0004-deduplication.md) gives the
-reasons and the measures.
+The project corrects some pairs by hand. The domain is not a condition, because
+two sources can put one incident in two domains. [Decision record
+0004](decisions/0004-deduplication.md) gives the reasons and the measures.
 
 To count incidents:
 

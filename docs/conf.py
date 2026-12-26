@@ -64,7 +64,7 @@ autoapi_options = ["members", "undoc-members", "show-module-summary"]
 html_theme = "furo"
 html_title = project
 html_static_path = ["_static"]
-html_css_files = ["mermaid.css"]
+html_css_files = ["mermaid.css", "tables.css"]
 # Set by Read the Docs; empty in local and CI builds.
 html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")
 
