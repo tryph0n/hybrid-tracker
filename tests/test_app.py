@@ -5767,9 +5767,9 @@ AFTER_LEIDEN = (
 CYBER_NOTE = "Cyber comes from EuRepoC, CEDB, which record only cyber."
 
 
-def domain_note_of(at: AppTest) -> str | None:
+def domain_note_of(at: AppTest, heading: str = "Incidents per domain") -> str | None:
     """The note of the Overview domain card, or None when the card has none."""
-    card = domain_card(at, "Incidents per domain")
+    card = domain_card(at, heading)
     notes = [c.value for c in card.children.values() if c.type == "markdown"]
     return notes[0] if notes else None
 
@@ -5783,6 +5783,36 @@ def test_the_overview_domain_card_has_its_note_between_the_chart_and_the_caption
     types = domain_card_types(at, "Incidents per domain")
     assert types[-3:] == ["plotly_chart", "markdown", "caption"]
     assert domain_note_of(at) == f"{CYBER_NOTE} {AFTER_LEIDEN}"
+
+
+def test_the_french_overview_words_the_domain_note_with_the_real_catalogue(
+    sample_data_dir, real_french_catalogue, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    at = run_app("fr")
+
+    note = domain_note_of(at, "Incidents par domaine")
+    assert "incidents cyber sont enregistrés par EuRepoC, CEDB, qui" in note
+    assert (
+        "les domaines Sabotage, Violence, Information, Espionnage\u00a0: août 2023."
+        in note
+    )
+
+
+def test_the_french_data_page_names_the_records_section_and_dates_the_check(
+    sample_data_dir, real_french_catalogue, language, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    at = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    at = open_page(at, "data")
+    i18n.set_language_provider(lambda: "en")
+
+    records = ("Ce que chaque source enregistre", "what-each-source-records")
+    assert records in section_anchors(at)
+    text = " ".join(md.value for md in at.markdown)
+    assert "données publiées du 14 décembre 2026 a trouvé" in text
+    assert "(3,4\u00a0% à 3,8\u00a0%)" in text
 
 
 def test_a_period_that_leaves_out_the_end_of_leiden_keeps_the_note(
