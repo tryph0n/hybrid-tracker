@@ -134,7 +134,7 @@ def test_a_search_that_matches_nothing_enables_the_button_and_one_click_lists_th
 ):
     at = events_at(search="no incident has this text")
     assert [i.value for i in at.info] == [
-        "No event matches this search and this place."
+        "No incident matches this search and this place."
     ]
     assert not button(at).disabled
 

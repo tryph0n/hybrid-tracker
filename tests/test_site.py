@@ -124,7 +124,7 @@ def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
         encoding="utf-8"
     )
 
-    assert "None of the selected events has coordinates. Sources with no" in text
+    assert "None of the selected incidents has coordinates. Sources with no" in text
     assert 'id="points-map"' not in text
     assert "have a point on the map" not in text
 
@@ -751,7 +751,7 @@ def test_the_french_page_lists_the_newest_incidents_with_the_french_heading_capt
 
     assert caption != english
     assert f'<p class="caption">{caption}</p></section>' in text
-    assert heading == "Derniers événements"
+    assert heading == "Derniers incidents"
     assert items[0][0] == (
         "2026-09-26 Possible drone flies over Moldovan airspace after massive attacks "
         "on Ukraine Moldavie Aérien Statut Signalé, non confirmé Source EODI"
@@ -833,8 +833,8 @@ def test_a_source_url_that_is_not_a_web_address_gives_the_name_as_text_and_a_tit
 @pytest.mark.parametrize(
     ("rows", "caption"),
     [
-        (1, "The event with the newest date."),
-        (3, "The 3 events with the newest dates, newest first"),
+        (1, "The incident with the newest date."),
+        (3, "The 3 incidents with the newest dates, newest first"),
     ],
     ids=["one", "three"],
 )

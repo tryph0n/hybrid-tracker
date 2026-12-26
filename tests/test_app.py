@@ -695,7 +695,7 @@ def test_empty_selection_stops_with_a_message(sample_data_dir):
     at = run_app()
     at.multiselect(key="sources").set_value([]).run()
     assert not at.exception
-    assert at.info[0].value == "No event matches these filters."
+    assert at.info[0].value == "No incident matches these filters."
     assert drawn_after_the_message(at) == []
     assert not at.metric
     assert not at.expander
@@ -831,7 +831,7 @@ def test_the_card_of_the_points_map_holds_its_heading_and_the_message_when_no_ev
     )
     kinds = [item.type for item in card.children.values()]
     assert kinds == ["subheader", "info"]
-    assert "None of the selected events has coordinates" in card.children[1].value
+    assert "None of the selected incidents has coordinates" in card.children[1].value
 
 
 def test_the_selector_names_a_place_by_its_newest_place_text_and_adds_the_point_to_a_repeat():
@@ -913,7 +913,7 @@ MONTH_NOTE = "Some dates are known to the month or year only"
 
 
 LAST_YEAR = "12m"
-STOPPED = "No event matches these filters."
+STOPPED = "No incident matches these filters."
 EVERY_SOURCE = list(OPEN_SOURCES)
 
 
@@ -1582,7 +1582,7 @@ def test_a_search_that_matches_nothing_shows_no_table_and_no_download(
     at.text_input(key="search").set_value("no title or place has this").run()
 
     assert not at.exception
-    assert at.info[0].value == "No event matches this search and this place."
+    assert at.info[0].value == "No incident matches this search and this place."
     assert drawn_after_the_message(at) == []
     assert not at.dataframe
     assert len(downloads) == built
@@ -1834,7 +1834,7 @@ def test_a_search_and_a_place_that_leave_no_incident_show_a_message_with_no_tabl
 ):
     at = events_at(where="none", search="Vilnius")
 
-    assert at.info[0].value == "No event matches this search and this place."
+    assert at.info[0].value == "No incident matches this search and this place."
     assert not at.dataframe
 
 
@@ -3450,7 +3450,7 @@ def test_the_note_names_the_stop_when_no_event_is_left_in_the_period(
     at.multiselect(key="sources").set_value(["leiden"])
     at.selectbox(key="period").set_value("12m").run()
     assert not at.exception
-    assert at.info[0].value == "No event matches these filters."
+    assert at.info[0].value == "No incident matches these filters."
     assert drawn_after_the_message(at) == ["markdown"]
     assert not at.get("plotly_chart")
     assert not at.expander
@@ -4957,7 +4957,7 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
     assert top[figures + 1].value.startswith(("Last refreshed", "Refresh time"))
     assert top[figures + 2].value == "Place given by the sources"
     assert top[figures + 4].proto.label == "See them on the map (Geography)"
-    assert top[figures + 5].value == "Latest events"
+    assert top[figures + 5].value == "Latest incidents"
     card = top[figures + 9]
     assert card.proto.flex_container.border
     assert card.children[0].value == "Incidents per month"
@@ -5050,7 +5050,7 @@ def test_the_latest_events_end_with_one_events_link_that_opens_the_full_list_wit
 
 
 DATE_RULE = (
-    "An event with a date known to the month or year only shows the month or the "
+    "An incident with a date known to the month or year only shows the month or the "
     "year, and stands at the 1st of the month or 1 January in the order."
 )
 
@@ -5058,16 +5058,16 @@ DATE_RULE = (
 @pytest.mark.parametrize(
     ("domains", "incidents", "caption"),
     [
-        (["espionage"], 1, f"The event with the newest date. {DATE_RULE}"),
+        (["espionage"], 1, f"The incident with the newest date. {DATE_RULE}"),
         (
             ["espionage", "sabotage"],
             2,
-            f"The 2 events with the newest dates, newest first, one line for each incident. {DATE_RULE}",
+            f"The 2 incidents with the newest dates, newest first, one line for each incident. {DATE_RULE}",
         ),
         (
             [],
             5,
-            f"The 5 events with the newest dates, newest first, one line for each incident. {DATE_RULE}",
+            f"The 5 incidents with the newest dates, newest first, one line for each incident. {DATE_RULE}",
         ),
     ],
     ids=["one", "fewer than five", "five"],

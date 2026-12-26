@@ -536,7 +536,7 @@ def test_with_no_match_the_title_comes_before_the_message_and_nothing_follows(
     assert kinds.index("title") < kinds.index("info")
     assert drawn_after_the_message(at) == []
     assert [title.value for title in at.title] == ["Actors"]
-    assert at.info[0].value == "No event matches these filters."
+    assert at.info[0].value == "No incident matches these filters."
     assert not at.expander
     assert not at.get("plotly_chart")
     assert not page_links(at)
