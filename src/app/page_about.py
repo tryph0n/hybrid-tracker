@@ -4,17 +4,11 @@ from collections.abc import Callable
 
 import streamlit as st
 
-from app import page_credits
-from app.blocks import CREDITS_ICON, TEXT_WIDTH
+from app import page_credits, page_data
+from app.blocks import CREDITS_ICON, DATA_ICON, TEXT_WIDTH
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.pages import ABOUT_PATH, ABOUT_TITLE
-from tracker.sources import (
-    DATASETS,
-    LICENSE_URL,
-    MAINTAINER,
-    REPOSITORY_URL,
-    dataset_url,
-)
+from tracker.sources import LICENSE_URL, MAINTAINER, REPOSITORY_URL
 
 URL_PATH = ABOUT_PATH
 TITLE = ABOUT_TITLE
@@ -23,16 +17,12 @@ DESCRIPTION = lazy_gettext(
 )
 
 
-def dataset_link(family: str) -> str:
-    """Return the Markdown link to the Hub page of the dataset of a licence family."""
-    return f"[{DATASETS[family]}]({dataset_url(family)})"
-
-
 def render(page_of: Callable[[str], st.Page]) -> None:
     """Draw the maintainer, the licences and the way to contribute.
 
     Args:
-        page_of: Gives the page of an address path, for the link to the Credits page.
+        page_of: Gives the page of an address path, for the links to the Credits
+            and the Data and method pages.
     """
     st.title(gettext("About"))
     st.markdown(gettext("Maintainer: {name}").format(name=MAINTAINER), width=TEXT_WIDTH)
@@ -43,16 +33,16 @@ def render(page_of: Callable[[str], st.Page]) -> None:
         width=TEXT_WIDTH,
     )
     st.markdown(
-        gettext("Open dataset: CC BY 4.0, on the Hub as {dataset}").format(
-            dataset=dataset_link("open")
+        gettext(
+            'The licences of the published datasets are in the section "{section}" '
+            "of the page {page}."
+        ).format(
+            section=page_data.SECTIONS["published-datasets"], page=page_data.TITLE
         ),
         width=TEXT_WIDTH,
     )
-    st.markdown(
-        gettext("NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}").format(
-            dataset=dataset_link("nc")
-        ),
-        width=TEXT_WIDTH,
+    st.page_link(
+        page_of(page_data.URL_PATH), label=str(page_data.TITLE), icon=DATA_ICON
     )
     st.page_link(
         page_of(page_credits.URL_PATH),

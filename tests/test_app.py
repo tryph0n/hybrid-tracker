@@ -412,18 +412,24 @@ def test_the_data_page_says_it_ignores_the_filters_and_explains_the_events_count
     assert "Blank: the source holds no incidents" in help_text
 
 
-def test_the_data_page_sends_to_the_about_page_for_the_datasets_with_no_query(
-    sample_data_dir,
+def test_the_published_datasets_section_links_each_dataset_with_its_licence(
+    sample_data_dir, monkeypatch
 ):
+    monkeypatch.setitem(DATASETS, "open", "someone/renamed-open")
+    monkeypatch.setitem(DATASETS, "nc", "someone/renamed-nc")
+
     at = open_page(run_app(), "data")
 
     texts = [md.value for md in at.markdown]
-    assert "The About page gives the published datasets and their licences." in texts
-    assert "on the Hub as" not in " ".join(texts)
-    (link,) = [i for i in page_links(at) if i.proto.label == "About"]
-    assert link.proto.page == "about"
-    assert link.query_string == ""
-    assert open_page(at, "about").title[0].value == "About"
+    assert (
+        "Open dataset: CC BY 4.0, on the Hub as [someone/renamed-open]"
+        "(https://huggingface.co/datasets/someone/renamed-open)"
+    ) in texts
+    assert (
+        "NonCommercial dataset: CC BY-NC 4.0, on the Hub as [someone/renamed-nc]"
+        "(https://huggingface.co/datasets/someone/renamed-nc)"
+    ) in texts
+    assert not [i for i in page_links(at) if i.proto.label == "About"]
 
 
 def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_the_links(
@@ -445,7 +451,6 @@ def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_t
         "(https://github.com/tryph0n/hybrid-tracker/issues/new?template=data-error.yml)"
     ) in text
     assert "Report an error in the source data to that source." in text
-    assert "on the Hub as" not in text
     assert not at.exception
 
 
@@ -4384,32 +4389,26 @@ def test_a_link_under_the_sources_table_opens_the_credits_page(sample_data_dir):
     assert open_page(at, link.proto.page).markdown[0].value == THANKS
 
 
-def test_the_about_page_links_the_datasets_from_datasets_and_the_credits_page(
-    sample_data_dir, monkeypatch
+def test_the_about_page_has_no_dataset_line_and_links_the_data_page_and_the_credits_page(
+    sample_data_dir,
 ):
-    monkeypatch.setitem(DATASETS, "open", "someone/renamed-open")
-    monkeypatch.setitem(DATASETS, "nc", "someone/renamed-nc")
-
     at = open_page(run_app(), "about")
 
     text = " ".join(md.value for md in at.markdown)
     assert [title.value for title in at.title] == ["About"]
     assert "Maintainer: Samy Antoine SAAD" in text
     assert "(https://github.com/tryph0n/hybrid-tracker/blob/main/LICENSE)" in text
-    assert (
-        "CC BY 4.0, on the Hub as [someone/renamed-open]"
-        "(https://huggingface.co/datasets/someone/renamed-open)"
-    ) in text
-    assert (
-        "CC BY-NC 4.0, on the Hub as [someone/renamed-nc]"
-        "(https://huggingface.co/datasets/someone/renamed-nc)"
-    ) in text
+    assert "on the Hub as" not in text
+    assert 'in the section "Published datasets" of the page Data and method.' in text
     assert "Pull requests are not accepted" in text
     assert "(https://github.com/tryph0n/hybrid-tracker/issues/new/choose)" in text
     assert "(https://github.com/tryph0n/hybrid-tracker/blob/main/SECURITY.md)" in text
-    (link,) = page_links(at)
-    assert link.proto.label == "Credits"
-    assert link.proto.page == "credits"
+    data_link, credits_link = page_links(at)
+    assert (data_link.proto.label, data_link.proto.page) == ("Data and method", "data")
+    assert (credits_link.proto.label, credits_link.proto.page) == (
+        "Credits",
+        "credits",
+    )
 
 
 CHOICE_HINT = "Choose a line of the table to see what each source records."

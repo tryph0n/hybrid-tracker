@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 09:02+0100\n"
+"POT-Creation-Date: 2026-12-26 09:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -394,54 +394,51 @@ msgid ""
 " established fact."
 msgstr ""
 
-#: src/app/page_about.py:22
+#: src/app/page_about.py:16
 msgid "Who maintains the project, the licences and how to contribute."
 msgstr ""
 
-#: src/app/page_about.py:37 src/tracker/display/pages.py:36
+#: src/app/page_about.py:27 src/tracker/display/pages.py:36
 msgid "About"
 msgstr ""
 
-#: src/app/page_about.py:38
+#: src/app/page_about.py:28
 #, python-brace-format
 msgid "Maintainer: {name}"
 msgstr ""
 
-#: src/app/page_about.py:40
+#: src/app/page_about.py:30
 msgid "Licences"
 msgstr ""
 
-#: src/app/page_about.py:42
+#: src/app/page_about.py:32
 #, python-brace-format
 msgid "Code: [Apache License 2.0]({url})"
 msgstr ""
 
-#: src/app/page_about.py:46
+#: src/app/page_about.py:37
 #, python-brace-format
-msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
+msgid ""
+"The licences of the published datasets are in the section \"{section}\" "
+"of the page {page}."
 msgstr ""
 
-#: src/app/page_about.py:52
-#, python-brace-format
-msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
-msgstr ""
-
-#: src/app/page_about.py:63
+#: src/app/page_about.py:53
 msgid "Contribute"
 msgstr ""
 
-#: src/app/page_about.py:66
+#: src/app/page_about.py:56
 msgid ""
 "Issues are welcome. Pull requests are not accepted: each change starts "
 "from an issue that the maintainer decides."
 msgstr ""
 
-#: src/app/page_about.py:72
+#: src/app/page_about.py:62
 #, python-brace-format
 msgid "[Open an issue]({url}) with the form that fits."
 msgstr ""
 
-#: src/app/page_about.py:78
+#: src/app/page_about.py:68
 #, python-brace-format
 msgid "To report a vulnerability, read the [security policy]({url})."
 msgstr ""
@@ -835,8 +832,14 @@ msgid ""
 "new version of the source."
 msgstr ""
 
-#: src/app/page_data.py:410
-msgid "The About page gives the published datasets and their licences."
+#: src/app/page_data.py:406
+#, python-brace-format
+msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
+msgstr ""
+
+#: src/app/page_data.py:412
+#, python-brace-format
+msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""
 
 #: src/app/page_events.py:42 src/app/page_events.py:88
@@ -2397,3 +2400,4 @@ msgstr ""
 #: src/tracker/sources/stanford.py:922
 msgid "GNSS interference by day"
 msgstr ""
+
