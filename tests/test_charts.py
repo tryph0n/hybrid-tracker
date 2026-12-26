@@ -24,7 +24,7 @@ from tracker.display.charts import (
 from tracker.display.country_map import outline_name
 from tracker.display.design import blend
 from tracker.display.labels import FIELD_LABELS
-from tracker.display.views import Place
+from tracker.display.views import Place, stop_mark
 from tracker.paths import STATIC_DIR
 from tracker.schema import EUROPEAN_STATES
 
@@ -896,22 +896,157 @@ def test_a_selection_with_no_date_has_no_bins():
     assert charts.timeline_bins(pd.Series([], dtype="datetime64[ns]"), True) is None
 
 
-def test_a_timeline_given_bins_ranges_over_the_whole_first_and_last_bars():
-    bins = (pd.Timestamp("2026-11-02"), pd.Timestamp("2026-12-07"))
+def weekly_bars(count, start="2026-09-28"):
+    """One incident in each of `count` weeks, from the Monday `start`."""
+    first = pd.Timestamp(start)
+    days = [first + pd.Timedelta(weeks=week, days=2) for week in range(count)]
+    return pd.DataFrame({"line_date": days, "value": "Air"})
+
+
+def monthly_bars(count):
+    """One incident in each of `count` months, from July 2025."""
+    days = [
+        pd.Timestamp("2025-07-10") + pd.DateOffset(months=month)
+        for month in range(count)
+    ]
+    return pd.DataFrame({"line_date": days, "value": "Air"})
+
+
+@pytest.mark.parametrize(
+    ("bins", "first", "last"),
+    [
+        (None, "2026-09-28", "2026-10-12"),
+        (("2026-09-14", "2026-10-26"), "2026-09-14", "2026-10-26"),
+    ],
+    ids=["its-own-bars", "the-bins-of-a-wider-selection"],
+)
+def test_a_timeline_ranges_over_the_whole_first_and_last_bars(bins, first, last):
+    shared = bins and tuple(map(pd.Timestamp, bins))
     half_bin = pd.Timedelta(days=3.5)
 
-    fig = timeline_chart(timeline_frame(), config_theme(False), True, (), bins=bins)
+    xaxis = timeline_chart(
+        weekly_bars(3), config_theme(False), True, (), bins=shared
+    ).layout.xaxis
 
-    assert tuple(pd.Timestamp(x) for x in fig.layout.xaxis.range) == (
-        bins[0] - half_bin,
-        bins[1] + half_bin,
+    assert tuple(pd.Timestamp(x) for x in xaxis.range) == (
+        pd.Timestamp(first) - half_bin,
+        pd.Timestamp(last) + half_bin,
     )
-    assert (
-        timeline_chart(
-            timeline_frame(), config_theme(False), True, ()
-        ).layout.xaxis.range
-        is None
+
+
+WEEK_MS = 604_800_000
+
+
+@pytest.mark.parametrize(
+    ("weeks", "step_ms"),
+    [
+        (5, WEEK_MS),
+        (6, 2 * WEEK_MS),
+        (10, 2 * WEEK_MS),
+        (11, 3 * WEEK_MS),
+        (14, 3 * WEEK_MS),
+    ],
+)
+def test_weekly_labels_start_on_the_first_monday_and_step_by_the_weeks_that_fit(
+    weeks, step_ms
+):
+    xaxis = timeline_chart(
+        weekly_bars(weeks), config_theme(False), True, ()
+    ).layout.xaxis
+
+    assert pd.Timestamp(xaxis.tick0) == pd.Timestamp("2026-09-28")
+    assert xaxis.dtick == step_ms
+
+
+@pytest.mark.parametrize(
+    ("months", "step"),
+    [(7, "M1"), (8, "M2"), (14, "M2"), (15, None)],
+)
+def test_monthly_labels_are_months_and_a_range_above_14_months_stays_automatic(
+    months, step
+):
+    xaxis = timeline_chart(
+        monthly_bars(months), config_theme(False), False, ()
+    ).layout.xaxis
+
+    assert xaxis.dtick == step
+    assert xaxis.tick0 == (None if step is None else pd.Timestamp("2025-07-01"))
+
+
+@pytest.mark.parametrize(
+    ("weekly", "first_bin"),
+    [(True, "2026-11-23"), (False, "2026-11-01")],
+    ids=["weekly", "monthly"],
+)
+def test_labels_start_on_a_bin_when_a_source_stops_before_the_first_bar(
+    weekly, first_bin
+):
+    frame = pd.DataFrame({"line_date": pd.to_datetime(["2026-12-16"]), "value": "Air"})
+    line = stop_mark(pd.Timestamp("2026-11-25"), weekly)
+
+    xaxis = timeline_chart(
+        frame, config_theme(False), weekly, (("CEDB", line),)
+    ).layout.xaxis
+
+    assert pd.Timestamp(xaxis.tick0) == pd.Timestamp(first_bin)
+
+
+@pytest.mark.parametrize(
+    ("stopped", "anchor", "shift"),
+    [("2026-09-30", "left", 4), ("2026-11-04", "right", -4)],
+    ids=["line-in-the-left-half", "line-in-the-right-half"],
+)
+def test_the_text_of_a_stop_line_is_on_the_side_of_the_line_that_has_more_room(
+    stopped, anchor, shift
+):
+    line = stop_mark(pd.Timestamp(stopped), True)
+
+    fig = timeline_chart(weekly_bars(6), config_theme(False), True, (("CEDB", line),))
+
+    note = fig.layout.annotations[0]
+    assert (note.xanchor, note.xshift) == (anchor, shift)
+
+
+@pytest.mark.parametrize("weekly", [True, False], ids=["weekly", "monthly"])
+def test_the_range_holds_the_line_of_a_source_that_stops_in_the_bin_of_the_last_bar(
+    weekly,
+):
+    days = pd.to_datetime(["2026-08-19", "2026-10-28"])
+    frame = pd.DataFrame({"line_date": days, "value": "Air"})
+    line = stop_mark(days[1], weekly)
+
+    xaxis = timeline_chart(
+        frame, config_theme(False), weekly, (("CEDB", line),)
+    ).layout.xaxis
+
+    low, high = (pd.Timestamp(x) for x in xaxis.range)
+    assert low < line < high
+
+
+def test_the_count_axis_ends_below_the_stop_texts_and_fits_the_bars_as_with_no_text():
+    busy = pd.concat([weekly_bars(6)] * 6)
+    line = stop_mark(pd.Timestamp("2026-09-30"), True)
+
+    marked, plain = (
+        timeline_chart(busy, config_theme(False), True, marks).layout
+        for marks in ((("CEDB", line), ("Leiden", line)), ())
     )
+
+    assert marked.yaxis.domain[1] < min(note.y for note in marked.annotations)
+    assert marked.yaxis.range is None
+    assert marked.yaxis.autorangeoptions == plain.yaxis.autorangeoptions
+
+
+def test_a_long_monthly_timeline_keeps_its_height_and_the_stop_text_on_the_right_of_the_line():
+    line = stop_mark(pd.Timestamp("2026-06-04"), False)
+
+    fig = timeline_chart(
+        monthly_bars(30), config_theme(False), False, (("CEDB", line),)
+    )
+
+    note = fig.layout.annotations[0]
+    assert (note.xanchor, note.xshift) == ("left", 4)
+    assert fig.layout.yaxis.domain[1] == 1
 
 
 def incidents_in(domain, count):
