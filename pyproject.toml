@@ -37,6 +37,7 @@ pipeline = [
 ]
 docs = [
     "furo==2025.12.19",
+    "linkify-it-py==2.2.3",
     "myst-parser==5.2.1",
     "sphinx==9.2.0",
     "sphinx-autoapi==3.9.0",

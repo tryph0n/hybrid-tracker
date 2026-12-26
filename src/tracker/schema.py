@@ -24,24 +24,24 @@ ORIGIN_NOTE = "the state being the country of origin of the group"
 # Column order of the clean and published tables.
 COLUMNS = [
     "event_id",  # "<source>:<native id>", unique across the whole dataset
-    "source",  # key of tracker.sources.SOURCES
+    "source",  # key of the source, as in the sources table and on the page Sources and licences
     "date",  # event start, YYYY-MM-DD (UTC date when the source gives a time)
     "end_date",  # end of a campaign, YYYY-MM-DD, not before date, empty for a single incident
     "date_precision",  # "day", "approximate" (day marked approximate), "month" (on the 1st), "year" (on 1 January)
     "countries",  # ISO 3166-1 alpha-2 codes joined by ";", empty for open sea or a row that names only a region
     "place",  # free-text location as given by the source
-    "lat",  # decimal degrees, empty when the source has no coordinates
-    "lon",  # decimal degrees, empty when the source has no coordinates
-    "geo_precision",  # "exact" (coordinates), "place" (named place), "country", "sea" (only a sea named), "region" (only a region or an organisation of states named, no country)
-    "domain",  # one of DOMAINS, the field of the event
-    "category",  # one of CATEGORIES, and a category of the domain
+    "lat",  # latitude in decimal degrees, from the source or, when geo_precision is "place", from the GeoNames town that the build finds; empty when there is neither
+    "lon",  # longitude in decimal degrees, filled or empty as lat
+    "geo_precision",  # "exact" (coordinates from the source), "place" (named place), "country", "sea" (only a sea named), "region" (only a region or an organisation of states named, no country)
+    "domain",  # field of the event
+    "category",  # kind of event; each category belongs to one domain
     "subcategory",  # the source's own label, untouched
     "title",  # one-line description in English
-    "event_status",  # one of EVENT_STATUSES: is the event itself established?
-    "drone_presence",  # one of DRONE_PRESENCES: does an authority attribute it to a drone? Empty when the source has no such field
+    "event_status",  # is the event itself established?
+    "drone_presence",  # does an authority attribute the event to a drone? Empty when the source has no such field
     "actors",  # linked states, ISO 3166-1 alpha-2 codes joined by ";", empty when attribution is none
     "actor_name",  # canonical names of the threat_actors table (for example "APT28") joined by "; ", empty when no name matches a single group
-    "attribution",  # one of ATTRIBUTIONS: who attributes the event to the actors?
+    "attribution",  # how strong the link to the actors is; "none" when nobody attributes the event
     "attributed_by",  # who made the link between the event and the actors
     "url",  # page with details and references
 ]
@@ -51,7 +51,7 @@ COLUMNS = [
 CLUSTER_COLUMNS = [
     "cluster_id",  # the incident: event_id of the canonical row of the cluster
     "n_sources",  # number of sources that have a row in the cluster
-    "is_canonical",  # true on the one row of each cluster from the first source in the order; it gives the id, not the other fields
+    "is_canonical",  # true on the one row of each cluster from the first source in the order
 ]
 
 PUBLISHED_COLUMNS = [*COLUMNS, *CLUSTER_COLUMNS]
@@ -101,19 +101,26 @@ COUNTRY_FROM_CLUSTER = "misp-galaxy"
 COUNTRY_FROM_CURATION = "curation"
 """`country_source` of a country that `curation/actors.csv` gives."""
 
-# Columns of the sources table, in file order; `source` is the registry key.
-SOURCE_COLUMNS = ["source", "title", "kind", "homepage", "licence", "citation"]
+# Columns of the sources table, in file order.
+SOURCE_COLUMNS = [
+    "source",  # key of the source, as in the column source of the other tables
+    "title",  # full name of the source
+    "kind",  # "live" (each data run reads the source again) or "static" (a frozen copy, updated by hand)
+    "homepage",  # page of the source
+    "licence",  # terms that let the project publish the data of the source
+    "citation",  # credit line to copy when you use the data of the source
+]
 
 # Columns of the quality table that the data run writes and the pages read.
-QUALITY_SOURCE = "source"
-QUALITY_RUN_AT = "run_at"
-QUALITY_ROWS = "rows"
-QUALITY_ROWS_ADDED = "rows_added"
-QUALITY_ROWS_REMOVED = "rows_removed"
-QUALITY_LATEST_EVENT_DATE = "latest_event_date"
-QUALITY_LAST_FETCH_AT = "last_fetch_at"
-QUALITY_DOWNLOADED_AT = "downloaded_at"
-QUALITY_UPDATED_BY_SOURCE = "updated_by_source"
+QUALITY_SOURCE = "source"  # key of the source
+QUALITY_RUN_AT = "run_at"  # time of the data run, ISO 8601, in UTC
+QUALITY_ROWS = "rows"  # rows that the source has after the run
+QUALITY_ROWS_ADDED = "rows_added"  # rows that the previous run did not have; always 0 for a context table
+QUALITY_ROWS_REMOVED = "rows_removed"  # rows of the previous run that are gone; always 0 for a context table
+QUALITY_LATEST_EVENT_DATE = "latest_event_date"  # date of the newest event or day
+QUALITY_LAST_FETCH_AT = "last_fetch_at"  # time of the last download that worked, also when the file had not changed
+QUALITY_DOWNLOADED_AT = "downloaded_at"  # time of the download that gave these rows
+QUALITY_UPDATED_BY_SOURCE = "updated_by_source"  # time of the last change that the source states, empty when it states none
 
 DAY_FORMAT = "%Y-%m-%d"
 """`strftime` format of the published dates."""

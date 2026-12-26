@@ -5,3 +5,9 @@ pre.mermaid > svg {
   max-width: 100% !important;
   height: auto !important;
 }
+
+/* The dark theme of Mermaid writes light grey on grey behind an arrow label: a
+   contrast of 4.4 to 1, under the 4.5 to 1 of WCAG 2.2, 1.4.3. */
+pre.mermaid .edgeLabel p {
+  background-color: var(--color-background-primary) !important;
+}
