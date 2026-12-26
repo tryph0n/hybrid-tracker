@@ -1250,12 +1250,17 @@ keep `if:` out of these jobs, so a required check always runs.
   `IMAGE_TAG`. The poll also wakes a sleeping free service, and the job is
   skipped with the deploy when the secret is not set.
 - The Docker build check builds the image
-  without pushing it, starts the container, and waits for `/_stcore/health` to
-  answer 200. It then starts a second container with no network, and waits up
-  to 90 s for the log line `start: Warm-up done`: the warm-up must read the
-  snapshot of the image, so a failed warm-up fails the check. The first container
-  must also log the line `start: Arrow memory pool: system`. It then installs
-  Chromium and runs `browser_tests` against the first container (the page
+  without pushing it, and checks the user and the health check of the image. It
+  then starts two containers at once: the first, and a second with no network.
+  It installs Chromium while they warm up, then runs the waits. Each wait counts
+  its limit from the start of its own container, not from the start of its poll:
+  60 s for `/_stcore/health` to answer 200, 120 s for the Docker health status
+  `healthy`, 60 s for the first warm-up line, and 90 s for the line
+  `start: Warm-up done` of the second container (it reads the snapshot of the
+  image, so a failed warm-up fails the check). A wait that times out prints the
+  log of its container and fails. The browser tests start only after every one
+  of these checks, and no step starts or stops a container after that. The first container
+  must also log the line `start: Arrow memory pool: system`. The check then runs `browser_tests` against the first container (the page
   list, in both languages, both themes and both widths, plus the address bar,
   the language switch and the swipe over the charts; the check of the checks,
   `test_checks.py`, serves its small apps from the checkout on the runner), and uploads the

@@ -104,13 +104,15 @@ flowchart LR
 | Changelog | Check the draft of the history |  | `uv run pytest tests/test_changelog_draft.py::test_the_history_gives_the_eight_data_entries_once_each` |
 | Docker build check | Build the image |  | `docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc` |
 | Docker build check | Check the user and the health check |  | a script |
-| Docker build check | Start the container and wait for the health answer |  | a script |
+| Docker build check | Start both containers |  | a script |
+| Docker build check | Install the browser |  | a script |
+| Docker build check | Wait for the health answer |  | a script |
+| Docker build check | Wait for the Docker health status |  | a script |
 | Docker build check | Check that the container serves the country map files |  | a script |
 | Docker build check | Check that the container serves the basemap style files |  | a script |
 | Docker build check | Check that the container runs the entry with the warm-up |  | a script |
 | Docker build check | Check that the container logs the Arrow memory pool as system |  | a script |
 | Docker build check | Check that the warm-up reads the snapshot with no network |  | a script |
-| Docker build check | Install the browser |  | a script |
 | Docker build check | Run the browser tests against the container |  | a script |
 | Docker build check | Upload the screenshots | `${{ !cancelled() }}` | `actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 

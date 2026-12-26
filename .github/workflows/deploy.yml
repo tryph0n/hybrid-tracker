@@ -104,6 +104,8 @@ jobs:
       - name: Set up Buildx
         if: steps.image.outputs.published != 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
       # Build once into the local daemon and scan it, so a vulnerable image is
       # never pushed. A push straight to the registry is what carries the
       # BuildKit attestations, so the image is built a second time for it (the
@@ -146,6 +148,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Fail on a critical finding that has a fix
         if: steps.image.outputs.published != 'true'
+        # The report scan above has installed Trivy and downloaded the DB: this
+        # scan reuses both, so it runs on the same DB as the report.
+        env:
+          TRIVY_SKIP_DB_UPDATE: "true"
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.image.outputs.image }}
@@ -153,6 +159,8 @@ jobs:
           exit-code: "1"
           ignore-unfixed: true
           scanners: vuln
+          cache: false
+          skip-setup-trivy: true
           severity: CRITICAL
       # The login comes after the third-party scan steps, so the token is not
       # in ~/.docker/config.json while they run.
@@ -232,7 +240,7 @@ jobs:
               echo "$APP_URL serves $tag"
               exit 0
             fi
-            sleep 15
+            sleep 5
           done
           echo "$APP_URL did not serve $tag within 10 minutes"
           exit 1
