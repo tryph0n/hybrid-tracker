@@ -370,10 +370,12 @@ def empty_cell_note() -> str:
 def sideways_note() -> str:
     """The note of a table with a column for each domain, which a phone cannot show whole.
 
-    It names the narrow screen, because the dashboard cannot read the width of
+    It starts with its condition, because the dashboard cannot read the width of
     the screen and shows the note at each width.
     """
-    return gettext("On a narrow screen, scroll the table sideways to see every domain.")
+    return gettext(
+        "When the table is wider than the page, scroll it sideways to see every domain."
+    )
 
 
 def timeline_table_note(weekly: bool) -> str:

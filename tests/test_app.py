@@ -2603,7 +2603,7 @@ def test_the_table_under_the_bars_lists_the_bars_in_their_order_with_the_same_co
     assert pd.isna(germany["Air"])
     assert (
         "An empty cell means no incident. "
-        "On a narrow screen, scroll the table sideways to see every domain."
+        "When the table is wider than the page, scroll it sideways to see every domain."
         in captions(map_page)
     )
     assert list(table.columns) == [
