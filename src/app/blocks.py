@@ -177,7 +177,7 @@ class TileLink:
     """The query parameters of the link."""
 
 
-def incidents_link(
+def place_link(
     label: str, incidents_page: st.Page, params: dict[str, list[str]], code: str
 ) -> TileLink:
     """Return the link that opens the Incidents page on one part of the incidents.
@@ -212,7 +212,7 @@ def filter_link(
     view = view_state()
     params = view_params(view, view_query({**view.values, **changes}, view.published))
     params[TOKEN_PARAM] = [next_link_token()]
-    return incidents_link(label, incidents_page, params, WHERE_ALL)
+    return place_link(label, incidents_page, params, WHERE_ALL)
 
 
 def chart_theme(dark: bool) -> Theme:
@@ -325,7 +325,7 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
 
 def list_all_link(incidents_page: st.Page, params: dict[str, list[str]]) -> TileLink:
     """Return the link "All incidents", the same on every page that has it."""
-    return incidents_link(str(LIST_ALL_LABEL), incidents_page, params, WHERE_ALL)
+    return place_link(str(LIST_ALL_LABEL), incidents_page, params, WHERE_ALL)
 
 
 def rank_countries_link(
@@ -461,7 +461,7 @@ def count_tiles(
                 part.label,
                 formats.number(part.incidents),
                 help=part.help,
-                link=incidents_link(part.label, incidents_page, params, part.code),
+                link=place_link(part.label, incidents_page, params, part.code),
             )
             for part in tiles
         ]
@@ -531,7 +531,7 @@ def stops_note(stops: list[SourceStop]) -> None:
 
 
 def shown_or_message(tables: Tables) -> Shown | None:
-    """Return the tables to draw, or draw the message that no event matches and return `None`.
+    """Return the tables to draw, or draw the message that no incident matches and return `None`.
 
     The message and the notes of the stops come from here for every page that
     needs incidents, so the pages do not drift. The page returns when it gets
