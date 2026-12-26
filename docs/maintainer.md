@@ -1068,6 +1068,9 @@ names.
 | alias | alias |
 | table (data table: quality table, published tables) | table (table de qualité, tables publiées) |
 | table drawn on a page (Sources table) | tableau (tableau Sources) |
+| chart, bar chart | graphique, diagramme à barres |
+| map (a chart) | carte |
+| field (of a record) | champ |
 | GNSS interference | interférences GNSS |
 | layer (on the map), cell (H3), outline | couche, cellule, contour |
 | aircraft, aircraft-hour | aéronef, heure-aéronef (plural heures-aéronef) |
