@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from app.blocks import TEXT_WIDTH, column_config
+from app.blocks import TEXT_WIDTH, column_config, toolbar_space
 from tracker.display import formats
 from tracker.display.i18n import gettext
 from tracker.display.views import RECORDS_LABELS, records_table
@@ -19,6 +19,7 @@ def records_section(events: pd.DataFrame, table: pd.DataFrame) -> None:
         events: The prepared events.
         table: The Sources table from `sources_table`.
     """
+    toolbar_space()
     st.dataframe(
         records_table(events, table),
         alt=gettext("What each event source records, with its rows in each domain"),

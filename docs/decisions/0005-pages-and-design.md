@@ -107,6 +107,11 @@ for each published column and one column for each source. Reason: the table
 and its detail spoke two vocabularies for one incident, so the reader had to
 open the definitions to join them.
 
+2026-12-26: issue #72 adds the keys to the hint of the Incidents page: "With the
+keyboard, move to the line and press Shift+Space." Reason: Space and Enter open
+the cell and choose nothing, and no text of the page named the keys that choose a
+line. The decision does not change.
+
 2026-12-22: issue #628 puts the hint of the Incidents page, "Choose a line of the
 table to see what each source records.", in an information box right above the
 table, drawn once the list is not empty and kept when a line is chosen. Reason:
@@ -494,6 +499,12 @@ rules for a chart, with their reasons:
 - A table has the same counts as its chart. Where a cell can be empty, a note
   above the table says that an empty cell means no incident. For a timeline, it
   also says that a week or month with no incident has no row.
+- A table that a phone cannot show whole has a last sentence in its note: scroll
+  the table sideways to see every domain. At a width of 390 px the table of the
+  months ends right after "Cyber", with no cut column and no scrollbar, so a
+  reader can miss the counts of the hidden domains. Streamlit does not
+  tell the script the width of the screen, so the sentence also shows on a wide
+  one.
 - The two maps have a link and not a table, because a second copy of a long
   list on the same page helps no reader.
 - The card of the points map on Geography holds the link "At a place" to the

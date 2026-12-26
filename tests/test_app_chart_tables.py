@@ -11,6 +11,7 @@ import plotly.io as pio
 import pytest
 from conftest import events_path, read_events
 from figure_helpers import decoded
+from streamlit.testing.v1 import AppTest
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
     fake_hub,
@@ -60,13 +61,39 @@ def test_a_closed_expander_draws_no_table_and_an_open_one_draws_it_and_closing_u
         f"{DOMAIN_TABLE}{group}",
     ]
     assert months.value.columns[0] == "Month"
-    assert "An empty cell means no incident. A month with no incident has no row." in [
-        c.value for c in at.caption
-    ]
+    note = "An empty cell means no incident. A month with no incident has no row."
+    assert [c for c in at.caption if c.value.startswith(note)]
     assert json.loads(months.proto.columns)["Month"]["pinned"] is True
     open_box(at, "table_timeline", False)
     open_box(at, "table_domains", False)
     assert [t.proto.alt for t in at.dataframe] == closed
+
+
+def draw_one_table(count: int) -> None:
+    """Draw a chart table of `count` columns with a caption."""
+    import pandas as pd
+
+    from app.blocks import chart_table
+
+    table = pd.DataFrame({f"column {n}": [n] for n in range(count)})
+    chart_table(table, "A table", "A caption.")
+
+
+@pytest.mark.parametrize(
+    ("count", "caption"),
+    [
+        pytest.param(5, "A caption.", id="fits-a-phone"),
+        pytest.param(
+            6,
+            "A caption. Scroll the table sideways to see every domain.",
+            id="wider-than-a-phone",
+        ),
+    ],
+)
+def test_only_a_chart_table_wider_than_a_phone_says_to_scroll_sideways(count, caption):
+    at = AppTest.from_function(draw_one_table, args=(count,)).run()
+
+    assert [c.value for c in at.caption] == [caption]
 
 
 def test_the_tables_of_the_overview_have_the_counts_of_the_bars(

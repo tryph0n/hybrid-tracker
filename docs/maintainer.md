@@ -1219,7 +1219,8 @@ The scan does not judge the contrast of these texts, so check them in another wa
 - the text of a chart (axe cannot decide, and the scan reports only violations);
 - the cells of a table and the labels of the map (drawn in a canvas);
 - the content of an iframe;
-- what a click opens;
+- what a click opens, except the detail of an incident with "All fields" open
+  (`browser_tests/test_incidents_detail.py`);
 - the options that scroll inside a filter;
 - the closed sidebar at phone width;
 - the end of the sidebar when it is longer than the page (About).

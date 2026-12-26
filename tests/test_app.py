@@ -2469,6 +2469,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         "plotly_chart",
         "markdown",
         "caption",
+        "space",
         "dataframe",
         "flex_container",
         "header",
@@ -2480,7 +2481,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
     assert "approximate" in section[26].value
     assert section[36].value == f"9 {BARS_TITLE}"
     assert section[39].value.startswith(BARS_LIMIT)
-    assert section[43].value == "Incidents per country"
+    assert section[44].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 3
     assert section[25].value.startswith(
@@ -2490,7 +2491,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
     assert pio.from_json(section[38].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
-    assert pio.from_json(section[44].proto.spec).data[0].type == "choropleth"
+    assert pio.from_json(section[45].proto.spec).data[0].type == "choropleth"
 
 
 def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
@@ -2600,7 +2601,10 @@ def test_the_table_under_the_bars_lists_the_bars_in_their_order_with_the_same_co
     germany = table[table["Country"] == "Germany"].iloc[0]
     assert (germany[NO_POINT_COLUMN], germany["Information"]) == (3, 3)
     assert pd.isna(germany["Air"])
-    assert "An empty cell means no incident." in captions(map_page)
+    assert (
+        "An empty cell means no incident. "
+        "Scroll the table sideways to see every domain." in captions(map_page)
+    )
     assert list(table.columns) == [
         "Country",
         ALL_INCIDENTS_COLUMN,
@@ -4471,7 +4475,10 @@ def test_the_about_page_has_no_dataset_line_and_links_the_data_page_and_the_cred
     )
 
 
-CHOICE_HINT = "Choose a line of the table to see what each source records."
+CHOICE_HINT = (
+    "Choose a line of the table to see what each source records. "
+    "With the keyboard, move to the line and press Shift+Space."
+)
 
 
 def choose(at: AppTest, *positions: int) -> AppTest:

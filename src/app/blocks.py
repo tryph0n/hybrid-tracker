@@ -38,6 +38,7 @@ from tracker.display.texts import (
     domain_table_label,
     filter_line,
     place_help,
+    sideways_note,
     stop_texts,
     timeline_table_alt,
     timeline_table_label,
@@ -64,6 +65,12 @@ About 80 characters or fewer per line, the limit of WCAG 2.2 1.4.8 (AAA). Stream
 caps a width in pixels at the width of its parent, so a narrow window is unchanged.
 """
 
+PHONE_COLUMNS = 5
+"""The most columns of a chart table that a phone shows whole: the text and four counts.
+
+At a width of 390 px, the edge of the table can fall right after a column. Nothing
+then shows that there are more: Streamlit draws no scrollbar.
+"""
 
 LINE_RESET_KEY = "line_reset_filters"
 """The key of the Reset filters button next to the filter line."""
@@ -302,6 +309,7 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
         "assessed": gettext("Assessed"),
         "claimed": gettext("Claimed"),
     }
+    toolbar_space()
     st.dataframe(
         top[["state", "incidents", *levels, "origin_only"]],
         alt=gettext("States named by the sources, with the incidents at each level"),
@@ -731,16 +739,31 @@ def incident_table(
     )
 
 
+def toolbar_space() -> None:
+    """Keep the text above a table clear of the toolbar of the table.
+
+    The toolbar of `st.dataframe` lies over the end of the element above the
+    table, and a touch screen always shows it. Call this between a table and a
+    text that can be as wide as a phone.
+    """
+    st.space("xsmall")
+
+
 def chart_table(table: pd.DataFrame, alt: str, caption: str = "") -> None:
     """Draw the table behind a chart: its first column is text, pinned, and the others are counts.
+
+    A table of more than `PHONE_COLUMNS` columns also says how to see them all.
 
     Args:
         table: The table, from `tracker.display.chart_tables`.
         alt: The accessible name of the table.
         caption: A caption above the table, or an empty text for none.
     """
+    if len(table.columns) > PHONE_COLUMNS:
+        caption = f"{caption} {sideways_note()}".lstrip()
     if caption:
         st.caption(caption)
+        toolbar_space()
     label, *numbers = table.columns
     st.dataframe(
         table,

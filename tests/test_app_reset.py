@@ -4,6 +4,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
+    CHOICE_HINT,
     clear_streamlit_cache,
     fake_hub,
     incidents_at,
@@ -143,9 +144,7 @@ def test_a_search_that_matches_nothing_enables_the_button_and_one_click_lists_th
 
     assert at.text_input(key="search").value == ""
     assert "search" not in at.query_params
-    assert [i.value for i in at.info] == [
-        "Choose a line of the table to see what each source records."
-    ]
+    assert [i.value for i in at.info] == [CHOICE_HINT]
     assert len(at.dataframe[0].value) == 18
     assert button(at).disabled
 

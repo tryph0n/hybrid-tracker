@@ -367,6 +367,11 @@ def empty_cell_note() -> str:
     return gettext("An empty cell means no incident.")
 
 
+def sideways_note() -> str:
+    """The note of a table that can be wider than the screen, with a column for each domain."""
+    return gettext("Scroll the table sideways to see every domain.")
+
+
 def timeline_table_note(weekly: bool) -> str:
     """The note of the table of a timeline: its empty cells and its missing bins.
 

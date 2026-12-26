@@ -170,7 +170,9 @@ def render(loaded: cache.Loaded) -> None:
         st.info(gettext("No incident matches this search and this place."))
         return
     link_sources = shown.link_sources
-    st.info(gettext("Choose a line of the table to see what each source records."))
+    hint = gettext("Choose a line of the table to see what each source records.")
+    keys = gettext("With the keyboard, move to the line and press Shift+Space.")
+    st.info(f"{hint} {keys}")
     chosen = incident_table(
         lines,
         link_sources,
