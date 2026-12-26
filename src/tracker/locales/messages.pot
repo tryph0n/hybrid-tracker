@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 09:05+0100\n"
+"POT-Creation-Date: 2026-12-26 09:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -394,51 +394,51 @@ msgid ""
 " established fact."
 msgstr ""
 
-#: src/app/page_about.py:16
+#: src/app/page_about.py:22
 msgid "Who maintains the project, the licences and how to contribute."
 msgstr ""
 
-#: src/app/page_about.py:27 src/tracker/display/pages.py:36
+#: src/app/page_about.py:33 src/tracker/display/pages.py:39
 msgid "About"
 msgstr ""
 
-#: src/app/page_about.py:28
+#: src/app/page_about.py:34
 #, python-brace-format
 msgid "Maintainer: {name}"
 msgstr ""
 
-#: src/app/page_about.py:30
+#: src/app/page_about.py:36
 msgid "Licences"
 msgstr ""
 
-#: src/app/page_about.py:32
+#: src/app/page_about.py:38
 #, python-brace-format
 msgid "Code: [Apache License 2.0]({url})"
 msgstr ""
 
-#: src/app/page_about.py:37
+#: src/app/page_about.py:43
 #, python-brace-format
 msgid ""
 "The licences of the published datasets are in the section \"{section}\" "
 "of the page {page}."
 msgstr ""
 
-#: src/app/page_about.py:53
+#: src/app/page_about.py:55
 msgid "Contribute"
 msgstr ""
 
-#: src/app/page_about.py:56
+#: src/app/page_about.py:58
 msgid ""
 "Issues are welcome. Pull requests are not accepted: each change starts "
 "from an issue that the maintainer decides."
 msgstr ""
 
-#: src/app/page_about.py:62
+#: src/app/page_about.py:64
 #, python-brace-format
 msgid "[Open an issue]({url}) with the form that fits."
 msgstr ""
 
-#: src/app/page_about.py:68
+#: src/app/page_about.py:70
 #, python-brace-format
 msgid "To report a vulnerability, read the [security policy]({url})."
 msgstr ""
@@ -670,7 +670,7 @@ msgstr ""
 msgid "Citation"
 msgstr ""
 
-#: src/app/page_credits.py:41 src/tracker/display/pages.py:30
+#: src/app/page_credits.py:41 src/tracker/display/pages.py:33
 msgid "Credits"
 msgstr ""
 
@@ -680,47 +680,43 @@ msgid ""
 " for their work and for the right to reuse it."
 msgstr ""
 
-#: src/app/page_data.py:42
+#: src/app/page_data.py:43
 msgid ""
 "Where the data comes from, how fresh it is, and what is counted and what "
 "is not."
 msgstr ""
 
-#: src/app/page_data.py:46 src/app/sidebar.py:201
+#: src/app/page_data.py:47 src/app/sidebar.py:201
 msgid "Sources"
 msgstr ""
 
-#: src/app/page_data.py:47
+#: src/app/page_data.py:48
 msgid "Period covered by each source"
 msgstr ""
 
-#: src/app/page_data.py:48
+#: src/app/page_data.py:49
 msgid "Freshness of each source"
 msgstr ""
 
-#: src/app/page_data.py:49
+#: src/app/page_data.py:50
 msgid "Definitions"
 msgstr ""
 
-#: src/app/page_data.py:51
+#: src/app/page_data.py:52
 msgid "Known limits"
 msgstr ""
 
-#: src/app/page_data.py:53
-msgid "Published datasets"
-msgstr ""
-
-#: src/app/page_data.py:108 src/tracker/display/pages.py:21
+#: src/app/page_data.py:109 src/tracker/display/pages.py:21
 msgid "Data and method"
 msgstr ""
 
-#: src/app/page_data.py:111
+#: src/app/page_data.py:112
 msgid ""
 "Every figure on this page is about the whole published data and ignores "
 "the filters."
 msgstr ""
 
-#: src/app/page_data.py:162
+#: src/app/page_data.py:163
 msgid ""
 "The rows of the source in the published data, whatever the filters. One "
 "incident can have rows from several sources, so the Events page, which "
@@ -728,47 +724,47 @@ msgid ""
 "incidents (see the note below)."
 msgstr ""
 
-#: src/app/page_data.py:171
+#: src/app/page_data.py:172
 msgid "Time of the download whose data this table shows."
 msgstr ""
 
-#: src/app/page_data.py:176
+#: src/app/page_data.py:177
 msgid ""
 "Date of the last change that the source gives. Blank: the source gives no"
 " date. The To column gives the newest date of its data."
 msgstr ""
 
-#: src/app/page_data.py:193
+#: src/app/page_data.py:194
 #, python-format
 msgid "%(name)s holds %(holds)s, no incidents: its Events cell is blank."
 msgstr ""
 
-#: src/app/page_data.py:221
+#: src/app/page_data.py:222
 msgid ""
 "Each bar runs from the first to the newest event day of a source. A rise "
 "in counts can follow a new source and not a real change."
 msgstr ""
 
-#: src/app/page_data.py:229
+#: src/app/page_data.py:230
 #, python-format
 msgid "No bar for %(names)s: the source gives no dates that the page can read."
 msgstr ""
 
-#: src/app/page_data.py:247
+#: src/app/page_data.py:248
 msgid "The freshness figures are missing: no quality table."
 msgstr ""
 
-#: src/app/page_data.py:270
+#: src/app/page_data.py:271
 msgid ""
 "Figures of the newest run of the quality table. Added and Removed count "
 "the rows that this run added to and removed from the source."
 msgstr ""
 
-#: src/app/page_data.py:281
+#: src/app/page_data.py:282
 msgid "Open source alerts"
 msgstr ""
 
-#: src/app/page_data.py:309
+#: src/app/page_data.py:310
 msgid ""
 "Every event of a category in scope that a source of the register records "
 "is in the data, whatever its attribution. Attribution `none` means that "
@@ -776,7 +772,7 @@ msgid ""
 "Terrorism and common crime with no state link stay out."
 msgstr ""
 
-#: src/app/page_data.py:318
+#: src/app/page_data.py:319
 msgid ""
 "A state link is a statement by a source. The project never infers a state"
 " from the nationality or origin of a perpetrator. When a source records a"
@@ -784,7 +780,7 @@ msgid ""
 "and `attributed_by` says who gives it."
 msgstr ""
 
-#: src/app/page_data.py:328
+#: src/app/page_data.py:329
 #, python-format
 msgid ""
 "Some sources record as the state the country of origin of the group that "
@@ -797,47 +793,47 @@ msgid ""
 "from a field of the source and does not derive it from the group."
 msgstr ""
 
-#: src/app/page_data.py:355
+#: src/app/page_data.py:356
 msgid "Counts are de-duplicated across sources only, not inside one source."
 msgstr ""
 
-#: src/app/page_data.py:360
+#: src/app/page_data.py:361
 msgid "A CEDB row and the EuRepoC row of one incident count twice."
 msgstr ""
 
-#: src/app/page_data.py:365
+#: src/app/page_data.py:366
 msgid ""
 "Counts over time follow the coverage of each source, shown in the chart "
 "above."
 msgstr ""
 
-#: src/app/page_data.py:372
+#: src/app/page_data.py:373
 msgid ""
 "Some dates are to the month or the year only: the event is dated the 1st "
 "of the month that the source gives, or 1 January when the source gives "
 "the year only."
 msgstr ""
 
-#: src/app/page_data.py:386
+#: src/app/page_data.py:387
 #, python-format
 msgid ""
 "To report an error in the data, [open a Data error issue](%(url)s): the "
 "form asks for the fields that a fix needs."
 msgstr ""
 
-#: src/app/page_data.py:394
+#: src/app/page_data.py:395
 msgid ""
 "Report an error in the source data to that source. For a daily source, "
 "the next refresh brings the fix. A frozen snapshot changes only with a "
 "new version of the source."
 msgstr ""
 
-#: src/app/page_data.py:406
+#: src/app/page_data.py:407
 #, python-brace-format
 msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
 msgstr ""
 
-#: src/app/page_data.py:412
+#: src/app/page_data.py:413
 #, python-brace-format
 msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""
@@ -1414,52 +1410,56 @@ msgstr ""
 msgid "What the data includes"
 msgstr ""
 
-#: src/tracker/display/pages.py:39
-msgid "All incidents"
+#: src/tracker/display/pages.py:27
+msgid "Published datasets"
 msgstr ""
 
 #: src/tracker/display/pages.py:42
-msgid "By an authority"
+msgid "All incidents"
 msgstr ""
 
 #: src/tracker/display/pages.py:45
-msgid "Rank the countries"
+msgid "By an authority"
 msgstr ""
 
 #: src/tracker/display/pages.py:48
-msgid "vs. prior 30 days"
+msgid "Rank the countries"
 msgstr ""
 
 #: src/tracker/display/pages.py:51
-msgid "Report an error"
+msgid "vs. prior 30 days"
 msgstr ""
 
 #: src/tracker/display/pages.py:54
-msgid "Source code"
+msgid "Report an error"
 msgstr ""
 
 #: src/tracker/display/pages.py:57
+msgid "Source code"
+msgstr ""
+
+#: src/tracker/display/pages.py:60
 msgid "Documentation"
 msgstr ""
 
-#: src/tracker/display/pages.py:63
+#: src/tracker/display/pages.py:66
 msgid "Data and privacy"
 msgstr ""
 
-#: src/tracker/display/pages.py:67
+#: src/tracker/display/pages.py:70
 msgid ""
 "Who receives which data of a visitor, why, for how long, and what the "
 "visitor can do."
 msgstr ""
 
-#: src/tracker/display/pages.py:72
+#: src/tracker/display/pages.py:75
 msgid ""
 "Maps and charts of drone incidents, sabotage, cyber incidents and other "
 "events in Europe since 2022, as open and NonCommercial datasets record "
 "them."
 msgstr ""
 
-#: src/tracker/display/pages.py:79
+#: src/tracker/display/pages.py:82
 msgid ""
 "A reported incident is not a confirmed one, and a confirmed one is not an"
 " attribution. An attribution is a statement of the source named in each "
@@ -2400,4 +2400,3 @@ msgstr ""
 #: src/tracker/sources/stanford.py:922
 msgid "GNSS interference by day"
 msgstr ""
-

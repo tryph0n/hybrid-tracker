@@ -408,7 +408,6 @@ flowchart TB
   module_app_overview --> module_tracker_display_views
   module_app_page_about --> module_app_blocks
   module_app_page_about --> module_app_page_credits
-  module_app_page_about --> module_app_page_data
   module_app_page_about --> module_tracker_display_i18n
   module_app_page_about --> module_tracker_display_pages
   module_app_page_about --> module_tracker_sources

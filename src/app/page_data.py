@@ -21,6 +21,7 @@ from tracker.display.pages import (
     DATA_TITLE,
     ERROR_LABEL,
     INCLUSION_HEADING,
+    PUBLISHED_DATASETS_HEADING,
 )
 from tracker.display.texts import approximate_help
 from tracker.display.views import (
@@ -50,7 +51,7 @@ SECTIONS = {
     "what-the-data-includes": INCLUSION_HEADING,
     "known-limits": lazy_gettext("Known limits"),
     "report-an-error": ERROR_LABEL,
-    "published-datasets": lazy_gettext("Published datasets"),
+    "published-datasets": PUBLISHED_DATASETS_HEADING,
 }
 """The sections of the page in page order: the fixed anchor and the heading of each.
 
