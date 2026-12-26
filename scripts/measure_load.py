@@ -6,7 +6,7 @@ browser context (headless Chromium, 1366 x 900) serves each run. A page is done
 when `data-test-script-state` of the app goes from `running` to `notRunning` and
 at least one element container exists. The charts are drawn at the last change of
 the number of drawn charts, once that number has not changed for 4 s. A page that
-has no chart element once it is done (Events, Credits, About) is done on the done
+has no chart element once it is done (Incidents, Credits, About) is done on the done
 marker alone, after the same 4 s, and has no charts-drawn measure. A drawn
 chart is a chart element that holds a Plotly chart with its SVG, as the browser
 tests count it (the probe of `browser_tests/probe.py`, which this script loads
