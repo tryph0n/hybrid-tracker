@@ -160,7 +160,7 @@ def test_the_headline_figures_are_written_in_the_page_language(
         pytest.param(2, "2 incidents dans la sélection.", id="two-is-plural"),
         pytest.param(
             1_000_000,
-            f"1{NNBSP}000{NNBSP}000 d'incidents dans la sélection.",
+            f"1{NNBSP}000{NNBSP}000 d’incidents dans la sélection.",
             id="millions-take-the-de-form",
         ),
         pytest.param(
