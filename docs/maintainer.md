@@ -1229,7 +1229,12 @@ process. It checks that the page and the charts take the theme that the visitor
 chose (System, Light or Dark, kept in the local storage of the browser) or else
 the colour scheme of the browser, that the control of the theme in the band
 works with the keyboard and keeps its choice from page to page, and that the
-band fits a phone screen.
+band fits a phone screen. It also scans the front page and the privacy page, in
+both languages and both themes, with `axe_faults` of `browser_tests/checks.py`,
+the function that `check_page` calls, so there is one scan and no copy. The
+front page is scanned with its tables open, because axe leaves out a closed
+`details` element. A last test opens the table of the timeline on a phone and
+checks that the page does not scroll sideways.
 
 ## Pipeline
 

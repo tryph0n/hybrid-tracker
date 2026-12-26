@@ -14,6 +14,7 @@ import pandas as pd
 import pytest
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
+from checks import axe_faults
 from playwright.sync_api import Browser, Page, Playwright, Route
 
 from tracker.addresses import DASHBOARD_URL, SITE_URL
@@ -710,4 +711,50 @@ def test_the_newest_incidents_are_in_view_with_wrapped_titles_and_no_horizontal_
     assert all(box["right"] <= width for box in boxes)
     assert any(box["height"] > 1.5 * box["line"] for box in boxes)
     assert page.evaluate("() => document.documentElement.scrollWidth") <= width
+    page.context.close()
+
+
+OPEN_TABLES = (
+    "() => document.querySelectorAll('details').forEach((box) => { box.open = true; })"
+)
+"""Open each `details` element of the page, so that the scan and the layout reach the tables."""
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize(
+    "path", ["en/", "fr/", "en/privacy/", "fr/privacy/"], ids=lambda path: path
+)
+def test_the_axe_scan_finds_no_fault_on_each_page_in_both_languages_and_themes_with_the_tables_open(
+    browser, site_url, scheme, path
+):
+    page = open_site(browser, site_url, scheme, path=path)
+    code = path[:2]
+    if path.count("/") == 1:
+        wait_for_charts(
+            page, theme_colours(scheme == "dark").page, f"basemap-{scheme}-{code}-"
+        )
+    page.wait_for_selector("footer")
+    page.evaluate(OPEN_TABLES)
+
+    assert axe_faults(page, scheme) == []
+    page.context.close()
+
+
+@pytest.mark.parametrize("device", ["320", "phone"])
+def test_the_table_of_the_timeline_has_its_headers_and_leaves_the_page_in_its_width_on_a_phone(
+    browser, playwright: Playwright, site_url, device
+):
+    arguments = (
+        {"viewport": {"width": 320, "height": 640}}
+        if device == "320"
+        else {**playwright.devices["iPhone 13"], "device_scale_factor": 1}
+    )
+    page = open_site(browser, site_url, "light", context_args=arguments)
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    page.evaluate(OPEN_TABLES)
+    width = page.evaluate("() => document.documentElement.clientWidth")
+
+    assert page.evaluate("() => document.documentElement.scrollWidth") <= width
+    assert page.locator("table th[scope=col]").first.is_visible()
+    assert page.locator("table tbody th[scope=row]").first.is_visible()
     page.context.close()
