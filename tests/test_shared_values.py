@@ -110,3 +110,29 @@ def test_the_snapshot_that_the_image_writes_is_the_one_the_page_reads(tmp_path):
     (tmp_path / info_path.name).write_text(line, encoding="utf-8")
     published = hub.read_snapshot(tmp_path)
     assert (published.revision, published.date) == ("a" * 40, "2026-12-01")
+
+
+def package_name(requirement):
+    return re.match(r"[A-Za-z0-9_.-]+", requirement).group().replace("_", "-")
+
+
+def build_requirement_names():
+    requires = tomllib.loads(read("pyproject.toml"))["build-system"]["requires"]
+    return [package_name(r) for r in requires]
+
+
+@pytest.mark.parametrize("name", build_requirement_names())
+def test_each_build_requirement_has_one_exact_version_and_a_hash(name):
+    """A build requirement is hash-checked only when its pin gives hashes."""
+    constraints = tomllib.loads(read("pyproject.toml"))["tool"]["uv"][
+        "build-constraint-dependencies"
+    ]
+    pins = [
+        c
+        for c in constraints
+        if isinstance(c, dict) and package_name(c["requirement"]) == name
+    ]
+    assert len(pins) == 1, f"{name} needs one build constraint with hashes"
+    assert re.search(r"==\d+(\.\d+)*$", pins[0]["requirement"])
+    assert pins[0]["hashes"]
+    assert all(h.startswith("sha256:") for h in pins[0]["hashes"])
