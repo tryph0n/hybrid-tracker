@@ -14,9 +14,9 @@ from tracker.display.pages import EVENTS_PATH
 HEADING = "Detail of the incident"
 FRAME_TITLE = "Moves the page to the detail of the chosen incident"
 SETTLE_MS = 15_000
+"""The longest wait for the page to move after a choice."""
 SHOWN_MS = 5_000
 """The wait for one click to show its choice, before the click is tried again."""
-"""The longest wait for the page to move after a choice."""
 
 GRID_ROW_PX = 35
 """The height of the header and of each line of `st.dataframe` at its default size."""
