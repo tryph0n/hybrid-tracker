@@ -424,6 +424,11 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   see a name that a constant holds, so
   `test_each_icon_constant_of_the_app_is_a_known_material_icon` validates each
   module constant of `blocks.py` whose name ends in `_ICON`.
+- Each chart has an accessible name, and a table or a link. `tests/test_accessible_names.py`
+  fails when two elements of one page have the same name, with every expander open
+  and every switch on; `tests/test_app_chart_tables.py` checks that a closed expander
+  or an off switch draws no table, and the link "At a place" of the points map;
+  `tests/test_chart_tables.py` checks that each table has the counts of its chart.
 - The CSS of the app follows record 0005, "Custom CSS". `tests/test_css.py`
   checks it: `test_each_css_function_of_the_app_is_on_the_list` scans `src/` for each
   function that holds a `<style` literal;
@@ -1178,13 +1183,15 @@ uv run --group browser pytest browser_tests --base-url http://127.0.0.1:8501 --c
 docker rm -f tracker-local
 ```
 
-`--base-url` takes another address, for example another port. The screenshots
+The French tests need the compiled catalogue: run `uv run pybabel compile -d
+src/tracker/locales` first when the checkout has no `.mo` file (they are not
+committed). `--base-url` takes another address, for example another port. The screenshots
 go to `browser-screenshots/` (`--screenshots-dir` changes it). Do not start or
 stop another container while the tests run: a Docker network change drops the
 requests of the browser. `uv run pytest` with no path runs no browser test.
 
-Each page load of these tests goes through `check_page`, which also scans the page
-with axe (`axe-playwright-python`, in the `browser` group). A violation fails the
+Each page load of the app in these tests goes through `check_page`, which also scans
+the page with axe (`axe-playwright-python`, in the `browser` group). A violation fails the
 test, and the first line of the message names the page, the rule and the element. The
 scan leaves out two kinds of `color-contrast` nodes and nothing else (an axe context
 that excludes an element would hide every rule on it):
@@ -1200,6 +1207,12 @@ that excludes an element would hide every rule on it):
 Another low-contrast text is a fault to fix, not a case to add to this list. A test
 of a page that does not use `check_page` calls `axe_faults(page, theme)`, so the scan
 has one definition.
+
+The scan reads the whole page: it grows the viewport to the height of the content
+first, because Streamlit scrolls inside a clipped container, and axe leaves out of
+`color-contrast` each text outside the visible part of such a container. A text below
+the first screen would otherwise pass with any contrast. Axe does not scan the content
+of an iframe.
 
 CI runs the browser tests on 2 workers (`-n 2 --dist loadgroup`), which cut the
 step from a median of 207 s to 116 s in the trial of #799 (3 workers gave the
