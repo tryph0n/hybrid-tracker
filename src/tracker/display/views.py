@@ -1582,6 +1582,67 @@ def sources_table(
     return table.astype({"Events": "Int64"}) if rows else table
 
 
+def source_domain_counts(events: pd.DataFrame, sources: Sequence[str]) -> pd.DataFrame:
+    """The number of published rows of each source in each domain.
+
+    Each row has exactly one domain, so the cells of a row add up to the count of
+    that source in the Sources table. A source with no row in a domain has an empty
+    cell there, not 0, and a domain that no source records keeps its column.
+
+    Args:
+        events: The prepared events.
+        sources: The names of the sources to count, in the order of the result.
+
+    Returns:
+        One row for each source of `sources`, indexed by source name, with one
+        `Int64` column for each value of `DOMAINS`, in that order.
+    """
+    counts = (
+        events.groupby(["source", "domain"]).size().unstack("domain", fill_value=0)
+        if len(events)
+        else pd.DataFrame()
+    )
+    counts = counts.reindex(index=list(sources), columns=DOMAINS)
+    return counts.replace(0, pd.NA).astype("Int64")
+
+
+RECORDS_LABELS = {
+    "Short name": lazy_gettext("Short name"),
+    "From text": lazy_gettext("From"),
+    "To text": lazy_gettext("To"),
+    **DOMAIN_LABELS,
+}
+"""The label of each column of the table "What each source records", by column name."""
+
+
+def records_table(
+    events: pd.DataFrame, table: pd.DataFrame, listed: Sequence[str]
+) -> pd.DataFrame:
+    """What each event source records: its period and its row count in each domain.
+
+    The sources are those of the Sources table that hold incidents, in its order,
+    and the period is its `From text` and `To text`, so the two tables give one
+    period. A context source has no domain field and gets no row.
+
+    Args:
+        events: The prepared events.
+        table: The Sources table from `sources_table`.
+        listed: The names of the sources of `table`, one for each of its rows, in
+            the same order.
+
+    Returns:
+        The columns of `RECORDS_LABELS`: the short name, the two period texts, then
+        one `Int64` column for each value of `DOMAINS`.
+    """
+    holds = (table["Events"].fillna(0) > 0).tolist()
+    names = [name for name, has_rows in zip(listed, holds, strict=True) if has_rows]
+    shown = table.loc[holds, ["Short name", "From text", "To text"]]
+    counts = source_domain_counts(events, names)
+    return pd.concat(
+        [shown.reset_index(drop=True), counts.reset_index(drop=True)], axis=1
+    )
+
+
 def coverage_bars(table: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     """The sources that have a period to draw, and the names of those that have none.
 

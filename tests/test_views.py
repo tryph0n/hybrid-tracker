@@ -69,6 +69,7 @@ from tracker.display.views import (
     prepare_events,
     published_sources,
     recent_counts,
+    records_table,
     scope_rows,
     search_groups,
     search_incidents,
@@ -2673,3 +2674,34 @@ def test_the_line_of_the_last_30_days_names_the_counted_sources_only_when_it_lea
     counted, left_out, line
 ):
     assert last_30_sources(counted, left_out) == line
+
+
+def test_the_records_table_counts_the_rows_of_each_event_source_in_each_domain_and_leaves_missing_cells_blank():
+    events = pd.DataFrame(
+        {
+            "source": ["leiden", "leiden", "leiden", "extra", "extra"],
+            "domain": ["sabotage", "sabotage", "violence", "cyber", "cyber"],
+            "date": pd.to_datetime(["2022-01-01"] * 3 + ["2023-05-01"] * 2),
+            "date_precision": ["day"] * 3 + ["month"] * 2,
+        }
+    )
+    registry = {**SOURCES, "extra": SOURCES["cedb"]}
+    names = {**SOURCE_NAMES, "extra": "Extra"}
+    listed = ["leiden", "extra", "stanford"]
+    context = {"stanford": (date(2026, 1, 1), date(2026, 2, 1))}
+    table = sources_table(events, None, listed, context, registry, names)
+
+    records = records_table(events, table, listed)
+
+    assert records["Short name"].tolist() == [SOURCE_NAMES["leiden"], "Extra"]
+    assert records[["From text", "To text"]].values.tolist() == [
+        ["2022-01-01", "2022-01-01"],
+        ["2023-05", "2023-05"],
+    ]
+    assert list(records.columns[3:]) == DOMAINS
+    shown = records.set_index("Short name")[DOMAINS].astype(object)
+    assert shown.where(shown.notna(), None).values.tolist() == [
+        [None, 2, 1, None, None, None, None, None],
+        [None, None, None, None, 2, None, None, None],
+    ]
+    assert records[DOMAINS].sum(axis=1).tolist() == table["Events"].dropna().tolist()
