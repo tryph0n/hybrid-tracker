@@ -43,6 +43,7 @@ docs = [
     "sphinxcontrib-mermaid==2.1.1",
 ]
 browser = [
+    "axe-playwright-python==0.1.10",
     "playwright==1.66.1",
     "pytest-playwright==0.10.0",
 ]
