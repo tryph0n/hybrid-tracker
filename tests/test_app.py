@@ -4485,7 +4485,10 @@ def test_the_about_page_has_no_dataset_line_and_links_the_data_page_and_the_cred
     )
 
 
-CHOICE_HINT = "Choose a line of the table to see what each source records."
+CHOICE_HINT = (
+    "Choose a line of the table to see what each source records. "
+    "With the keyboard, move to the line and press Shift+Space."
+)
 
 
 def choose(at: AppTest, *positions: int) -> AppTest:

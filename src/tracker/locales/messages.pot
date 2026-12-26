@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 16:45+0100\n"
+"POT-Creation-Date: 2026-12-26 16:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -924,67 +924,71 @@ msgstr ""
 msgid "Choose a line of the table to see what each source records."
 msgstr ""
 
-#: src/app/page_incidents.py:177
+#: src/app/page_incidents.py:174
+msgid "With the keyboard, move to the line and press Shift+Space."
+msgstr ""
+
+#: src/app/page_incidents.py:179
 msgid "Incidents of the selection, one line for each incident"
 msgstr ""
 
-#: src/app/page_incidents.py:208
+#: src/app/page_incidents.py:210
 msgid "Download selection, CC BY (CSV)"
 msgstr ""
 
-#: src/app/page_incidents.py:218
+#: src/app/page_incidents.py:220
 msgid "Download selection, CC BY-NC (CSV)"
 msgstr ""
 
-#: src/app/page_incidents.py:227
+#: src/app/page_incidents.py:229
 msgid "No row of the selection comes from a CC BY source."
 msgstr ""
 
-#: src/app/page_incidents.py:229
+#: src/app/page_incidents.py:231
 msgid "Credits of the CC BY file:"
 msgstr ""
 
-#: src/app/page_incidents.py:230
+#: src/app/page_incidents.py:232
 msgid "Credits of the CC BY-NC file:"
 msgstr ""
 
-#: src/app/page_incidents.py:246
+#: src/app/page_incidents.py:248
 msgid "All"
 msgstr ""
 
-#: src/app/page_incidents.py:280
+#: src/app/page_incidents.py:282
 msgid "Detail of the incident"
 msgstr ""
 
-#: src/app/page_incidents.py:287
+#: src/app/page_incidents.py:289
 msgid "Moves the page to the detail of the chosen incident"
 msgstr ""
 
-#: src/app/page_incidents.py:291
+#: src/app/page_incidents.py:293
 #, python-format
 msgid ""
 "Sources in this cluster: %(count)d (also counts the sources outside the "
 "filters)"
 msgstr ""
 
-#: src/app/page_incidents.py:309
+#: src/app/page_incidents.py:311
 #, python-format
 msgid "Fields that %(source)s records for the chosen incident"
 msgstr ""
 
-#: src/app/page_incidents.py:316
+#: src/app/page_incidents.py:318
 msgid "Open the source page"
 msgstr ""
 
-#: src/app/page_incidents.py:320
+#: src/app/page_incidents.py:322
 msgid "All fields"
 msgstr ""
 
-#: src/app/page_incidents.py:329
+#: src/app/page_incidents.py:331
 msgid "Field"
 msgstr ""
 
-#: src/app/page_incidents.py:331
+#: src/app/page_incidents.py:333
 msgid "All the fields of the chosen incident, one column for each source"
 msgstr ""
 

@@ -107,6 +107,11 @@ for each published column and one column for each source. Reason: the table
 and its detail spoke two vocabularies for one incident, so the reader had to
 open the definitions to join them.
 
+2026-12-26: issue #72 adds the keys to the hint of the Incidents page: "With the
+keyboard, move to the line and press Shift+Space." Reason: Space and Enter open
+the cell and choose nothing, and no text of the page named the keys that choose a
+line. The decision does not change.
+
 2026-12-22: issue #628 puts the hint of the Incidents page, "Choose a line of the
 table to see what each source records.", in an information box right above the
 table, drawn once the list is not empty and kept when a line is chosen. Reason:
