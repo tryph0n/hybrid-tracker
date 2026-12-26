@@ -630,9 +630,12 @@ def one_live_source(tmp_path, monkeypatch):
     monkeypatch.setenv("TRACKER_STORE", "local")
     monkeypatch.setenv("TRACKER_STORE_DIR", str(tmp_path / "store"))
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "summary.md"))
-    monkeypatch.delitem(sources.SOURCES, "stanford")
-    monkeypatch.delitem(sources.SOURCES, "cedb")
-    monkeypatch.delitem(sources.SOURCES, "euvsdisinfo")
+    registry = {
+        key: source
+        for key, source in sources.SOURCES.items()
+        if source.kind != "live" or key == "eodi"
+    }
+    monkeypatch.setattr(ingest, "SOURCES", registry)
     serve_recorded(monkeypatch, "eodi")
     cli.main(["ingest", "live"])
     return open_store()
