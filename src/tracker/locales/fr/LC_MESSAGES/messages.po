@@ -944,8 +944,8 @@ msgid ""
 "Bar chart of the period that each source covers, from its first to its "
 "newest event day"
 msgstr ""
-"Diagramme à barres de la période que couvre chaque source, de son premier"
-" à son plus récent jour d’événement"
+"Diagramme à barres de la période que couvre chaque source, de son premier "
+"jour d’événement au plus récent"
 
 #: src/app/page_data.py:212
 msgid ""
@@ -2410,12 +2410,12 @@ msgid ""
 "Map of the incidents at a place, coloured by domain, with GNSS "
 "interference"
 msgstr ""
-"Carte des incidents par lieu, colorés par domaine, avec les interférences"
+"Carte des incidents en un lieu, colorés par domaine, avec les interférences"
 " GNSS"
 
 #: src/tracker/display/texts.py:313
 msgid "Map of the incidents at a place, coloured by domain"
-msgstr "Carte des incidents par lieu, colorés par domaine"
+msgstr "Carte des incidents en un lieu, colorés par domaine"
 
 #: src/tracker/display/texts.py:324
 msgid "Incidents per week, by domain"
@@ -2448,8 +2448,8 @@ msgstr "Une cellule vide signifie qu’il n’y a aucun incident."
 #: src/tracker/display/texts.py:376
 msgid "On a narrow screen, scroll the table sideways to see every domain."
 msgstr ""
-"Sur un écran étroit, faites défiler le tableau sur le côté pour voir tous"
-" les domaines."
+"Sur un écran étroit, faites défiler le tableau horizontalement pour voir "
+"tous les domaines."
 
 #: src/tracker/display/texts.py:386
 msgid "A week with no incident has no row."
