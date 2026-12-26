@@ -28,13 +28,13 @@ class LayerError(Exception):
 def pushed_layers(text: str) -> list[str]:
     """The layer list of the pushed image, from the output of imagetools inspect.
 
-    The output is one image object for a single platform, also for an index whose
-    other manifests are attestations, and a map from platform to image object when
-    the index holds several images. The comparison needs one image: a map with
-    another count fails.
+    buildx prints one image object when the index holds one image, also when its
+    other manifests are attestations, and a map from platform to image object only
+    when the index holds several platforms. A map has no `rootfs` key, so it fails
+    closed: the comparison needs one image.
 
     Raises:
-        LayerError: The text is not JSON, holds no single image or holds no layer.
+        LayerError: The text is not JSON, not an object or holds no layer list.
     """
     try:
         data = json.loads(text)
@@ -42,13 +42,6 @@ def pushed_layers(text: str) -> list[str]:
         raise LayerError(f"the pushed image data is not JSON: {error}") from error
     if not isinstance(data, dict):
         raise LayerError("the pushed image data is not an object")
-    if "rootfs" not in data:
-        images = [value for value in data.values() if isinstance(value, dict)]
-        if len(images) != 1:
-            raise LayerError(
-                f"the pushed image data holds {len(images)} images, not one: {sorted(data)}"
-            )
-        data = images[0]
     rootfs = data.get("rootfs")
     layers = rootfs.get("diff_ids") if isinstance(rootfs, dict) else None
     return checked(layers, "pushed")
