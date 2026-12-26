@@ -1,12 +1,14 @@
 """The checks of one opened page: every page load calls `check_page`, and only it.
 
-A later check of a page (for example an accessibility scan) goes in `check_page`,
-so no test has to change.
+A later check of a page goes in `check_page`, so no test has to change.
 """
 
+import json
 import tomllib
 from pathlib import Path
+from typing import Any, NamedTuple
 
+from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page
 from probe import PROBE
@@ -102,6 +104,128 @@ def faults_of(probe: dict[str, int | str | None], theme: str) -> list[str]:
     return faults
 
 
+SELECTED_SEGMENT_MIN_CONTRAST = 3.5
+"""The contrast that a selected segment label keeps in the dark theme (#592)."""
+
+SURROUNDINGS = """(targets) => targets.map((selector) => {
+    const node = document.querySelector(selector);
+    if (!node) return [false, false];
+    const container = node.closest('[data-testid="stElementContainer"]');
+    return [
+        Boolean(container && container.querySelector('input:disabled')),
+        Boolean(
+            node.closest('button[data-selected="true"]')
+            && node.closest('.st-key-language, .st-key-where')
+        ),
+    ];
+})"""
+"""Read, for each node, whether its widget is disabled and whether it is a selected
+segment of the language switch or of the "Place" choice."""
+
+
+class Surroundings(NamedTuple):
+    """What the page shows around a node, which axe does not report."""
+
+    disabled: bool
+    """The element container of the node holds a disabled input."""
+    selected_segment: bool
+    """The node is in the selected segment of `language` or `where`."""
+
+
+def contrast_of(node: dict[str, Any]) -> float | None:
+    """Return the lowest contrast ratio that axe measured on a node, if any."""
+    ratios = [
+        check["data"]["contrastRatio"]
+        for check in node.get("any", [])
+        if "contrastRatio" in check.get("data", {})
+    ]
+    return min(ratios) if ratios else None
+
+
+def is_tolerated(
+    rule: str, node: dict[str, Any], theme: str, around: Surroundings
+) -> bool:
+    """Say whether the scan leaves a node out: the two kinds of `color-contrast` only.
+
+    The text of a disabled widget has no contrast requirement (WCAG 2.2, 1.4.3).
+    A selected segment label in the dark theme keeps the limit of #592 only while
+    it measures `SELECTED_SEGMENT_MIN_CONTRAST` or more.
+    """
+    if rule != "color-contrast":
+        return False
+    if around.disabled:
+        return True
+    contrast = contrast_of(node)
+    return (
+        around.selected_segment
+        and theme == "dark"
+        and contrast is not None
+        and contrast >= SELECTED_SEGMENT_MIN_CONTRAST
+    )
+
+
+def axe_faults_of(
+    violations: list[dict[str, Any]],
+    theme: str,
+    surroundings: dict[str, Surroundings],
+) -> list[str]:
+    """Return one fault for each rule that has a node that the scan keeps.
+
+    Args:
+        violations: The `violations` of an axe result.
+        theme: The colour scheme of the page.
+        surroundings: For the target of each node (its JSON text), what the page
+            shows around it. A node with no entry is not tolerated.
+    """
+    faults = []
+    for violation in violations:
+        kept = [
+            node
+            for node in violation["nodes"]
+            if not is_tolerated(
+                violation["id"],
+                node,
+                theme,
+                surroundings.get(
+                    json.dumps(node["target"]), Surroundings(False, False)
+                ),
+            )
+        ]
+        if kept:
+            elements = ", ".join(
+                " ".join(map(str, node["target"])) for node in kept[:3]
+            )
+            more = f" and {len(kept) - 3} more" if len(kept) > 3 else ""
+            faults.append(
+                f"axe {violation['id']} on {len(kept)} element(s): {elements}{more}"
+            )
+    return faults
+
+
+def axe_faults(page: Page, theme: str) -> list[str]:
+    """Scan a page with axe and return its faults, empty when it has none.
+
+    The scan leaves out the two kinds of `color-contrast` nodes of `is_tolerated`
+    and nothing else: it passes no axe context, because an excluded element is
+    left out of every rule. The static front page calls this function too.
+    """
+    violations = Axe().run(page).response["violations"]
+    contrast = [
+        node["target"]
+        for violation in violations
+        if violation["id"] == "color-contrast"
+        for node in violation["nodes"]
+    ]
+    # An axe target in an iframe or a shadow root is a list of lists: not read here.
+    single = [target[0] for target in contrast if len(target) == 1]
+    around = page.evaluate(SURROUNDINGS, single) if single else []
+    surroundings = {
+        json.dumps([selector]): Surroundings(*flags)
+        for selector, flags in zip(single, around, strict=True)
+    }
+    return axe_faults_of(violations, theme, surroundings)
+
+
 def check_page(
     page: Page,
     name: str,
@@ -113,7 +237,8 @@ def check_page(
 
     The page is settled when the script has finished, no element is loading and
     the footer shows and each chart element holds a drawn chart, or when an error
-    banner shows.
+    banner shows. A page with no fault of its key elements is then scanned with axe
+    (`axe_faults`).
 
     Args:
         page: A page that has been told to load the address.
@@ -131,6 +256,8 @@ def check_page(
     except PlaywrightError:
         pass
     faults = faults_of(page.evaluate(PROBE), theme)
+    if not faults:
+        faults = axe_faults(page, theme)
     if faults:
         raise AssertionError(
             "\n".join([f"{name}: " + "; ".join(faults), *(events or [])])

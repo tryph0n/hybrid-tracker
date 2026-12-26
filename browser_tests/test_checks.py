@@ -1,5 +1,7 @@
 """The check of a page fails on each fault, on small apps that have it."""
 
+import json
+import re
 import socket
 import subprocess
 import sys
@@ -9,7 +11,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from checks import background_of, check_page
+from checks import Surroundings, axe_faults_of, background_of, check_page
 
 from tracker.paths import ROOT
 
@@ -120,3 +122,57 @@ def test_a_fault_fails_the_check_and_names_the_page(
         context.close()
 
     assert str(raised.value).splitlines()[0] == f"the {script} page: {faults}"
+
+
+def test_a_missing_text_alternative_fails_the_check_and_names_rule_and_element(
+    browser, serve
+):
+    context, page = open_app(browser, serve("image_without_text_app.py"))
+    try:
+        with pytest.raises(AssertionError) as raised:
+            check_page(page, "the image page", "light", SHORT_WAIT_MS)
+    finally:
+        context.close()
+
+    assert re.fullmatch(
+        r"the image page: axe image-alt on 1 element\(s\): .*\bimg\b.*",
+        str(raised.value).splitlines()[0],
+    )
+
+
+def node(ratio: float | None = None, target: str = "p") -> dict:
+    checks = [] if ratio is None else [{"data": {"contrastRatio": ratio}}]
+    return {"target": [target], "any": checks}
+
+
+@pytest.mark.parametrize(
+    ("rule", "ratio", "theme", "around", "kept"),
+    [
+        ("color-contrast", 3.52, "dark", Surroundings(False, True), False),
+        ("color-contrast", 3.52, "light", Surroundings(False, True), True),
+        ("color-contrast", 3.4, "dark", Surroundings(False, True), True),
+        ("color-contrast", None, "dark", Surroundings(False, True), True),
+        ("color-contrast", 3.52, "dark", Surroundings(False, False), True),
+        ("color-contrast", 2.37, "light", Surroundings(True, False), False),
+        ("color-contrast", 2.54, "dark", Surroundings(True, False), False),
+        ("image-alt", None, "light", Surroundings(True, False), True),
+        ("image-alt", None, "dark", Surroundings(False, True), True),
+    ],
+)
+def test_the_scan_leaves_out_only_the_two_kinds_of_nodes(
+    rule, ratio, theme, around, kept
+):
+    violations = [{"id": rule, "nodes": [node(ratio)]}]
+    faults = axe_faults_of(violations, theme, {json.dumps(["p"]): around})
+
+    assert bool(faults) is kept
+    if kept:
+        assert faults == [f"axe {rule} on 1 element(s): p"]
+
+
+def test_a_node_with_no_reading_of_its_surroundings_is_kept():
+    violations = [{"id": "color-contrast", "nodes": [node(3.9, "span")]}]
+
+    assert axe_faults_of(violations, "dark", {}) == [
+        "axe color-contrast on 1 element(s): span"
+    ]
