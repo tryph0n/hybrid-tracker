@@ -11,6 +11,7 @@ from app.blocks import (
     page_lines,
     show_filter_line,
     shown_or_message,
+    small,
 )
 from app.page_controls import (
     KEPT_SEARCH_KEY,
@@ -255,7 +256,12 @@ def credits_of_file(heading: str, family: str, rows: pd.DataFrame) -> None:
         family: The licence family of the file.
         rows: The rows of the file.
     """
-    st.caption(heading + "\n" + "\n".join(credit_lines(family, set(rows["source"]))))
+    items = [
+        line.removeprefix("- ") for line in credit_lines(family, set(rows["source"]))
+    ]
+    st.markdown(
+        small(heading) + "\n\n" + "\n".join(f"- {small(item)}" for item in items)
+    )
 
 
 def draw_panel(panel: Panel, moves: int | None = None) -> None:

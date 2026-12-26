@@ -1443,7 +1443,7 @@ def incidents_with(at: AppTest, sources: list[str]) -> AppTest:
 
 
 def credit_captions(at: AppTest) -> list[str]:
-    return [c.value for c in at.caption if c.value.startswith("Credits of the CC BY")]
+    return [m.value for m in at.markdown if m.value.startswith(":small[Credits of")]
 
 
 def test_the_two_downloads_hold_the_rows_of_their_licence(
@@ -1487,8 +1487,8 @@ def test_the_credits_under_each_button_name_the_sources_of_its_file_only(
     at = incidents_with(run_app(), ["eodi", "eurepoc"])
 
     by, by_nc = credit_captions(at)
-    assert by.startswith("Credits of the CC BY file:")
-    assert by_nc.startswith("Credits of the CC BY-NC file:")
+    assert by.startswith(":small[Credits of the CC BY file:]")
+    assert by_nc.startswith(":small[Credits of the CC BY-NC file:]")
     for text in (by, by_nc):
         for reference in REFERENCES.values():
             assert reference.citation in text
@@ -1508,11 +1508,9 @@ def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_liste
 
     assert downloads.latest(CC_BY_FILE).disabled
     assert not downloads.latest(CC_BY_NC_FILE).disabled
-    captions = [c.value for c in at.caption]
-    after = captions[
-        captions.index("No row of the selection comes from a CC BY source.") + 1
-    ]
-    assert after.startswith("Credits of the CC BY-NC file:")
+    texts = [e.value for e in at.main if e.type in ("caption", "markdown")]
+    after = texts[texts.index("No row of the selection comes from a CC BY source.") + 1]
+    assert after.startswith(":small[Credits of the CC BY-NC file:]")
     assert len(credit_captions(at)) == 1
     at = incidents_with(at, ["eodi", "eurepoc"])
     assert not downloads.latest(CC_BY_FILE).disabled
@@ -2456,7 +2454,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         "flex_container",
         "subheader",
         "plotly_chart",
-        "caption",
+        "markdown",
         "caption",
         "page_link",
         "Markers and legend",
@@ -2486,7 +2484,9 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
     assert section[43].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 3
-    assert section[25].value.startswith("[OpenFreeMap](https://openfreemap.org) ")
+    assert section[25].value.startswith(
+        ":small[[OpenFreeMap](https://openfreemap.org) "
+    )
     map_figure = pio.from_json(section[24].proto.spec)
     assert pio.from_json(section[38].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
@@ -2679,9 +2679,9 @@ def map_and_credit(at: AppTest):
 
 def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
     credit = (
-        "[OpenFreeMap](https://openfreemap.org) "
+        ":small[[OpenFreeMap](https://openfreemap.org) "
         "[© OpenMapTiles](https://openmaptiles.org/) "
-        "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
+        "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)]"
     )
     for theme in ["light", "dark"]:
         at = AppTest.from_file(str(APP), default_timeout=30)
@@ -2696,7 +2696,7 @@ def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
             assert trace.marker.color == colours[trace.name]
             assert trace.marker.opacity == 0.85
             assert trace.textfont.family == "Noto Sans Bold"
-        assert caption.type == "caption"
+        assert caption.type == "markdown"
         assert caption.value == credit
 
 
@@ -2737,9 +2737,9 @@ def test_the_credit_marks_the_openstreetmap_text_and_keeps_the_link_targets(
     open_page(at, "map")
     _, caption = map_and_credit(at)
     assert caption.value == (
-        "[OpenFreeMap](https://openfreemap.org) "
+        ":small[[OpenFreeMap](https://openfreemap.org) "
         "[© OpenMapTiles](https://openmaptiles.org/) "
-        "[[fr] © OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
+        "[[fr] © OpenStreetMap contributors](https://www.openstreetmap.org/copyright)]"
     )
 
 
@@ -5456,8 +5456,8 @@ def test_the_hint_stands_under_the_place_filter_and_the_downloads_on_one_row_bef
         "info",
         "dataframe",
         ("flex_container", Block.FlexContainer.HORIZONTAL),
-        "caption",
-        "caption",
+        "markdown",
+        "markdown",
     ]
     row = elements[start + 3]
     assert [b.proto.label for b in row.children.values()] == [
