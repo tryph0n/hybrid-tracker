@@ -46,6 +46,4 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         params,
         gnss_view.layer_period(loaded.layer, filters.days),
     )
-    where.render_countries(
-        shown.by_country, theme, page_of(page_countries.URL_PATH), params
-    )
+    where.render_countries(shown, theme, page_of(page_countries.URL_PATH), params)

@@ -2281,6 +2281,8 @@ BARS_LIMIT = (
     "list only. An incident counts once in each country, in each domain that "
     "its sources give it for that country."
 )
+ALL_INCIDENTS_COLUMN = "All incidents of the country"
+NO_POINT_COLUMN = "No point, all domains"
 BAR_DOMAINS = ["Air", "Sabotage", "Violence", "Information"]
 SHOWN_BAR_DOMAINS = ["Air", "Sabotage", "Information"]
 """The domains of the 15 countries that the bars draw by default: Violence is in the other four."""
@@ -2489,6 +2491,33 @@ def test_the_totals_at_the_end_of_the_bars_keep_4_5_to_1_on_the_page(
     assert contrast(totals.textfont.color, page) >= 4.5
 
 
+def test_the_all_incidents_column_and_the_map_hover_give_the_same_count_of_a_country(
+    map_page,
+):
+    table = bars_table(map_page).set_index("Country")
+    hovers = dict(
+        zip(
+            chart(map_page, -1).data[1].locations, chart(map_page, -1).data[1].hovertext
+        )
+    )
+
+    germany = hovers["DE"]
+    all_incidents = table.loc["Germany", ALL_INCIDENTS_COLUMN]
+    assert all_incidents >= table.loc["Germany", NO_POINT_COLUMN]
+    assert germany.startswith(f"Germany<br>{all_incidents} incident")
+    assert germany.endswith(
+        f", {table.loc['Germany', NO_POINT_COLUMN]} with no point on the map"
+    )
+
+
+def test_the_caption_of_the_bars_links_the_table_of_all_the_incidents(map_page):
+    assert (
+        "The bars count only the incidents with no point on the map. The table "
+        "gives, next to them, all the incidents of each country, as the "
+        "countries map counts them." in captions(map_page)
+    )
+
+
 def test_the_table_under_the_bars_lists_the_bars_in_their_order_with_the_same_counts(
     map_page,
 ):
@@ -2496,13 +2525,18 @@ def test_the_table_under_the_bars_lists_the_bars_in_their_order_with_the_same_co
     table = bars_table(map_page)
     countries = list(fig.layout.yaxis.categoryarray)
     assert list(table["Country"]) == countries
-    assert [str(n) for n in table["All domains"]] == [
+    assert [str(n) for n in table[NO_POINT_COLUMN]] == [
         bar_totals(fig)[c] for c in countries
     ]
     germany = table[table["Country"] == "Germany"].iloc[0]
-    assert (germany["All domains"], germany["Information"]) == (3, 3)
+    assert (germany[NO_POINT_COLUMN], germany["Information"]) == (3, 3)
     assert pd.isna(germany["Air"])
-    assert list(table.columns) == ["Country", "All domains", *SHOWN_BAR_DOMAINS]
+    assert list(table.columns) == [
+        "Country",
+        ALL_INCIDENTS_COLUMN,
+        NO_POINT_COLUMN,
+        *SHOWN_BAR_DOMAINS,
+    ]
     (shown,) = map_page.dataframe
     assert shown.proto.HasField("placeholder") and shown.proto.placeholder == ""
     config = json.loads(shown.proto.columns)
@@ -3803,6 +3837,18 @@ def english_and_french_patterns() -> tuple[list[re.Pattern], list[re.Pattern]]:
         ]
         english += [message_pattern(text) for text in ids if text not in strings]
     return english, french
+
+
+def test_the_french_geography_page_translates_the_two_counts_of_a_country(
+    sample_data_dir, real_french_catalogue
+):
+    at = run_map("fr")
+
+    table = bars_table(at)
+    hover = chart(at, -1).data[1].hovertext[0]
+    assert {ALL_INCIDENTS_COLUMN, NO_POINT_COLUMN}.isdisjoint(table.columns)
+    assert "with no point on the map" not in hover
+    assert "The bars count only the incidents with no point" not in captions(at)
 
 
 @pytest.mark.parametrize("url_path", PAGE_PATHS)

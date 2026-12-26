@@ -953,12 +953,15 @@ class CountryOnly:
     `code`, `domain`, `solid` (incidents that name only this country) and
     `hatched` (incidents that also name other countries). `outside` holds the
     memberships of the other states that these incidents name. `several` is the
-    number of incidents of `counts` that name several countries.
+    number of incidents of `counts` that name several countries. `no_point` has
+    one line for each state of `counts` with `code` and `events`: the incidents
+    of the state with no point, each one once, whatever its number of domains.
     """
 
     counts: pd.DataFrame
     outside: pd.DataFrame
     several: int
+    no_point: pd.DataFrame
 
 
 def country_only(
@@ -1000,6 +1003,7 @@ def country_only(
         counts=counts[["code", "domain", "solid", "hatched"]],
         outside=outside,
         several=int(pairs.loc[pairs["hatched"], "cluster_id"].nunique()),
+        no_point=count_by_country(on_list)[["code", "events"]],
     )
 
 
@@ -1017,6 +1021,40 @@ def domain_hover(domain: str, country: str, solid: int, hatched: int) -> str:
         solid=formats.number(solid),
         country=country,
         hatched=formats.number(hatched),
+    )
+
+
+def country_hover(country: str, events: int, no_point: int) -> str:
+    """The hover text of one country on the countries map: both of its counts.
+
+    Args:
+        country: The name of the country.
+        events: All the incidents of the country, with or without a point.
+        no_point: The incidents of the country with no point, each one once.
+    """
+    return gettext(
+        "%(country)s<br>%(incidents)s, %(no_point)s",
+        country=country,
+        incidents=ngettext(
+            "%(total)s incident",
+            "%(total)s incidents",
+            events,
+            total=formats.number(events),
+        ),
+        no_point=gettext(
+            "%(count)s with no point on the map", count=formats.number(no_point)
+        ),
+    )
+
+
+def with_no_point(by_country: pd.DataFrame, bars: CountryOnly) -> pd.DataFrame:
+    """`Shown.by_country` with `no_point`, the incidents with no point of each country.
+
+    A country that has no incident with no point gets 0, a count of the selection.
+    """
+    found = bars.no_point.set_index("code")["events"]
+    return by_country.assign(
+        no_point=by_country["code"].map(found).fillna(0).astype(int)
     )
 
 
@@ -1073,26 +1111,35 @@ def country_bars(counts: pd.DataFrame, limit: int | None = None) -> pd.DataFrame
     return bars[bars["code"].isin(kept)].reset_index(drop=True)
 
 
-def bars_table(bars: pd.DataFrame, domains: Sequence[str]) -> pd.DataFrame:
+def bars_table(
+    bars: pd.DataFrame, domains: Sequence[str], by_country: pd.DataFrame
+) -> pd.DataFrame:
     """The table of the counts of the bars: one row for each bar, in the same order.
 
     Args:
         bars: The result of `country_bars`.
         domains: The domains in the order of the legend. A domain with no line in
             `bars` has no column.
+        by_country: `Shown.by_country`, the incidents of each country, with or
+            without a point, as the countries map counts them.
 
     Returns:
-        The columns Country and All domains, then one for each domain of `bars`.
-        A country with no incident in a domain has a missing cell.
+        The columns Country, All incidents (all the incidents of the country),
+        No point, all domains (the total of the bar), then one for each domain
+        of `bars`. A country with no incident in a domain has a missing cell.
     """
     rows = bars.drop_duplicates("code")
     by_domain = bars.pivot(index="code", columns="domain", values="count").reindex(
         rows["code"]
     )
+    all_incidents = (
+        by_country.set_index("code")["events"].reindex(rows["code"]).astype("Int64")
+    )
     table = pd.DataFrame(
         {
             gettext("Country"): rows["country"].to_numpy(),
-            gettext("All domains"): rows["total"].to_numpy(),
+            gettext("All incidents of the country"): all_incidents.to_numpy(),
+            gettext("No point, all domains"): rows["total"].to_numpy(),
         }
     )
     for domain in domains:

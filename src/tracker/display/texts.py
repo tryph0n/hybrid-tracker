@@ -993,6 +993,13 @@ def country_only_caption(
                 "bars; a double-click shows it alone, with the scale fitted to it."
             )
         )
+        sentences.append(
+            gettext(
+                "The bars count only the incidents with no point on the map. The "
+                "table gives, next to them, all the incidents of each country, as "
+                "the countries map counts them."
+            )
+        )
     note = outside_note(bars.outside, selected, bars.counts.empty)
     return f"{' '.join(sentences)} {note}".strip()
 
