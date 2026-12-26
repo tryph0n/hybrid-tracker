@@ -58,20 +58,18 @@ def wait(tmp_path, mode, status, log, started_ago, limit, late_log=""):
     [
         ("health", "healthy", "", 0, 120, 0, "container health: healthy"),
         ("health", "starting", "boot line\n", 200, 120, 1, "boot line"),
-        ("health", "healthy", "boot line\n", 200, 120, 1, "boot line"),
+        ("health", "healthy", "", 200, 120, 0, "container health: healthy"),
         ("health", None, "boot line\n", 0, 120, 1, "boot line"),
         ("warmup", "", "start: Warm-up done\n", 0, 90, 0, "the box container logged"),
         ("warmup", "", "start: Warm-up failed\n", 0, 90, 1, "start: Warm-up failed"),
-        ("warmup", "", "only a boot line\n", 100, 90, 1, "only a boot line"),
     ],
     ids=[
         "healthy",
         "health-limit-passed",
-        "healthy-read-after-limit",
+        "healthy-read-late",
         "health-status-not-readable",
         "warmup-done",
         "warmup-failed",
-        "warmup-limit-passed",
     ],
 )
 def test_the_wait_ends_on_its_signal_or_its_limit_and_prints_the_log_on_failure(
@@ -88,6 +86,7 @@ def test_a_warm_up_line_after_the_limit_is_not_a_pass(tmp_path):
     )
     assert result.returncode == 1
     assert "no good warm-up line" in result.stdout
+    assert "start: Warm-up done" in result.stdout + result.stderr
 
 
 @pytest.mark.parametrize("arguments", [["health"], ["other", "box", "0", "1"]])

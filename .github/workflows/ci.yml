@@ -139,7 +139,9 @@ jobs:
         run: |
           # Both containers start here, so the browser install and the first waits
           # overlap their warm-up. Each wait below counts its limit from the start
-          # of its own container, not from the start of its poll.
+          # of its own container, not from the start of its poll. A health status
+          # first read after the limit (a slow browser install) still passes when
+          # it is "healthy": Docker keeps no time for it.
           docker run -d --name check -p 8501:8501 hybrid-tracker:check
           echo "CHECK_STARTED=$(date +%s)" >> "$GITHUB_ENV"
           docker run -d --network none --name offline hybrid-tracker:check
