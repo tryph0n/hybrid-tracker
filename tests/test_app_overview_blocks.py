@@ -23,10 +23,15 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     overview_links,
     table_with,
 )
-from test_app_actors import actors_at, labels, two_more_states  # noqa: F401
+from test_app_actors import (  # noqa: F401
+    actors_at,
+    labels,
+    origin_only_ukraine,
+    two_more_states,
+)
 
 COUNTRY_COLUMNS = {"country", "events"}
-STATE_COLUMNS = {"state", "official", "assessed", "claimed"}
+STATE_COLUMNS = {"state", "official", "assessed", "claimed", "origin_only"}
 
 
 def countries_table(at: AppTest):
@@ -174,12 +179,15 @@ def test_the_states_block_lists_the_states_and_the_row_no_state_named_with_the_i
         "official",
         "assessed",
         "claimed",
+        "origin_only",
     ]
-    assert rows_of(table, "state", "incidents", "official", "assessed", "claimed") == [
-        ("Russian Federation", 9, 1, 8, 0),
-        ("No state named", 7, None, None, None),
-        ("China", 1, 0, 0, 1),
-        ("Ukraine", 1, 0, 1, 0),
+    assert rows_of(
+        table, "state", "incidents", "official", "assessed", "claimed", "origin_only"
+    ) == [
+        ("Russian Federation", 9, 1, 8, 0, 0),
+        ("No state named", 7, None, None, None, None),
+        ("China", 1, 0, 0, 1, 0),
+        ("Ukraine", 1, 0, 1, 0, 0),
     ]
     assert "States named by the sources: top 4" in [h.value for h in at.header]
     assert "No state named: 7 incidents" in labels(actors_at())
@@ -190,14 +198,23 @@ def test_the_states_block_lists_the_states_and_the_row_no_state_named_with_the_i
     ]
 
 
+@pytest.mark.usefixtures("origin_only_ukraine")
+def test_the_states_block_of_the_overview_has_the_origin_column_of_the_actors_page():
+    overview = rows_of(states_table(overview_at()), "state", "incidents", "origin_only")
+    actors = rows_of(states_table(actors_at()), "state", "incidents", "origin_only")
+
+    assert ("Ukraine", 1, 1) in overview
+    assert overview == actors
+
+
 def test_with_no_state_named_the_states_block_has_the_one_row_no_state_named(
     sample_data_dir,
 ):
     at = overview_at(attributions="none")
 
     table = states_table(at)
-    assert rows_of(table, "state", "incidents", "official", "assessed", "claimed") == [
-        ("No state named", 9, None, None, None)
+    assert rows_of(table, "state", "incidents", "origin_only") == [
+        ("No state named", 9, None)
     ]
     assert "States named by the sources: top 1" in [h.value for h in at.header]
     assert not [

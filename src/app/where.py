@@ -31,6 +31,7 @@ from tracker.display.views import (
     Shown,
     bars_table,
     country_bars,
+    with_no_point,
 )
 
 BARS_ALL_KEY = "country_only_all"
@@ -121,7 +122,11 @@ def render_where(
                 country_only_caption(split.countries_only, bars, countries, shown_bars)
             )
     if shown_bars is not None:
-        draw_bars_table(country_bars(bars.counts, shown_bars), list(theme.colors))
+        draw_bars_table(
+            country_bars(bars.counts, shown_bars),
+            list(theme.colors),
+            shown.by_country,
+        )
 
 
 def map_layer(layer: gnss_view.LayerPeriod | None) -> charts.GnssLayer | None:
@@ -163,14 +168,17 @@ def bars_shown(countries: int) -> int:
     return countries if everything else BARS_SHOWN
 
 
-def draw_bars_table(bars: pd.DataFrame, domains: list[str]) -> None:
+def draw_bars_table(
+    bars: pd.DataFrame, domains: list[str], by_country: pd.DataFrame
+) -> None:
     """Draw the table of the counts under the card of the bars.
 
     Args:
         bars: The result of `country_bars`.
         domains: The domains in the order of the legend.
+        by_country: `Shown.by_country`, for the column of all the incidents.
     """
-    table = bars_table(bars, domains)
+    table = bars_table(bars, domains, by_country)
     country, *numbers = table.columns
     st.dataframe(
         table,
@@ -234,7 +242,7 @@ def render_places(
 
 
 def render_countries(
-    by_country: pd.DataFrame,
+    shown: Shown,
     theme: Theme,
     countries_page: st.Page,
     countries_params: dict[str, list[str]],
@@ -242,7 +250,7 @@ def render_countries(
     """Draw the countries section: the map, its note and the link to the ranking.
 
     Args:
-        by_country: The incidents of each country.
+        shown: The tables of the filter state.
         theme: The theme of the charts.
         countries_page: The Countries affected page, which the link under the note opens.
         countries_params: The query parameters of that link.
@@ -250,7 +258,12 @@ def render_countries(
     url = static_file_url(charts.COUNTRY_MAP["file"])
     with chart_card(gettext("Incidents per country"), level=2):
         st.plotly_chart(
-            cache.countries_map(by_country, theme, url, session_language()),
+            cache.countries_map(
+                with_no_point(shown.by_country, shown.bars),
+                theme,
+                url,
+                session_language(),
+            ),
             config=charts.countries_map_config(base_path()),
         )
         st.markdown(

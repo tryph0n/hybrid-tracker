@@ -10,7 +10,6 @@ from app import cache
 from app.blocks import (
     ACTORS_ICON,
     MAP_ICON,
-    WHERE_ALL,
     Tile,
     TileLink,
     chart_blocks,
@@ -34,6 +33,7 @@ from app.filter_query import (
     SOURCES_KEY,
 )
 from app.language import session_language
+from app.page_controls import WHERE_ALL
 from tracker.display.charts import Theme, chart_config
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext
@@ -45,6 +45,7 @@ from tracker.display.texts import (
     figure_values,
     last_30_change,
     last_30_note,
+    last_30_sources,
     latest_caption,
     latest_heading,
     no_country_note,
@@ -72,7 +73,10 @@ that the start of each title shows on a narrow screen."""
 def last_30_tile(
     shown: Shown, value: str, help_text: str, link: TileLink | None
 ) -> Tile:
-    """The tile of the figure "Last 30 days": the count and its change.
+    """The tile of the figure "Last 30 days": the count, its change and its sources.
+
+    The note names the sources that the figure counts when it leaves one out
+    (`last_30_sources`), the words that the front page shows.
 
     Args:
         shown: The tables of the filter state.
@@ -90,6 +94,7 @@ def last_30_tile(
         help=help_text,
         change=last_30_change(shown),
         change_description=str(VS_PRIOR_LABEL),
+        note=last_30_sources(shown.no_delay_sources, shown.delayed_names),
         link=link,
     )
 

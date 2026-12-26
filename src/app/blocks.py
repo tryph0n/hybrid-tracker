@@ -12,6 +12,7 @@ import streamlit as st
 from app import cache, language
 from app.filter_query import view_query
 from app.language import session_language
+from app.page_controls import RESET_ICON, WHERE_ALL, WHERE_KEY, reset_filters
 from app.state import TOKEN_PARAM, ViewState, next_link_token, view_state
 from tracker.display import formats
 from tracker.display.actors import with_no_state_row
@@ -54,11 +55,8 @@ caps a width in pixels at the width of its parent, so a narrow window is unchang
 """
 
 
-WHERE_KEY = "where"
-"""The address parameter and the widget key of the filter by place of the Events page."""
-
-WHERE_ALL = "all"
-"""The code of the place filter that keeps every incident."""
+LINE_RESET_KEY = "line_reset_filters"
+"""The key of the Reset filters button next to the filter line."""
 
 LIST_ICON = ":material/list:"
 """The icon of a link that opens a list of incidents."""
@@ -285,7 +283,7 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
 
     Args:
         top: The rows, from `with_no_state_row`: the columns `state`,
-            `incidents` and one for each of `LEVELS`.
+            `incidents`, one for each of `LEVELS` and `origin_only`.
         incidents: The incidents of the selection, the end of the scale of the bars.
         theme: The theme of the session.
     """
@@ -295,7 +293,7 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
         "claimed": gettext("Claimed"),
     }
     st.dataframe(
-        top[["state", "incidents", *levels]],
+        top[["state", "incidents", *levels, "origin_only"]],
         hide_index=True,
         placeholder="",
         column_config={
@@ -311,6 +309,14 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
                 )
                 for level, label in levels.items()
             },
+            "origin_only": st.column_config.NumberColumn(
+                gettext("Origin of the group only"),
+                help=gettext(
+                    "The incidents in which every row that names the state names "
+                    "it only as the country of origin of the group."
+                ),
+                format=formats.count_format(),
+            ),
         },
     )
 
@@ -373,6 +379,10 @@ class Tile:
     change_description: str | None = None
     """The base period of the change, shown next to its number."""
 
+    note: str = ""
+    """The words under the figure and its change, drawn in the same element as
+    the figure so that the spread container keeps them together. Empty for none."""
+
     link: TileLink | None = None
     """The link under the figure."""
 
@@ -392,7 +402,8 @@ def tile_row(tiles: Sequence[Tile]) -> None:
     wraps one column at a time on a narrow screen. A row of fewer than four tiles
     keeps the column width of a row of four. Each tile is one bordered cell that
     holds one container with no border, as high as the cell, that spreads its
-    elements: the figure at the top and its link at the bottom. The links of a
+    elements: the figure, with its note when it has one, at the top and its link
+    at the bottom. The links of a
     row then sit at one level, whatever the change line under a figure or the
     length of a label. A tile with no link keeps its figure at the top, because
     a single element of a spread container sits at the top. The figure has no
@@ -411,14 +422,17 @@ def tile_row(tiles: Sequence[Tile]) -> None:
                 border=False, height="stretch", vertical_alignment="distribute"
             ),
         ):
-            st.metric(
-                tile.label,
-                tile.value,
-                delta=tile.change,
-                delta_color="off",
-                delta_description=tile.change_description,
-                help=tile.help,
-            )
+            with st.container(border=False):
+                st.metric(
+                    tile.label,
+                    tile.value,
+                    delta=tile.change,
+                    delta_color="off",
+                    delta_description=tile.change_description,
+                    help=tile.help,
+                )
+                if tile.note:
+                    st.caption(tile.note)
             if tile.link:
                 draw_link(tile.link, stretch=True)
 
@@ -559,6 +573,25 @@ def show_filter_line(slot: Any, loaded: cache.Loaded, count: int | None = None) 
     slot.caption(filter_line(view.unfiltered, shown, total))
 
 
+def show_reset_button() -> None:
+    """Draw the button that does what "Reset filters" of the sidebar does.
+
+    It shows when a filter is on, the state in which the sidebar button is
+    enabled, so that a visitor with the sidebar closed can remove the filters.
+    It is drawn once in each run: the key of a button cannot be drawn twice.
+    """
+    view = view_state()
+    if not view.unfiltered:
+        st.button(
+            gettext("Reset filters"),
+            key=LINE_RESET_KEY,
+            type="tertiary",
+            icon=RESET_ICON,
+            on_click=reset_filters,
+            args=(view.published,),
+        )
+
+
 def page_lines(loaded: cache.Loaded, *, with_date: bool = True) -> Any:
     """Draw the filter line and the date line under the title of a page.
 
@@ -570,11 +603,13 @@ def page_lines(loaded: cache.Loaded, *, with_date: bool = True) -> Any:
         with_date: Whether to draw the date line.
 
     Returns:
-        The container of the filter line, for a page that counts with its own
+        The slot of the filter line, for a page that counts with its own
         controls and draws the line again with `show_filter_line`.
     """
-    slot = st.empty()
-    show_filter_line(slot, loaded)
+    with st.container(horizontal=True, vertical_alignment="center"):
+        slot = st.empty()
+        show_filter_line(slot, loaded)
+        show_reset_button()
     if with_date and loaded.revision_date:
         st.caption(data_line(loaded.revision_date))
     return slot

@@ -85,7 +85,6 @@ def test_the_hover_template_of_each_incident_chart_joins_label_and_count_in_the_
     mix = charts.domain_mix_chart(in_domain, theme)
     stacked = charts.country_domain_chart(*country_counts(("DE", air, 1)), theme, top=1)
     bins = timeline_chart(timeline, theme, True, ())
-    shape = countries_map(counts_of(["BE"]), theme, "/app/static/f.geojson").data[1]
 
     assert mix.data[0].hovertemplate == f"%{{y}}{colon} %{{x}}<extra></extra>"
     assert stacked.data[0].hovertemplate == (
@@ -93,9 +92,6 @@ def test_the_hover_template_of_each_incident_chart_joins_label_and_count_in_the_
     )
     assert bins.data[0].hovertemplate == (
         f"%{{x}}, %{{fullData.name}}{colon} %{{y}}<extra></extra>"
-    )
-    assert shape.hovertemplate == (
-        f"%{{hovertext}}<br>Incidents{colon} %{{customdata:,}}<extra></extra>"
     )
 
 
@@ -257,7 +253,12 @@ def test_bar_charts_do_not_take_drag_or_zoom(build, axes):
 
 def counts_of(codes):
     return pd.DataFrame(
-        {"code": codes, "country": [f"name {code}" for code in codes], "events": 3}
+        {
+            "code": codes,
+            "country": [f"name {code}" for code in codes],
+            "events": 3,
+            "no_point": 1,
+        }
     )
 
 
@@ -380,13 +381,16 @@ def test_countries_map_colours_five_flat_classes_with_fixed_ends(dark, colours):
 
 
 def test_countries_map_hover_reads_the_count_and_the_key_lies_under_the_map():
-    counts = counts_of(["LU", "FR"]).assign(events=[7, 12345])
+    counts = counts_of(["LU", "FR"]).assign(events=[7, 12345], no_point=[0, 1])
 
     counted = countries_map(counts, config_theme(False), "/app/static/f.geojson").data[
         1
     ]
 
-    assert list(counted.customdata) == [7, 12345]
+    assert list(counted.hovertext) == [
+        "name LU<br>7 incidents, 0 with no point on the map",
+        "name FR<br>12,345 incidents, 1 with no point on the map",
+    ]
     assert counted.colorbar.orientation == "h"
     assert counted.colorbar.y == 0
     assert counted.colorbar.yanchor == "top"

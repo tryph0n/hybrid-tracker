@@ -7,10 +7,17 @@ this module reads them the way their page does on its next draw.
 
 import streamlit as st
 
-from app.blocks import WHERE_ALL, WHERE_KEY
+from app.filter_query import filter_defaults
+from app.state import set_filters
 from tracker.display.pages import COUNTRIES_PATH, EVENTS_PATH
 from tracker.display.views import WHERE_PARTS
 from tracker.schema import EUROPEAN_STATES
+
+WHERE_KEY = "where"
+"""The address parameter and the widget key of the filter by place of the Events page."""
+
+WHERE_ALL = "all"
+"""The code of the place filter that keeps every incident."""
 
 SEARCH_KEY = "search"
 KEPT_SEARCH_KEY = "events_kept_search"
@@ -19,6 +26,9 @@ KEPT_WHERE_KEY = "events_kept_where"
 
 Streamlit deletes the value of a widget that a run does not draw, so the box
 and the filter have no value after a visit to another page."""
+
+RESET_ICON = ":material/filter_alt_off:"
+"""The icon of the buttons that reset the filters, in the sidebar and next to the filter line."""
 
 COUNTRY_KEY = "country"
 """The key of the selector of the Countries affected page, also its name in the address."""
@@ -108,3 +118,16 @@ def reset() -> None:
             del st.query_params[key]
     st.session_state[KEPT_SEARCH_KEY] = ""
     st.session_state[KEPT_WHERE_KEY] = WHERE_ALL
+
+
+def reset_filters(published: list[str]) -> None:
+    """Set every filter and the controls of the pages back: runs when the button is clicked.
+
+    The values are written, not deleted: a key that the session does not hold
+    would start again from the address, which still holds the old values.
+
+    Args:
+        published: The sources that the data holds, in the source order.
+    """
+    set_filters(filter_defaults(published))
+    reset()

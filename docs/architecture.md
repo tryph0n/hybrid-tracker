@@ -245,6 +245,7 @@ flowchart TB
   module_app_blocks["app.blocks"]
   module_app_cache["app.cache"]
   module_app_data_limits["app.data_limits"]
+  module_app_datasets["app.datasets"]
   module_app_filter_query["app.filter_query"]
   module_app_footer["app.footer"]
   module_app_language["app.language"]
@@ -338,6 +339,7 @@ flowchart TB
   module_app_blocks --> module_app_cache
   module_app_blocks --> module_app_filter_query
   module_app_blocks --> module_app_language
+  module_app_blocks --> module_app_page_controls
   module_app_blocks --> module_app_state
   module_app_blocks --> module_tracker_display_actors
   module_app_blocks --> module_tracker_display_basemap
@@ -363,6 +365,7 @@ flowchart TB
   module_app_data_limits --> module_tracker_display_labels
   module_app_data_limits --> module_tracker_schema
   module_app_data_limits --> module_tracker_sources
+  module_app_datasets --> module_tracker_sources
   module_app_filter_query --> module_tracker_display_views
   module_app_filter_query --> module_tracker_schema
   module_app_footer --> module_app_blocks
@@ -395,6 +398,7 @@ flowchart TB
   module_app_overview --> module_app_cache
   module_app_overview --> module_app_filter_query
   module_app_overview --> module_app_language
+  module_app_overview --> module_app_page_controls
   module_app_overview --> module_tracker_display_charts
   module_app_overview --> module_tracker_display_countries
   module_app_overview --> module_tracker_display_i18n
@@ -422,7 +426,8 @@ flowchart TB
   module_app_page_actors --> module_tracker_display_views
   module_app_page_actors --> module_tracker_reference_actors
   module_app_page_actors --> module_tracker_sources
-  module_app_page_controls --> module_app_blocks
+  module_app_page_controls --> module_app_filter_query
+  module_app_page_controls --> module_app_state
   module_app_page_controls --> module_tracker_display_pages
   module_app_page_controls --> module_tracker_display_views
   module_app_page_controls --> module_tracker_schema
@@ -454,7 +459,7 @@ flowchart TB
   module_app_page_data --> module_app_blocks
   module_app_page_data --> module_app_cache
   module_app_page_data --> module_app_data_limits
-  module_app_page_data --> module_app_page_about
+  module_app_page_data --> module_app_datasets
   module_app_page_data --> module_app_page_credits
   module_app_page_data --> module_tracker_display_charts
   module_app_page_data --> module_tracker_display_formats
@@ -805,6 +810,7 @@ flowchart TB
 | `app.blocks` | `src/app/blocks.py` | The blocks that the chart sections share. | pandas, streamlit |
 | `app.cache` | `src/app/cache.py` | Cached functions of the page: one definition, so each page reads the same cache. | pandas, plotly, streamlit |
 | `app.data_limits` | `src/app/data_limits.py` | The measured counts of the Data and method page, under the known limits. | pandas, streamlit |
+| `app.datasets` | `src/app/datasets.py` | The links to the published datasets on the Hub. |  |
 | `app.filter_query` | `src/app/filter_query.py` | The query string of the filters of the sidebar: which values the address carries. |  |
 | `app.footer` | `src/app/footer.py` | The footer that the entry point draws after every page. | streamlit |
 | `app.language` | `src/app/language.py` | The language of the session: its choice, its switch and the language of the page. | streamlit |

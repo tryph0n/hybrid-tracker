@@ -19,7 +19,7 @@ from tracker.display.actors import (
     with_no_state_row,
 )
 from tracker.display.views import passing_rows, scope_rows
-from tracker.schema import ACTOR_COLUMNS
+from tracker.schema import ACTOR_COLUMNS, ORIGIN_NOTE
 from tracker.sources import SOURCES
 
 ALL = {
@@ -326,6 +326,33 @@ def test_the_no_state_row_keeps_the_level_counts_of_the_states_as_integers():
         {"official": 1, "assessed": 0, "claimed": 1}
     ]
     assert result[list(LEVELS)].dtypes.tolist() == ["Int64"] * 3
+
+
+def test_the_origin_only_count_leaves_out_an_incident_with_another_row_and_the_no_state_row_is_empty():
+    note = f"CEDB, {ORIGIN_NOTE}, source"
+    rows = rows_of(
+        row("a", "assessed", "RU", by=note),
+        row("a", "assessed", "RU", by=note),
+        row("b", "assessed", "RU", by=note),
+        row("b", "official", "RU", by="Ministry"),
+        row("c", "assessed", "RU", by="Media"),
+        row("d", "assessed", "RU;UA", by=note),
+        row("e", "none"),
+    )
+    top = top_states(rows, state_panels(rows))
+
+    assert top.set_index("code")["origin_only"].to_dict() == {"RU": 2, "UA": 1}
+    result = with_no_state_row(top, 1, None, "No state named")
+    assert result.loc[result["code"] == "", "origin_only"].isna().all()
+    assert result["origin_only"].dtype == "Int64"
+
+
+def test_the_origin_only_count_is_zero_for_each_state_when_no_row_holds_the_words():
+    rows = rows_of(row("a", "official", "RU", by=None), row("b", "claimed", "UA"))
+
+    top = top_states(rows, state_panels(rows))
+
+    assert top["origin_only"].tolist() == [0, 0]
 
 
 def named_rows(*cells):

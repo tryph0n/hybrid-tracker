@@ -43,7 +43,9 @@ from tracker.display.views import (
     build_tables,
     cc_by_rows,
     coordinate_coverage,
+    count_by_country,
     country_bars,
+    country_hover,
     country_only,
     coverage_bars,
     date_text,
@@ -81,6 +83,7 @@ from tracker.display.views import (
     where_split,
     with_clusters,
     with_code_lists,
+    with_no_point,
 )
 from tracker.schema import (
     ATTRIBUTIONS,
@@ -818,13 +821,86 @@ def test_country_only_gives_a_state_only_the_domains_of_the_rows_that_name_it():
     assert bars.several == 1
 
 
+def test_no_point_counts_an_incident_with_two_domains_once_and_leaves_out_one_with_a_point():
+    rows = pd.DataFrame(
+        {
+            "cluster_id": ["a", "a", "b", "p"],
+            "country_codes": [["IE"], ["IE"], ["IE"], ["IE"]],
+            "domain_label": ["Air", "Cyber", "Air", "Air"],
+            "line_date": pd.Timestamp("2026-01-01"),
+            "line_precision": "day",
+        }
+    )
+    lines = pd.DataFrame(
+        {
+            "cluster_id": ["a", "b", "p"],
+            "lat": [None, None, 53.3],
+            "lon": [None, None, -6.2],
+            "has_country": [True] * 3,
+        }
+    )
+
+    bars = country_only(rows, lines)
+
+    assert bars.no_point[["code", "events"]].to_dict("records") == [
+        {"code": "IE", "events": 2}
+    ]
+    assert country_bars(bars.counts)["total"].iloc[0] == 3
+
+
+def test_the_all_incidents_column_is_the_count_of_the_country_on_the_sample_data():
+    rows, lines = fixture_rows_and_lines()
+    bars = country_only(rows, lines)
+    in_list, _ = split_by_scope(memberships(rows, "country_codes"))
+    by_country = count_by_country(in_list)
+
+    table = bars_table(country_bars(bars.counts), ["Air"], by_country)
+
+    expected = by_country.set_index("country")["events"]
+    column = table.set_index("Country")["All incidents of the country"]
+    assert len(column) == 19
+    assert column.to_dict() == expected.reindex(column.index).to_dict()
+    no_point = with_no_point(by_country, bars).set_index("code")["no_point"]
+    assert (no_point <= by_country.set_index("code")["events"]).all()
+
+
+@pytest.mark.parametrize(
+    ("events", "no_point", "text"),
+    [
+        (247, 199, "Germany<br>247 incidents, 199 with no point on the map"),
+        (1, 1, "Germany<br>1 incident, 1 with no point on the map"),
+        (12, 0, "Germany<br>12 incidents, 0 with no point on the map"),
+    ],
+)
+def test_the_country_hover_gives_both_counts_also_a_count_of_one_or_zero(
+    events, no_point, text
+):
+    assert country_hover("Germany", events, no_point) == text
+
+
+def test_with_no_point_gives_zero_to_a_country_without_such_an_incident():
+    by_country = pd.DataFrame({"code": ["DE", "FR"], "events": [5, 3]})
+    bars = country_only_of(grid_counts())
+    bars = CountryOnly(
+        counts=bars.counts,
+        outside=bars.outside,
+        several=0,
+        no_point=pd.DataFrame({"code": ["DE"], "events": [2]}),
+    )
+
+    assert with_no_point(by_country, bars)["no_point"].tolist() == [2, 0]
+
+
 def grid_counts(*lines):
     return pd.DataFrame(lines, columns=["code", "domain", "solid", "hatched"])
 
 
 def country_only_of(counts):
     return CountryOnly(
-        counts=counts, outside=pd.DataFrame(columns=["cluster_id", "value"]), several=0
+        counts=counts,
+        outside=pd.DataFrame(columns=["cluster_id", "value"]),
+        several=0,
+        no_point=pd.DataFrame({"code": [], "events": []}),
     )
 
 
@@ -874,11 +950,22 @@ def test_a_domain_count_is_the_solid_plus_the_hatched_count_and_a_missing_one_is
         ("FR", "Information", 0, 1),
     )
 
-    table = bars_table(country_bars(counts), ["Air", "Cyber", "Information"])
+    by_country = pd.DataFrame({"code": ["FR", "DE", "PL"], "events": [4, 1300, 9]})
 
-    assert list(table.columns) == ["Country", "All domains", "Air", "Information"]
+    table = bars_table(
+        country_bars(counts), ["Air", "Cyber", "Information"], by_country
+    )
+
+    assert list(table.columns) == [
+        "Country",
+        "All incidents of the country",
+        "No point, all domains",
+        "Air",
+        "Information",
+    ]
     assert table["Country"].tolist() == ["Germany", "France"]
-    assert table["All domains"].tolist() == [1237, 1]
+    assert table["All incidents of the country"].tolist() == [1300, 4]
+    assert table["No point, all domains"].tolist() == [1237, 1]
     assert table["Air"].tolist()[0] == 1234
     assert table["Air"].isna().tolist() == [False, True]
     assert table["Information"].tolist() == [3, 1]
@@ -901,6 +988,7 @@ def test_the_bars_caption_explains_the_table_only_when_the_bars_show(
 
     assert ("the table under the chart gives every count" in text) is grid_sentence
     assert ("linear scale" in text) is grid_sentence
+    assert ("all the incidents of each country" in text) is grid_sentence
     assert "hatched key" not in text
 
 

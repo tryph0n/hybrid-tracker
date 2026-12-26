@@ -21,7 +21,7 @@ from app.filter_query import (
     filter_defaults,
     view_query,
 )
-from app.state import set_filters, use_link_token, view_state
+from app.state import use_link_token, view_state
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
@@ -136,19 +136,6 @@ def show_in_address(query: str, keys: list[str]) -> None:
 def select_domain_categories() -> None:
     """Select every category of the chosen domains: runs when the Domain changes."""
     st.session_state[CATEGORIES_KEY] = categories_of(st.session_state[DOMAINS_KEY])
-
-
-def reset_filters(published: list[str]) -> None:
-    """Set every filter and the controls of the pages back: runs when the button is clicked.
-
-    The values are written, not deleted: a key that the session does not hold
-    would start again from the address, which still holds the old values.
-
-    Args:
-        published: The sources that the data holds, in the source order.
-    """
-    set_filters(filter_defaults(published))
-    page_controls.reset()
 
 
 def render(
@@ -304,8 +291,8 @@ def render(
         st.button(
             gettext("Reset filters"),
             key=RESET_KEY,
-            on_click=reset_filters,
-            icon=":material/filter_alt_off:",
+            on_click=page_controls.reset_filters,
+            icon=page_controls.RESET_ICON,
             args=(published,),
             disabled=unfiltered or not uses_filters,
         )

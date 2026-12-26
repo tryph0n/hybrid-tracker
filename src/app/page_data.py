@@ -6,17 +6,23 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from app import cache, data_limits, page_about, page_credits
+from app import cache, data_limits, page_credits
 from app.blocks import (
-    ABOUT_ICON,
     CREDITS_ICON,
     TEXT_WIDTH,
     chart_card,
 )
+from app.datasets import dataset_link
 from tracker.display import charts, formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
-from tracker.display.pages import DATA_PATH, DATA_TITLE, ERROR_LABEL
+from tracker.display.pages import (
+    DATA_PATH,
+    DATA_TITLE,
+    ERROR_LABEL,
+    INCLUSION_HEADING,
+    PUBLISHED_DATASETS_HEADING,
+)
 from tracker.display.texts import approximate_help
 from tracker.display.views import (
     DEFINITIONS_LABELS,
@@ -42,10 +48,10 @@ SECTIONS = {
     "period-covered-by-each-source": lazy_gettext("Period covered by each source"),
     "freshness-of-each-source": lazy_gettext("Freshness of each source"),
     "definitions": lazy_gettext("Definitions"),
-    "what-the-data-includes": lazy_gettext("What the data includes"),
+    "what-the-data-includes": INCLUSION_HEADING,
     "known-limits": lazy_gettext("Known limits"),
     "report-an-error": ERROR_LABEL,
-    "published-datasets": lazy_gettext("Published datasets"),
+    "published-datasets": PUBLISHED_DATASETS_HEADING,
 }
 """The sections of the page in page order: the fixed anchor and the heading of each.
 
@@ -124,7 +130,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     inclusion_section(loaded.listed_sources)
     limits_section(loaded.listed_sources)
     errors_section()
-    datasets_section(page_of(page_about.URL_PATH))
+    datasets_section()
 
 
 def sources_section(
@@ -394,15 +400,18 @@ def errors_section() -> None:
     )
 
 
-def datasets_section(about_page: st.Page) -> None:
-    """Draw the line that sends to the About page for the published datasets.
-
-    Args:
-        about_page: The About page, which gives the datasets and their licences.
-    """
+def datasets_section() -> None:
+    """Draw the two published datasets: the Hub link and the licence of each."""
     section_header("published-datasets")
     st.markdown(
-        gettext("The About page gives the published datasets and their licences."),
+        gettext("Open dataset: CC BY 4.0, on the Hub as {dataset}").format(
+            dataset=dataset_link("open")
+        ),
         width=TEXT_WIDTH,
     )
-    st.page_link(about_page, label=str(page_about.TITLE), icon=ABOUT_ICON)
+    st.markdown(
+        gettext("NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}").format(
+            dataset=dataset_link("nc")
+        ),
+        width=TEXT_WIDTH,
+    )

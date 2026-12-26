@@ -43,6 +43,7 @@ from tracker.display.views import (
     bin_start,
     bin_starts,
     country_bars,
+    country_hover,
     date_text,
     domain_hover,
     field_text,
@@ -955,7 +956,8 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
     and no fill.
 
     Args:
-        counts: The incidents of each state, with `code`, `country` and `events`.
+        counts: The incidents of each state, with `code`, `country`, `events` and
+            `no_point` (the incidents with no point), from `with_no_point`.
         theme: The theme of the page.
         url: The URL of the map file, from `static_url`.
     """
@@ -982,13 +984,16 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
                 z=[count_class(count) for count in shown["events"]],
                 zmin=-0.5,
                 zmax=len(CLASS_LOWER_LIMITS) - 0.5,
-                customdata=shown["events"],
-                hovertext=shown["country"],
-                hovertemplate=(
-                    "%{hovertext}<br>"
-                    + formats.join(gettext("Incidents"), "%{customdata:,}")
-                    + "<extra></extra>"
-                ),
+                hovertext=[
+                    country_hover(str(country), int(events), int(no_point))
+                    for country, events, no_point in zip(
+                        shown["country"],
+                        shown["events"],
+                        shown["no_point"],
+                        strict=True,
+                    )
+                ],
+                hovertemplate="%{hovertext}<extra></extra>",
                 colorscale=class_colorscale(DARK_RAMP if theme.dark else LIGHT_RAMP),
                 colorbar={
                     "title": {"text": gettext("Incidents")},

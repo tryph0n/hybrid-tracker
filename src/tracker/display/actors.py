@@ -20,7 +20,7 @@ from tracker.display.views import (
     published_sources,
     sort_by_name,
 )
-from tracker.schema import COUNTRY_FROM_CLUSTER, name_list
+from tracker.schema import COUNTRY_FROM_CLUSTER, ORIGIN_NOTE, name_list
 from tracker.sources import SOURCES
 
 LEVELS = ("official", "assessed", "claimed")
@@ -105,7 +105,8 @@ def top_states(rows: pd.DataFrame, panels: pd.DataFrame) -> pd.DataFrame:
         panels: The states, from `state_panels`.
 
     Returns:
-        The rows of `panels`, with a column for each of `LEVELS`. Empty when
+        The rows of `panels`, with a column for each of `LEVELS` and `origin_only`
+        (`origin_only_counts`). Empty when
         `panels` is.
     """
     top = panels.copy()
@@ -114,7 +115,36 @@ def top_states(rows: pd.DataFrame, panels: pd.DataFrame) -> pd.DataFrame:
         top[level] = (
             top["code"].map(found["value"].value_counts()).fillna(0).astype(int)
         )
+    top["origin_only"] = (
+        origin_only_counts(rows).reindex(top["code"]).fillna(0).to_numpy(dtype=int)
+    )
     return top
+
+
+def origin_only_counts(rows: pd.DataFrame) -> pd.Series:
+    """Count, for each state, the incidents that name it only as the origin of a group.
+
+    A row holds the words `ORIGIN_NOTE` inside `attributed_by`, so the test is
+    a substring, not an equality. An incident counts for a state when at least
+    one of its rows names the state with these words and no row names it
+    without them: another row is a statement that does not rest on the origin
+    of a group.
+
+    Args:
+        rows: The passing rows, from `Shown.rows`.
+
+    Returns:
+        The incidents of each state code, with no entry for a state that has none.
+    """
+    named = rows[["cluster_id", "actor_codes", "attributed_by"]].assign(
+        origin=rows["attributed_by"].fillna("").str.contains(ORIGIN_NOTE, regex=False)
+    )
+    named = named.explode("actor_codes").dropna(subset=["actor_codes"])
+    named = named[named["actor_codes"] != ""]
+    by_incident = named.groupby(["actor_codes", "cluster_id"])["origin"].all()
+    return (
+        by_incident.groupby(level="actor_codes").sum().astype(int).loc[lambda n: n > 0]
+    )
 
 
 def no_state_place(panels: pd.DataFrame, none_incidents: int) -> int:
@@ -143,8 +173,9 @@ def with_no_state_row(
     its expander on the Actors page. The list is cut after `limit` rows: when
     the place is under `limit`, the row takes it and the last state leaves; at
     `limit` or more the row is cut. With no limit the list keeps every state and
-    the row. The row has no state, so its level cells are empty (`<NA>`), not 0:
-    no level applies to it. `top` is not changed.
+    the row. The row has no state, so its level cells and its `origin_only`
+    cell are empty (`<NA>`), not 0: no level and no origin applies to it. `top`
+    is not changed.
 
     Args:
         top: The states, from `top_states`.
@@ -154,10 +185,10 @@ def with_no_state_row(
 
     Returns:
         A new frame with the columns of `top`, at most `limit` rows, and the
-        level columns as nullable integers. The row "No state named" has the
+        level columns and `origin_only` as nullable integers. The row "No state named" has the
         code "".
     """
-    states = top.astype({level: "Int64" for level in LEVELS})
+    states = top.astype({column: "Int64" for column in (*LEVELS, "origin_only")})
     place = no_state_place(states, none_incidents)
     row = pd.DataFrame(
         [{"code": "", "state": label, "incidents": none_incidents}],

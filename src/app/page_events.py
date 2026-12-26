@@ -7,8 +7,6 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
-    WHERE_ALL,
-    WHERE_KEY,
     incident_table,
     page_lines,
     show_filter_line,
@@ -18,6 +16,8 @@ from app.page_controls import (
     KEPT_SEARCH_KEY,
     KEPT_WHERE_KEY,
     SEARCH_KEY,
+    WHERE_ALL,
+    WHERE_KEY,
     events_start,
 )
 from app.state import page_view

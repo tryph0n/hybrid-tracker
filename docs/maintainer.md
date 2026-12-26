@@ -142,20 +142,22 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   (left) lists the five first countries of the ranking of the Countries
   affected page (`countries.top_countries`, which calls `country_ranking`),
   with a bar for the incidents and the link "Rank the countries".
-  "States named by the sources" (right) lists the first five entries of the
-  Actors page, with a bar for the incidents, and the link "See all states
-  named (Actors)". The states (`actors.top_states`, from `state_panels`) have
-  the count of each level (Official, Assessed, Claimed). The row "No state
+  "States named by the sources" (right) lists the first five entries of the Actors
+  page, with a bar for the incidents, and the link "See all states named
+  (Actors)". The states (`actors.top_states`, from `state_panels`) have the count
+  of each level (Official, Assessed, Claimed) and the column "Origin of the group
+  only" (`actors.origin_only_counts`: the incidents in which every row that names
+  the state holds the words `ORIGIN_NOTE` in `attributed_by`). The row "No state
   named" (`actors.with_no_state_row`) is at the place of its expander on the
-  Actors page (`actors.no_state_place`); its level cells are empty, not 0,
-  because no state is named. It is not in the table when its place is after
-  the fifth row, and with no state named it is the one row. The Actors page
-  draws the same table with no limit under its own heading
-  (`blocks.states_table`, called by both pages). The State column
-  is pinned with a medium width. The bars run from 0 to the incidents of the
-  selection, in the ink colour of the theme. The block of countries with no
-  row draws its heading with no count, its reason (`texts.no_country_note`)
-  and no table; the block of states always has a row.
+  Actors page (`actors.no_state_place`); its level cells and its origin cell are
+  empty, not 0, because no state is named. It is not in the table when its place
+  is after the fifth row, and with no state named it is the one row. The Actors
+  page draws the same table with no limit under its own heading
+  (`blocks.states_table`, called by both pages). The State column is pinned with a
+  medium width. The bars run from 0 to the incidents of the selection, in the ink
+  colour of the theme. The block of countries with no row draws its heading with
+  no count, its reason (`texts.no_country_note`) and no table; the block of states
+  always has a row.
   Countries affected (`page_countries.py`, address path `countries`) draws the
   ranking of the 43 states first, then the figures of one country (Incidents,
   Last 30 days, Officially attributed: one row of `blocks.tile_row`) under the
@@ -204,18 +206,26 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   place; the country menu of Countries affected does not change it. M: the
   same count with no filter). "No filter" is the state of the button "Reset
   filters" when it is disabled (`sidebar.is_unfiltered`, kept in
-  `ViewState.unfiltered`), so the line and the button agree. A second caption
+  `ViewState.unfiltered`), so the line and the button agree. When a filter is on
+  (the same state, so also when only a control of Events or Countries affected is
+  on), a tertiary button "Reset filters" sits next to the line in one horizontal
+  container (`blocks.show_reset_button`, key `line_reset_filters`): it runs the
+  callback of the sidebar button (`page_controls.reset_filters`), so the two cannot
+  differ, and it is the only reset control when the sidebar is closed on a phone.
+  It is drawn once in each run, outside the slot that Events redraws. A second caption
   "Data of YYYY-MM-DD" (UTC date of the revision) follows on every page but
   the Overview, whose footer gives it as `YYYY-MM-DD` in its data line; it is left
   out when the revision has no date.
   Data and method
   (`page_data.py`, address path `data`) draws the Sources section: the table of
   the sources, the notes on the context sources and the link to Credits, and
-  under "Published datasets" a link to the About page, which gives the datasets
-  and their licences. Under the caption, a list of links opens each of the eight
-  sections: the table `SECTIONS` holds the fixed anchor of each (the slug of the
-  English heading, which the French page keeps), and `blocks.chart_card` takes an
-  optional `anchor` for the section that is a card. Each number column of the
+  under "Published datasets" the two datasets, each with its link to the Hub
+  (`datasets.dataset_link`, from `DATASETS` and `dataset_url`) and its licence
+  (CC BY 4.0 for the open dataset, CC BY-NC 4.0 for the NonCommercial one). Under
+  the caption, a list of links opens each of the eight sections: the table
+  `SECTIONS` holds the fixed anchor of each (the slug of the English heading,
+  which the French page keeps), and `blocks.chart_card` takes an optional `anchor`
+  for the section that is a card. Each number column of the
   page has the format `"%,d"`. The freshness section ends with the link "Open source
   alerts" (`st.link_button`, drawn by `alerts_link`, also when the quality table
   is missing) to the open issues with the label `source-alert`, whose address

@@ -21,6 +21,12 @@ DATA_PATH = "data"
 DATA_TITLE = lazy_gettext("Data and method")
 """The title of the Data and method page."""
 
+INCLUSION_HEADING = lazy_gettext("What the data includes")
+"""The heading of the section of the Data and method page that gives the inclusion rule."""
+
+PUBLISHED_DATASETS_HEADING = lazy_gettext("Published datasets")
+"""The heading of the section of the Data and method page that gives the datasets."""
+
 CREDITS_PATH = "credits"
 """The address path of the Credits page."""
 
