@@ -112,6 +112,8 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
       - name: Build the image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -120,32 +122,55 @@ jobs:
           load: true
           tags: hybrid-tracker:check
           cache-from: type=gha
-          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max' || '' }}
+          # Only the push run of this file on main writes the cache: the run that deploy.yml
+          # calls builds the same commit (github.workflow is "deploy" there). The cache
+          # proves nothing, so a failed upload must not fail the check.
+          cache-to: ${{ github.ref == 'refs/heads/main' && github.workflow == 'ci' && 'type=gha,mode=max,ignore-error=true' || '' }}
       - name: Check the user and the health check
         run: |
           docker inspect hybrid-tracker:check --format 'User={{.Config.User}} Healthcheck={{json .Config.Healthcheck}}'
           test -n "$(docker inspect hybrid-tracker:check --format '{{.Config.User}}')"
           test "$(docker inspect hybrid-tracker:check --format '{{.Config.User}}')" != root
           test "$(docker inspect hybrid-tracker:check --format '{{.Config.Healthcheck}}')" != "<nil>"
-      - name: Start the container and wait for the health answer
+      - name: Start both containers
         run: |
+          # Both containers start here, so the browser install and the first waits
+          # overlap their warm-up. Each wait below counts its limit from the start
+          # of its own container, not from the start of its poll.
           docker run -d --name check -p 8501:8501 hybrid-tracker:check
-          for i in $(seq 1 30); do
+          echo "CHECK_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+          docker run -d --network none --name offline hybrid-tracker:check
+          echo "OFFLINE_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Install the browser
+        run: |
+          # The Playwright docs give this command for CI: the headless shell and
+          # its system libraries (the tests run headless).
+          # No cache: the Playwright CI docs advise against it, because a restore takes about as long as the download.
+          uv sync --locked --group browser
+          uv run --locked --group browser playwright install --with-deps --only-shell chromium
+      - name: Wait for the health answer
+        run: |
+          deadline=$((CHECK_STARTED + 60))
+          attempt=0
+          while :; do
+            attempt=$((attempt + 1))
             code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8501/_stcore/health || true)
-            echo "attempt $i: /_stcore/health answered $code"
+            echo "attempt $attempt: /_stcore/health answered $code"
             [ "$code" = 200 ] && break
+            if [ "$(date +%s)" -ge "$deadline" ]; then docker logs check; exit 1; fi
             sleep 2
           done
-          if [ "$code" != 200 ]; then docker logs check; exit 1; fi
+      - name: Wait for the Docker health status
+        run: |
           # The Docker health check has its own start period: poll the status too.
-          for i in $(seq 1 24); do
+          deadline=$((CHECK_STARTED + 120))
+          while :; do
             status=$(docker inspect check --format '{{.State.Health.Status}}')
             echo "container health: $status"
             [ "$status" = healthy ] && exit 0
+            if [ "$(date +%s)" -ge "$deadline" ]; then docker logs check; exit 1; fi
             sleep 5
           done
-          docker logs check
-          exit 1
       - name: Check that the container serves the country map files
         run: |
           # The page fetches these files in the browser: a missing or not served file
@@ -176,16 +201,16 @@ jobs:
         run: |
           # src/start.py logs one line when the warm-up ends. It logs "done" or
           # "failed", so the check does not depend on the network of the runner.
-          for i in $(seq 1 30); do
+          deadline=$((CHECK_STARTED + 60))
+          while :; do
             logs=$(docker logs check 2>&1)
             if grep -qE 'start: Warm-up (done|failed)' <<<"$logs"; then
               echo "the warm-up line is in the container log"
               exit 0
             fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then docker logs check; exit 1; fi
             sleep 2
           done
-          docker logs check
-          exit 1
       - name: Check that the container logs the Arrow memory pool as system
         run: |
           # The image sets ARROW_DEFAULT_MEMORY_POOL=system. Arrow ignores a value
@@ -198,27 +223,22 @@ jobs:
         run: |
           # With no network the Hub read fails after about 23 s, then the app reads
           # its snapshot. The line must be "done": an import error, a wrong snapshot
-          # folder or no snapshot logs "failed".
-          docker run -d --network none --name offline hybrid-tracker:check
-          for i in $(seq 1 45); do
+          # folder or no snapshot logs "failed". The container started with the
+          # first one, so its limit counts from that start.
+          deadline=$((OFFLINE_STARTED + 90))
+          while :; do
             logs=$(docker logs offline 2>&1)
             if grep -q 'start: Warm-up done' <<<"$logs"; then
               echo "the offline container logged the warm-up done line"
               exit 0
             fi
             if grep -q 'start: Warm-up failed' <<<"$logs"; then break; fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then break; fi
             sleep 2
           done
           echo "no good warm-up line from the offline container"
           docker logs offline
           exit 1
-      - name: Install the browser
-        run: |
-          # The Playwright docs give this command for CI: the headless shell and
-          # its system libraries (the tests run headless).
-          # No cache: the Playwright CI docs advise against it, because a restore takes about as long as the download.
-          uv sync --locked --group browser
-          uv run --locked --group browser playwright install --with-deps --only-shell chromium
       - name: Run the browser tests against the container
         # Under the job limit of 20 minutes, so a slow run fails this step and
         # the upload below still runs (a job timeout cancels it).
@@ -227,7 +247,7 @@ jobs:
           # The offline container above has started already: a Docker network
           # change while the browser runs drops its requests (net::ERR_NETWORK_CHANGED).
           # Start or stop no container from here on.
-          uv run --locked --group browser pytest browser_tests --base-url http://127.0.0.1:8501 --check-timeout 20 --maxfail=3
+          uv run --locked --group browser pytest browser_tests --base-url http://127.0.0.1:8501 --check-timeout 20 --maxfail=3 -n 2 --dist loadgroup
       - name: Upload the screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
