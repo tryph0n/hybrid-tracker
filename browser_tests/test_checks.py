@@ -237,6 +237,7 @@ NODES_PAGE = f"""<style>body {{ background:#fff }} p, button {{ {LOW_CONTRAST} }
   <button data-selected="true"><p id="selected">some text</p></button>
   <button data-selected="false"><p id="unselected">some text</p></button>
 </div>
+<div class="st-key-where"><button data-selected="true"><p id="place">some text</p></button></div>
 <div class="st-key-other"><button data-selected="true"><p id="other">some text</p></button></div>"""
 
 BELOW_THE_FOLD_PAGE = """<div style="height:100vh;overflow:hidden">
