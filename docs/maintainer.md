@@ -7,10 +7,17 @@ the dashboard, see the [home page](index.md).
   tests, a failed check, the upgrade of Mermaid or Streamlit, and the protection
   of `main`.
 - [Add a source](#add-a-source): the adapter, its tests and its citation.
+- [Add or change a source](add-a-source.md): a fix of a mapping, a new version, and
+  the corrections by hand.
+- [Run the data run by hand](#run-the-data-run-by-hand): after a merge, or for a
+  missed day.
 - [Change the schema](#change-the-schema): the data version and its tags.
 - [Update the app catalogue](#update-the-app-catalogue): the French texts of the app.
 - [Release](#release): the changelog, the tag and the notes.
-- [Runbook](#runbook): the cause and the fix of a failed run.
+- [Runbook](#runbook) and [Alerts](#alerts): the cause and the fix of a failed run,
+  and the signals that tell you of it.
+- [Rotate a credential](#rotate-a-credential) and [Roll back](#roll-back): a new
+  value for a secret, and the return to an earlier image or dataset.
 
 ## Set up
 
@@ -487,320 +494,6 @@ The [codemap](architecture.md#codemap) gives the role of each folder.
   cache drops it, until the process ends.
   `streamlit run src/streamlit_app.py` still runs the dashboard alone.
 
-## Sources and ingest
-
-A source is live or static (`Source.kind` in `src/tracker/sources/__init__.py`).
-
-- A live source is fetched in full at each run and replaces the stored file.
-  The data run (`data.yml`) refreshes it each day.
-- A static source is a frozen historical snapshot, pinned to one upstream file
-  version. You re-ingest it by hand. The data run runs
-  `tracker ingest static --if-missing` before the build: it downloads only a
-  static source that has no clean table or no lineage record in the raw store,
-  so a new, reset or older store gets them with no manual step.
-
-Each source that is an `EventSource` goes through two steps. `extract()`
-downloads the files and saves them, as served, in the raw store with a manifest
-line each. `normalize()` maps the stored payloads to the unified schema and
-uses no network, so a mapping fix can be replayed on the stored payloads. The clean table is written to the raw
-store as `clean/<name>.parquet` (private; for EuRepoC and CEDB its `actor_name` holds the raw
-initiator or actor names, which `tracker build` replaces with the names of the
-`threat_actors` table), with a record `clean/<name>.json` in
-the same commit: the path and SHA-256 of each payload that made the table, the
-row count, the code commit (from `GITHUB_SHA`, empty outside a workflow run) and
-`updated_by_source`, the date of the last change that the source gives (EODI:
-newest `ultima_actualizacion` of its rows; Leiden: `releaseTime` of the stored
-`version.json`; none when the source gives none). A store filled before the
-record existed has a clean table and no record: the next `--if-missing` run
-downloads that source again and stores `version.json` and the record. Each dataset commit of a publish names the code commit and the workflow
-run in its message. No data file is committed to the
-repository: the raw store and the two public datasets hold the data.
-
-A context source (a `ContextSource`: Stanford or EUvsDisinfo) is not an `EventSource`. It has
-no `extract()` or `normalize()` and no clean table `clean/<name>.parquet`. `tracker ingest stanford`
-fetches the days that the store lacks and the last 7 stored days again, saves
-them (brotli, as served), and writes one month file per calendar month,
-`clean/stanford/<YYYY>-<MM>.parquet`, with the record `clean/stanford.json`.
-`tracker rebuild stanford` writes the month files again from the stored days,
-and gives no event row. A rebuild of more month files than one commit holds makes
-several commits. If it stops between two, run it again: the daily ingest writes
-only the months of the days that it fetched. `--if-missing` finds the source by its month files. A
-fetch error (HTTP 500, a timeout, a TLS error) fails this source only, and the
-month files keep their last data. The fetch trusts the system roots. On 2026-12-07
-the server sent its full chain, and its certificate is valid to 16 June 2027.
-A TLS error can mean that the server no longer sends the intermediate
-certificate; `openssl s_client -connect waas-nas.stanford.edu:443 -servername
-waas-nas.stanford.edu -showcerts` shows the chain.
-
-`tracker ingest euvsdisinfo` reads the cases of EUvsDisinfo, in pages of 100
-cases, newest first. It does a full read when the raw store holds no complete
-full read, or when the newest complete full read started 7 days ago or more.
-Else it does a head read. The head read starts at offset 0 and goes on until a
-page holds a case dated before the cut-off, or a page is empty, at most 30
-pages. The cut-off is the newest stored day minus 30 days, or 1 January 2022
-when no case is stored. The full read goes on until a page ends before 1
-January 2022 or holds fewer than 100 cases, at most 100 pages. It starts no
-call after 8 minutes from the start of the read, and it saves its pages by 50.
-Both reads save the pages as served. Then the ingest writes one month
-file for each calendar month, `clean/euvsdisinfo/<YYYY>-<MM>.parquet`, and the
-record `clean/euvsdisinfo.json`. `tracker rebuild euvsdisinfo` writes them
-again from the stored pages, with no request, and gives no event row.
-`--if-missing` finds the source by its month files. A case that EUvsDisinfo
-removes leaves the table at the next complete full read: the head read drops
-no stored case. An edited case changes in the table at the next read that
-stores a new version of its page, which is the head read for a recent case.
-
-A local run needs the two variables `EUVSDISINFO_API_URL` and
-`EUVSDISINFO_API_KEY` (see step 6 of [Add a source](#add-a-source)). The
-[Settings](#settings) table lists them. Never write the value of one of them,
-or a host, in the repository, a log or an issue. Each failure has an effect and
-an action:
-
-- A variable is not set, is empty, or is malformed (a character that is not
-  printable ASCII; an address that does not start with `https://`, has no host
-  or cannot be parsed). The source fails before any request. The error names
-  the variable, never its value. The check runs inside the call, so the error
-  has the download mark, and the alert counts it only after three days, as a
-  failed download (row "Data, a source alert"). Action: set the variable or the
-  secret.
-- A call fails in the head read (at any page), or at the first page of a full
-  read. Nothing is saved. It is a failed download, so the alert counts it only
-  after three days. Action: read the error text of the call in the run summary.
-  It names the step of the call (`connect`, `request` or `read`) and the cause:
-  a failed step (the type of the error), an HTTP status with the error of the
-  server when it gives one, an answer with HTTP 200 that holds an error or no
-  response to the request, no answer within 20 seconds, or an answer that has
-  not the recorded form.
-- The head read reaches its 30 pages before the cut-off. This can happen only
-  when cases were stored before the run. Its pages are saved, the source
-  fails, and cases can be missing until the next complete full read. The error
-  has no download mark, so the alert lists it at once. Action: none, unless
-  the next full read is also incomplete, because a complete full read reads
-  every page down to 1 January 2022.
-- A full read is incomplete: it reaches its page cap or its time budget, or a
-  call fails after the first page. Its pages are saved and no case leaves the
-  table. The source fails with a text that names the cause, and the next run
-  tries a full read again. The error has no download mark, so the alert lists
-  it at once. When the page cap or the time budget repeats, the list has more
-  than 100 pages from 1 January 2022, or the pages take more than about 4.8
-  seconds on average (8 minutes for 100 pages). Action: change the cap
-  or the budget in the code, and keep the data job under its 30-minute limit
-  ([data.yml L62](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/data.yml#L62)),
-  because the other sources run in the same job.
-- The mapping refuses a case (for example a case with no id, date or url, an
-  unknown country, a date that is not an integer number of Unix seconds or is
-  outside 1 January 2000 to the day of the run, or an address that is not
-  `https` on the host of the cases), or a stored page has not the form of the
-  recorded answer. When the write of the month files refuses a case or a page,
-  the pages of the run stay saved. A date that a read refuses stops the read
-  before the save of its page: the head read then saves nothing, and the full
-  read keeps only its earlier saves of 50 pages. The error has no download
-  mark, so the alert lists it at once, as a refresh that failed after a
-  download. Action: as in the row "Data, refresh" of the runbook.
-
-Each complete full read stores almost every page again, because a new case
-moves each later case one place. The raw store only grows, and
-[record 0003](decisions/0003-storage.md) says when to review it (see its
-consequences).
-
-The commands need a raw store. Set `TRACKER_STORE=local` and
-`TRACKER_STORE_DIR=<folder>` to work on a local folder, or `TRACKER_STORE=hf`
-for the private dataset (see `src/tracker/store.py`). From the repository
-root:
-
-```bash
-export TRACKER_STORE=local TRACKER_STORE_DIR=/tmp/raw-store
-uv run tracker ingest live      # every live source
-uv run tracker ingest static    # every static source
-uv run tracker ingest static --if-missing # only the ones with no clean table
-uv run tracker ingest <name>    # one source, for example eodi
-uv run tracker ingest geonames  # the GeoNames file (reference data), by hand
-uv run tracker rebuild [<name>] # clean tables again from the stored payloads, no download
-uv run tracker history          # Stanford days before the first stored day, back to 2022-01-01
-uv run tracker build [--out build] # published tables of each licence family
-uv run tracker quality [--out build] # quality table and run summary
-```
-
-`history` is a one-off run, started by hand with the `history` input of the
-`data.yml` workflow on `main`. It runs after the Data job, and no job needs
-it, except `report-failure`, which reports a failed run or a history run stopped at
-its 60-minute limit. The next build adds the history to the published files. It fetches the Stanford days newest first, at
-most 90 per commit and 25 commits that add payloads per run, and lists the days
-that return 404. The month files of the months that a chunk closes go in the
-commit of the next chunk, and the last months in one last commit, so a run
-makes at most 26 commits (about 21 for the whole history), plus one commit of at
-most 6 month files for each 6 months that an earlier run left with no month
-file. When a run stops, it writes the month files of its stored days that the
-reduction accepts and its run summary (with the error), then fails. After a
-stop, run it again: it asks only for the days before the first stored day, and
-it writes first the month files that a stopped or killed run left out. A day newer than all stored
-days is the only one that ends the stale cause of the source.
-
-`ingest` saves the payloads first, so a payload that fails to map stays in the
-raw store. It validates the events before it writes the clean table. It rejects a refresh that loses more than 5% of the stored events
-(`MAX_SHRINK` in `src/tracker/pipeline/ingest.py`): an upstream outage is more likely
-than a real correction. The guard compares with the clean table of the raw
-store. An unknown
-upstream label also stops the ingest, in the adapter or in `validate`.
-If the drop is a real correction, delete `clean/<name>.parquet` in the raw
-store, then run `uv run tracker ingest <name>`.
-
-`ingest live` and `ingest static` do not stop at the first source that fails,
-whatever the error: the source keeps its last clean table, the others are
-refreshed, and the command exits with code 0. The run summary names each failed
-source with its error, and the raw store keeps the error in
-`failures/<name>.json`. The next successful
-refresh of the source clears this record, also when you name the source alone. A source that you name alone, and an
-error of the raw store, still fail the command. A failed source also opens or
-comments an alert issue as the "Alerts" section says: a refresh that failed
-after a successful download (any failed refresh for a static source) is a
-cause, and a failed download of a live source of less than three days is no cause: the
-issue lists it apart under the heading `Failed download (not a cause by itself,
-it keeps no issue open):`, and this failure alone neither opens nor keeps the
-issue open.
-
-An error of a reference dataset is the exception: it stops `ingest static` at
-once. The reference datasets after it do not run, the error goes neither to
-`failures/<name>.json` nor to the run summary, the run summary does not list the
-sources that failed before it, and the command fails. The scheduled run uses
-`ingest static --if-missing`, which skips a reference dataset that has a payload
-in the store, and `tracker build` stops anyway when a reference dataset has no
-stored file.
-
-To apply a mapping fix, use `uv run tracker rebuild` (every source) or
-`uv run tracker rebuild <name>`. It reads the latest stored payload of each
-file, runs `normalize()`, validates, and writes the clean table. It downloads
-nothing, so the new table shows the fix and no upstream change.
-With the local store it makes no network call; with the Hugging Face store
-each read is a network call to the dataset. It applies the same checks as
-`ingest`: nothing is written for a source that fails `validate` or loses more
-than 5% of its stored events. If a fix drops rows on purpose, add
-`--allow-shrink`; the log then holds a warning that the guard was skipped. A
-source with no stored payload (today `leiden`, which is ingested by hand) is
-skipped with a warning when you rebuild every source, and is an error when you
-name it. A rebuild from an older payload is not available.
-
-`uv run tracker build` reads the clean tables of the raw store, runs the files
-of `sql/` in name order with DuckDB (in memory), and writes `events.parquet`,
-`events.csv` and `sources.parquet` to `build/open/` and `build/nc/`. The
-`open` family holds the rows of `open` sources. The `nc` family holds the rows
-of both families, because a NonCommercial source cannot be merged into a CC BY
-table. The SQL files must create `events_<family>` and `sources_<family>`.
-A source with no clean table in the raw store is left out: the build logs it,
-the tables and the clusters use the other sources only, and the run summary
-names it with the command to run. A family that no built source feeds is
-written with no row and the schema types, and the run summary names it. The
-build fails with "No source has a clean table" when no source has one.
-Before it writes anything, the command fails if a published table has another
-row count for a source than its clean table (the message names the source),
-or if an output breaks the schema (column types, then `validate`). The output
-is sorted by `source, event_id`, so the same input gives the same bytes. A
-Parquet file holds the DuckDB version: after an upgrade, compare contents, not
-hashes. The data job runs the command after the refresh, on the daily or a
-manual run.
-
-The build also gives approximate coordinates (`sql/02_geocode.sql`). An event
-whose place reads "Name, Country", with a single country but no coordinates, and
-whose `geo_precision` is `place`, gets the coordinates of the GeoNames town of
-that name in that country. The end of the place after the last comma is dropped,
-and names are compared in lower case and without diacritics. A country, a sea, a
-coast or a region is not in the file, so it stays empty. Coordinates that a
-source gives are never changed: the build fails if one changes, or if a row
-gains coordinates with another precision than `place`. When several towns share
-a name in a country, the first of this order is taken: a match on the name
-before one on an alternate name, the larger population, the feature code
-(`PPLC`, `PPLA`, `PPLA2` to `PPLA5`, then `PPL`), the smaller GeoNames id.
-Sections of a town, abandoned, historical and destroyed places are left out
-(`tracker.reference.geonames`). GeoNames regenerates the file every day and
-keeps no version, so `tracker ingest geonames` keeps each download in the raw
-store with its SHA-256 and its date (in the manifest), and the build reads the
-latest one and logs its digest and date. The data job downloads the file when
-the store has none (`ingest static --if-missing`); to refresh it, run `uv run
-tracker ingest geonames` by hand. GeoNames is in `REFERENCES` of
-`src/tracker/sources/__init__.py`, not in `SOURCES`: it has no events, no clean
-table and no row in the Sources table.
-
-Each dataset also gets `threat_actors.parquet` (the NonCommercial one from 2.11.0), the same table in both: one row per threat group,
-with the columns `actor`, `uuid`, `aliases`, `country`, `state_sponsor`,
-`country_source`, `country_url`, `country_publisher`, `country_quote`,
-`stance_url`, `stance_publisher` and `stance_quote`. `tracker.reference.actors` reduces the MISP galaxy
-threat-actor cluster at the pinned commit `COMMIT` (the file is kept in the raw
-store by `uv run tracker ingest misp_galaxy`, and a download with another
-SHA-256 than `SHA256` is rejected) and `curation/actors.csv` (columns `actor`,
-`country`, then the six source columns: a country for a group that the cluster
-gives none. `country_url` is a public page whose text says that the group is
-based in, or operates from, the country, and `country_quote` is the exact
-words of that page (the reserve); `stance_url` and `stance_quote` are the page
-and the words that call the group pro-Russian; `*_publisher` is the name of the
-publisher, used as the text of the link in the card. The six columns are all
-filled for a country and all empty for a group with no country; the reduction
-stops otherwise. A country without a page that states the origin stays empty). The build fails without the stored
-file. To move to a newer commit, change `COMMIT` and `SHA256`, then ingest and
-build again. `Lookup` maps a name to one group without case: a name that two
-groups carry resolves to nothing. The country is the origin of the group: the
-lookup proposes a state and never sets `attribution`.
-
-`uv run tracker quality` runs after the build. It adds one row per source to
-the quality table: rows, rows added and removed since the previous run (by
-`event_id`), the share of empty values in the key columns (the required columns,
-`lat`, `lon`, and `actors` on the rows whose attribution is not `none`), the
-latest event date and three dates. `last_fetch_at` is the time of the last
-successful fetch from the manifest, also when the file then failed the mapping,
-the validation or the shrink guard. `downloaded_at` is the time of the newest
-download that the clean table holds, from the lineage record of the clean
-table: a rejected download does not move it, an accepted download with the same
-file does, and `tracker rebuild` gives the same value. `updated_by_source` is
-the date of the last change that the source gives, from the same record, blank
-when the source gives none. A source or a run with no lineage record has both
-blank, as have the rows of the runs before these columns.
-The master copy is `quality/quality.parquet` in the raw store, with the event
-ids of the last run in `quality/event_ids.parquet`. Each run appends its rows.
-The command also writes `quality.parquet` to `build/open/` and `build/nc/` (the
-rows of the sources of that family), and appends the rows of the run to the
-run summary on GitHub, with the number of events with attribution `none` and
-how many are new. It writes `alerts.json` to the build folder too, and lists the
-sources with a cause in the run summary.
-
-A problem of one source does not fail the command. Each source has a list of
-causes, in the `cause` column of its row (joined with `; `):
-`no clean table` (the source has a row of zeros), `refresh failed: <error>` (from
-the record of `tracker ingest`; for a live source, the last refresh that failed
-after a successful download, and for a static source, any failed refresh; it
-ends on the first run after a refresh that succeeds, and a failed download of a
-live source does not end it), `no row in the clean table`, and, for a live
-source, `no successful fetch` or no successful fetch for more than three days.
-A failed download of a live source is no cause by itself: the three-day rule
-covers it. The three-day rule uses `last_fetch_at`, not `downloaded_at`, and a
-static source skips it. `alerts.json` is an object from the source name to
-`{"causes": [...], "download_error": ...}`, for each source with a cause or with
-a failed download of a live source (`{}` when there is none): `download_error`
-holds the error of that failed download apart from the causes, and a cause of
-`refresh failed` that a later failed download left in place has the time of the
-run where it failed in its `at` field. The `cause` column and the run summary
-list the causes only. A context source (Stanford and EUvsDisinfo) also has
-the cause `no new day stored since <time> (more than N days)`: N is 7 for
-Stanford and 14 for EUvsDisinfo, which publishes once a week. It opens when no
-run has stored a day for the first time for more than N days,
-and ends on the first run that stores one. A successful fetch of the days again
-does not end it. The command fails, and writes
-nothing, only when no source has a clean table.
-
-When a new version of a static source is published, follow the docstring of
-its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
-
-1. Run `uv run tracker ingest leiden`. It reads the latest version
-   from Harvard Dataverse and stops, with a message, when the licence is not
-   "CC BY 4.0" or when the version is not `PINNED_VERSION`. Do not go on if
-   the licence changed: the stored data is published under CC BY 4.0.
-2. Read the new version and its sheet for new labels. An unknown label or an
-   unknown "IncidentDateEnd" text also stops the run: add it to the adapter on
-   purpose.
-3. Set `PINNED_VERSION` in `src/tracker/sources/leiden.py` and run the ingest again.
-4. Compare the new clean table with the old one, then update the version in the `citation` of
-   `src/tracker/sources/__init__.py` and in the README credits. The dataset cards take
-   the citation from the registry. If the years change, also update the `title`
-   and the README source table, and the version in the docstring of the module.
-
 ## Add a source
 
 1. Check the licence. It must allow redistribution under CC BY 4.0 (family
@@ -901,10 +594,6 @@ of literals, `timedelta(days=N)` and `date(Y, M, D)`.
 `CLUSTER_COLUMNS` are for the published tables only: the build adds
 them (`tracker.pipeline.dedup`), and `validate` on a clean table does not ask for them.
 
-The curation files `curation/merges.csv` and `curation/splits.csv` join or
-separate rows that the match rule of record 0004 gets wrong. Each line has two
-event ids and a reason. The build fails when a line names an event id that the
-data no longer has: fix or remove that line.
 A renamed column also changes `src/streamlit_app.py` and
 `src/tracker/display/labels.py`, and for `event_status`
 or `attribution`, the section
@@ -1206,12 +895,8 @@ keep `if:` out of these jobs, so a required check always runs.
   of these checks, and no step starts or stops a container after that. The first container
   must also log the line `start: Arrow memory pool: system`. The check then runs `browser_tests` against the first container on 2 workers (`-n 2 --dist loadgroup`; the page
   list, in both languages, both themes and both widths, plus the address bar,
-  the language switch and the swipe over the charts; each page load also runs an axe
-  scan (`axe_faults` in `browser_tests/checks.py`, called by `check_page`) that fails on
-  any violation except two kinds of `color-contrast` nodes: the text of a disabled
-  widget (WCAG 2.2, 1.4.3 gives it no contrast requirement), and, in the dark theme, the
-  label of the selected segment of the language switch and of the "Place" choice while
-  it measures 3.5:1 or more (the limit of #592); the check of the checks,
+  the language switch and the swipe over the charts, with an
+  [accessibility scan](checks.md#correct-a-contrast-fault) of each page; the check of the checks,
   `test_checks.py`, serves its small apps from the checkout on the runner), and uploads the
   screenshots as the artifact `browser-screenshots`, also when a test fails.
   The browser step times out at 12 minutes and the job at 20, so a slow run still uploads the screenshots. It needs no secret, and it is a required check (see [Protect main](checks.md#protect-main)).
@@ -1451,7 +1136,7 @@ job from `pages.yml` (it shows in the run that called it).
 
 | Failed job | Likely cause | Action |
 |---|---|---|
-| Data, refresh | The upstream format changed, an unknown label, the shrink guard, an outage | The source keeps its last clean table and the other sources go on: the run stays green and the run summary names the source with its error. Run `uv run tracker ingest <name>` locally and read the error. Fix the adapter, or wait for the upstream, then run the data run by hand. For a real correction, see [Sources and ingest](#sources-and-ingest). |
+| Data, refresh | The upstream format changed, an unknown label, the shrink guard, an outage | The source keeps its last clean table and the other sources go on: the run stays green and the run summary names the source with its error. Run `uv run tracker ingest <name>` locally and read the error. Fix the adapter, or wait for the upstream, then run the data run by hand. For a real correction, see [Accept a real drop of rows](add-a-source.md#accept-a-real-drop-of-rows). |
 | Data, a source alert | A cause of one source in the quality check: a refresh that failed after a successful download (for a static source, any failed refresh), no clean table, no row, no successful fetch for more than three days, or, for a context source, no new day stored for more than 7 days (Stanford) or 14 days (EUvsDisinfo). The run stays green. | Open the issue `Source alert: <source>` (label `source-alert`): it lists the causes of the last run. Fix each cause as in the row "Data, refresh". A failed download of a live source of less than three days is no cause: the issue lists it apart, under the heading `Failed download (not a cause by itself, it keeps no issue open):`, and this failure alone neither opens nor keeps the issue open. A cause that comes from an earlier run, when a later download failed, has the time of that run. The issue closes by itself on the first run where the source has no cause. |
 | Data, build | An adapter bug, or a published table that breaks the schema. The error usually names the column. | Find the cause, fix it, push. |
 | Docker image | A broken `Dockerfile` that the check missed, an expired token, a wrong namespace, a Docker Hub outage, an image that does not start with no network, a pushed image whose layers differ from the scanned image | For a build error, run `docker build .` locally and fix it. Else check `DOCKERHUB_TOKEN` and `DOCKER_IMAGE`, then re-run the failed `deploy.yml` run. For a failed start check, read the container log in the step. For a failed layer comparison, re-run the failed `deploy.yml` run: it builds, scans and pushes the tag again. |
@@ -1467,6 +1152,60 @@ job from `pages.yml` (it shows in the run that called it).
 A green Deploy job means that Render accepted the deploy and that the app
 serves the tag of the run. When the secret is not set, the job is green and
 checks nothing.
+
+The download of the Stanford days trusts the system roots. On 2026-12-07 the
+server sent its full chain, and its certificate is valid to 16 June 2027. A TLS
+error can mean that the server no longer sends the intermediate certificate;
+`openssl s_client -connect waas-nas.stanford.edu:443 -servername waas-nas.stanford.edu -showcerts` shows the chain.
+
+A local run of EUvsDisinfo needs the two variables `EUVSDISINFO_API_URL` and
+`EUVSDISINFO_API_KEY`. The [Settings](#settings) table lists them. Never write the
+value of one of them, or a host, in the repository, a log or an issue. The run does a
+head read of the newest cases or a full read of every case: see `fetch_pages` in
+[the module](autoapi/tracker/sources/euvsdisinfo/index.rst). Each failure has an
+effect and an action:
+
+- A variable is not set, is empty, or is malformed (a character that is not
+  printable ASCII; an address that does not start with `https://`, has no host
+  or cannot be parsed). The source fails before any request. The error names
+  the variable, never its value. The check runs inside the call, so the error
+  has the download mark, and the alert counts it only after three days, as a
+  failed download (row "Data, a source alert"). Action: set the variable or the
+  secret.
+- A call fails in the head read (at any page), or at the first page of a full
+  read. Nothing is saved. It is a failed download, so the alert counts it only
+  after three days. Action: read the error text of the call in the run summary.
+  It names the step of the call (`connect`, `request` or `read`) and the cause:
+  a failed step (the type of the error), an HTTP status with the error of the
+  server when it gives one, an answer with HTTP 200 that holds an error or no
+  response to the request, no answer within 20 seconds, or an answer that has
+  not the recorded form.
+- The head read reaches its 30 pages before the cut-off. This can happen only
+  when cases were stored before the run. Its pages are saved, the source
+  fails, and cases can be missing until the next complete full read. The error
+  has no download mark, so the alert lists it at once. Action: none, unless
+  the next full read is also incomplete, because a complete full read reads
+  every page down to 1 January 2022.
+- A full read is incomplete: it reaches its page cap or its time budget, or a
+  call fails after the first page. Its pages are saved and no case leaves the
+  table. The source fails with a text that names the cause, and the next run
+  tries a full read again. The error has no download mark, so the alert lists
+  it at once. When the page cap or the time budget repeats, the list has more
+  than 100 pages from 1 January 2022, or the pages take more than about 4.8
+  seconds on average (8 minutes for 100 pages). Action: change the cap
+  or the budget in the code, and keep the data job under its 30-minute limit
+  ([data.yml L62](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/data.yml#L62)),
+  because the other sources run in the same job.
+- The mapping refuses a case (for example a case with no id, date or url, an
+  unknown country, a date that is not an integer number of Unix seconds or is
+  outside 1 January 2000 to the day of the run, or an address that is not
+  `https` on the host of the cases), or a stored page has not the form of the
+  recorded answer. When the write of the month files refuses a case or a page,
+  the pages of the run stay saved. A date that a read refuses stops the read
+  before the save of its page: the head read then saves nothing, and the full
+  read keeps only its earlier saves of 50 pages. The error has no download
+  mark, so the alert lists it at once, as a refresh that failed after a
+  download. Action: as in the row "Data, refresh" of the runbook.
 
 ## Alerts
 

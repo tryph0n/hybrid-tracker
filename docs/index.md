@@ -24,6 +24,7 @@ Decision records <decisions/index>
 :hidden:
 
 maintainer
+add-a-source
 checks
 ```
 
