@@ -103,7 +103,7 @@ def test_following_the_last_30_days_link_opens_as_many_incidents_as_the_figure_w
     assert at.query_params["period"] == "30d"
     assert at.query_params["sources"] == "eodi"
     assert at.multiselect(key="sources").value == ["eodi"]
-    assert [t.value for t in at.title] == ["Events"]
+    assert [t.value for t in at.title] == ["Incidents"]
     assert len(event_table(at)) == 2
 
 
@@ -119,7 +119,7 @@ def test_following_the_official_link_opens_as_many_incidents_as_the_help_of_the_
     assert at.query_params["where"] == "all"
     assert at.query_params["attributions"] == "official"
     assert at.multiselect(key="attributions").value == ["official"]
-    assert [t.value for t in at.title] == ["Events"]
+    assert [t.value for t in at.title] == ["Incidents"]
     assert len(event_table(at)) == expected
 
 

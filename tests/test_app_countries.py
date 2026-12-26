@@ -433,7 +433,7 @@ def test_following_a_tile_link_opens_the_events_page_on_the_country_alone_with_a
 
     follow_page_link(at, tile_links(at)[tile])
 
-    assert [t.value for t in at.title] == ["Events"]
+    assert [t.value for t in at.title] == ["Incidents"]
     assert at.query_params["where"] == "all"
     assert at.multiselect(key="countries").value == ["BE"]
     assert len(event_table(at)) == expected
@@ -474,7 +474,7 @@ def test_the_latest_incidents_end_with_the_link_of_the_incidents_tile_that_opens
 
     follow_page_link(at, latest)
 
-    assert [t.value for t in at.title] == ["Events"]
+    assert [t.value for t in at.title] == ["Incidents"]
     assert at.multiselect(key="countries").value == ["PL"]
     assert at.query_params["countries"] == "PL"
     assert at.query_params["where"] == "all"

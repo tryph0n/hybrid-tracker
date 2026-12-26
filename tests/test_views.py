@@ -2708,7 +2708,7 @@ def test_the_records_table_counts_each_source_by_domain_and_leaves_missing_cells
         [None, 2, 1, None, None, None, None, None],
         [None, None, None, None, 2, None, None, None],
     ]
-    assert records[DOMAINS].sum(axis=1).tolist() == table["Events"].dropna().tolist()
+    assert records[DOMAINS].sum(axis=1).tolist() == table["Rows"].dropna().tolist()
 
 
 def test_a_registry_source_with_no_published_row_is_not_published_unless_it_has_its_own_table():

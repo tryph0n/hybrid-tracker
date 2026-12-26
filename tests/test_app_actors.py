@@ -32,7 +32,7 @@ CHART_COUNT_OF_A_LEVEL = 3
 """The timeline, the domain mix and the countries of one level."""
 
 EVENTS_NOTE = (
-    "The Events page filtered on no attribution also lists the incidents that "
+    "The Incidents page filtered on no attribution also lists the incidents that "
     "another row links to a state, so its count can be higher than the count of "
     "No state named."
 )
@@ -329,9 +329,9 @@ def test_the_no_state_link_opens_the_events_page_on_the_incidents_with_no_attrib
     toggle(at, "actor_none", True)
     assert not at.main.button
 
-    follow_link(at, "List the incidents with no attribution on the Events page")
+    follow_link(at, "List the incidents with no attribution on the Incidents page")
 
-    assert [t.value for t in at.title] == ["Events"]
+    assert [t.value for t in at.title] == ["Incidents"]
     assert at.multiselect(key="attributions").value == ["none"]
     assert at.query_params["attributions"] == "none"
     assert at.query_params["where"] == "all"
@@ -358,7 +358,7 @@ def test_the_link_of_an_open_state_lists_the_incidents_that_its_expander_counts(
 
     follow_link(at, "List the incidents of China")
 
-    assert [t.value for t in at.title] == ["Events"]
+    assert [t.value for t in at.title] == ["Incidents"]
     assert at.multiselect(key="actors").value == ["CN"]
     assert at.query_params["where"] == "all"
     assert len(events_table(at).value) == 1

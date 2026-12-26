@@ -406,7 +406,7 @@ def test_the_data_page_says_it_ignores_the_filters_and_explains_the_events_count
         "Every figure on this page is about the whole published data and "
         "ignores the filters."
     )
-    help_text = json.loads(sources_table(at).proto.columns)["Events"]["help"]
+    help_text = json.loads(sources_table(at).proto.columns)["Rows"]["help"]
     assert "whatever the filters" in help_text
     assert "One incident can have rows from several sources" in help_text
     assert "Blank: the source holds no incidents" in help_text
@@ -665,7 +665,7 @@ def test_the_count_columns_of_the_data_page_follow_the_page_language(
     formats_of = {
         column: json.loads(table.proto.columns)[column]["type_config"]["format"]
         for table, columns in [
-            (table_with(at, "Sources", {"Short name", "Licence"}), ["Events"]),
+            (table_with(at, "Sources", {"Short name", "Licence"}), ["Rows"]),
             (
                 table_with(at, "Freshness", {"Newest event"}),
                 ["Rows", "Added", "Removed"],
@@ -1890,6 +1890,19 @@ def test_the_hidden_columns_of_the_events_table_stay_in_the_data_with_their_labe
     assert labels["end_date"]["label"] == "End date"
 
 
+def test_the_incidents_page_title_is_in_the_language_of_the_session(
+    sample_data_dir, labels_catalogue
+):
+    french = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    open_page(french, "events")
+    i18n.set_language_provider(lambda: "en")
+    english = open_page(run_app(), "events")
+
+    assert [title.value for title in french.title] == ["Signalements"]
+    assert [title.value for title in english.title] == ["Incidents"]
+
+
 def test_the_events_table_shows_an_empty_cell_not_none(sample_data_dir):
     at = open_page(run_app(), "events")
 
@@ -1904,7 +1917,7 @@ def test_the_events_page_says_that_no_event_matches_the_filters_and_stops(
     at = run_app()
     at.multiselect(key="sources").set_value([]).run()
     open_page(at, "events")
-    assert [title.value for title in at.title] == ["Events"]
+    assert [title.value for title in at.title] == ["Incidents"]
 
     assert at.info[0].value == STOPPED
     assert drawn_after_the_message(at) == []
@@ -2066,7 +2079,7 @@ def test_sources_show_the_two_dates_and_blank_cells(sample_data_dir, monkeypatch
         "Short name",
         "Source",
         "Update",
-        "Events",
+        "Rows",
         "Downloaded",
         "Updated by source",
         "From text",
@@ -2118,7 +2131,7 @@ def test_the_records_table_follows_the_sources_table_and_formats_its_counts(
     publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
     add_context_source(monkeypatch, tmp_path)
     at = open_page(run_app(), "data")
-    sources = sources_table(at).value.dropna(subset=["Events"]).reset_index(drop=True)
+    sources = sources_table(at).value.dropna(subset=["Rows"]).reset_index(drop=True)
     records = records_table(at).value
 
     assert records["Short name"].tolist() == sources["Short name"].tolist()
@@ -2288,7 +2301,7 @@ def test_a_source_that_keeps_its_last_data_shows_the_dates_of_its_accepted_downl
     table = sources_table(at).value.set_index("Source")
     open_page(at, "overview")
     leiden = table.loc[SOURCES["leiden"].title]
-    assert leiden["Events"] == (published["source"] == "leiden").sum() > 0
+    assert leiden["Rows"] == (published["source"] == "leiden").sum() > 0
     assert leiden["Downloaded"] == "2026-03-05 10:00 UTC"
     assert leiden["Updated by source"] == "2026-01-13 14:22 UTC"
     assert table.loc[SOURCES["eodi"].title, "Downloaded"] == "2026-03-06 10:00 UTC"
@@ -2893,10 +2906,10 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
         SOURCES["leiden"].title,
         CONTEXT_TITLE,
     ]
-    assert pa.types.is_integer(schema.field("Events").type)
+    assert pa.types.is_integer(schema.field("Rows").type)
     assert placeholder == ""
-    assert table.loc[SOURCES["eodi"].title, "Events"] == len(read_events("eodi"))
-    assert pd.isna(table.loc[CONTEXT_TITLE, "Events"])
+    assert table.loc[SOURCES["eodi"].title, "Rows"] == len(read_events("eodi"))
+    assert pd.isna(table.loc[CONTEXT_TITLE, "Rows"])
     assert (
         table.loc[CONTEXT_TITLE, "From text"],
         table.loc[CONTEXT_TITLE, "To text"],
@@ -2913,7 +2926,7 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
     assert at.multiselect(key="sources").options == ["EODI", "Leiden"]
     assert at.multiselect(key="sources").value == ["eodi", "leiden"]
     columns = json.loads(sources_table(at).proto.columns)
-    assert "no incidents" in columns["Events"]["help"]
+    assert "no incidents" in columns["Rows"]["help"]
     assert "To column" in columns["Updated by source"]["help"]
     name = SOURCES[stanford.SOURCE].short_name
     assert f"{name} holds GNSS interference by day" in captions(at)
@@ -2947,7 +2960,7 @@ def test_a_context_source_whose_month_files_cannot_be_read_shows_blank_days(
 
     table = sources_table(at).value.set_index("Source")
     assert list(table.index)[-2:] == [CONTEXT_TITLE, SOURCES["euvsdisinfo"].title]
-    assert table.loc[CONTEXT_TITLE, ["Events", "From text", "To text"]].isna().all()
+    assert table.loc[CONTEXT_TITLE, ["Rows", "From text", "To text"]].isna().all()
     assert sources_sent(at)[1] == ""
     assert CONTEXT_CITATION in credits_page_text(at)
 
@@ -4139,7 +4152,7 @@ def test_a_cached_body_builds_its_text_in_the_language_of_its_argument_with_no_s
 
     assert "Aerien" in set(events["domain_label"])
     assert figure.layout.yaxis.title.text == "Signalements"
-    assert i18n.gettext("Events") == "Events"
+    assert i18n.gettext("Incidents") == "Incidents"
 
 
 def test_a_key_in_another_language_than_the_session_holds_the_text_of_its_key(
@@ -5252,7 +5265,7 @@ def test_the_document_title_is_the_page_title_then_the_site_name_and_the_overvie
         "map": "Geography - Europe Hybrid Incidents Tracker",
         "countries": "Countries affected - Europe Hybrid Incidents Tracker",
         "actors": "Actors - Europe Hybrid Incidents Tracker",
-        "events": "Events - Europe Hybrid Incidents Tracker",
+        "events": "Incidents - Europe Hybrid Incidents Tracker",
         "data": "Data and method - Europe Hybrid Incidents Tracker",
         "credits": "Credits - Europe Hybrid Incidents Tracker",
         "about": "About - Europe Hybrid Incidents Tracker",
