@@ -281,7 +281,7 @@ def none_expander(
             no_attribution_link(events_page)
             st.caption(
                 gettext(
-                    "The Events page filtered on no attribution also lists the "
+                    "The Incidents page filtered on no attribution also lists the "
                     "incidents that another row links to a state, so its count "
                     "can be higher than the count of No state named."
                 )
@@ -429,7 +429,7 @@ def no_attribution_link(events_page: st.Page) -> None:
     """
     draw_link(
         filter_link(
-            gettext("List the incidents with no attribution on the Events page"),
+            gettext("List the incidents with no attribution on the Incidents page"),
             events_page,
             {ATTRIBUTION_KEY: ["none"]},
         )

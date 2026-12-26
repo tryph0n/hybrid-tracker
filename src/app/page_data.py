@@ -128,7 +128,7 @@ def sources_section(
     section_header("sources")
     st.dataframe(
         table.drop(columns=["Key", "From", "To"]),
-        # A missing value shows as a blank cell, not "None", and Events stays a
+        # A missing value shows as a blank cell, not "None", and Rows stays a
         # number column, so it sorts as numbers.
         placeholder="",
         hide_index=True,
@@ -138,13 +138,13 @@ def sources_section(
                 "Short name": lambda label: st.column_config.TextColumn(
                     label, pinned=True
                 ),
-                "Events": lambda label: st.column_config.NumberColumn(
+                "Rows": lambda label: st.column_config.NumberColumn(
                     label,
                     format=formats.count_format(),
                     help=gettext(
                         "The rows of the source in the published data, whatever the "
                         "filters. One incident can have rows from several sources, "
-                        "so the Events page, which counts incidents, shows other "
+                        "so the Incidents page, which counts incidents, shows other "
                         "numbers. Blank: the source holds no incidents (see the "
                         "note below)."
                     ),
@@ -173,7 +173,7 @@ def sources_section(
     )
     context_notes = [
         gettext(
-            "%(name)s holds %(holds)s, no incidents: its Events cell is blank.",
+            "%(name)s holds %(holds)s, no incidents: its Rows cell is blank.",
             name=SOURCE_NAMES[name],
             holds=gettext(adapter.holds),
         )

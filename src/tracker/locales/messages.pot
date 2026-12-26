@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 11:27+0100\n"
+"POT-Creation-Date: 2026-12-26 11:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -20,6 +20,7 @@ msgstr ""
 
 #: src/app/blocks.py:249 src/app/page_actors.py:226 src/app/page_actors.py:343
 #: src/app/page_countries.py:234 src/app/page_countries.py:276
+#: src/app/page_events.py:42 src/app/page_events.py:125
 #: src/tracker/display/charts.py:361 src/tracker/display/charts.py:493
 #: src/tracker/display/charts.py:551 src/tracker/display/charts.py:999
 #: src/tracker/display/charts.py:1119 src/tracker/display/texts.py:47
@@ -541,9 +542,9 @@ msgstr ""
 
 #: src/app/page_actors.py:284
 msgid ""
-"The Events page filtered on no attribution also lists the incidents that "
-"another row links to a state, so its count can be higher than the count "
-"of No state named."
+"The Incidents page filtered on no attribution also lists the incidents "
+"that another row links to a state, so its count can be higher than the "
+"count of No state named."
 msgstr ""
 
 #: src/app/page_actors.py:318
@@ -571,7 +572,7 @@ msgid "List the incidents of %(state)s"
 msgstr ""
 
 #: src/app/page_actors.py:432
-msgid "List the incidents with no attribution on the Events page"
+msgid "List the incidents with no attribution on the Incidents page"
 msgstr ""
 
 #: src/app/page_countries.py:37
@@ -724,8 +725,8 @@ msgstr ""
 #: src/app/page_data.py:145
 msgid ""
 "The rows of the source in the published data, whatever the filters. One "
-"incident can have rows from several sources, so the Events page, which "
-"counts incidents, shows other numbers. Blank: the source holds no "
+"incident can have rows from several sources, so the Incidents page, which"
+" counts incidents, shows other numbers. Blank: the source holds no "
 "incidents (see the note below)."
 msgstr ""
 
@@ -741,7 +742,7 @@ msgstr ""
 
 #: src/app/page_data.py:176
 #, python-format
-msgid "%(name)s holds %(holds)s, no incidents: its Events cell is blank."
+msgid "%(name)s holds %(holds)s, no incidents: its Rows cell is blank."
 msgstr ""
 
 #: src/app/page_data.py:204
@@ -841,11 +842,6 @@ msgstr ""
 #: src/app/page_data.py:395
 #, python-brace-format
 msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
-msgstr ""
-
-#: src/app/page_events.py:42 src/app/page_events.py:125
-#: src/tracker/display/views.py:1520
-msgid "Events"
 msgstr ""
 
 #: src/app/page_events.py:44
@@ -2347,6 +2343,10 @@ msgstr ""
 msgid "Update"
 msgstr ""
 
+#: src/tracker/display/views.py:1520 src/tracker/display/views.py:1678
+msgid "Rows"
+msgstr ""
+
 #: src/tracker/display/views.py:1521
 msgid "Downloaded"
 msgstr ""
@@ -2369,10 +2369,6 @@ msgstr ""
 
 #: src/tracker/display/views.py:1582
 msgid "Frozen snapshot"
-msgstr ""
-
-#: src/tracker/display/views.py:1678
-msgid "Rows"
 msgstr ""
 
 #: src/tracker/display/views.py:1679

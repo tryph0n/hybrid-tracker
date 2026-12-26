@@ -39,7 +39,7 @@ from tracker.schema import PUBLISHED_COLUMNS
 from tracker.sources import credit_lines, family_sources
 
 URL_PATH = EVENTS_PATH
-TITLE = lazy_gettext("Events")
+TITLE = lazy_gettext("Incidents")
 DESCRIPTION = lazy_gettext(
     "The table of incidents with a search, a detail panel for each incident and the CSV downloads."
 )
@@ -122,7 +122,7 @@ def render(loaded: cache.Loaded) -> None:
         loaded: The published data, from `cache.load`.
     """
     _, filters = page_view()
-    st.title(gettext("Events"))
+    st.title(gettext("Incidents"))
     line = page_lines(loaded)
     key = cache.state_key(loaded, filters)
     shown = shown_or_message(cache.tables_at(loaded, key))

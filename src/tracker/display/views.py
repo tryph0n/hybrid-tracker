@@ -1517,7 +1517,7 @@ SOURCES_LABELS = {
     "Short name": lazy_gettext("Short name"),
     "Source": lazy_gettext("Source"),
     "Update": lazy_gettext("Update"),
-    "Events": lazy_gettext("Events"),
+    "Rows": lazy_gettext("Rows"),
     "Downloaded": lazy_gettext("Downloaded"),
     "Updated by source": lazy_gettext("Updated by source"),
     "From text": lazy_gettext("From"),
@@ -1586,7 +1586,7 @@ def sources_table(
                 "Short name": short_names[name],
                 "Source": source.title,
                 "Update": update,
-                "Events": count,
+                "Rows": count,
                 "Downloaded": dates.get(name, ("", ""))[0],
                 "Updated by source": dates.get(name, ("", ""))[1],
                 "From": first,
@@ -1598,7 +1598,7 @@ def sources_table(
             }
         )
     table = pd.DataFrame(rows)
-    return table.astype({"Events": "Int64"}) if rows else table
+    return table.astype({"Rows": "Int64"}) if rows else table
 
 
 def source_domain_counts(events: pd.DataFrame, sources: Sequence[str]) -> pd.DataFrame:
@@ -1649,7 +1649,7 @@ def records_table(events: pd.DataFrame, table: pd.DataFrame) -> pd.DataFrame:
         The columns of `RECORDS_LABELS`: the short name, the two period texts, then
         one `Int64` column for each value of `DOMAINS`.
     """
-    held = table[table["Events"].fillna(0) > 0]
+    held = table[table["Rows"].fillna(0) > 0]
     shown = held[["Short name", "From text", "To text"]]
     counts = source_domain_counts(events, held["Key"].tolist())
     return pd.concat(
