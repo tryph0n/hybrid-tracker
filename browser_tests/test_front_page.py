@@ -15,7 +15,7 @@ import pytest
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
 from checks import axe_faults
-from playwright.sync_api import Browser, Page, Playwright, Route
+from playwright.sync_api import Browser, Page, Playwright, Route, expect
 
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import hub, i18n, site
@@ -741,7 +741,7 @@ def test_the_axe_scan_finds_no_fault_on_each_page_in_both_languages_and_themes_w
 
 
 @pytest.mark.parametrize("device", ["320", "phone"])
-def test_the_table_of_the_timeline_has_its_headers_and_leaves_the_page_in_its_width_on_a_phone(
+def test_the_table_of_the_timeline_scrolls_in_its_block_with_its_hint_on_a_phone_only(
     browser, playwright: Playwright, site_url, device
 ):
     arguments = (
@@ -755,6 +755,12 @@ def test_the_table_of_the_timeline_has_its_headers_and_leaves_the_page_in_its_wi
     width = page.evaluate("() => document.documentElement.clientWidth")
 
     assert page.evaluate("() => document.documentElement.scrollWidth") <= width
-    assert page.locator("table th[scope=col]").first.is_visible()
-    assert page.locator("table tbody th[scope=row]").first.is_visible()
+    hint = page.locator(".scroll-hint")
+    expect(hint).to_be_visible()
+    page.locator(".table-scroll").hover()
+    page.mouse.wheel(1000, 0)
+    expect(page.locator("table th[scope=col]").last).to_be_in_viewport()
+    expect(page.locator("table tbody th[scope=row]").first).to_be_in_viewport(ratio=1)
+    page.set_viewport_size({"width": 1280, "height": 900})
+    expect(hint).to_be_hidden()
     page.context.close()
