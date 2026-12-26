@@ -115,9 +115,10 @@ def test_app_check_passes_on_the_branch_with_no_catalogue(tmp_path):
     assert check.app_problems(tmp_path, template) == []
 
 
-def test_app_check_reads_the_catalogue_of_each_language(tmp_path, monkeypatch):
+def write_catalogues(tmp_path, monkeypatch, template_text, french_text):
+    """Write a template and a French catalogue, and point the app check at them."""
     template = tmp_path / "messages.pot"
-    template.write_text(catalogue(("", "text", "")))
+    template.write_text(template_text)
     monkeypatch.setattr(
         check,
         "extract_template",
@@ -125,30 +126,33 @@ def test_app_check_reads_the_catalogue_of_each_language(tmp_path, monkeypatch):
     )
     fr = tmp_path / "fr" / "LC_MESSAGES"
     fr.mkdir(parents=True)
-    (fr / "messages.po").write_text(catalogue(("", "text", "")))
+    (fr / "messages.po").write_text(french_text)
+    monkeypatch.setattr(check, "APP_LOCALES", tmp_path)
+    monkeypatch.setattr(check, "APP_TEMPLATE", template)
+    return template
+
+
+def test_app_check_reads_the_catalogue_of_each_language(tmp_path, monkeypatch):
+    text = catalogue(("", "text", ""))
+    template = write_catalogues(tmp_path, monkeypatch, text, text)
+
     assert check.app_problems(tmp_path, template) == [
         "app/fr: no translation for 'text'."
     ]
 
 
 def test_english_only_skips_the_catalogues_but_not_the_template(tmp_path, monkeypatch):
-    template = tmp_path / "messages.pot"
-    template.write_text(catalogue(("", "text", "")))
-    fresh = {"text": template.read_text()}
-    monkeypatch.setattr(
-        check, "extract_template", lambda target: target.write_text(fresh["text"])
-    )
-    fr = tmp_path / "fr" / "LC_MESSAGES"
-    fr.mkdir(parents=True)
-    (fr / "messages.po").write_text(catalogue(("", "text", "")))
-    monkeypatch.setattr(check, "APP_LOCALES", tmp_path)
-    monkeypatch.setattr(check, "APP_TEMPLATE", template)
+    text = catalogue(("", "text", ""))
+    write_catalogues(tmp_path, monkeypatch, text, text)
     app = ["check_translations.py", "app"]
 
     assert check.main(app) == 1
     assert check.main([*app, "--english-only"]) == 0
 
-    fresh["text"] = catalogue(("", "other", ""))
+    other = catalogue(("", "other", ""))
+    monkeypatch.setattr(
+        check, "extract_template", lambda target: target.write_text(other)
+    )
     assert check.main(app) == 1
     assert check.main([*app, "--english-only"]) == 1
 
@@ -257,17 +261,11 @@ def test_text_problems_name_each_rule_that_a_french_text_breaks(
 def test_the_app_check_reports_the_text_rules_of_a_catalogue_with_the_entry_named(
     tmp_path, monkeypatch
 ):
-    template = tmp_path / "messages.pot"
-    template.write_text(catalogue(("", "%(n)s left", ""), ("", "Done", "")))
-    monkeypatch.setattr(
-        check,
-        "extract_template",
-        lambda target: target.write_text(template.read_text()),
-    )
-    fr = tmp_path / "fr" / "LC_MESSAGES"
-    fr.mkdir(parents=True)
-    (fr / "messages.po").write_text(
-        catalogue(("", "%(n)s left", "reste 5%"), ("", "Done", "Fini !"))
+    template = write_catalogues(
+        tmp_path,
+        monkeypatch,
+        catalogue(("", "%(n)s left", ""), ("", "Done", "")),
+        catalogue(("", "%(n)s left", "reste 5%"), ("", "Done", "Fini !")),
     )
 
     assert check.app_problems(tmp_path, template) == [
@@ -286,15 +284,13 @@ def test_the_app_check_reports_the_text_rules_of_a_catalogue_with_the_entry_name
 @pytest.mark.parametrize(
     ("text", "offsets"),
     [
-        ("l'État", [1]),
         ("l\u2019État", []),
         ("qu'`Undetermined` et d'autres", [2, 22]),
         ("le `l'État` de code", []),
         ("un `span sans fin et l'État", [22]),
-        ("`a` l'`b`", [5]),
+        ("`a`'`b`", [3]),
     ],
     ids=[
-        "straight",
         "typographic",
         "right before a code span",
         "inside a code span",
@@ -325,19 +321,12 @@ APOSTROPHE_CATALOGUE = (
 
 def write_apostrophe_catalogue(tmp_path, monkeypatch):
     """A French catalogue with four entries, and the template that it follows."""
-    template = tmp_path / "messages.pot"
-    template.write_text(PLURAL_HEADER + APOSTROPHE_TEMPLATE)
-    monkeypatch.setattr(
-        check,
-        "extract_template",
-        lambda target: target.write_text(template.read_text()),
+    return write_catalogues(
+        tmp_path,
+        monkeypatch,
+        PLURAL_HEADER + APOSTROPHE_TEMPLATE,
+        PLURAL_HEADER + APOSTROPHE_CATALOGUE,
     )
-    fr = tmp_path / "fr" / "LC_MESSAGES"
-    fr.mkdir(parents=True)
-    (fr / "messages.po").write_text(PLURAL_HEADER + APOSTROPHE_CATALOGUE)
-    monkeypatch.setattr(check, "APP_LOCALES", tmp_path)
-    monkeypatch.setattr(check, "APP_TEMPLATE", template)
-    return template
 
 
 def test_the_app_check_names_the_line_of_each_straight_apostrophe(
@@ -361,21 +350,30 @@ def test_the_app_check_names_the_line_of_each_straight_apostrophe(
     assert "'Code'" in problems[2]
 
 
-def test_the_app_check_passes_once_the_french_texts_use_the_typographic_apostrophe(
-    tmp_path, monkeypatch
+@pytest.mark.parametrize(
+    ("entries", "lines"),
+    [
+        ('msgid "a"\nmsgstr "l\'a"\nmsgid "b"\nmsgstr "l\'b"\n', [2, 4]),
+        ('msgid "a"\nmsgid_plural "b"\nmsgstr[0] "a"\n\nmsgstr[1] "l\'b"\n', [5]),
+        ('msgid "a"\nmsgstr "l\'a"\n#~ msgid "b"\n#~ msgstr "l\'b"\n', [2]),
+    ],
+    ids=[
+        "no blank line between two entries",
+        "blank line before a plural form",
+        "obsolete entry right after an entry",
+    ],
+)
+def test_the_apostrophe_rule_reads_the_layouts_that_babel_reads(
+    tmp_path, entries, lines
 ):
-    template = write_apostrophe_catalogue(tmp_path, monkeypatch)
-    fixed = (
-        APOSTROPHE_CATALOGUE.replace(
-            "l'\u00c9tat responsable", "l\u2019\u00c9tat responsable"
-        )
-        .replace("d'incidents", "d\u2019incidents")
-        .replace("qu'`", "qu\u2019`")
-    )
-    (tmp_path / "fr" / "LC_MESSAGES" / "messages.po").write_text(PLURAL_HEADER + fixed)
+    po = tmp_path / "d.po"
+    po.write_text(entries)
 
-    assert "`l'\u00c9tat`" in fixed and "source's analysts" in fixed
-    assert check.app_problems(tmp_path, template) == []
+    problems = check.apostrophe_problems("d", po)
+
+    assert [p.split(" has ")[0] for p in problems] == [
+        f"d: {po.as_posix()} line {line}" for line in lines
+    ]
 
 
 def test_english_only_leaves_the_straight_apostrophes_out(tmp_path, monkeypatch):

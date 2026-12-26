@@ -23,7 +23,6 @@ The `pybabel` commands that write or update the app catalogue are in the
 maintainer guide, section "Update the app catalogue" (`docs/maintainer.md`).
 """
 
-import json
 import re
 import string
 import sys
@@ -161,31 +160,32 @@ def text_problems(domain: str, english: Message, french: Message) -> list[str]:
     return problems
 
 
-def msgstr_lines(lines: list[str], msgid_line: int) -> list[tuple[int, int, str]]:
-    """The text of each `msgstr` form of the entry whose `msgid` is on a line.
+def msgstr_forms(lines: list[str]) -> list[tuple[int, list[tuple[int, str]]]]:
+    """The `msgstr` texts of a .po file, one for each plural form.
 
-    Args:
-        lines: The lines of the .po file.
-        msgid_line: The 1-based line of the `msgid` (`Message.lineno`).
+    Blank lines and comments do not end an entry, as in Babel. A text keeps its
+    escapes: none of them stands for an apostrophe or a backtick.
 
     Returns:
-        One (form number, line number, text) for each line of a `msgstr` value:
-        the first line of a form and each wrapped line after it.
+        For each form, the line of its `msgid` (`Message.lineno`), and the
+        (line number, text) of each line of its value.
     """
-    index = msgid_line - 1
-    while index < len(lines) and not lines[index].startswith("msgstr"):
-        index += 1
-    found = []
-    form = 0
-    while index < len(lines) and lines[index].strip():
-        line = lines[index]
-        if line.startswith("msgstr"):
-            match = re.match(r"msgstr(?:\[(\d+)\])?\s", line)
-            form = int(match.group(1) or 0) if match else 0
-            line = line[match.end() :] if match else line
-        found.append((form, index + 1, json.loads(line.strip())))
-        index += 1
-    return found
+    forms: list[tuple[int, list[tuple[int, str]]]] = []
+    msgid_line = 0
+    pieces: list[tuple[int, str]] = []
+    for number, line in enumerate(lines, 1):
+        keyword, quote, text = line.strip().partition('"')
+        if not quote or keyword.startswith("#"):
+            continue
+        keyword = keyword.strip()
+        if keyword == "msgid":
+            msgid_line = number
+        if keyword:
+            pieces = []
+            if keyword.startswith("msgstr"):
+                forms.append((msgid_line, pieces))
+        pieces.append((number, text.removesuffix('"')))
+    return forms
 
 
 def apostrophe_problems(domain: str, po: Path) -> list[str]:
@@ -194,29 +194,19 @@ def apostrophe_problems(domain: str, po: Path) -> list[str]:
     The line named is the line of the apostrophe in the file, not the `msgid`
     line that Babel gives as `Message.lineno`.
     """
-    lines = po.read_text(encoding="utf-8").split("\n")
-    try:
-        shown_file = po.relative_to(ROOT)
-    except ValueError:
-        shown_file = po
+    shown_file = po.relative_to(ROOT) if po.is_relative_to(ROOT) else po
+    entries = {m.lineno: shown_id(m.id) for m in catalogue_messages(po).values()}
     problems = []
-    with po.open("rb") as file:
-        messages = [m for m in read_po(file) if m.id and m.lineno]
-    for message in messages:
-        pieces = msgstr_lines(lines, message.lineno)
-        for form in sorted({piece[0] for piece in pieces}):
-            text = ""
-            owners = []
-            for number, line_number, part in pieces:
-                if number == form:
-                    owners += [line_number] * len(part)
-                    text += part
-            for offset in straight_apostrophes(text):
-                problems.append(
-                    f"{domain}: {shown_file.as_posix()} line {owners[offset]} has "
-                    f"a straight apostrophe in the text of {shown_id(message.id)!r}: "
-                    "write U+2019."
-                )
+    for msgid_line, pieces in msgstr_forms(po.read_text(encoding="utf-8").split("\n")):
+        if msgid_line not in entries:
+            continue
+        text = "".join(part for _, part in pieces)
+        owners = [number for number, part in pieces for _ in part]
+        problems += [
+            f"{domain}: {shown_file.as_posix()} line {owners[offset]} has a straight "
+            f"apostrophe in the text of {entries[msgid_line]!r}: write U+2019."
+            for offset in straight_apostrophes(text)
+        ]
     return problems
 
 
