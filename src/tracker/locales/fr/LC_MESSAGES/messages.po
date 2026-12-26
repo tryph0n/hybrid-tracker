@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 11:27+0100\n"
+"POT-Creation-Date: 2026-12-26 12:12+0100\n"
 "PO-Revision-Date: 2026-12-23 00:28+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -22,6 +22,7 @@ msgstr ""
 
 #: src/app/blocks.py:249 src/app/page_actors.py:226 src/app/page_actors.py:343
 #: src/app/page_countries.py:234 src/app/page_countries.py:276
+#: src/app/page_incidents.py:42 src/app/page_incidents.py:125
 #: src/tracker/display/charts.py:361 src/tracker/display/charts.py:493
 #: src/tracker/display/charts.py:551 src/tracker/display/charts.py:999
 #: src/tracker/display/charts.py:1119 src/tracker/display/texts.py:47
@@ -61,8 +62,8 @@ msgstr ""
 "pays d'origine du groupe."
 
 #: src/app/blocks.py:546
-msgid "No event matches these filters."
-msgstr "Aucun événement ne correspond à ces filtres."
+msgid "No incident matches these filters."
+msgstr "Aucun incident ne correspond à ces filtres."
 
 #: src/app/blocks.py:588 src/app/sidebar.py:292
 msgid "Reset filters"
@@ -447,36 +448,36 @@ msgstr "Langue"
 msgid "Place given by the sources"
 msgstr "Lieu donné par les sources"
 
-#: src/app/overview.py:360
+#: src/app/overview.py:362
 msgid "See them on the map (Geography)"
 msgstr "Voir sur la carte (Géographie)"
 
-#: src/app/overview.py:409 src/app/page_countries.py:35
+#: src/app/overview.py:411 src/app/page_countries.py:35
 #: src/app/page_countries.py:61 src/tracker/display/texts.py:49
 msgid "Countries affected"
 msgstr "Pays touchés"
 
-#: src/app/overview.py:412
+#: src/app/overview.py:414
 #, python-format
 msgid "Countries affected: top %(count)d"
 msgstr "Pays touchés : top %(count)d"
 
-#: src/app/overview.py:418 src/app/page_countries.py:145
+#: src/app/overview.py:420 src/app/page_countries.py:145
 #: src/app/page_countries.py:274 src/tracker/display/labels.py:68
 #: src/tracker/display/views.py:1140
 msgid "Country"
 msgstr "Pays"
 
-#: src/app/overview.py:447
+#: src/app/overview.py:449
 #, python-format
 msgid "States named by the sources: top %(count)d"
 msgstr "États nommés par les sources : top %(count)d"
 
-#: src/app/overview.py:451
+#: src/app/overview.py:453
 msgid "See all states named (Actors)"
 msgstr "Voir tous les États nommés (Acteurs)"
 
-#: src/app/overview.py:487
+#: src/app/overview.py:489
 msgid ""
 "Each bar is the share of the incidents of the selection. An incident can "
 "count in several countries, several states and several levels. A state "
@@ -653,11 +654,11 @@ msgstr "Mots de l'éditeur"
 
 #: src/app/page_actors.py:284
 msgid ""
-"The Events page filtered on no attribution also lists the incidents that "
-"another row links to a state, so its count can be higher than the count "
-"of No state named."
+"The Incidents page filtered on no attribution also lists the incidents "
+"that another row links to a state, so its count can be higher than the "
+"count of No state named."
 msgstr ""
-"La page Événements filtrée sur l'absence d'attribution liste aussi les "
+"La page Incidents filtrée sur l'absence d'attribution liste aussi les "
 "incidents qu'une autre ligne relie à un État, donc son décompte peut "
 "dépasser celui de la ligne « Aucun État nommé »."
 
@@ -688,8 +689,8 @@ msgid "List the incidents of %(state)s"
 msgstr "Lister les incidents de cet État (%(state)s)"
 
 #: src/app/page_actors.py:432
-msgid "List the incidents with no attribution on the Events page"
-msgstr "Lister les incidents sans attribution sur la page Événements"
+msgid "List the incidents with no attribution on the Incidents page"
+msgstr "Lister les incidents sans attribution sur la page Incidents"
 
 #: src/app/page_countries.py:37
 #, python-format
@@ -743,7 +744,7 @@ msgstr ""
 msgid "Domains"
 msgstr "Domaines"
 
-#: src/app/page_countries.py:188
+#: src/app/page_countries.py:188 src/tracker/display/texts.py:193
 msgid "Latest incidents"
 msgstr "Derniers incidents"
 
@@ -866,14 +867,14 @@ msgstr ""
 #: src/app/page_data.py:145
 msgid ""
 "The rows of the source in the published data, whatever the filters. One "
-"incident can have rows from several sources, so the Events page, which "
-"counts incidents, shows other numbers. Blank: the source holds no "
+"incident can have rows from several sources, so the Incidents page, which"
+" counts incidents, shows other numbers. Blank: the source holds no "
 "incidents (see the note below)."
 msgstr ""
 "Les lignes de la source dans les données publiées, quels que soient les "
 "filtres. Un incident peut avoir des lignes de plusieurs sources, donc la "
-"page Événements, qui compte des incidents, montre d'autres nombres. Vide "
-": la source ne contient aucun incident (voir la note ci-dessous)."
+"page Incidents, qui compte des incidents, montre d'autres nombres. Vide :"
+" la source ne contient aucun incident (voir la note ci-dessous)."
 
 #: src/app/page_data.py:154
 msgid "Time of the download whose data this table shows."
@@ -890,10 +891,10 @@ msgstr ""
 
 #: src/app/page_data.py:176
 #, python-format
-msgid "%(name)s holds %(holds)s, no incidents: its Events cell is blank."
+msgid "%(name)s holds %(holds)s, no incidents: its Rows cell is blank."
 msgstr ""
-"%(name)s contient %(holds)s, mais aucun incident : sa cellule Événements "
-"est vide."
+"%(name)s contient %(holds)s, mais aucun incident : sa cellule Lignes est "
+"vide."
 
 #: src/app/page_data.py:204
 msgid ""
@@ -1037,12 +1038,7 @@ msgstr ""
 "Jeu de données non commercial : CC BY-NC 4.0, sur le Hub sous le nom "
 "{dataset}"
 
-#: src/app/page_events.py:42 src/app/page_events.py:125
-#: src/tracker/display/views.py:1520
-msgid "Events"
-msgstr "Événements"
-
-#: src/app/page_events.py:44
+#: src/app/page_incidents.py:44
 msgid ""
 "The table of incidents with a search, a detail panel for each incident "
 "and the CSV downloads."
@@ -1050,7 +1046,7 @@ msgstr ""
 "Le tableau des incidents avec une recherche, un panneau de détail pour "
 "chaque incident et les téléchargements CSV."
 
-#: src/app/page_events.py:133
+#: src/app/page_incidents.py:133
 msgid ""
 "One line for each incident. A value that the sources do not share is "
 "shown with the name of each source. The title, the dates and the place "
@@ -1060,55 +1056,55 @@ msgstr ""
 "pas est affichée avec le nom de chaque source. Le titre, les dates et le "
 "lieu sont ceux de la première source de la liste des sources."
 
-#: src/app/page_events.py:141
+#: src/app/page_incidents.py:141
 msgid "Search"
 msgstr "Recherche"
 
-#: src/app/page_events.py:143
+#: src/app/page_incidents.py:143
 msgid "Search the title and the place"
 msgstr "Rechercher dans le titre et le lieu"
 
-#: src/app/page_events.py:169
-msgid "No event matches this search and this place."
-msgstr "Aucun événement ne correspond à cette recherche et à ce lieu."
+#: src/app/page_incidents.py:169
+msgid "No incident matches this search and this place."
+msgstr "Aucun incident ne correspond à cette recherche et à ce lieu."
 
-#: src/app/page_events.py:172
+#: src/app/page_incidents.py:172
 msgid "Choose a line of the table to see what each source records."
 msgstr "Choisissez une ligne du tableau pour voir ce que chaque source enregistre."
 
-#: src/app/page_events.py:206
+#: src/app/page_incidents.py:206
 msgid "Download selection, CC BY (CSV)"
 msgstr "Télécharger la sélection, CC BY (CSV)"
 
-#: src/app/page_events.py:216
+#: src/app/page_incidents.py:216
 msgid "Download selection, CC BY-NC (CSV)"
 msgstr "Télécharger la sélection, CC BY-NC (CSV)"
 
-#: src/app/page_events.py:225
+#: src/app/page_incidents.py:225
 msgid "No row of the selection comes from a CC BY source."
 msgstr "Aucune ligne de la sélection ne vient d'une source CC BY."
 
-#: src/app/page_events.py:227
+#: src/app/page_incidents.py:227
 msgid "Credits of the CC BY file:"
 msgstr "Crédits du fichier CC BY :"
 
-#: src/app/page_events.py:228
+#: src/app/page_incidents.py:228
 msgid "Credits of the CC BY-NC file:"
 msgstr "Crédits du fichier CC BY-NC :"
 
-#: src/app/page_events.py:244
+#: src/app/page_incidents.py:244
 msgid "All"
 msgstr "Tous"
 
-#: src/app/page_events.py:273
+#: src/app/page_incidents.py:273
 msgid "Detail of the incident"
 msgstr "Détail de l'incident"
 
-#: src/app/page_events.py:280
+#: src/app/page_incidents.py:280
 msgid "Moves the page to the detail of the chosen incident"
 msgstr "Déplace la page vers le détail de l’incident choisi"
 
-#: src/app/page_events.py:284
+#: src/app/page_incidents.py:284
 #, python-format
 msgid ""
 "Sources in this cluster: %(count)d (also counts the sources outside the "
@@ -1117,11 +1113,11 @@ msgstr ""
 "Sources de ce regroupement : %(count)d (compte aussi les sources hors des"
 " filtres)"
 
-#: src/app/page_events.py:305
+#: src/app/page_incidents.py:305
 msgid "Open the source page"
 msgstr "Ouvrir la page de la source"
 
-#: src/app/page_events.py:309
+#: src/app/page_incidents.py:309
 msgid "All fields"
 msgstr "Tous les champs"
 
@@ -1131,11 +1127,11 @@ msgstr "Géographie"
 
 #: src/app/page_map.py:16
 msgid ""
-"Where the events happened: the points map and the incidents in each "
+"Where the incidents happened: the points map and the incidents in each "
 "country."
 msgstr ""
-"Où les événements ont eu lieu : la carte des points et les incidents dans"
-" chaque pays."
+"Où les incidents ont eu lieu : la carte des points et les incidents dans "
+"chaque pays."
 
 #: src/app/page_overview.py:28
 msgid "Overview"
@@ -1143,11 +1139,11 @@ msgstr "Vue d'ensemble"
 
 #: src/app/page_overview.py:30
 msgid ""
-"The headline figures, the place tiles, the latest events, the timeline "
-"and the incidents per domain, with the countries affected and the states "
-"named."
+"The headline figures, the place tiles, the latest incidents, the timeline"
+" and the incidents per domain, with the countries affected and the states"
+" named."
 msgstr ""
-"Les chiffres clés, les tuiles de lieu, les derniers événements, la "
+"Les chiffres clés, les tuiles de lieu, les derniers incidents, la "
 "chronologie et les incidents par domaine, avec les pays touchés et les "
 "États nommés."
 
@@ -2207,33 +2203,29 @@ msgstr ""
 "ou l'année. Un jour suivi de %(mark)s est un jour que la source marque "
 "comme approximatif."
 
-#: src/tracker/display/texts.py:193
-msgid "Latest events"
-msgstr "Derniers événements"
-
 #: src/tracker/display/texts.py:203
 #, python-format
 msgid ""
-"The event with the newest date. An event with a date known to the month "
-"or year only shows the month or the year, and stands at the 1st of the "
-"month or 1 January in the order."
+"The incident with the newest date. An incident with a date known to the "
+"month or year only shows the month or the year, and stands at the 1st of "
+"the month or 1 January in the order."
 msgid_plural ""
-"The %(count)d events with the newest dates, newest first, one line for "
-"each incident. An event with a date known to the month or year only shows"
-" the month or the year, and stands at the 1st of the month or 1 January "
-"in the order."
+"The %(count)d incidents with the newest dates, newest first, one line for"
+" each incident. An incident with a date known to the month or year only "
+"shows the month or the year, and stands at the 1st of the month or 1 "
+"January in the order."
 msgstr[0] ""
-"L'événement à la date la plus récente. Un événement dont la date est "
-"connue au mois ou à l'année seulement s'affiche au mois ou à l'année, et "
-"se place au 1er du mois ou au 1er janvier dans l'ordre."
+"L'incident à la date la plus récente. Un incident dont la date est connue"
+" au mois ou à l'année seulement s'affiche au mois ou à l'année, et se "
+"place au 1er du mois ou au 1er janvier dans l'ordre."
 msgstr[1] ""
-"Les %(count)d événements aux dates les plus récentes, les plus récents "
-"d'abord, une ligne pour chaque incident. Un événement dont la date est "
+"Les %(count)d incidents aux dates les plus récentes, les plus récents "
+"d'abord, une ligne pour chaque incident. Un incident dont la date est "
 "connue au mois ou à l'année seulement s'affiche au mois ou à l'année, et "
 "se place au 1er du mois ou au 1er janvier dans l'ordre."
 msgstr[2] ""
-"Les %(count)d événements aux dates les plus récentes, les plus récents "
-"d'abord, une ligne pour chaque incident. Un événement dont la date est "
+"Les %(count)d incidents aux dates les plus récentes, les plus récents "
+"d'abord, une ligne pour chaque incident. Un incident dont la date est "
 "connue au mois ou à l'année seulement s'affiche au mois ou à l'année, et "
 "se place au 1er du mois ou au 1er janvier dans l'ordre."
 
@@ -2313,10 +2305,10 @@ msgstr ""
 
 #: src/tracker/display/texts.py:326
 msgid ""
-"No event of this selection has an official attribution. An attribution is"
-" a statement of its author, not a fact."
+"No incident of this selection has an official attribution. An attribution"
+" is a statement of its author, not a fact."
 msgstr ""
-"Aucun événement de cette sélection n'a d'attribution officielle. Une "
+"Aucun incident de cette sélection n'a d'attribution officielle. Une "
 "attribution est une déclaration de son auteur, non un fait."
 
 #: src/tracker/display/texts.py:348
@@ -2674,10 +2666,10 @@ msgstr[2] ""
 #: src/tracker/display/texts.py:841
 #, python-format
 msgid ""
-"None of the selected events has coordinates. Sources with no coordinates:"
-" %(names)s."
+"None of the selected incidents has coordinates. Sources with no "
+"coordinates: %(names)s."
 msgstr ""
-"Aucun des événements sélectionnés n'a de coordonnées. Sources sans "
+"Aucun des incidents sélectionnés n'a de coordonnées. Sources sans "
 "coordonnées : %(names)s."
 
 #: src/tracker/display/texts.py:919
@@ -2883,6 +2875,10 @@ msgstr "Nom court"
 msgid "Update"
 msgstr "Mise à jour"
 
+#: src/tracker/display/views.py:1520 src/tracker/display/views.py:1678
+msgid "Rows"
+msgstr "Lignes"
+
 #: src/tracker/display/views.py:1521
 msgid "Downloaded"
 msgstr "Téléchargement"
@@ -2906,10 +2902,6 @@ msgstr "Actualisation quotidienne"
 #: src/tracker/display/views.py:1582
 msgid "Frozen snapshot"
 msgstr "Instantané figé"
-
-#: src/tracker/display/views.py:1678
-msgid "Rows"
-msgstr "Lignes"
 
 #: src/tracker/display/views.py:1679
 msgid "Added"
