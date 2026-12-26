@@ -3,7 +3,8 @@
 The page is a second front end on the same core as the dashboard. It takes the
 tables of the default filters (`views.default_filters`), the four headline
 figures (`texts.figure_values`), the five newest incidents (`views.latest_lines`),
-the timeline with its table and the points map with its link from the same functions as the pages of the
+the timeline with its table and the points map with its link from the same
+functions as the pages of the
 dashboard, and writes them as Plotly HTML.
 It has no Streamlit code and imports nothing from `src/app/`, so it runs where Streamlit is
 not installed. The page shows the state of the last data run, not live data.
@@ -103,7 +104,6 @@ from tracker.display.texts import (
     timeline_table_label,
     timeline_table_note,
     timeline_title,
-    where_label,
 )
 from tracker.display.views import (
     APPROXIMATE_MARK,
@@ -173,7 +173,8 @@ h1,h2,h3,h4,h5,h6{font-family:$heading_font}
 $headings
 main{max-width:${width}px;margin:0 auto;padding:1rem}
 a{color:var(--link)}
-a:focus-visible,button:focus-visible,select:focus-visible,.modebar-btn:focus-visible{\
+a:focus-visible,button:focus-visible,select:focus-visible,.modebar-btn:focus-visible,\
+.table-scroll:focus-visible{\
 outline:2px solid var(--link);outline-offset:2px}
 .band{background:var(--band)}
 .band>div{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;align-items:center;\
@@ -204,14 +205,15 @@ padding:.75rem;margin:1rem 0}
 .button{display:inline-block;margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;\
 background:var(--primary);color:var(--button-text);text-decoration:none}
 summary{cursor:pointer}
-.table-scroll{overflow:auto;max-height:24rem;border:1px solid var(--border);border-radius:.25rem}
-.table-scroll:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.scroll-hint{display:none}
+@media (max-width:48rem){.scroll-hint{display:block}}
+.table-scroll{overflow:auto;max-height:min(24rem,70vh);border:1px solid var(--border);border-radius:.25rem}
 table{border-collapse:separate;border-spacing:0;width:100%}
 th,td{padding:.25rem .75rem;border-bottom:1px solid var(--border);text-align:right;\
 white-space:nowrap;font-variant-numeric:tabular-nums}
 thead th{position:sticky;top:0;z-index:2;background:var(--band)}
 tbody th{position:sticky;left:0;background:var(--page);text-align:left;font-weight:600}
-thead th:first-child{position:sticky;left:0;z-index:3;text-align:left}
+thead th:first-child{left:0;z-index:3;text-align:left}
 footer{margin-top:2rem;font-size:.875rem}
 """
 )
@@ -362,9 +364,8 @@ def dashboard_url(path: str, **params: str) -> str:
 
     Args:
         path: The path of the page.
-        **params: Parameters to add to the address. The front page sets no
-            filter of the view, so only the choice of a part of the incidents
-            uses them.
+        **params: Parameters to add to the address. Only the link under the
+            points map uses them, for the place (`WHERE_PARAM`).
     """
     query = urlencode({LANGUAGE_PARAM: i18n.current_language(), **params})
     return f"{DASHBOARD_URL}/{path}?{query}"
@@ -381,7 +382,7 @@ def tile_lines(shown: Shown) -> dict[str, str]:
 
     The caption colour is not drawn on the chip, so the change is in the text
     colour and the base period outside the chip. "By an authority" is plain
-    text, because a link of the page carries no filter and would open all the
+    text, because the links of the figures carry no filter, so its link would open all the
     incidents.
     """
     change = last_30_change(shown)
@@ -641,6 +642,7 @@ def page(
             timeline_table_label(weekly),
             timeline_table_alt(weekly),
             timeline_table_note(weekly),
+            i18n.gettext("Scroll the table sideways to see every domain."),
         )
         coverage = coordinate_coverage(shown.listed)
         where_maps = {
@@ -680,7 +682,7 @@ def page(
             )
             map_link = dashboard_link(
                 INCIDENTS_PATH,
-                where_label("located", False),
+                i18n.gettext("List the incidents on the map"),
                 **{WHERE_PARAM: "located"},
             )
             map_section = (

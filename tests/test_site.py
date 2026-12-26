@@ -27,7 +27,6 @@ from tracker.display.texts import (
     map_notes,
     points_map_alt,
     timeline_alt,
-    where_label,
 )
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
@@ -941,14 +940,14 @@ def test_the_table_of_the_timeline_comes_under_its_chart_in_a_closed_details_wit
 
 
 @pytest.mark.parametrize("code", ["en", "fr"])
-def test_the_points_map_has_a_link_to_the_incidents_at_a_place_in_the_language_of_the_page(
+def test_the_points_map_has_a_link_to_the_incidents_on_the_map_in_the_language_of_the_page(
     built, code
 ):
     text = (built / code / "index.html").read_text(encoding="utf-8")
     under_map = text[text.index('id="points-map"') :]
 
     with i18n.language_of(code):
-        label = where_label("located", False)
+        label = i18n.gettext("List the incidents on the map")
     assert (
         f'<a href="{DASHBOARD_URL}/{INCIDENTS_PATH}?lang={code}&amp;where=located">{label}</a>'
         in under_map
@@ -974,7 +973,7 @@ def test_a_table_gives_row_and_column_headers_the_numbers_of_the_page_language_a
     )
 
     with i18n.language_of(code):
-        text = table_html(table, "Label", "Name", "Note")
+        text = table_html(table, "Label", "Name", "Note", "Hint")
 
     assert '<th scope="col">Air &lt;b&gt;</th>' in text
     assert '<tr><th scope="row">2026-01</th>' in text
@@ -982,9 +981,11 @@ def test_a_table_gives_row_and_column_headers_the_numbers_of_the_page_language_a
     assert "NA" not in text.replace("Name", "")
     assert '<table aria-label="Name">' in text
     assert 'role="region" tabindex="0" aria-label="Label"' in text
+    assert '<p class="caption scroll-hint">Hint</p>' in text
 
 
 def test_a_table_with_no_row_gives_no_element():
     assert (
-        table_html(pd.DataFrame({"Month": pd.Series(dtype=str)}), "L", "N", "T") == ""
+        table_html(pd.DataFrame({"Month": pd.Series(dtype=str)}), "L", "N", "T", "H")
+        == ""
     )

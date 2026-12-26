@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 15:51+0100\n"
+"POT-Creation-Date: 2026-12-26 16:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -63,19 +63,19 @@ msgid ""
 "the country of origin of the group."
 msgstr ""
 
-#: src/app/blocks.py:568
+#: src/app/blocks.py:570
 msgid "No incident matches these filters."
 msgstr ""
 
-#: src/app/blocks.py:610 src/app/sidebar.py:292
+#: src/app/blocks.py:612 src/app/sidebar.py:292
 msgid "Reset filters"
 msgstr ""
 
-#: src/app/blocks.py:711
+#: src/app/blocks.py:713
 msgid "Open"
 msgstr ""
 
-#: src/app/blocks.py:844
+#: src/app/blocks.py:846
 msgid ""
 "An incident in two domains counts in both, so the bars can add up to more"
 " than the incidents."
@@ -1094,7 +1094,7 @@ msgid ""
 "row in the domain."
 msgstr ""
 
-#: src/app/where.py:82 src/tracker/display/site.py:652
+#: src/app/where.py:82 src/tracker/display/site.py:654
 msgid "Where"
 msgstr ""
 
@@ -1775,31 +1775,39 @@ msgid ""
 "later, and this text does not follow it."
 msgstr ""
 
-#: src/tracker/display/site.py:530
+#: src/tracker/display/site.py:531
 msgid "System"
 msgstr ""
 
-#: src/tracker/display/site.py:531
+#: src/tracker/display/site.py:532
 msgid "Light"
 msgstr ""
 
-#: src/tracker/display/site.py:532
+#: src/tracker/display/site.py:533
 msgid "Dark"
 msgstr ""
 
-#: src/tracker/display/site.py:537
+#: src/tracker/display/site.py:538
 msgid "Theme"
 msgstr ""
 
-#: src/tracker/display/site.py:710
-msgid "Open the dashboard"
+#: src/tracker/display/site.py:645
+msgid "Scroll the table sideways to see every domain."
 msgstr ""
 
-#: src/tracker/display/site.py:711
-msgid "The dashboard can take about one minute to open."
+#: src/tracker/display/site.py:685
+msgid "List the incidents on the map"
 msgstr ""
 
 #: src/tracker/display/site.py:712
+msgid "Open the dashboard"
+msgstr ""
+
+#: src/tracker/display/site.py:713
+msgid "The dashboard can take about one minute to open."
+msgstr ""
+
+#: src/tracker/display/site.py:714
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "

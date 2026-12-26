@@ -1,4 +1,4 @@
-"""The charts of the front page in both themes, and the script that applies the theme of the page.
+"""The charts of the front page in both themes, the table under a chart, and the script that applies the theme of the page.
 
 CSS cannot change the colours that plotly.js draws inside a chart, so the page
 holds the figure of each chart in the light and in the dark theme, as data. The
@@ -197,7 +197,9 @@ def chart_html(
     )
 
 
-def table_html(table: pd.DataFrame, label: str, name: str, note: str) -> str:
+def table_html(
+    table: pd.DataFrame, label: str, name: str, note: str, scroll_hint: str
+) -> str:
     """A table of counts as a closed `details` element, under the chart that it gives in text.
 
     The first column names each row and each other column holds numbers, so the
@@ -211,6 +213,8 @@ def table_html(table: pd.DataFrame, label: str, name: str, note: str) -> str:
         label: The text of the summary, which also names the scrolling block.
         name: The accessible name of the table.
         note: A note above the table.
+        scroll_hint: A sentence under the note, that the page shows only where the
+            table is wider than its block (the class `scroll-hint`).
 
     Returns:
         The HTML, or an empty text when the table has no row.
@@ -229,6 +233,7 @@ def table_html(table: pd.DataFrame, label: str, name: str, note: str) -> str:
     return (
         f"<details><summary>{html.escape(label)}</summary>\n"
         f'<p class="caption">{html.escape(note)}</p>\n'
+        f'<p class="caption scroll-hint">{html.escape(scroll_hint)}</p>\n'
         f'<div class="table-scroll" role="region" tabindex="0" '
         f'aria-label="{html.escape(label, quote=True)}">\n'
         f'<table aria-label="{html.escape(name, quote=True)}">\n'
