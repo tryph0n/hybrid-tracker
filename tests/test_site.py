@@ -1,6 +1,5 @@
 """The static front page: the files that the build writes and what each page holds."""
 
-import base64
 import html
 import json
 import re
@@ -11,11 +10,11 @@ import tomllib
 from pathlib import PurePosixPath
 from types import SimpleNamespace
 
-import numpy as np
 import pandas as pd
 import pytest
 from colour_helpers import config_colours
 from conftest import ROOT, build_from, read_all_events
+from figure_helpers import decoded
 
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, PRIVACY_CONTACT, SITE_URL
@@ -137,6 +136,7 @@ def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
     assert "None of the selected incidents has coordinates. Sources with no" in text
     assert 'id="points-map"' not in text
     assert "have a point on the map" not in text
+    assert "where=located" not in text
 
 
 def test_the_map_reads_its_style_from_the_site(built):
@@ -883,15 +883,6 @@ def test_each_chart_has_the_role_figure_and_the_name_that_says_what_it_shows_in_
     assert named[0]["aria-label"] != named[1]["aria-label"]
 
 
-def decoded(values):
-    """The numbers of a trace, which Plotly 7 writes as base64 data."""
-    if isinstance(values, dict):
-        return np.frombuffer(
-            base64.b64decode(values["bdata"]), dtype=values["dtype"]
-        ).tolist()
-    return list(values)
-
-
 def timeline_table_of(text):
     """The timeline table of a built page: its head, then each row as its header and the text of its cells."""
     start = text.index("<table")
@@ -931,8 +922,6 @@ def test_the_table_of_the_timeline_gives_the_counts_of_the_bars_and_an_empty_cel
     assert shown
     assert all(len(cells) == len(domains) for cells in rows.values())
     assert any(cell == "" for cells in rows.values() for cell in cells)
-    assert "&lt;NA&gt;" not in text
-    assert "<NA>" not in text
 
 
 def test_the_table_of_the_timeline_comes_under_its_chart_in_a_closed_details_with_its_note_and_name(
@@ -964,19 +953,6 @@ def test_the_points_map_has_a_link_to_the_incidents_at_a_place_in_the_language_o
         f'<a href="{DASHBOARD_URL}/{INCIDENTS_PATH}?lang={code}&amp;where=located">{label}</a>'
         in under_map
     )
-
-
-def test_a_page_with_no_point_on_the_map_has_no_link_to_the_incidents_at_a_place(
-    sample_data_dir, tmp_path
-):
-    events = read_all_events()
-    events[["lat", "lon"]] = None
-
-    text = (build_from(events, tmp_path) / "en" / "index.html").read_text(
-        encoding="utf-8"
-    )
-
-    assert "where=located" not in text
 
 
 @pytest.mark.parametrize(

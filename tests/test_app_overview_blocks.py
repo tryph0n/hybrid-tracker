@@ -11,12 +11,12 @@ import json
 import pytest
 from colour_helpers import config_theme
 from conftest import events_path, read_events
+from figure_helpers import decoded
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     chart,
     clear_streamlit_cache,
-    decoded,
     fake_hub,
     open_page,
     overview_at,

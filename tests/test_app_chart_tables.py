@@ -10,9 +10,9 @@ import pandas as pd
 import plotly.io as pio
 import pytest
 from conftest import events_path, read_events
+from figure_helpers import decoded
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
-    decoded,
     fake_hub,
     fetch_dated,
     open_page,

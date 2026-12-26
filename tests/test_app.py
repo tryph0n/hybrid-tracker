@@ -1,6 +1,5 @@
 """The dashboard run headless with AppTest, on samples."""
 
-import base64
 import collections
 import copy
 import dataclasses
@@ -16,7 +15,6 @@ from datetime import date
 from unittest.mock import create_autospec
 from urllib.parse import parse_qs
 
-import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -41,6 +39,7 @@ from conftest import (
     recorded_payloads,
     set_hub_fakes,
 )
+from figure_helpers import decoded
 from streamlit.elements.lib import policies
 from streamlit.proto.Block_pb2 import Block
 from streamlit.proto.Metric_pb2 import Metric as MetricProto
@@ -3372,15 +3371,6 @@ def test_every_chart_turns_scroll_zoom_off(request, page, charts):
     ]
     assert len(configs) == charts
     assert all(config["scrollZoom"] is False for config in configs)
-
-
-def decoded(values) -> list:
-    """The values of a trace: Plotly 7 sends numeric arrays as base64."""
-    if isinstance(values, dict):
-        return np.frombuffer(
-            base64.b64decode(values["bdata"]), dtype=values["dtype"]
-        ).tolist()
-    return list(values)
 
 
 def stop_marks(fig) -> list[tuple[str, pd.Timestamp]]:
