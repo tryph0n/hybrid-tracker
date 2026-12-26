@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 15:24+0100\n"
+"POT-Creation-Date: 2026-12-26 15:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1094,60 +1094,60 @@ msgid ""
 "row in the domain."
 msgstr ""
 
-#: src/app/where.py:80 src/tracker/display/site.py:616
+#: src/app/where.py:81 src/tracker/display/site.py:616
 msgid "Where"
 msgstr ""
 
-#: src/app/where.py:107
+#: src/app/where.py:108
 msgid ""
 "Map of the incidents at a place, coloured by domain, with GNSS "
 "interference"
 msgstr ""
 
-#: src/app/where.py:111
+#: src/app/where.py:112
 msgid "Map of the incidents at a place, coloured by domain"
 msgstr ""
 
-#: src/app/where.py:140
+#: src/app/where.py:141
 msgid ""
 "Bar chart of the incidents per country, by domain, for the incidents in a"
 " country only"
 msgstr ""
 
-#: src/app/where.py:172
+#: src/app/where.py:173
 msgid "Show GNSS interference"
 msgstr ""
 
-#: src/app/where.py:189
+#: src/app/where.py:190
 #, python-format
 msgid "Show all %(count)s countries"
 msgstr ""
 
-#: src/app/where.py:206
+#: src/app/where.py:207
 msgid "Incidents in a country only, per country and domain"
 msgstr ""
 
-#: src/app/where.py:247
+#: src/app/where.py:249
 msgid "List the incidents of a place with several incidents"
 msgstr ""
 
-#: src/app/where.py:251
+#: src/app/where.py:253
 msgid "Choose a place"
 msgstr ""
 
-#: src/app/where.py:257
+#: src/app/where.py:259
 msgid "Incidents at the chosen place"
 msgstr ""
 
-#: src/app/where.py:276
+#: src/app/where.py:278
 msgid "Incidents per country"
 msgstr ""
 
-#: src/app/where.py:286
+#: src/app/where.py:288
 msgid "Map of the incidents per country, states of the European list only"
 msgstr ""
 
-#: src/app/where.py:291
+#: src/app/where.py:293
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."

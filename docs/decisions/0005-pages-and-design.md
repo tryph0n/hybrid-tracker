@@ -491,9 +491,9 @@ rules for a chart, with their reasons:
   against an expander in an expander. So one switch for each group of charts,
   off on load, draws the tables of the group. A group that names no country
   has no countries table.
-- A table has the same counts as its chart. An empty cell means no incident,
-  and a week or month with no incident has no row; a note above the table says
-  so.
+- A table has the same counts as its chart. Where a cell can be empty, a note
+  above the table says that an empty cell means no incident. For a timeline, it
+  also says that a week or month with no incident has no row.
 - The two maps have a link and not a table, because a second copy of a long
   list on the same page helps no reader.
 - The card of the points map on Geography holds the link "At a place" to the

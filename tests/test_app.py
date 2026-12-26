@@ -2600,6 +2600,7 @@ def test_the_table_under_the_bars_lists_the_bars_in_their_order_with_the_same_co
     germany = table[table["Country"] == "Germany"].iloc[0]
     assert (germany[NO_POINT_COLUMN], germany["Information"]) == (3, 3)
     assert pd.isna(germany["Air"])
+    assert "An empty cell means no incident." in captions(map_page)
     assert list(table.columns) == [
         "Country",
         ALL_INCIDENTS_COLUMN,

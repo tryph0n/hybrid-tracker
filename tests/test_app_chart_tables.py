@@ -55,7 +55,6 @@ def test_a_closed_expander_draws_no_table_and_an_open_one_draws_it_and_closing_u
     open_box(at, "table_domains", True)
 
     (months,) = named(at, f"{MONTH_TABLE}{group}")
-    named(at, f"{DOMAIN_TABLE}{group}")
     assert [t.proto.alt for t in at.dataframe if t.proto.alt not in closed] == [
         f"{MONTH_TABLE}{group}",
         f"{DOMAIN_TABLE}{group}",

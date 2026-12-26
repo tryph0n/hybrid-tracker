@@ -25,6 +25,7 @@ from tracker.display.steps import map_inputs
 from tracker.display.texts import (
     count_title,
     country_only_caption,
+    empty_cell_note,
     split_line,
     where_label,
 )
@@ -204,6 +205,7 @@ def draw_bars_table(
     chart_table(
         bars_table(bars, domains, by_country),
         gettext("Incidents in a country only, per country and domain"),
+        empty_cell_note(),
     )
 
 
