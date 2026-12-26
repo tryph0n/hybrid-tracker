@@ -821,22 +821,22 @@ def test_country_only_gives_a_state_only_the_domains_of_the_rows_that_name_it():
     assert bars.several == 1
 
 
-def test_an_incident_in_two_domains_counts_once_in_no_point_and_twice_in_the_bar():
+def test_no_point_counts_an_incident_with_two_domains_once_and_leaves_out_one_with_a_point():
     rows = pd.DataFrame(
         {
-            "cluster_id": ["a", "a", "b"],
-            "country_codes": [["IE"], ["IE"], ["IE"]],
-            "domain_label": ["Air", "Cyber", "Air"],
+            "cluster_id": ["a", "a", "b", "p"],
+            "country_codes": [["IE"], ["IE"], ["IE"], ["IE"]],
+            "domain_label": ["Air", "Cyber", "Air", "Air"],
             "line_date": pd.Timestamp("2026-01-01"),
             "line_precision": "day",
         }
     )
     lines = pd.DataFrame(
         {
-            "cluster_id": ["a", "b"],
-            "lat": [None] * 2,
-            "lon": [None] * 2,
-            "has_country": [True] * 2,
+            "cluster_id": ["a", "b", "p"],
+            "lat": [None, None, 53.3],
+            "lon": [None, None, -6.2],
+            "has_country": [True] * 3,
         }
     )
 
