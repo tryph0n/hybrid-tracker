@@ -494,6 +494,12 @@ rules for a chart, with their reasons:
 - A table has the same counts as its chart. Where a cell can be empty, a note
   above the table says that an empty cell means no incident. For a timeline, it
   also says that a week or month with no incident has no row.
+- A table that a phone cannot show whole has a last sentence in its note: scroll
+  the table sideways to see every domain. At a width of 390 px the table of the
+  months ends right after "Cyber", with no cut column and no scrollbar, so a
+  reader can miss the counts of the hidden domains. Streamlit does not
+  tell the script the width of the screen, so the sentence also shows on a wide
+  one.
 - The two maps have a link and not a table, because a second copy of a long
   list on the same page helps no reader.
 - The card of the points map on Geography holds the link "At a place" to the
