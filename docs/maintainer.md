@@ -221,8 +221,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   the sources, the notes on the context sources and the link to Credits, and
   under "Published datasets" the two datasets, each with its link to the Hub
   (`datasets.dataset_link`, from `DATASETS` and `dataset_url`) and its licence
-  (CC BY 4.0 for the open dataset, CC BY-NC 4.0 for the NonCommercial one). Under the caption, a list of links opens each of the eight
-  sections: the table `SECTIONS` holds the fixed anchor of each (the slug of the
+  (CC BY 4.0 for the open dataset, CC BY-NC 4.0 for the NonCommercial one).
+  Under the caption, a list of links opens each of the eight sections: the table `SECTIONS` holds the fixed anchor of each (the slug of the
   English heading, which the French page keeps), and `blocks.chart_card` takes an
   optional `anchor` for the section that is a card. Each number column of the
   page has the format `"%,d"`. The freshness section ends with the link "Open source
