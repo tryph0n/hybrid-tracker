@@ -181,7 +181,7 @@ minute to restart ([record 0005](decisions/0005-pages-and-design.md)). The
 [front page](https://tryph0n.github.io/hybrid-tracker/) is static, so it opens
 at once while the dashboard restarts.
 [`pages.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/pages.yml)
-builds it from the NonCommercial dataset on the Hub.
+builds the front page from the NonCommercial dataset on the Hub.
 
 The docs are the `docs/` folder. Read the Docs builds them with Sphinx, and the
 API pages come from the docstrings. Read the Docs also builds each pull request,
