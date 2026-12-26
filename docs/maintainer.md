@@ -7,7 +7,8 @@ the dashboard, see the [home page](index.md).
   tests, a failed check, the upgrade of Mermaid or Streamlit, and the protection
   of `main`.
 - [Add or change a source](add-a-source.md): the checklist of a new source, a fix of
-  a mapping, a new version, and the corrections by hand.
+  a mapping, a real drop of rows, a new version of Leiden or EuRepoC, newer town
+  names and threat groups, the older days of Stanford, and the corrections by hand.
 - [Run the data run by hand](#run-the-data-run-by-hand): after a merge, or for a
   missed day.
 - [Change the schema](#change-the-schema): the data version and its tags.
@@ -17,6 +18,8 @@ the dashboard, see the [home page](index.md).
   and the signals that tell you of it.
 - [Rotate a credential](#rotate-a-credential) and [Roll back](#roll-back): a new
   value for a secret, and the return to an earlier image or dataset.
+- [Settings](#settings) and [Security](#security): the secrets and variables of the
+  repository, the set-up of the outside services, and the security rules.
 
 ## Set up
 
