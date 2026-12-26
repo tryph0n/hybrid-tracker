@@ -1,9 +1,11 @@
 # Architecture
 
 The code is one Python package, `src/tracker/`, and one Streamlit app,
-`src/app/`. Read here how the code is split and where to make a change. The
-[high-level design](high-level-design.md) shows the system around it, and the
-[API reference](autoapi/tracker/index.rst) describes each module of the package.
+`src/app/`, which is the dashboard. The package also writes the front page, a
+static page on GitHub Pages. Read here how the code is split and where to make a
+change. The [high-level design](high-level-design.md) shows the system around it,
+and the [API reference](autoapi/tracker/index.rst) describes each module of the
+package.
 
 ## Layers
 
@@ -68,8 +70,8 @@ The package has these parts:
   that the scripts write.
 - `src/tracker/pipeline/`: the ingest, the build, the quality check, the publish
   and the alerts.
-- `src/tracker/display/`: the parts that the dashboard and the front page share,
-  and the front page.
+- `src/tracker/display/`: the texts, tables and charts of the dashboard and of the
+  front page, with no Streamlit code, and the front page itself.
 - `src/tracker/locales/`: the French translation, and the dates and numbers of
   each language.
 - `src/tracker/schema.py`: the columns of the published tables. The other kernel
@@ -79,7 +81,8 @@ The rest of the repository holds the app, the inputs of the build, the scripts
 and the tests:
 
 - `src/app/`: the pages and the filters of the dashboard. `src/streamlit_app.py`
-  draws the frame of each page, and `src/start.py` starts the app in the image.
+  draws the navigation and the filters around each page, and `src/start.py` starts
+  the app in the image.
 - `src/static/`: the files that the browser fetches from the app, such as the
   fonts and the map shapes.
 - `sql/`: the queries of the build, run in the order of their names.
@@ -94,14 +97,15 @@ and the tests:
 Some jobs of [`data.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/data.yml)
 run a `tracker` command. The job GitHub Pages is in its own file,
 [`pages.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/pages.yml).
-The [high-level design](high-level-design.md#runs) says when each job runs. This
+The high-level design says [when each job runs](high-level-design.md#runs) and
+[what each store holds](high-level-design.md#stores-and-published-datasets). This
 table gives these jobs and the modules behind each command, as paths in
 `src/tracker/`:
 
 | Job | Command | Modules | What it writes |
 | --- | --- | --- | --- |
 | Data | `tracker ingest` | `pipeline/ingest.py`, `sources/`, `reference/` | The downloaded files and the clean tables, in the raw store |
-| Data | `tracker build` | `pipeline/build.py`, `pipeline/dedup.py`, `pipeline/gnss_layer.py` | The tables of each dataset, in the folder `build/` |
+| Data | `tracker build` | `pipeline/build.py`, `pipeline/dedup.py`, `pipeline/gnss_layer.py`, `sources/`, `reference/` | The tables of each dataset, in the folder `build/` |
 | Data | `tracker quality` | `pipeline/quality.py` | The quality table, in the raw store and in `build/`, and `build/alerts.json` |
 | Hugging Face publish | `tracker publish` | `pipeline/publish.py`, `pipeline/card.py` | The files, the card and the version tag of each dataset |
 | GitHub Pages | `tracker site` | `display/hub.py`, `display/site.py`, `display/site_charts.py` | The front page, in the folder `site/` |
@@ -126,9 +130,9 @@ the pages, the widgets and the caches. `site.py` writes the front page, and
 `hub.py` reads the published dataset. `FAMILY = "nc"` selects the NonCommercial
 one, which holds the rows of every source. Each front end has its own read:
 
-- The dashboard calls `load_published`: the Hub, then the last good read, then
-  the snapshot that the image holds. `src/app/cache.py` keeps the result for one
-  hour, and the last good read.
+- The dashboard calls `load_published`: the Hugging Face Hub, then the last good
+  read, then the snapshot that the image holds. `src/app/cache.py` keeps the
+  result for one hour, and the last good read.
 - The front page calls `read_exact`: the Hub, or an error. A page built from an
   older copy would show old data as new.
 
