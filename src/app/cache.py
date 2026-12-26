@@ -165,9 +165,9 @@ def read_hub(revision: str) -> Published:
 
     Returns:
         The raw events, the revision read and its date, the quality table, the
-        table of the threat groups, the first and the newest day of each context
-        source, and whether the bundled snapshot was used and why (see
-        `tracker.display.hub.Published`).
+        table of the threat groups, the GNSS interference layer, the first and
+        the newest day of each context source, and whether the bundled snapshot
+        was used and why (see `tracker.display.hub.Published`).
     """
     held = last_good_read()
     published = load_published(revision, snapshot_dir(), held.of(revision))

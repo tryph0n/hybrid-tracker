@@ -3,6 +3,10 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-26: issue #253 notes that the static front page, "built by the data run"
+in the table under "Its two limits", is also built by the deploy workflow and by
+hand (`pages.yml`). The decision does not change.
+
 2026-12-26: issue #790 renames the Events page to Incidents, in both languages,
 because the page lists incidents, one line for each incident, and the data uses
 "event" for a record of a source. The earlier notes and the other texts of

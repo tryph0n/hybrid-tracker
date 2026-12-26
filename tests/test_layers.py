@@ -97,7 +97,7 @@ def violations(module: str, source: str, known: set[str]) -> list[str]:
     """One message for each import that the layer rule does not allow."""
     layer = layer_of(module)
     if layer is None:
-        return [f"{module} has no layer: add it to the table of #374"]
+        return [f"{module} has no layer: give it one in tests/test_layers.py"]
     problems = []
     for target in imported_modules(ast.parse(source), known):
         if target == "relative":
@@ -245,7 +245,7 @@ def test_an_import_that_the_layer_allows_passes(module, source):
         pytest.param(
             "tracker.newmodule",
             "import tracker.clock",
-            "tracker.newmodule has no layer: add it to the table of #374",
+            "tracker.newmodule has no layer: give it one in tests/test_layers.py",
             id="module-without-a-layer",
         ),
         pytest.param(
