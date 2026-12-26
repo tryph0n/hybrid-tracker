@@ -297,7 +297,10 @@ def test_the_band_has_the_logo_the_current_language_as_marked_text_and_a_link_to
     text = (built / code / "index.html").read_text(encoding="utf-8")
     band = band_of(text)
 
-    assert '<img src="../logo.svg" alt="Europe Hybrid Incidents Tracker">' in band
+    assert (
+        f'<a href="../{code}/"><img src="../logo.svg" alt="Europe Hybrid Incidents Tracker"></a>'
+        in band
+    )
     assert (built / "logo.svg").read_bytes() == (STATIC_DIR / "logo.svg").read_bytes()
     assert f'<span class="current" aria-current="true">{code.upper()}</span>' in band
     assert f">{code.upper()}</a>" not in band
@@ -467,7 +470,7 @@ def test_each_language_has_a_privacy_page_with_its_links_its_contact_and_only_th
     assert f'<li><a href="../../{code}/privacy/">' in text
     assert f'<a href="../../{other}/privacy/" hreflang="{other}"' in text
     assert f'<link rel="stylesheet" href="../../{site.STYLE_FILE}">' in text
-    assert f'<img src="../../{site.LOGO_FILE}"' in text
+    assert f'<a href="../../{code}/"><img src="../../{site.LOGO_FILE}"' in text
     assert f'<meta property="og:url" content="{SITE_URL}{code}/privacy/">' in text
     assert f'<a href="mailto:{PRIVACY_CONTACT}">{PRIVACY_CONTACT}</a>' in text
     assert text.count("<script") == 1

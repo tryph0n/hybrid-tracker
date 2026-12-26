@@ -550,7 +550,8 @@ def band_html(code: str, title: str, folder: str = "") -> str:
     """
     return (
         '<header class="band"><div>\n'
-        f'<img src="{root_of(folder)}{LOGO_FILE}" alt="{html.escape(title)}">\n'
+        f'<a href="{root_of(folder)}{code}/">'
+        f'<img src="{root_of(folder)}{LOGO_FILE}" alt="{html.escape(title)}"></a>\n'
         f'<div class="settings">{theme_control()}\n'
         f'<nav class="languages">{language_switch(code, folder)}</nav></div>\n'
         "</div></header>"
