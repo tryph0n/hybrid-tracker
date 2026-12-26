@@ -4642,7 +4642,9 @@ def draw_panel_and_table() -> None:
     row = {column: [f"{column}-x"] for column in INCIDENT_FIELDS}
     row["date"] = row["end_date"] = [pd.Timestamp("2025-10-04")]
     row["date_precision"] = ["day"]
-    blocks.incident_table(pd.DataFrame(row), [], columns=list(INCIDENT_FIELDS))
+    blocks.incident_table(
+        pd.DataFrame(row), [], "Incidents", columns=list(INCIDENT_FIELDS)
+    )
 
 
 @pytest.mark.parametrize("lang", ["en", "fr"])
