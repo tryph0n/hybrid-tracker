@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 11:11+0100\n"
+"POT-Creation-Date: 2026-12-26 11:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2160,51 +2160,49 @@ msgstr ""
 
 #: src/tracker/display/texts.py:800
 #, python-format
-msgid "Cyber comes from one source, which records only cyber: %(names)s."
-msgid_plural "Cyber comes from %(count)d sources that record only cyber: %(names)s."
+msgid "Cyber comes from %(names)s, which records only cyber."
+msgid_plural "Cyber comes from %(names)s, which record only cyber."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:810
+#: src/tracker/display/texts.py:807
 #, python-format
-msgid "Cyber comes from one source: %(names)s."
-msgid_plural "Cyber comes from %(count)d sources: %(names)s."
-msgstr[0] ""
-msgstr[1] ""
+msgid "Cyber comes from %(names)s."
+msgstr ""
 
-#: src/tracker/display/texts.py:819
+#: src/tracker/display/texts.py:811
 #, python-format
 msgid "%(names)s records only cyber."
 msgid_plural "%(names)s record only cyber."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:829
+#: src/tracker/display/texts.py:821
 #, python-format
 msgid "After %(when)s, no source records this domain: %(domains)s."
 msgid_plural "After %(when)s, no source records these domains: %(domains)s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:849
+#: src/tracker/display/texts.py:841
 #, python-format
 msgid ""
 "None of the selected events has coordinates. Sources with no coordinates:"
 " %(names)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:927
+#: src/tracker/display/texts.py:919
 msgid ""
 "No selected source is counted: each one publishes with a delay or has "
 "stopped."
 msgstr ""
 
-#: src/tracker/display/texts.py:931
+#: src/tracker/display/texts.py:923
 #, python-format
 msgid "%(names)s only"
 msgstr ""
 
-#: src/tracker/display/texts.py:954
+#: src/tracker/display/texts.py:946
 #, python-format
 msgid ""
 "%(name)s covers events up to %(when)s. %(reason)s After that date the "
@@ -2212,44 +2210,44 @@ msgid ""
 "incidents."
 msgstr ""
 
-#: src/tracker/display/texts.py:987
+#: src/tracker/display/texts.py:979
 #, python-format
 msgid ""
 "The Countries filter selects states outside the list, not counted here: "
 "%(states)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:992
+#: src/tracker/display/texts.py:984
 #, python-format
 msgid ""
 "The incidents also name states outside the list, not counted here: "
 "%(states)s."
 msgstr ""
 
-#: src/tracker/display/texts.py:1000
+#: src/tracker/display/texts.py:992
 msgid "No country named."
 msgstr ""
 
-#: src/tracker/display/texts.py:1032
+#: src/tracker/display/texts.py:1024
 msgid ""
 "Incidents with a country and no point on the map, states of the European "
 "list only. An incident counts once in each country, in each domain that "
 "its sources give it for that country."
 msgstr ""
 
-#: src/tracker/display/texts.py:1041
+#: src/tracker/display/texts.py:1033
 #, python-format
 msgid "The bars add up to %(added)s, more than the %(total)s incidents."
 msgstr ""
 
-#: src/tracker/display/texts.py:1049
+#: src/tracker/display/texts.py:1041
 #, python-format
 msgid ""
 "%(several)s of these %(total)s incidents name several countries: their "
 "parts are hatched."
 msgstr ""
 
-#: src/tracker/display/texts.py:1058
+#: src/tracker/display/texts.py:1050
 msgid ""
 "The bars use a linear scale, so small parts can be too thin to see: the "
 "table under the chart gives every count. The number at the end of a bar "
@@ -2258,14 +2256,14 @@ msgid ""
 "with the scale fitted to it."
 msgstr ""
 
-#: src/tracker/display/texts.py:1067
+#: src/tracker/display/texts.py:1059
 msgid ""
 "The bars count only the incidents with no point on the map. The table "
 "gives, next to them, all the incidents of each country, as the countries "
 "map counts them."
 msgstr ""
 
-#: src/tracker/display/texts.py:1098
+#: src/tracker/display/texts.py:1090
 #, python-format
 msgid ""
 "Some dates are known to the month or year only (%(names)s): the event is "
@@ -2275,28 +2273,28 @@ msgid ""
 " left out."
 msgstr ""
 
-#: src/tracker/display/texts.py:1110
+#: src/tracker/display/texts.py:1102
 msgid ""
 "An event with a date known to the month or year only is dated the 1st of "
 "the month or 1 January, and counts in a window only if that date falls "
 "inside it."
 msgstr ""
 
-#: src/tracker/display/texts.py:1128
+#: src/tracker/display/texts.py:1120
 #, python-format
 msgid "Refresh time unknown. Data from %(sources)d source."
 msgid_plural "Refresh time unknown. Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:1135
+#: src/tracker/display/texts.py:1127
 #, python-format
 msgid "Refresh time unknown (no quality table). Data from %(sources)d source."
 msgid_plural "Refresh time unknown (no quality table). Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:1141
+#: src/tracker/display/texts.py:1133
 #, python-format
 msgid "Last refreshed %(time)s. Data from %(sources)d source."
 msgid_plural "Last refreshed %(time)s. Data from %(sources)d sources."

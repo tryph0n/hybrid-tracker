@@ -5760,7 +5760,7 @@ AFTER_LEIDEN = (
     "After August 2023, no source records these domains: "
     "Sabotage, Violence, Information, Espionage."
 )
-CYBER_NOTE = "Cyber comes from 2 sources that record only cyber: EuRepoC, CEDB."
+CYBER_NOTE = "Cyber comes from EuRepoC, CEDB, which record only cyber."
 
 
 def domain_note_of(at: AppTest) -> str | None:
@@ -5806,10 +5806,9 @@ def test_a_period_that_leaves_out_the_end_of_leiden_keeps_the_note(
     [
         pytest.param({"sources": ["eodi"]}, None, id="live-air-source-only"),
         pytest.param({"sources": ["leiden"]}, AFTER_LEIDEN, id="leiden-only"),
-        pytest.param({"domains": ["cyber"]}, CYBER_NOTE, id="cyber-only"),
     ],
 )
-def test_the_domain_note_follows_the_source_and_domain_filters(
+def test_the_domain_note_follows_the_source_filter(
     sample_data_dir, monkeypatch, tmp_path, filters, expected
 ):
     publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")

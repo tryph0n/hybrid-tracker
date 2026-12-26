@@ -797,22 +797,14 @@ def domain_note_text(note: DomainNote) -> str:
         if note.cyber_only == note.cyber:
             parts.append(
                 ngettext(
-                    "Cyber comes from one source, which records only cyber: %(names)s.",
-                    "Cyber comes from %(count)d sources that record only cyber: "
-                    "%(names)s.",
+                    "Cyber comes from %(names)s, which records only cyber.",
+                    "Cyber comes from %(names)s, which record only cyber.",
                     count,
                     names=names,
                 )
             )
         else:
-            parts.append(
-                ngettext(
-                    "Cyber comes from one source: %(names)s.",
-                    "Cyber comes from %(count)d sources: %(names)s.",
-                    count,
-                    names=names,
-                )
-            )
+            parts.append(gettext("Cyber comes from %(names)s.", names=names))
             if note.cyber_only:
                 parts.append(
                     ngettext(

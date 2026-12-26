@@ -2794,22 +2794,6 @@ def note_facts(rows, sources=NOTE_ORDER, domains=DOMAINS, today=TODAY):
             id="live-source-with-a-row-in-a-domain-removes-it",
         ),
         pytest.param(
-            LEIDEN_ROWS + [("leiden", "2025-06-01", "month", "cyber")] + EODI_ROWS,
-            {},
-            (
-                ("leiden",),
-                (),
-                [
-                    (
-                        "2025-12-31",
-                        "month",
-                        ("sabotage", "violence", "cyber", "information"),
-                    )
-                ],
-            ),
-            id="source-with-other-domains-is-named-but-not-as-only-cyber",
-        ),
-        pytest.param(
             LEIDEN_ROWS + EUREPOC_ROWS + CEDB_ROWS + EODI_ROWS,
             {"sources": ["eodi"]},
             None,
@@ -2832,10 +2816,33 @@ def note_facts(rows, sources=NOTE_ORDER, domains=DOMAINS, today=TODAY):
             id="source-filter-names-only-domains-of-the-selected-source",
         ),
         pytest.param(
+            LEIDEN_ROWS
+            + [
+                ("leiden", "2025-06-01", "month", "cyber"),
+                ("eurepoc", "2026-06-01", "month", "cyber"),
+            ],
+            {},
+            (
+                ("leiden", "eurepoc"),
+                ("eurepoc",),
+                [
+                    ("2025-12-31", "month", ("sabotage", "violence", "information")),
+                    ("2026-06-30", "month", ("cyber",)),
+                ],
+            ),
+            id="frozen-source-with-a-later-end-moves-the-date-of-its-domain",
+        ),
+        pytest.param(
+            LEIDEN_ROWS + [("leiden", "2025-06-01", "month", "cyber")],
+            {"domains": ["cyber"]},
+            (("leiden",), (), [("2025-12-31", "month", ("cyber",))]),
+            id="filter-does-not-change-what-a-source-records-nor-its-end",
+        ),
+        pytest.param(
             LEIDEN_ROWS,
-            {"today": pd.Timestamp("2025-12-15")},
+            {"today": pd.Timestamp("2025-12-31")},
             None,
-            id="end-of-a-month-date-after-today-names-no-domain",
+            id="end-equal-to-today-names-no-domain",
         ),
     ],
 )
@@ -2858,21 +2865,20 @@ def end(day, covers, *domains):
                 ("eurepoc", "cedb"),
                 (end("2025-12-31", "month", "sabotage", "violence"),),
             ),
-            f"Cyber comes from 2 sources that record only cyber: "
-            f"{SOURCE_NAMES['eurepoc']}, {SOURCE_NAMES['cedb']}. "
+            f"Cyber comes from {SOURCE_NAMES['eurepoc']}, {SOURCE_NAMES['cedb']}, "
+            "which record only cyber. "
             "After December 2025, no source records these domains: Sabotage, Violence.",
             id="all-cyber-sources-record-only-cyber",
         ),
         pytest.param(
             DomainNote(("eurepoc",), ("eurepoc",), ()),
-            f"Cyber comes from one source, which records only cyber: "
-            f"{SOURCE_NAMES['eurepoc']}.",
+            f"Cyber comes from {SOURCE_NAMES['eurepoc']}, which records only cyber.",
             id="one-source-and-no-end",
         ),
         pytest.param(
             DomainNote(("leiden", "eurepoc"), ("eurepoc",), ()),
-            f"Cyber comes from 2 sources: {SOURCE_NAMES['leiden']}, "
-            f"{SOURCE_NAMES['eurepoc']}. {SOURCE_NAMES['eurepoc']} records only cyber.",
+            f"Cyber comes from {SOURCE_NAMES['leiden']}, {SOURCE_NAMES['eurepoc']}. "
+            f"{SOURCE_NAMES['eurepoc']} records only cyber.",
             id="only-some-cyber-sources-record-only-cyber",
         ),
         pytest.param(
