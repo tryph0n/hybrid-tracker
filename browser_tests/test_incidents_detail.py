@@ -1,4 +1,4 @@
-"""A chosen line of the Events table moves the page to the detail, with no popup."""
+"""A chosen line of the Incidents table moves the page to the detail, with no popup."""
 
 from collections.abc import Callable
 
@@ -8,8 +8,8 @@ from conftest import WIDTHS
 from playwright.sync_api import Browser, Page, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
-from app import page_events
-from tracker.display.pages import EVENTS_PATH
+from app import page_incidents
+from tracker.display.pages import INCIDENTS_PATH
 
 HEADING = "Detail of the incident"
 FRAME_TITLE = "Moves the page to the detail of the chosen incident"
@@ -33,7 +33,7 @@ FIRST_LINE, SECOND_LINE = 2, 4
 IN_VIEW = (
     """() => {
     const box = document.querySelector('.st-key-"""
-    + page_events.DETAIL_KEY
+    + page_incidents.DETAIL_KEY
     + """ h2').getBoundingClientRect();
     const bar = document.querySelector('[data-testid="stHeader"]').getBoundingClientRect();
     return box.top >= bar.bottom && box.bottom <= window.innerHeight;
@@ -61,7 +61,7 @@ SCROLL_TO_TOP = (
     """() => { document.querySelector('""" + SCROLL_SELECTOR + """').scrollTop = 0; }"""
 )
 
-DETAIL_HEADING = f".st-key-{page_events.DETAIL_KEY} h2"
+DETAIL_HEADING = f".st-key-{page_incidents.DETAIL_KEY} h2"
 
 
 def choose_line(page: Page, position: int, shown: Callable[[], None]) -> None:
@@ -72,7 +72,7 @@ def choose_line(page: Page, position: int, shown: Callable[[], None]) -> None:
     to `CLICK_TRIES` times (Playwright for Python has no `to_pass`).
 
     Args:
-        page: The page of the Events table.
+        page: The page of the Incidents table.
         position: The position of the line, from 0.
         shown: Asserts, with `expect`, that the choice is drawn.
     """
@@ -111,7 +111,7 @@ def detail_text(page: Page) -> str:
 @pytest.mark.parametrize("width", WIDTHS)
 def test_each_new_choice_moves_the_page_to_the_detail(open_page, width):
     with open_page(
-        EVENTS_PATH, "lang=en", name=f"events-detail-{width}", width=width
+        INCIDENTS_PATH, "lang=en", name=f"incidents-detail-{width}", width=width
     ) as page:
         heading = page.get_by_role("heading", name=HEADING)
         choose_line(page, FIRST_LINE, lambda: expect(heading).to_be_attached())
@@ -134,7 +134,7 @@ def test_each_new_choice_moves_the_page_to_the_detail(open_page, width):
 @pytest.mark.parametrize("width", WIDTHS)
 def test_the_frame_is_hidden_and_leaves_the_page_where_it_is(open_page, width):
     with open_page(
-        EVENTS_PATH, "lang=en", name=f"events-frame-{width}", width=width
+        INCIDENTS_PATH, "lang=en", name=f"incidents-frame-{width}", width=width
     ) as page:
         frame = page.locator(f'iframe[title="{FRAME_TITLE}"]')
         choose_line(page, FIRST_LINE, lambda: expect(frame).to_be_attached())
@@ -154,7 +154,7 @@ def test_the_frame_is_hidden_and_leaves_the_page_where_it_is(open_page, width):
         order = page.evaluate(
             """() => [...document.querySelectorAll(
                 '[data-testid="stAlert"], [data-testid="stDataFrame"], '
-                + '.st-key-events_detail, .st-key-download_cc_by')]
+                + '.st-key-incidents_detail, .st-key-download_cc_by')]
                 .map((e) => e.getBoundingClientRect().top + window.scrollY)"""
         )
         assert order == sorted(order)
@@ -163,9 +163,9 @@ def test_the_frame_is_hidden_and_leaves_the_page_where_it_is(open_page, width):
 def test_the_detail_heading_has_the_spacing_of_a_heading_in_the_vertical_flow(
     open_page,
 ):
-    with open_page("", "lang=en", name="events-detail-overview") as overview:
+    with open_page("", "lang=en", name="incidents-detail-overview") as overview:
         reference = overview.evaluate(HEADING_BOX, "[data-testid='stMain'] h2")
-    with open_page(EVENTS_PATH, "lang=en", name="events-detail-spacing") as page:
+    with open_page(INCIDENTS_PATH, "lang=en", name="incidents-detail-spacing") as page:
         heading = page.get_by_role("heading", name=HEADING)
         choose_line(page, FIRST_LINE, lambda: expect(heading).to_be_attached())
         assert page.evaluate(HEADING_BOX, DETAIL_HEADING) == reference
@@ -178,7 +178,7 @@ def test_the_html_of_the_frame_moves_a_page_that_has_no_detail_not_at_all(
     try:
         events = watch(page)
         page.set_content(
-            "<div style='height:5000px'></div>" + page_events.scroll_html(1)
+            "<div style='height:5000px'></div>" + page_incidents.scroll_html(1)
         )
         page.wait_for_timeout(500)
         assert page.evaluate("window.scrollY") == 0

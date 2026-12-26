@@ -26,7 +26,7 @@ from tracker.display import charts, formats
 from tracker.display.countries import country_ranking
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import country_name
-from tracker.display.pages import COUNTRIES_PATH, EVENTS_PATH, LIST_ALL_LABEL
+from tracker.display.pages import COUNTRIES_PATH, INCIDENTS_PATH, LIST_ALL_LABEL
 from tracker.display.texts import figure_values
 from tracker.display.views import Filters, Shown, SourceStop
 from tracker.schema import EUROPEAN_STATES
@@ -53,7 +53,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
     Args:
         loaded: The published data, from `cache.load`.
-        page_of: Gives the page of an address path, for the link to the Events page.
+        page_of: Gives the page of an address path, for the link to the Incidents page.
     """
     _, filters = page_view()
     theme = session_theme()
@@ -104,7 +104,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
             theme,
             loaded.revision_date,
             code,
-            page_of(EVENTS_PATH),
+            page_of(INCIDENTS_PATH),
         )
 
 
@@ -169,7 +169,7 @@ def country_panels(
     theme: charts.Theme,
     data_date: str,
     code: str,
-    events_page: st.Page,
+    incidents_page: st.Page,
 ) -> None:
     """Draw the tiles, the timeline, the domain mix and the latest incidents of one country.
 
@@ -180,9 +180,9 @@ def country_panels(
         theme: The theme of the charts.
         data_date: The date of the data, `Loaded.revision_date`.
         code: The country, a two-letter code, for the link to its incidents.
-        events_page: The Events page.
+        incidents_page: The Incidents page.
     """
-    tiles(shown, events_page, code)
+    tiles(shown, incidents_page, code)
     overview.timeline(shown, stops, filters, theme, data_date, level=3)
     domain_mix_card(gettext("Domains"), shown.in_domain, theme, level=3)
     st.subheader(gettext("Latest incidents"))
@@ -197,36 +197,36 @@ def country_panels(
             count=LATEST,
         )
     )
-    draw_link(incidents_link(events_page, code))
+    draw_link(incidents_link(incidents_page, code))
 
 
-def incidents_link(events_page: st.Page, code: str) -> TileLink:
+def incidents_link(incidents_page: st.Page, code: str) -> TileLink:
     """Return the link that lists all the incidents of one country.
 
     The tile Incidents and the link under "Latest incidents" both use it, because
     they open the same list.
 
     Args:
-        events_page: The Events page.
+        incidents_page: The Incidents page.
         code: The country, a two-letter code.
     """
-    return filter_link(str(LIST_ALL_LABEL), events_page, {COUNTRIES_KEY: [code]})
+    return filter_link(str(LIST_ALL_LABEL), incidents_page, {COUNTRIES_KEY: [code]})
 
 
-def tiles(shown: Shown, events_page: st.Page, code: str) -> None:
+def tiles(shown: Shown, incidents_page: st.Page, code: str) -> None:
     """Draw the tiles of the Overview that apply to one country.
 
-    Each tile has a link that lists its incidents on the Events page with the
+    Each tile has a link that lists its incidents on the Incidents page with the
     Countries filter on this country. A tile of 0 has no link.
 
     Args:
         shown: The tables of the filters with the Countries filter on this country.
-        events_page: The Events page.
+        incidents_page: The Incidents page.
         code: The country, a two-letter code.
     """
     incidents = len(shown.lines)
     last_30, official = overview.shared_tiles(
-        shown, figure_values(shown), events_page, overview.figure_helps(shown), code
+        shown, figure_values(shown), incidents_page, overview.figure_helps(shown), code
     )
     tile_row(
         [
@@ -234,7 +234,7 @@ def tiles(shown: Shown, events_page: st.Page, code: str) -> None:
                 gettext("Incidents"),
                 formats.number(incidents),
                 help=gettext("The incidents of this country that pass the filters."),
-                link=incidents_link(events_page, code),
+                link=incidents_link(incidents_page, code),
             ),
             last_30,
             official,

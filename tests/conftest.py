@@ -157,7 +157,6 @@ def labels_catalogue(tmp_path, monkeypatch):
     catalog.add("Air", "Aerien")
     catalog.add("Espionage", "Espionnage")
     catalog.add("Incidents", "Signalements")
-    catalog.add("Events", "Evenements")
     folder = tmp_path / "fr" / "LC_MESSAGES"
     folder.mkdir(parents=True)
     with (folder / "messages.mo").open("wb") as file:

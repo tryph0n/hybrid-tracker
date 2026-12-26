@@ -3,7 +3,16 @@
 Status: Accepted.
 Date: 2026-11-26.
 
-2026-12-26: issue #789 adds a script that moves the Events page to the detail of a
+2026-12-26: issue #790 renames the Events page to Incidents, in both languages,
+because the page lists incidents, one line for each incident, and the data uses
+"event" for a record of a source. The earlier notes and the other texts of
+the record now say Incidents. The address stays `events`, so bookmarks and
+shared links open the page. The column "Events" of the Sources table on the Data
+and method page becomes "Rows", because it counts the rows of a source. The texts
+that name a line that the app lists or counts say "incident", not "event". The
+texts about a record of a source keep "event". The decision does not change.
+
+2026-12-26: issue #789 adds a script that moves the Incidents page to the detail of a
 chosen incident, sent in an `st.iframe` with fixed text and no style. The Custom CSS
 rule does not cover it, as it covers CSS and not a script that sets no style. The
 script sits in an `st.iframe` because a script in `st.html` runs once per element
@@ -54,7 +63,7 @@ sources" (h2). It has every state of the selection and the row "No state named"
 at the place of its expander: the rows of the Overview block of the same name
 with no limit, drawn by one function (`blocks.states_table`) that both pages
 call. The end of each open expander of a state gets the link "List the
-incidents of <state>", which opens the Events page with the Actor filter on that
+incidents of <state>", which opens the Incidents page with the Actor filter on that
 state alone. Reason: the reader had to open each expander to compare the states,
 and to set the Actor filter by hand to list the incidents of one. The expanders
 and their charts stay, because the charts of a state and a level need a full
@@ -90,7 +99,7 @@ and the note on dates known to the month or year stays under that filter only.
 Reason: two controls for one value made the reader wonder whether the page and
 the sidebar filter the same data.
 
-2026-12-22: issue #594 gives the detail of an Events line the words of the
+2026-12-22: issue #594 gives the detail of an Incidents line the words of the
 table: the label of each code (Domain, Category, Status, Drone presence,
 Attribution), the country and actor names, and the short name of the source.
 The stored values stay one click away in the expander "All fields", one row
@@ -98,7 +107,7 @@ for each published column and one column for each source. Reason: the table
 and its detail spoke two vocabularies for one incident, so the reader had to
 open the definitions to join them.
 
-2026-12-22: issue #628 puts the hint of the Events page, "Choose a line of the
+2026-12-22: issue #628 puts the hint of the Incidents page, "Choose a line of the
 table to see what each source records.", in an information box right above the
 table, drawn once the list is not empty and kept when a line is chosen. Reason:
 a grey caption under a table that fills the screen is not seen before the
@@ -108,12 +117,12 @@ first, and the credits of each file follow under the row with the headings
 "Credits of the CC BY file:" and "Credits of the CC BY-NC file:", because with
 the buttons side by side no credit line is just under its button.
 
-2026-12-22: issue #602 cuts the Events table to six columns: Date, Country,
+2026-12-22: issue #602 cuts the Incidents table to six columns: Date, Country,
 What, Status, Attribution and Attributed by, with Date pinned, and Place after
 Country only when the place choice is not "All". The other columns are hidden
 with `column_order`, so the data keeps them and the column menu lists them.
 Reason: 16 columns with the four sources need a long sideways scroll on a
-phone. The latest events of the Overview and the table of a place on the
+phone. The latest incidents of the Overview and the table of a place on the
 Geography page are unchanged.
 
 2026-12-22: issue #598 (Part A) sets the width of a line of text to 680 px on
@@ -203,7 +212,7 @@ because a Streamlit parameter does the job. A card with no link keeps its
 figure at the top. One list has one label on every page (WCAG 2.2, 3.2.4
 Consistent Identification), and a short label does not wrap: "All incidents"
 (the figure Incidents, the tile "All incidents" of the Geography page and the
-link under "Latest events"), "Last 30 days", "By an authority", "Rank the
+link under "Latest incidents"), "Last 30 days", "By an authority", "Rank the
 countries" (the figure Countries affected and the links under the countries
 notes of the Overview and the Geography page) and, for a place tile, the label
 of its tile ("At a place", "In a country only", "With no country" or "At sea
@@ -246,7 +255,7 @@ times with no object (WCAG 2.2, 2.4.4 Link Purpose (In Context)). The rules:
 each link names its list, and a link that opens the same list has the same label
 on every page (WCAG 2.2, 3.2.4 Consistent Identification): "List all the
 incidents" (the figure Incidents, the tile "All incidents" of the Geography page
-and the link under "Latest events"), "List the incidents at a place", "List the
+and the link under "Latest incidents"), "List the incidents at a place", "List the
 incidents in a country only", "List the incidents with no country" (or "at sea
 only" when the tile reads "At sea only"), "List the incidents of the last 30
 days", "List the incidents with an official attribution" and "Rank the
@@ -255,11 +264,11 @@ for a list of incidents, `:material/leaderboard:` for the Countries affected
 page. Every card link is a page link (`st.page_link`), also a link that changes a
 filter (note of 2026-12-22 above). A "List ..." link opens as many incidents as
 its figure or tile counts, because a reader checks a figure by its list, and a link to a list that is
-empty is left out, because it shows only a message. Each link to the Events page
-carries `where`, because without it the Events page keeps the place and the
+empty is left out, because it shows only a message. Each link to the Incidents page
+carries `where`, because without it the Incidents page keeps the place and the
 search of the last visit. The figure "Last 30 days" counts the incidents of the
 selected sources that publish with no delay, each dated by its first row among
-these sources, because the Events page dates an incident that way when its
+these sources, because the Incidents page dates an incident that way when its
 Sources filter holds these sources only; the link sets that filter. The note of
 2026-12-15 below that names "List them" stays as history. The decision does not
 change.
@@ -288,7 +297,7 @@ change.
 figures are now Incidents, Last 30 days, Countries affected and Officially
 attributed: Incidents is the total of the view, so the base of "Officially
 attributed" sits next to it, and "Latest event" goes because the first line of
-"Latest events" gives the same date. The count tiles of the split lose the tile
+"Latest incidents" gives the same date. The count tiles of the split lose the tile
 "All incidents" on the Overview (the Geography page keeps it, as it has no
 figure Incidents) and sit under the heading "Place given by the sources"
 (a section heading, h2), followed by the link "See them on the map
@@ -301,12 +310,12 @@ in this order: title and intro, the four figures, the note on the last 30 days,
 its "?", see the note at the top), the refresh line (it stays under the figures,
 because
 the common footer of issue #69 will not repeat it on the Overview), the place
-block, "Latest events", the timeline. The reasons for the order: the block that
+block, "Latest incidents", the timeline. The reasons for the order: the block that
 explains the figures sits right under them; the place tiles split the first
-figure, so they come after the figures and their explanation; the latest events
+figure, so they come after the figures and their explanation; the latest incidents
 answer "what is new" before the charts. The table
-of the latest events has the columns Date, What, Country, Domain, so that the
-title of each event shows on a narrow screen. The note of issue #579 below stays
+of the latest incidents has the columns Date, What, Country, Domain, so that the
+title of each incident shows on a narrow screen. The note of issue #579 below stays
 as history. The decision does not change.
 
 2026-12-21: issue #698 takes the control "Sort by" off the ranking of the
@@ -322,12 +331,12 @@ the figures of one country. The page now reads: title and caption, the ranking
 of the states (with the sort of issue #601), then the heading "One country" with
 the selector and the panels of the chosen country. The Incidents and Incidents
 per million columns of the ranking become bars that end at the largest value of
-the column, and a link under "Latest incidents" opens the Events page on that
+the column, and a link under "Latest incidents" opens the Incidents page on that
 country (the Countries filter on that country alone, `where=all`); the Actors
 link to the incidents with no attribution uses the same code and also carries
 `where=all`. The reason: the ranking is the comparison that the page name
 promises, it was the last block of a page of about 3,400 px, its rows showed
-only numbers, and the reader had to filter the Events page by hand. The decision
+only numbers, and the reader had to filter the Incidents page by hand. The decision
 does not change.
 
 2026-12-21: issue #688 puts the expander "No state named" in the ranking of the
@@ -338,7 +347,7 @@ first expander of the list is open on load, whichever it is, and the others are
 closed. Before, "No state named" was always last and the expander of Russia was
 open when the selection had Russian incidents. The reason: most incidents name
 no state, so the largest group of the page sat under states with a few
-incidents. The caption on the count of the Events page moves into that
+incidents. The caption on the count of the Incidents page moves into that
 expander, under its link, because it explains the count of that list. The
 decision does not change.
 
@@ -396,8 +405,8 @@ of the places with no country, the heading, the small points map and its notes.
 The link to the Geography page and the count tiles move up, under the headline
 figures, where the Geography page also opens with them. The four headline
 figures sit in four columns of one row, with one width and one height. The
-table of the latest events shows five rows and the columns Date, Country,
-Domain and What, and a link to the Events page replaces its count tile. A link
+table of the latest incidents shows five rows and the columns Date, Country,
+Domain and What, and a link to the Incidents page replaces its count tile. A link
 to the Data and method page follows the refresh line. The footer ends with the
 links to the source code and to the documentation. The decision does not
 change.
@@ -414,20 +423,20 @@ where the source places the incident (EODI, Leiden) or the country of its target
 the page. The Actors page says "countries affected" for the same field. The
 decision does not change.
 
-2026-12-15: issue #570 replaces the stacked links to the Events page of the
+2026-12-15: issue #570 replaces the stacked links to the Incidents page of the
 Overview and the Geography page with count tiles, because a clickable count is
 a better door to its list than a line of text. Under the split line (on the
 Overview, under the link to the Geography page), one bordered tile for each
 part of the split shows the count, the label and one link "List them", in the
 order of the split line and of the filter by place: all, at a place, in a
 country only, with no country. A part with no incident has no tile. One tile of
-all the incidents also replaces the link under the latest events. The tiles set
+all the incidents also replaces the link under the latest incidents. The tiles set
 no colour and no CSS, so the theme colours apply. The decision does not change.
 
 2026-12-15: issue #566 renames the Map page to the Geography page, because
 the page shows where the incidents happened at each level of place precision:
 at a point (the points map), in a country (the countries map and the bars of
-the incidents in a country only) and with no country (a link to the Events
+the incidents in a country only) and with no country (a link to the Incidents
 page), and the name "Map" promised maps only. The address path stays `map`, so
 the addresses already shared keep opening the page. The bars of the incidents
 in a country only stay on the page, because they keep these incidents apart
@@ -436,18 +445,18 @@ above. The decision does not change.
 
 2026-12-15: issue #564 takes the block of the incidents with no point and no
 country (a heading, a line of the places and a table) off the Map page, because
-a list of incidents is the role of the Events page. The split line no longer
-says "(listed below)". Under the link to the Events page, one link opens the
+a list of incidents is the role of the Incidents page. The split line no longer
+says "(listed below)". Under the link to the Incidents page, one link opens the
 incidents in a country only and one the incidents with no country (`where=country`
 and `where=none`), each only when its part has incidents, and the Overview shows
 the same two links. The decision does not change.
 
-2026-12-15: issue #563 gives the Events page a filter by place, with the
+2026-12-15: issue #563 gives the Incidents page a filter by place, with the
 choices all, at a place, in a country only and with no country, which keep the
 incidents of the parts of the split line of the Map page. The filter is in the
 address as `where`, with codes that do not change with the language. The search
 and the place stay after a switch to another page and back, and a link to the
-Events page carries `where=all`. The Events table has a Place column. The
+Incidents page carries `where=all`. The Incidents table has a Place column. The
 decision does not change.
 
 2026-12-15: issue #560 sets the rule that each page has one role, and that only
@@ -455,8 +464,8 @@ the Overview repeats blocks of other pages, as a summary; on another page a
 link opens the page that holds the block. Issue #562 applies it to two pages.
 The Overview no longer draws the Explore line, because the menu of pages lists
 every page on every page, and on a narrow screen it is at the top of the
-sidebar, which the button of the header opens. A link under the latest events
-opens the Events page with the filters of the view. The Data and method page no
+sidebar, which the button of the header opens. A link under the latest incidents
+opens the Incidents page with the filters of the view. The Data and method page no
 longer shows the two lines of the published datasets, because the About page
 gives them with their licences; a link under "Published datasets" opens the
 About page. The decision does not change.
@@ -577,7 +586,7 @@ its ticket states them.
   visitor must understand the state of the data in ten seconds. Four headline
   figures (Incidents, Last 30 days, Countries affected, Officially attributed),
   the block "Place given by the sources" with the count tiles of the split, the
-  five latest events and a timeline by domain (since #580, also the incidents per
+  five latest incidents and a timeline by domain (since #580, also the incidents per
   domain, the countries affected and the states named). The
   ticket states no filter of its own: filter values come from the shared view
   state, and the 30-day figure ignores the period filter.
@@ -590,7 +599,7 @@ its ticket states them.
   incidents, or all of them with a toggle; a table of the same countries under
   the card), the countries map, with a
   link under its note to the ranking of the Countries affected page; under the split
-  line, count tiles that open the Events page on all the incidents, on the
+  line, count tiles that open the Incidents page on all the incidents, on the
   incidents at a place, in a country only and with no country, each only when
   it has incidents. Both maps take the filters of the
   entry point.
@@ -601,7 +610,7 @@ its ticket states them.
   panels are ranked by incidents, "No state named" among them, and the first
   one is open. A table of every state, with the count of each level, and of "No
   state named" stands at the top, in the order of the panels, and each open
-  panel of a state ends with a link to the incidents of that state on the Events
+  panel of a state ends with a link to the incidents of that state on the Incidents
   page. The panels follow the filters of the entry point. The page ends with
   the block "Groups named by the sources": the threat groups that the passing
   rows name, each with its incidents, its sources, its aliases and its country
@@ -611,13 +620,13 @@ its ticket states them.
   does one country compare with the others. A country counts the incidents that
   a source gives it, where the source places the incident or as its target. The
   page opens on a ranking table that shows the raw count (and, until issue
-  #752, the events per million inhabitants beside it), with bars, and the main
+  #752, the incidents per million inhabitants beside it), with bars, and the main
   domain of each state. Under
-  the heading "One country": figures, timeline, domain mix and latest events of
-  the chosen country, with a link to its incidents on the Events page. The
+  the heading "One country": figures, timeline, domain mix and latest incidents of
+  the chosen country, with a link to its incidents on the Incidents page. The
   filter is a country selector, driven by the URL.
-- Events ([#68](https://github.com/tryph0n/hybrid-tracker/issues/68)): how to
-  reach the events behind a figure, check the source and take the selection
+- Incidents ([#68](https://github.com/tryph0n/hybrid-tracker/issues/68)): how to
+  reach the incidents behind a figure, check the source and take the selection
   away. The ticket states no chart: a sortable table, a detail panel and a CSV
   download. Filters: a search box over title and place, a filter by place (all,
   at a place, in a country only, with no country), and all the filters of the
@@ -635,7 +644,7 @@ its ticket states them.
   colour-blind separation (the check of #36).
 - At most eight series per chart.
 - Every chart has a title that says what the chart counts, for example
-  "Events per month, by domain", not a conclusion such as "Drone incidents
+  "Incidents per month", not a conclusion such as "Drone incidents
   are rising". Reason: the interface shows what the data records, not an
   interpretation.
 - Every chart has a caption that states its limit. A count follows source
@@ -704,7 +713,7 @@ its ticket states them.
 This rule covers the CSS that the app sends to the page. It does not cover a
 script that `st.html` runs and that sets no style (today only the script that
 sets the language of the page, in `src/app/language.py`, and the script that moves
-the Events page to the detail of a chosen incident, in `src/app/page_events.py`,
+the Incidents page to the detail of a chosen incident, in `src/app/page_incidents.py`,
 sent in an `st.iframe`). It does not cover the
 markup inside a chart figure either: Plotly draws it inside the chart, with the
 colours that the chart functions take for the current theme.

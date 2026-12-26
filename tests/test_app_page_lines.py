@@ -85,7 +85,7 @@ def test_the_country_chosen_on_the_countries_page_does_not_change_the_count(
     assert captions(at)[0] == f"Filters on: {shown:,} of {total:,} incidents"
 
 
-def test_a_search_with_no_match_on_the_events_page_counts_zero_incidents(
+def test_a_search_with_no_match_on_the_incidents_page_counts_zero_incidents(
     sample_data_dir,
 ):
     at = page_at("events")
@@ -143,7 +143,7 @@ def test_a_page_with_no_filter_has_no_reset_next_to_the_line(sample_data_dir, pa
     assert line_reset(at) == []
 
 
-def test_the_events_page_with_a_search_draws_the_reset_once_and_a_click_empties_the_search(
+def test_the_incidents_page_with_a_search_draws_the_reset_once_and_a_click_empties_the_search(
     sample_data_dir,
 ):
     at = page_at("events", search="zzzzqq")

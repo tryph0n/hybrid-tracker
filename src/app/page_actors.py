@@ -33,7 +33,7 @@ from tracker.display.labels import ATTRIBUTION_LABELS, FIELD_LABELS
 from tracker.display.pages import (
     DATA_PATH,
     DATA_TITLE,
-    EVENTS_PATH,
+    INCIDENTS_PATH,
     INCLUSION_HEADING,
 )
 from tracker.display.views import is_weekly, search_groups
@@ -52,7 +52,7 @@ NONE_KEY = "actor_none"
 """The key of the expander of the incidents with no state named."""
 
 GROUP_SEARCH_KEY = "actor_group_search"
-"""The key of the field that searches the groups: not the search of the Events page."""
+"""The key of the field that searches the groups: not the search of the Incidents page."""
 
 GALAXY_TEXT = REFERENCES[GALAXY_SOURCE].title.split(",")[0]
 """The first words of the title of the MISP galaxy reference, as the Credits give it."""
@@ -72,7 +72,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     The table "States named by the sources" comes first: every state with the
     count of each level, and the row "No state named" at its place, the rows of
     the Overview table with no limit (`blocks.states_table`). The expanders
-    follow it, and each state ends with a link to its incidents on the Events page.
+    follow it, and each state ends with a link to its incidents on the Incidents page.
     The expanders form one list, ranked by incidents: the states in the order of
     `cache.state_panels_of`, with "No state named" after the states that have more
     incidents than it. The first expander is open on load and the others are
@@ -82,7 +82,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
     Args:
         loaded: The published data, from `cache.load`.
-        page_of: Gives the page of an address path, for the link to the Events page.
+        page_of: Gives the page of an address path, for the link to the Incidents page.
     """
     _, filters = page_view()
     theme = session_theme()
@@ -138,7 +138,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
                 loaded,
                 shown.first_day,
                 bins,
-                page_of(EVENTS_PATH),
+                page_of(INCIDENTS_PATH),
             )
         position = index + 1 if index >= place else index
         box = st.expander(
@@ -161,7 +161,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
                         shown.first_day,
                         bins,
                     )
-                state_link(state, page_of(EVENTS_PATH), code)
+                state_link(state, page_of(INCIDENTS_PATH), code)
     if place == len(panels):
         none_expander(
             none,
@@ -171,7 +171,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
             loaded,
             shown.first_day,
             bins,
-            page_of(EVENTS_PATH),
+            page_of(INCIDENTS_PATH),
         )
     groups_block(shown.rows, loaded)
 
@@ -247,7 +247,7 @@ def none_expander(
     loaded: cache.Loaded,
     first_day: str,
     bins: tuple[pd.Timestamp, pd.Timestamp] | None,
-    events_page: st.Page,
+    incidents_page: st.Page,
 ) -> None:
     """Draw the expander of the incidents with no state named, with its link and its note.
 
@@ -259,7 +259,7 @@ def none_expander(
         loaded: The published data, for the date of the data.
         first_day: The first covered day, `Shown.first_day`.
         bins: The range of every timeline of the page, from `charts.timeline_bins`.
-        events_page: The Events page.
+        incidents_page: The Incidents page.
     """
     box = st.expander(
         texts.no_state_named_label(none.incidents),
@@ -278,10 +278,10 @@ def none_expander(
                 NONE_KEY,
                 bins,
             )
-            no_attribution_link(events_page)
+            no_attribution_link(incidents_page)
             st.caption(
                 gettext(
-                    "The Events page filtered on no attribution also lists the "
+                    "The Incidents page filtered on no attribution also lists the "
                     "incidents that another row links to a state, so its count "
                     "can be higher than the count of No state named."
                 )
@@ -401,36 +401,36 @@ def charts_of(
     )
 
 
-def state_link(state: str, events_page: st.Page, code: str) -> None:
-    """Draw the link that opens the Events page on the incidents of one state.
+def state_link(state: str, incidents_page: st.Page, code: str) -> None:
+    """Draw the link that opens the Incidents page on the incidents of one state.
 
     The Actor filter is that state alone, so the list holds the incidents that
     the expander counts: those with a passing row that names the state.
 
     Args:
         state: The name of the state, for the label.
-        events_page: The Events page.
+        incidents_page: The Incidents page.
         code: The state, a two-letter code.
     """
     draw_link(
         filter_link(
             gettext("List the incidents of %(state)s", state=state),
-            events_page,
+            incidents_page,
             {ACTORS_KEY: [code]},
         )
     )
 
 
-def no_attribution_link(events_page: st.Page) -> None:
-    """Draw the link that opens the Events page on the incidents with no attribution.
+def no_attribution_link(incidents_page: st.Page) -> None:
+    """Draw the link that opens the Incidents page on the incidents with no attribution.
 
     Args:
-        events_page: The Events page.
+        incidents_page: The Incidents page.
     """
     draw_link(
         filter_link(
-            gettext("List the incidents with no attribution on the Events page"),
-            events_page,
+            gettext("List the incidents with no attribution on the Incidents page"),
+            incidents_page,
             {ATTRIBUTION_KEY: ["none"]},
         )
     )

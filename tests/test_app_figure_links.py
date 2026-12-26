@@ -3,7 +3,7 @@
 The rules that give the counts are tested as plain functions (`test_views.py`):
 a link that lists incidents opens as many as its figure counts. These tests check
 the wiring: each figure has its link at the bottom of its tile, the links that
-change filters set them on a same-tab click and open the Events page, and a
+change filters set them on a same-tab click and open the Incidents page, and a
 figure of 0 has no link.
 """
 
@@ -15,10 +15,10 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     BROGEL_EODI,
     card_children,
     clear_streamlit_cache,
-    event_table,
     fake_hub,
     follow_link,
     incident_count,
+    incident_table,
     link_incidents,
     link_with_label,
     official_count,
@@ -103,8 +103,8 @@ def test_following_the_last_30_days_link_opens_as_many_incidents_as_the_figure_w
     assert at.query_params["period"] == "30d"
     assert at.query_params["sources"] == "eodi"
     assert at.multiselect(key="sources").value == ["eodi"]
-    assert [t.value for t in at.title] == ["Events"]
-    assert len(event_table(at)) == 2
+    assert [t.value for t in at.title] == ["Incidents"]
+    assert len(incident_table(at)) == 2
 
 
 def test_following_the_official_link_opens_as_many_incidents_as_the_help_of_the_figure_with_that_attribution_only(
@@ -119,8 +119,8 @@ def test_following_the_official_link_opens_as_many_incidents_as_the_help_of_the_
     assert at.query_params["where"] == "all"
     assert at.query_params["attributions"] == "official"
     assert at.multiselect(key="attributions").value == ["official"]
-    assert [t.value for t in at.title] == ["Events"]
-    assert len(event_table(at)) == expected
+    assert [t.value for t in at.title] == ["Incidents"]
+    assert len(incident_table(at)) == expected
 
 
 def test_after_a_filter_link_is_followed_the_address_holds_the_parameters_of_the_link_in_its_order(

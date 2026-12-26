@@ -190,7 +190,7 @@ def approximate_help() -> str:
 
 def latest_heading() -> str:
     """The heading of the block of the latest incidents, on the Overview and on the static front page."""
-    return gettext("Latest events")
+    return gettext("Latest incidents")
 
 
 def latest_caption(count: int) -> str:
@@ -200,11 +200,11 @@ def latest_caption(count: int) -> str:
         count: The number of incidents listed.
     """
     return ngettext(
-        "The event with the newest date. An event with a date known to the "
+        "The incident with the newest date. An incident with a date known to the "
         "month or year only shows the month or the year, and stands at the 1st "
         "of the month or 1 January in the order.",
-        "The %(count)d events with the newest dates, newest first, one line "
-        "for each incident. An event with a date known to the month or year "
+        "The %(count)d incidents with the newest dates, newest first, one line "
+        "for each incident. An incident with a date known to the month or year "
         "only shows the month or the year, and stands at the 1st of the "
         "month or 1 January in the order.",
         count,
@@ -214,7 +214,7 @@ def latest_caption(count: int) -> str:
 def where_label(code: WherePart, at_sea: bool) -> str:
     """Give the label of one part of the split: its tile, its link and its filter choice.
 
-    The words are the ones of the split line. A tile opens the Events page on
+    The words are the ones of the split line. A tile opens the Incidents page on
     its part, so the filter of that page names the part with the same words.
 
     Args:
@@ -323,7 +323,7 @@ def tile_helps(
         )
     else:
         attributed = gettext(
-            "No event of this selection has an official attribution. "
+            "No incident of this selection has an official attribution. "
             "An attribution is a statement of its author, not a fact."
         )
     return {
@@ -829,7 +829,7 @@ def domain_note_text(note: DomainNote) -> str:
 
 
 def no_coordinates_note(names: Sequence[str]) -> str:
-    """Say that no selected event has coordinates, and which sources give none.
+    """Say that none of the selected incidents has coordinates, and which sources give none.
 
     The Where section of the dashboard and the static front page both show this
     text where the map would be.
@@ -838,7 +838,7 @@ def no_coordinates_note(names: Sequence[str]) -> str:
         names: The shown names of the sources with no coordinates.
     """
     return gettext(
-        "None of the selected events has coordinates. Sources with no "
+        "None of the selected incidents has coordinates. Sources with no "
         "coordinates: %(names)s.",
         names=", ".join(names),
     )

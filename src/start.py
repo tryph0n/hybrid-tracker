@@ -44,7 +44,7 @@ DASHBOARD_MODULES = (
     "app.page_controls",
     "app.page_credits",
     "app.page_data",
-    "app.page_events",
+    "app.page_incidents",
     "app.page_map",
     "app.page_overview",
     "app.page_privacy",

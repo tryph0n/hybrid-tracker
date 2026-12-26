@@ -337,7 +337,7 @@ that pass the filters. The rules:
 - The "Last 30 days" figure and its change use the date of the line, and
   ignore the period filter. They count the incidents of the selected sources
   that publish with no delay, each dated by its first row in the source order
-  among these sources only, the date that the Events page gives it when its
+  among these sources only, the date that the Incidents page gives it when its
   Sources filter holds these sources. The timeline counts an incident in the week or
   month of the date of the line.
 - The map shows an incident with coordinates on its line, with one marker for
