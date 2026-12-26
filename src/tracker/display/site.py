@@ -144,8 +144,7 @@ CHART_BUTTONS_REMOVED = ["sendChartToCloud", "select2d", "lasso2d"]
 
 `sendChartToCloud` uploads the chart to Plotly Cloud, a service that the Data and
 privacy page does not name. `select2d` and `lasso2d` draw a selection, which the page
-does not use and which has no keyboard form. The dashboard keeps them: the config of
-`charts.chart_config` is shared and does not change.
+does not use and which has no keyboard form. The dashboard needs no such list: Streamlit does not show these buttons on its charts.
 """
 
 STATIC_FOLDER = "static"
