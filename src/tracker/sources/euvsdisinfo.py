@@ -890,7 +890,8 @@ def table_cases(store: Store) -> TableCases:
     sort by `fetched_at`, so for one id the newest version wins. Only the winning
     version of an id goes through `case_row`: an older version that the mapping
     refuses raises nothing, and an id whose newest version is dated before
-    `SCOPE_START` has no row.
+    `SCOPE_START` has no row. So a case that EUvsDisinfo removes stays in the table
+    until the next complete full read: a head read drops no stored case.
 
     Args:
         store: The raw store.
