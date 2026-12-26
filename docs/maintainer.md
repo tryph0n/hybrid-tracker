@@ -20,7 +20,7 @@ The Docs job and Read the Docs also use the `docs` group. For the docs build,
 run `uv sync --locked --group docs`. Run every command below with `uv run`
 (for example `uv run pytest`). No environment variable is needed.
 
-The Mermaid check of the docs (see "Run the checks") also needs Node.js
+The Mermaid check of the docs (see [Run the checks](checks.md)) also needs Node.js
 (version 22.13 or later) and npm.
 
 One more command installs the Git hooks. They run Ruff (check with `--fix`,
@@ -1136,121 +1136,6 @@ Hugging Face and the Hub. A new term goes in this table in the commit that uses 
   the English singular, the second is for exact millions (`%(number)s d’incidents`),
   the third is the plural.
 
-## Run the checks
-
-In the order of the pipeline:
-
-```bash
-uv sync --locked --group docs
-uv run ruff check . && uv run ruff format --check .
-uv run --locked mypy
-uv run pytest
-uv run sphinx-build -W --keep-going -b html docs docs/_build/html
-npm ci --prefix scripts/mermaid && uv run python scripts/check_mermaid.py
-```
-
-`uv run --locked mypy` checks `src/tracker` in strict mode and the app in
-standard mode; an ignore needs its error code and a reason on the same line.
-`uv run pytest` includes the dashboard, run headless on samples.
-The Mermaid check runs after the docs build: it parses each diagram of the built pages with the Mermaid version of `mermaid_version` in `docs/conf.py`.
-
-A new Mermaid major comes in by hand: Dependabot opens no update for a major of `@mermaid-js/mermaid-cli`. Move `mermaid_version` in `docs/conf.py`, `overrides.mermaid` in `scripts/mermaid/package.json` and `@mermaid-js/mermaid-cli` together, to a mermaid-cli whose `mermaid` range includes the pinned version (`npm view @mermaid-js/mermaid-cli@<version> dependencies.mermaid`). Then run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid` and commit the lockfile with the three versions. Check that the diagrams keep their layout and look (`mermaid_init_config` in `docs/conf.py`).
-
-A Streamlit upgrade needs a read before the merge. When a pull request changes the version of `streamlit` in `uv.lock` (Dependabot sends the minor and patch versions in the weekly grouped pull request), read the [release notes](https://docs.streamlit.io/develop/quick-reference/release-notes) of each version after the old one, up to the new one. Look for changes to `st.html`, to the `st-key-<key>` class, or to the elements that the CSS of the app styles (record 0005, "Custom CSS"). CI checks the text of the CSS, not its effect, so this read is the check of the effect.
-
-To print the branch coverage of `src/tracker` and `src/app` with the missing
-lines (the page script `src/streamlit_app.py` is not counted), run
-`uv run pytest --cov`. The run fails when the total is under `fail_under` in
-`pyproject.toml` (90). The CI run writes the per-file table in its job summary.
-`src/streamlit_app.py` is not counted: the app test runs it as a script, so it
-is not an imported module.
-The `docs/` build runs with `-W`: a warning fails it.
-
-A pull request runs the same checks (`ci.yml`), and the Docker build check builds the image
-and starts it. It does not refresh the data or deploy: a broken adapter fails
-on the next daily or manual run.
-
-### Run the browser tests
-
-The browser tests in `browser_tests/` open each page of the app in Chromium, in
-both languages, both themes and both widths, and need a running app. Against
-a local container of the image:
-
-```bash
-docker build -t hybrid-tracker:local .
-docker run -d --name tracker-local -p 8501:8501 hybrid-tracker:local
-curl -s -o /dev/null --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8501/_stcore/health
-uv sync --locked --group browser
-uv run --group browser playwright install --only-shell chromium
-uv run --group browser pytest browser_tests --base-url http://127.0.0.1:8501 --check-timeout 20 -n 2 --dist loadgroup
-docker rm -f tracker-local
-```
-
-Against an app started from the checkout, not a container, compile the French
-catalogue first, because the `.mo` files are not committed:
-`uv run pybabel compile -d src/tracker/locales`. `--base-url` takes another address,
-for example another port. The screenshots go to `browser-screenshots/` (`--screenshots-dir` changes it). Do not start or
-stop another container while the tests run: a Docker network change drops the
-requests of the browser. `uv run pytest` with no path runs no browser test.
-
-Each page load of the app in these tests goes through `check_page`, which also scans
-the page with axe (`axe-playwright-python`, in the `browser` group). A violation fails the
-test, and the first line of the message names the page, the rule and the element. The
-scan leaves out two kinds of `color-contrast` nodes and nothing else (an axe context
-that excludes an element would hide every rule on it):
-
-- the text of a disabled widget, read in the page as an element container
-  (`data-testid="stElementContainer"`) that holds a disabled `input`: WCAG 2.2,
-  1.4.3 sets no contrast for an inactive component. On the pages with no filter the
-  sidebar draws its filters disabled;
-- in the dark theme, the label of the selected segment of `st.segmented_control` with
-  the key `language` or `where`, while its contrast is 3.5:1 or more (the limit of the
-  dark palette, #592). A lower value is a new fault and fails.
-
-Another low-contrast text is a fault to fix, not a case to add to this list. A test
-of a page that does not use `check_page` calls `axe_faults(page, theme)`, so the scan
-has one definition.
-
-The scan reads the whole page: it grows the viewport to the height of the content
-first, because Streamlit scrolls inside a clipped container, and axe leaves out of
-`color-contrast` each text outside the visible part of such a container. A text below
-the first screen would otherwise pass with any contrast.
-
-The scan does not judge the contrast of these texts, so check them in another way:
-
-- the text of a chart (axe cannot decide, and the scan reports only violations);
-- the cells of a table and the labels of the map (drawn in a canvas);
-- the content of an iframe;
-- what a click opens, except the detail of an incident with "All fields" open
-  (`browser_tests/test_incidents_detail.py`);
-- the options that scroll inside a filter;
-- the closed sidebar at phone width;
-- the end of the sidebar when it is longer than the page (About).
-
-CI runs the browser tests on 2 workers (`-n 2 --dist loadgroup`), which cut the
-step from a median of 207 s to 116 s in the trial of #799 (3 workers gave the
-same median, 4 were slower). Without `-n` the tests run one after the other, as
-before. All tests of `browser_tests/test_checks.py` carry the mark
-`xdist_group("checks")`, so `loadgroup` runs them in one worker: `free_port()`
-binds a port, closes it, and only then starts the server, and a second worker
-could take the same port in that window. A new browser test file that binds a
-port the same way needs the same mark.
-
-`browser_tests/test_front_page.py` needs no running app: it builds the static
-site from the sample events and serves it from a local port of the test
-process. It checks that the page and the charts take the theme that the visitor
-chose (System, Light or Dark, kept in the local storage of the browser) or else
-the colour scheme of the browser, that the control of the theme in the band
-works with the keyboard and keeps its choice from page to page, and that the
-band fits a phone screen. It also scans the front page and the privacy page, in
-both languages and both themes, with `axe_faults` of `browser_tests/checks.py`,
-the function that `check_page` calls, so there is one scan and no copy. The
-front page is scanned with each `details` element open (the table and the help
-blocks), because axe leaves out the content of a closed one. A last test opens
-the table of the timeline on a phone and checks that the table scrolls sideways
-in its own block with its first column in view, that the sentence on the scroll
-shows there and not at 1280 px, and that the page does not scroll sideways.
-
 ## Pipeline
 
 Four workflows in `.github/workflows/` run the system. The section
@@ -1354,7 +1239,7 @@ keep `if:` out of these jobs, so a required check always runs.
   it measures 3.5:1 or more (the limit of #592); the check of the checks,
   `test_checks.py`, serves its small apps from the checkout on the runner), and uploads the
   screenshots as the artifact `browser-screenshots`, also when a test fails.
-  The browser step times out at 12 minutes and the job at 20, so a slow run still uploads the screenshots. It needs no secret, and it is a required check (see "Protect main").
+  The browser step times out at 12 minutes and the job at 20, so a slow run still uploads the screenshots. It needs no secret, and it is a required check (see [Protect main](checks.md#protect-main)).
 - On a new tag, the Docker image job builds the image, scans it with Trivy and
   writes the full report in the job summary. A critical finding that has a fix
   fails the job before the push. An unfixed finding does not. The job then
@@ -1581,79 +1466,19 @@ The docs are built on Read the Docs (project `hybrid-tracker`) from the `docs/`
 folder, with `.readthedocs.yaml`. It sets `fail_on_warning`, so a warning fails
 that build too. The project has pull request previews on.
 
-## Protect main
-
-The repository ruleset "Protect main" guards the default branch. It refuses a
-direct push, a force-push and the deletion of `main`. A change reaches `main`
-only through a pull request, merged by squash, with the required checks green.
-It asks for no approval, because a person cannot approve their own pull
-request. It has no bypass actor.
-
-Required checks, the jobs of `ci.yml`, by name:
-
-| Check | What it proves |
-|---|---|
-| `Lint` | Ruff and the type check. |
-| `Tests` | The test suite. |
-| `Docs` | The docs build and the Mermaid diagrams. |
-| `Changelog` | The data entries and the commit links. |
-| `Docker build check` | The image builds, answers its health check, does a good warm-up from its snapshot with no network, and every page of the started container loads in a real browser with no fault and no axe violation (languages, themes and widths; two kinds of `color-contrast` nodes are left out, see "Run the browser tests"). |
-
-Not required, on purpose:
-
-- `Analyze (python)`, `Analyze (actions)` and `CodeQL` come from code scanning.
-  A dynamic CodeQL run cannot be re-run, so a failed run could not be cleared.
-- `docs/readthedocs.org:hybrid-tracker` is a commit status of an outside
-  service. An outage there would block every merge. The `Docs` job builds the
-  same pages with `-W`.
-- The jobs of `data.yml` and `deploy.yml` do not run on a pull request, so they
-  would wait for ever.
-
-The strict policy is off: a pull request need not be up to date with `main`,
-so Dependabot does not rebase its pull requests before each merge.
-
-A pull request that a workflow opens with `GITHUB_TOKEN` starts its runs in an
-approval-required state: a person with write access must approve them before
-the required checks report.
-
-### Merge a fix when a required check is broken
-
-With no bypass actor, a broken required check also blocks the pull request that
-fixes it. Only a repository admin can lift the block, by turning the ruleset
-off for the time of the fix:
-
-1. Find the id: `gh api repos/tryph0n/hybrid-tracker/rulesets --jq '.[] | {id, name, enforcement}'`.
-2. Disable it: `gh api -X PUT repos/tryph0n/hybrid-tracker/rulesets/<id> -f enforcement=disabled`.
-   The method is `PUT`, not `PATCH`.
-3. Merge the fix pull request by squash.
-4. Enable it again at once: the same command with `-f enforcement=active`.
-   Check the state: `gh api repos/tryph0n/hybrid-tracker/rulesets/<id> --jq '.enforcement, (.rules | map(.type))'`.
-   The rules must still be `deletion`, `non_fast_forward`, `pull_request` and
-   `required_status_checks`.
-   If a rule is missing, apply the full ruleset body again (comment on
-   [#47](https://github.com/tryph0n/hybrid-tracker/issues/47)).
-
-While the ruleset is disabled, `main` accepts a direct push, a force-push and
-a deletion: keep this time short.
-
 ## Runbook
 
-A failed run shows a red job in Actions. Read the log of that job first. The jobs of a pull request come from `ci.yml`, the jobs of the daily run from `data.yml`, the image and Deploy jobs from `deploy.yml`, and the GitHub Pages job from `pages.yml` (it shows in the run that called it).
+A failed run shows a red job in Actions. Read the log of that job first. For a
+check of a pull request (`ci.yml`), see
+[Fix a failed check](checks.md#fix-a-failed-check). The jobs of the daily run come
+from `data.yml`, the image and Deploy jobs from `deploy.yml`, and the GitHub Pages
+job from `pages.yml` (it shows in the run that called it).
 
 | Failed job | Likely cause | Action |
 |---|---|---|
-| Lint | Style error | Run `uv run ruff check --fix . && uv run ruff format .` and commit. |
 | Data, refresh | The upstream format changed, an unknown label, the shrink guard, an outage | The source keeps its last clean table and the other sources go on: the run stays green and the run summary names the source with its error. Run `uv run tracker ingest <name>` locally and read the error. Fix the adapter, or wait for the upstream, then run the data run by hand. For a real correction, see [Sources and ingest](#sources-and-ingest). |
 | Data, a source alert | A cause of one source in the quality check: a refresh that failed after a successful download (for a static source, any failed refresh), no clean table, no row, no successful fetch for more than three days, or, for a context source, no new day stored for more than 7 days (Stanford) or 14 days (EUvsDisinfo). The run stays green. | Open the issue `Source alert: <source>` (label `source-alert`): it lists the causes of the last run. Fix each cause as in the row "Data, refresh". A failed download of a live source of less than three days is no cause: the issue lists it apart, under the heading `Failed download (not a cause by itself, it keeps no issue open):`, and this failure alone neither opens nor keeps the issue open. A cause that comes from an earlier run, when a later download failed, has the time of that run. The issue closes by itself on the first run where the source has no cause. |
 | Data, build | An adapter bug, or a published table that breaks the schema. The error usually names the column. | Find the cause, fix it, push. |
-| Tests | A failing test, or a coverage under the threshold. The job runs `uv run pytest`. | Run `uv run pytest` locally, find the cause, fix it, push. A failed Tests job in the Checks job of `deploy.yml` stops the deploy. A failed push run of `ci.yml` alone does not stop it. |
-| Docs, build | A docstring or Markdown error, or a changed `schema.py` | Run the `uv run sphinx-build` command above and read the warning. |
-| Docs, Mermaid diagrams | A diagram has a syntax error: the build does not parse diagrams, this check does | Run the two commands of the check above (after the docs build). The log names the page and the diagram number in that page, with the parser error. Fix the diagram text. If the log says `mermaid-cli failed`, the cause is not the diagram text: read the error under it (for example, a missing Chromium: run `npm ci --prefix scripts/mermaid` again). |
-| Docs, Mermaid diagrams, version | The log says `Mermaid X is installed, docs/conf.py pins Y`: `mermaid_version` in `docs/conf.py` changed, or the `overrides` of the check did not | Make `overrides.mermaid` in `scripts/mermaid/package.json` equal `mermaid_version`, run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid`, and commit the lockfile. |
-| Docs, Mermaid diagrams, pins | The log says `overrides.mermaid in scripts/mermaid/package.json is X, mermaid_version in docs/conf.py is Y`: the override is missing or differs from the pin | Set `overrides.mermaid` in `scripts/mermaid/package.json` to `mermaid_version`, run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid`, and commit the lockfile. |
-| Docs, Mermaid diagrams, range | The log says `mermaid-cli X needs mermaid R, docs/conf.py pins Y`: the pin is outside the range of the installed mermaid-cli | Move `@mermaid-js/mermaid-cli` to a version whose range includes the pin (`npm view @mermaid-js/mermaid-cli@<version> dependencies.mermaid`), or move the pin in `docs/conf.py` and the override together. Then run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid` and commit the lockfile. |
-| Docs, Mermaid diagrams, range unreadable | The log says `Cannot read the mermaid range of mermaid-cli X (R)`: mermaid-cli declares a range that is not a caret range of a version from 1.0.0. Or it says `Cannot read the pinned Mermaid version V: expected X.Y.Z`: `mermaid_version` in `docs/conf.py` is a pre-release or another form | Read the range (`npm view @mermaid-js/mermaid-cli@X dependencies.mermaid`). Pick a mermaid-cli version with a caret range, or extend `pin_problem` in `scripts/check_mermaid.py` to the new form. For the pin, set `mermaid_version` and `overrides.mermaid` to a release `X.Y.Z`. |
-| Docker build check | A broken `Dockerfile`, a missing file in a `COPY`, an app that does not start, does not answer on `/_stcore/health`, or logs `start: Warm-up failed` with no network (an import error, a wrong snapshot folder or no snapshot), or a browser test fails (a page raises an exception, stops before its key elements, draws an empty chart, shows an axe violation, or a swipe moves a chart) | Read the log: it shows the build error, the container log or the test that failed, with the page and the fault (an axe fault names the rule and the element). Download the artifact `browser-screenshots` of the run to see the pages. Run `docker build .` locally and fix it, or run the browser tests (see "Run the browser tests"). |
 | Docker image | A broken `Dockerfile` that the check missed, an expired token, a wrong namespace, a Docker Hub outage, an image that does not start with no network, a pushed image whose layers differ from the scanned image | For a build error, run `docker build .` locally and fix it. Else check `DOCKERHUB_TOKEN` and `DOCKER_IMAGE`, then re-run the failed `deploy.yml` run. For a failed start check, read the container log in the step. For a failed layer comparison, re-run the failed `deploy.yml` run: it builds, scans and pushes the tag again. |
 | Deploy to Render | Render rejected the hook call: 404, the hook URL is old or wrong; 400, the image is not in the repository of the Render service; 409, the service is suspended or the workspace cannot deploy. Or the step "Wait for the new image to answer" failed: the app did not serve the tag of the run at `/app/static/version.txt` within 10 minutes, because the new image does not start or Render keeps the old one | 404: copy the hook from Render (Settings, Deploy Hook) and set the secret again. 400: make `DOCKER_IMAGE` the repository of the Render service. 409: resume the service. Wait failure: read the deploy logs in Render, check `PORT` and the health check path, and open the app address to see which tag it serves. Then re-run the failed `deploy.yml` run. |
 | Hugging Face publish | `invalid_grant`: the Trusted Publisher claims do not match, or one of the two datasets has no Trusted Publisher; or a Hugging Face outage | Check the Trusted Publisher settings, then run the job again. The upload is idempotent. |
@@ -1663,7 +1488,6 @@ A failed run shows a red job in Actions. Read the log of that job first. The job
 | GitHub Pages, deploy (`pages.yml`) | The step "Deploy to GitHub Pages" is red: Pages is not set to the source GitHub Actions, or the `github-pages` environment refuses the branch | Check Settings, Pages (source GitHub Actions) and Settings, Environments, `github-pages` (branch `main`), then run the job again. |
 | GitHub Pages, check (`pages.yml`) | The step "Check that both pages answer" shows a code other than 200 for `/en/` or `/fr/` after five tries: the site has no such folder, or Pages serves it late | Read the log of the step and open the page, then run the job again. The step requests only the two pages with `curl`, so it wakes nothing. |
 | Read the Docs | A warning or error in the docs build on Read the Docs. On a pull request it shows as a failed check; for `latest`, see Builds in the Read the Docs project. | `latest` stays on the previous version. Fix the docs and push. |
-| Changelog | A data version has no data entry, or an entry of a release section has no commit link at its end. In the draft, the squash commit that changed `SCHEMA_VERSION` has no `Data-Version` trailer, or a trailer is wrong: more than one in a message, not in the last paragraph, not of the form `Data-Version: X.Y.Z <change>`, or on a commit that does not set `SCHEMA_VERSION` to its version (on a pull request, no commit of the branch sets it). In `CHANGELOG.md`, the release pull request lacks the entry. The job reads the full history. | Add or fix the trailer in the commit message of the pull request, or, for a commit already on `main`, add a `commit_preprocessors` line for that commit in `cliff.toml` (see [Release](#release)); or add the entry or the link to `CHANGELOG.md`, then push. On a pull request or on the push run of `ci.yml` for a squash message already on `main`, the message `Cannot find the base of the pull request: <revision>; fetch it or pass a revision.` means the base is not in the clone: fetch the base branch or pass an existing revision. A failure does not stop the data refresh. |
 
 A green Deploy job means that Render accepted the deploy and that the app
 serves the tag of the run. When the secret is not set, the job is green and

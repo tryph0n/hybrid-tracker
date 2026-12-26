@@ -108,7 +108,7 @@ flowchart TB
 
 The five required checks of a pull request are `Lint`, `Tests`, `Docs`,
 `Changelog` and `Docker build check`
-([Protect main](https://hybrid-tracker.readthedocs.io/en/latest/maintainer.html#protect-main)).
+([Protect main](https://hybrid-tracker.readthedocs.io/en/latest/checks.html#protect-main)).
 
 I take every design decision. AI agents, in a workflow that I designed, write the issues with me, then the code, the tests and the documents. I read each issue, and I review each pull request before it merges. A separate verifier agent checks each commit against its issue, and a corrector fixes what it finds. The five required checks must pass before the squash merge.
 
