@@ -4962,6 +4962,7 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
         "grid_container",
         "page_link",
         "header",
+        "space",
         "dataframe",
         "caption",
         "page_link",
@@ -4976,24 +4977,24 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
     assert top[figures + 2].value == "Place given by the sources"
     assert top[figures + 4].proto.label == "See them on the map (Geography)"
     assert top[figures + 5].value == "Latest incidents"
-    card = top[figures + 9]
+    card = top[figures + 10]
     assert card.proto.flex_container.border
     assert card.children[0].value == "Incidents per month"
-    assert top[figures + 10].label == "Incidents per month, as a table"
-    domains = top[figures + 11]
+    assert top[figures + 11].label == "Incidents per month, as a table"
+    domains = top[figures + 12]
     assert domains.proto.flex_container.border
     assert domains.children[0].value == "Incidents per domain"
-    assert top[figures + 12].label == "Incidents per domain, as a table"
-    assert [child.type for child in top[figures + 13].children.values()] == [
+    assert top[figures + 13].label == "Incidents per domain, as a table"
+    assert [child.type for child in top[figures + 14].children.values()] == [
         "column",
         "column",
     ]
-    left, right = top[figures + 13].children.values()
+    left, right = top[figures + 14].children.values()
     assert next(iter(left.children.values())).value.startswith("Countries affected")
     assert next(iter(right.children.values())).value.startswith(
         "States named by the sources"
     )
-    assert top[figures + 14].value.startswith("Each bar is the share")
+    assert top[figures + 15].value.startswith("Each bar is the share")
     assert [tile[0] for tile in tiles_of(at)] == ["At a place", "In a country only"]
     assert len(at.get("plotly_chart")) == 2
     assert "Where" not in [header.value for header in at.main.header]
@@ -5452,12 +5453,13 @@ def test_the_hint_stands_under_the_place_filter_and_the_downloads_on_one_row_bef
     assert kinds[start:] == [
         "button_group",
         "info",
+        "space",
         "dataframe",
         ("flex_container", Block.FlexContainer.HORIZONTAL),
         "markdown",
         "markdown",
     ]
-    row = elements[start + 3]
+    row = elements[start + 4]
     assert [b.proto.label for b in row.children.values()] == [
         "Download selection, CC BY (CSV)",
         "Download selection, CC BY-NC (CSV)",

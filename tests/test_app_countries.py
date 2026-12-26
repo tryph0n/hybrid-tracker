@@ -298,13 +298,14 @@ def test_the_page_draws_the_title_and_its_caption_then_the_ranking_then_one_coun
     at = countries_at()
 
     order = [child.type for child in page_column(at).children.values()][1:]
-    assert order[:12] == [
+    assert order[:13] == [
         "title",
         "flex_container",
         "caption",
         "caption",
         "header",
         "caption",
+        "space",
         "dataframe",
         "header",
         "selectbox",
