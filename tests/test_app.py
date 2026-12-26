@@ -2449,7 +2449,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         for item in page_links(at)
         if item.proto.page_script_hash == calc_hash("events")
     ]
-    assert len(incidents_links) == 4
+    assert len(incidents_links) == 5
     assert kinds == [
         "markdown",
         *WHERE_TILE_KINDS,
@@ -2458,6 +2458,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         "plotly_chart",
         "caption",
         "caption",
+        "page_link",
         "Markers and legend",
         "markdown",
         "markdown",
@@ -2479,17 +2480,17 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
     ]
     assert section[23].value == "8 incidents at a place"
     assert "approximate" in section[26].value
-    assert section[35].value == f"9 {BARS_TITLE}"
-    assert section[38].value.startswith(BARS_LIMIT)
-    assert section[41].value == "Incidents per country"
+    assert section[36].value == f"9 {BARS_TITLE}"
+    assert section[39].value.startswith(BARS_LIMIT)
+    assert section[42].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 3
     assert section[25].value.startswith("[OpenFreeMap](https://openfreemap.org) ")
     map_figure = pio.from_json(section[24].proto.spec)
-    assert pio.from_json(section[37].proto.spec) == bars_chart(at)
+    assert pio.from_json(section[38].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
-    assert pio.from_json(section[42].proto.spec).data[0].type == "choropleth"
+    assert pio.from_json(section[43].proto.spec).data[0].type == "choropleth"
 
 
 def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
@@ -3537,9 +3538,10 @@ def blocks(at: AppTest) -> dict[str, list[str]]:
 def test_the_chart_details_sit_in_blocks_closed_on_load(sample_data_dir, monkeypatch):
     set_today(monkeypatch, "2026-12-02")
     at = run_app()
-    assert [block.label for block in at.expander] == BLOCKS_UNDER_OVERVIEW_CHARTS
+    details = [b for b in at.expander if not b.label.endswith(", as a table")]
+    assert [block.label for block in details] == BLOCKS_UNDER_OVERVIEW_CHARTS
     assert not any(block.proto.expanded for block in at.expander)
-    assert all(block.proto.type == Block.Expandable.COMPACT for block in at.expander)
+    assert all(block.proto.type == Block.Expandable.COMPACT for block in details)
     bordered = " ".join(bordered_notes(at))
     assert "Counts follow source coverage" in bordered
     assert not any(
@@ -4961,7 +4963,9 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
         "caption",
         "page_link",
         "flex_container",
+        "expander",
         "flex_container",
+        "expander",
         "flex_container",
         "caption",
     ]
@@ -4972,19 +4976,21 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
     card = top[figures + 9]
     assert card.proto.flex_container.border
     assert card.children[0].value == "Incidents per month"
-    domains = top[figures + 10]
+    assert top[figures + 10].label == "Incidents per month, as a table"
+    domains = top[figures + 11]
     assert domains.proto.flex_container.border
     assert domains.children[0].value == "Incidents per domain"
-    assert [child.type for child in top[figures + 11].children.values()] == [
+    assert top[figures + 12].label == "Incidents per domain, as a table"
+    assert [child.type for child in top[figures + 13].children.values()] == [
         "column",
         "column",
     ]
-    left, right = top[figures + 11].children.values()
+    left, right = top[figures + 13].children.values()
     assert next(iter(left.children.values())).value.startswith("Countries affected")
     assert next(iter(right.children.values())).value.startswith(
         "States named by the sources"
     )
-    assert top[figures + 12].value.startswith("Each bar is the share")
+    assert top[figures + 14].value.startswith("Each bar is the share")
     assert [tile[0] for tile in tiles_of(at)] == ["At a place", "In a country only"]
     assert len(at.get("plotly_chart")) == 2
     assert "Where" not in [header.value for header in at.main.header]

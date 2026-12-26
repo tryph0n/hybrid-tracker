@@ -115,10 +115,14 @@ def test_each_chart_and_table_of_a_chosen_incident_has_a_name_and_each_source_bl
 
 
 @pytest.mark.usefixtures("two_more_states")
-def test_no_two_names_of_the_actors_page_with_every_expander_open_are_equal():
+def test_no_two_names_of_the_actors_page_with_every_expander_open_and_every_switch_on_are_equal():
     at = actors_at()
     for key in ("actor_CN", "actor_UA", "actor_none"):
         toggle(at, key, True)
+    for switch in at.toggle:
+        switch.set_value(True)
+    at.run()
+    assert len(at.toggle) == 5
 
     names = names_of(at)
 
@@ -131,3 +135,22 @@ def test_no_two_names_of_the_actors_page_with_every_expander_open_are_equal():
         "Russian Federation, Attributed by an authority"
     ) in names
     assert "Bar chart of the incidents per domain: No state named" in names
+    assert (
+        "Incidents per country affected, by domain: "
+        "Russian Federation, Attributed by an authority"
+    ) in names
+
+
+@pytest.mark.parametrize("page", ["overview", "countries"])
+def test_no_two_names_of_a_page_with_its_table_expanders_open_are_equal(
+    sample_data_dir, page
+):
+    at = open_page(run_app(), page)
+    toggle(at, "table_timeline", True)
+    toggle(at, "table_domains", True)
+
+    names = names_of(at)
+
+    assert [n for n in names if not n.strip()] == []
+    assert len(set(names)) == len(names)
+    assert len([n for n in names if n.startswith("Incidents per ")]) == 2

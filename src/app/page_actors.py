@@ -9,6 +9,7 @@ import streamlit as st
 from app import cache
 from app.blocks import (
     DATA_ICON,
+    chart_table,
     draw_link,
     filter_link,
     page_lines,
@@ -28,6 +29,7 @@ from tracker.display.actors import (
     no_state_place,
     sources_naming_groups,
 )
+from tracker.display.chart_tables import country_table, domain_table, timeline_table
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS, FIELD_LABELS
 from tracker.display.pages import (
@@ -398,25 +400,53 @@ def charts_of(
     st.caption(gettext("Incidents per country affected"))
     if counts.by_country.empty:
         st.caption(texts.no_country_named())
-        return
-    st.plotly_chart(
-        cache.country_domain_chart(
-            counts.by_country_domain, counts.by_country, theme, TOP_COUNTRIES, lang
-        ),
-        alt=formats.join(
-            gettext("Bar chart of the incidents per country affected, by domain"),
-            group,
-        ),
-        config=charts.chart_config(),
-        key=f"{key}_countries",
-    )
-    st.caption(
-        gettext(
-            "The %(count)d countries with the most incidents. An incident in "
-            "two countries or two domains counts in both.",
-            count=TOP_COUNTRIES,
+    else:
+        st.plotly_chart(
+            cache.country_domain_chart(
+                counts.by_country_domain, counts.by_country, theme, TOP_COUNTRIES, lang
+            ),
+            alt=formats.join(
+                gettext("Bar chart of the incidents per country affected, by domain"),
+                group,
+            ),
+            config=charts.chart_config(),
+            key=f"{key}_countries",
         )
+        st.caption(
+            gettext(
+                "The %(count)d countries with the most incidents. An incident in "
+                "two countries or two domains counts in both.",
+                count=TOP_COUNTRIES,
+            )
+        )
+    if st.toggle(texts.tables_switch_label(group), key=f"{key}_tables"):
+        tables_of(counts, theme, weekly, group)
+
+
+def tables_of(counts: Counts, theme: charts.Theme, weekly: bool, group: str) -> None:
+    """Draw the tables of the charts of one group: the timeline, the domains and the countries.
+
+    A group that names no country has the first two tables only.
+
+    Args:
+        counts: The incidents of the group.
+        theme: The theme of the charts.
+        weekly: True for weekly bins in the timeline.
+        group: The state and its level, or "No state named", for the names of the tables.
+    """
+    domains = list(theme.colors)
+    chart_table(
+        timeline_table(counts.in_domain, weekly, domains),
+        texts.timeline_table_alt(weekly, group),
     )
+    chart_table(domain_table(counts.in_domain, domains), texts.domain_table_alt(group))
+    if not counts.by_country.empty:
+        chart_table(
+            country_table(
+                counts.by_country_domain, counts.by_country, domains, TOP_COUNTRIES
+            ),
+            texts.country_table_alt(group),
+        )
 
 
 def state_link(state: str, incidents_page: st.Page, code: str) -> None:

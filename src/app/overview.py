@@ -24,6 +24,7 @@ from app.blocks import (
     state_rows,
     states_table,
     tile_row,
+    timeline_table_box,
     where_parts,
 )
 from app.filter_query import (
@@ -334,6 +335,7 @@ def timeline(
         )
         st.markdown(timeline_text.visible)
         chart_blocks(timeline_text)
+    timeline_table_box(shown.timeline, weekly, theme, group)
 
 
 def where_tiles(

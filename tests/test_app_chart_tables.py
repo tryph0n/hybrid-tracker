@@ -1,0 +1,161 @@
+"""The table behind each chart and the link in the card of the points map, run with AppTest.
+
+The counts of the tables are proved on frames in `test_chart_tables.py`; these
+tests prove the wiring: where a table sits, when it is drawn and what it is named.
+"""
+
+import pandas as pd
+import plotly.io as pio
+import pytest
+from conftest import events_path, read_events
+from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
+    clear_streamlit_cache,
+    decoded,
+    fake_hub,
+    fetch_dated,
+    open_page,
+    page_links,
+    run_app,
+    run_map,
+    tiles_of,
+)
+from test_app_actors import (  # noqa: F401  (the fixture of the Actors tests)
+    actors_at,
+    toggle,
+    two_more_states,
+)
+
+MONTH_TABLE = "Incidents per month, by domain"
+DOMAIN_TABLE = "Incidents per domain"
+
+
+def named(at, name: str) -> list:
+    """The tables of the page whose name is this name, or this name and a group."""
+    return [
+        t
+        for t in at.dataframe
+        if t.proto.alt == name or t.proto.alt.startswith(f"{name}: ")
+    ]
+
+
+def open_box(at, key: str, opened: bool):
+    """Open or close an expander of the page through its key."""
+    return toggle(at, key, opened)
+
+
+def cells(table) -> list[list]:
+    """The rows of a table, with an empty cell as None."""
+    frame = table.value
+    return frame.astype(object).where(frame.notna(), None).values.tolist()
+
+
+@pytest.mark.parametrize("page", ["overview", "countries"])
+def test_a_closed_expander_draws_no_table_and_an_open_one_draws_it_and_closing_undoes_it(
+    sample_data_dir, page
+):
+    at = open_page(run_app(), page)
+    closed = [t.proto.alt for t in at.dataframe]
+    assert MONTH_TABLE not in closed
+    assert DOMAIN_TABLE not in closed
+
+    open_box(at, "table_timeline", True)
+    open_box(at, "table_domains", True)
+
+    (months,) = named(at, MONTH_TABLE)
+    assert months.value.columns[0] == "Month"
+    open_box(at, "table_timeline", False)
+    open_box(at, "table_domains", False)
+    assert [t.proto.alt for t in at.dataframe] == closed
+
+
+def test_the_tables_of_the_overview_sit_under_the_card_of_their_chart_and_have_the_counts_of_the_bars(
+    sample_data_dir,
+):
+    at = run_app()
+    open_box(at, "table_timeline", True)
+    open_box(at, "table_domains", True)
+
+    (months,) = named(at, MONTH_TABLE)
+    (domains,) = named(at, DOMAIN_TABLE)
+
+    timeline_chart, domain_chart = (
+        pio.from_json(c.proto.spec) for c in at.get("plotly_chart")
+    )
+    bars = {
+        (pd.Timestamp(x).strftime("%Y-%m"), trace.name): int(y)
+        for trace in timeline_chart.data
+        for x, y in zip(trace.x, decoded(trace.y), strict=True)
+    }
+    shown = {
+        (row[0], domain): int(value)
+        for row in months.value.itertuples(index=False)
+        for domain, value in zip(months.value.columns[1:], row[1:], strict=True)
+        if pd.notna(value)
+    }
+    assert shown == bars
+    assert dict(domains.value.itertuples(index=False)) == dict(
+        zip(domain_chart.data[0].y, decoded(domain_chart.data[0].x), strict=True)
+    )
+
+
+@pytest.fixture
+def state_without_country(two_more_states):  # noqa: F811
+    """Link the Hanover incident to China, and give it no country."""
+    eodi = read_events("eodi")
+    row = eodi["event_id"] == "eodi:EODI-2025-00001"
+    eodi.loc[row, ["actors", "attribution", "attributed_by", "countries"]] = [
+        "CN",
+        "claimed",
+        "A group",
+        "",
+    ]
+    eodi.to_csv(events_path("eodi"), index=False)
+
+
+@pytest.mark.usefixtures("state_without_country")
+def test_the_switch_of_a_group_draws_its_tables_and_only_it_and_a_group_with_no_country_has_no_countries_table():
+    at = actors_at()
+    toggle(at, "actor_RU", True)
+    toggle(at, "actor_CN", True)
+    before = [t.proto.alt for t in at.dataframe]
+    assert not [n for n in before if n.startswith("Incidents per ")]
+
+    toggle(at, "actor_CN_claimed_tables", True)
+
+    drawn = [
+        t.proto.alt for t in at.dataframe if t.proto.alt.startswith("Incidents per ")
+    ]
+    assert drawn == [
+        "Incidents per month, by domain: China, Claimed by a group",
+        "Incidents per domain: China, Claimed by a group",
+    ]
+    toggle(at, "actor_RU_official_tables", True)
+    assert any(
+        t.proto.alt == "Incidents per country affected, by domain: "
+        "Russian Federation, Attributed by an authority"
+        for t in at.dataframe
+    )
+    toggle(at, "actor_CN_claimed_tables", False)
+    toggle(at, "actor_RU_official_tables", False)
+    assert [t.proto.alt for t in at.dataframe] == before
+
+
+def test_the_card_of_the_points_map_links_to_the_incidents_at_a_place_with_the_filters_of_the_view(
+    sample_data_dir,
+):
+    at = run_map()
+    (tile,) = [t for t in tiles_of(at) if t[0] == "At a place"]
+    links = [item.proto for item in page_links(at) if item.proto.label == "At a place"]
+
+    assert len(links) == 2
+    assert links[0].query_string == tile[2] == links[1].query_string
+    assert "where=located" in links[1].query_string
+
+
+def test_the_card_of_the_points_map_has_no_link_when_no_incident_has_a_point(
+    sample_data_dir,
+):
+    at = run_map()
+    at.multiselect(key="sources").set_value(["leiden"]).run()
+
+    assert [i for i in page_links(at) if i.proto.label == "At a place"] == []

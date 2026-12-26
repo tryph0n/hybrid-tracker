@@ -12,6 +12,7 @@ from app.blocks import (
     draw_link,
     incident_table,
     map_credit,
+    place_link,
     rank_countries_link,
     where_parts,
 )
@@ -24,6 +25,7 @@ from tracker.display.texts import (
     count_title,
     country_only_caption,
     split_line,
+    where_label,
 )
 from tracker.display.views import (
     BARS_SHOWN,
@@ -112,6 +114,14 @@ def render_where(
             if layer is not None:
                 layer_controls(layer, theme)
             st.caption(inputs.approximate)
+            draw_link(
+                place_link(
+                    where_label("located", split.at_sea),
+                    incidents_page,
+                    incidents_params,
+                    "located",
+                )
+            )
             chart_blocks(inputs.notes)
     if not located.empty:
         render_places(located, shown, key, theme)

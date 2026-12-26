@@ -350,6 +350,7 @@ flowchart TB
   module_app_blocks --> module_app_state
   module_app_blocks --> module_tracker_display_actors
   module_app_blocks --> module_tracker_display_basemap
+  module_app_blocks --> module_tracker_display_chart_tables
   module_app_blocks --> module_tracker_display_charts
   module_app_blocks --> module_tracker_display_design
   module_app_blocks --> module_tracker_display_formats
@@ -424,6 +425,7 @@ flowchart TB
   module_app_page_actors --> module_app_language
   module_app_page_actors --> module_app_state
   module_app_page_actors --> module_tracker_display_actors
+  module_app_page_actors --> module_tracker_display_chart_tables
   module_app_page_actors --> module_tracker_display_charts
   module_app_page_actors --> module_tracker_display_formats
   module_app_page_actors --> module_tracker_display_i18n

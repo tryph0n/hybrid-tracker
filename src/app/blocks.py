@@ -8,6 +8,7 @@ from urllib.parse import parse_qs
 
 import pandas as pd
 import streamlit as st
+from streamlit.delta_generator import DeltaGenerator
 
 from app import cache, language
 from app.filter_query import view_query
@@ -17,6 +18,7 @@ from app.state import TOKEN_PARAM, ViewState, next_link_token, view_state
 from tracker.display import formats
 from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
+from tracker.display.chart_tables import domain_table, timeline_table
 from tracker.display.charts import Theme, chart_config
 from tracker.display.design import page_theme
 from tracker.display.i18n import LazyString, gettext
@@ -32,9 +34,13 @@ from tracker.display.texts import (
     data_line,
     domain_mix_alt,
     domain_note_text,
+    domain_table_alt,
+    domain_table_label,
     filter_line,
     place_help,
     stop_texts,
+    timeline_table_alt,
+    timeline_table_label,
     where_label,
 )
 from tracker.display.views import (
@@ -709,6 +715,79 @@ def incident_table(
     )
 
 
+def chart_table(table: pd.DataFrame, alt: str) -> None:
+    """Draw the table behind a chart: its first column is text and the others are counts.
+
+    Args:
+        table: The table, from `tracker.display.chart_tables`.
+        alt: The accessible name of the table.
+    """
+    st.dataframe(
+        table,
+        alt=alt,
+        hide_index=True,
+        placeholder="",
+        column_config={
+            name: st.column_config.NumberColumn(format=formats.count_format())
+            for name in table.columns
+            if pd.api.types.is_numeric_dtype(table[name])
+        },
+    )
+
+
+def table_box(label: str, key: str) -> DeltaGenerator | None:
+    """Draw a closed expander of the default type and return it when the reader has opened it.
+
+    The expander tracks its state, so a closed one runs no code inside it and
+    the page computes and sends no table that nobody asked for.
+
+    Args:
+        label: The label of the expander.
+        key: Its key, so the state stays when the label changes.
+
+    Returns:
+        The expander to draw into, or None when it is closed.
+    """
+    box = st.expander(label, key=key, on_change="rerun")
+    return box if box.open else None
+
+
+def timeline_table_box(
+    timeline: pd.DataFrame, weekly: bool, theme: Theme, group: str | None = None
+) -> None:
+    """Draw the expander with the table of a timeline, under the card of its chart.
+
+    Args:
+        timeline: The incidents that the chart draws, `Shown.timeline`.
+        weekly: True for weekly bins, False for monthly bins.
+        theme: The theme of the session, for the order of the domains.
+        group: The country that the table is about, or None for the whole selection.
+    """
+    if box := table_box(timeline_table_label(weekly), "table_timeline"):
+        with box:
+            chart_table(
+                timeline_table(timeline, weekly, list(theme.colors)),
+                timeline_table_alt(weekly, group),
+            )
+
+
+def domain_table_box(
+    in_domain: pd.DataFrame, theme: Theme, group: str | None = None
+) -> None:
+    """Draw the expander with the table of the domain bars, under the card of the chart.
+
+    Args:
+        in_domain: The memberships of the domains, `Shown.in_domain`.
+        theme: The theme of the session, for the order of the domains.
+        group: The country that the table is about, or None for the whole selection.
+    """
+    if box := table_box(domain_table_label(), "table_domains"):
+        with box:
+            chart_table(
+                domain_table(in_domain, list(theme.colors)), domain_table_alt(group)
+            )
+
+
 def domain_mix_card(
     heading: str,
     in_domain: pd.DataFrame,
@@ -745,6 +824,7 @@ def domain_mix_card(
                 "to more than the incidents."
             )
         )
+    domain_table_box(in_domain, theme, group)
 
 
 def column_config(
