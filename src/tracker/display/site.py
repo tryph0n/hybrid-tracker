@@ -99,6 +99,7 @@ from tracker.display.texts import (
     points_map_alt,
     refresh_of,
     shown_timeline_notes,
+    sideways_note,
     timeline_alt,
     timeline_table_alt,
     timeline_table_label,
@@ -655,7 +656,7 @@ def page(
             timeline_table_label(weekly),
             timeline_table_alt(weekly),
             timeline_table_note(weekly),
-            i18n.gettext("Scroll the table sideways to see every domain."),
+            sideways_note(),
         )
         coverage = coordinate_coverage(shown.listed)
         where_maps = {

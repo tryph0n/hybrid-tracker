@@ -85,7 +85,8 @@ def draw_one_table(count: int) -> None:
         pytest.param(5, "A caption.", id="fits-a-phone"),
         pytest.param(
             6,
-            "A caption. Scroll the table sideways to see every domain.",
+            "A caption. "
+            "On a narrow screen, scroll the table sideways to see every domain.",
             id="wider-than-a-phone",
         ),
     ],
