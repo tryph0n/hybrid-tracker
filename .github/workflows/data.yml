@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       history:
-        description: Fetch the Stanford history before the daily refresh
+        description: Fetch the Stanford history after the Data job
         type: boolean
         default: false
       scheduled:
