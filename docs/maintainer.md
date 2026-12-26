@@ -1744,6 +1744,22 @@ cannot. Dependabot updates both the SHA and the comment. To add an action, take
 the commit SHA of the tag (for an annotated tag, the commit it points to) and
 write the version as `# vX.Y.Z`.
 
+The build backend is pinned too. `[tool.uv] build-constraint-dependencies` in
+`pyproject.toml` fixes `uv_build` to one exact version with the `sha256` of
+each wheel of that release (no hash of the sdist, which builds with an unpinned
+`maturin`), and `uv.lock` records them. A uv whose own backend is not that
+version downloads the pinned wheel and stops on a hash mismatch. The pin is the
+version of the uv stage of the `Dockerfile`, so the image build keeps the
+bundled backend and downloads nothing. To move the pin, for example after a
+Dependabot pull request on that uv stage:
+
+1. Set the new version in `build-constraint-dependencies`, with the `sha256` of
+   each wheel from `https://pypi.org/pypi/uv-build/<version>/json`.
+2. Keep the version inside the range of `[build-system] requires`. Move the
+   range first when it does not hold the new version, or every build stops.
+3. Run `uv lock`, and commit `pyproject.toml` and `uv.lock` with the
+   `Dockerfile`.
+
 Two rules keep the job token away from third-party code:
 
 - Each `actions/checkout` step sets `persist-credentials: false`, so the token
