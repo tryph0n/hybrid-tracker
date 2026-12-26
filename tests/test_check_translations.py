@@ -281,3 +281,106 @@ def test_the_app_check_reports_the_text_rules_of_a_catalogue_with_the_entry_name
             "`\u00bb` or after `\u00ab`: write U+00A0."
         ),
     ]
+
+
+@pytest.mark.parametrize(
+    ("text", "offsets"),
+    [
+        ("l'État", [1]),
+        ("l\u2019État", []),
+        ("qu'`Undetermined` et d'autres", [2, 22]),
+        ("le `l'État` de code", []),
+        ("un `span sans fin et l'État", [22]),
+        ("`a` l'`b`", [5]),
+    ],
+    ids=[
+        "straight",
+        "typographic",
+        "right before a code span",
+        "inside a code span",
+        "unpaired backtick is no span",
+        "between two spans",
+    ],
+)
+def test_straight_apostrophes_ignore_only_the_code_spans(text, offsets):
+    assert check.straight_apostrophes(text) == offsets
+
+
+APOSTROPHE_TEMPLATE = (
+    'msgid "The source\'s analysts judge."\nmsgstr ""\n\n'
+    'msgid "%(n)s event"\nmsgid_plural "%(n)s events"\nmsgstr[0] ""\n'
+    'msgstr[1] ""\n\n'
+    'msgid "Plain"\nmsgstr ""\n\n'
+    'msgid "Code"\nmsgstr ""\n\n'
+)
+APOSTROPHE_CATALOGUE = (
+    'msgid "The source\'s analysts judge."\n'
+    'msgstr ""\n"Les analystes de la source jugent "\n"l\'État responsable."\n\n'
+    'msgid "%(n)s event"\nmsgid_plural "%(n)s events"\n'
+    'msgstr[0] "%(n)s incident"\nmsgstr[1] "%(n)s d\'incidents"\n\n'
+    'msgid "Plain"\nmsgstr "Ce qu\u2019il faut"\n\n'
+    'msgid "Code"\nmsgstr "Plus qu\'`Undetermined` et `l\'État`"\n\n'
+)
+
+
+def write_apostrophe_catalogue(tmp_path, monkeypatch):
+    """A French catalogue with four entries, and the template that it follows."""
+    template = tmp_path / "messages.pot"
+    template.write_text(PLURAL_HEADER + APOSTROPHE_TEMPLATE)
+    monkeypatch.setattr(
+        check,
+        "extract_template",
+        lambda target: target.write_text(template.read_text()),
+    )
+    fr = tmp_path / "fr" / "LC_MESSAGES"
+    fr.mkdir(parents=True)
+    (fr / "messages.po").write_text(PLURAL_HEADER + APOSTROPHE_CATALOGUE)
+    monkeypatch.setattr(check, "APP_LOCALES", tmp_path)
+    monkeypatch.setattr(check, "APP_TEMPLATE", template)
+    return template
+
+
+def test_the_app_check_names_the_line_of_each_straight_apostrophe(
+    tmp_path, monkeypatch
+):
+    template = write_apostrophe_catalogue(tmp_path, monkeypatch)
+    po = tmp_path / "fr" / "LC_MESSAGES" / "messages.po"
+    lines = po.read_text().split("\n")
+    wrapped = lines.index('"l\'État responsable."') + 1
+    plural = lines.index('msgstr[1] "%(n)s d\'incidents"') + 1
+    code = lines.index("msgstr \"Plus qu'`Undetermined` et `l'État`\"") + 1
+
+    problems = check.app_problems(tmp_path, template)
+
+    named = [p.split(" has ")[0] for p in problems]
+    assert named == [
+        f"app/fr: {po.as_posix()} line {line}" for line in (wrapped, plural, code)
+    ]
+    assert repr("The source's analysts judge.") in problems[0]
+    assert "'%(n)s event'" in problems[1]
+    assert "'Code'" in problems[2]
+
+
+def test_the_app_check_passes_once_the_french_texts_use_the_typographic_apostrophe(
+    tmp_path, monkeypatch
+):
+    template = write_apostrophe_catalogue(tmp_path, monkeypatch)
+    fixed = (
+        APOSTROPHE_CATALOGUE.replace(
+            "l'\u00c9tat responsable", "l\u2019\u00c9tat responsable"
+        )
+        .replace("d'incidents", "d\u2019incidents")
+        .replace("qu'`", "qu\u2019`")
+    )
+    (tmp_path / "fr" / "LC_MESSAGES" / "messages.po").write_text(PLURAL_HEADER + fixed)
+
+    assert "`l'\u00c9tat`" in fixed and "source's analysts" in fixed
+    assert check.app_problems(tmp_path, template) == []
+
+
+def test_english_only_leaves_the_straight_apostrophes_out(tmp_path, monkeypatch):
+    write_apostrophe_catalogue(tmp_path, monkeypatch)
+    app = ["check_translations.py", "app"]
+
+    assert check.main(app) == 1
+    assert check.main([*app, "--english-only"]) == 0

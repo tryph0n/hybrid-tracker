@@ -9,10 +9,12 @@ fails on a French text that drops or renames a placeholder of its English
 entry (in any plural form), on a French text whose brace marks (`{name}`, filled
 by `str.format`) are not those of its English entry or whose braces do not pair
 (`{{` and `}}` are not marks), on a lone `%` in a plural entry or in an entry
-with a placeholder, and on a plain space before `:` `;` `!` `?`, after `«` or
-before `»`: `pybabel compile` lets these through, and the lone `%` and the wrong
-brace marks fail only when the page shows the text. With `--english-only`, `app` runs only the
-template check.
+with a placeholder, on a plain space before `:` `;` `!` `?`, after `«` or
+before `»`, and on a straight apostrophe U+0027 outside a code span in a French
+text (U+2019 is the apostrophe of set text, Unicode 18.0, section 6.2.7; the
+English `msgid` keeps U+0027): `pybabel compile` lets these through, and the
+lone `%` and the wrong brace marks fail only when the page shows the text. With
+`--english-only`, `app` runs only the template check.
 
 Usage (from the repository root):
     uv run python scripts/check_translations.py app [--english-only]
@@ -21,6 +23,7 @@ The `pybabel` commands that write or update the app catalogue are in the
 maintainer guide, section "Update the app catalogue" (`docs/maintainer.md`).
 """
 
+import json
 import re
 import string
 import sys
@@ -40,6 +43,23 @@ APP_TEMPLATE = APP_LOCALES / f"{i18n.DOMAIN}.pot"
 PLACEHOLDER = re.compile(r"%\((\w+)\)[-#0 +]*\d*(?:\.\d+)?[a-zA-Z]")
 LONE_PERCENT = re.compile(r"%(?!%)")
 PLAIN_SPACE_MARK = re.compile(r" [:;!?»]|« ")
+CODE_SPAN = re.compile(r"`[^`]*`")
+STRAIGHT_APOSTROPHE = "'"
+
+
+def straight_apostrophes(text: str) -> list[int]:
+    """The offsets of each U+0027 in a French text, outside its code spans.
+
+    A code span (text between backticks) keeps U+0027, as code does. One right
+    before or after a span is in the French text and is found.
+    """
+    spans = [match.span() for match in CODE_SPAN.finditer(text)]
+    return [
+        offset
+        for offset, char in enumerate(text)
+        if char == STRAIGHT_APOSTROPHE
+        and not any(start <= offset < end for start, end in spans)
+    ]
 
 
 def brace_marks(text: str) -> set[str] | None:
@@ -141,6 +161,65 @@ def text_problems(domain: str, english: Message, french: Message) -> list[str]:
     return problems
 
 
+def msgstr_lines(lines: list[str], msgid_line: int) -> list[tuple[int, int, str]]:
+    """The text of each `msgstr` form of the entry whose `msgid` is on a line.
+
+    Args:
+        lines: The lines of the .po file.
+        msgid_line: The 1-based line of the `msgid` (`Message.lineno`).
+
+    Returns:
+        One (form number, line number, text) for each line of a `msgstr` value:
+        the first line of a form and each wrapped line after it.
+    """
+    index = msgid_line - 1
+    while index < len(lines) and not lines[index].startswith("msgstr"):
+        index += 1
+    found = []
+    form = 0
+    while index < len(lines) and lines[index].strip():
+        line = lines[index]
+        if line.startswith("msgstr"):
+            match = re.match(r"msgstr(?:\[(\d+)\])?\s", line)
+            form = int(match.group(1) or 0) if match else 0
+            line = line[match.end() :] if match else line
+        found.append((form, index + 1, json.loads(line.strip())))
+        index += 1
+    return found
+
+
+def apostrophe_problems(domain: str, po: Path) -> list[str]:
+    """The lines of a French catalogue whose `msgstr` holds a straight apostrophe.
+
+    The line named is the line of the apostrophe in the file, not the `msgid`
+    line that Babel gives as `Message.lineno`.
+    """
+    lines = po.read_text(encoding="utf-8").split("\n")
+    try:
+        shown_file = po.relative_to(ROOT)
+    except ValueError:
+        shown_file = po
+    problems = []
+    with po.open("rb") as file:
+        messages = [m for m in read_po(file) if m.id and m.lineno]
+    for message in messages:
+        pieces = msgstr_lines(lines, message.lineno)
+        for form in sorted({piece[0] for piece in pieces}):
+            text = ""
+            owners = []
+            for number, line_number, part in pieces:
+                if number == form:
+                    owners += [line_number] * len(part)
+                    text += part
+            for offset in straight_apostrophes(text):
+                problems.append(
+                    f"{domain}: {shown_file.as_posix()} line {owners[offset]} has "
+                    f"a straight apostrophe in the text of {shown_id(message.id)!r}: "
+                    "write U+2019."
+                )
+    return problems
+
+
 def message_keys(pot: Path) -> set[tuple[object, str | None]]:
     """The (message, context) pairs of a template, with no header and no location."""
     return {
@@ -206,6 +285,7 @@ def app_problems(
         for key, message in catalogue_messages(po).items():
             if key in english:
                 problems += text_problems(domain, english[key], message)
+        problems += apostrophe_problems(domain, po)
     return problems
 
 
