@@ -3,7 +3,13 @@
 import pytest
 from conftest import ROOT
 
-from tracker.sources import FAMILIES, REFERENCES, SOURCES, credit_lines
+from tracker.sources import (
+    FAMILIES,
+    REFERENCES,
+    REPOSITORY_URL,
+    SOURCES,
+    credit_lines,
+)
 
 ENTRIES = {f"source {k}": v for k, v in SOURCES.items()} | {
     f"reference {k}": v for k, v in REFERENCES.items()
@@ -19,10 +25,16 @@ def problems(entry) -> list[str]:
     return found
 
 
-def usable_group() -> str:
-    """The text of the "Use now" section of docs/sources.md."""
+def in_the_data() -> dict[str, tuple[str, str]]:
+    """The dataset and the licence link of each key of the section "In the data"."""
     text = (ROOT / "docs" / "sources.md").read_text(encoding="utf-8")
-    return text.split("## Use now\n", 1)[1].split("\n## ", 1)[0]
+    section = text.split("## In the data\n", 1)[1].split("\n## ", 1)[0]
+    rows = [line.strip("| ").split(" | ") for line in section.splitlines()]
+    return {
+        row[1].strip("`"): (row[2], row[3].rsplit("](", 1)[1].rstrip(")"))
+        for row in rows
+        if len(row) == 5 and row[1].startswith("`")
+    }
 
 
 @pytest.mark.parametrize("entry", ENTRIES.values(), ids=ENTRIES.keys())
@@ -30,9 +42,16 @@ def test_entry_records_its_licence(entry):
     assert problems(entry) == []
 
 
-@pytest.mark.parametrize("entry", ENTRIES.values(), ids=ENTRIES.keys())
-def test_entry_is_listed_in_the_use_now_group(entry):
-    assert entry.licence_page in usable_group()
+def test_in_the_data_lists_each_entry_with_its_key_its_dataset_and_its_licence_page():
+    expected = {
+        key: (
+            "both" if entry.family == "open" else "NonCommercial",
+            # A page of this site has a relative link.
+            entry.licence_page.removeprefix(f"{REPOSITORY_URL}/blob/main/docs/"),
+        )
+        for key, entry in {**SOURCES, **REFERENCES}.items()
+    }
+    assert in_the_data() == expected
 
 
 def test_eurepoc_and_cedb_come_after_the_sources_that_they_are_deduplicated_against():

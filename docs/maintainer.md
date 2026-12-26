@@ -795,11 +795,9 @@ its module (`src/tracker/sources/leiden.py`). For the Leiden dataset:
    `open`) or CC BY-NC 4.0 (family `nc`), because
    the published data of each family carries its licence. Write down the
    citation, the licence and the page that states it.
-   Add no adapter for a source that `docs/sources.md` does not list as
-   usable. Usable means "Use now". A yes in `docs/permissions.md` moves the
-   row of a source from "Ask first" to "Use now": no source is collected without
-   a recorded licence or permission.
-   Record the source in `docs/sources.md` first.
+   Then record the source in the section "In the data" of `docs/sources.md`.
+   Write no adapter for a source that is not there: no source is collected
+   without a recorded licence or permission.
 2. Write `src/tracker/sources/<name>.py`. It holds a subclass of `EventSource`
    (`src/tracker/sources/base.py`) and one instance of it, `ADAPTER`. The
    subclass gives `key` and these methods:
