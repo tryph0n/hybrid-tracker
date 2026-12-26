@@ -1511,8 +1511,9 @@ SOURCES_LABELS = {
 }
 """The label of each column of the Sources table that the page shows, by column name.
 
-The columns `From` and `To` are the days that the coverage chart reads: the page
-drops them and shows `From text` and `To text` in their place, so they have no label.
+The columns `Key`, `From` and `To` are the registry name and the days that the page
+reads (the key for the table of what each source records, the days for the coverage
+chart): the page drops them and shows `From text` and `To text` in place of the days.
 """
 
 
