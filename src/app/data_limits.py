@@ -190,9 +190,10 @@ TWICE_ITEMS = [
     Item(
         TWICE_SOURCES,
         lazy_gettext(
-            "A check of the published data found about 62 to 69 of the 1,821 "
-            "incidents (3.4% to 3.8%) that are a second or third record of a "
-            "cyber incident that EuRepoC, CEDB or Leiden also records."
+            "A check of the published data of %(date)s found about 62 to 69 of "
+            "the 1,821 incidents (3.4%% to 3.8%%) that are a second or third "
+            "record of a cyber incident that EuRepoC, CEDB or Leiden also records.",
+            date=MEASURE_DATE,
         ),
     ),
 ]

@@ -85,7 +85,13 @@ def render(
         loaded.revision_date,
         level=2,
     )
-    domain_mix_card(gettext("Incidents per domain"), shown.in_domain, theme, level=2)
+    domain_mix_card(
+        gettext("Incidents per domain"),
+        shown.in_domain,
+        theme,
+        level=2,
+        note=tables.domain_note,
+    )
     overview.named_blocks(
         shown,
         key,

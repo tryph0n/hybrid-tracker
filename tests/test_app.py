@@ -50,7 +50,7 @@ from streamlit.util import calc_hash
 from test_check_translations import check
 
 import tracker
-from app import cache, filter_query, language, page_events, sidebar, where
+from app import cache, data_limits, filter_query, language, page_events, sidebar, where
 from tracker import clock, gnss_cells
 from tracker.addresses import PRIVACY_CONTACT
 from tracker.clock import utc_today
@@ -481,7 +481,11 @@ def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_o
     text = " ".join(md.value for md in at.markdown)
     limit = "A CEDB row and the EuRepoC row of one incident count twice."
     assert text.count(limit) == 1
-    assert "about 62 to 69 of the 1,821 incidents (3.4% to 3.8%)" in text
+    assert (
+        f"A check of the published data of {data_limits.MEASURE_DATE} found about "
+        "62 to 69 of the 1,821 incidents (3.4% to 3.8%)" in text
+    )
+    assert "%%" not in text
     assert "add up to the 1,832 rows" in text
 
 
@@ -581,6 +585,7 @@ def section_anchors(at: AppTest) -> list[tuple[str, str]]:
 SECTION_ANCHORS = [
     "sources",
     "period-covered-by-each-source",
+    "what-each-source-records",
     "freshness-of-each-source",
     "definitions",
     "what-the-data-includes",
@@ -1273,6 +1278,13 @@ def sources_table(at: AppTest):
     if at._page_hash != calc_hash("data"):
         open_page(at, "data")
     return table_with(at, "Sources", {"Short name", "Licence"})
+
+
+def records_table(at: AppTest):
+    """The table "What each source records": opens the Data and method page first."""
+    if at._page_hash != calc_hash("data"):
+        open_page(at, "data")
+    return table_with(at, "What each source records", {"Short name", "cyber"})
 
 
 def draw_tables(count: int) -> None:
@@ -2098,6 +2110,36 @@ def test_the_update_column_tells_a_daily_a_monthly_and_a_frozen_source(
     assert table.loc[SOURCES["eodi"].title, "Update"] == "Daily refresh"
     assert table.loc[SOURCES["cedb"].title, "Update"] == "Monthly refresh"
     assert table.loc[SOURCES["leiden"].title, "Update"] == "Frozen snapshot"
+
+
+def test_the_records_table_follows_the_sources_table_and_formats_its_counts(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    add_context_source(monkeypatch, tmp_path)
+    at = open_page(run_app(), "data")
+    sources = sources_table(at).value.dropna(subset=["Events"]).reset_index(drop=True)
+    records = records_table(at).value
+
+    assert records["Short name"].tolist() == sources["Short name"].tolist()
+    assert not set(records["Short name"]) & {"Stanford", "EUvsDisinfo"}
+    assert records[["From text", "To text"]].equals(sources[["From text", "To text"]])
+    shown = json.loads(records_table(at).proto.columns)
+    assert shown["cyber"]["type_config"]["format"] == "%,d"
+    assert shown["maritime"]["label"] == "Maritime"
+
+
+def test_a_filter_changes_no_cell_of_the_records_table(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb")
+    at = run_app()
+    before = records_table(at).value
+    open_page(at, "overview")
+    at.multiselect(key="sources").set_value(["eodi"]).run()
+    after = records_table(at).value
+
+    assert after.equals(before)
 
 
 def last_30_tile(at):
@@ -4260,9 +4302,9 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     assert french_definitions.loc["air", "Kind"] == "[fr] Domain"
     french_steps = table_with(french_data, "Filters", {"Step", "Rows left"}).value
     assert all(step.startswith("[fr] ") for step in french_steps["Step"])
-    table = table_with(french_data, "Sources", {"Short name"}).value.set_index(
-        "Short name"
-    )
+    table = table_with(
+        french_data, "Sources", {"Short name", "Licence"}
+    ).value.set_index("Short name")
     assert table.loc["CEDB", "Update"] == "[fr] Monthly refresh"
     assert (
         table.loc["CEDB", "Licence"]
@@ -5702,3 +5744,120 @@ def test_the_page_has_no_toggle_when_the_layer_has_no_row_for_the_selected_perio
 
     assert at.selectbox(key="period").value == "all"
     assert not layer_toggles(at)
+
+
+def domain_card(at: AppTest, heading: str):
+    """The bordered card of the domain bars with this heading."""
+    (card,) = [
+        block
+        for block in bordered_blocks(at.main)
+        if block.children[0].value == heading
+    ]
+    return card
+
+
+def domain_card_types(at: AppTest, heading: str) -> list[str]:
+    return [child.type for child in domain_card(at, heading).children.values()]
+
+
+AFTER_LEIDEN = (
+    "After August 2023, no source records these domains: "
+    "Sabotage, Violence, Information, Espionage."
+)
+CYBER_NOTE = "Cyber comes from EuRepoC, CEDB, which record only cyber."
+
+
+def domain_note_of(at: AppTest, heading: str = "Incidents per domain") -> str | None:
+    """The note of the Overview domain card, or None when the card has none."""
+    card = domain_card(at, heading)
+    notes = [c.value for c in card.children.values() if c.type == "markdown"]
+    return notes[0] if notes else None
+
+
+def test_the_overview_domain_card_has_its_note_between_the_chart_and_the_caption(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    at = run_app()
+
+    types = domain_card_types(at, "Incidents per domain")
+    assert types[-3:] == ["plotly_chart", "markdown", "caption"]
+    assert domain_note_of(at) == f"{CYBER_NOTE} {AFTER_LEIDEN}"
+
+
+def test_the_french_overview_words_the_domain_note_with_the_real_catalogue(
+    sample_data_dir, real_french_catalogue, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    at = run_app("fr")
+
+    note = domain_note_of(at, "Incidents par domaine")
+    assert "incidents cyber" in note
+    assert "EuRepoC, CEDB" in note
+    assert "Sabotage, Violence, Information, Espionnage" in note
+    assert "août 2023" in note
+
+
+def test_the_french_data_page_dates_the_check_of_the_counted_twice_text(
+    sample_data_dir, real_french_catalogue, language, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    at = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    at = open_page(at, "data")
+    i18n.set_language_provider(lambda: "en")
+
+    text = " ".join(md.value for md in at.markdown)
+    assert "données publiées du 14 décembre 2026" in text
+    assert "(3,4\u00a0% à 3,8\u00a0%)" in text
+
+
+def test_a_period_that_leaves_out_the_end_of_leiden_keeps_the_note(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    before = domain_note_of(run_app())
+    set_today(monkeypatch, "2026-12-10")
+    cedb = read_events("cedb")
+    cedb["date"] = "2026-12-01"
+    cedb["date_precision"] = "day"
+    path = tmp_path / "recent-cedb.parquet"
+    frames = [read_all_events(), read_events("eurepoc"), cedb]
+    pd.concat(frames, ignore_index=True).to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
+    st.cache_resource.clear()
+    at = run_app()
+    at.selectbox(key="period").set_value("30d").run()
+
+    assert domain_note_of(at) == before
+
+
+@pytest.mark.parametrize(
+    ("filters", "expected"),
+    [
+        pytest.param({"sources": ["eodi"]}, None, id="live-air-source-only"),
+        pytest.param({"sources": ["leiden"]}, AFTER_LEIDEN, id="leiden-only"),
+    ],
+)
+def test_the_domain_note_follows_the_source_filter(
+    sample_data_dir, monkeypatch, tmp_path, filters, expected
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    at = run_app()
+    for key, value in filters.items():
+        at.multiselect(key=key).set_value(value)
+    at.run()
+
+    assert domain_note_of(at) == expected
+    if expected is None:
+        types = domain_card_types(at, "Incidents per domain")
+        assert types[-2:] == ["plotly_chart", "caption"]
+
+
+def test_the_countries_page_domain_card_has_no_note(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    at = open_page(run_app(), "countries")
+
+    assert "markdown" not in domain_card_types(at, "Domains")

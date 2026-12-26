@@ -15,10 +15,17 @@ import pandas as pd
 
 from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext, ngettext
-from tracker.display.labels import SHOWN_NAMES, SOURCE_NAMES, country_name
+from tracker.display.labels import (
+    DOMAIN_LABELS,
+    SHOWN_NAMES,
+    SOURCE_NAMES,
+    country_name,
+    translated,
+)
 from tracker.display.views import (
     APPROXIMATE_MARK,
     CountryOnly,
+    DomainNote,
     PlaceCode,
     Shown,
     SourceStop,
@@ -771,6 +778,56 @@ def stop_texts(stops: Sequence[SourceStop]) -> list[str]:
     return [stop_text(stop, SHOWN_NAMES[stop.source]) for stop in stops]
 
 
+def domain_note_text(note: DomainNote) -> str:
+    """Say where cyber comes from and which domains no source records after a date.
+
+    The facts come from `domain_note`. Each fact is written only when it has
+    content, and the note gives the end of a source at its precision, as the stop
+    note of the timeline does.
+
+    Args:
+        note: The facts of the sentence by the domain chart.
+
+    Returns:
+        The sentences, joined by a space.
+    """
+    parts = []
+    if note.cyber:
+        count, names = len(note.cyber), ", ".join(SOURCE_NAMES[n] for n in note.cyber)
+        if note.cyber_only == note.cyber:
+            parts.append(
+                ngettext(
+                    "Cyber comes from %(names)s, which records only cyber.",
+                    "Cyber comes from %(names)s, which record only cyber.",
+                    count,
+                    names=names,
+                )
+            )
+        else:
+            parts.append(gettext("Cyber comes from %(names)s.", names=names))
+            if note.cyber_only:
+                parts.append(
+                    ngettext(
+                        "%(names)s records only cyber.",
+                        "%(names)s record only cyber.",
+                        len(note.cyber_only),
+                        names=", ".join(SOURCE_NAMES[n] for n in note.cyber_only),
+                    )
+                )
+    labels = translated(DOMAIN_LABELS)
+    for end in note.ends:
+        parts.append(
+            ngettext(
+                "After %(when)s, no source records this domain: %(domains)s.",
+                "After %(when)s, no source records these domains: %(domains)s.",
+                len(end.domains),
+                when=covers_text(end.last_day, end.covers),
+                domains=", ".join(labels[d] for d in end.domains),
+            )
+        )
+    return " ".join(parts)
+
+
 def no_coordinates_note(names: Sequence[str]) -> str:
     """Say that no selected event has coordinates, and which sources give none.
 
@@ -873,14 +930,18 @@ def last_30_change(shown: Shown) -> str:
     return formats.number(int(shown.last_30 - shown.previous_30))
 
 
-def stop_text(stop: SourceStop, name: str) -> str:
-    """Say where a frozen source stops, why, and what the bars do after that."""
-    last = stop.last_day
-    when = {
+def covers_text(last: pd.Timestamp, covers: str) -> str:
+    """The last covered day, worded at what its date covers: a day, a month or a year."""
+    return {
         "day": formats.day_month_year(last),
         "month": formats.month_year(last),
         "year": str(last.year),
-    }[stop.covers]
+    }[covers]
+
+
+def stop_text(stop: SourceStop, name: str) -> str:
+    """Say where a frozen source stops, why, and what the bars do after that."""
+    when = covers_text(stop.last_day, stop.covers)
     return gettext(
         "%(name)s covers events up to %(when)s. %(reason)s After that date the "
         "bars leave out this source, so a lower bar after it does not mean fewer "

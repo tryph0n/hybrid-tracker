@@ -1,6 +1,6 @@
 """The blocks that the chart sections share."""
 
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
@@ -19,7 +19,7 @@ from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
 from tracker.display.charts import Theme, chart_config
 from tracker.display.design import page_theme
-from tracker.display.i18n import gettext
+from tracker.display.i18n import LazyString, gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     FIELD_LABELS,
@@ -30,6 +30,7 @@ from tracker.display.texts import (
     ChartNotes,
     approximate_help,
     data_line,
+    domain_note_text,
     filter_line,
     place_help,
     stop_texts,
@@ -37,6 +38,7 @@ from tracker.display.texts import (
 )
 from tracker.display.views import (
     PANEL_WORDS,
+    DomainNote,
     Shown,
     SourceStop,
     Tables,
@@ -703,9 +705,13 @@ def incident_table(
 
 
 def domain_mix_card(
-    heading: str, in_domain: pd.DataFrame, theme: Theme, level: Literal[2, 3]
+    heading: str,
+    in_domain: pd.DataFrame,
+    theme: Theme,
+    level: Literal[2, 3],
+    note: DomainNote | None = None,
 ) -> None:
-    """Draw the card of the domain bars: its heading, the chart and its caption.
+    """Draw the card of the domain bars: its heading, the chart, its note and its caption.
 
     The Overview and the Countries affected page both draw it, so the caption
     that says why the bars can add up to more than the incidents is one text.
@@ -715,15 +721,40 @@ def domain_mix_card(
         in_domain: The memberships of the domains, `Shown.in_domain`.
         theme: The theme of the chart.
         level: The level of the heading, as for `chart_card`.
+        note: The facts of the note after the chart, or None for no note.
     """
     with chart_card(heading, level=level):
         st.plotly_chart(
             cache.domain_mix_chart(in_domain, theme, session_language()),
             config=chart_config(),
         )
+        if note is not None:
+            st.markdown(domain_note_text(note))
         st.caption(
             gettext(
                 "An incident in two domains counts in both, so the bars can add up "
                 "to more than the incidents."
             )
         )
+
+
+def column_config(
+    labels: Mapping[str, LazyString],
+    special: Mapping[str, Callable[[str], Any]] | None = None,
+) -> dict[str, Any]:
+    """Build the column configuration of a table from the labels of its columns.
+
+    Args:
+        labels: The label of each column, by column name.
+        special: For a column that needs more than a label, the function that
+            builds its configuration from the text of its label.
+
+    Returns:
+        One entry for each column of `labels`: the label as text, or the
+        configuration that `special` builds.
+    """
+    special = special or {}
+    return {
+        name: special[name](str(label)) if name in special else str(label)
+        for name, label in labels.items()
+    }

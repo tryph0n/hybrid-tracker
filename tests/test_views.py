@@ -14,6 +14,7 @@ from tracker.display.texts import (
     as_written,
     count_title,
     country_only_caption,
+    domain_note_text,
     last_30_sources,
     left_out_note,
     map_notes,
@@ -35,6 +36,8 @@ from tracker.display.views import (
     PANEL_WORDS,
     SOURCES_LABELS,
     CountryOnly,
+    DomainEnd,
+    DomainNote,
     Filters,
     SourceStop,
     WhereSplit,
@@ -69,6 +72,7 @@ from tracker.display.views import (
     prepare_events,
     published_sources,
     recent_counts,
+    records_table,
     scope_rows,
     search_groups,
     search_incidents,
@@ -1952,6 +1956,7 @@ def build_fixture_tables(filters, delayed=(), events=None):
         order,
         short_names=SOURCE_NAMES,
         gap_reasons={name: "late" if name in delayed else "" for name in SOURCES},
+        kinds={name: source.kind for name, source in SOURCES.items()},
     )
 
 
@@ -2546,7 +2551,7 @@ def test_each_column_that_the_page_shows_has_a_label_in_views():
     freshness = freshness_table(quality_runs(), ["leiden"], SOURCE_NAMES)
 
     assert freshness is not None
-    assert set(sources.columns) - {"From", "To"} == set(SOURCES_LABELS)
+    assert set(sources.columns) - {"Key", "From", "To"} == set(SOURCES_LABELS)
     assert list(freshness.columns) == list(FRESHNESS_LABELS)
     assert list(definitions_table().columns) == list(DEFINITIONS_LABELS)
 
@@ -2673,3 +2678,220 @@ def test_the_line_of_the_last_30_days_names_the_counted_sources_only_when_it_lea
     counted, left_out, line
 ):
     assert last_30_sources(counted, left_out) == line
+
+
+def test_the_records_table_counts_each_source_by_domain_and_leaves_missing_cells_blank():
+    events = pd.DataFrame(
+        {
+            "source": ["leiden", "leiden", "leiden", "extra", "extra"],
+            "domain": ["sabotage", "sabotage", "violence", "cyber", "cyber"],
+            "date": pd.to_datetime(["2022-01-01"] * 3 + ["2023-05-01"] * 2),
+            "date_precision": ["day"] * 3 + ["month"] * 2,
+        }
+    )
+    registry = {**SOURCES, "extra": SOURCES["cedb"]}
+    names = {**SOURCE_NAMES, "extra": "Extra"}
+    listed = ["leiden", "extra", "stanford"]
+    context = {"stanford": (date(2026, 1, 1), date(2026, 2, 1))}
+    table = sources_table(events, None, listed, context, registry, names)
+
+    records = records_table(events, table)
+
+    assert records["Short name"].tolist() == [SOURCE_NAMES["leiden"], "Extra"]
+    assert records[["From text", "To text"]].values.tolist() == [
+        ["2022-01-01", "2022-01-01"],
+        ["2023-05", "2023-05"],
+    ]
+    assert list(records.columns[3:]) == DOMAINS
+    shown = records.set_index("Short name")[DOMAINS].astype(object)
+    assert shown.where(shown.notna(), None).values.tolist() == [
+        [None, 2, 1, None, None, None, None, None],
+        [None, None, None, None, 2, None, None, None],
+    ]
+    assert records[DOMAINS].sum(axis=1).tolist() == table["Events"].dropna().tolist()
+
+
+def test_a_registry_source_with_no_published_row_is_not_published_unless_it_has_its_own_table():
+    events = pd.DataFrame({"source": ["leiden", "leiden"]})
+
+    assert published_sources(events, list(SOURCES)) == ["leiden"]
+    assert published_sources(events, list(SOURCES), ["stanford"]) == [
+        "leiden",
+        "stanford",
+    ]
+
+
+NOTE_KINDS = {"leiden": "static", "eurepoc": "static", "cedb": "live", "eodi": "live"}
+NOTE_ORDER = ["eodi", "leiden", "cedb", "eurepoc"]
+
+LEIDEN_ROWS = [
+    ("leiden", "2025-12-01", "month", "sabotage"),
+    ("leiden", "2025-09-01", "month", "information"),
+    ("leiden", "2025-05-01", "month", "violence"),
+]
+EUREPOC_ROWS = [
+    ("eurepoc", "2024-12-17", "day", "cyber"),
+    ("eurepoc", "2024-01-01", "year", "cyber"),
+]
+CEDB_ROWS = [("cedb", "2026-11-30", "day", "cyber")]
+EODI_ROWS = [("eodi", "2026-11-30", "day", "air")]
+
+
+def note_facts(rows, sources=NOTE_ORDER, domains=DOMAINS, today=TODAY):
+    """The domain note of the rows: (cyber, cyber only, [(day, covers, domains)])."""
+    table = pd.DataFrame(rows, columns=["source", "date", "date_precision", "domain"])
+    table["date"] = pd.to_datetime(table["date"])
+    passing = table[table["source"].isin(sources) & table["domain"].isin(domains)]
+    note = views.domain_note(
+        table, passing, order=NOTE_ORDER, kinds=NOTE_KINDS, today=today
+    )
+    if note is None:
+        return None
+    return (
+        note.cyber,
+        note.cyber_only,
+        [(e.last_day.strftime("%Y-%m-%d"), e.covers, e.domains) for e in note.ends],
+    )
+
+
+@pytest.mark.parametrize(
+    ("rows", "kwargs", "expected"),
+    [
+        pytest.param(
+            LEIDEN_ROWS + EUREPOC_ROWS + CEDB_ROWS + EODI_ROWS,
+            {},
+            (
+                ("cedb", "eurepoc"),
+                ("cedb", "eurepoc"),
+                [("2025-12-31", "month", ("sabotage", "violence", "information"))],
+            ),
+            id="cyber-sources-in-source-order-and-live-cyber-source-keeps-cyber-out",
+        ),
+        pytest.param(
+            LEIDEN_ROWS + EUREPOC_ROWS + EODI_ROWS,
+            {},
+            (
+                ("eurepoc",),
+                ("eurepoc",),
+                [
+                    ("2024-12-31", "year", ("cyber",)),
+                    ("2025-12-31", "month", ("sabotage", "violence", "information")),
+                ],
+            ),
+            id="no-live-cyber-source-puts-cyber-in-its-own-earlier-group",
+        ),
+        pytest.param(
+            LEIDEN_ROWS + EUREPOC_ROWS + [("eodi", "2026-11-30", "day", "sabotage")],
+            {},
+            (
+                ("eurepoc",),
+                ("eurepoc",),
+                [
+                    ("2024-12-31", "year", ("cyber",)),
+                    ("2025-12-31", "month", ("violence", "information")),
+                ],
+            ),
+            id="live-source-with-a-row-in-a-domain-removes-it",
+        ),
+        pytest.param(
+            LEIDEN_ROWS + EUREPOC_ROWS + CEDB_ROWS + EODI_ROWS,
+            {"sources": ["eodi"]},
+            None,
+            id="only-a-live-air-source-gives-no-note",
+        ),
+        pytest.param(
+            LEIDEN_ROWS + EUREPOC_ROWS + CEDB_ROWS + EODI_ROWS,
+            {"domains": ["cyber"]},
+            (("cedb", "eurepoc"), ("cedb", "eurepoc"), []),
+            id="domain-filter-on-cyber-names-no-domain-because-cedb-is-live",
+        ),
+        pytest.param(
+            LEIDEN_ROWS + EUREPOC_ROWS + EODI_ROWS,
+            {"sources": ["leiden"]},
+            (
+                (),
+                (),
+                [("2025-12-31", "month", ("sabotage", "violence", "information"))],
+            ),
+            id="source-filter-names-only-domains-of-the-selected-source",
+        ),
+        pytest.param(
+            LEIDEN_ROWS
+            + [
+                ("leiden", "2025-06-01", "month", "cyber"),
+                ("eurepoc", "2026-06-01", "month", "cyber"),
+            ],
+            {},
+            (
+                ("leiden", "eurepoc"),
+                ("eurepoc",),
+                [
+                    ("2025-12-31", "month", ("sabotage", "violence", "information")),
+                    ("2026-06-30", "month", ("cyber",)),
+                ],
+            ),
+            id="frozen-source-with-a-later-end-moves-the-date-of-its-domain",
+        ),
+        pytest.param(
+            LEIDEN_ROWS + [("leiden", "2025-06-01", "month", "cyber")],
+            {"domains": ["cyber"]},
+            (("leiden",), (), [("2025-12-31", "month", ("cyber",))]),
+            id="filter-does-not-change-what-a-source-records-nor-its-end",
+        ),
+        pytest.param(
+            LEIDEN_ROWS,
+            {"today": pd.Timestamp("2025-12-31")},
+            None,
+            id="end-equal-to-today-names-no-domain",
+        ),
+    ],
+)
+def test_the_domain_note_gives_the_sources_of_cyber_and_the_end_of_frozen_domains(
+    rows, kwargs, expected
+):
+    assert note_facts(rows, **kwargs) == expected
+
+
+def end(day, covers, *domains):
+    return DomainEnd(pd.Timestamp(day), covers, domains)
+
+
+@pytest.mark.parametrize(
+    ("note", "expected"),
+    [
+        pytest.param(
+            DomainNote(
+                ("eurepoc", "cedb"),
+                ("eurepoc", "cedb"),
+                (end("2025-12-31", "month", "sabotage", "violence"),),
+            ),
+            f"Cyber comes from {SOURCE_NAMES['eurepoc']}, {SOURCE_NAMES['cedb']}, "
+            "which record only cyber. "
+            "After December 2025, no source records these domains: Sabotage, Violence.",
+            id="all-cyber-sources-record-only-cyber",
+        ),
+        pytest.param(
+            DomainNote(("eurepoc",), ("eurepoc",), ()),
+            f"Cyber comes from {SOURCE_NAMES['eurepoc']}, which records only cyber.",
+            id="one-source-and-no-end",
+        ),
+        pytest.param(
+            DomainNote(("leiden", "eurepoc"), ("eurepoc",), ()),
+            f"Cyber comes from {SOURCE_NAMES['leiden']}, {SOURCE_NAMES['eurepoc']}. "
+            f"{SOURCE_NAMES['eurepoc']} records only cyber.",
+            id="only-some-cyber-sources-record-only-cyber",
+        ),
+        pytest.param(
+            DomainNote(
+                (),
+                (),
+                (end("2024-12-31", "year", "cyber"), end("2025-08-17", "day", "other")),
+            ),
+            "After 2024, no source records this domain: Cyber. "
+            "After 17 August 2025, no source records this domain: Other.",
+            id="no-cyber-source-and-two-groups-in-date-order",
+        ),
+    ],
+)
+def test_the_domain_note_text_states_each_fact_only_when_it_has_content(note, expected):
+    assert domain_note_text(note) == expected

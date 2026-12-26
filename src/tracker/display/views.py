@@ -1263,17 +1263,33 @@ def source_stops(
         own = dates[dates["source"] == name]
         if own.empty:
             continue
-        ends = last_covered_days(own["date"], own["date_precision"])
-        last = ends.max()
+        last, covers = source_end(own)
         if last >= today:
             continue
-        covers = max(
-            own.loc[ends == last, "date_precision"].map(PRECISION_COVERS),
-            key=COVERS_ORDER.index,
-        )
         shown = days is None or last >= period_start(today, days)
         stops.append(SourceStop(name, last, covers, shown, reason))
     return stops
+
+
+def source_end(own: pd.DataFrame) -> tuple[pd.Timestamp, str]:
+    """The last day that a source covers, and what the date that sets it covers.
+
+    A month or a year date covers its whole span (`last_covered_days`). When rows
+    of two precisions end on the same day, the widest one gives what it covers.
+
+    Args:
+        own: The events of one source, with `date` and `date_precision`, not empty.
+
+    Returns:
+        The last covered day, and "day", "month" or "year".
+    """
+    ends = last_covered_days(own["date"], own["date_precision"])
+    last = ends.max()
+    covers = max(
+        own.loc[ends == last, "date_precision"].map(PRECISION_COVERS),
+        key=COVERS_ORDER.index,
+    )
+    return last, covers
 
 
 def stop_mark(last_day: pd.Timestamp, weekly: bool) -> pd.Timestamp:
@@ -1511,8 +1527,9 @@ SOURCES_LABELS = {
 }
 """The label of each column of the Sources table that the page shows, by column name.
 
-The columns `From` and `To` are the days that the coverage chart reads: the page
-drops them and shows `From text` and `To text` in their place, so they have no label.
+The columns `Key`, `From` and `To` are the registry name and the days that the page
+reads (the key for the table of what each source records, the days for the coverage
+chart): the page drops them and shows `From text` and `To text` in place of the days.
 """
 
 
@@ -1526,6 +1543,7 @@ def sources_table(
 ) -> pd.DataFrame:
     """One row per listed source.
 
+    `Key` is the registry name of the source, which the page does not show.
     `From` and `To` are the first and the newest day, which the coverage chart reads.
     `From text` and `To text` are the texts that the table shows (`span_texts`). A
     context source has no event: its Events cell is empty, and its days are those of its
@@ -1564,6 +1582,7 @@ def sources_table(
             update = gettext("Frozen snapshot")
         rows.append(
             {
+                "Key": name,
                 "Short name": short_names[name],
                 "Source": source.title,
                 "Update": update,
@@ -1580,6 +1599,62 @@ def sources_table(
         )
     table = pd.DataFrame(rows)
     return table.astype({"Events": "Int64"}) if rows else table
+
+
+def source_domain_counts(events: pd.DataFrame, sources: Sequence[str]) -> pd.DataFrame:
+    """The number of published rows of each source in each domain.
+
+    Each row has exactly one domain, so the cells of a row add up to the count of
+    that source in the Sources table. A source with no row in a domain has an empty
+    cell there, not 0, and a domain that no source records keeps its column.
+
+    Args:
+        events: The prepared events.
+        sources: The names of the sources to count, in the order of the result.
+
+    Returns:
+        One row for each source of `sources`, indexed by source name, with one
+        `Int64` column for each value of `DOMAINS`, in that order.
+    """
+    counts = (
+        events.groupby(["source", "domain"]).size().unstack("domain", fill_value=0)
+        if len(events)
+        else pd.DataFrame()
+    )
+    counts = counts.reindex(index=list(sources), columns=DOMAINS)
+    return counts.replace(0, pd.NA).astype("Int64")
+
+
+RECORDS_LABELS = {
+    "Short name": lazy_gettext("Short name"),
+    "From text": lazy_gettext("From"),
+    "To text": lazy_gettext("To"),
+    **DOMAIN_LABELS,
+}
+"""The label of each column of the table "What each source records", by column name."""
+
+
+def records_table(events: pd.DataFrame, table: pd.DataFrame) -> pd.DataFrame:
+    """What each event source records: its period and its row count in each domain.
+
+    The sources are those of the Sources table that hold incidents, in its order,
+    and the period is its `From text` and `To text`, so the two tables give one
+    period. A context source has no domain field and gets no row.
+
+    Args:
+        events: The prepared events.
+        table: The Sources table from `sources_table`.
+
+    Returns:
+        The columns of `RECORDS_LABELS`: the short name, the two period texts, then
+        one `Int64` column for each value of `DOMAINS`.
+    """
+    held = table[table["Events"].fillna(0) > 0]
+    shown = held[["Short name", "From text", "To text"]]
+    counts = source_domain_counts(events, held["Key"].tolist())
+    return pd.concat(
+        [shown.reset_index(drop=True), counts.reset_index(drop=True)], axis=1
+    )
 
 
 def coverage_bars(table: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
@@ -1829,12 +1904,100 @@ class Shown:
 
 
 @dataclass(frozen=True)
+class DomainEnd:
+    """Domains that no source records after one date: the end of their last source."""
+
+    last_day: pd.Timestamp
+    covers: str
+    """What the date that sets `last_day` covers: "day", "month" or "year"."""
+
+    domains: tuple[str, ...]
+    """The codes of the domains, in the order of `DOMAINS`."""
+
+
+@dataclass(frozen=True)
+class DomainNote:
+    """The facts of the sentence by the domain chart: where cyber comes from, and what ends."""
+
+    cyber: tuple[str, ...]
+    """The sources with a cyber row among the rows of the note, in the source order."""
+
+    cyber_only: tuple[str, ...]
+    """The sources of `cyber` whose published rows are all cyber."""
+
+    ends: tuple[DomainEnd, ...]
+    """The domains that only frozen snapshots record, in date order."""
+
+
+def domain_note(
+    events: pd.DataFrame,
+    passing: pd.DataFrame,
+    *,
+    order: Sequence[str],
+    kinds: Mapping[str, str],
+    today: pd.Timestamp,
+) -> DomainNote | None:
+    """Find what a reader of the domain chart must know about source coverage.
+
+    The rows in `passing` (the rows of the selected sources that pass every filter
+    except the period) decide which sources and domains are named. The rows of
+    `events` decide what a source records, the end of a source and which sources
+    record a domain, whatever the filters are, through `source_domain_counts`, as
+    the table of what each source records reads them.
+
+    A domain is in `ends` when each source that records it is a frozen snapshot
+    (`kind` "static") and the end of the latest of them is before `today`.
+
+    Args:
+        events: Every published event, with a `date` column of timestamps.
+        passing: The result of `passing_rows`.
+        order: The sources that the data holds, in the source order.
+        kinds: The `kind` of each source of the registry.
+        today: The UTC day.
+
+    Returns:
+        The facts, or None when there is none to state.
+    """
+    recorded = source_domain_counts(events, order).notna()
+    in_cyber = set(passing.loc[passing["domain"] == "cyber", "source"])
+    cyber = tuple(name for name in order if name in in_cyber)
+    cyber_only = tuple(name for name in cyber if recorded.loc[name].sum() == 1)
+    present = set(passing["domain"])
+    groups: dict[tuple[pd.Timestamp, str], list[str]] = {}
+    for domain in DOMAINS:
+        recording = recorded.index[recorded[domain]]
+        if (
+            domain not in present
+            or recording.empty
+            or any(kinds[name] != "static" for name in recording)
+        ):
+            continue
+        ends = [source_end(events[events["source"] == name]) for name in recording]
+        last = max(day for day, _ in ends)
+        if last >= today:
+            continue
+        covers = max((c for day, c in ends if day == last), key=COVERS_ORDER.index)
+        groups.setdefault((last, covers), []).append(domain)
+    ends_by_date = tuple(
+        DomainEnd(last, covers, tuple(domains))
+        for (last, covers), domains in sorted(
+            groups.items(),
+            key=lambda item: (item[0][0], COVERS_ORDER.index(item[0][1])),
+        )
+    )
+    if not cyber and not ends_by_date:
+        return None
+    return DomainNote(cyber, cyber_only, ends_by_date)
+
+
+@dataclass(frozen=True)
 class Tables:
     """What the page shows for one filter state: shared by the sessions, read only."""
 
     month_sources: pd.DataFrame
     stops: list[SourceStop]
     shown: Shown | None
+    domain_note: DomainNote | None
 
 
 def source_links(
@@ -1918,6 +2081,7 @@ def registry_tables(
         order,
         short_names=SOURCE_NAMES,
         gap_reasons={name: source.gap_reason for name, source in SOURCES.items()},
+        kinds={name: source.kind for name, source in SOURCES.items()},
     )
 
 
@@ -1929,6 +2093,7 @@ def build_tables(
     *,
     short_names: Mapping[str, str],
     gap_reasons: Mapping[str, str],
+    kinds: Mapping[str, str],
 ) -> Tables:
     """Compute the tables of the page for one filter state.
 
@@ -1945,6 +2110,7 @@ def build_tables(
         gap_reasons: The reason of each source that has a gap at its end, empty
             for a source with no gap. A source with a reason publishes with a delay
             or no more.
+        kinds: The `kind` of each source: "static" for a frozen snapshot.
 
     Returns:
         The tables, with `shown` None when no event passes.
@@ -1987,13 +2153,14 @@ def build_tables(
         today=today,
         days=filters.days,
     )
+    note = domain_note(events, passing, order=order, kinds=kinds, today=today)
     rows = (
         passing
         if filters.days is None
         else passing[passing["line_date"] >= period_start(today, filters.days)]
     )
     if rows.empty:
-        return Tables(month_sources, stops, None)
+        return Tables(month_sources, stops, None, note)
     listed = scope[member(scope["cluster_id"], rows["cluster_id"])]
     lines = incident_lines(
         scope, rows, fields=LINE_FIELDS, names=short_names, listed=listed
@@ -2028,4 +2195,4 @@ def build_tables(
         first_day=first_covered_day(scope["date"], today, filters.days),
         bars=country_only(rows, lines, filters.countries),
     )
-    return Tables(month_sources, stops, shown)
+    return Tables(month_sources, stops, shown, note)
