@@ -476,6 +476,19 @@ def count_tiles(
     )
 
 
+def small(text: str) -> str:
+    """Return markdown that draws a text small, with the contrast that a link needs.
+
+    `st.caption` draws at 60% opacity, which puts the colour of a link under 4.5:1
+    (WCAG 2.2, 1.4.3), so a text that holds a link is not a caption. A text with no
+    link can stay one. The directive does not span a list: wrap each item.
+
+    Args:
+        text: Markdown text.
+    """
+    return f":small[{text}]"
+
+
 def map_credit(links: Iterable[CreditLink]) -> None:
     """Show the credit of the tiles of the map right under it.
 
@@ -484,7 +497,7 @@ def map_credit(links: Iterable[CreditLink]) -> None:
     Args:
         links: The links of the credit, from `basemap.Basemap.credit`.
     """
-    st.caption(" ".join(f"[{link.text}]({link.url})" for link in links))
+    st.markdown(small(" ".join(f"[{link.text}]({link.url})" for link in links)))
 
 
 @contextmanager
