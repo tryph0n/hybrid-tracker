@@ -29,6 +29,23 @@ them, so the room and the words change:
 A check of each page load in the browser tests fails on a cut text. The decision
 does not change.
 
+2026-12-26: issue #820 (Part 1) keeps the buttons of a chart off its texts. On a
+touch screen plotly.js always shows them, at the top right of the figure, and on a
+phone they lay over an entry of the legend:
+
+- Each chart has a strip of 28 px at its top for the buttons, on the dashboard and on
+  the front page. The legend starts under the strip, and the figure is higher by the
+  strip, so the plot keeps its height. On a phone, a legend of more than one line
+  takes its other lines from the plot. Fewer entries on the first line of the legend
+  was not taken: the room beside the buttons depends on the language and the width.
+- The icons of the buttons have one grey, #898781, in both themes, also under the
+  pointer: 3.59:1 on the light page and 5.00:1 on the dark one (WCAG 2.2, 1.4.11, asks
+  3:1). A colour for each theme was not taken: a chart that is open when the browser
+  changes theme keeps the colour of the old theme, about 1:1 on the new page.
+
+A check of each page load in the browser tests fails on a text under the buttons and
+on an icon under 3:1. The decision does not change.
+
 2026-12-26: issue #253 notes that the static front page, "built by the data run"
 in the table under "Its two limits", is also built by the deploy workflow and by
 hand (`pages.yml`). The decision does not change.

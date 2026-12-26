@@ -1238,6 +1238,21 @@ calls the same function for their links. To fix such a fault, use a shorter text
 with the same meaning in both languages, or a caption, which wraps; the room of a
 tile is in the text under `blocks.TILE_MIN_WIDTH`.
 
+`check_page` also reads the button bar of each chart and of each table
+(`button_bar_faults`). plotly.js and Streamlit draw it over the page, and a touch
+screen always shows the bar of a chart. The check fails in two cases, and its message
+names the page:
+
+- A bar covers a text, for example an entry of a legend or the line above a table. The
+  message quotes the text. To fix it, call `charts.set_layout`, which keeps a strip of
+  `BUTTON_BAR_PX` at the top of a figure for the bar and puts the legend under it.
+- An icon of a chart button is under 3:1 on the colour of the page (WCAG 2.2, 1.4.11),
+  for which axe has no rule. `charts.BUTTON_COLOR` holds the colour and its reason.
+
+It reads the page as it opens, and not what a canvas draws: the cells of a table and
+the labels of a map. `browser_tests/test_front_page.py` calls the same function for the
+front page on a phone.
+
 CI runs the browser tests on 2 workers (`-n 2 --dist loadgroup`), which cut the
 step from a median of 207 s to 116 s in the trial of #799 (3 workers gave the
 same median, 4 were slower). Without `-n` the tests run one after the other, as
@@ -1362,8 +1377,10 @@ keep `if:` out of these jobs, so a required check always runs.
   any violation except two kinds of `color-contrast` nodes: the text of a disabled
   widget (WCAG 2.2, 1.4.3 gives it no contrast requirement), and, in the dark theme, the
   label of the selected segment of the language switch and of the "Place" choice while
-  it measures 3.5:1 or more (the limit of #592), and a check that no tile or page
-  link cuts its text (`cut_text_faults`); the check of the checks,
+  it measures 3.5:1 or more (the limit of #592), a check that no tile or page
+  link cuts its text (`cut_text_faults`), and a check that no button bar of a chart or
+  a table covers a text and that the icons of the chart buttons reach 3:1
+  (`button_bar_faults`); the check of the checks,
   `test_checks.py`, serves its small apps from the checkout on the runner), and uploads the
   screenshots as the artifact `browser-screenshots`, also when a test fails.
   The browser step times out at 12 minutes and the job at 20, so a slow run still uploads the screenshots. It needs no secret, and it is a required check (see "Protect main").
