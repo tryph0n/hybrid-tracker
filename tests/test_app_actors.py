@@ -250,7 +250,7 @@ def test_the_table_of_the_states_follows_the_captions_and_lists_every_state_and_
         for i, leaf in enumerate(leaves)
         if leaf.type == "caption" and leaf.value.startswith("Each count is")
     )
-    assert kinds[each_count + 1 : each_count + 3] == ["header", "dataframe"]
+    assert kinds[each_count + 1 : each_count + 4] == ["header", "space", "dataframe"]
 
 
 def test_the_origin_column_counts_the_origin_only_incidents_and_the_sentence_links_the_data_page(

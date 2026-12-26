@@ -302,6 +302,7 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
         "assessed": gettext("Assessed"),
         "claimed": gettext("Claimed"),
     }
+    toolbar_space()
     st.dataframe(
         top[["state", "incidents", *levels, "origin_only"]],
         alt=gettext("States named by the sources, with the incidents at each level"),
@@ -731,6 +732,16 @@ def incident_table(
     )
 
 
+def toolbar_space() -> None:
+    """Keep the text above a table clear of the toolbar of the table.
+
+    The toolbar of `st.dataframe` lies over the end of the element above the
+    table, and a touch screen always shows it. Call this between a table and a
+    text that can be as wide as a phone.
+    """
+    st.space("xsmall")
+
+
 def chart_table(table: pd.DataFrame, alt: str, caption: str = "") -> None:
     """Draw the table behind a chart: its first column is text, pinned, and the others are counts.
 
@@ -741,6 +752,7 @@ def chart_table(table: pd.DataFrame, alt: str, caption: str = "") -> None:
     """
     if caption:
         st.caption(caption)
+        toolbar_space()
     label, *numbers = table.columns
     st.dataframe(
         table,
