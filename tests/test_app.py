@@ -1,6 +1,5 @@
 """The dashboard run headless with AppTest, on samples."""
 
-import base64
 import collections
 import copy
 import dataclasses
@@ -16,7 +15,6 @@ from datetime import date
 from unittest.mock import create_autospec
 from urllib.parse import parse_qs
 
-import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -41,6 +39,7 @@ from conftest import (
     recorded_payloads,
     set_hub_fakes,
 )
+from figure_helpers import decoded
 from streamlit.elements.lib import policies
 from streamlit.proto.Block_pb2 import Block
 from streamlit.proto.Metric_pb2 import Metric as MetricProto
@@ -1442,8 +1441,8 @@ def incidents_with(at: AppTest, sources: list[str]) -> AppTest:
     return open_page(at, "events")
 
 
-def credit_captions(at: AppTest) -> list[str]:
-    return [c.value for c in at.caption if c.value.startswith("Credits of the CC BY")]
+def credit_texts(at: AppTest) -> list[str]:
+    return [m.value for m in at.markdown if m.value.startswith(":small[Credits of")]
 
 
 def test_the_two_downloads_hold_the_rows_of_their_licence(
@@ -1486,9 +1485,9 @@ def test_the_credits_under_each_button_name_the_sources_of_its_file_only(
     serve_with_eurepoc(monkeypatch, tmp_path)
     at = incidents_with(run_app(), ["eodi", "eurepoc"])
 
-    by, by_nc = credit_captions(at)
-    assert by.startswith("Credits of the CC BY file:")
-    assert by_nc.startswith("Credits of the CC BY-NC file:")
+    by, by_nc = credit_texts(at)
+    assert by.startswith(":small[Credits of the CC BY file:]")
+    assert by_nc.startswith(":small[Credits of the CC BY-NC file:]")
     for text in (by, by_nc):
         for reference in REFERENCES.values():
             assert reference.citation in text
@@ -1508,18 +1507,16 @@ def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_liste
 
     assert downloads.latest(CC_BY_FILE).disabled
     assert not downloads.latest(CC_BY_NC_FILE).disabled
-    captions = [c.value for c in at.caption]
-    after = captions[
-        captions.index("No row of the selection comes from a CC BY source.") + 1
-    ]
-    assert after.startswith("Credits of the CC BY-NC file:")
-    assert len(credit_captions(at)) == 1
+    texts = [e.value for e in at.main if e.type in ("caption", "markdown")]
+    after = texts[texts.index("No row of the selection comes from a CC BY source.") + 1]
+    assert after.startswith(":small[Credits of the CC BY-NC file:]")
+    assert len(credit_texts(at)) == 1
     at = incidents_with(at, ["eodi", "eurepoc"])
     assert not downloads.latest(CC_BY_FILE).disabled
     assert "No row of the selection comes from a CC BY source." not in [
         c.value for c in at.caption
     ]
-    assert len(credit_captions(at)) == 2
+    assert len(credit_texts(at)) == 2
 
 
 def test_the_overview_lists_the_five_latest_incidents_newest_first_with_no_download(
@@ -2449,15 +2446,16 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         for item in page_links(at)
         if item.proto.page_script_hash == calc_hash("events")
     ]
-    assert len(incidents_links) == 4
+    assert len(incidents_links) == 5
     assert kinds == [
         "markdown",
         *WHERE_TILE_KINDS,
         "flex_container",
         "subheader",
         "plotly_chart",
+        "markdown",
         "caption",
-        "caption",
+        "page_link",
         "Markers and legend",
         "markdown",
         "markdown",
@@ -2470,6 +2468,8 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         "toggle",
         "plotly_chart",
         "markdown",
+        "caption",
+        "space",
         "dataframe",
         "flex_container",
         "header",
@@ -2479,17 +2479,19 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
     ]
     assert section[23].value == "8 incidents at a place"
     assert "approximate" in section[26].value
-    assert section[35].value == f"9 {BARS_TITLE}"
-    assert section[38].value.startswith(BARS_LIMIT)
-    assert section[41].value == "Incidents per country"
+    assert section[36].value == f"9 {BARS_TITLE}"
+    assert section[39].value.startswith(BARS_LIMIT)
+    assert section[44].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 3
-    assert section[25].value.startswith("[OpenFreeMap](https://openfreemap.org) ")
+    assert section[25].value.startswith(
+        ":small[[OpenFreeMap](https://openfreemap.org) "
+    )
     map_figure = pio.from_json(section[24].proto.spec)
-    assert pio.from_json(section[37].proto.spec) == bars_chart(at)
+    assert pio.from_json(section[38].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
-    assert pio.from_json(section[42].proto.spec).data[0].type == "choropleth"
+    assert pio.from_json(section[45].proto.spec).data[0].type == "choropleth"
 
 
 def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
@@ -2599,6 +2601,11 @@ def test_the_table_under_the_bars_lists_the_bars_in_their_order_with_the_same_co
     germany = table[table["Country"] == "Germany"].iloc[0]
     assert (germany[NO_POINT_COLUMN], germany["Information"]) == (3, 3)
     assert pd.isna(germany["Air"])
+    assert (
+        "An empty cell means no incident. "
+        "When the table is wider than the page, scroll it sideways to see every domain."
+        in captions(map_page)
+    )
     assert list(table.columns) == [
         "Country",
         ALL_INCIDENTS_COLUMN,
@@ -2676,9 +2683,9 @@ def map_and_credit(at: AppTest):
 
 def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
     credit = (
-        "[OpenFreeMap](https://openfreemap.org) "
+        ":small[[OpenFreeMap](https://openfreemap.org) "
         "[© OpenMapTiles](https://openmaptiles.org/) "
-        "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
+        "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)]"
     )
     for theme in ["light", "dark"]:
         at = AppTest.from_file(str(APP), default_timeout=30)
@@ -2693,7 +2700,7 @@ def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
             assert trace.marker.color == colours[trace.name]
             assert trace.marker.opacity == 0.85
             assert trace.textfont.family == "Noto Sans Bold"
-        assert caption.type == "caption"
+        assert caption.type == "markdown"
         assert caption.value == credit
 
 
@@ -2734,9 +2741,9 @@ def test_the_credit_marks_the_openstreetmap_text_and_keeps_the_link_targets(
     open_page(at, "map")
     _, caption = map_and_credit(at)
     assert caption.value == (
-        "[OpenFreeMap](https://openfreemap.org) "
+        ":small[[OpenFreeMap](https://openfreemap.org) "
         "[© OpenMapTiles](https://openmaptiles.org/) "
-        "[[fr] © OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
+        "[[fr] © OpenStreetMap contributors](https://www.openstreetmap.org/copyright)]"
     )
 
 
@@ -3371,15 +3378,6 @@ def test_every_chart_turns_scroll_zoom_off(request, page, charts):
     assert all(config["scrollZoom"] is False for config in configs)
 
 
-def decoded(values) -> list:
-    """The values of a trace: Plotly 7 sends numeric arrays as base64."""
-    if isinstance(values, dict):
-        return np.frombuffer(
-            base64.b64decode(values["bdata"]), dtype=values["dtype"]
-        ).tolist()
-    return list(values)
-
-
 def stop_marks(fig) -> list[tuple[str, pd.Timestamp]]:
     """The label and the date of each line that marks a source stop."""
     lines = [pd.Timestamp(shape.x0) for shape in fig.layout.shapes]
@@ -3537,9 +3535,13 @@ def blocks(at: AppTest) -> dict[str, list[str]]:
 def test_the_chart_details_sit_in_blocks_closed_on_load(sample_data_dir, monkeypatch):
     set_today(monkeypatch, "2026-12-02")
     at = run_app()
-    assert [block.label for block in at.expander] == BLOCKS_UNDER_OVERVIEW_CHARTS
+    details = [b for b in at.expander if not b.label.endswith(", as a table")]
+    assert [block.label for block in details] == BLOCKS_UNDER_OVERVIEW_CHARTS
     assert not any(block.proto.expanded for block in at.expander)
-    assert all(block.proto.type == Block.Expandable.COMPACT for block in at.expander)
+    assert all(block.proto.type == Block.Expandable.COMPACT for block in details)
+    tables = [b for b in at.expander if b.label.endswith(", as a table")]
+    assert len(tables) == 2
+    assert all(b.proto.type == Block.Expandable.DEFAULT for b in tables)
     bordered = " ".join(bordered_notes(at))
     assert "Counts follow source coverage" in bordered
     assert not any(
@@ -4474,7 +4476,10 @@ def test_the_about_page_has_no_dataset_line_and_links_the_data_page_and_the_cred
     )
 
 
-CHOICE_HINT = "Choose a line of the table to see what each source records."
+CHOICE_HINT = (
+    "Choose a line of the table to see what each source records. "
+    "With the keyboard, move to the line and press Shift+Space."
+)
 
 
 def choose(at: AppTest, *positions: int) -> AppTest:
@@ -4526,6 +4531,7 @@ def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_but
     assert not expander.proto.expanded
     stored = next(t.value for t in at.table if "`event_status`" in t.value.index)
     assert list(stored.index) == [f"`{c}`" for c in PUBLISHED_COLUMNS]
+    assert stored.index.name == "Field"
     assert list(stored.columns) == [
         "EODI",
         "Leiden",
@@ -4642,7 +4648,9 @@ def draw_panel_and_table() -> None:
     row = {column: [f"{column}-x"] for column in INCIDENT_FIELDS}
     row["date"] = row["end_date"] = [pd.Timestamp("2025-10-04")]
     row["date_precision"] = ["day"]
-    blocks.incident_table(pd.DataFrame(row), [], columns=list(INCIDENT_FIELDS))
+    blocks.incident_table(
+        pd.DataFrame(row), [], "Incidents", columns=list(INCIDENT_FIELDS)
+    )
 
 
 @pytest.mark.parametrize("lang", ["en", "fr"])
@@ -4954,11 +4962,14 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
         "grid_container",
         "page_link",
         "header",
+        "space",
         "dataframe",
         "caption",
         "page_link",
         "flex_container",
+        "expander",
         "flex_container",
+        "expander",
         "flex_container",
         "caption",
     ]
@@ -4966,22 +4977,24 @@ def test_the_overview_draws_its_blocks_in_order_and_opens_only_four_pages(
     assert top[figures + 2].value == "Place given by the sources"
     assert top[figures + 4].proto.label == "See them on the map (Geography)"
     assert top[figures + 5].value == "Latest incidents"
-    card = top[figures + 9]
+    card = top[figures + 10]
     assert card.proto.flex_container.border
     assert card.children[0].value == "Incidents per month"
-    domains = top[figures + 10]
+    assert top[figures + 11].label == "Incidents per month, as a table"
+    domains = top[figures + 12]
     assert domains.proto.flex_container.border
     assert domains.children[0].value == "Incidents per domain"
-    assert [child.type for child in top[figures + 11].children.values()] == [
+    assert top[figures + 13].label == "Incidents per domain, as a table"
+    assert [child.type for child in top[figures + 14].children.values()] == [
         "column",
         "column",
     ]
-    left, right = top[figures + 11].children.values()
+    left, right = top[figures + 14].children.values()
     assert next(iter(left.children.values())).value.startswith("Countries affected")
     assert next(iter(right.children.values())).value.startswith(
         "States named by the sources"
     )
-    assert top[figures + 12].value.startswith("Each bar is the share")
+    assert top[figures + 15].value.startswith("Each bar is the share")
     assert [tile[0] for tile in tiles_of(at)] == ["At a place", "In a country only"]
     assert len(at.get("plotly_chart")) == 2
     assert "Where" not in [header.value for header in at.main.header]
@@ -5440,12 +5453,13 @@ def test_the_hint_stands_under_the_place_filter_and_the_downloads_on_one_row_bef
     assert kinds[start:] == [
         "button_group",
         "info",
+        "space",
         "dataframe",
         ("flex_container", Block.FlexContainer.HORIZONTAL),
-        "caption",
-        "caption",
+        "markdown",
+        "markdown",
     ]
-    row = elements[start + 3]
+    row = elements[start + 4]
     assert [b.proto.label for b in row.children.values()] == [
         "Download selection, CC BY (CSV)",
         "Download selection, CC BY-NC (CSV)",

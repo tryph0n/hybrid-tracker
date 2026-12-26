@@ -10,6 +10,7 @@ from app import cache, option_labels, overview, sidebar
 from app.blocks import (
     Tile,
     TileLink,
+    data_table,
     domain_mix_card,
     draw_link,
     filter_link,
@@ -183,12 +184,14 @@ def country_panels(
         incidents_page: The Incidents page.
     """
     tiles(shown, incidents_page, code)
-    overview.timeline(shown, stops, filters, theme, data_date, level=3)
-    domain_mix_card(gettext("Domains"), shown.in_domain, theme, level=3)
+    name = country_name(code)
+    overview.timeline(shown, stops, filters, theme, data_date, level=3, group=name)
+    domain_mix_card(gettext("Domains"), shown.in_domain, theme, level=3, group=name)
     st.subheader(gettext("Latest incidents"))
     incident_table(
         shown.lines.head(LATEST),
         shown.link_sources,
+        formats.join(gettext("Latest incidents"), name),
         columns=("date", "title", "domain_label"),
     )
     st.caption(
@@ -263,8 +266,11 @@ def ranking_table(ranking: pd.DataFrame, theme: charts.Theme) -> None:
         )
     )
     bar_help = gettext("The bar runs from 0 to the highest value of this column.")
-    st.dataframe(
+    data_table(
         ranking[["rank", "country", "events", "main_domain"]],
+        alt=gettext(
+            "Ranking of the states, with the incidents and the main domain of each"
+        ),
         hide_index=True,
         placeholder="",
         column_config={

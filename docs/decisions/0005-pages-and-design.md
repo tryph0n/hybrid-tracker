@@ -107,6 +107,11 @@ for each published column and one column for each source. Reason: the table
 and its detail spoke two vocabularies for one incident, so the reader had to
 open the definitions to join them.
 
+2026-12-26: issue #72 adds the keys to the hint of the Incidents page: "With the
+keyboard, move to the line and press Shift+Space." Reason: Space and Enter open
+the cell and choose nothing, and no text of the page named the keys that choose a
+line. The decision does not change.
+
 2026-12-22: issue #628 puts the hint of the Incidents page, "Choose a line of the
 table to see what each source records.", in an information box right above the
 table, drawn once the list is not empty and kept when a line is chosen. Reason:
@@ -477,6 +482,54 @@ found one sentence and a link. A statement stays in one place, so the section
 "Licences" of the About page keeps the licence of the code and the link to
 Credits, and names the Data and method section for the datasets. The decision
 does not change.
+
+2026-12-26: issue #72 gives each chart a name and either a table or a link, on
+the dashboard and on the front page (WCAG 2.2, techniques G73 and G14). The
+rules for a chart, with their reasons:
+
+- The table of a chart on Overview and Countries affected sits in an expander
+  of the default type under its card, because a table is never in a card (rule
+  of the tables, below). The expander is closed on load and draws its table
+  only when it is open, as the expanders of Actors do, because the free host
+  has little CPU.
+- On Actors the charts are already in an expander, and Streamlit advises
+  against an expander in an expander. So one switch for each group of charts,
+  off on load, draws the tables of the group. A group that names no country
+  has no countries table.
+- A table has the same counts as its chart. Where a cell can be empty, a note
+  above the table says that an empty cell means no incident. For a timeline, it
+  also says that a week or month with no incident has no row.
+- A table that a phone cannot show whole has a last sentence in its note: when
+  the table is wider than the page, scroll it sideways to see every domain. At
+  a width of 390 px the table of the months ends right after "Cyber", with no
+  cut column and no scrollbar, so a reader can miss the counts of the hidden
+  domains. Streamlit does not tell the script the width of the screen, so the
+  sentence also shows where the whole table is in view, and its first words
+  keep it true there. The front page has the same sentence and shows it on a
+  narrow screen only.
+- The two maps have a link and not a table, because a second copy of a long
+  list on the same page helps no reader.
+- The card of the points map on Geography holds the link "At a place" to the
+  Incidents page, with the filters of the view, because the tile above has the
+  same link, and a reader who goes to the map by its heading does not pass the
+  tiles. Both have the same text, because one list has one label on every
+  page. The card has no link when no incident has a point.
+- The static front page has the same link under its points map, with the text
+  "List the incidents on the map" and the address of the Incidents page with
+  the choice "located" (`where=located`), which lists the incidents that have a
+  point, the ones that the map shows. The text is not "At a place": the visitor
+  of the front page sees a map and the sentence "8 of 18 incidents have a point
+  on the map", and "at a place" is a word of the filters of the dashboard. The
+  link stands alone, with no tile or card title that names the list, so its
+  text says where it goes (WCAG 2.2, 2.4.4 Link Purpose in Context; record
+  rule: each link names its list). The page has no link when no incident has a
+  point.
+- A chart whose table or link is already on its page gets no second one: the
+  bars of the incidents in a country only (their table), the coverage chart
+  (the Sources table) and the countries map (the link "Rank the countries").
+  The GNSS layer has no table, because its data is one value for each map cell.
+
+The decision does not change.
 
 2026-12-02: issue #315 changed the layout of the Map page. It replaced the one
 wide map with a switch between incidents and countries by four charts: two

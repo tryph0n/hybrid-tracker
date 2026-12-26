@@ -424,6 +424,12 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   see a name that a constant holds, so
   `test_each_icon_constant_of_the_app_is_a_known_material_icon` validates each
   module constant of `blocks.py` whose name ends in `_ICON`.
+- Each chart has an accessible name, and a table or a link. `tests/test_accessible_names.py`
+  fails when a chart or table call has no `alt`, and names its file and line; it also
+  fails when two charts or tables of Overview, Countries affected or Actors have the
+  same name, with their tables open; `tests/test_app_chart_tables.py` checks that a
+  closed expander or an off switch draws no table, and the link "At a place" of the points map;
+  `tests/test_chart_tables.py` checks that each table has the counts of its chart.
 - The CSS of the app follows record 0005, "Custom CSS". `tests/test_css.py`
   checks it: `test_each_css_function_of_the_app_is_on_the_list` scans `src/` for each
   function that holds a `<style` literal;
@@ -1062,6 +1068,9 @@ names.
 | alias | alias |
 | table (data table: quality table, published tables) | table (table de qualité, tables publiées) |
 | table drawn on a page (Sources table) | tableau (tableau Sources) |
+| chart, bar chart | graphique, diagramme à barres |
+| map (a chart) | carte |
+| field (of a record) | champ |
 | GNSS interference | interférences GNSS |
 | layer (on the map), cell (H3), outline | couche, cellule, contour |
 | aircraft, aircraft-hour | aéronef, heure-aéronef (plural heures-aéronef) |
@@ -1178,10 +1187,46 @@ uv run --group browser pytest browser_tests --base-url http://127.0.0.1:8501 --c
 docker rm -f tracker-local
 ```
 
-`--base-url` takes another address, for example another port. The screenshots
-go to `browser-screenshots/` (`--screenshots-dir` changes it). Do not start or
+Against an app started from the checkout, not a container, compile the French
+catalogue first, because the `.mo` files are not committed:
+`uv run pybabel compile -d src/tracker/locales`. `--base-url` takes another address,
+for example another port. The screenshots go to `browser-screenshots/` (`--screenshots-dir` changes it). Do not start or
 stop another container while the tests run: a Docker network change drops the
 requests of the browser. `uv run pytest` with no path runs no browser test.
+
+Each page load of the app in these tests goes through `check_page`, which also scans
+the page with axe (`axe-playwright-python`, in the `browser` group). A violation fails the
+test, and the first line of the message names the page, the rule and the element. The
+scan leaves out two kinds of `color-contrast` nodes and nothing else (an axe context
+that excludes an element would hide every rule on it):
+
+- the text of a disabled widget, read in the page as an element container
+  (`data-testid="stElementContainer"`) that holds a disabled `input`: WCAG 2.2,
+  1.4.3 sets no contrast for an inactive component. On the pages with no filter the
+  sidebar draws its filters disabled;
+- in the dark theme, the label of the selected segment of `st.segmented_control` with
+  the key `language` or `where`, while its contrast is 3.5:1 or more (the limit of the
+  dark palette, #592). A lower value is a new fault and fails.
+
+Another low-contrast text is a fault to fix, not a case to add to this list. A test
+of a page that does not use `check_page` calls `axe_faults(page, theme)`, so the scan
+has one definition.
+
+The scan reads the whole page: it grows the viewport to the height of the content
+first, because Streamlit scrolls inside a clipped container, and axe leaves out of
+`color-contrast` each text outside the visible part of such a container. A text below
+the first screen would otherwise pass with any contrast.
+
+The scan does not judge the contrast of these texts, so check them in another way:
+
+- the text of a chart (axe cannot decide, and the scan reports only violations);
+- the cells of a table and the labels of the map (drawn in a canvas);
+- the content of an iframe;
+- what a click opens, except the detail of an incident with "All fields" open
+  (`browser_tests/test_incidents_detail.py`);
+- the options that scroll inside a filter;
+- the closed sidebar at phone width;
+- the end of the sidebar when it is longer than the page (About).
 
 CI runs the browser tests on 2 workers (`-n 2 --dist loadgroup`), which cut the
 step from a median of 207 s to 116 s in the trial of #799 (3 workers gave the
@@ -1198,7 +1243,14 @@ process. It checks that the page and the charts take the theme that the visitor
 chose (System, Light or Dark, kept in the local storage of the browser) or else
 the colour scheme of the browser, that the control of the theme in the band
 works with the keyboard and keeps its choice from page to page, and that the
-band fits a phone screen.
+band fits a phone screen. It also scans the front page and the privacy page, in
+both languages and both themes, with `axe_faults` of `browser_tests/checks.py`,
+the function that `check_page` calls, so there is one scan and no copy. The
+front page is scanned with each `details` element open (the table and the help
+blocks), because axe leaves out the content of a closed one. A last test opens
+the table of the timeline on a phone and checks that the table scrolls sideways
+in its own block with its first column in view, that the sentence on the scroll
+shows there and not at 1280 px, and that the page does not scroll sideways.
 
 ## Pipeline
 
@@ -1296,7 +1348,12 @@ keep `if:` out of these jobs, so a required check always runs.
   of these checks, and no step starts or stops a container after that. The first container
   must also log the line `start: Arrow memory pool: system`. The check then runs `browser_tests` against the first container on 2 workers (`-n 2 --dist loadgroup`; the page
   list, in both languages, both themes and both widths, plus the address bar,
-  the language switch and the swipe over the charts; the check of the checks,
+  the language switch and the swipe over the charts; each page load also runs an axe
+  scan (`axe_faults` in `browser_tests/checks.py`, called by `check_page`) that fails on
+  any violation except two kinds of `color-contrast` nodes: the text of a disabled
+  widget (WCAG 2.2, 1.4.3 gives it no contrast requirement), and, in the dark theme, the
+  label of the selected segment of the language switch and of the "Place" choice while
+  it measures 3.5:1 or more (the limit of #592); the check of the checks,
   `test_checks.py`, serves its small apps from the checkout on the runner), and uploads the
   screenshots as the artifact `browser-screenshots`, also when a test fails.
   The browser step times out at 12 minutes and the job at 20, so a slow run still uploads the screenshots. It needs no secret, and it is a required check (see "Protect main").
@@ -1541,7 +1598,7 @@ Required checks, the jobs of `ci.yml`, by name:
 | `Tests` | The test suite. |
 | `Docs` | The architecture page, the docs build and the Mermaid diagrams. |
 | `Changelog` | The data entries and the commit links. |
-| `Docker build check` | The image builds, answers its health check, does a good warm-up from its snapshot with no network, and every page of the started container loads in a real browser with no fault (languages, themes and widths). |
+| `Docker build check` | The image builds, answers its health check, does a good warm-up from its snapshot with no network, and every page of the started container loads in a real browser with no fault and no axe violation (languages, themes and widths; two kinds of `color-contrast` nodes are left out, see "Run the browser tests"). |
 
 Not required, on purpose:
 
@@ -1598,7 +1655,7 @@ A failed run shows a red job in Actions. Read the log of that job first. The job
 | Docs, Mermaid diagrams, pins | The log says `overrides.mermaid in scripts/mermaid/package.json is X, mermaid_version in docs/conf.py is Y`: the override is missing or differs from the pin | Set `overrides.mermaid` in `scripts/mermaid/package.json` to `mermaid_version`, run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid`, and commit the lockfile. |
 | Docs, Mermaid diagrams, range | The log says `mermaid-cli X needs mermaid R, docs/conf.py pins Y`: the pin is outside the range of the installed mermaid-cli | Move `@mermaid-js/mermaid-cli` to a version whose range includes the pin (`npm view @mermaid-js/mermaid-cli@<version> dependencies.mermaid`), or move the pin in `docs/conf.py` and the override together. Then run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid` and commit the lockfile. |
 | Docs, Mermaid diagrams, range unreadable | The log says `Cannot read the mermaid range of mermaid-cli X (R)`: mermaid-cli declares a range that is not a caret range of a version from 1.0.0. Or it says `Cannot read the pinned Mermaid version V: expected X.Y.Z`: `mermaid_version` in `docs/conf.py` is a pre-release or another form | Read the range (`npm view @mermaid-js/mermaid-cli@X dependencies.mermaid`). Pick a mermaid-cli version with a caret range, or extend `pin_problem` in `scripts/check_mermaid.py` to the new form. For the pin, set `mermaid_version` and `overrides.mermaid` to a release `X.Y.Z`. |
-| Docker build check | A broken `Dockerfile`, a missing file in a `COPY`, an app that does not start, does not answer on `/_stcore/health`, or logs `start: Warm-up failed` with no network (an import error, a wrong snapshot folder or no snapshot), or a browser test fails (a page raises an exception, stops before its key elements, draws an empty chart, or a swipe moves a chart) | Read the log: it shows the build error, the container log or the test that failed, with the page and the fault. Download the artifact `browser-screenshots` of the run to see the pages. Run `docker build .` locally and fix it, or run the browser tests (see "Run the browser tests"). |
+| Docker build check | A broken `Dockerfile`, a missing file in a `COPY`, an app that does not start, does not answer on `/_stcore/health`, or logs `start: Warm-up failed` with no network (an import error, a wrong snapshot folder or no snapshot), or a browser test fails (a page raises an exception, stops before its key elements, draws an empty chart, shows an axe violation, or a swipe moves a chart) | Read the log: it shows the build error, the container log or the test that failed, with the page and the fault (an axe fault names the rule and the element). Download the artifact `browser-screenshots` of the run to see the pages. Run `docker build .` locally and fix it, or run the browser tests (see "Run the browser tests"). |
 | Docker image | A broken `Dockerfile` that the check missed, an expired token, a wrong namespace, a Docker Hub outage, an image that does not start with no network, a pushed image whose layers differ from the scanned image | For a build error, run `docker build .` locally and fix it. Else check `DOCKERHUB_TOKEN` and `DOCKER_IMAGE`, then re-run the failed `deploy.yml` run. For a failed start check, read the container log in the step. For a failed layer comparison, re-run the failed `deploy.yml` run: it builds, scans and pushes the tag again. |
 | Deploy to Render | Render rejected the hook call: 404, the hook URL is old or wrong; 400, the image is not in the repository of the Render service; 409, the service is suspended or the workspace cannot deploy. Or the step "Wait for the new image to answer" failed: the app did not serve the tag of the run at `/app/static/version.txt` within 10 minutes, because the new image does not start or Render keeps the old one | 404: copy the hook from Render (Settings, Deploy Hook) and set the secret again. 400: make `DOCKER_IMAGE` the repository of the Render service. 409: resume the service. Wait failure: read the deploy logs in Render, check `PORT` and the health check path, and open the app address to see which tag it serves. Then re-run the failed `deploy.yml` run. |
 | Hugging Face publish | `invalid_grant`: the Trusted Publisher claims do not match, or one of the two datasets has no Trusted Publisher; or a Hugging Face outage | Check the Trusted Publisher settings, then run the job again. The upload is idempotent. |

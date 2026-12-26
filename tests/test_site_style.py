@@ -23,7 +23,7 @@ DARK_BLOCK = re.compile(
 CHOSEN_DARK_BLOCK = re.compile(r':root\[data-theme="dark"\]\{([^{}]*)\}')
 CHOSEN_LIGHT_BLOCK = re.compile(r':root\[data-theme="light"\]\{([^{}]*)\}')
 ROOT_BLOCK = re.compile(r":root\{([^{}]*)\}")
-FOCUS_RULE = "a:focus-visible,button:focus-visible,select:focus-visible,.modebar-btn:focus-visible"
+FOCUS_RULE = "a:focus-visible,button:focus-visible,select:focus-visible,.table-scroll:focus-visible,div.js-plotly-plot .plotly .modebar-btn:focus-visible"
 TEXT_RATIO = 4.5
 OUTLINE_RATIO = 3.0
 
@@ -98,7 +98,7 @@ def test_the_rules_hold_no_colour_literal_and_the_page_follows_the_system_settin
     _, _, rules, plain = sheet
 
     assert "color-scheme:light dark" in css
-    assert css.count("@media") == 1
+    assert css.count("@media (prefers-color-scheme") == 1
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", plain)
     assert rules["body"]["background"] == "var(--page)"
     assert rules["a"]["color"] == "var(--link)"

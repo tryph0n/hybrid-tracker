@@ -8,10 +8,12 @@ from app.blocks import (
     chart_blocks,
     chart_card,
     chart_config,
+    chart_table,
     count_tiles,
     draw_link,
     incident_table,
     map_credit,
+    place_link,
     rank_countries_link,
     where_parts,
 )
@@ -23,7 +25,10 @@ from tracker.display.steps import map_inputs
 from tracker.display.texts import (
     count_title,
     country_only_caption,
+    empty_cell_note,
+    points_map_alt,
     split_line,
+    where_label,
 )
 from tracker.display.views import (
     BARS_SHOWN,
@@ -99,11 +104,20 @@ def render_where(
                     map_layer(on),
                 ),
                 config=chart_config(),
+                alt=points_map_alt(on is not None),
             )
             map_credit(inputs.base.credit)
             if layer is not None:
                 layer_controls(layer, theme)
             st.caption(inputs.approximate)
+            draw_link(
+                place_link(
+                    where_label("located", split.at_sea),
+                    incidents_page,
+                    incidents_params,
+                    "located",
+                )
+            )
             chart_blocks(inputs.notes)
     if not located.empty:
         render_places(located, shown, key, theme)
@@ -117,6 +131,10 @@ def render_where(
                         bars.counts, theme, shown_bars, session_language()
                     ),
                     config=chart_config(),
+                    alt=gettext(
+                        "Bar chart of the incidents per country, by domain, for the "
+                        "incidents in a country only"
+                    ),
                 )
             st.markdown(
                 country_only_caption(split.countries_only, bars, countries, shown_bars)
@@ -178,19 +196,10 @@ def draw_bars_table(
         domains: The domains in the order of the legend.
         by_country: `Shown.by_country`, for the column of all the incidents.
     """
-    table = bars_table(bars, domains, by_country)
-    country, *numbers = table.columns
-    st.dataframe(
-        table,
-        hide_index=True,
-        placeholder="",
-        column_config={
-            country: st.column_config.TextColumn(pinned=True),
-            **{
-                name: st.column_config.NumberColumn(format=formats.count_format())
-                for name in numbers
-            },
-        },
+    chart_table(
+        bars_table(bars, domains, by_country),
+        gettext("Incidents in a country only, per country and domain"),
+        empty_cell_note(),
     )
 
 
@@ -238,7 +247,11 @@ def render_places(
         placeholder=gettext("Choose a place"),
     )
     if chosen is not None:
-        incident_table(several[chosen].incidents, shown.link_sources)
+        incident_table(
+            several[chosen].incidents,
+            shown.link_sources,
+            gettext("Incidents at the chosen place"),
+        )
 
 
 def render_countries(
@@ -265,6 +278,9 @@ def render_countries(
                 session_language(),
             ),
             config=charts.countries_map_config(base_path()),
+            alt=gettext(
+                "Map of the incidents per country, states of the European list only"
+            ),
         )
         st.markdown(
             gettext(

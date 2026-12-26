@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import pandas as pd
 import streamlit as st
 
-from app.blocks import TEXT_WIDTH
+from app.blocks import TEXT_WIDTH, data_table
 from tracker.display import formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
@@ -385,8 +385,11 @@ def measured_section(listed_sources: list[str]) -> None:
         )
         if not table.empty:
             heading(gettext("Filters of the event sources"))
-            st.dataframe(
+            data_table(
                 table,
+                alt=gettext(
+                    "Filters of the event sources, with the rows left after each step"
+                ),
                 hide_index=True,
                 column_config={
                     "Source": gettext("Source"),

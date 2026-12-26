@@ -14,7 +14,8 @@ import pandas as pd
 import pytest
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
-from playwright.sync_api import Browser, Page, Playwright, Route
+from checks import axe_faults
+from playwright.sync_api import Browser, Page, Playwright, Route, expect
 
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import hub, i18n, site
@@ -710,4 +711,113 @@ def test_the_newest_incidents_are_in_view_with_wrapped_titles_and_no_horizontal_
     assert all(box["right"] <= width for box in boxes)
     assert any(box["height"] > 1.5 * box["line"] for box in boxes)
     assert page.evaluate("() => document.documentElement.scrollWidth") <= width
+    page.context.close()
+
+
+OPEN_TABLES = (
+    "() => document.querySelectorAll('details').forEach((box) => { box.open = true; })"
+)
+"""Open each `details` element of the page, so that the scan and the layout reach the tables."""
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize(
+    "path", ["en/", "fr/", "en/privacy/", "fr/privacy/"], ids=lambda path: path
+)
+def test_the_axe_scan_finds_no_fault_on_each_page_in_both_languages_and_themes_with_the_tables_open(
+    browser, site_url, scheme, path
+):
+    page = open_site(browser, site_url, scheme, path=path)
+    code = path[:2]
+    if path.count("/") == 1:
+        wait_for_charts(
+            page, theme_colours(scheme == "dark").page, f"basemap-{scheme}-{code}-"
+        )
+    page.wait_for_selector("footer")
+    page.evaluate(OPEN_TABLES)
+
+    assert axe_faults(page, scheme) == []
+    page.context.close()
+
+
+@pytest.mark.parametrize("device", ["320", "phone"])
+def test_the_table_of_the_timeline_scrolls_in_its_block_with_its_hint_on_a_phone_only(
+    browser, playwright: Playwright, site_url, device
+):
+    arguments = (
+        {"viewport": {"width": 320, "height": 640}}
+        if device == "320"
+        else {**playwright.devices["iPhone 13"], "device_scale_factor": 1}
+    )
+    page = open_site(browser, site_url, "light", context_args=arguments)
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    page.evaluate(OPEN_TABLES)
+    width = page.evaluate("() => document.documentElement.clientWidth")
+
+    assert page.evaluate("() => document.documentElement.scrollWidth") <= width
+    hint = page.locator(".scroll-hint")
+    expect(hint).to_be_visible()
+    page.locator(".table-scroll").hover()
+    page.mouse.wheel(1000, 0)
+    expect(page.locator("table th[scope=col]").last).to_be_in_viewport()
+    expect(page.locator("table tbody th[scope=row]").first).to_be_in_viewport(ratio=1)
+    page.set_viewport_size({"width": 1280, "height": 900})
+    expect(hint).to_be_hidden()
+    page.context.close()
+
+
+FOCUSED_RING = """() => {
+    const style = getComputedStyle(document.activeElement);
+    return {
+        mode: document.activeElement.classList.contains('modebar-btn'),
+        colour: style.outlineColor,
+        width: style.outlineWidth,
+        style: style.outlineStyle,
+    };
+}"""
+"""Read whether the focused element is a button of a chart bar, and its outline."""
+
+
+@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+def test_the_keyboard_focus_on_a_button_of_a_chart_bar_shows_the_link_ring_of_the_page(
+    browser, site_url, dark
+):
+    colours = theme_colours(dark)
+    page = open_site(browser, site_url, "dark" if dark else "light")
+    wait_for_charts(page, colours.page, f"basemap-{'dark' if dark else 'light'}-en-")
+    for _ in range(12):
+        page.keyboard.press("Tab")
+        ring = page.evaluate(FOCUSED_RING)
+        if ring["mode"]:
+            break
+
+    assert ring == {
+        "mode": True,
+        "colour": css_rgb(colours.link),
+        "width": "2px",
+        "style": "solid",
+    }
+    page.context.close()
+
+
+READ_BARS = r"""() => Object.fromEntries(['timeline', 'points-map'].map((id) => [id,
+    [...document.getElementById(id).querySelectorAll('.modebar-btn')].map(
+        (button) => button.getAttribute('data-title').replace(/ \(v[0-9.]+\)$/, ''))]))"""
+"""The titles of the buttons of the bar of each chart, in order."""
+
+
+def test_the_bar_of_each_chart_has_no_upload_and_no_selection_button_and_keeps_the_others(
+    browser, site_url
+):
+    page = open_site(browser, site_url, "light")
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+
+    bars = page.evaluate(READ_BARS)
+
+    logo = "Produced with Plotly.js"
+    download = "Download plot as a PNG"
+    assert bars == {
+        "timeline": [download, logo],
+        "points-map": [download, "Pan", "Zoom in", "Zoom out", "Reset view", logo],
+    }
     page.context.close()

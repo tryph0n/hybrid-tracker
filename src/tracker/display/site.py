@@ -3,7 +3,8 @@
 The page is a second front end on the same core as the dashboard. It takes the
 tables of the default filters (`views.default_filters`), the four headline
 figures (`texts.figure_values`), the five newest incidents (`views.latest_lines`),
-the timeline and the points map from the same functions as the pages of the
+the timeline with its table and the points map with its link from the same
+functions as the pages of the
 dashboard, and writes them as Plotly HTML.
 It has no Streamlit code and imports nothing from `src/app/`, so it runs where Streamlit is
 not installed. The page shows the state of the last data run, not live data.
@@ -30,8 +31,15 @@ import plotly.graph_objects as go
 from plotly.offline import get_plotlyjs
 
 from tracker import clock
-from tracker.addresses import DASHBOARD_URL, LANGUAGE_PARAM, SITE_URL, WAKE_PATH
+from tracker.addresses import (
+    DASHBOARD_URL,
+    LANGUAGE_PARAM,
+    SITE_URL,
+    WAKE_PATH,
+    WHERE_PARAM,
+)
 from tracker.display import charts, i18n
+from tracker.display.chart_tables import timeline_table
 from tracker.display.design import (
     CAPTION_OPACITY,
     CHIP_TINT,
@@ -74,6 +82,7 @@ from tracker.display.site_charts import (
     THEME_FILE,
     THEME_SCRIPT,
     chart_html,
+    table_html,
 )
 from tracker.display.steps import map_inputs, timeline_inputs
 from tracker.display.texts import (
@@ -87,8 +96,14 @@ from tracker.display.texts import (
     latest_caption,
     latest_heading,
     map_count_line,
+    points_map_alt,
     refresh_of,
     shown_timeline_notes,
+    sideways_note,
+    timeline_alt,
+    timeline_table_alt,
+    timeline_table_label,
+    timeline_table_note,
     timeline_title,
 )
 from tracker.display.views import (
@@ -123,6 +138,15 @@ STYLE_FILE = "site.css"
 
 PLOTLY_FILE = "plotly.min.js"
 """The name of the plotly.js file at the root of the site, read by each page."""
+
+CHART_BUTTONS_REMOVED = ["sendChartToCloud", "select2d", "lasso2d"]
+"""The buttons of the chart bars that the front page does not show, by their plotly.js names.
+
+`sendChartToCloud` uploads the chart to Plotly Cloud, a service that the Data and
+privacy page does not name. `select2d` and `lasso2d` draw a selection, which the page
+does not use and which has no keyboard form. The dashboard needs no such list:
+Streamlit does not show these buttons on its charts.
+"""
 
 STATIC_FOLDER = "static"
 """The folder of the site that holds the style file of the basemap."""
@@ -159,7 +183,8 @@ h1,h2,h3,h4,h5,h6{font-family:$heading_font}
 $headings
 main{max-width:${width}px;margin:0 auto;padding:1rem}
 a{color:var(--link)}
-a:focus-visible,button:focus-visible,select:focus-visible,.modebar-btn:focus-visible{\
+a:focus-visible,button:focus-visible,select:focus-visible,\
+.table-scroll:focus-visible,div.js-plotly-plot .plotly .modebar-btn:focus-visible{\
 outline:2px solid var(--link);outline-offset:2px}
 .band{background:var(--band)}
 .band>div{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;align-items:center;\
@@ -189,6 +214,16 @@ padding:.75rem;margin:1rem 0}
 .latest .title{font-weight:600}
 .button{display:inline-block;margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;\
 background:var(--primary);color:var(--button-text);text-decoration:none}
+summary{cursor:pointer}
+.scroll-hint{display:none}
+@media (max-width:48rem){.scroll-hint{display:block}}
+.table-scroll{overflow:auto;max-height:min(24rem,70vh);border:1px solid var(--border);border-radius:.25rem}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{padding:.25rem .75rem;border-bottom:1px solid var(--border);text-align:right;\
+white-space:nowrap;font-variant-numeric:tabular-nums}
+thead th{position:sticky;top:0;z-index:2;background:var(--band)}
+tbody th{position:sticky;left:0;background:var(--page);text-align:left;font-weight:600}
+thead th:first-child{left:0;z-index:3;text-align:left}
 footer{margin-top:2rem;font-size:.875rem}
 """
 )
@@ -331,19 +366,25 @@ def wake_script() -> str:
     )
 
 
-def dashboard_url(path: str) -> str:
-    """The address of a page of the dashboard, with no filter, in the language of the page.
+def dashboard_url(path: str, **params: str) -> str:
+    """The address of a page of the dashboard, in the language of the page.
 
     The dashboard takes its language from the address first, so a reader of the
     French page does not land on an English dashboard because of the browser.
+
+    Args:
+        path: The path of the page.
+        **params: Parameters to add to the address. Only the link under the
+            points map uses them, for the place (`WHERE_PARAM`).
     """
-    query = urlencode({LANGUAGE_PARAM: i18n.current_language()})
+    query = urlencode({LANGUAGE_PARAM: i18n.current_language(), **params})
     return f"{DASHBOARD_URL}/{path}?{query}"
 
 
-def dashboard_link(path: str, label: str) -> str:
-    """A link to a page of the dashboard, with no filter, in the language of the page."""
-    return f'<a href="{html.escape(dashboard_url(path))}">{html.escape(label)}</a>'
+def dashboard_link(path: str, label: str, **params: str) -> str:
+    """A link to a page of the dashboard, in the language of the page; see `dashboard_url`."""
+    url = dashboard_url(path, **params)
+    return f'<a href="{html.escape(url)}">{html.escape(label)}</a>'
 
 
 def tile_lines(shown: Shown) -> dict[str, str]:
@@ -351,7 +392,7 @@ def tile_lines(shown: Shown) -> dict[str, str]:
 
     The caption colour is not drawn on the chip, so the change is in the text
     colour and the base period outside the chip. "By an authority" is plain
-    text, because a link of the page carries no filter and would open all the
+    text, because the links of the figures carry no filter, so its link would open all the
     incidents.
     """
     change = last_30_change(shown)
@@ -519,7 +560,8 @@ def band_html(code: str, title: str, folder: str = "") -> str:
     """
     return (
         '<header class="band"><div>\n'
-        f'<img src="{root_of(folder)}{LOGO_FILE}" alt="{html.escape(title)}">\n'
+        f'<a href="{root_of(folder)}{code}/">'
+        f'<img src="{root_of(folder)}{LOGO_FILE}" alt="{html.escape(title)}"></a>\n'
         f'<div class="settings">{theme_control()}\n'
         f'<nav class="languages">{language_switch(code, folder)}</nav></div>\n'
         "</div></header>"
@@ -588,7 +630,10 @@ def page(
             raise UserError("No event passes the default filters: no page to build")
         inputs = timeline_inputs(filters.days, tables.stops)
         weekly = inputs.weekly
-        config = charts.chart_config()
+        config = {
+            **charts.chart_config(),
+            "modeBarButtonsToRemove": CHART_BUTTONS_REMOVED,
+        }
         timelines = {}
         for name, dark in MODES.items():
             timelines[name] = charts.timeline_chart(
@@ -606,6 +651,13 @@ def page(
             shown, tables.stops, weekly, data_date, data_page=False
         )
         note_blocks = note_blocks_html(notes)
+        timeline_details = table_html(
+            timeline_table(shown.timeline, weekly, list(page_theme(False).colors)),
+            timeline_table_label(weekly),
+            timeline_table_alt(weekly),
+            timeline_table_note(weekly),
+            sideways_note(),
+        )
         coverage = coordinate_coverage(shown.listed)
         where_maps = {
             name: map_inputs(shown, coverage, dark, code, data_page=False)
@@ -642,10 +694,16 @@ def page(
                 len(shown.lines),
                 [SOURCE_NAMES[name] for name in coverage.sources_with],
             )
+            map_link = dashboard_link(
+                INCIDENTS_PATH,
+                i18n.gettext("List the incidents on the map"),
+                **{WHERE_PARAM: "located"},
+            )
             map_section = (
                 f"<section><h2>{where}</h2>\n"
                 f"<p>{html.escape(count_line)}</p>\n"
-                f"{chart_html(points, config, 'points-map')}\n"
+                f"{chart_html(points, config, 'points-map', points_map_alt())}\n"
+                f"<p>{map_link}</p>\n"
                 f"<p>{credit}</p>\n"
                 f"<p>{html.escape(where_map.approximate)}</p>\n"
                 f"{note_blocks_html(where_map.notes)}</section>"
@@ -672,7 +730,8 @@ def page(
 <p>{html.escape(refresh_of(quality, len(listed)))}</p>
 {latest_html(shown)}
 <section><h2>{html.escape(timeline_title(weekly))}</h2>
-{chart_html(timelines, config, "timeline")}
+{chart_html(timelines, config, "timeline", timeline_alt(weekly))}
+{timeline_details}
 <p>{html.escape(notes.visible)}</p>
 {note_blocks}</section>
 {map_section}

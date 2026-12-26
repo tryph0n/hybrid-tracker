@@ -11,6 +11,7 @@ from app.blocks import (
     TEXT_WIDTH,
     chart_card,
     column_config,
+    data_table,
 )
 from app.datasets import dataset_link
 from app.source_records import records_section
@@ -126,8 +127,9 @@ def sources_section(
         credits_page: The Credits page, which holds the citation of each source.
     """
     section_header("sources")
-    st.dataframe(
+    data_table(
         table.drop(columns=["Key", "From", "To"]),
+        alt=gettext("Sources, with their rows, dates and licence"),
         # A missing value shows as a blank cell, not "None", and Rows stays a
         # number column, so it sorts as numbers.
         placeholder="",
@@ -198,7 +200,14 @@ def coverage_section(table: pd.DataFrame) -> None:
         anchor="period-covered-by-each-source",
     ):
         if not bars.empty:
-            st.plotly_chart(cache.coverage_chart(bars), config=charts.chart_config())
+            st.plotly_chart(
+                cache.coverage_chart(bars),
+                config=charts.chart_config(),
+                alt=gettext(
+                    "Bar chart of the period that each source covers, from its first "
+                    "to its newest event day"
+                ),
+            )
         st.caption(
             gettext(
                 "Each bar runs from the first to the newest event day of a source. "
@@ -230,8 +239,9 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
         st.info(gettext("The freshness figures are missing: no quality table."))
         alerts_link()
         return
-    st.dataframe(
+    data_table(
         table,
+        alt=gettext("Freshness of each source"),
         hide_index=True,
         column_config=column_config(
             FRESHNESS_LABELS,
@@ -270,8 +280,9 @@ def alerts_link() -> None:
 def definitions_section() -> None:
     """Draw the table of the meaning of each domain, attribution and event status."""
     section_header("definitions")
-    st.dataframe(
+    data_table(
         definitions_table(),
+        alt=gettext("Definitions of each domain, attribution and event status"),
         hide_index=True,
         column_config=column_config(DEFINITIONS_LABELS),
     )

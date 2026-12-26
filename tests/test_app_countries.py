@@ -90,6 +90,12 @@ def test_a_link_with_a_country_shows_its_tiles_charts_and_latest_incidents_and_k
         "Officially attributed": "0.0%",
     }
     assert len(at.get("plotly_chart")) == 2
+    assert [c.proto.alt for c in at.get("plotly_chart")] == [
+        "Bar chart of the incidents per month, by domain: France",
+        "Bar chart of the incidents per domain: France",
+    ]
+    (latest,) = [d for d in at.dataframe if "title" in d.value.columns]
+    assert latest.proto.alt == "Latest incidents: France"
     assert len(table_with_columns(at, "title")) == 1
     assert list(table_with_columns(at, "title").columns) == [
         "date",
@@ -292,13 +298,14 @@ def test_the_page_draws_the_title_and_its_caption_then_the_ranking_then_one_coun
     at = countries_at()
 
     order = [child.type for child in page_column(at).children.values()][1:]
-    assert order[:12] == [
+    assert order[:13] == [
         "title",
         "flex_container",
         "caption",
         "caption",
         "header",
         "caption",
+        "space",
         "dataframe",
         "header",
         "selectbox",

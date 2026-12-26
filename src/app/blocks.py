@@ -8,6 +8,7 @@ from urllib.parse import parse_qs
 
 import pandas as pd
 import streamlit as st
+from streamlit.delta_generator import DeltaGenerator
 
 from app import cache, language
 from app.filter_query import view_query
@@ -17,6 +18,7 @@ from app.state import TOKEN_PARAM, ViewState, next_link_token, view_state
 from tracker.display import formats
 from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
+from tracker.display.chart_tables import domain_table, timeline_table
 from tracker.display.charts import Theme, chart_config
 from tracker.display.design import page_theme
 from tracker.display.i18n import LazyString, gettext
@@ -30,10 +32,17 @@ from tracker.display.texts import (
     ChartNotes,
     approximate_help,
     data_line,
+    domain_mix_alt,
     domain_note_text,
+    domain_table_alt,
+    domain_table_label,
     filter_line,
     place_help,
+    sideways_note,
     stop_texts,
+    timeline_table_alt,
+    timeline_table_label,
+    timeline_table_note,
     where_label,
 )
 from tracker.display.views import (
@@ -56,6 +65,12 @@ About 80 characters or fewer per line, the limit of WCAG 2.2 1.4.8 (AAA). Stream
 caps a width in pixels at the width of its parent, so a narrow window is unchanged.
 """
 
+PHONE_COLUMNS = 5
+"""The most columns of a chart table that a phone shows whole: the text and four counts.
+
+At a width of 390 px, the edge of the table can fall right after a column. Nothing
+then shows that there are more: Streamlit draws no scrollbar.
+"""
 
 LINE_RESET_KEY = "line_reset_filters"
 """The key of the Reset filters button next to the filter line."""
@@ -294,8 +309,9 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
         "assessed": gettext("Assessed"),
         "claimed": gettext("Claimed"),
     }
-    st.dataframe(
+    data_table(
         top[["state", "incidents", *levels, "origin_only"]],
+        alt=gettext("States named by the sources, with the incidents at each level"),
         hide_index=True,
         placeholder="",
         column_config={
@@ -468,15 +484,30 @@ def count_tiles(
     )
 
 
+def small(text: str) -> str:
+    """Return markdown that draws a text small, with the contrast that a link needs.
+
+    `st.caption` draws at 60% opacity, which puts the colour of a link under 4.5:1
+    (WCAG 2.2, 1.4.3), so a text that holds a link is not a caption. A text with no
+    link can stay one. The directive does not span a list: wrap each item. An unbalanced
+    `[` or `]` in the text breaks the directive: escape it, or write it as `%5B` or
+    `%5D` in a URL.
+
+    Args:
+        text: Markdown text.
+    """
+    return f":small[{text}]"
+
+
 def map_credit(links: Iterable[CreditLink]) -> None:
     """Show the credit of the tiles of the map right under it.
 
-    The credit control of the map folds after a pan, so this caption stays in view.
+    The credit control of the map folds after a pan, so this credit stays in view.
 
     Args:
         links: The links of the credit, from `basemap.Basemap.credit`.
     """
-    st.caption(" ".join(f"[{link.text}]({link.url})" for link in links))
+    st.markdown(small(" ".join(f"[{link.text}]({link.url})" for link in links)))
 
 
 @contextmanager
@@ -628,6 +659,7 @@ INCIDENT_FIELDS = {
 def incident_table(
     lines: pd.DataFrame,
     link_sources: list[str],
+    alt: str,
     with_place: bool = False,
     columns: Sequence[str] | None = None,
     column_order: Sequence[str] | None = None,
@@ -640,6 +672,7 @@ def incident_table(
         lines: Incident lines, from `incident_lines`. The Date and End date columns show the
             text of the date at its precision (`date_texts`); the lines keep the dates.
         link_sources: The sources that have a link column, from `Shown`.
+        alt: The accessible name of the table: what it lists.
         with_place: True to add the Place column after the Country column. It has
             no effect when `columns` is given.
         columns: The columns to draw, in this order, or None for all of them in
@@ -694,8 +727,9 @@ def incident_table(
         for column in ("date", "end_date")
         if column in shown
     }
-    return st.dataframe(
+    return data_table(
         lines[shown].assign(**texts),
+        alt=alt,
         hide_index=True,
         placeholder="",
         column_config={name: config[name] for name in shown},
@@ -704,12 +738,117 @@ def incident_table(
     )
 
 
+def data_table(data: pd.DataFrame, *, alt: str, **options: Any) -> Any:
+    """Draw a table with `st.dataframe`, under a space that its toolbar can cover.
+
+    The toolbar of `st.dataframe` lies over the end of the element above the
+    table, and a touch screen always shows it. Without the space it hides the
+    end of a text there. Each table of the app that has a toolbar goes through
+    this function, so no caller has to think of the space.
+
+    Args:
+        data: The table.
+        alt: The accessible name of the table: what it lists.
+        **options: More arguments of `st.dataframe`, such as `column_config`.
+
+    Returns:
+        What `st.dataframe` returns.
+    """
+    st.space("xsmall")
+    return st.dataframe(data, alt=alt, **options)
+
+
+def chart_table(table: pd.DataFrame, alt: str, caption: str = "") -> None:
+    """Draw the table behind a chart: its first column is text, pinned, and the others are counts.
+
+    A table of more than `PHONE_COLUMNS` columns also says how to see them all.
+
+    Args:
+        table: The table, from `tracker.display.chart_tables`.
+        alt: The accessible name of the table.
+        caption: A caption above the table, or an empty text for none.
+    """
+    if len(table.columns) > PHONE_COLUMNS:
+        caption = f"{caption} {sideways_note()}".lstrip()
+    if caption:
+        st.caption(caption)
+    label, *numbers = table.columns
+    data_table(
+        table,
+        alt=alt,
+        hide_index=True,
+        placeholder="",
+        column_config={
+            label: st.column_config.TextColumn(pinned=True),
+            **{
+                name: st.column_config.NumberColumn(format=formats.count_format())
+                for name in numbers
+            },
+        },
+    )
+
+
+def table_box(label: str, key: str) -> DeltaGenerator | None:
+    """Draw a closed expander of the default type and return it when the reader has opened it.
+
+    The expander tracks its state, so a closed one runs no code inside it and
+    the page computes and sends no table that nobody asked for.
+
+    Args:
+        label: The label of the expander.
+        key: Its key, so the state stays when the label changes.
+
+    Returns:
+        The expander to draw into, or None when it is closed.
+    """
+    box = st.expander(label, key=key, on_change="rerun")
+    return box if box.open else None
+
+
+def timeline_table_box(
+    timeline: pd.DataFrame, weekly: bool, theme: Theme, group: str | None = None
+) -> None:
+    """Draw the expander with the table of a timeline, under the card of its chart.
+
+    Args:
+        timeline: The incidents that the chart draws, `Shown.timeline`.
+        weekly: True for weekly bins, False for monthly bins.
+        theme: The theme of the session, for the order of the domains.
+        group: The country that the table is about, or None for the whole selection.
+    """
+    if box := table_box(timeline_table_label(weekly), "table_timeline"):
+        with box:
+            chart_table(
+                timeline_table(timeline, weekly, list(theme.colors)),
+                timeline_table_alt(weekly, group),
+                timeline_table_note(weekly),
+            )
+
+
+def domain_table_box(
+    in_domain: pd.DataFrame, theme: Theme, group: str | None = None
+) -> None:
+    """Draw the expander with the table of the domain bars, under the card of the chart.
+
+    Args:
+        in_domain: The memberships of the domains, `Shown.in_domain`.
+        theme: The theme of the session, for the order of the domains.
+        group: The country that the table is about, or None for the whole selection.
+    """
+    if box := table_box(domain_table_label(), "table_domains"):
+        with box:
+            chart_table(
+                domain_table(in_domain, list(theme.colors)), domain_table_alt(group)
+            )
+
+
 def domain_mix_card(
     heading: str,
     in_domain: pd.DataFrame,
     theme: Theme,
     level: Literal[2, 3],
     note: DomainNote | None = None,
+    group: str | None = None,
 ) -> None:
     """Draw the card of the domain bars: its heading, the chart, its note and its caption.
 
@@ -722,11 +861,14 @@ def domain_mix_card(
         theme: The theme of the chart.
         level: The level of the heading, as for `chart_card`.
         note: The facts of the note after the chart, or None for no note.
+        group: The country that the bars are about, for the name of the chart, or
+            None when they show the whole selection.
     """
     with chart_card(heading, level=level):
         st.plotly_chart(
             cache.domain_mix_chart(in_domain, theme, session_language()),
             config=chart_config(),
+            alt=domain_mix_alt(group),
         )
         if note is not None:
             st.markdown(domain_note_text(note))
@@ -736,6 +878,7 @@ def domain_mix_card(
                 "to more than the incidents."
             )
         )
+    domain_table_box(in_domain, theme, group)
 
 
 def column_config(

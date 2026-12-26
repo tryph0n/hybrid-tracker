@@ -11,6 +11,7 @@ from app.blocks import (
     page_lines,
     show_filter_line,
     shown_or_message,
+    small,
 )
 from app.page_controls import (
     KEPT_SEARCH_KEY,
@@ -169,10 +170,13 @@ def render(loaded: cache.Loaded) -> None:
         st.info(gettext("No incident matches this search and this place."))
         return
     link_sources = shown.link_sources
-    st.info(gettext("Choose a line of the table to see what each source records."))
+    hint = gettext("Choose a line of the table to see what each source records.")
+    keys = gettext("With the keyboard, move to the line and press Shift+Space.")
+    st.info(f"{hint} {keys}")
     chosen = incident_table(
         lines,
         link_sources,
+        gettext("Incidents of the selection, one line for each incident"),
         with_place=True,
         column_order=incidents_columns(where),
         pin_date=True,
@@ -254,7 +258,12 @@ def credits_of_file(heading: str, family: str, rows: pd.DataFrame) -> None:
         family: The licence family of the file.
         rows: The rows of the file.
     """
-    st.caption(heading + "\n" + "\n".join(credit_lines(family, set(rows["source"]))))
+    items = [
+        line.removeprefix("- ") for line in credit_lines(family, set(rows["source"]))
+    ]
+    st.markdown(
+        small(heading) + "\n\n" + "\n".join(f"- {small(item)}" for item in items)
+    )
 
 
 def draw_panel(panel: Panel, moves: int | None = None) -> None:
@@ -298,6 +307,10 @@ def draw_panel(panel: Panel, moves: int | None = None) -> None:
                         "value": [as_written(value) for value in shown.values()],
                     }
                 ).set_index("field"),
+                alt=gettext(
+                    "Fields that %(source)s records for the chosen incident",
+                    source=SOURCE_NAMES[row["source"]],
+                ),
                 hide_header=True,
             )
             if row["url"]:
@@ -315,5 +328,8 @@ def draw_panel(panel: Panel, moves: int | None = None) -> None:
                 ],
                 index=[f"`{column}`" for column in PUBLISHED_COLUMNS],
                 columns=[SOURCE_NAMES[row["source"]] for row in panel.rows],
-            )
+            ).rename_axis(gettext("Field")),
+            alt=gettext(
+                "All the fields of the chosen incident, one column for each source"
+            ),
         )

@@ -3,7 +3,7 @@
 from collections.abc import Callable
 
 import pytest
-from checks import SCROLL_SELECTOR, SETTLED, watch
+from checks import SCROLL_SELECTOR, SETTLED, check_page, watch
 from conftest import WIDTHS
 from playwright.sync_api import Browser, Page, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
@@ -13,6 +13,7 @@ from tracker.display.pages import INCIDENTS_PATH
 
 HEADING = "Detail of the incident"
 FRAME_TITLE = "Moves the page to the detail of the chosen incident"
+ALL_FIELDS_TABLE = "All the fields of the chosen incident, one column for each source"
 SETTLE_MS = 15_000
 """The longest wait for the page to move after a choice."""
 SHOWN_MS = 5_000
@@ -129,6 +130,22 @@ def test_each_new_choice_moves_the_page_to_the_detail(open_page, width):
         )
         assert moves_into_view(page)
         assert page.get_by_role("dialog").count() == 0
+
+
+@pytest.mark.parametrize(("width", "theme"), [("desktop", "light"), ("phone", "dark")])
+def test_the_open_detail_of_an_incident_passes_the_page_check(
+    open_page, check_timeout_ms, width, theme
+):
+    name = f"incidents-all-fields-{width}-{theme}"
+    with open_page(
+        INCIDENTS_PATH, "lang=en", name=name, theme=theme, width=width
+    ) as page:
+        heading = page.get_by_role("heading", name=HEADING)
+        choose_line(page, FIRST_LINE, lambda: expect(heading).to_be_attached())
+        page.get_by_text("All fields", exact=True).click()
+        expect(page.get_by_role("table", name=ALL_FIELDS_TABLE)).to_be_visible()
+
+        check_page(page, f"{name}, with a line chosen", theme, check_timeout_ms)
 
 
 @pytest.mark.parametrize("width", WIDTHS)

@@ -9,11 +9,12 @@ import streamlit as st
 
 from app.filter_query import filter_defaults
 from app.state import set_filters
+from tracker.addresses import WHERE_PARAM
 from tracker.display.pages import COUNTRIES_PATH, INCIDENTS_PATH
 from tracker.display.views import WHERE_PARTS
 from tracker.schema import EUROPEAN_STATES
 
-WHERE_KEY = "where"
+WHERE_KEY = WHERE_PARAM
 """The address parameter and the widget key of the filter by place of the Incidents page."""
 
 WHERE_ALL = "all"

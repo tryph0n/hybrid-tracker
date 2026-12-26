@@ -273,6 +273,134 @@ def timeline_title(weekly: bool) -> str:
     return gettext("Incidents per week") if weekly else gettext("Incidents per month")
 
 
+def timeline_alt(weekly: bool, group: str | None = None) -> str:
+    """The accessible name of a timeline: what it shows, and for which group.
+
+    Args:
+        weekly: True for weekly bins, False for monthly bins.
+        group: The group that the chart is about, when a page draws one chart
+            for each group, or None.
+    """
+    name = (
+        gettext("Bar chart of the incidents per week, by domain")
+        if weekly
+        else gettext("Bar chart of the incidents per month, by domain")
+    )
+    return name if group is None else formats.join(name, group)
+
+
+def domain_mix_alt(group: str | None = None) -> str:
+    """The accessible name of the bars of the domains: what they show, and for which group.
+
+    Args:
+        group: The group that the chart is about, or None.
+    """
+    name = gettext("Bar chart of the incidents per domain")
+    return name if group is None else formats.join(name, group)
+
+
+def points_map_alt(with_layer: bool = False) -> str:
+    """The accessible name of the map of the incidents at a place.
+
+    Args:
+        with_layer: True when the map also draws the GNSS interference layer.
+    """
+    if with_layer:
+        return gettext(
+            "Map of the incidents at a place, coloured by domain, "
+            "with GNSS interference"
+        )
+    return gettext("Map of the incidents at a place, coloured by domain")
+
+
+def timeline_table_alt(weekly: bool, group: str | None = None) -> str:
+    """The accessible name of the table of a timeline: what it shows, and for which group.
+
+    Args:
+        weekly: True for weekly bins, False for monthly bins.
+        group: The group that the table is about, or None.
+    """
+    name = (
+        gettext("Incidents per week, by domain")
+        if weekly
+        else gettext("Incidents per month, by domain")
+    )
+    return name if group is None else formats.join(name, group)
+
+
+def domain_table_alt(group: str | None = None) -> str:
+    """The accessible name of the table of the domain bars.
+
+    Args:
+        group: The group that the table is about, or None.
+    """
+    name = gettext("Incidents per domain")
+    return name if group is None else formats.join(name, group)
+
+
+def country_table_alt(group: str | None = None) -> str:
+    """The accessible name of the table of the country bars.
+
+    Args:
+        group: The group that the table is about, or None.
+    """
+    name = gettext("Incidents per country affected, by domain")
+    return name if group is None else formats.join(name, group)
+
+
+def timeline_table_label(weekly: bool) -> str:
+    """The label of the expander that holds the table of a timeline."""
+    return (
+        gettext("Incidents per week, as a table")
+        if weekly
+        else gettext("Incidents per month, as a table")
+    )
+
+
+def domain_table_label() -> str:
+    """The label of the expander that holds the table of the domain bars."""
+    return gettext("Incidents per domain, as a table")
+
+
+def empty_cell_note() -> str:
+    """The note of a table whose empty cell means that no incident is counted."""
+    return gettext("An empty cell means no incident.")
+
+
+def sideways_note() -> str:
+    """The note of a table with a column for each domain, which a phone cannot show whole.
+
+    It starts with its condition, because the dashboard cannot read the width of
+    the screen and shows the note at each width.
+    """
+    return gettext(
+        "When the table is wider than the page, scroll it sideways to see every domain."
+    )
+
+
+def timeline_table_note(weekly: bool) -> str:
+    """The note of the table of a timeline: its empty cells and its missing bins.
+
+    Args:
+        weekly: True for weekly bins, False for monthly bins.
+    """
+    missing = (
+        gettext("A week with no incident has no row.")
+        if weekly
+        else gettext("A month with no incident has no row.")
+    )
+    return f"{empty_cell_note()} {missing}"
+
+
+def tables_switch_label(group: str) -> str:
+    """The label of the switch that shows the tables of the charts of one group.
+
+    Args:
+        group: The group of the charts, so that no two switches of a page share a name.
+    """
+    return formats.join(gettext("Show the tables of the charts"), group)
+
+
 def tile_helps(
     countries_help: str,
     delayed_names: Sequence[str],
