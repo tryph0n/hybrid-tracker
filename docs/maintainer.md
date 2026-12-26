@@ -1,44 +1,56 @@
 # Maintainer guide
 
-This page is for the person who runs the project. For the data and the
-dashboard, see the [home page](index.md).
+Find the steps of a task, for the person who runs the project. For the data and
+the dashboard, see the [home page](index.md).
+
+- [Run the checks](checks.md): the commands to run before a push, the browser
+  tests, a failed check, and the protection of `main`.
+- [Add a source](#add-a-source): the adapter, its tests and its citation.
+- [Change the schema](#change-the-schema): the data version and its tags.
+- [Update the app catalogue](#update-the-app-catalogue): the French texts of the app.
+- [Release](#release): the changelog, the tag and the notes.
+- [Runbook](#runbook): the cause and the fix of a failed run.
 
 ## Set up
 
-Install [uv](https://docs.astral.sh/uv/). The project is a package
-(`pyproject.toml`) with a
-lockfile (`uv.lock`). One command installs the package, the runtime
-dependencies and the `dev` and `pipeline` groups (the packages of the data
-run), with the versions of the lockfile, in a virtual environment on Python
-3.13:
+This sets up the project for development. To run only the app, see
+[Run locally](index.md#run-locally).
+
+Install [uv](https://docs.astral.sh/uv/), and Node.js 22.13 or later for the
+Mermaid check of the docs. Then run:
 
 ```bash
-uv sync --locked
+uv sync --locked                 # the package and the dev and pipeline groups, on Python 3.13
+uv sync --locked --group docs    # the same, with the tools of the docs build
+uv run pre-commit install        # Ruff and file checks before each commit
 ```
 
-The Docs job and Read the Docs also use the `docs` group. For the docs build,
-run `uv sync --locked --group docs`. Run every command below with `uv run`
-(for example `uv run pytest`). No environment variable is needed.
+Run each command of this guide with `uv run`. The Git hooks need uv on the `PATH`.
+To run them on every file, use `uv run pre-commit run --all-files`. The tests need
+no environment variable.
 
-The Mermaid check of the docs (see [Run the checks](checks.md)) also needs Node.js
-(version 22.13 or later) and npm.
+## Contribution rules
 
-One more command installs the Git hooks. They run Ruff (check with `--fix`,
-then format) and file checks before each commit, with the same Ruff version as
-the lockfile:
+These rules are for the pull requests of the maintainer. Outside pull requests are
+not accepted.
 
-```bash
-uv run pre-commit install
-```
+- Open one pull request for each feature or set of related issues.
+- Write its title as a
+  [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/),
+  `type(scope): description`, because it becomes the title of the squash commit.
+- Write code, commits, issues and docs in English. The only French text is the
+  [app catalogue](#update-the-app-catalogue).
+- Give the reason for each new dependency in the pull request.
 
-Run all hooks on every file with `uv run pre-commit run --all-files`. The Ruff
-hooks run the Ruff of the project environment, so the Ruff version is only in
-`uv.lock`. They need uv on the `PATH`.
+## Record a decision
+
+A new service, a new storage layer, a new framework or a major version of the schema
+needs a decision record. The [decision log](decisions/index.md) says how to add one.
 
 ## Layout
 
-- `src/tracker/` is the package. It holds the sources, the schema and the
-  ingest. It does not import Streamlit.
+The [codemap](architecture.md#codemap) gives the role of each folder.
+
 - `src/streamlit_app.py` is the entry point and the frame of every page. It is
   a script, not part of the package. On each rerun it loads the cached data,
   calls `st.navigation` with `position="top"`, draws the shared filters of the
@@ -907,8 +919,15 @@ by this rule (record 0007):
   with the same columns, tables, types and allowed values.
 - A daily refresh changes no version.
 
-Write the trailer `Data-Version: <version> <change>` in the squash commit
-message (see [Contribution rules](#contribution-rules)). Add an entry with the mapping from the old version to the
+Write the trailer `Data-Version: <version> <change in the imperative mood>` in
+the last paragraph of the squash commit message, with the other footers
+(`Closes #n`). For example: `Data-Version: 2.7.0 add the table gnss_interference
+(NonCommercial dataset only)`. It gives the data entry of the changelog and
+replaces the usual entry of that commit. With two or more commits, the default
+squash message lists the commits: move the trailer to the last paragraph before
+the merge. The `Changelog` check reports a missing trailer.
+
+Add an entry with the mapping from the old version to the
 `Versions` section of `cards/versions-open.md`, and of `cards/versions-nc.md`
 for the new dataset. The publish job tags each dataset `v<SCHEMA_VERSION>` on
 the last commit of the first publish with that version that finishes. Check the tags after the
@@ -920,50 +939,6 @@ the tag by hand with your own login (the tag is never moved or recreated):
 hf repos tag create sam-bot/europe-hybrid-incidents v<SCHEMA_VERSION> --repo-type dataset --revision <last commit of the publish>
 hf repos tag create sam-bot/europe-hybrid-incidents-nc v<SCHEMA_VERSION> --repo-type dataset --revision <last commit of the publish>
 ```
-
-## Record a decision
-
-A pull request needs a decision record in `docs/decisions/` when it adds:
-
-- a new service,
-- a new storage layer,
-- a major version of the schema, or
-- a new framework.
-
-Copy `docs/decisions/template.md`, fill in the four parts (context, decision,
-alternatives rejected, consequences) and add the file to the `toctree` of
-`docs/decisions/index.md`. A decision that changes later gets a new record,
-and the old record gets the status `Superseded by NNNN`.
-
-## Contribution rules
-
-These rules are for the maintainer's own pull requests, one per issue. Outside
-pull requests are not accepted. The pull request template in `.github/`
-reminds you of the checks.
-
-- Write code, commits, issues and docs in English. The only French text is the
-  French app catalogue, because the dashboard and the front page show their
-  text in English and in French: see
-  [Update the app catalogue](#update-the-app-catalogue).
-- Write each pull request title, and so each squash commit, as a
-  [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/):
-  `type(scope): description`.
-- A pull request that changes `SCHEMA_VERSION` needs the trailer
-  `Data-Version: <version> <change in the imperative mood>` in the last
-  paragraph of its squash commit message, with the other footers (`Closes #n`),
-  for example `Data-Version: 2.7.0 add the table gnss_interference
-  (NonCommercial dataset only)`. It gives the data entry of the changelog and
-  replaces the usual entry of that commit. With two or more commits, the
-  default squash message lists the commits: move the trailer to the last
-  paragraph before the merge. The Changelog job of `ci.yml` reports a
-  missing one.
-- A commit that users see but whose type is hidden in the changelog (`docs`,
-  `ci`, `test`, `style`, `chore`) is marked breaking (`!`) when it breaks a
-  reader. Else add its entry by hand in the release pull request.
-- Choose the simplest solution that works, one that a junior developer can
-  read.
-- Add no new dependency without a reason in the pull request.
-- Use no emojis.
 
 ## Update the app catalogue
 
@@ -1583,6 +1558,9 @@ file changes only in a release pull request.
 - A data entry has the prefix `**[Data X.Y.Z](<card section>):**`, from the
   trailer `Data-Version` of the commit. A major data version also has the
   prefix `**Breaking:** `.
+- A commit that breaks a reader and whose type is hidden in the changelog
+  (`docs`, `ci`, `test`, `style`, `chore`) is marked breaking (`!`), so that the
+  draft holds it.
 - The sections of the file are the notes of the GitHub release. They hold only
   a notice and change groups. Facts that are not changes go after the section,
   in the notes of the release only.
