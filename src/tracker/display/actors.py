@@ -173,8 +173,9 @@ def with_no_state_row(
     its expander on the Actors page. The list is cut after `limit` rows: when
     the place is under `limit`, the row takes it and the last state leaves; at
     `limit` or more the row is cut. With no limit the list keeps every state and
-    the row. The row has no state, so its level cells and its `origin_only` cell are empty (`<NA>`), not 0:
-    no level and no origin applies to it. `top` is not changed.
+    the row. The row has no state, so its level cells and its `origin_only`
+    cell are empty (`<NA>`), not 0: no level and no origin applies to it. `top`
+    is not changed.
 
     Args:
         top: The states, from `top_states`.

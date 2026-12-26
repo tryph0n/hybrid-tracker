@@ -264,6 +264,10 @@ def test_the_origin_column_counts_the_origin_only_incidents_and_the_sentence_lin
         ["China", 1, 0, 0, 1, 0],
         ["Ukraine", 1, 0, 1, 0, 1],
     ]
+    (table,) = [t for t in at.dataframe if "official" in t.value.columns]
+    column = json.loads(table.proto.columns)["origin_only"]
+    assert column["label"] == "Origin of the group only"
+    assert column["help"]
     sentence = next(c.value for c in at.caption if c.value.startswith("The column"))
     assert sentence == (
         "The column Origin of the group only counts the incidents in which every "
@@ -291,6 +295,10 @@ def test_the_french_actors_page_translates_the_origin_column_and_its_sentence(
     open_page(at, "actors")
     i18n.set_language_provider(lambda: "en")
 
+    (table,) = [t for t in at.dataframe if "official" in t.value.columns]
+    column = json.loads(table.proto.columns)["origin_only"]
+    assert column["label"] not in ("", "Origin of the group only")
+    assert column["help"] != ""
     leaves = page_leaves(at)
     link = next(
         i
@@ -298,6 +306,7 @@ def test_the_french_actors_page_translates_the_origin_column_and_its_sentence(
         if getattr(leaf.proto, "label", "") == "Données et méthode"
     )
     assert leaves[link - 1].type == "caption"
+    assert leaves[link - 1].value
     assert "Origin of the group only" not in leaves[link - 1].value
     assert "The rule is in the section" not in leaves[link - 1].value
 
