@@ -1442,7 +1442,7 @@ def incidents_with(at: AppTest, sources: list[str]) -> AppTest:
     return open_page(at, "events")
 
 
-def credit_captions(at: AppTest) -> list[str]:
+def credit_texts(at: AppTest) -> list[str]:
     return [m.value for m in at.markdown if m.value.startswith(":small[Credits of")]
 
 
@@ -1486,7 +1486,7 @@ def test_the_credits_under_each_button_name_the_sources_of_its_file_only(
     serve_with_eurepoc(monkeypatch, tmp_path)
     at = incidents_with(run_app(), ["eodi", "eurepoc"])
 
-    by, by_nc = credit_captions(at)
+    by, by_nc = credit_texts(at)
     assert by.startswith(":small[Credits of the CC BY file:]")
     assert by_nc.startswith(":small[Credits of the CC BY-NC file:]")
     for text in (by, by_nc):
@@ -1511,13 +1511,13 @@ def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_liste
     texts = [e.value for e in at.main if e.type in ("caption", "markdown")]
     after = texts[texts.index("No row of the selection comes from a CC BY source.") + 1]
     assert after.startswith(":small[Credits of the CC BY-NC file:]")
-    assert len(credit_captions(at)) == 1
+    assert len(credit_texts(at)) == 1
     at = incidents_with(at, ["eodi", "eurepoc"])
     assert not downloads.latest(CC_BY_FILE).disabled
     assert "No row of the selection comes from a CC BY source." not in [
         c.value for c in at.caption
     ]
-    assert len(credit_captions(at)) == 2
+    assert len(credit_texts(at)) == 2
 
 
 def test_the_overview_lists_the_five_latest_incidents_newest_first_with_no_download(
