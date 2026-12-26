@@ -688,11 +688,10 @@ hashes. The data job runs the command after the refresh, on the daily or a
 manual run.
 
 The build also gives approximate coordinates (`sql/02_geocode.sql`). An event
-that has a place and a single country but no coordinates, and whose
-`geo_precision` is `place`, gets the coordinates of the GeoNames town of that
-name in that country. The end of the place after the last comma ("Name,
-Country") is dropped, and names are compared in lower case and without
-diacritics. A country, a sea, a coast or a region is not in the file, so it
+whose place reads "Name, Country", with a single country but no coordinates, and
+whose `geo_precision` is `place`, gets the coordinates of the GeoNames town of
+that name in that country. The end of the place after the last comma is dropped,
+and names are compared in lower case and without diacritics. A country, a sea, a coast or a region is not in the file, so it
 stays empty. Coordinates that a source gives are never changed: the build fails
 if one changes, or if a row gains coordinates with another precision than
 `place`. When several towns share a name in a country, the first of this order
@@ -879,10 +878,13 @@ if the change drops rows on purpose), and update `tests/fixtures/events/` and th
 `tests/test_ingest.py`. `docs/conf.py` reads
 `schema.py` without importing it: keep `COLUMNS`, `CLUSTER_COLUMNS`, `REQUIRED`
 and the lists of `ALLOWED_VALUES` as literal lists, and one comment on each
-column line. It also reads `SCOPE_START` of `schema.py`, `LAT_RANGE`,
-`LON_RANGE` and `RECHECK_DAYS` of `sources/stanford.py` and `HEAD_DAYS` and
-`FULL_INTERVAL` of `sources/euvsdisinfo.py` for the data dictionary: keep them
-as a literal, a tuple of literals, `timedelta(days=N)` and `date(Y, M, D)`.
+column line. It reads in the same way `SOURCE_COLUMNS` of `schema.py` and
+`COLUMNS` of `pipeline/quality.py`, with the comment on the line of each name, and
+`EUROPEAN_STATES` of `schema.py`, a `frozenset` of literals. It also reads
+`SCOPE_START` of `schema.py`, `LAT_RANGE`, `LON_RANGE` and `RECHECK_DAYS` of
+`sources/stanford.py` and `HEAD_DAYS` and `FULL_INTERVAL` of
+`sources/euvsdisinfo.py` for the data dictionary: keep them as a literal, a tuple
+of literals, `timedelta(days=N)` and `date(Y, M, D)`.
 `CLUSTER_COLUMNS` are for the published tables only: the build adds
 them (`tracker.pipeline.dedup`), and `validate` on a clean table does not ask for them.
 
@@ -1713,9 +1715,8 @@ repository settings.
   `gh secret set RENDER_DEPLOY_HOOK_URL`.
 - EUvsDisinfo address: ask EUvsDisinfo for the new address, then run
   `gh secret set EUVSDISINFO_API_URL` (it prompts for the value).
-- EUvsDisinfo key: ask EUvsDisinfo for a new key, as for the first one (see
-  [Permissions](permissions.md)), then run `gh secret set EUVSDISINFO_API_KEY`
-  (it prompts for the value).
+- EUvsDisinfo key: ask EUvsDisinfo for a new key, then run
+  `gh secret set EUVSDISINFO_API_KEY` (it prompts for the value).
 
 ## Roll back
 
