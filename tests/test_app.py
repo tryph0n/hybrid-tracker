@@ -2119,6 +2119,52 @@ def test_last_30_days_leaves_out_a_source_that_publishes_with_a_delay(
     assert last_30_tile(at)[:2] == (value, delta)
 
 
+def last_30_note(at):
+    """The captions of the page that name the sources of the figure "Last 30 days"."""
+    return [
+        c.value
+        for c in at.caption
+        if c.value.endswith(" only") or c.value.startswith("No selected source")
+    ]
+
+
+@pytest.mark.parametrize("url_path", ["overview", "countries"])
+@pytest.mark.parametrize(
+    ("sources", "expected"),
+    [
+        pytest.param(None, ["EODI only"], id="one-of-two-sources-is-counted"),
+        pytest.param(["eodi"], [], id="every-selected-source-is-counted"),
+        pytest.param(
+            ["leiden"],
+            [
+                "No selected source is counted: each one publishes with a delay or has stopped."
+            ],
+            id="no-selected-source-is-counted",
+        ),
+    ],
+)
+def test_the_last_30_days_tile_names_the_sources_it_counts_outside_its_help(
+    sample_data_dir, url_path, sources, expected
+):
+    at = open_page(run_app(), url_path)
+    if sources:
+        at.multiselect(key="sources").set_value(sources).run()
+
+    assert last_30_note(at) == expected
+
+
+@pytest.mark.parametrize("url_path", ["overview", "countries"])
+def test_the_french_last_30_days_tile_names_its_sources_with_the_real_catalogue(
+    sample_data_dir, real_french_catalogue, language, url_path
+):
+    at = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    at = open_page(at, url_path)
+    i18n.set_language_provider(lambda: "en")
+
+    assert "EODI seulement" in [c.value for c in at.caption]
+
+
 def drop_source(name: str) -> None:
     """Publish no row of source `name`."""
     read_events(name).iloc[0:0].to_csv(events_path(name), index=False)
@@ -2361,19 +2407,19 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         "markdown",
         "page_link",
     ]
-    assert section[19].value == "8 incidents at a place"
-    assert "approximate" in section[22].value
-    assert section[31].value == f"9 {BARS_TITLE}"
-    assert section[34].value.startswith(BARS_LIMIT)
-    assert section[37].value == "Incidents per country"
+    assert section[23].value == "8 incidents at a place"
+    assert "approximate" in section[26].value
+    assert section[35].value == f"9 {BARS_TITLE}"
+    assert section[38].value.startswith(BARS_LIMIT)
+    assert section[41].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
     assert len(at.get("plotly_chart")) == 3
-    assert section[21].value.startswith("[OpenFreeMap](https://openfreemap.org) ")
-    map_figure = pio.from_json(section[20].proto.spec)
-    assert pio.from_json(section[33].proto.spec) == bars_chart(at)
+    assert section[25].value.startswith("[OpenFreeMap](https://openfreemap.org) ")
+    map_figure = pio.from_json(section[24].proto.spec)
+    assert pio.from_json(section[37].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
-    assert pio.from_json(section[38].proto.spec).data[0].type == "choropleth"
+    assert pio.from_json(section[42].proto.spec).data[0].type == "choropleth"
 
 
 def test_the_countries_map_gives_the_url_of_the_map_file_not_its_shapes(map_page):
@@ -3120,11 +3166,11 @@ def test_each_row_of_tiles_is_a_bordered_grid_with_one_cell_for_each_figure(
             assert not flex.border
             assert card.proto.height_config.use_stretch
             assert flex.justify == Block.FlexContainer.Justify.SPACE_BETWEEN
-            kinds = [child.type for child in card.children.values()]
+            kinds = [child.type for child in card_children(cell)]
             assert kinds[0] == "metric"
             assert set(kinds[1:]) <= {"page_link"}
             assert len(kinds) <= 2
-            figures.append(card.children[0])
+            figures.append(card_children(cell)[0])
         assert [figure.label for figure in figures] == labels
         assert all(figure.help for figure in figures)
         assert not any(figure.proto.show_border for figure in figures)
@@ -3144,9 +3190,21 @@ def test_a_place_tile_has_the_same_help_on_the_overview_and_the_geography_page(
 
 
 def card_children(cell) -> list:
-    """The elements of a tile of a tile row: the children of its one container."""
+    """The elements of a tile of a tile row: the children of its one container.
+
+    The figure and its note sit in one inner container; its elements come in
+    the place of the container, and the note is left out: a test of the note
+    reads the captions of the page.
+    """
     (card,) = cell.children.values()
-    return list(card.children.values())
+    return [
+        inner
+        for child in card.children.values()
+        for inner in (
+            child.children.values() if child.type == "flex_container" else [child]
+        )
+        if inner.type != "caption"
+    ]
 
 
 def ancestors_of(at: AppTest, kind: str) -> list[list[str]]:
@@ -4686,7 +4744,7 @@ def test_the_overview_says_that_the_refresh_time_is_unknown_without_a_quality_ta
 
 WHERE_TILE_KINDS = [
     "grid_container",
-    *["flex_container", "flex_container", "metric", "page_link"] * 4,
+    *["flex_container", "flex_container", "flex_container", "metric", "page_link"] * 4,
 ]
 """The elements of the row of the four tiles of the Where section of the Geography page."""
 

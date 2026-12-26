@@ -125,7 +125,9 @@ def test_the_last_30_days_change_is_written_in_the_page_language(
     marked_french_catalogue, language, lang, last, previous, change
 ):
     language(lang)
-    shown = SimpleNamespace(last_30=last, previous_30=previous)
+    shown = SimpleNamespace(
+        last_30=last, previous_30=previous, no_delay_sources=[], delayed_names=[]
+    )
 
     assert last_30_tile(shown, "5", "help", None).change == change
 

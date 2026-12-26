@@ -373,6 +373,10 @@ class Tile:
     change_description: str | None = None
     """The base period of the change, shown next to its number."""
 
+    note: str = ""
+    """The words under the figure and its change, drawn in the same element as
+    the figure so that the spread container keeps them together. Empty for none."""
+
     link: TileLink | None = None
     """The link under the figure."""
 
@@ -392,7 +396,8 @@ def tile_row(tiles: Sequence[Tile]) -> None:
     wraps one column at a time on a narrow screen. A row of fewer than four tiles
     keeps the column width of a row of four. Each tile is one bordered cell that
     holds one container with no border, as high as the cell, that spreads its
-    elements: the figure at the top and its link at the bottom. The links of a
+    elements: the figure, with its note when it has one, at the top and its link
+    at the bottom. The links of a
     row then sit at one level, whatever the change line under a figure or the
     length of a label. A tile with no link keeps its figure at the top, because
     a single element of a spread container sits at the top. The figure has no
@@ -411,14 +416,17 @@ def tile_row(tiles: Sequence[Tile]) -> None:
                 border=False, height="stretch", vertical_alignment="distribute"
             ),
         ):
-            st.metric(
-                tile.label,
-                tile.value,
-                delta=tile.change,
-                delta_color="off",
-                delta_description=tile.change_description,
-                help=tile.help,
-            )
+            with st.container(border=False):
+                st.metric(
+                    tile.label,
+                    tile.value,
+                    delta=tile.change,
+                    delta_color="off",
+                    delta_description=tile.change_description,
+                    help=tile.help,
+                )
+                if tile.note:
+                    st.caption(tile.note)
             if tile.link:
                 draw_link(tile.link, stretch=True)
 
