@@ -24,7 +24,8 @@ are too long, and has no option to wrap them, so the room and the words change:
   state no longer says "de cet État", because the link opens that page and the
   expander names the state.
 
-The decision does not change.
+A check of each page load in the browser tests fails on a cut text. The decision
+does not change.
 
 2026-12-26: issue #790 renames the Events page to Incidents, in both languages,
 because the page lists incidents, one line for each incident, and the data uses

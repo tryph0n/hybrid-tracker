@@ -1230,6 +1230,16 @@ The scan does not judge the contrast of these texts, so check them in another wa
 - the closed sidebar at phone width;
 - the end of the sidebar when it is longer than the page (About).
 
+`check_page` also fails when a tile or a page link cuts its text
+(`cut_text_faults`), because Streamlit hides what does not fit in one line. The
+message names the page and quotes each text. The check compares the width of the
+text with the width of its box for every tile and page link on the page, so a new
+one needs no change in the test. It reads the page as it opens:
+`browser_tests/test_actors.py` opens the expander of each state on a phone and
+calls the same function for their links. To fix such a fault, use a shorter text
+with the same meaning in both languages, or a caption, which wraps; the room of a
+tile is in the text under `blocks.TILE_MIN_WIDTH`.
+
 CI runs the browser tests on 2 workers (`-n 2 --dist loadgroup`), which cut the
 step from a median of 207 s to 116 s in the trial of #799 (3 workers gave the
 same median, 4 were slower). Without `-n` the tests run one after the other, as
@@ -1355,7 +1365,8 @@ keep `if:` out of these jobs, so a required check always runs.
   any violation except two kinds of `color-contrast` nodes: the text of a disabled
   widget (WCAG 2.2, 1.4.3 gives it no contrast requirement), and, in the dark theme, the
   label of the selected segment of the language switch and of the "Place" choice while
-  it measures 3.5:1 or more (the limit of #592); the check of the checks,
+  it measures 3.5:1 or more (the limit of #592), and a check that no tile or page
+  link cuts its text (`cut_text_faults`); the check of the checks,
   `test_checks.py`, serves its small apps from the checkout on the runner), and uploads the
   screenshots as the artifact `browser-screenshots`, also when a test fails.
   The browser step times out at 12 minutes and the job at 20, so a slow run still uploads the screenshots. It needs no secret, and it is a required check (see "Protect main").

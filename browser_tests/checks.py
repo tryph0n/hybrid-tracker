@@ -242,6 +242,44 @@ def axe_faults(page: Page, theme: str) -> list[str]:
     return axe_faults_of(violations, theme, surroundings)
 
 
+CUT_TEXTS = """async () => {
+    await document.fonts.ready;
+    const hosts = '[data-testid="stMetric"], [data-testid="stPageLink"]';
+    const cut = [];
+    for (const host of document.querySelectorAll(hosts)) {
+        for (const text of host.querySelectorAll('p')) {
+            let box = text;
+            while (box !== host && getComputedStyle(box).overflowX === 'visible') {
+                box = box.parentElement;
+            }
+            const whole = document.createRange();
+            whole.selectNodeContents(text);
+            const width = whole.getBoundingClientRect().width;
+            if (width > box.getBoundingClientRect().width + 0.5) cut.push(text.textContent);
+        }
+    }
+    return cut;
+}"""
+"""Read the texts of the tiles and the page links that are wider than their box.
+
+Streamlit writes each of these texts on one line in a paragraph, and an element
+around it hides what does not fit. A range over the paragraph gives the width of
+the whole text, also of the hidden part. The half pixel is the rounding of the
+browser."""
+
+
+def cut_text_faults(page: Page) -> list[str]:
+    """Return one fault that quotes each text that a tile or a page link cuts, or none.
+
+    The check reads every tile and page link that the page shows, so a new one
+    needs no change here. A closed expander holds no link yet: open it first.
+    """
+    cut = page.evaluate(CUT_TEXTS)
+    if not cut:
+        return []
+    return ["text cut in a tile or a link: " + ", ".join(f'"{text}"' for text in cut)]
+
+
 def check_page(
     page: Page,
     name: str,
@@ -254,8 +292,9 @@ def check_page(
     The page is settled when the script has finished, no element is loading and
     the footer shows and each chart element holds a drawn chart, or when an error
     banner shows. A page with no fault of its key elements is then scanned with axe
-    (`axe_faults`). A page with such a fault is not scanned: it fails anyway, and a
-    scan of a broken page could fail on its own and hide the first cause.
+    (`axe_faults`) and read for cut texts (`cut_text_faults`). A page with such a
+    fault is not scanned: it fails anyway, and a scan of a broken page could fail on
+    its own and hide the first cause.
 
     Args:
         page: A page that has been told to load the address.
@@ -274,7 +313,7 @@ def check_page(
         pass
     faults = faults_of(page.evaluate(PROBE), theme)
     if not faults:
-        faults = axe_faults(page, theme)
+        faults = axe_faults(page, theme) + cut_text_faults(page)
     if faults:
         raise AssertionError(
             "\n".join([f"{name}: " + "; ".join(faults), *(events or [])])
