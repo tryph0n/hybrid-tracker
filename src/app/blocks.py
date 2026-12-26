@@ -8,6 +8,7 @@ from urllib.parse import parse_qs
 
 import pandas as pd
 import streamlit as st
+from streamlit.delta_generator import DeltaGenerator
 
 from app import cache, language
 from app.filter_query import view_query
@@ -17,6 +18,7 @@ from app.state import TOKEN_PARAM, ViewState, next_link_token, view_state
 from tracker.display import formats
 from tracker.display.actors import with_no_state_row
 from tracker.display.basemap import CreditLink
+from tracker.display.chart_tables import domain_table, timeline_table
 from tracker.display.charts import Theme, chart_config
 from tracker.display.design import page_theme
 from tracker.display.i18n import LazyString, gettext
@@ -30,10 +32,15 @@ from tracker.display.texts import (
     ChartNotes,
     approximate_help,
     data_line,
+    domain_mix_alt,
     domain_note_text,
+    domain_table_alt,
+    domain_table_label,
     filter_line,
     place_help,
     stop_texts,
+    timeline_table_alt,
+    timeline_table_label,
     where_label,
 )
 from tracker.display.views import (
@@ -296,6 +303,7 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
     }
     st.dataframe(
         top[["state", "incidents", *levels, "origin_only"]],
+        alt=gettext("States named by the sources, with the incidents at each level"),
         hide_index=True,
         placeholder="",
         column_config={
@@ -628,6 +636,7 @@ INCIDENT_FIELDS = {
 def incident_table(
     lines: pd.DataFrame,
     link_sources: list[str],
+    alt: str,
     with_place: bool = False,
     columns: Sequence[str] | None = None,
     column_order: Sequence[str] | None = None,
@@ -640,6 +649,7 @@ def incident_table(
         lines: Incident lines, from `incident_lines`. The Date and End date columns show the
             text of the date at its precision (`date_texts`); the lines keep the dates.
         link_sources: The sources that have a link column, from `Shown`.
+        alt: The accessible name of the table: what it lists.
         with_place: True to add the Place column after the Country column. It has
             no effect when `columns` is given.
         columns: The columns to draw, in this order, or None for all of them in
@@ -696,6 +706,7 @@ def incident_table(
     }
     return st.dataframe(
         lines[shown].assign(**texts),
+        alt=alt,
         hide_index=True,
         placeholder="",
         column_config={name: config[name] for name in shown},
@@ -704,12 +715,86 @@ def incident_table(
     )
 
 
+def chart_table(table: pd.DataFrame, alt: str) -> None:
+    """Draw the table behind a chart: its first column is text and the others are counts.
+
+    Args:
+        table: The table, from `tracker.display.chart_tables`.
+        alt: The accessible name of the table.
+    """
+    st.dataframe(
+        table,
+        alt=alt,
+        hide_index=True,
+        placeholder="",
+        column_config={
+            name: st.column_config.NumberColumn(format=formats.count_format())
+            for name in table.columns
+            if pd.api.types.is_numeric_dtype(table[name])
+        },
+    )
+
+
+def table_box(label: str, key: str) -> DeltaGenerator | None:
+    """Draw a closed expander of the default type and return it when the reader has opened it.
+
+    The expander tracks its state, so a closed one runs no code inside it and
+    the page computes and sends no table that nobody asked for.
+
+    Args:
+        label: The label of the expander.
+        key: Its key, so the state stays when the label changes.
+
+    Returns:
+        The expander to draw into, or None when it is closed.
+    """
+    box = st.expander(label, key=key, on_change="rerun")
+    return box if box.open else None
+
+
+def timeline_table_box(
+    timeline: pd.DataFrame, weekly: bool, theme: Theme, group: str | None = None
+) -> None:
+    """Draw the expander with the table of a timeline, under the card of its chart.
+
+    Args:
+        timeline: The incidents that the chart draws, `Shown.timeline`.
+        weekly: True for weekly bins, False for monthly bins.
+        theme: The theme of the session, for the order of the domains.
+        group: The country that the table is about, or None for the whole selection.
+    """
+    if box := table_box(timeline_table_label(weekly), "table_timeline"):
+        with box:
+            chart_table(
+                timeline_table(timeline, weekly, list(theme.colors)),
+                timeline_table_alt(weekly, group),
+            )
+
+
+def domain_table_box(
+    in_domain: pd.DataFrame, theme: Theme, group: str | None = None
+) -> None:
+    """Draw the expander with the table of the domain bars, under the card of the chart.
+
+    Args:
+        in_domain: The memberships of the domains, `Shown.in_domain`.
+        theme: The theme of the session, for the order of the domains.
+        group: The country that the table is about, or None for the whole selection.
+    """
+    if box := table_box(domain_table_label(), "table_domains"):
+        with box:
+            chart_table(
+                domain_table(in_domain, list(theme.colors)), domain_table_alt(group)
+            )
+
+
 def domain_mix_card(
     heading: str,
     in_domain: pd.DataFrame,
     theme: Theme,
     level: Literal[2, 3],
     note: DomainNote | None = None,
+    group: str | None = None,
 ) -> None:
     """Draw the card of the domain bars: its heading, the chart, its note and its caption.
 
@@ -722,11 +807,14 @@ def domain_mix_card(
         theme: The theme of the chart.
         level: The level of the heading, as for `chart_card`.
         note: The facts of the note after the chart, or None for no note.
+        group: The country that the bars are about, for the name of the chart, or
+            None when they show the whole selection.
     """
     with chart_card(heading, level=level):
         st.plotly_chart(
             cache.domain_mix_chart(in_domain, theme, session_language()),
             config=chart_config(),
+            alt=domain_mix_alt(group),
         )
         if note is not None:
             st.markdown(domain_note_text(note))
@@ -736,6 +824,7 @@ def domain_mix_card(
                 "to more than the incidents."
             )
         )
+    domain_table_box(in_domain, theme, group)
 
 
 def column_config(

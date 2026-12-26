@@ -19,6 +19,11 @@ import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
 
 from tracker.display import formats, gnss_look, i18n
+from tracker.display.chart_tables import (
+    country_order,
+    domain_counts,
+    timeline_counts,
+)
 from tracker.display.country_map import (
     FEATURE_KEY,
     RESOLUTION,
@@ -35,7 +40,6 @@ from tracker.display.labels import (
     FIELD_LABELS,
     LIGHT_PALETTE,
     NEUTRAL,
-    country_name,
     translated,
 )
 from tracker.display.views import (
@@ -49,7 +53,6 @@ from tracker.display.views import (
     field_text,
     partial_first_bin_date,
     places,
-    sort_by_name,
 )
 
 # Single-hue ramps for magnitudes, from few to many incidents.
@@ -345,12 +348,7 @@ def timeline_chart(
     """
     colors = theme.colors
     bin_ms = (7 if weekly else 28) * 86_400_000
-    period = bin_starts(in_domain["line_date"], weekly)
-    counts = (
-        in_domain.groupby([period.rename("period"), "value"])
-        .size()
-        .reset_index(name="events")
-    )
+    counts = timeline_counts(in_domain, weekly)
     fig = px.bar(
         counts,
         x="period",
@@ -471,9 +469,9 @@ def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
             `memberships` of `domain_label`.
         theme: The colours of the page.
     """
-    counts = in_domain.groupby("value")["cluster_id"].nunique()
-    labels = [label for label in theme.colors if label in counts.index]
-    values = [int(counts[label]) for label in labels]
+    counts = domain_counts(in_domain, list(theme.colors))
+    labels = list(counts.index)
+    values = counts.tolist()
     fig = go.Figure(
         go.Bar(
             x=values,
@@ -519,12 +517,7 @@ def country_domain_chart(
     missing = sorted(set(by_country_domain["domain"]) - set(theme.colors))
     if missing:
         raise KeyError(f"No colour for the domains {missing}")
-    order = (
-        by_country.rename(columns={"events": "total"})
-        .assign(country=lambda t: t["code"].map(country_name))
-        .pipe(sort_by_name, ["total", "country"], ascending=[False, True])
-        .head(top)
-    )
+    order = country_order(by_country, top)
     fig = go.Figure()
     stacked = pd.Series(0, index=order["code"])
     for domain, color in theme.colors.items():

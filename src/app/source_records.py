@@ -21,6 +21,7 @@ def records_section(events: pd.DataFrame, table: pd.DataFrame) -> None:
     """
     st.dataframe(
         records_table(events, table),
+        alt=gettext("What each event source records, with its rows in each domain"),
         # A domain with no row of a source shows a blank cell, not 0.
         placeholder="",
         hide_index=True,

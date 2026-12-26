@@ -128,6 +128,7 @@ def sources_section(
     section_header("sources")
     st.dataframe(
         table.drop(columns=["Key", "From", "To"]),
+        alt=gettext("Sources, with their rows, dates and licence"),
         # A missing value shows as a blank cell, not "None", and Rows stays a
         # number column, so it sorts as numbers.
         placeholder="",
@@ -198,7 +199,14 @@ def coverage_section(table: pd.DataFrame) -> None:
         anchor="period-covered-by-each-source",
     ):
         if not bars.empty:
-            st.plotly_chart(cache.coverage_chart(bars), config=charts.chart_config())
+            st.plotly_chart(
+                cache.coverage_chart(bars),
+                config=charts.chart_config(),
+                alt=gettext(
+                    "Bar chart of the period that each source covers, from its first "
+                    "to its newest event day"
+                ),
+            )
         st.caption(
             gettext(
                 "Each bar runs from the first to the newest event day of a source. "
@@ -232,6 +240,7 @@ def freshness_section(quality: pd.DataFrame | None, listed_sources: list[str]) -
         return
     st.dataframe(
         table,
+        alt=gettext("Freshness of each source"),
         hide_index=True,
         column_config=column_config(
             FRESHNESS_LABELS,
@@ -272,6 +281,7 @@ def definitions_section() -> None:
     section_header("definitions")
     st.dataframe(
         definitions_table(),
+        alt=gettext("Definitions of each domain, attribution and event status"),
         hide_index=True,
         column_config=column_config(DEFINITIONS_LABELS),
     )

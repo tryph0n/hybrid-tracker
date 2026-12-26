@@ -280,6 +280,7 @@ flowchart TB
   module_tracker_display_actors["tracker.display.actors"]
   module_tracker_display_basemap["tracker.display.basemap"]
   module_tracker_display_basemap_files["tracker.display.basemap_files"]
+  module_tracker_display_chart_tables["tracker.display.chart_tables"]
   module_tracker_display_charts["tracker.display.charts"]
   module_tracker_display_countries["tracker.display.countries"]
   module_tracker_display_country_map["tracker.display.country_map"]
@@ -349,6 +350,7 @@ flowchart TB
   module_app_blocks --> module_app_state
   module_app_blocks --> module_tracker_display_actors
   module_app_blocks --> module_tracker_display_basemap
+  module_app_blocks --> module_tracker_display_chart_tables
   module_app_blocks --> module_tracker_display_charts
   module_app_blocks --> module_tracker_display_design
   module_app_blocks --> module_tracker_display_formats
@@ -423,6 +425,7 @@ flowchart TB
   module_app_page_actors --> module_app_language
   module_app_page_actors --> module_app_state
   module_app_page_actors --> module_tracker_display_actors
+  module_app_page_actors --> module_tracker_display_chart_tables
   module_app_page_actors --> module_tracker_display_charts
   module_app_page_actors --> module_tracker_display_formats
   module_app_page_actors --> module_tracker_display_i18n
@@ -574,6 +577,10 @@ flowchart TB
   module_tracker_display_actors --> module_tracker_sources
   module_tracker_display_basemap --> module_tracker_display_basemap_files
   module_tracker_display_basemap --> module_tracker_display_i18n
+  module_tracker_display_chart_tables --> module_tracker_display_i18n
+  module_tracker_display_chart_tables --> module_tracker_display_labels
+  module_tracker_display_chart_tables --> module_tracker_display_views
+  module_tracker_display_charts --> module_tracker_display_chart_tables
   module_tracker_display_charts --> module_tracker_display_country_map
   module_tracker_display_charts --> module_tracker_display_formats
   module_tracker_display_charts --> module_tracker_display_gnss_look
@@ -853,6 +860,7 @@ flowchart TB
 | `tracker.display.actors` | `src/tracker/display/actors.py` | The counts of the Actors page and of the block of states on the Overview. | pandas |
 | `tracker.display.basemap` | `src/tracker/display/basemap.py` | What the points map takes from its tile provider: the style file, the font and the credit. |  |
 | `tracker.display.basemap_files` | `src/tracker/display/basemap_files.py` | The contract between the script that makes the basemap style files and the map. |  |
+| `tracker.display.chart_tables` | `src/tracker/display/chart_tables.py` | The counts behind the charts and the tables that give the same counts as text. | pandas |
 | `tracker.display.charts` | `src/tracker/display/charts.py` | Figures of the dashboard, as plain functions of data frames. | numpy, pandas, plotly |
 | `tracker.display.countries` | `src/tracker/display/countries.py` | The ranking of the states of the European list by incidents. | pandas |
 | `tracker.display.country_map` | `src/tracker/display/country_map.py` | The contract between the scripts of the countries map and the charts. |  |

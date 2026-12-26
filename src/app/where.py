@@ -12,6 +12,7 @@ from app.blocks import (
     draw_link,
     incident_table,
     map_credit,
+    place_link,
     rank_countries_link,
     where_parts,
 )
@@ -24,6 +25,7 @@ from tracker.display.texts import (
     count_title,
     country_only_caption,
     split_line,
+    where_label,
 )
 from tracker.display.views import (
     BARS_SHOWN,
@@ -99,11 +101,27 @@ def render_where(
                     map_layer(on),
                 ),
                 config=chart_config(),
+                alt=(
+                    gettext(
+                        "Map of the incidents at a place, coloured by domain, "
+                        "with GNSS interference"
+                    )
+                    if on
+                    else gettext("Map of the incidents at a place, coloured by domain")
+                ),
             )
             map_credit(inputs.base.credit)
             if layer is not None:
                 layer_controls(layer, theme)
             st.caption(inputs.approximate)
+            draw_link(
+                place_link(
+                    where_label("located", split.at_sea),
+                    incidents_page,
+                    incidents_params,
+                    "located",
+                )
+            )
             chart_blocks(inputs.notes)
     if not located.empty:
         render_places(located, shown, key, theme)
@@ -117,6 +135,10 @@ def render_where(
                         bars.counts, theme, shown_bars, session_language()
                     ),
                     config=chart_config(),
+                    alt=gettext(
+                        "Bar chart of the incidents per country, by domain, for the "
+                        "incidents in a country only"
+                    ),
                 )
             st.markdown(
                 country_only_caption(split.countries_only, bars, countries, shown_bars)
@@ -182,6 +204,7 @@ def draw_bars_table(
     country, *numbers = table.columns
     st.dataframe(
         table,
+        alt=gettext("Incidents in a country only, per country and domain"),
         hide_index=True,
         placeholder="",
         column_config={
@@ -238,7 +261,11 @@ def render_places(
         placeholder=gettext("Choose a place"),
     )
     if chosen is not None:
-        incident_table(several[chosen].incidents, shown.link_sources)
+        incident_table(
+            several[chosen].incidents,
+            shown.link_sources,
+            gettext("Incidents at the chosen place"),
+        )
 
 
 def render_countries(
@@ -265,6 +292,9 @@ def render_countries(
                 session_language(),
             ),
             config=charts.countries_map_config(base_path()),
+            alt=gettext(
+                "Map of the incidents per country, states of the European list only"
+            ),
         )
         st.markdown(
             gettext(

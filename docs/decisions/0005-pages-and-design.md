@@ -478,6 +478,20 @@ found one sentence and a link. A statement stays in one place, so the section
 Credits, and names the Data and method section for the datasets. The decision
 does not change.
 
+2026-12-26: issue #72 gives each chart a name and either a table or a link, on
+the dashboard and on the front page (WCAG 2.2, techniques G73 and G14). The
+table of a chart sits in an expander of the default type under its card, never
+inside the card, closed on load, and it is drawn only when the expander is
+open, because the free host has little CPU. On the Actors page, one switch for
+each group of charts, off on load, draws the three tables of the group; a
+group that names no country has no countries table. The card of the points map
+on Geography holds the link "At a place" to the Incidents page, with the
+filters of the view, and shows none when no incident has a point. A chart whose
+table or link already exists on its page (the countries ranking, the sources
+table of the coverage chart, the link "Rank the countries") gets no second one.
+A table and its chart read the same counts from one function. The decision does
+not change.
+
 2026-12-02: issue #315 changed the layout of the Map page. It replaced the one
 wide map with a switch between incidents and countries by four charts: two
 maps and two bar charts. 2026-12-08: issues #480 and #481 put every chart one

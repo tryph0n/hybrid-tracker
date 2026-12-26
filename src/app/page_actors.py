@@ -9,6 +9,7 @@ import streamlit as st
 from app import cache
 from app.blocks import (
     DATA_ICON,
+    chart_table,
     draw_link,
     filter_link,
     page_lines,
@@ -28,6 +29,7 @@ from tracker.display.actors import (
     no_state_place,
     sources_naming_groups,
 )
+from tracker.display.chart_tables import country_table, domain_table, timeline_table
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS, FIELD_LABELS
 from tracker.display.pages import (
@@ -154,6 +156,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
                         shown.rows,
                         key,
                         code,
+                        state,
                         level,
                         theme,
                         weekly,
@@ -233,6 +236,7 @@ def groups_block(rows: pd.DataFrame, loaded: cache.Loaded) -> None:
     order = [name for name in config if name in found.columns]
     st.dataframe(
         found,
+        alt=gettext("Groups named by the sources, with the incidents of each"),
         hide_index=True,
         column_config={name: config[name] for name in order},
         column_order=order,
@@ -277,6 +281,7 @@ def none_expander(
                 first_day,
                 NONE_KEY,
                 bins,
+                gettext("No state named"),
             )
             no_attribution_link(incidents_page)
             st.caption(
@@ -292,6 +297,7 @@ def level_row(
     rows: pd.DataFrame,
     key: cache.StateKey,
     code: str,
+    state: str,
     level: str,
     theme: charts.Theme,
     weekly: bool,
@@ -305,6 +311,7 @@ def level_row(
         rows: The passing rows, from `Shown.rows`.
         key: The key of the filter state, from `cache.state_key`.
         code: The state, a two-letter code.
+        state: The name of the state, for the names of the charts and of the table.
         level: One of `LEVELS`.
         theme: The theme of the charts.
         weekly: True for weekly bins in the timeline.
@@ -318,6 +325,9 @@ def level_row(
         st.caption(gettext("No incident at this level"))
         return
     st.caption(texts.level_incidents(found.counts.incidents))
+    group = gettext(
+        "%(state)s, %(level)s", state=state, level=str(ATTRIBUTION_LABELS[level])
+    )
     charts_of(
         found.counts,
         theme,
@@ -326,6 +336,7 @@ def level_row(
         first_day,
         f"{expander_key(code)}_{level}",
         bins,
+        group,
     )
     if found.attributed_by:
         st.dataframe(
@@ -335,6 +346,7 @@ def level_row(
                     "incidents": list(found.attributed_by.values()),
                 }
             ),
+            alt=formats.join(gettext("Who attributed the incidents"), group),
             hide_index=True,
             placeholder="",
             column_config={
@@ -354,6 +366,7 @@ def charts_of(
     first_day: str,
     key: str,
     bins: tuple[pd.Timestamp, pd.Timestamp] | None,
+    group: str,
 ) -> None:
     """Draw the timeline, the domain mix and the countries affected of one group.
 
@@ -365,6 +378,7 @@ def charts_of(
         data_date: The date of the data, `Loaded.revision_date`.
         first_day: The first covered day, `Shown.first_day`.
         bins: The range of every timeline of the page, from `charts.timeline_bins`.
+        group: The state and its level, or "No state named", for the names of the charts.
     """
     lang = session_language()
     st.caption(texts.timeline_title(weekly))
@@ -372,33 +386,67 @@ def charts_of(
         cache.timeline_chart(
             counts.in_domain, theme, weekly, (), data_date, first_day, lang, bins
         ),
+        alt=texts.timeline_alt(weekly, group),
         config=charts.chart_config(),
         key=f"{key}_timeline",
     )
     st.caption(gettext("Incidents per domain"))
     st.plotly_chart(
         cache.domain_mix_chart(counts.in_domain, theme, lang),
+        alt=texts.domain_mix_alt(group),
         config=charts.chart_config(),
         key=f"{key}_domains",
     )
     st.caption(gettext("Incidents per country affected"))
     if counts.by_country.empty:
         st.caption(texts.no_country_named())
-        return
-    st.plotly_chart(
-        cache.country_domain_chart(
-            counts.by_country_domain, counts.by_country, theme, TOP_COUNTRIES, lang
-        ),
-        config=charts.chart_config(),
-        key=f"{key}_countries",
-    )
-    st.caption(
-        gettext(
-            "The %(count)d countries with the most incidents. An incident in "
-            "two countries or two domains counts in both.",
-            count=TOP_COUNTRIES,
+    else:
+        st.plotly_chart(
+            cache.country_domain_chart(
+                counts.by_country_domain, counts.by_country, theme, TOP_COUNTRIES, lang
+            ),
+            alt=formats.join(
+                gettext("Bar chart of the incidents per country affected, by domain"),
+                group,
+            ),
+            config=charts.chart_config(),
+            key=f"{key}_countries",
         )
+        st.caption(
+            gettext(
+                "The %(count)d countries with the most incidents. An incident in "
+                "two countries or two domains counts in both.",
+                count=TOP_COUNTRIES,
+            )
+        )
+    if st.toggle(texts.tables_switch_label(group), key=f"{key}_tables"):
+        tables_of(counts, theme, weekly, group)
+
+
+def tables_of(counts: Counts, theme: charts.Theme, weekly: bool, group: str) -> None:
+    """Draw the tables of the charts of one group: the timeline, the domains and the countries.
+
+    A group that names no country has the first two tables only.
+
+    Args:
+        counts: The incidents of the group.
+        theme: The theme of the charts.
+        weekly: True for weekly bins in the timeline.
+        group: The state and its level, or "No state named", for the names of the tables.
+    """
+    domains = list(theme.colors)
+    chart_table(
+        timeline_table(counts.in_domain, weekly, domains),
+        texts.timeline_table_alt(weekly, group),
     )
+    chart_table(domain_table(counts.in_domain, domains), texts.domain_table_alt(group))
+    if not counts.by_country.empty:
+        chart_table(
+            country_table(
+                counts.by_country_domain, counts.by_country, domains, TOP_COUNTRIES
+            ),
+            texts.country_table_alt(group),
+        )
 
 
 def state_link(state: str, incidents_page: st.Page, code: str) -> None:

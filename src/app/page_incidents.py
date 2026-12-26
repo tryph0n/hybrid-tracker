@@ -173,6 +173,7 @@ def render(loaded: cache.Loaded) -> None:
     chosen = incident_table(
         lines,
         link_sources,
+        gettext("Incidents of the selection, one line for each incident"),
         with_place=True,
         column_order=incidents_columns(where),
         pin_date=True,
@@ -298,6 +299,10 @@ def draw_panel(panel: Panel, moves: int | None = None) -> None:
                         "value": [as_written(value) for value in shown.values()],
                     }
                 ).set_index("field"),
+                alt=gettext(
+                    "Fields that %(source)s records for the chosen incident",
+                    source=SOURCE_NAMES[row["source"]],
+                ),
                 hide_header=True,
             )
             if row["url"]:
@@ -315,5 +320,8 @@ def draw_panel(panel: Panel, moves: int | None = None) -> None:
                 ],
                 index=[f"`{column}`" for column in PUBLISHED_COLUMNS],
                 columns=[SOURCE_NAMES[row["source"]] for row in panel.rows],
-            )
+            ).rename_axis(gettext("Field")),
+            alt=gettext(
+                "All the fields of the chosen incident, one column for each source"
+            ),
         )

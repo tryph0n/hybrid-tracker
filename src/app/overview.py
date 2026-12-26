@@ -24,6 +24,7 @@ from app.blocks import (
     state_rows,
     states_table,
     tile_row,
+    timeline_table_box,
     where_parts,
 )
 from app.filter_query import (
@@ -53,6 +54,7 @@ from tracker.display.texts import (
     refresh_of,
     shown_timeline_notes,
     tile_helps,
+    timeline_alt,
     timeline_title,
 )
 from tracker.display.views import (
@@ -306,6 +308,7 @@ def timeline(
     theme: Theme,
     data_date: str,
     level: Literal[2, 3],
+    group: str | None = None,
 ) -> None:
     """Draw the timeline by domain with its notes.
 
@@ -317,6 +320,8 @@ def timeline(
         data_date: The date of the data, `Loaded.revision_date`: the bar of its
             bin is drawn lighter. An empty text draws every bar in full.
         level: The level of the heading: 2 for a section, 3 for a sub-section.
+        group: The country that the chart is about, for its name, or None when it
+            shows the whole selection.
     """
     weekly = timeline_inputs(filters.days, stops).weekly
     timeline_text = shown_timeline_notes(shown, stops, weekly, data_date)
@@ -326,9 +331,11 @@ def timeline(
                 shown, stops, filters, theme, data_date, session_language()
             ),
             config=chart_config(),
+            alt=timeline_alt(weekly, group),
         )
         st.markdown(timeline_text.visible)
         chart_blocks(timeline_text)
+    timeline_table_box(shown.timeline, weekly, theme, group)
 
 
 def where_tiles(
@@ -380,7 +387,12 @@ def latest_incidents(
     """
     latest = latest_lines(shown)
     st.header(latest_heading())
-    incident_table(latest, shown.link_sources, columns=LATEST_COLUMNS)
+    incident_table(
+        latest,
+        shown.link_sources,
+        gettext("Latest incidents"),
+        columns=LATEST_COLUMNS,
+    )
     st.caption(latest_caption(len(latest)))
     draw_link(list_all_link(incidents_page, incidents_params))
 
@@ -414,6 +426,7 @@ def countries_block(
         st.header(gettext("Countries affected: top %(count)d", count=len(top)))
         st.dataframe(
             top[["country", "events"]],
+            alt=gettext("Countries affected, with the incidents of each"),
             hide_index=True,
             placeholder="",
             column_config={
