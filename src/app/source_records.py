@@ -10,9 +10,7 @@ from tracker.display.views import RECORDS_LABELS, records_table
 from tracker.schema import DOMAINS
 
 
-def records_section(
-    events: pd.DataFrame, table: pd.DataFrame, listed_sources: list[str]
-) -> None:
+def records_section(events: pd.DataFrame, table: pd.DataFrame) -> None:
     """Draw the table of what each event source records, then its caption.
 
     The table holds every published row, whatever the filters.
@@ -20,10 +18,9 @@ def records_section(
     Args:
         events: The prepared events.
         table: The Sources table from `sources_table`.
-        listed_sources: The sources of `table`, one for each of its rows.
     """
     st.dataframe(
-        records_table(events, table, listed_sources),
+        records_table(events, table),
         # A domain with no row of a source shows a blank cell, not 0.
         placeholder="",
         hide_index=True,

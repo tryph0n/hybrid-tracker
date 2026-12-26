@@ -1526,6 +1526,7 @@ def sources_table(
 ) -> pd.DataFrame:
     """One row per listed source.
 
+    `Key` is the registry name of the source, which the page does not show.
     `From` and `To` are the first and the newest day, which the coverage chart reads.
     `From text` and `To text` are the texts that the table shows (`span_texts`). A
     context source has no event: its Events cell is empty, and its days are those of its
@@ -1564,6 +1565,7 @@ def sources_table(
             update = gettext("Frozen snapshot")
         rows.append(
             {
+                "Key": name,
                 "Short name": short_names[name],
                 "Source": source.title,
                 "Update": update,
@@ -1615,9 +1617,7 @@ RECORDS_LABELS = {
 """The label of each column of the table "What each source records", by column name."""
 
 
-def records_table(
-    events: pd.DataFrame, table: pd.DataFrame, listed: Sequence[str]
-) -> pd.DataFrame:
+def records_table(events: pd.DataFrame, table: pd.DataFrame) -> pd.DataFrame:
     """What each event source records: its period and its row count in each domain.
 
     The sources are those of the Sources table that hold incidents, in its order,
@@ -1627,17 +1627,14 @@ def records_table(
     Args:
         events: The prepared events.
         table: The Sources table from `sources_table`.
-        listed: The names of the sources of `table`, one for each of its rows, in
-            the same order.
 
     Returns:
         The columns of `RECORDS_LABELS`: the short name, the two period texts, then
         one `Int64` column for each value of `DOMAINS`.
     """
-    holds = (table["Events"].fillna(0) > 0).tolist()
-    names = [name for name, has_rows in zip(listed, holds, strict=True) if has_rows]
-    shown = table.loc[holds, ["Short name", "From text", "To text"]]
-    counts = source_domain_counts(events, names)
+    held = table[table["Events"].fillna(0) > 0]
+    shown = held[["Short name", "From text", "To text"]]
+    counts = source_domain_counts(events, held["Key"].tolist())
     return pd.concat(
         [shown.reset_index(drop=True), counts.reset_index(drop=True)], axis=1
     )

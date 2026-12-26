@@ -2547,7 +2547,7 @@ def test_each_column_that_the_page_shows_has_a_label_in_views():
     freshness = freshness_table(quality_runs(), ["leiden"], SOURCE_NAMES)
 
     assert freshness is not None
-    assert set(sources.columns) - {"From", "To"} == set(SOURCES_LABELS)
+    assert set(sources.columns) - {"Key", "From", "To"} == set(SOURCES_LABELS)
     assert list(freshness.columns) == list(FRESHNESS_LABELS)
     assert list(definitions_table().columns) == list(DEFINITIONS_LABELS)
 
@@ -2676,7 +2676,7 @@ def test_the_line_of_the_last_30_days_names_the_counted_sources_only_when_it_lea
     assert last_30_sources(counted, left_out) == line
 
 
-def test_the_records_table_counts_the_rows_of_each_event_source_in_each_domain_and_leaves_missing_cells_blank():
+def test_the_records_table_counts_each_source_by_domain_and_leaves_missing_cells_blank():
     events = pd.DataFrame(
         {
             "source": ["leiden", "leiden", "leiden", "extra", "extra"],
@@ -2691,7 +2691,7 @@ def test_the_records_table_counts_the_rows_of_each_event_source_in_each_domain_a
     context = {"stanford": (date(2026, 1, 1), date(2026, 2, 1))}
     table = sources_table(events, None, listed, context, registry, names)
 
-    records = records_table(events, table, listed)
+    records = records_table(events, table)
 
     assert records["Short name"].tolist() == [SOURCE_NAMES["leiden"], "Extra"]
     assert records[["From text", "To text"]].values.tolist() == [
@@ -2705,3 +2705,13 @@ def test_the_records_table_counts_the_rows_of_each_event_source_in_each_domain_a
         [None, None, None, None, 2, None, None, None],
     ]
     assert records[DOMAINS].sum(axis=1).tolist() == table["Events"].dropna().tolist()
+
+
+def test_a_registry_source_with_no_published_row_is_not_published_unless_it_has_its_own_table():
+    events = pd.DataFrame({"source": ["leiden", "leiden"]})
+
+    assert published_sources(events, list(SOURCES)) == ["leiden"]
+    assert published_sources(events, list(SOURCES), ["stanford"]) == [
+        "leiden",
+        "stanford",
+    ]

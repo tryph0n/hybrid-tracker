@@ -2108,7 +2108,7 @@ def test_the_update_column_tells_a_daily_a_monthly_and_a_frozen_source(
     assert table.loc[SOURCES["leiden"].title, "Update"] == "Frozen snapshot"
 
 
-def test_the_records_table_lists_each_event_source_with_its_period_and_blank_cells(
+def test_the_records_table_follows_the_sources_table_and_formats_its_counts(
     sample_data_dir, monkeypatch, tmp_path
 ):
     publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
@@ -2120,11 +2120,6 @@ def test_the_records_table_lists_each_event_source_with_its_period_and_blank_cel
     assert records["Short name"].tolist() == sources["Short name"].tolist()
     assert not set(records["Short name"]) & {"Stanford", "EUvsDisinfo"}
     assert records[["From text", "To text"]].equals(sources[["From text", "To text"]])
-    assert records[DOMAINS].sum(axis=1).tolist() == sources["Events"].tolist()
-    assert records["maritime"].isna().all()
-    cedb = records.set_index("Short name").loc[SOURCES["cedb"].short_name]
-    assert cedb[DOMAINS].dropna().index.tolist() == ["cyber"]
-    assert cedb["air"] is pd.NA
     shown = json.loads(records_table(at).proto.columns)
     assert shown["cyber"]["type_config"]["format"] == "%,d"
     assert shown["maritime"]["label"] == "Maritime"

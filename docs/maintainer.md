@@ -222,17 +222,17 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   under "Published datasets" the two datasets, each with its link to the Hub
   (`datasets.dataset_link`, from `DATASETS` and `dataset_url`) and its licence
   (CC BY 4.0 for the open dataset, CC BY-NC 4.0 for the NonCommercial one). Under
-  the caption, a list of links opens each section: the table
-  `SECTIONS` holds the fixed anchor of each (the slug of the English heading,
-  which the French page keeps), and `blocks.chart_card` takes an optional `anchor`
-  for the section that is a card. The section "What each source records"
-  (`source_records.py`, after "Period covered by each source") is a table with one
-  row for each event source of the Sources table, in its order, with its From and
-  To texts and one column for each domain of `DOMAINS`. A cell counts the published
-  rows of the source in the domain (`views.source_domain_counts`), and a cell with
-  no row is blank. A context source has no row. Each number column of the
-  page has the format of `formats.count_format()`, which follows the language of the
-  page (the code gives another format in French). The freshness section ends with the link "Open source
+  the caption, a list of links opens each section: the table `SECTIONS` holds the
+  fixed anchor of each (the slug of the English heading, which the French page
+  keeps), and `blocks.chart_card` takes an optional `anchor` for the section that
+  is a card. The section "What each source records" (`source_records.py`, after
+  "Period covered by each source") is a table with one row for each event source of
+  the Sources table, in its order, with its From and To texts and one column for
+  each domain of `DOMAINS`. A cell counts the published rows of the source in the
+  domain (`views.source_domain_counts`), and a cell with no row is blank. A context
+  source has no row. Each number column of the page has the format of
+  `formats.count_format()`, which follows the language of the page (the code gives
+  another format in French). The freshness section ends with the link "Open source
   alerts" (`st.link_button`, drawn by `alerts_link`, also when the quality table
   is missing) to the open issues with the label `source-alert`, whose address
   and label are `SOURCE_ALERTS_URL` and `SOURCE_ALERT_LABEL` in

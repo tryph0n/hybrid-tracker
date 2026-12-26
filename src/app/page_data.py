@@ -106,7 +106,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     sources_section(table, loaded.listed_sources, page_of(page_credits.URL_PATH))
     coverage_section(table)
     section_header("what-each-source-records")
-    records_section(loaded.events, table, loaded.listed_sources)
+    records_section(loaded.events, table)
     freshness_section(loaded.quality, loaded.listed_sources)
     definitions_section()
     inclusion_section(loaded.listed_sources)
@@ -127,7 +127,7 @@ def sources_section(
     """
     section_header("sources")
     st.dataframe(
-        table.drop(columns=["From", "To"]),
+        table.drop(columns=["Key", "From", "To"]),
         # A missing value shows as a blank cell, not "None", and Events stays a
         # number column, so it sorts as numbers.
         placeholder="",
