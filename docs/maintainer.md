@@ -1002,17 +1002,16 @@ a `%` of a plural entry, or of an entry with a placeholder, is written `%%`
 (a lone `%` compiles, then raises `ValueError` when the page shows the text);
 and no plain space comes before `:` `;` `!` `?`, after `«` or before `»` (write
 a no-break space U+00A0, so that the mark does not wrap to the next line);
-and no straight apostrophe U+0027 in a French text, outside a code span (see
-"French typography"), in the catalogue or in the French column of the glossary
-below. Run it after step 1, and
-after step 3 for each language. CI then compiles the catalogues, and skips the
+and no straight apostrophe U+0027 is in a French text outside a code span (see
+"French typography"). The same check reads the French column of the glossary
+below. Run it after step 1, and after step 3 for each language. CI then compiles the catalogues, and skips the
 step while the folder holds no `.po` file.
 
 To check only that the template follows the code, run
 `uv run python scripts/check_translations.py app --english-only`. It skips the
 checks of each catalogue (missing, fuzzy and obsolete entries, placeholders,
-brace marks, `%`, spaces before punctuation and straight apostrophes, in the
-catalogues and in the glossary) and exits 1 on a template problem, else 0. Use it
+brace marks, `%`, spaces before punctuation and straight apostrophes) and of the
+glossary, and exits 1 on a template problem, else 0. Use it
 while the French entries of a change are not written yet.
 
 Each test that uses the fixture `real_french_catalogue` carries the marker
@@ -1120,8 +1119,8 @@ Hugging Face and the Hub. A new term goes in this table in the commit that uses 
   is set, U+2019 ’ RIGHT SINGLE QUOTATION MARK is preferred as apostrophe, but
   only U+0027 is present on most keyboards" ([Unicode 18.0, section
   6.2.7](https://www.unicode.org/versions/Unicode18.0.0/core-spec/chapter-6/#G12411)).
-  The app check fails on U+0027 in a French text. English texts (the `msgid`),
-  code, identifiers, SQL literals, regular expressions and code spans keep `'`.
+  English texts (the `msgid`), code, identifiers, SQL literals, regular
+  expressions and code spans keep `'`.
 - No narrow no-break space U+202F in the catalogue: the numbers and the dates
   come from the format module of the app (`tracker.display.formats`).
 - A French plural entry has three forms: the first covers 0 and 1 and follows
