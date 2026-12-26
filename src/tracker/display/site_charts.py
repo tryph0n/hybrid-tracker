@@ -237,6 +237,6 @@ def table_html(table: pd.DataFrame, label: str, name: str, note: str) -> str:
     )
 
 
-def cell_text(value: object) -> str:
+def cell_text(value: Any) -> str:
     """The text of a count in a table cell: the number in the page language, empty for no value."""
     return "" if pd.isna(value) else formats.number(int(value))
