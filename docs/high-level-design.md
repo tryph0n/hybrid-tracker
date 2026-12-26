@@ -40,7 +40,8 @@ flowchart TB
 
 ## Sources
 
-A source is a dataset that gives events. The registry `SOURCES` in
+A source is a dataset that gives events or a context table. The registry
+`SOURCES` in
 [`src/tracker/sources/__init__.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources/__init__.py)
 holds the sources, for example `eodi`, `leiden`, `eurepoc`, `cedb`, `stanford` and
 `euvsdisinfo`. A source has a kind: `live` is downloaded again each day, `static`
@@ -77,7 +78,7 @@ changes outside GitHub Actions:
 | Push to `main` | `ci.yml` | The same five jobs | Nothing |
 | Push to `main` that changes a file of the image | `ci.yml` and `deploy.yml` | In `deploy.yml`: Checks (the five jobs of `ci.yml`), then Docker image and GitHub Pages at the same time, then Deploy to Render after Docker image | The image on Docker Hub, the dashboard and the front page |
 | Daily, at 04:17 UTC | `data.yml` with the input `scheduled` | The jobs of the diagram below, then Close failure issue and Heartbeat | The three stores, the front page and the alert issues |
-| Manual, on `main` | `data.yml` | The jobs of the diagram below, and Stanford history with the input `history` | The same as the daily run |
+| Manual, on `main` | `data.yml` | The jobs of the diagram below, and Stanford history with the input `history` | The three stores, the front page and the source alert issues. It closes no failure issue and sends no ping, unless the input `scheduled` is true |
 | Manual, on another branch | `data.yml` | Data, which fails because the raw store accepts only `main`, then Report failure | The failure issue |
 | Front page, by hand on `main` | `pages.yml` | GitHub Pages | The front page |
 
@@ -103,9 +104,9 @@ flowchart TB
 ```
 
 Data downloads the live sources, keeps the files in the raw store, builds the
-tables and checks each source. GitHub Pages waits for the publish, because it
-builds the front page from the published dataset and not from the files of the
-run.
+tables from that store and checks each source. GitHub Pages waits for the
+publish, because it builds the front page from the published dataset and not
+from the files of the run.
 
 Four more jobs of `data.yml` pass nothing to the jobs of the diagram:
 
@@ -122,7 +123,8 @@ GitHub Actions workflow runs"
 ([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
 The daily runs of 2026-11-24 to 2026-11-30 started between 13:08 and 15:35 UTC
 for a cron of 04:17 UTC. An external scheduler now sends the dispatch call on
-time, and a late GitHub tick would start a second run each day.
+time, with the input `scheduled` set to true, and a late GitHub tick would
+start a second run each day.
 
 Runs of one concurrency group go one at a time, and a new run never cancels the
 one that runs:
@@ -163,7 +165,7 @@ The dashboard is a Streamlit app in a Docker image, on Render. When a push to
 `main` changes a file of the image,
 [`deploy.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/deploy.yml)
 builds the image, scans it, pushes it to Docker Hub and calls the deploy hook of
-Render. A data run does not touch the image.
+Render.
 
 The dashboard reads the NonCommercial dataset on the Hub: the events, the
 quality table, the threat groups and the GNSS interference layer. It reads the
@@ -175,12 +177,11 @@ footer says which data the page shows (section
 [Dashboard data](maintainer.md#dashboard-data) of the maintainer guide).
 
 A free Render service stops after 15 minutes without traffic and takes about one
-minute to restart ([record 0005](decisions/0005-pages-and-design.md)). The front
-page, at https://tryph0n.github.io/hybrid-tracker/, is static, so it opens at
-once while the dashboard restarts.
+minute to restart ([record 0005](decisions/0005-pages-and-design.md)). The
+[front page](https://tryph0n.github.io/hybrid-tracker/) is static, so it opens
+at once while the dashboard restarts.
 [`pages.yml`](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/pages.yml)
-builds the front page from the NonCommercial dataset on the Hub: after the
-publish of a data run, after the checks of a deploy, or by hand.
+builds it from the NonCommercial dataset on the Hub.
 
 The docs are the `docs/` folder. Read the Docs builds them with Sphinx, and the
 API pages come from the docstrings. Read the Docs also builds each pull request,
@@ -258,6 +259,5 @@ Each record holds the reason and the alternatives rejected.
 - [Record 0008](decisions/0008-no-news-pipeline.md): the project builds no news
   pipeline, so new events come only from the event sources of the registry.
 
-The hosts (Render, Docker Hub, GitHub Pages, the heartbeat monitor and Read the Docs) have no
-record: the page states them as facts, and no record gives the reason of the
-choice.
+No record gives the reason for the hosts (Render, Docker Hub, GitHub Pages, the
+heartbeat monitor and Read the Docs).
