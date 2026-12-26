@@ -209,6 +209,7 @@ flowchart LR
 | Docker image | Scan the image and write the report | `steps.image.outputs.published != 'true'` | `aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25` |
 | Docker image | Add the report to the job summary | `steps.image.outputs.published != 'true'` | a script |
 | Docker image | Fail on a critical finding that has a fix | `steps.image.outputs.published != 'true'` | `aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25` |
+| Docker image | Start the scanned image with no network | `steps.image.outputs.published != 'true'` | a script |
 | Docker image | Log in to Docker Hub | `steps.image.outputs.published != 'true'` | `echo "$DOCKERHUB_TOKEN" \| docker login -u "${DOCKER_IMAGE%%/*}" --password-stdin` |
 | Docker image | Publish the image with its provenance | `steps.image.outputs.published != 'true'` | `docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc` |
 | Docker image | Check that the pushed image is the scanned image | `steps.image.outputs.published != 'true'` | a script |

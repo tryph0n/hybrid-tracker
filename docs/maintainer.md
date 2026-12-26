@@ -1295,8 +1295,12 @@ keep `if:` out of these jobs, so a required check always runs.
 - On a new tag, the Docker image job builds the image, scans it with Trivy and
   writes the full report in the job summary. A critical finding that has a fix
   fails the job before the push. An unfixed finding does not. The job then
-  logs in to Docker Hub (after the scan, so the token is not on the runner while
-  the scan runs),
+  starts the scanned image with no network and waits for the Docker health
+  status `healthy` (120 s) and the warm-up line (90 s), each counted from the
+  start of the container, as the Docker build check does. A failed start check
+  stops the job before the push. It then
+  logs in to Docker Hub (after the scan and the start check, so the token is not
+  on the runner while they run),
   pushes the tag with a build provenance attestation, compares the layer list
   of the pushed image with the one of the scanned image after the push and
   before the attestation, and moves `latest` to it only after the attestation

@@ -107,3 +107,20 @@ def test_the_layers_are_compared_after_the_push_and_before_the_attestation_and_l
     )
     assert steps[check]["if"] == "steps.image.outputs.published != 'true'"
     assert "${{ steps.push.outputs.digest }}" == steps[check]["env"]["DIGEST"]
+
+
+def test_the_scanned_image_is_started_after_the_scans_and_before_the_docker_hub_login():
+    steps = workflow("deploy.yml")["jobs"]["image"]["steps"]
+    start = step_index(steps, "Start the scanned image with no network")
+    last_scan = max(
+        i
+        for i, step in enumerate(steps)
+        if step.get("uses", "").startswith("aquasecurity/trivy-action@")
+    )
+    assert (
+        last_scan
+        < start
+        < step_index(steps, "Log in to Docker Hub")
+        < step_index(steps, "Publish the image with its provenance")
+    )
+    assert steps[start]["if"] == "steps.image.outputs.published != 'true'"

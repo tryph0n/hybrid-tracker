@@ -162,6 +162,22 @@ jobs:
           cache: false
           skip-setup-trivy: true
           severity: CRITICAL
+      # The scans read the image but never start it. Start it with no network, as
+      # the Docker build check does: the health status and the warm-up from the
+      # snapshot of the image must come within the limits of that check, counted
+      # from the start of the container. The browser tests stay in that check.
+      - name: Start the scanned image with no network
+        if: steps.image.outputs.published != 'true'
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          name=start-check
+          # The container is removed also when a wait fails (the wait prints its log first).
+          trap 'docker rm -f "$name" > /dev/null 2>&1 || true' EXIT
+          docker run -d --network none --name "$name" "$IMAGE"
+          started=$(date +%s)
+          bash scripts/wait_for_container.sh health "$name" "$started" 120
+          bash scripts/wait_for_container.sh warmup "$name" "$started" 90
       # The login comes after the third-party scan steps, so the token is not
       # in ~/.docker/config.json while they run.
       - name: Log in to Docker Hub
