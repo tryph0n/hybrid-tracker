@@ -208,7 +208,7 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   (the same state, so also when only a control of Events or Countries affected is
   on), a tertiary button "Reset filters" sits next to the line in one horizontal
   container (`blocks.show_reset_button`, key `line_reset_filters`): it runs the
-  callback of the sidebar button (`sidebar.reset_filters`), so the two cannot
+  callback of the sidebar button (`page_controls.reset_filters`), so the two cannot
   differ, and it is the only reset control when the sidebar is closed on a phone.
   It is drawn once in each run, outside the slot that Events redraws. A second caption
   "Data of YYYY-MM-DD" (UTC date of the revision) follows on every page but
