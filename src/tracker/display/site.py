@@ -138,6 +138,15 @@ STYLE_FILE = "site.css"
 PLOTLY_FILE = "plotly.min.js"
 """The name of the plotly.js file at the root of the site, read by each page."""
 
+CHART_BUTTONS_REMOVED = ["sendChartToCloud", "select2d", "lasso2d"]
+"""The buttons of the chart bars that the front page does not show, by their plotly.js names.
+
+`sendChartToCloud` uploads the chart to Plotly Cloud, a service that the Data and
+privacy page does not name. `select2d` and `lasso2d` draw a selection, which the page
+does not use and which has no keyboard form. The dashboard keeps them: the config of
+`charts.chart_config` is shared and does not change.
+"""
+
 STATIC_FOLDER = "static"
 """The folder of the site that holds the style file of the basemap."""
 
@@ -620,7 +629,10 @@ def page(
             raise UserError("No event passes the default filters: no page to build")
         inputs = timeline_inputs(filters.days, tables.stops)
         weekly = inputs.weekly
-        config = charts.chart_config()
+        config = {
+            **charts.chart_config(),
+            "modeBarButtonsToRemove": CHART_BUTTONS_REMOVED,
+        }
         timelines = {}
         for name, dark in MODES.items():
             timelines[name] = charts.timeline_chart(

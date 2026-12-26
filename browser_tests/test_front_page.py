@@ -798,3 +798,26 @@ def test_the_keyboard_focus_on_a_button_of_a_chart_bar_shows_the_link_ring_of_th
         "style": "solid",
     }
     page.context.close()
+
+
+READ_BARS = r"""() => Object.fromEntries(['timeline', 'points-map'].map((id) => [id,
+    [...document.getElementById(id).querySelectorAll('.modebar-btn')].map(
+        (button) => button.getAttribute('data-title').replace(/ \(v[0-9.]+\)$/, ''))]))"""
+"""The titles of the buttons of the bar of each chart, in order."""
+
+
+def test_the_bar_of_each_chart_has_no_upload_and_no_selection_button_and_keeps_the_others(
+    browser, site_url
+):
+    page = open_site(browser, site_url, "light")
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+
+    bars = page.evaluate(READ_BARS)
+
+    logo = "Produced with Plotly.js"
+    download = "Download plot as a PNG"
+    assert bars == {
+        "timeline": [download, logo],
+        "points-map": [download, "Pan", "Zoom in", "Zoom out", "Reset view", logo],
+    }
+    page.context.close()
