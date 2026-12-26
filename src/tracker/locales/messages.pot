@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 11:10+0100\n"
+"POT-Creation-Date: 2026-12-26 11:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: src/app/blocks.py:247 src/app/page_actors.py:226 src/app/page_actors.py:343
+#: src/app/blocks.py:249 src/app/page_actors.py:226 src/app/page_actors.py:343
 #: src/app/page_countries.py:234 src/app/page_countries.py:276
 #: src/tracker/display/charts.py:361 src/tracker/display/charts.py:493
 #: src/tracker/display/charts.py:551 src/tracker/display/charts.py:999
@@ -26,49 +26,49 @@ msgstr ""
 msgid "Incidents"
 msgstr ""
 
-#: src/app/blocks.py:274
+#: src/app/blocks.py:276
 msgid "No state named"
 msgstr ""
 
-#: src/app/blocks.py:291
+#: src/app/blocks.py:293
 msgid "Official"
 msgstr ""
 
-#: src/app/blocks.py:292
+#: src/app/blocks.py:294
 msgid "Assessed"
 msgstr ""
 
-#: src/app/blocks.py:293
+#: src/app/blocks.py:295
 msgid "Claimed"
 msgstr ""
 
-#: src/app/blocks.py:301
+#: src/app/blocks.py:303
 msgid "State"
 msgstr ""
 
-#: src/app/blocks.py:313
+#: src/app/blocks.py:315
 msgid "Origin of the group only"
 msgstr ""
 
-#: src/app/blocks.py:315
+#: src/app/blocks.py:317
 msgid ""
 "The incidents in which every row that names the state names it only as "
 "the country of origin of the group."
 msgstr ""
 
-#: src/app/blocks.py:544
+#: src/app/blocks.py:546
 msgid "No event matches these filters."
 msgstr ""
 
-#: src/app/blocks.py:586 src/app/sidebar.py:292
+#: src/app/blocks.py:588 src/app/sidebar.py:292
 msgid "Reset filters"
 msgstr ""
 
-#: src/app/blocks.py:685
+#: src/app/blocks.py:687
 msgid "Open"
 msgstr ""
 
-#: src/app/blocks.py:726
+#: src/app/blocks.py:735
 msgid ""
 "An incident in two domains counts in both, so the bars can add up to more"
 " than the incidents."
@@ -549,7 +549,7 @@ msgstr ""
 msgid "No incident at this level"
 msgstr ""
 
-#: src/app/page_actors.py:378 src/app/page_overview.py:88
+#: src/app/page_actors.py:378 src/app/page_overview.py:89
 msgid "Incidents per domain"
 msgstr ""
 

@@ -5740,3 +5740,94 @@ def test_the_page_has_no_toggle_when_the_layer_has_no_row_for_the_selected_perio
 
     assert at.selectbox(key="period").value == "all"
     assert not layer_toggles(at)
+
+
+def domain_card(at: AppTest, heading: str):
+    """The bordered card of the domain bars with this heading."""
+    (card,) = [
+        block
+        for block in bordered_blocks(at.main)
+        if block.children[0].value == heading
+    ]
+    return card
+
+
+def domain_card_types(at: AppTest, heading: str) -> list[str]:
+    return [child.type for child in domain_card(at, heading).children.values()]
+
+
+AFTER_LEIDEN = (
+    "After August 2023, no source records these domains: "
+    "Sabotage, Violence, Information, Espionage."
+)
+CYBER_NOTE = "Cyber comes from 2 sources that record only cyber: EuRepoC, CEDB."
+
+
+def domain_note_of(at: AppTest) -> str | None:
+    """The note of the Overview domain card, or None when the card has none."""
+    card = domain_card(at, "Incidents per domain")
+    notes = [c.value for c in card.children.values() if c.type == "markdown"]
+    return notes[0] if notes else None
+
+
+def test_the_overview_domain_card_has_its_note_between_the_chart_and_the_caption(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    at = run_app()
+
+    types = domain_card_types(at, "Incidents per domain")
+    assert types[-3:] == ["plotly_chart", "markdown", "caption"]
+    assert domain_note_of(at) == f"{CYBER_NOTE} {AFTER_LEIDEN}"
+
+
+def test_a_period_that_leaves_out_the_end_of_leiden_keeps_the_note(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    before = domain_note_of(run_app())
+    set_today(monkeypatch, "2026-12-10")
+    cedb = read_events("cedb")
+    cedb["date"] = "2026-12-01"
+    cedb["date_precision"] = "day"
+    path = tmp_path / "recent-cedb.parquet"
+    frames = [read_all_events(), read_events("eurepoc"), cedb]
+    pd.concat(frames, ignore_index=True).to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
+    st.cache_resource.clear()
+    at = run_app()
+    at.selectbox(key="period").set_value("30d").run()
+
+    assert domain_note_of(at) == before
+
+
+@pytest.mark.parametrize(
+    ("filters", "expected"),
+    [
+        pytest.param({"sources": ["eodi"]}, None, id="live-air-source-only"),
+        pytest.param({"sources": ["leiden"]}, AFTER_LEIDEN, id="leiden-only"),
+        pytest.param({"domains": ["cyber"]}, CYBER_NOTE, id="cyber-only"),
+    ],
+)
+def test_the_domain_note_follows_the_source_and_domain_filters(
+    sample_data_dir, monkeypatch, tmp_path, filters, expected
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    at = run_app()
+    for key, value in filters.items():
+        at.multiselect(key=key).set_value(value)
+    at.run()
+
+    assert domain_note_of(at) == expected
+    if expected is None:
+        types = domain_card_types(at, "Incidents per domain")
+        assert types[-2:] == ["plotly_chart", "caption"]
+
+
+def test_the_countries_page_domain_card_has_no_note(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    at = open_page(run_app(), "countries")
+
+    assert "markdown" not in domain_card_types(at, "Domains")
