@@ -464,7 +464,7 @@ def states_block(
     states_table(top, len(shown.lines), theme)
     st.page_link(
         actors_page,
-        label=gettext("See all states named (Actors)"),
+        label=gettext("See all states named"),
         icon=ACTORS_ICON,
         query_params=params,
     )

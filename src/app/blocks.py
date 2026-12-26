@@ -417,7 +417,7 @@ page has 810 px beside the scroll bar.
 
 Streamlit cuts a label, a link and the description of a change that are too long,
 and has no option to wrap them. At this width a label has about 136 px beside its
-help icon and a link about 118 px beside its icon. A longer text goes on a caption,
+help icon and a link about 118 px beside its icon. A longer text goes in a caption,
 which wraps, or it gets shorter words.
 """
 
@@ -430,7 +430,7 @@ def tile_row(tiles: Sequence[Tile]) -> None:
     of fewer than four tiles keeps the column width of a row of four. Each tile
     is one bordered cell that holds one container with no border, as high as the
     cell, that spreads its elements: the figure at the top, with the base period
-    of its change and its note on captions close under it, and its link at the
+    of its change and its note in captions close under it, and its link at the
     bottom. The links of a row then sit at one level, whatever the lines under a
     figure. A tile with no link keeps its figure at the top, because a single
     element of a spread container sits at the top. The figure has no border of

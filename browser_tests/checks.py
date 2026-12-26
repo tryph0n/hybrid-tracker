@@ -272,7 +272,7 @@ def cut_text_faults(page: Page) -> list[str]:
     """Return one fault that quotes each text that a tile or a page link cuts, or none.
 
     The check reads every tile and page link that the page shows, so a new one
-    needs no change here. A closed expander holds no link yet: open it first.
+    needs no change here. A closed expander of the Actors page holds no link yet: open it first.
     """
     cut = page.evaluate(CUT_TEXTS)
     if not cut:

@@ -148,8 +148,8 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   affected page (`countries.top_countries`, which calls `country_ranking`),
   with a bar for the incidents and the link "Rank countries".
   "States named by the sources" (right) lists the first five entries of the Actors
-  page, with a bar for the incidents, and the link "See all states named
-  (Actors)". The states (`actors.top_states`, from `state_panels`) have the count
+  page, with a bar for the incidents, and the link "See all states named". The
+  states (`actors.top_states`, from `state_panels`) have the count
   of each level (Official, Assessed, Claimed) and the column "Origin of the group
   only" (`actors.origin_only_counts`: the incidents in which every row that names
   the state holds the words `ORIGIN_NOTE` in `attributed_by`). The row "No state
@@ -201,9 +201,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   attributed ("By an authority") have the links of the Overview figures
   (`overview.last_30_link`, `overview.official_link`) with the Countries filter
   on the country, and a tile of 0 has no link. The change of the figure Last 30
-  days has the caption "vs. prior 30 days" under it on both pages. The Actors links to the
-  incidents with no attribution and to the incidents of each state also use
-  `blocks.filter_link`.
+  days has the caption "vs. prior 30 days" under it on both pages. The Actors
+  links to the incidents with no attribution and to the incidents of each state
+  also use `blocks.filter_link`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Incidents (`blocks.page_lines`) a caption says "No filter: all incidents" when no
   filter is on, else "Filters on: N of M incidents" (N: the incidents that the

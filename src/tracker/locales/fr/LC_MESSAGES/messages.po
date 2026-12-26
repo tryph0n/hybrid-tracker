@@ -495,8 +495,8 @@ msgid "States named by the sources: top %(count)d"
 msgstr "États nommés par les sources : top %(count)d"
 
 #: src/app/overview.py:469
-msgid "See all states named (Actors)"
-msgstr "Voir tous les États nommés (Acteurs)"
+msgid "See all states named"
+msgstr "Voir tous les États nommés"
 
 #: src/app/overview.py:505
 msgid ""

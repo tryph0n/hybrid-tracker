@@ -4,8 +4,9 @@ Status: Accepted.
 Date: 2026-11-26.
 
 2026-12-26: issue #820 (Part 2) shows the whole text of each tile and each page
-link. Streamlit 1.68.0 cuts a label, a link and the description of a change that
-are too long, and has no option to wrap them, so the room and the words change:
+link in a window of 390, 430 and 1280 px. Streamlit 1.68.0 cuts a label, a link
+and the description of a change that are too long, and has no option to wrap
+them, so the room and the words change:
 
 - The narrowest column of a row of tiles goes from 160 px to 190 px. A phone of
   390 px then has one tile per row and a phone of 430 px two. 190 px is the
@@ -22,7 +23,8 @@ are too long, and has no option to wrap them, so the room and the words change:
   officielle" and the place "In a country only" is "Pays seulement". The links
   of the Actors page no longer name the Incidents page, and the French one of a
   state no longer says "de cet État", because the link opens that page and the
-  expander names the state.
+  expander names the state. For the same reason, the Overview link "See all
+  states named" no longer names the Actors page, whose icon it shows.
 
 A check of each page load in the browser tests fails on a cut text. The decision
 does not change.
@@ -310,7 +312,7 @@ change.
 timeline: the card "Incidents per domain", then two blocks side by side,
 "Countries affected" and "States named by the sources" (a section heading, h2,
 with "top N" when the block has rows). Each sums up one page and links to it
-("Rank countries", "See all states named (Actors)"), as the note of issue
+("Rank countries", "See all states named"), as the note of issue
 #579 asks. They show five rows each, because the Overview is a preview and the
 full ranking lives on its page. The order of the rows is the order of the
 pages, so a reader who opens the page sees the same first rows. The level
@@ -768,7 +770,7 @@ its ticket states them.
   about 118 px, in both languages. The function takes the fields that the tiles
   of the site use and no widget options. It draws every change in grey, whatever
   its sign, because a colour would judge a change that the page only states, and
-  it shows the base period of the change on a caption under its number when the
+  it shows the base period of the change in a caption under its number when the
   tile gives one.
 - A table is never in a card. Reason: a table draws its own frame, and a card
   around it draws two frames. A selector and its table sit under the card of
