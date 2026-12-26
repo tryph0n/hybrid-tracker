@@ -309,8 +309,7 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
         "assessed": gettext("Assessed"),
         "claimed": gettext("Claimed"),
     }
-    toolbar_space()
-    st.dataframe(
+    data_table(
         top[["state", "incidents", *levels, "origin_only"]],
         alt=gettext("States named by the sources, with the incidents at each level"),
         hide_index=True,
@@ -728,7 +727,7 @@ def incident_table(
         for column in ("date", "end_date")
         if column in shown
     }
-    return st.dataframe(
+    return data_table(
         lines[shown].assign(**texts),
         alt=alt,
         hide_index=True,
@@ -739,14 +738,24 @@ def incident_table(
     )
 
 
-def toolbar_space() -> None:
-    """Keep the text above a table clear of the toolbar of the table.
+def data_table(data: pd.DataFrame, *, alt: str, **options: Any) -> Any:
+    """Draw a table with `st.dataframe`, under a space that its toolbar can cover.
 
     The toolbar of `st.dataframe` lies over the end of the element above the
-    table, and a touch screen always shows it. Call this between a table and a
-    text that can be as wide as a phone.
+    table, and a touch screen always shows it. Without the space it hides the
+    end of a text there. Each table of the app that has a toolbar goes through
+    this function, so no caller has to think of the space.
+
+    Args:
+        data: The table.
+        alt: The accessible name of the table: what it lists.
+        **options: More arguments of `st.dataframe`, such as `column_config`.
+
+    Returns:
+        What `st.dataframe` returns.
     """
     st.space("xsmall")
+    return st.dataframe(data, alt=alt, **options)
 
 
 def chart_table(table: pd.DataFrame, alt: str, caption: str = "") -> None:
@@ -763,9 +772,8 @@ def chart_table(table: pd.DataFrame, alt: str, caption: str = "") -> None:
         caption = f"{caption} {sideways_note()}".lstrip()
     if caption:
         st.caption(caption)
-        toolbar_space()
     label, *numbers = table.columns
-    st.dataframe(
+    data_table(
         table,
         alt=alt,
         hide_index=True,

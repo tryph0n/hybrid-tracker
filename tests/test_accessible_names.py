@@ -21,8 +21,8 @@ from test_app_actors import (  # noqa: F401  (the fixture of the Actors tests)
     two_more_states,
 )
 
-NAMED_CALLS = {"plotly_chart", "dataframe", "table"}
-"""The Streamlit calls that draw a chart or a table, which `alt` names."""
+NAMED_CALLS = {"plotly_chart", "dataframe", "table", "data_table"}
+"""The calls that draw a chart or a table, which `alt` names: Streamlit's and `blocks.data_table`."""
 
 
 def calls_without_name(source: str, path: str) -> list[str]:
@@ -37,11 +37,10 @@ def calls_without_name(source: str, path: str) -> list[str]:
     """
     found = []
     for node in ast.walk(ast.parse(source)):
-        if not (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr in NAMED_CALLS
-        ):
+        if not isinstance(node, ast.Call):
+            continue
+        name = getattr(node.func, "attr", None) or getattr(node.func, "id", None)
+        if name not in NAMED_CALLS:
             continue
         alt = [k.value for k in node.keywords if k.arg == "alt"]
         empty = (
@@ -70,7 +69,7 @@ def test_each_chart_and_table_call_of_the_app_has_a_name():
     "call",
     [
         "st.plotly_chart(figure)",
-        "st.dataframe(frame, hide_index=True)",
+        "data_table(frame, hide_index=True)",
         "column.table(frame)",
         "st.dataframe(frame, alt=None)",
         'st.table(frame, alt="")',

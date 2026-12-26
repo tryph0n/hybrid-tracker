@@ -15,6 +15,7 @@ from app.blocks import (
     chart_blocks,
     chart_card,
     count_tiles,
+    data_table,
     draw_link,
     filter_link,
     incident_table,
@@ -25,7 +26,6 @@ from app.blocks import (
     states_table,
     tile_row,
     timeline_table_box,
-    toolbar_space,
     where_parts,
 )
 from app.filter_query import (
@@ -425,9 +425,7 @@ def countries_block(
         st.markdown(no_country_note(shown.outside, filters.countries))
     else:
         st.header(gettext("Countries affected: top %(count)d", count=len(top)))
-        # The table of the states, next to this one on a wide screen, has it too.
-        toolbar_space()
-        st.dataframe(
+        data_table(
             top[["country", "events"]],
             alt=gettext("Countries affected, with the incidents of each"),
             hide_index=True,

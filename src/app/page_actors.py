@@ -10,6 +10,7 @@ from app import cache
 from app.blocks import (
     DATA_ICON,
     chart_table,
+    data_table,
     draw_link,
     filter_link,
     page_lines,
@@ -17,7 +18,6 @@ from app.blocks import (
     shown_or_message,
     state_rows,
     states_table,
-    toolbar_space,
 )
 from app.filter_query import ACTORS_KEY, ATTRIBUTION_KEY
 from app.language import session_language
@@ -235,8 +235,7 @@ def groups_block(rows: pd.DataFrame, loaded: cache.Loaded) -> None:
         "words": gettext("Words of the publisher"),
     }
     order = [name for name in config if name in found.columns]
-    toolbar_space()
-    st.dataframe(
+    data_table(
         found,
         alt=gettext("Groups named by the sources, with the incidents of each"),
         hide_index=True,
@@ -341,8 +340,7 @@ def level_row(
         group,
     )
     if found.attributed_by:
-        toolbar_space()
-        st.dataframe(
+        data_table(
             pd.DataFrame(
                 {
                     "by": list(found.attributed_by),

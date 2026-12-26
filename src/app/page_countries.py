@@ -10,6 +10,7 @@ from app import cache, option_labels, overview, sidebar
 from app.blocks import (
     Tile,
     TileLink,
+    data_table,
     domain_mix_card,
     draw_link,
     filter_link,
@@ -265,7 +266,7 @@ def ranking_table(ranking: pd.DataFrame, theme: charts.Theme) -> None:
         )
     )
     bar_help = gettext("The bar runs from 0 to the highest value of this column.")
-    st.dataframe(
+    data_table(
         ranking[["rank", "country", "events", "main_domain"]],
         alt=gettext(
             "Ranking of the states, with the incidents and the main domain of each"
