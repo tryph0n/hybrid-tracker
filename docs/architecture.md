@@ -107,12 +107,12 @@ flowchart LR
 | Docker build check | Start both containers |  | a script |
 | Docker build check | Install the browser |  | a script |
 | Docker build check | Wait for the health answer |  | a script |
-| Docker build check | Wait for the Docker health status |  | a script |
+| Docker build check | Wait for the Docker health status |  | `bash scripts/wait_for_container.sh health check "$CHECK_STARTED" 120` |
 | Docker build check | Check that the container serves the country map files |  | a script |
 | Docker build check | Check that the container serves the basemap style files |  | a script |
 | Docker build check | Check that the container runs the entry with the warm-up |  | a script |
 | Docker build check | Check that the container logs the Arrow memory pool as system |  | a script |
-| Docker build check | Check that the warm-up reads the snapshot with no network |  | a script |
+| Docker build check | Check that the warm-up reads the snapshot with no network |  | `bash scripts/wait_for_container.sh warmup offline "$OFFLINE_STARTED" 90` |
 | Docker build check | Run the browser tests against the container |  | a script |
 | Docker build check | Upload the screenshots | `${{ !cancelled() }}` | `actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 
