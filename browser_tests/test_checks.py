@@ -11,7 +11,13 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from checks import Surroundings, axe_faults_of, background_of, check_page
+from checks import (
+    Surroundings,
+    axe_faults,
+    axe_faults_of,
+    background_of,
+    check_page,
+)
 
 from tracker.paths import ROOT
 
@@ -148,15 +154,57 @@ def node(ratio: float | None = None, target: str = "p") -> dict:
 @pytest.mark.parametrize(
     ("rule", "ratio", "theme", "around", "kept"),
     [
-        ("color-contrast", 3.52, "dark", Surroundings(False, True), False),
-        ("color-contrast", 3.52, "light", Surroundings(False, True), True),
-        ("color-contrast", 3.4, "dark", Surroundings(False, True), True),
-        ("color-contrast", None, "dark", Surroundings(False, True), True),
-        ("color-contrast", 3.52, "dark", Surroundings(False, False), True),
-        ("color-contrast", 2.37, "light", Surroundings(True, False), False),
-        ("color-contrast", 2.54, "dark", Surroundings(True, False), False),
-        ("image-alt", None, "light", Surroundings(True, False), True),
-        ("image-alt", None, "dark", Surroundings(False, True), True),
+        pytest.param(
+            "color-contrast",
+            3.5,
+            "dark",
+            Surroundings(False, True),
+            False,
+            id="segment-at-limit",
+        ),
+        pytest.param(
+            "color-contrast",
+            3.49,
+            "dark",
+            Surroundings(False, True),
+            True,
+            id="segment-under-limit",
+        ),
+        pytest.param(
+            "color-contrast",
+            None,
+            "dark",
+            Surroundings(False, True),
+            True,
+            id="segment-no-ratio",
+        ),
+        pytest.param(
+            "color-contrast",
+            3.9,
+            "light",
+            Surroundings(False, True),
+            True,
+            id="segment-light",
+        ),
+        pytest.param(
+            "color-contrast",
+            3.9,
+            "dark",
+            Surroundings(False, False),
+            True,
+            id="enabled-widget",
+        ),
+        pytest.param(
+            "color-contrast",
+            2.37,
+            "light",
+            Surroundings(True, False),
+            False,
+            id="disabled-widget",
+        ),
+        pytest.param(
+            "image-alt", None, "dark", Surroundings(True, True), True, id="other-rule"
+        ),
     ],
 )
 def test_the_scan_leaves_out_only_the_two_kinds_of_nodes(
@@ -176,3 +224,53 @@ def test_a_node_with_no_reading_of_its_surroundings_is_kept():
     assert axe_faults_of(violations, "dark", {}) == [
         "axe color-contrast on 1 element(s): span"
     ]
+
+
+LOW_CONTRAST = "color:#888;background:#fff"
+"""3.54:1, above the 3.5:1 of a selected segment and under the 4.5:1 of the rule."""
+
+NODES_PAGE = f"""<style>body {{ background:#fff }} p, button {{ {LOW_CONTRAST} }}</style>
+<div data-testid="stElementContainer"><input disabled><p id="disabled">some text</p></div>
+<div data-testid="stElementContainer"><input><p id="enabled">some text</p></div>
+<p id="outside">some text</p>
+<div class="st-key-language">
+  <button data-selected="true"><p id="selected">some text</p></button>
+  <button data-selected="false"><p id="unselected">some text</p></button>
+</div>
+<div class="st-key-other"><button data-selected="true"><p id="other">some text</p></button></div>"""
+
+BELOW_THE_FOLD_PAGE = """<div style="height:100vh;overflow:hidden">
+  <div data-testid="stMain" style="height:100vh;overflow:auto">
+    <div style="height:3000px"></div><p id="low" style="color:#bbb;background:#fff">some text</p>
+  </div>
+</div>"""
+
+
+@pytest.mark.parametrize(
+    ("html", "faults"),
+    [
+        pytest.param(
+            NODES_PAGE,
+            [
+                "axe color-contrast on 4 element(s): #enabled, #outside, #unselected and 1 more"
+            ],
+            id="page-reading-of-the-nodes",
+        ),
+        pytest.param(
+            BELOW_THE_FOLD_PAGE,
+            ["axe color-contrast on 1 element(s): #low"],
+            id="text-below-the-first-screen",
+        ),
+    ],
+)
+def test_the_scan_reads_the_page_around_each_node_and_the_whole_page(
+    browser, html, faults
+):
+    context = browser.new_context()
+    try:
+        page = context.new_page()
+        page.set_content(html)
+        found = axe_faults(page, "dark")
+        assert [f for f in found if f.startswith("axe color-contrast")] == faults
+    finally:
+        context.close()

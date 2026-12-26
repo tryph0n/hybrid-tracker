@@ -5,6 +5,8 @@ A later check of a page goes in `check_page`, so no test has to change.
 
 import json
 import tomllib
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -207,17 +209,31 @@ def axe_faults(page: Page, theme: str) -> list[str]:
 
     The scan leaves out the two kinds of `color-contrast` nodes of `is_tolerated`
     and nothing else: it passes no axe context, because an excluded element is
-    left out of every rule. The static front page calls this function too.
+    left out of every rule. It is a function of its own, so that a page that does
+    not use `check_page` can call it.
+
+    The page grows to its whole height for the scan: Streamlit scrolls inside a
+    clipped container, and axe leaves out of `color-contrast` each text that is
+    outside the visible part of such a container, so a fault below the first
+    screen would pass. Axe is not injected in an iframe, so the content of a frame
+    is not scanned.
     """
-    violations = Axe().run(page).response["violations"]
+    with whole_page_in_view(page):
+        violations = Axe().run(page).response["violations"]
     contrast = [
         node["target"]
         for violation in violations
         if violation["id"] == "color-contrast"
         for node in violation["nodes"]
     ]
-    # An axe target in an iframe or a shadow root is a list of lists: not read here.
-    single = [target[0] for target in contrast if len(target) == 1]
+    # A node in an iframe has a target of several selectors, and a node in a shadow
+    # root has a list as its one selector: the page reading does not follow either,
+    # so axe_faults_of keeps the node.
+    single = [
+        target[0]
+        for target in contrast
+        if len(target) == 1 and isinstance(target[0], str)
+    ]
     around = page.evaluate(SURROUNDINGS, single) if single else []
     surroundings = {
         json.dumps([selector]): Surroundings(*flags)
@@ -238,7 +254,8 @@ def check_page(
     The page is settled when the script has finished, no element is loading and
     the footer shows and each chart element holds a drawn chart, or when an error
     banner shows. A page with no fault of its key elements is then scanned with axe
-    (`axe_faults`).
+    (`axe_faults`). A page with such a fault is not scanned: it fails anyway, and a
+    scan of a broken page could fail on its own and hide the first cause.
 
     Args:
         page: A page that has been told to load the address.
@@ -264,20 +281,26 @@ def check_page(
         )
 
 
-def screenshot_whole_page(page: Page, path: Path) -> None:
-    """Save a screenshot of the whole page.
+@contextmanager
+def whole_page_in_view(page: Page) -> Iterator[None]:
+    """Grow the viewport to the height of the content, and restore it after.
 
-    Streamlit scrolls inside its main element, so a full-page screenshot shows
-    only the viewport. The viewport grows to the height of the content for the
-    shot and goes back after it.
+    Streamlit scrolls inside its main element, so a full-page screenshot or a scan
+    of the contrast sees only the viewport.
     """
     size = page.viewport_size
     height = page.evaluate(PAGE_HEIGHT)
     if size is None or height <= size["height"]:
-        page.screenshot(path=path)
+        yield
         return
     page.set_viewport_size({"width": size["width"], "height": height})
     try:
-        page.screenshot(path=path)
+        yield
     finally:
         page.set_viewport_size(size)
+
+
+def screenshot_whole_page(page: Page, path: Path) -> None:
+    """Save a screenshot of the whole page."""
+    with whole_page_in_view(page):
+        page.screenshot(path=path)
