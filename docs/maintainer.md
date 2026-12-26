@@ -1280,9 +1280,8 @@ keep `if:` out of these jobs, so a required check always runs.
   reads `main`). The job installs without Streamlit, compiles the catalogues (`pybabel compile`), builds the site with
   `tracker site`, which fails when a language has no compiled catalogue, deploys it through the
   `github-pages` environment (branch policy `main`), then requests `/en/` and `/fr/` and fails
-  unless both answer 200. The site is at https://tryph0n.github.io/hybrid-tracker/ after the first
-  run of the job on `main`. A change to `pages.yml` alone goes live at the next data run or a manual run,
-  because it is not a file of the image.
+  unless both answer 200. The site is at https://tryph0n.github.io/hybrid-tracker/. A change to
+  `pages.yml` alone goes live at the next data run or a manual run, because it is not a file of the image.
 - A data run changes no file of the repository, so it starts no `deploy.yml` run. A new
   snapshot of the published events reaches the image with the next change of an
   image file. This is acceptable, because the app reads the Hub first.
@@ -1398,11 +1397,12 @@ gives the jobs that run on a branch.
 The dashboard reads `events.parquet` of `sam-bot/europe-hybrid-incidents-nc`
 (`tracker.display.hub`), which holds the rows of both licence families. It
 resolves the revision to a commit, downloads the file at that commit (Hugging
-Face disk cache). At the same commit it also reads `quality.parquet` and
-`threat_actors.parquet` (the aliases and the countries of the groups); a file
-that cannot be read is logged as a warning and gives no table, and the events
-still load. The app keeps the result for one hour, once for all the languages
-(`read_hub`, `st.cache_resource(ttl="1h", refresh_mode="background")` in
+Face disk cache). At the same commit it also reads `quality.parquet`,
+`threat_actors.parquet` (the aliases and the countries of the groups) and
+`gnss_layer.parquet` (the GNSS interference layer); a file that cannot be read
+is logged as a warning and gives no table, and the events still load. The app
+keeps the result for one hour, once for all the languages (`read_hub`,
+`st.cache_resource(ttl="1h", refresh_mode="background")` in
 `src/app/cache.py`). After the hour, the app shows the data that it has while it
 reads the Hub again in a background thread. A read that fails does not raise,
 because Streamlit would drop the old data at twice the ttl: see the next list.
@@ -1418,10 +1418,10 @@ the date of that commit.
 - When the Hub cannot be read (no answer, an unknown revision or an unreadable
   file) and the process holds a good read of the configured revision, the app
   keeps the data of that read (events, commit, date, quality table, table of
-  the threat groups and days of the context sources, with no copy of the
-  events). The footer of every page gives the cause, says that the page shows
-  the data of the last successful read and gives its revision and date. A
-  failed read never replaces the last good read, and the next good read
+  the threat groups, GNSS interference layer and days of the context sources,
+  with no copy of the events). The footer of every page gives the cause, says
+  that the page shows the data of the last successful read and gives its
+  revision and date. A failed read never replaces the last good read, and the next good read
   replaces it and removes the notice. The process holds this read in
   `last_good_read` (`src/app/cache.py`), with no age limit.
 - When the process has no good read of the configured revision (for example it
