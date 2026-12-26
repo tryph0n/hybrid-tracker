@@ -413,6 +413,7 @@ flowchart TB
   module_app_page_actors --> module_app_cache
   module_app_page_actors --> module_app_filter_query
   module_app_page_actors --> module_app_language
+  module_app_page_actors --> module_app_page_data
   module_app_page_actors --> module_app_state
   module_app_page_actors --> module_tracker_display_actors
   module_app_page_actors --> module_tracker_display_charts

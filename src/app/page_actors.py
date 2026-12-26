@@ -6,8 +6,9 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from app import cache
+from app import cache, page_data
 from app.blocks import (
+    DATA_ICON,
     draw_link,
     filter_link,
     page_lines,
@@ -29,7 +30,7 @@ from tracker.display.actors import (
 )
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS, FIELD_LABELS
-from tracker.display.pages import EVENTS_PATH
+from tracker.display.pages import DATA_PATH, EVENTS_PATH
 from tracker.display.views import is_weekly, search_groups
 from tracker.reference.actors import SOURCE as GALAXY_SOURCE
 from tracker.sources import REFERENCES
@@ -110,6 +111,17 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     none = cache.no_state_named_of(shown.rows, key)
     st.header(gettext("States named by the sources"))
     states_table(state_rows(shown, key, None), len(shown.lines), theme)
+    st.caption(
+        gettext(
+            "The column Origin of the group only counts the incidents in which "
+            "every row that names the state names it only as the country of "
+            "origin of the group. The rule is in the section %(section)s of the "
+            "page %(page)s.",
+            section=str(page_data.SECTIONS["what-the-data-includes"]),
+            page=str(page_data.TITLE),
+        )
+    )
+    st.page_link(page_of(DATA_PATH), label=str(page_data.TITLE), icon=DATA_ICON)
     place = no_state_place(panels, none.incidents)
     for index, (code, state, incidents) in enumerate(panels.itertuples(index=False)):
         if index == place:

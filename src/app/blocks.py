@@ -283,7 +283,7 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
 
     Args:
         top: The rows, from `with_no_state_row`: the columns `state`,
-            `incidents` and one for each of `LEVELS`.
+            `incidents`, one for each of `LEVELS` and `origin_only`.
         incidents: The incidents of the selection, the end of the scale of the bars.
         theme: The theme of the session.
     """
@@ -293,7 +293,7 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
         "claimed": gettext("Claimed"),
     }
     st.dataframe(
-        top[["state", "incidents", *levels]],
+        top[["state", "incidents", *levels, "origin_only"]],
         hide_index=True,
         placeholder="",
         column_config={
@@ -309,6 +309,14 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
                 )
                 for level, label in levels.items()
             },
+            "origin_only": st.column_config.NumberColumn(
+                gettext("Origin of the group only"),
+                help=gettext(
+                    "The incidents in which every row that names the state names "
+                    "it only as the country of origin of the group."
+                ),
+                format=formats.count_format(),
+            ),
         },
     )
 

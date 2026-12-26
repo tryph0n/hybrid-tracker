@@ -145,10 +145,13 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   "States named by the sources" (right) lists the first five entries of the
   Actors page, with a bar for the incidents, and the link "See all states
   named (Actors)". The states (`actors.top_states`, from `state_panels`) have
-  the count of each level (Official, Assessed, Claimed). The row "No state
+  the count of each level (Official, Assessed, Claimed) and the column
+  "Origin of the group only" (`actors.origin_only_counts`: the incidents in
+  which every row that names the state holds the words `ORIGIN_NOTE` in
+  `attributed_by`). The row "No state
   named" (`actors.with_no_state_row`) is at the place of its expander on the
-  Actors page (`actors.no_state_place`); its level cells are empty, not 0,
-  because no state is named. It is not in the table when its place is after
+  Actors page (`actors.no_state_place`); its level cells and its origin cell
+  are empty, not 0, because no state is named. It is not in the table when its place is after
   the fifth row, and with no state named it is the one row. The Actors page
   draws the same table with no limit under its own heading
   (`blocks.states_table`, called by both pages). The State column

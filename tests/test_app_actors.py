@@ -15,6 +15,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     fake_hub,
     fetch_dated,
     follow_link,
+    follow_page_link,
     main_leaves,
     open_page,
     page_column,
@@ -25,6 +26,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
 )
 
 from tracker.display import hub, i18n, texts
+from tracker.schema import ORIGIN_NOTE
 
 CHART_COUNT_OF_A_LEVEL = 3
 """The timeline, the domain mix and the countries of one level."""
@@ -53,6 +55,18 @@ def two_more_states(sample_data_dir):
     eodi.to_csv(events_path("eodi"), index=False)
 
 
+@pytest.fixture
+def origin_only_ukraine(two_more_states):
+    """Make the Ukraine row of `two_more_states` name the state only as the origin of a group.
+
+    The words sit inside the text, before a suffix, as the adapters write them.
+    """
+    eodi = read_events("eodi")
+    row = eodi["event_id"] == "eodi:EODI-2025-00042"
+    eodi.loc[row, "attributed_by"] = f"Media, {ORIGIN_NOTE}, EODI"
+    eodi.to_csv(events_path("eodi"), index=False)
+
+
 def actors_at(**params: str | list[str]) -> AppTest:
     """A new session that opens the Actors page at an address, as a shared link does."""
     at = AppTest.from_file(str(APP), default_timeout=30)
@@ -65,7 +79,7 @@ def actors_at(**params: str | list[str]) -> AppTest:
 
 
 def states_rows(at: AppTest) -> list[list]:
-    """The rows of the table of the states: state, incidents and the three levels."""
+    """The rows of the table of the states: state, incidents, the three levels and the origin column."""
     (table,) = [t for t in at.dataframe if "official" in t.value.columns]
     return table.value.astype(object).where(table.value.notna(), None).values.tolist()
 
@@ -224,10 +238,10 @@ def test_the_table_of_the_states_follows_the_captions_and_lists_every_state_and_
         "Groups named by the sources",
     ]
     assert states_rows(at) == [
-        ["Russian Federation", 9, 1, 8, 0],
-        ["No state named", 7, None, None, None],
-        ["China", 1, 0, 0, 1],
-        ["Ukraine", 1, 0, 1, 0],
+        ["Russian Federation", 9, 1, 8, 0, 0],
+        ["No state named", 7, None, None, None, None],
+        ["China", 1, 0, 0, 1, 0],
+        ["Ukraine", 1, 0, 1, 0, 0],
     ]
     leaves = page_leaves(at)
     kinds = [leaf.type for leaf in leaves]
@@ -239,13 +253,62 @@ def test_the_table_of_the_states_follows_the_captions_and_lists_every_state_and_
     assert kinds[each_count + 1 : each_count + 3] == ["header", "dataframe"]
 
 
+def test_the_origin_column_counts_the_origin_only_incidents_and_the_sentence_links_the_data_page(
+    origin_only_ukraine,
+):
+    at = actors_at()
+
+    assert states_rows(at) == [
+        ["Russian Federation", 9, 1, 8, 0, 0],
+        ["No state named", 7, None, None, None, None],
+        ["China", 1, 0, 0, 1, 0],
+        ["Ukraine", 1, 0, 1, 0, 1],
+    ]
+    sentence = next(c.value for c in at.caption if c.value.startswith("The column"))
+    assert sentence == (
+        "The column Origin of the group only counts the incidents in which every "
+        "row that names the state names it only as the country of origin of the "
+        "group. The rule is in the section What the data includes of the page "
+        "Data and method."
+    )
+    leaves = page_leaves(at)
+    after = next(
+        i
+        for i, leaf in enumerate(leaves)
+        if leaf.type == "caption" and leaf.value == sentence
+    )
+    link = leaves[after + 1]
+    assert link.proto.label == "Data and method"
+    follow_page_link(at, link)
+    assert [t.value for t in at.title] == ["Data and method"]
+
+
+def test_the_french_actors_page_translates_the_origin_column_and_its_sentence(
+    origin_only_ukraine, real_french_catalogue, language
+):
+    at = run_app("fr")
+    i18n.set_language_provider(lambda: "fr")
+    open_page(at, "actors")
+    i18n.set_language_provider(lambda: "en")
+
+    leaves = page_leaves(at)
+    link = next(
+        i
+        for i, leaf in enumerate(leaves)
+        if getattr(leaf.proto, "label", "") == "Données et méthode"
+    )
+    assert leaves[link - 1].type == "caption"
+    assert "Origin of the group only" not in leaves[link - 1].value
+    assert "The rule is in the section" not in leaves[link - 1].value
+
+
 def test_with_no_state_in_the_selection_the_page_draws_only_the_no_state_expander(
     sample_data_dir,
 ):
     at = actors_at(attributions=["none"])
 
     assert labels(at) == ["No state named: 9 incidents"]
-    assert states_rows(at) == [["No state named", 9, None, None, None]]
+    assert states_rows(at) == [["No state named", 9, None, None, None, None]]
     assert not [c for c in at.caption if c.value.startswith("Only one state")]
 
 

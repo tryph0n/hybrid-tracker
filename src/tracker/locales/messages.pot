@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 01:27+0100\n"
+"POT-Creation-Date: 2026-12-26 08:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,11 +18,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: src/app/blocks.py:247 src/app/page_actors.py:209 src/app/page_actors.py:326
+#: src/app/blocks.py:247 src/app/page_actors.py:221 src/app/page_actors.py:338
 #: src/app/page_countries.py:234 src/app/page_countries.py:276
 #: src/tracker/display/charts.py:361 src/tracker/display/charts.py:493
-#: src/tracker/display/charts.py:551 src/tracker/display/charts.py:994
-#: src/tracker/display/charts.py:1114 src/tracker/display/texts.py:40
+#: src/tracker/display/charts.py:551 src/tracker/display/charts.py:999
+#: src/tracker/display/charts.py:1119 src/tracker/display/texts.py:40
 msgid "Incidents"
 msgstr ""
 
@@ -46,19 +46,29 @@ msgstr ""
 msgid "State"
 msgstr ""
 
-#: src/app/blocks.py:536
+#: src/app/blocks.py:313
+msgid "Origin of the group only"
+msgstr ""
+
+#: src/app/blocks.py:315
+msgid ""
+"The incidents in which every row that names the state names it only as "
+"the country of origin of the group."
+msgstr ""
+
+#: src/app/blocks.py:544
 msgid "No event matches these filters."
 msgstr ""
 
-#: src/app/blocks.py:578 src/app/sidebar.py:292
+#: src/app/blocks.py:586 src/app/sidebar.py:292
 msgid "Reset filters"
 msgstr ""
 
-#: src/app/blocks.py:677
+#: src/app/blocks.py:685
 msgid "Open"
 msgstr ""
 
-#: src/app/blocks.py:718
+#: src/app/blocks.py:726
 msgid ""
 "An incident in two domains counts in both, so the bars can add up to more"
 " than the incidents."
@@ -436,24 +446,24 @@ msgstr ""
 msgid "To report a vulnerability, read the [security policy]({url})."
 msgstr ""
 
-#: src/app/page_actors.py:38 src/app/page_actors.py:84
+#: src/app/page_actors.py:39 src/app/page_actors.py:85
 #: src/tracker/display/labels.py:79
 msgid "Actors"
 msgstr ""
 
-#: src/app/page_actors.py:40
+#: src/app/page_actors.py:41
 msgid ""
 "The incidents that the sources link to each state, split by who makes the"
 " link, with the timeline, the domains and the countries affected, then "
 "the groups that the sources name, with their aliases."
 msgstr ""
 
-#: src/app/page_actors.py:96
+#: src/app/page_actors.py:97
 #, python-format
 msgid "Only one state is named in the selection: %(state)s."
 msgstr ""
 
-#: src/app/page_actors.py:102
+#: src/app/page_actors.py:103
 msgid ""
 "Each count is the incidents that a source links to the state, under the "
 "level that this source gives. The counts follow the coverage of the "
@@ -462,99 +472,107 @@ msgid ""
 " of the selection."
 msgstr ""
 
-#: src/app/page_actors.py:111
+#: src/app/page_actors.py:112
 msgid "States named by the sources"
 msgstr ""
 
-#: src/app/page_actors.py:174
+#: src/app/page_actors.py:116
+#, python-format
+msgid ""
+"The column Origin of the group only counts the incidents in which every "
+"row that names the state names it only as the country of origin of the "
+"group. The rule is in the section %(section)s of the page %(page)s."
+msgstr ""
+
+#: src/app/page_actors.py:186
 msgid "Groups named by the sources"
 msgstr ""
 
-#: src/app/page_actors.py:177
+#: src/app/page_actors.py:189
 msgid ""
 "The country of a group is its country of origin, not proof that a state "
 "directs it."
 msgstr ""
 
-#: src/app/page_actors.py:185
+#: src/app/page_actors.py:197
 #, python-format
 msgid "Sources that name groups: %(sources)s."
 msgstr ""
 
-#: src/app/page_actors.py:192
+#: src/app/page_actors.py:204
 msgid ""
 "The aliases and the countries of the groups could not be read, so the "
 "search covers the group names only."
 msgstr ""
 
-#: src/app/page_actors.py:198
+#: src/app/page_actors.py:210
 msgid "No source names a group in the selection."
 msgstr ""
 
-#: src/app/page_actors.py:200
+#: src/app/page_actors.py:212
 msgid "Name or alias"
 msgstr ""
 
-#: src/app/page_actors.py:203
+#: src/app/page_actors.py:215
 msgid "No group matches this name or alias."
 msgstr ""
 
-#: src/app/page_actors.py:206
+#: src/app/page_actors.py:218
 msgid "Group"
 msgstr ""
 
-#: src/app/page_actors.py:207
+#: src/app/page_actors.py:219
 msgid "Aliases"
 msgstr ""
 
-#: src/app/page_actors.py:211
+#: src/app/page_actors.py:223
 msgid "Sources that name the group"
 msgstr ""
 
-#: src/app/page_actors.py:212
+#: src/app/page_actors.py:224
 msgid "Country of origin"
 msgstr ""
 
-#: src/app/page_actors.py:213
+#: src/app/page_actors.py:225
 msgid "Country given by"
 msgstr ""
 
-#: src/app/page_actors.py:214
+#: src/app/page_actors.py:226
 msgid "Words of the publisher"
 msgstr ""
 
-#: src/app/page_actors.py:267
+#: src/app/page_actors.py:279
 msgid ""
 "The Events page filtered on no attribution also lists the incidents that "
 "another row links to a state, so its count can be higher than the count "
 "of No state named."
 msgstr ""
 
-#: src/app/page_actors.py:301
+#: src/app/page_actors.py:313
 msgid "No incident at this level"
 msgstr ""
 
-#: src/app/page_actors.py:361 src/app/page_overview.py:88
+#: src/app/page_actors.py:373 src/app/page_overview.py:88
 msgid "Incidents per domain"
 msgstr ""
 
-#: src/app/page_actors.py:367
+#: src/app/page_actors.py:379
 msgid "Incidents per country affected"
 msgstr ""
 
-#: src/app/page_actors.py:380
+#: src/app/page_actors.py:392
 #, python-format
 msgid ""
 "The %(count)d countries with the most incidents. An incident in two "
 "countries or two domains counts in both."
 msgstr ""
 
-#: src/app/page_actors.py:400
+#: src/app/page_actors.py:412
 #, python-format
 msgid "List the incidents of %(state)s"
 msgstr ""
 
-#: src/app/page_actors.py:415
+#: src/app/page_actors.py:427
 msgid "List the incidents with no attribution on the Events page"
 msgstr ""
 
@@ -1097,7 +1115,7 @@ msgstr ""
 msgid "Days with data: %(days)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:1090
+#: src/tracker/display/charts.py:1095
 msgid "Hatched: also names other countries"
 msgstr ""
 
