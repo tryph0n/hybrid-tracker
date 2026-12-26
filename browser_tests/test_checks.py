@@ -17,6 +17,8 @@ APPS = Path(__file__).parent / "apps"
 START_TIMEOUT_SECONDS = 60
 SHORT_WAIT_MS = 10_000
 
+pytestmark = pytest.mark.xdist_group("test_checks")
+
 
 def free_port() -> int:
     with socket.socket() as probe:

@@ -1,0 +1,218 @@
+name: trial-t1
+
+# Trial T1 of #799: browser tests on several workers, Tests with worksteal.
+# Exists only on the branch test/799-browser-workers, which never merges.
+# Each job copies its job of ci.yml, with the same commands and limits, and adds
+# only the lines "T1-MEASURE" in the log. Variants run side by side: one matrix
+# cell for each variant and each sample, all in the same run.
+on:
+  pull_request:
+
+concurrency:
+  group: trial-t1-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  tests:
+    name: tests-${{ matrix.variant }}-${{ matrix.sample }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [today, worksteal]
+        sample: [1, 2, 3, 4, 5]
+        include:
+          - variant: today
+            dist: ""
+          - variant: worksteal
+            dist: "--dist worksteal"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install
+        run: uv sync --locked
+      - name: Check the app catalogue
+        run: uv run python scripts/check_translations.py app
+      - name: Compile the app catalogues
+        run: if compgen -G "src/tracker/locales/*/LC_MESSAGES/messages.po" > /dev/null; then uv run pybabel compile -d src/tracker/locales; fi
+      - name: Run the tests
+        env:
+          DIST: ${{ matrix.dist }}
+        run: |
+          # shellcheck disable=SC2086
+          uv run pytest -n auto $DIST --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY" 2>&1 | tee tests.log
+      - name: Print the measures
+        if: ${{ !cancelled() }}
+        run: |
+          echo "T1-MEASURE kind=tests variant=${{ matrix.variant }} sample=${{ matrix.sample }}"
+          echo "T1-MEASURE summary=$(grep -E '^=+ .* (passed|failed).* in [0-9.]+s' tests.log | tail -1 | tr -d '=' | sed 's/^ *//;s/ *$//')"
+          echo "T1-MEASURE coverage_total=$(grep -E '^TOTAL ' tests.log | tail -1 | awk '{print $NF}')"
+
+  browser:
+    name: browser-${{ matrix.variant }}-${{ matrix.sample }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [serial, n2, n3, n4]
+        sample: [1, 2, 3, 4, 5]
+        include:
+          - variant: serial
+            workers: ""
+          - variant: n2
+            workers: "-n 2 --dist loadgroup"
+          - variant: n3
+            workers: "-n 3 --dist loadgroup"
+          - variant: n4
+            workers: "-n 4 --dist loadgroup"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: hybrid-tracker:check
+          cache-from: type=gha
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max' || '' }}
+      - name: Check the user and the health check
+        run: |
+          docker inspect hybrid-tracker:check --format 'User={{.Config.User}} Healthcheck={{json .Config.Healthcheck}}'
+          test -n "$(docker inspect hybrid-tracker:check --format '{{.Config.User}}')"
+          test "$(docker inspect hybrid-tracker:check --format '{{.Config.User}}')" != root
+          test "$(docker inspect hybrid-tracker:check --format '{{.Config.Healthcheck}}')" != "<nil>"
+      - name: Start the container and wait for the health answer
+        run: |
+          docker run -d --name check -p 8501:8501 hybrid-tracker:check
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8501/_stcore/health || true)
+            echo "attempt $i: /_stcore/health answered $code"
+            [ "$code" = 200 ] && break
+            sleep 2
+          done
+          if [ "$code" != 200 ]; then docker logs check; exit 1; fi
+          # The Docker health check has its own start period: poll the status too.
+          for i in $(seq 1 24); do
+            status=$(docker inspect check --format '{{.State.Health.Status}}')
+            echo "container health: $status"
+            [ "$status" = healthy ] && exit 0
+            sleep 5
+          done
+          docker logs check
+          exit 1
+      - name: Check that the container serves the country map files
+        run: |
+          # The page fetches these files in the browser: a missing or not served file
+          # draws an empty map with the error only in the browser console.
+          name=$(python3 -c "import json; print(json.load(open('src/tracker/reference/country_map.json'))['file'])")
+          code=$(curl -s -o served.geojson -w '%{http_code}' "http://127.0.0.1:8501/app/static/$name")
+          echo "/app/static/$name answered $code"
+          if [ "$code" != 200 ]; then docker logs check; exit 1; fi
+          cmp served.geojson "src/static/$name"
+          folder=$(python3 -c "import json; print(json.load(open('src/tracker/reference/country_outline.json'))['folder'])")
+          code=$(curl -s -o served.json -w '%{http_code}' "http://127.0.0.1:8501/app/static/$folder/europe_110m.json")
+          echo "/app/static/$folder/europe_110m.json answered $code"
+          if [ "$code" != 200 ]; then docker logs check; exit 1; fi
+          cmp served.json "src/static/$folder/europe_110m.json"
+      - name: Check that the container serves the basemap style files
+        run: |
+          # The points map fetches these files in the browser: plotly.js adds the
+          # points only after the style has loaded, so a missing or not served file
+          # shows no point, with the error only in the browser console.
+          names=$(python3 -c "import json; print(*(n for theme in json.load(open('src/tracker/reference/basemap.json'))['files'].values() for n in theme.values()))")
+          for name in $names; do
+            code=$(curl -s -o served.json -w '%{http_code}' "http://127.0.0.1:8501/app/static/$name")
+            echo "/app/static/$name answered $code"
+            if [ "$code" != 200 ]; then docker logs check; exit 1; fi
+            cmp served.json "src/static/$name"
+          done
+      - name: Check that the container runs the entry with the warm-up
+        run: |
+          # src/start.py logs one line when the warm-up ends. It logs "done" or
+          # "failed", so the check does not depend on the network of the runner.
+          for i in $(seq 1 30); do
+            logs=$(docker logs check 2>&1)
+            if grep -qE 'start: Warm-up (done|failed)' <<<"$logs"; then
+              echo "the warm-up line is in the container log"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs check
+          exit 1
+      - name: Check that the container logs the Arrow memory pool as system
+        run: |
+          # The image sets ARROW_DEFAULT_MEMORY_POOL=system. Arrow ignores a value
+          # that it does not support and logs only a warning, so the saving is lost
+          # with no failure. src/start.py logs the backend of the default pool.
+          pool=$(docker logs check 2>&1 | sed -n 's/.*start: Arrow memory pool: //p')
+          echo "the container logged the pool: '$pool'"
+          if [ "$pool" != system ]; then docker logs check; exit 1; fi
+      - name: Check that the warm-up reads the snapshot with no network
+        run: |
+          # With no network the Hub read fails after about 23 s, then the app reads
+          # its snapshot. The line must be "done": an import error, a wrong snapshot
+          # folder or no snapshot logs "failed".
+          docker run -d --network none --name offline hybrid-tracker:check
+          for i in $(seq 1 45); do
+            logs=$(docker logs offline 2>&1)
+            if grep -q 'start: Warm-up done' <<<"$logs"; then
+              echo "the offline container logged the warm-up done line"
+              exit 0
+            fi
+            if grep -q 'start: Warm-up failed' <<<"$logs"; then break; fi
+            sleep 2
+          done
+          echo "no good warm-up line from the offline container"
+          docker logs offline
+          exit 1
+      - name: Install the browser
+        run: |
+          # The Playwright docs give this command for CI: the headless shell and
+          # its system libraries (the tests run headless).
+          # No cache: the Playwright CI docs advise against it, because a restore takes about as long as the download.
+          uv sync --locked --group browser
+          uv run --locked --group browser playwright install --with-deps --only-shell chromium
+      - name: Run the browser tests against the container
+        # Under the job limit of 20 minutes, so a slow run fails this step and
+        # the upload below still runs (a job timeout cancels it).
+        timeout-minutes: 12
+        env:
+          WORKERS: ${{ matrix.workers }}
+        run: |
+          # The offline container above has started already: a Docker network
+          # change while the browser runs drops its requests (net::ERR_NETWORK_CHANGED).
+          # Start or stop no container from here on.
+          # shellcheck disable=SC2086
+          uv run --locked --group browser pytest browser_tests $WORKERS --base-url http://127.0.0.1:8501 --check-timeout 20 --maxfail=3 --durations=5 2>&1 | tee browser.log
+      - name: Print the measures
+        if: ${{ !cancelled() }}
+        run: |
+          echo "T1-MEASURE kind=browser variant=${{ matrix.variant }} sample=${{ matrix.sample }}"
+          echo "T1-MEASURE summary=$(grep -E '^=+ .* (passed|failed).* in [0-9.]+s' browser.log | tail -1 | tr -d '=' | sed 's/^ *//;s/ *$//')"
+          echo "T1-MEASURE reload_warnings=$(grep -c 'the app did not mount, reloaded once' browser.log || true)"
+          echo "T1-MEASURE slowest=$(grep -E '^[0-9.]+s (call|setup|teardown) ' browser.log | head -1)"
+          echo "T1-MEASURE png_count=$(find browser-screenshots -name '*.png' | wc -l)"
+          echo "T1-MEASURE png_set=$(find browser-screenshots -name '*.png' -printf '%f\n' | sort | sha1sum | cut -c1-12)"
+      - name: Upload the screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-screenshots-${{ matrix.variant }}-${{ matrix.sample }}
+          path: browser-screenshots/
+          if-no-files-found: warn
