@@ -442,7 +442,7 @@ class Panel:
     loaded data, so it also counts the sources outside the filters. Each item of
     `rows` is one in-scope row of the cluster, in the source order, with the
     stored text of each column of `PUBLISHED_COLUMNS`. The item of `words` at
-    the same position gives, for each field that the Events table shows as
+    the same position gives, for each field that the Incidents table shows as
     words (a key of `PANEL_WORDS`), the words of the table, and for the
     latitude and longitude (`PANEL_COORDINATES`), their text with the decimal mark
     of the page language, and for `date` and `end_date` (`PANEL_DATES`), their text
@@ -1546,9 +1546,9 @@ def sources_table(
     `Key` is the registry name of the source, which the page does not show.
     `From` and `To` are the first and the newest day, which the coverage chart reads.
     `From text` and `To text` are the texts that the table shows (`span_texts`). A
-    context source has no event: its Events cell is empty, and its days are those of its
+    context source has no event: its Rows cell is empty, and its days are those of its
     table (the text of a day), empty when its month files
-    cannot be read. Events stays a number column.
+    cannot be read. Rows stays a number column.
 
     Args:
         events: The prepared events.
@@ -1787,7 +1787,7 @@ def recent_counts(passing: pd.DataFrame, today: pd.Timestamp) -> tuple[int, int]
 
     The rows are those of the selected sources that publish with no delay, scoped
     on these sources alone (`scope_rows`), so each incident has the `line_date`
-    that the Events page gives it when its Sources filter holds these sources:
+    that the Incidents page gives it when its Sources filter holds these sources:
     a source that publishes with a delay is left out, because its recent days are
     not yet complete. An incident counts once, on its `line_date`.
 

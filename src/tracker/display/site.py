@@ -57,7 +57,7 @@ from tracker.display.pages import (
     DATA_TITLE,
     DOCUMENTATION_LABEL,
     ERROR_LABEL,
-    EVENTS_PATH,
+    INCIDENTS_PATH,
     LIST_ALL_LABEL,
     PRIVACY_DESCRIPTION,
     PRIVACY_PATH,
@@ -361,7 +361,7 @@ def tile_lines(shown: Shown) -> dict[str, str]:
         f' <span class="caption">{html.escape(counted)}</span>' if counted else ""
     )
     return {
-        "Incidents": dashboard_link(EVENTS_PATH, str(LIST_ALL_LABEL)),
+        "Incidents": dashboard_link(INCIDENTS_PATH, str(LIST_ALL_LABEL)),
         "Last 30 days": (
             f'<span class="chip">{html.escape(sign + change)}</span> '
             f'<span class="caption">{html.escape(str(VS_PRIOR_LABEL))}</span>'

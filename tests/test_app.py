@@ -50,7 +50,15 @@ from streamlit.util import calc_hash
 from test_check_translations import check
 
 import tracker
-from app import cache, data_limits, filter_query, language, page_events, sidebar, where
+from app import (
+    cache,
+    data_limits,
+    filter_query,
+    language,
+    page_incidents,
+    sidebar,
+    where,
+)
 from tracker import clock, gnss_cells
 from tracker.addresses import PRIVACY_CONTACT
 from tracker.clock import utc_today
@@ -362,7 +370,7 @@ def hover_words(at: AppTest) -> set[str]:
 
 def test_map_hover_of_an_unattributed_event_shows_the_data(sample_data_dir):
     at = run_app()
-    table = events_table(at).value
+    table = incidents_table(at).value
     assert {"attribution_label", "attributed_by_label", "end_date"} <= set(
         table.columns
     )
@@ -396,7 +404,7 @@ def test_credits_every_source(sample_data_dir):
         assert source.citation in credits_text
 
 
-def test_the_data_page_says_it_ignores_the_filters_and_explains_the_events_count(
+def test_the_data_page_says_it_ignores_the_filters_and_explains_the_rows_count(
     sample_data_dir,
 ):
     at = open_page(run_app(), "data")
@@ -727,7 +735,7 @@ def test_counts_by_country_keep_the_european_list_only(sample_data_dir):
     open_page(at, "map")
     assert set(chart(at, -1).data[0].locations).isdisjoint({"USA", "UKR"})
     assert "states of the European list only" in captions(at)
-    table = event_table(at)
+    table = incident_table(at)
     row = table[table["country_names"].str.contains("United States")]
     assert len(row) == 1
     assert "Ukraine" in row.iloc[0]["country_names"]
@@ -818,7 +826,7 @@ def test_the_place_selector_and_its_table_sit_under_the_card_of_the_points_map(
         assert not any("border" in parents for parents in found)
 
 
-def test_the_card_of_the_points_map_holds_its_heading_and_the_message_when_no_event_has_a_point(
+def test_the_card_of_the_points_map_holds_its_heading_and_the_message_when_no_incident_has_a_point(
     sample_data_dir,
 ):
     at = run_map()
@@ -878,8 +886,8 @@ def test_the_table_and_the_hover_show_the_drone_presence(sample_data_dir):
     line = line_of(at, VILNIUS_TITLE)
     assert line["status_label"] == "Confirmed"
     assert line["drone_presence_label"] == "Ruled out"
-    assert "Drone presence" in str(events_table(at).proto.columns)
-    table = event_table(at)
+    assert "Drone presence" in str(incidents_table(at).proto.columns)
+    table = incident_table(at)
     assert {"Ruled out", "Confirmed", "Not confirmed"} <= set(
         table["drone_presence_label"]
     )
@@ -901,7 +909,7 @@ def test_the_app_shows_an_empty_drone_presence_when_the_table_has_no_column(
 
     monkeypatch.setattr(hub, "fetch", fetch_old_table)
     at = run_app()
-    assert set(event_table(at)["drone_presence_label"]) == {""}
+    assert set(incident_table(at)["drone_presence_label"]) == {""}
     rows = csv_of(downloads)
     open_page(at, "map")
     assert set(hover_values(at, "Drone presence")) == {""}
@@ -1266,11 +1274,11 @@ def table_with(at: AppTest, name: str, columns: set[str]):
     return found[0]
 
 
-def events_table(at: AppTest):
-    """The Events table: opens the Events page first, as the table is only there."""
+def incidents_table(at: AppTest):
+    """The Incidents table: opens the Incidents page first, as the table is only there."""
     if at._page_hash != calc_hash("events"):
         open_page(at, "events")
-    return table_with(at, "Events", {"status_label"})
+    return table_with(at, "Incidents", {"status_label"})
 
 
 def sources_table(at: AppTest):
@@ -1299,16 +1307,16 @@ def draw_tables(count: int) -> None:
 def test_a_table_lookup_fails_with_the_table_name_and_the_match_count(count):
     at = AppTest.from_function(draw_tables, args=(count,)).run()
 
-    with pytest.raises(AssertionError, match=rf"the Events table: {count} tables"):
-        table_with(at, "Events", {"status_label"})
+    with pytest.raises(AssertionError, match=rf"the Incidents table: {count} tables"):
+        table_with(at, "Incidents", {"status_label"})
 
 
-def event_table(at: AppTest) -> pd.DataFrame:
-    return events_table(at).value.astype(str)
+def incident_table(at: AppTest) -> pd.DataFrame:
+    return incidents_table(at).value.astype(str)
 
 
 def line_of(at: AppTest, title: str) -> dict:
-    table = event_table(at)
+    table = incident_table(at)
     found = table[table["title"] == title]
     assert len(found) == 1, title
     return found.iloc[0].to_dict()
@@ -1317,7 +1325,7 @@ def line_of(at: AppTest, title: str) -> dict:
 def app_state(at: AppTest, downloads: list | None = None) -> dict:
     """Figures, charts, table values, captions and CSV that a filter can change.
 
-    It reads the Overview page, the Geography page, then the Events page, where the
+    It reads the Overview page, the Geography page, then the Incidents page, where the
     session stays.
     """
     open_page(at, "overview")
@@ -1334,14 +1342,14 @@ def app_state(at: AppTest, downloads: list | None = None) -> dict:
     }
     open_page(at, "events")
     return state | {
-        "table": event_table(at).to_dict("list") if at.dataframe else None,
-        "columns": str(events_table(at).proto.columns) if at.dataframe else None,
+        "table": incident_table(at).to_dict("list") if at.dataframe else None,
+        "columns": str(incidents_table(at).proto.columns) if at.dataframe else None,
         "links": (
-            events_table(at).value.filter(like="link_").to_dict("list")
+            incidents_table(at).value.filter(like="link_").to_dict("list")
             if at.dataframe
             else None
         ),
-        "events_texts": captions(at) + " ".join(info_texts(at)),
+        "incidents_texts": captions(at) + " ".join(info_texts(at)),
         "csv": ([item.data() for item in downloads[-2:]] if downloads else None),
     }
 
@@ -1350,7 +1358,7 @@ def test_one_line_for_each_incident(sample_data_dir, downloads):
     link_incidents()
     at = run_app()
     assert incident_count(at) == 18
-    assert len(event_table(at)) == 18
+    assert len(incident_table(at)) == 18
     assert csv_of(downloads)["cluster_id"].nunique() == 18
 
 
@@ -1427,8 +1435,8 @@ def serve_with_eurepoc(monkeypatch, tmp_path):
     monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
 
 
-def events_with(at: AppTest, sources: list[str]) -> AppTest:
-    """The Events page with these sources selected."""
+def incidents_with(at: AppTest, sources: list[str]) -> AppTest:
+    """The Incidents page with these sources selected."""
     at.multiselect(key="sources").set_value(sources).run()
     assert not at.exception
     return open_page(at, "events")
@@ -1442,7 +1450,7 @@ def test_the_two_downloads_hold_the_rows_of_their_licence(
     sample_data_dir, downloads, monkeypatch, tmp_path
 ):
     serve_with_eurepoc(monkeypatch, tmp_path)
-    events_with(run_app(), ["eodi", "eurepoc"])
+    incidents_with(run_app(), ["eodi", "eurepoc"])
 
     cc_by = csv_of(downloads, CC_BY_FILE)
     cc_by_nc = csv_of(downloads)
@@ -1466,7 +1474,7 @@ def test_a_search_narrows_both_downloads_to_the_incidents_listed(
     sample_data_dir, downloads, monkeypatch, tmp_path
 ):
     serve_with_eurepoc(monkeypatch, tmp_path)
-    at = events_with(run_app(), ["eodi", "leiden", "eurepoc"])
+    at = incidents_with(run_app(), ["eodi", "leiden", "eurepoc"])
     at.text_input(key="search").set_value("Hacking Group GoldenJackal").run()
 
     assert set(csv_of(downloads, CC_BY_FILE)["event_id"]) == {JOINED_EODI}
@@ -1476,7 +1484,7 @@ def test_the_credits_under_each_button_name_the_sources_of_its_file_only(
     sample_data_dir, downloads, monkeypatch, tmp_path
 ):
     serve_with_eurepoc(monkeypatch, tmp_path)
-    at = events_with(run_app(), ["eodi", "eurepoc"])
+    at = incidents_with(run_app(), ["eodi", "eurepoc"])
 
     by, by_nc = credit_captions(at)
     assert by.startswith("Credits of the CC BY file:")
@@ -1496,7 +1504,7 @@ def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_liste
     sample_data_dir, downloads, monkeypatch, tmp_path
 ):
     serve_with_eurepoc(monkeypatch, tmp_path)
-    at = events_with(run_app(), ["eurepoc"])
+    at = incidents_with(run_app(), ["eurepoc"])
 
     assert downloads.latest(CC_BY_FILE).disabled
     assert not downloads.latest(CC_BY_NC_FILE).disabled
@@ -1506,7 +1514,7 @@ def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_liste
     ]
     assert after.startswith("Credits of the CC BY-NC file:")
     assert len(credit_captions(at)) == 1
-    at = events_with(at, ["eodi", "eurepoc"])
+    at = incidents_with(at, ["eodi", "eurepoc"])
     assert not downloads.latest(CC_BY_FILE).disabled
     assert "No row of the selection comes from a CC BY source." not in [
         c.value for c in at.caption
@@ -1514,12 +1522,12 @@ def test_the_cc_by_button_is_disabled_with_a_caption_when_only_nc_rows_are_liste
     assert len(credit_captions(at)) == 2
 
 
-def test_the_overview_lists_the_five_latest_events_newest_first_with_no_download(
+def test_the_overview_lists_the_five_latest_incidents_newest_first_with_no_download(
     sample_data_dir, downloads
 ):
     at = run_app()
 
-    table = table_with(at, "latest events", {"date", "title", "country_names"})
+    table = table_with(at, "latest incidents", {"date", "title", "country_names"})
     dates = list(table.value["date"])
     assert len(dates) == 5
     assert dates == sorted(dates, reverse=True)
@@ -1535,7 +1543,7 @@ def test_the_overview_lists_the_five_latest_events_newest_first_with_no_download
     assert downloads == []
 
 
-def test_the_events_page_lists_as_many_lines_as_the_overview_counts_incidents(
+def test_the_incidents_page_lists_as_many_lines_as_the_overview_counts_incidents(
     sample_data_dir,
 ):
     link_incidents()
@@ -1545,14 +1553,14 @@ def test_the_events_page_lists_as_many_lines_as_the_overview_counts_incidents(
     incidents = app_state(at)["incidents"]
 
     assert incidents < 18
-    assert len(event_table(at)) == incidents
+    assert len(incident_table(at)) == incidents
 
 
 SEARCH_PLACE = "Zzyzx"
 
 
 def search_page(text: str) -> AppTest:
-    """The Events page of the linked incidents, with `text` in the search box.
+    """The Incidents page of the linked incidents, with `text` in the search box.
 
     Brogel has two sources: only the place of the Leiden row holds `Zzyzx`.
     """
@@ -1568,7 +1576,7 @@ def test_a_word_in_the_place_of_the_second_source_keeps_the_incident(
 ):
     at = search_page("zzyzx")
 
-    assert list(event_table(at)["title"]) == [BROGEL_TITLE]
+    assert list(incident_table(at)["title"]) == [BROGEL_TITLE]
     assert set(csv_of(downloads)["cluster_id"]) == {BROGEL_EODI}
     assert set(csv_of(downloads)["source"]) == {"eodi", "leiden"}
 
@@ -1587,7 +1595,7 @@ def test_a_search_that_matches_nothing_shows_no_table_and_no_download(
     assert not at.dataframe
     assert len(downloads) == built
     at.text_input(key="search").set_value("").run()
-    assert len(event_table(at)) == 18
+    assert len(incident_table(at)) == 18
     assert len(downloads) > built
 
 
@@ -1603,7 +1611,7 @@ def test_a_link_with_a_search_fills_the_box_and_the_address_keeps_the_text(
 
     assert at.text_input(key="search").value == SEARCH_PLACE
     assert at.segmented_control(key="where").value == "all"
-    assert list(event_table(at)["title"]) == [BROGEL_TITLE]
+    assert list(incident_table(at)["title"]) == [BROGEL_TITLE]
     assert at.query_params["search"] == SEARCH_PLACE
     at.text_input(key="search").set_value("").run()
     assert "search" not in at.query_params
@@ -1622,11 +1630,11 @@ def test_the_search_stays_after_a_switch_to_another_page_and_back(
     at = open_page(open_page(at, "overview"), "events")
 
     assert at.text_input(key="search").value == SEARCH_PLACE
-    assert list(event_table(at)["title"]) == [BROGEL_TITLE]
+    assert list(incident_table(at)["title"]) == [BROGEL_TITLE]
     assert at.query_params["search"] == SEARCH_PLACE
 
 
-def test_the_events_table_marks_an_approximate_date_and_its_end_date_and_says_what_the_mark_means(
+def test_the_incidents_table_marks_an_approximate_date_and_its_end_date_and_says_what_the_mark_means(
     sample_data_dir,
 ):
     link_incidents(**{VILNIUS_EODI: {"date_precision": "approximate"}})
@@ -1636,15 +1644,15 @@ def test_the_events_table_marks_an_approximate_date_and_its_end_date_and_says_wh
 
     assert vilnius["date"] == "2025-10-04~"
     assert vilnius["end_date"] == "2025-10-05~"
-    columns = json.loads(events_table(at).proto.columns)
+    columns = json.loads(incidents_table(at).proto.columns)
     assert "approximate" in columns["date"]["help"]
     assert columns["end_date"]["help"] == columns["date"]["help"]
-    assert "" in events_table(at).value["end_date"].tolist()
-    assert "None" not in str(events_table(at).value["end_date"].tolist())
+    assert "" in incidents_table(at).value["end_date"].tolist()
+    assert "None" not in str(incidents_table(at).value["end_date"].tolist())
 
 
-def events_at(**address: str) -> AppTest:
-    """The Events page opened from an address that holds these parameters."""
+def incidents_at(**address: str) -> AppTest:
+    """The Incidents page opened from an address that holds these parameters."""
     at = AppTest.from_file(str(APP), default_timeout=30)
     for key, value in address.items():
         at.query_params[key] = value
@@ -1660,10 +1668,10 @@ def events_at(**address: str) -> AppTest:
 def test_a_place_in_the_address_lists_the_incidents_of_that_part_of_the_split_line(
     sample_data_dir, downloads, code, count
 ):
-    at = events_at(where=code)
+    at = incidents_at(where=code)
 
     assert at.segmented_control(key="where").value == code
-    assert len(event_table(at)) == count
+    assert len(incident_table(at)) == count
     assert len(csv_of(downloads)) == count
     assert at.query_params["where"] == code
 
@@ -1671,7 +1679,7 @@ def test_a_place_in_the_address_lists_the_incidents_of_that_part_of_the_split_li
 def test_the_choice_with_no_country_says_at_sea_only_when_no_incident_is_left_with_no_country(
     sample_data_dir,
 ):
-    at = events_at(countries="DE")
+    at = incidents_at(countries="DE")
 
     assert at.segmented_control(key="where").format_func("none") == "At sea only"
 
@@ -1679,10 +1687,10 @@ def test_the_choice_with_no_country_says_at_sea_only_when_no_incident_is_left_wi
 def test_the_choice_with_no_country_holds_the_one_incident_at_sea(
     sample_data_dir, downloads
 ):
-    at = events_at(where="none")
+    at = incidents_at(where="none")
 
     assert at.segmented_control(key="where").format_func("none") == "At sea only"
-    table = event_table(at)
+    table = incident_table(at)
     assert len(table) == 1
     assert "Sea" in table.iloc[0]["place"]
     rows = csv_of(downloads)
@@ -1694,11 +1702,11 @@ def test_the_choice_with_no_country_holds_the_one_incident_at_sea(
 def test_an_unknown_or_empty_place_opens_all_and_the_address_says_so(
     sample_data_dir, address
 ):
-    at = events_at(where=address)
+    at = incidents_at(where=address)
 
     assert at.segmented_control(key="where").value == "all"
     assert at.query_params["where"] == "all"
-    assert len(event_table(at)) == 18
+    assert len(incident_table(at)) == 18
 
 
 FILTER_KEYS = [
@@ -1729,10 +1737,10 @@ def filters_caption(at: AppTest) -> list[str]:
 def test_a_page_with_no_filter_draws_them_disabled_and_keeps_their_values(
     sample_data_dir, page
 ):
-    at = events_at(sources="eodi", period="12m")
-    on_events = (
+    at = incidents_at(sources="eodi", period="12m")
+    on_incidents = (
         [widget.value for widget in sidebar_filters(at)],
-        len(event_table(at)),
+        len(incident_table(at)),
     )
     assert filters_caption(at) == []
     assert not any(widget.disabled for widget in sidebar_filters(at))
@@ -1750,8 +1758,8 @@ def test_a_page_with_no_filter_draws_them_disabled_and_keeps_their_values(
 
     assert (
         [widget.value for widget in sidebar_filters(at)],
-        len(event_table(at)),
-    ) == on_events
+        len(incident_table(at)),
+    ) == on_incidents
     assert filters_caption(at) == []
     assert not any(widget.disabled for widget in sidebar_filters(at))
     assert not at.button(key="reset_filters").disabled
@@ -1762,7 +1770,7 @@ def test_a_page_with_no_filter_does_not_show_the_period_note(
     sample_data_dir, monkeypatch, page
 ):
     set_today(monkeypatch, "2026-12-02")
-    at = events_at(period="30d")
+    at = incidents_at(period="30d")
     assert len(month_notes(at)) == 1
 
     assert month_notes(open_page(at, page)) == []
@@ -1771,7 +1779,7 @@ def test_a_page_with_no_filter_does_not_show_the_period_note(
 def test_the_sources_filter_names_the_short_name_column_in_its_help(
     sample_data_dir,
 ):
-    at = events_at()
+    at = incidents_at()
 
     assert "Short name" in at.multiselect(key="sources").help
 
@@ -1779,35 +1787,35 @@ def test_the_sources_filter_names_the_short_name_column_in_its_help(
 def test_the_place_and_the_search_stay_after_a_switch_to_another_page_and_back(
     sample_data_dir, downloads
 ):
-    at = events_at(where="country")
+    at = incidents_at(where="country")
     at.text_input(key="search").set_value("Moldova").run()
-    shown = event_table(at)
+    shown = incident_table(at)
     assert len(shown) == 1
 
     at = open_page(open_page(at, "overview"), "events")
 
     assert at.segmented_control(key="where").value == "country"
     assert at.text_input(key="search").value == "Moldova"
-    assert event_table(at).equals(shown)
+    assert incident_table(at).equals(shown)
     assert at.query_params["where"] == "country"
     assert at.query_params["search"] == "Moldova"
 
 
 def test_the_address_wins_over_the_place_of_the_last_visit(sample_data_dir):
-    at = events_at(where="country")
+    at = incidents_at(where="country")
     at.text_input(key="search").set_value("Moldova").run()
     open_page(at, "overview")
     open_address(at, calc_hash("events"), "where=located")
 
     assert at.segmented_control(key="where").value == "located"
     assert at.text_input(key="search").value == ""
-    assert len(event_table(at)) == 8
+    assert len(incident_table(at)) == 8
 
 
 def test_the_all_tile_of_the_map_opens_the_full_list_after_a_visit_with_a_search_and_a_place(
     sample_data_dir,
 ):
-    at = events_at(where="country")
+    at = incidents_at(where="country")
     at.text_input(key="search").set_value("Moldova").run()
     open_page(at, "map")
     (_, _, query_string) = tiles_of(at)[0]
@@ -1816,7 +1824,7 @@ def test_the_all_tile_of_the_map_opens_the_full_list_after_a_visit_with_a_search
 
     assert at.segmented_control(key="where").value == "all"
     assert at.text_input(key="search").value == ""
-    assert len(event_table(at)) == incident_count_of_split_line() == 18
+    assert len(incident_table(at)) == incident_count_of_split_line() == 18
 
 
 def incident_count_of_split_line() -> int:
@@ -1832,7 +1840,7 @@ def incident_count_of_split_line() -> int:
 def test_a_search_and_a_place_that_leave_no_incident_show_a_message_with_no_table(
     sample_data_dir, downloads
 ):
-    at = events_at(where="none", search="Vilnius")
+    at = incidents_at(where="none", search="Vilnius")
 
     assert at.info[0].value == "No incident matches this search and this place."
     assert not at.dataframe
@@ -1855,19 +1863,19 @@ SIX_COLUMNS = [
         ("none", [*SIX_COLUMNS[:2], "place", *SIX_COLUMNS[2:]]),
     ],
 )
-def test_the_events_table_shows_six_columns_and_place_after_country_with_a_place_choice(
+def test_the_incidents_table_shows_six_columns_and_place_after_country_with_a_place_choice(
     sample_data_dir, code, shown
 ):
-    table = events_table(events_at(where=code))
+    table = incidents_table(incidents_at(where=code))
 
     assert list(table.proto.column_order) == shown
     assert json.loads(str(table.proto.columns))["date"]["pinned"] is True
 
 
-def test_the_hidden_columns_of_the_events_table_stay_in_the_data_with_their_labels(
+def test_the_hidden_columns_of_the_incidents_table_stay_in_the_data_with_their_labels(
     sample_data_dir,
 ):
-    table = events_table(events_at())
+    table = incidents_table(incidents_at())
     columns = list(table.value.columns)
     labels = json.loads(str(table.proto.columns))
 
@@ -1903,15 +1911,15 @@ def test_the_incidents_page_title_is_in_the_language_of_the_session(
     assert [title.value for title in english.title] == ["Incidents"]
 
 
-def test_the_events_table_shows_an_empty_cell_not_none(sample_data_dir):
+def test_the_incidents_table_shows_an_empty_cell_not_none(sample_data_dir):
     at = open_page(run_app(), "events")
 
-    proto = events_table(at).proto
+    proto = incidents_table(at).proto
     assert proto.HasField("placeholder")
     assert proto.placeholder == ""
 
 
-def test_the_events_page_says_that_no_event_matches_the_filters_and_stops(
+def test_the_incidents_page_says_that_no_incident_matches_the_filters_and_stops(
     sample_data_dir, downloads
 ):
     at = run_app()
@@ -1963,9 +1971,9 @@ def test_the_period_filter_tests_the_date_of_the_line(sample_data_dir, monkeypat
     at = run_app()
     at.selectbox(key="period").set_value("12m").run()
     assert not at.exception
-    assert BROGEL_TITLE not in set(event_table(at)["title"])
+    assert BROGEL_TITLE not in set(incident_table(at)["title"])
     at.selectbox(key="period").set_value("all").run()
-    assert BROGEL_TITLE in set(event_table(at)["title"])
+    assert BROGEL_TITLE in set(incident_table(at)["title"])
 
 
 @pytest.mark.parametrize(
@@ -2000,7 +2008,7 @@ def test_a_change_of_a_filter_and_its_undo_restore_the_whole_state(
 
 def link_columns(at: AppTest) -> dict[str, str]:
     """The link columns of the table, by column id, with their headers."""
-    columns = json.loads(str(events_table(at).proto.columns))
+    columns = json.loads(str(incidents_table(at).proto.columns))
     return {
         name: config["label"]
         for name, config in columns.items()
@@ -2009,7 +2017,7 @@ def link_columns(at: AppTest) -> dict[str, str]:
 
 
 def links_of(at: AppTest, title: str) -> dict[str, object]:
-    table = events_table(at).value
+    table = incidents_table(at).value
     row = table[table["title"] == title].iloc[0]
     return {name: row[name] for name in link_columns(at)}
 
@@ -2018,9 +2026,9 @@ def test_the_table_has_a_link_column_for_each_selected_source(sample_data_dir):
     link_incidents()
     at = run_app()
     rows = read_all_events().set_index("event_id")
-    assert "url" not in events_table(at).value.columns
+    assert "url" not in incidents_table(at).value.columns
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
-    assert list(events_table(at).value.columns)[-2:] == ["link_eodi", "link_leiden"]
+    assert list(incidents_table(at).value.columns)[-2:] == ["link_eodi", "link_leiden"]
     assert links_of(at, BROGEL_TITLE) == {
         "link_eodi": rows.loc[BROGEL_EODI, "url"],
         "link_leiden": rows.loc["leiden:K", "url"],
@@ -2436,12 +2444,12 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         for element in section
     ]
     assert not at.columns
-    events_links = [
+    incidents_links = [
         item
         for item in page_links(at)
         if item.proto.page_script_hash == calc_hash("events")
     ]
-    assert len(events_links) == 4
+    assert len(incidents_links) == 4
     assert kinds == [
         "markdown",
         *WHERE_TILE_KINDS,
@@ -2804,24 +2812,24 @@ def add_incidents_with_no_country():
     )
 
 
-def test_the_events_page_lists_the_incidents_with_no_country_that_the_map_page_no_longer_shows(
+def test_the_incidents_page_lists_the_incidents_with_no_country_that_the_map_page_no_longer_shows(
     sample_data_dir,
 ):
     add_incidents_with_no_country()
 
     on_map = run_map()
-    on_events = events_at(where="none")
+    on_incidents = incidents_at(where="none")
 
     assert not [t for t in on_map.dataframe if "place" in t.value.columns]
     assert not [m for m in on_map.markdown if "no point on the map, no bar" in m.value]
-    listed = events_table(on_events).value
+    listed = incidents_table(on_incidents).value
     assert list(listed["date"]) == ["2025-03-05", "2024", "2022-01"]
     assert listed["place"].fillna("").tolist() == [
         "Gulf of Finland",
         "",
         "North Sea; Baltic Sea",
     ]
-    assert on_events.segmented_control(key="where").format_func("none") == (
+    assert on_incidents.segmented_control(key="where").format_func("none") == (
         "With no country"
     )
 
@@ -2893,7 +2901,7 @@ def sources_sent(at: AppTest) -> tuple[pa.Schema, str | None]:
     return schema, proto.placeholder if proto.HasField("placeholder") else None
 
 
-def test_the_sources_section_lists_a_context_source_with_a_blank_events_cell(
+def test_the_sources_section_lists_a_context_source_with_a_blank_rows_cell(
     sample_data_dir, monkeypatch, tmp_path
 ):
     add_context_source(monkeypatch, tmp_path)
@@ -3571,7 +3579,7 @@ def test_a_selection_with_no_stopped_source_has_no_stop_block(
     assert "does not mean fewer incidents" not in bordered
 
 
-def test_the_map_blocks_do_not_show_when_no_selected_event_has_coordinates(
+def test_the_map_blocks_do_not_show_when_no_selected_incident_has_coordinates(
     sample_data_dir,
 ):
     at = run_map()
@@ -3951,7 +3959,7 @@ def test_two_sessions_in_two_languages_each_read_the_labels_and_figures_in_their
         assert domain in at.multiselect(key="domains").options
         assert countries_map_bar_title(at) == axis
         i18n.set_language_provider(lambda lang=lang: lang)
-        assert domain in set(event_table(at)["domain_label"])
+        assert domain in set(incident_table(at)["domain_label"])
     assert "Aerien" not in english.multiselect(key="domains").options
 
 
@@ -4003,7 +4011,7 @@ def test_the_sessions_and_the_preparation_leave_the_events_of_the_read_unchanged
     assert not pd.api.types.is_datetime64_any_dtype(published.events["date"])
 
 
-def test_another_commit_of_the_same_revision_shows_its_events_tables_and_footer(
+def test_another_commit_of_the_same_revision_shows_its_incidents_tables_and_footer(
     sample_data_dir, monkeypatch
 ):
     before = run_app()
@@ -4358,12 +4366,12 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
         md.value for md in french_about.markdown
     )
     i18n.set_language_provider(lambda: "fr")
-    french_events = open_page(french, "events")
+    french_incidents = open_page(french, "events")
     i18n.set_language_provider(lambda: "en")
-    english_events = open_page(english, "events")
-    assert [t for t in page_texts(french_events) if "[fr]" not in t] == []
-    assert not any("[fr]" in t for t in page_texts(english_events))
-    assert french_events.text_input(key="search").placeholder.startswith("[fr] ")
+    english_incidents = open_page(english, "events")
+    assert [t for t in page_texts(french_incidents) if "[fr]" not in t] == []
+    assert not any("[fr]" in t for t in page_texts(english_incidents))
+    assert french_incidents.text_input(key="search").placeholder.startswith("[fr] ")
 
 
 THANKS = (
@@ -4470,12 +4478,12 @@ CHOICE_HINT = "Choose a line of the table to see what each source records."
 
 
 def choose(at: AppTest, *positions: int) -> AppTest:
-    """Set the selection of the Events table, as a click on its lines gives it.
+    """Set the selection of the Incidents table, as a click on its lines gives it.
 
     `AppTest` cannot click a line of `st.dataframe`; it sets the selection state
     of the table through its key. The click itself is checked in a browser.
     """
-    at.session_state["events_table"] = {
+    at.session_state["incidents_table"] = {
         "selection": {"rows": list(positions), "columns": [], "cells": []}
     }
     at.run()
@@ -4494,7 +4502,7 @@ def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_but
     at = open_page(run_app(), "events")
     assert [i.value for i in at.info] == [CHOICE_HINT]
     assert not panel_texts(at)
-    position = list(event_table(at)["title"]).index(BROGEL_TITLE)
+    position = list(incident_table(at)["title"]).index(BROGEL_TITLE)
 
     choose(at, position)
 
@@ -4539,7 +4547,7 @@ def test_the_frame_that_moves_the_page_is_sent_only_after_a_new_choice(
     sample_data_dir,
 ):
     at = open_page(run_app(), "events")
-    assert len(event_table(at)) >= 2
+    assert len(incident_table(at)) >= 2
     assert scroll_frames(at) == []
 
     choose(at, 0)
@@ -4563,13 +4571,13 @@ def test_the_frame_that_moves_the_page_is_sent_only_after_a_new_choice(
 
 
 def test_the_html_of_the_frame_holds_no_style():
-    assert "style" not in page_events.scroll_html(1).lower()
+    assert "style" not in page_incidents.scroll_html(1).lower()
 
 
 def draw_one_panel() -> None:
     import pandas as pd
 
-    from app import page_events
+    from app import page_incidents
     from tracker.display.views import PANEL_WORDS, PUBLISHED_COLUMNS, incident_panel
 
     columns = [*PUBLISHED_COLUMNS, *PANEL_WORDS.values()]
@@ -4585,7 +4593,7 @@ def draw_one_panel() -> None:
         "actor_name": None,
         "is_canonical": True,
     }
-    page_events.draw_panel(
+    page_incidents.draw_panel(
         incident_panel(pd.DataFrame({"cluster_id": ["a"]}), pd.DataFrame([row]), [0])
     )
 
@@ -4687,7 +4695,7 @@ def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
     at = open_page(run_app(), "events")
     at.multiselect(key="sources").set_value(["leiden"]).run()
     open_page(at, "events")
-    position = list(event_table(at)["title"]).index(LEIDEN_ONLY["leiden:K"])
+    position = list(incident_table(at)["title"]).index(LEIDEN_ONLY["leiden:K"])
 
     choose(at, position)
 
@@ -4784,7 +4792,7 @@ def test_the_countries_link_under_the_countries_note_opens_the_countries_page_wi
     )
 
 
-def test_the_map_page_says_that_no_event_matches_the_filters_and_stops(
+def test_the_map_page_says_that_no_incident_matches_the_filters_and_stops(
     sample_data_dir,
 ):
     at = run_map()
@@ -5014,8 +5022,8 @@ def test_the_overview_without_coordinates_draws_no_notice_and_still_the_tiles(
     assert tiles_of(at)[0][0] == "In a country only"
 
 
-def events_link_of(at: AppTest):
-    """The link "All incidents" under the latest events.
+def incidents_link_of(at: AppTest):
+    """The link "All incidents" under the latest incidents.
 
     The figure Incidents has the same link, so it is the last of the two.
     """
@@ -5030,23 +5038,23 @@ def events_link_of(at: AppTest):
     return links[1]
 
 
-def test_the_latest_events_end_with_one_events_link_that_opens_the_full_list_with_the_filters_and_lang_only_from_the_address(
+def test_the_latest_incidents_end_with_one_incidents_link_that_opens_the_full_list_with_the_filters_and_lang_only_from_the_address(
     sample_data_dir,
 ):
     without_lang = overview_at(sources="eodi")
-    link = events_link_of(without_lang)
+    link = incidents_link_of(without_lang)
     assert (link.label, link.icon, link.query_string) == (
         "All incidents",
         ":material/list:",
         "sources=eodi&where=all",
     )
     without_lang.multiselect(key="countries").set_value(["DE", "BE"]).run()
-    assert events_link_of(without_lang).query_string == (
+    assert incidents_link_of(without_lang).query_string == (
         "sources=eodi&countries=DE&countries=BE&where=all"
     )
 
     with_lang = overview_at(sources="eodi", lang="en")
-    assert events_link_of(with_lang).query_string == "sources=eodi&lang=en&where=all"
+    assert incidents_link_of(with_lang).query_string == "sources=eodi&lang=en&where=all"
 
 
 DATE_RULE = (
@@ -5072,14 +5080,14 @@ DATE_RULE = (
     ],
     ids=["one", "fewer than five", "five"],
 )
-def test_the_caption_of_the_latest_events_gives_the_number_of_rows_of_the_table(
+def test_the_caption_of_the_latest_incidents_gives_the_number_of_rows_of_the_table(
     sample_data_dir, domains, incidents, caption
 ):
     at = overview_at()
     if domains:
         at.multiselect(key="domains").set_value(domains).run()
 
-    table = table_with(at, "latest events", {"date", "title", "country_names"})
+    table = table_with(at, "latest incidents", {"date", "title", "country_names"})
     assert len(table.value) == incidents
     assert caption in [c.value for c in at.caption]
 
@@ -5175,7 +5183,9 @@ def test_the_tile_of_the_incidents_with_no_country_says_no_country_when_not_all_
     )
     assert tile_link_labels(at)[-1] == "With no country"
     assert (
-        events_at(sources="leiden").segmented_control(key="where").format_func("none")
+        incidents_at(sources="leiden")
+        .segmented_control(key="where")
+        .format_func("none")
         == "With no country"
     )
     assert "no point on the map and no country" in next(
@@ -5417,7 +5427,7 @@ def drawn_after_the_message(at: AppTest) -> list[str]:
 def test_the_hint_stands_under_the_place_filter_and_the_downloads_on_one_row_before_the_credits(
     sample_data_dir,
 ):
-    at = events_at()
+    at = incidents_at()
     elements = top_of_page(at)
     kinds = [
         (e.type, e.proto.flex_container.direction)

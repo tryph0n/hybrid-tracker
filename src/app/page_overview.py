@@ -1,4 +1,4 @@
-"""The Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named."""
+"""The Overview page: the headline figures, the place tiles, the latest incidents, the timeline, the domains, the countries affected and the states named."""
 
 from collections.abc import Callable
 
@@ -9,7 +9,7 @@ from app import (
     overview,
     page_actors,
     page_countries,
-    page_events,
+    page_incidents,
     page_map,
 )
 from app.blocks import (
@@ -61,7 +61,7 @@ def render(
         filters,
         loaded.quality,
         len(loaded.published),
-        page_of(page_events.URL_PATH),
+        page_of(page_incidents.URL_PATH),
         page_of(page_countries.URL_PATH),
         params,
     )
@@ -69,12 +69,12 @@ def render(
         shown,
         key,
         page_of(page_map.URL_PATH),
-        page_of(page_events.URL_PATH),
+        page_of(page_incidents.URL_PATH),
         params,
     )
-    overview.latest_events(
+    overview.latest_incidents(
         shown,
-        page_of(page_events.URL_PATH),
+        page_of(page_incidents.URL_PATH),
         params,
     )
     overview.timeline(

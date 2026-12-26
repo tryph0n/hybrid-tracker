@@ -14,10 +14,10 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     body_notes,
     card_children,
     clear_streamlit_cache,
-    event_table,
     fake_hub,
     fetch_dated,
     follow_page_link,
+    incident_table,
     link_incidents,
     metrics,
     official_count,
@@ -424,7 +424,7 @@ def belgium_with_an_older_incident(sample_data_dir, monkeypatch):
         pytest.param(2, official_count, id="official"),
     ],
 )
-def test_following_a_tile_link_opens_the_events_page_on_the_country_alone_with_as_many_incidents_as_its_tile(
+def test_following_a_tile_link_opens_the_incidents_page_on_the_country_alone_with_as_many_incidents_as_its_tile(
     belgium_with_an_older_incident, tile, count
 ):
     at = countries_at(country="BE", countries=["FR", "BE"])
@@ -436,7 +436,7 @@ def test_following_a_tile_link_opens_the_events_page_on_the_country_alone_with_a
     assert [t.value for t in at.title] == ["Incidents"]
     assert at.query_params["where"] == "all"
     assert at.multiselect(key="countries").value == ["BE"]
-    assert len(event_table(at)) == expected
+    assert len(incident_table(at)) == expected
 
 
 @pytest.mark.parametrize(
@@ -454,7 +454,7 @@ def test_a_tile_of_zero_has_no_link_and_the_other_tiles_keep_theirs(
     assert [link is not None for link in tile_links(at)] == has_link
 
 
-def test_the_latest_incidents_end_with_the_link_of_the_incidents_tile_that_opens_the_events_page_on_that_country_alone(
+def test_the_latest_incidents_end_with_the_link_of_the_incidents_tile_that_opens_the_incidents_page_on_that_country_alone(
     sample_data_dir,
 ):
     at = countries_at(country="PL", countries=["FR", "PL"], sources=["leiden"])

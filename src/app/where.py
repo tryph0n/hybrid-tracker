@@ -57,8 +57,8 @@ def render_where(
     key: cache.StateKey,
     theme: Theme,
     countries: list[str],
-    events_page: st.Page,
-    events_params: dict[str, list[str]],
+    incidents_page: st.Page,
+    incidents_params: dict[str, list[str]],
     layer: gnss_view.LayerPeriod | None = None,
 ) -> None:
     """Draw the Where section: the points map, the bars of the incidents in a country only and the count tiles of the parts.
@@ -68,8 +68,8 @@ def render_where(
         key: The key of the filter state, from `cache.state_key`.
         theme: The theme of the charts.
         countries: The countries chosen in the sidebar.
-        events_page: The Events page, which the tiles under the split line open.
-        events_params: The query parameters of the tile links, as `view_params` gives them.
+        incidents_page: The Incidents page, which the tiles under the split line open.
+        incidents_params: The query parameters of the tile links, as `view_params` gives them.
         layer: The GNSS layer of the selected period, or None when the page has none to offer.
     """
     lines = shown.lines
@@ -80,7 +80,7 @@ def render_where(
     located = inputs.located
     split = cache.where_split_of(lines, key)
     st.markdown(split_line(split, with_bars=not bars.counts.empty))
-    count_tiles(events_page, events_params, where_parts(split))
+    count_tiles(incidents_page, incidents_params, where_parts(split))
 
     with chart_card(count_title(split.located, "located"), level=3):
         if inputs.none_note is not None:

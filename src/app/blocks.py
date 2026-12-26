@@ -108,7 +108,7 @@ class WherePart(NamedTuple):
     """One part of the split: its tile, whose label is also the label of its link."""
 
     code: str
-    """The code of the place filter of the Events page."""
+    """The code of the place filter of the Incidents page."""
 
     label: str
     """The label of the tile and of its link, in the words of the split line."""
@@ -123,7 +123,7 @@ class WherePart(NamedTuple):
 def where_parts(split: WhereSplit) -> list[WherePart]:
     """Return the code, the label, the help and the count of each part of the split.
 
-    The order is the one of the split line and of the place filter of the Events
+    The order is the one of the split line and of the place filter of the Incidents
     page: all, at a place, in a country only, with no country. A part with no
     incident is left out, because a link to an empty list shows only a message.
     The "all" part stays: a page stops before its sections when no incident is
@@ -177,24 +177,24 @@ class TileLink:
     """The query parameters of the link."""
 
 
-def events_link(
-    label: str, events_page: st.Page, params: dict[str, list[str]], code: str
+def incidents_link(
+    label: str, incidents_page: st.Page, params: dict[str, list[str]], code: str
 ) -> TileLink:
-    """Return the link that opens the Events page on one part of the incidents.
+    """Return the link that opens the Incidents page on one part of the incidents.
 
     Args:
         label: The label of the list, one for each list.
-        events_page: The Events page.
+        incidents_page: The Incidents page.
         params: The query parameters of the links, as `view_params` gives them.
         code: The code of the place filter: `where` in the address.
     """
-    return TileLink(events_page, label, LIST_ICON, {**params, WHERE_KEY: [code]})
+    return TileLink(incidents_page, label, LIST_ICON, {**params, WHERE_KEY: [code]})
 
 
 def filter_link(
-    label: str, events_page: st.Page, changes: Mapping[str, str | list[str]]
+    label: str, incidents_page: st.Page, changes: Mapping[str, str | list[str]]
 ) -> TileLink:
-    """Return the link that opens the Events page with the filters of the view and these changes.
+    """Return the link that opens the Incidents page with the filters of the view and these changes.
 
     The address holds the filters in the form that the sidebar writes back
     (`share_query`), `where=all` and a token that this session has not used, so
@@ -204,7 +204,7 @@ def filter_link(
 
     Args:
         label: The label of the list, one for each list.
-        events_page: The Events page.
+        incidents_page: The Incidents page.
         changes: The filters to set, by the key of their widget in the sidebar,
             for example `{"countries": ["FR"]}` or `{"period": "30d"}`. A filter
             that it does not name keeps the value of the view.
@@ -212,7 +212,7 @@ def filter_link(
     view = view_state()
     params = view_params(view, view_query({**view.values, **changes}, view.published))
     params[TOKEN_PARAM] = [next_link_token()]
-    return events_link(label, events_page, params, WHERE_ALL)
+    return incidents_link(label, incidents_page, params, WHERE_ALL)
 
 
 def chart_theme(dark: bool) -> Theme:
@@ -323,9 +323,9 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
     )
 
 
-def list_all_link(events_page: st.Page, params: dict[str, list[str]]) -> TileLink:
+def list_all_link(incidents_page: st.Page, params: dict[str, list[str]]) -> TileLink:
     """Return the link "All incidents", the same on every page that has it."""
-    return events_link(str(LIST_ALL_LABEL), events_page, params, WHERE_ALL)
+    return incidents_link(str(LIST_ALL_LABEL), incidents_page, params, WHERE_ALL)
 
 
 def rank_countries_link(
@@ -440,7 +440,7 @@ def tile_row(tiles: Sequence[Tile]) -> None:
 
 
 def count_tiles(
-    events_page: st.Page,
+    incidents_page: st.Page,
     params: dict[str, list[str]],
     tiles: list[WherePart],
 ) -> None:
@@ -451,7 +451,7 @@ def count_tiles(
     rows on a narrow screen. The count is written as the split line writes it.
 
     Args:
-        events_page: The Events page.
+        incidents_page: The Incidents page.
         params: The query parameters of the links, as `view_params` gives them.
         tiles: The parts of the split to draw, from `where_parts`.
     """
@@ -461,7 +461,7 @@ def count_tiles(
                 part.label,
                 formats.number(part.incidents),
                 help=part.help,
-                link=events_link(part.label, events_page, params, part.code),
+                link=incidents_link(part.label, incidents_page, params, part.code),
             )
             for part in tiles
         ]
@@ -534,7 +534,7 @@ def shown_or_message(tables: Tables) -> Shown | None:
     """Return the tables to draw, or draw the message that no event matches and return `None`.
 
     The message and the notes of the stops come from here for every page that
-    needs events, so the pages do not drift. The page returns when it gets
+    needs incidents, so the pages do not drift. The page returns when it gets
     `None`: no page ends the run, because the entry point draws the footer
     after the page.
 
@@ -634,7 +634,7 @@ def incident_table(
     pin_date: bool = False,
     **options: Any,
 ) -> Any:
-    """Draw a table of incident lines, with the columns of the Events table or some of them.
+    """Draw a table of incident lines, with the columns of the Incidents table or some of them.
 
     Args:
         lines: Incident lines, from `incident_lines`. The Date and End date columns show the
@@ -643,7 +643,7 @@ def incident_table(
         with_place: True to add the Place column after the Country column. It has
             no effect when `columns` is given.
         columns: The columns to draw, in this order, or None for all of them in
-            the order of the Events table. The data of the table holds only these.
+            the order of the Incidents table. The data of the table holds only these.
         column_order: The columns to show, in this order, among those of the data.
             The others stay in the data of the table and in its column menu;
             `columns` cuts them from the data instead.

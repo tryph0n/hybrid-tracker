@@ -11,11 +11,11 @@ from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
     drawn_after_the_message,
-    events_table,
     fake_hub,
     fetch_dated,
     follow_link,
     follow_page_link,
+    incidents_table,
     main_leaves,
     open_page,
     page_column,
@@ -31,7 +31,7 @@ from tracker.schema import ORIGIN_NOTE
 CHART_COUNT_OF_A_LEVEL = 3
 """The timeline, the domain mix and the countries of one level."""
 
-EVENTS_NOTE = (
+INCIDENTS_NOTE = (
     "The Incidents page filtered on no attribution also lists the incidents that "
     "another row links to a state, so its count can be higher than the count of "
     "No state named."
@@ -200,8 +200,8 @@ def test_with_more_incidents_than_each_state_no_state_named_is_first_and_open_wi
     assert at.session_state["actor_RU"] is False
     assert charts_in(box_of(at, "actor_none")) == CHART_COUNT_OF_A_LEVEL
     assert charts_in(box_of(at, "actor_RU")) == 0
-    assert EVENTS_NOTE in [c.value for c in box_of(at, "actor_none").caption]
-    assert [c.value for c in at.caption].count(EVENTS_NOTE) == 1
+    assert INCIDENTS_NOTE in [c.value for c in box_of(at, "actor_none").caption]
+    assert [c.value for c in at.caption].count(INCIDENTS_NOTE) == 1
 
 
 def test_a_filter_change_that_puts_no_state_named_first_opens_it_and_closes_the_state(
@@ -321,7 +321,7 @@ def test_with_no_state_in_the_selection_the_page_draws_only_the_no_state_expande
     assert not [c for c in at.caption if c.value.startswith("Only one state")]
 
 
-def test_the_no_state_link_opens_the_events_page_on_the_incidents_with_no_attribution(
+def test_the_no_state_link_opens_the_incidents_page_on_the_incidents_with_no_attribution(
     two_more_states,
 ):
     at = actors_at()
@@ -361,7 +361,7 @@ def test_the_link_of_an_open_state_lists_the_incidents_that_its_expander_counts(
     assert [t.value for t in at.title] == ["Incidents"]
     assert at.multiselect(key="actors").value == ["CN"]
     assert at.query_params["where"] == "all"
-    assert len(events_table(at).value) == 1
+    assert len(incidents_table(at).value) == 1
 
 
 def test_every_text_of_the_page_is_french_with_the_french_catalogue(

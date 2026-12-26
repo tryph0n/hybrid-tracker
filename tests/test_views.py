@@ -2003,13 +2003,13 @@ def test_the_last_30_days_date_an_incident_by_its_first_row_among_the_sources_wi
     )
 
     _, tables = build_fixture_tables(table_filters(), delayed=["eodi"], events=twin)
-    _, events_page = build_fixture_tables(
+    _, incidents_page = build_fixture_tables(
         table_filters(sources=["leiden"], days=30), events=twin
     )
 
     assert tables.shown.no_delay_sources == ["leiden"]
     assert tables.shown.last_30 == 1
-    assert len(events_page.shown.lines) == tables.shown.last_30
+    assert len(incidents_page.shown.lines) == tables.shown.last_30
 
 
 def test_the_month_note_of_the_last_30_days_counts_only_the_sources_with_no_delay():

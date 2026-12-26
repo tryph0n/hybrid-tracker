@@ -5,8 +5,8 @@ from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
-    events_at,
     fake_hub,
+    incidents_at,
     open_address,
     open_page,
     run_app,
@@ -61,19 +61,20 @@ def test_the_button_is_after_the_header_before_the_period_and_disabled_on_a_new_
 @pytest.mark.parametrize(
     "start",
     [
-        pytest.param(lambda: events_at(), id="events"),
+        pytest.param(lambda: incidents_at(), id="incidents"),
         pytest.param(
-            lambda: events_at(country="FR"), id="events with a country in the address"
+            lambda: incidents_at(country="FR"),
+            id="incidents with a country in the address",
         ),
         pytest.param(lambda: countries_at(), id="countries"),
         pytest.param(
-            lambda: events_at(where="bogus"), id="events with an unknown place"
+            lambda: incidents_at(where="bogus"), id="incidents with an unknown place"
         ),
         pytest.param(
             lambda: countries_at(country="ZZ"), id="countries with an unknown country"
         ),
         pytest.param(
-            lambda: events_at(search="   "), id="events with a search of spaces"
+            lambda: incidents_at(search="   "), id="incidents with a search of spaces"
         ),
     ],
 )
@@ -96,7 +97,7 @@ def test_the_button_stays_disabled_on_the_countries_page_after_the_page_wrote_it
 def test_one_click_sets_back_every_filter_and_the_place_and_keeps_the_other_parameters(
     sample_data_dir,
 ):
-    at = events_at(**FAR_FROM_DEFAULT, lang="fr", utm_source="x", where="none")
+    at = incidents_at(**FAR_FROM_DEFAULT, lang="fr", utm_source="x", where="none")
     assert not button(at).disabled
     for key, value in FAR_FROM_DEFAULT.items():
         assert at.session_state[key] == [value] or at.session_state[key] == value
@@ -112,14 +113,14 @@ def test_one_click_sets_back_every_filter_and_the_place_and_keeps_the_other_para
     assert at.segmented_control(key="where").value == "all"
     assert at.text_input(key="search").value == ""
     assert dict(at.query_params) == {"lang": "fr", "utm_source": "x", "where": "all"}
-    assert start_view(at) == start_view(events_at(lang="fr", utm_source="x"))
+    assert start_view(at) == start_view(incidents_at(lang="fr", utm_source="x"))
     assert button(at).disabled
 
 
 def test_a_place_link_with_no_filter_enables_the_button_on_its_first_view_and_one_click_shows_all(
     sample_data_dir,
 ):
-    at = events_at(where="country")
+    at = incidents_at(where="country")
     assert not button(at).disabled
 
     button(at).click().run()
@@ -132,7 +133,7 @@ def test_a_place_link_with_no_filter_enables_the_button_on_its_first_view_and_on
 def test_a_search_that_matches_nothing_enables_the_button_and_one_click_lists_the_incidents(
     sample_data_dir,
 ):
-    at = events_at(search="no incident has this text")
+    at = incidents_at(search="no incident has this text")
     assert [i.value for i in at.info] == [
         "No incident matches this search and this place."
     ]
@@ -149,10 +150,10 @@ def test_a_search_that_matches_nothing_enables_the_button_and_one_click_lists_th
     assert button(at).disabled
 
 
-def test_a_place_set_on_the_events_page_enables_the_button_elsewhere_and_a_click_resets_the_next_visit(
+def test_a_place_set_on_the_incidents_page_enables_the_button_elsewhere_and_a_click_resets_the_next_visit(
     sample_data_dir,
 ):
-    at = events_at(where="located", search="a")
+    at = incidents_at(where="located", search="a")
     open_page(at, "overview")
     assert not button(at).disabled
 
@@ -167,7 +168,7 @@ def test_a_place_set_on_the_events_page_enables_the_button_elsewhere_and_a_click
 def test_a_place_link_followed_after_a_reset_on_the_overview_opens_its_own_place(
     sample_data_dir,
 ):
-    at = events_at(where="none")
+    at = incidents_at(where="none")
     open_page(at, "overview")
     button(at).click().run()
 
@@ -203,10 +204,10 @@ def test_a_country_in_the_address_enables_the_button_on_its_first_view(sample_da
     assert not button(countries_at(country="FR")).disabled
 
 
-def test_a_search_typed_on_the_events_page_sets_the_button_on_the_same_run(
+def test_a_search_typed_on_the_incidents_page_sets_the_button_on_the_same_run(
     sample_data_dir,
 ):
-    at = events_at()
+    at = incidents_at()
     at.text_input(key="search").set_value("x").run()
     assert not button(at).disabled
     at.text_input(key="search").set_value("  ").run()

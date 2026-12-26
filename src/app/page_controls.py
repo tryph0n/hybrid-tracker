@@ -1,4 +1,4 @@
-"""The controls of the Events and Countries affected pages that the Reset filters button sets back.
+"""The controls of the Incidents and Countries affected pages that the Reset filters button sets back.
 
 They are part of the start view, and each one keeps its value in the session
 after a visit to another page. The sidebar is drawn before the page runs, so
@@ -9,19 +9,19 @@ import streamlit as st
 
 from app.filter_query import filter_defaults
 from app.state import set_filters
-from tracker.display.pages import COUNTRIES_PATH, EVENTS_PATH
+from tracker.display.pages import COUNTRIES_PATH, INCIDENTS_PATH
 from tracker.display.views import WHERE_PARTS
 from tracker.schema import EUROPEAN_STATES
 
 WHERE_KEY = "where"
-"""The address parameter and the widget key of the filter by place of the Events page."""
+"""The address parameter and the widget key of the filter by place of the Incidents page."""
 
 WHERE_ALL = "all"
 """The code of the place filter that keeps every incident."""
 
 SEARCH_KEY = "search"
-KEPT_SEARCH_KEY = "events_kept_search"
-KEPT_WHERE_KEY = "events_kept_where"
+KEPT_SEARCH_KEY = "incidents_kept_search"
+KEPT_WHERE_KEY = "incidents_kept_where"
 """The search and the place of the last visit, under keys that no widget owns.
 
 Streamlit deletes the value of a widget that a run does not draw, so the box
@@ -37,8 +37,8 @@ COUNTRY_CHOSEN_KEY = "country_chosen"
 """The session key of the chosen country: no widget owns it, so it outlasts a page switch."""
 
 
-def events_start() -> tuple[str, str]:
-    """Return the search and the place that the Events page starts with.
+def incidents_start() -> tuple[str, str]:
+    """Return the search and the place that the Incidents page starts with.
 
     The address wins when it holds `where` or `search`: a link must open the list
     that its line counts, and a missing parameter gives an empty search or "all".
@@ -55,7 +55,7 @@ def events_start() -> tuple[str, str]:
     return search, where if where in (WHERE_ALL, *WHERE_PARTS) else WHERE_ALL
 
 
-def events_at_default(page: str) -> bool:
+def incidents_at_default(page: str) -> bool:
     """Tell whether the search and the place are what a new visit shows.
 
     Args:
@@ -63,13 +63,13 @@ def events_at_default(page: str) -> bool:
 
     Returns:
         True when the search holds no text beyond spaces and the place is "all".
-        The value that counts is the one that the Events page shows on this run
+        The value that counts is the one that the Incidents page shows on this run
         (the widgets when the session holds them, else the start values), or on
         its next visit.
     """
-    if page == EVENTS_PATH and SEARCH_KEY not in st.session_state:
-        search, where = events_start()
-    elif page == EVENTS_PATH:
+    if page == INCIDENTS_PATH and SEARCH_KEY not in st.session_state:
+        search, where = incidents_start()
+    elif page == INCIDENTS_PATH:
         search = st.session_state[SEARCH_KEY]
         where = st.session_state.get(WHERE_KEY, WHERE_ALL)
     else:
@@ -101,7 +101,7 @@ def countries_at_default(page: str) -> bool:
 
 def at_default(page: str) -> bool:
     """Tell whether the controls of both pages are at their defaults."""
-    return events_at_default(page) and countries_at_default(page)
+    return incidents_at_default(page) and countries_at_default(page)
 
 
 def reset() -> None:

@@ -1,4 +1,4 @@
-"""The Events page: the incident table, its search, the detail panel and downloads."""
+"""The Incidents page: the incident table, its search, the detail panel and downloads."""
 
 from collections.abc import Callable
 
@@ -18,12 +18,12 @@ from app.page_controls import (
     SEARCH_KEY,
     WHERE_ALL,
     WHERE_KEY,
-    events_start,
+    incidents_start,
 )
 from app.state import page_view
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import FIELD_LABELS, SOURCE_NAMES, translated
-from tracker.display.pages import EVENTS_PATH
+from tracker.display.pages import INCIDENTS_PATH
 from tracker.display.texts import as_written, where_label
 from tracker.display.views import (
     WHERE_PARTS,
@@ -38,15 +38,15 @@ from tracker.display.views import (
 from tracker.schema import PUBLISHED_COLUMNS
 from tracker.sources import credit_lines, family_sources
 
-URL_PATH = EVENTS_PATH
+URL_PATH = INCIDENTS_PATH
 TITLE = lazy_gettext("Incidents")
 DESCRIPTION = lazy_gettext(
     "The table of incidents with a search, a detail panel for each incident and the CSV downloads."
 )
-TABLE_KEY = "events_table"
-DETAIL_KEY = "events_detail"
-SEEN_KEY = "events_detail_seen"
-MOVES_KEY = "events_detail_moves"
+TABLE_KEY = "incidents_table"
+DETAIL_KEY = "incidents_detail"
+SEEN_KEY = "incidents_detail_seen"
+MOVES_KEY = "incidents_detail_moves"
 
 
 def scroll_html(moves: int) -> str:
@@ -83,8 +83,8 @@ def new_choice(cluster_id: str | None) -> bool:
     return cluster_id is not None and cluster_id != seen
 
 
-def events_columns(where: str) -> list[str]:
-    """The columns that the Events table shows, in this order.
+def incidents_columns(where: str) -> list[str]:
+    """The columns that the Incidents table shows, in this order.
 
     Args:
         where: The code of the place filter.
@@ -174,7 +174,7 @@ def render(loaded: cache.Loaded) -> None:
         lines,
         link_sources,
         with_place=True,
-        column_order=events_columns(where),
+        column_order=incidents_columns(where),
         pin_date=True,
         key=TABLE_KEY,
         on_select="rerun",
@@ -230,7 +230,7 @@ def render(loaded: cache.Loaded) -> None:
 
 def start_values() -> None:
     """Set the search and the place of a session that has no value for them."""
-    st.session_state[SEARCH_KEY], st.session_state[WHERE_KEY] = events_start()
+    st.session_state[SEARCH_KEY], st.session_state[WHERE_KEY] = incidents_start()
 
 
 def where_labels(at_sea: bool) -> dict[str, str]:

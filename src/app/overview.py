@@ -1,4 +1,4 @@
-"""The blocks of the Overview page: the headline figures, the place tiles, the latest events, the timeline, the domains, the countries affected and the states named."""
+"""The blocks of the Overview page: the headline figures, the place tiles, the latest incidents, the timeline, the domains, the countries affected and the states named."""
 
 from typing import Literal
 
@@ -66,7 +66,7 @@ TOP_ROWS = 5
 """The most rows of the tables of the countries affected and of the states named."""
 
 LATEST_COLUMNS = ("date", "title", "country_names", "domain_label")
-"""The columns of the table of the latest events, in this order: What comes second, so
+"""The columns of the table of the latest incidents, in this order: What comes second, so
 that the start of each title shows on a narrow screen."""
 
 
@@ -118,7 +118,7 @@ def figure_helps(shown: Shown, countries_help: str = "") -> dict[str, str]:
 def shared_tiles(
     shown: Shown,
     values: dict[str, str],
-    events_page: st.Page,
+    incidents_page: st.Page,
     helps: dict[str, str],
     country: str | None = None,
 ) -> tuple[Tile, Tile]:
@@ -132,7 +132,7 @@ def shared_tiles(
     Args:
         shown: The tables of the filter state.
         values: The written value of each figure, from `figure_values`.
-        events_page: The Events page.
+        incidents_page: The Incidents page.
         helps: The help texts, from `figure_helps`.
         country: The two-letter code of the country of the page, for the Countries
             filter of the links, or None when the page has no country. No other
@@ -148,13 +148,13 @@ def shared_tiles(
             shown,
             values["Last 30 days"],
             helps["Last 30 days"],
-            last_30_link(shown, events_page, **changes),
+            last_30_link(shown, incidents_page, **changes),
         ),
         Tile(
             str(TILE_LABELS["Officially attributed"]),
             values["Officially attributed"],
             help=helps["Officially attributed"],
-            link=official_link(shown, events_page, **changes),
+            link=official_link(shown, incidents_page, **changes),
         ),
     )
 
@@ -166,13 +166,13 @@ def last_30_caption(shown: Shown) -> None:
 
 
 def last_30_link(
-    shown: Shown, events_page: st.Page, **changes: list[str]
+    shown: Shown, incidents_page: st.Page, **changes: list[str]
 ) -> TileLink | None:
     """Return the link that lists the incidents of the figure "Last 30 days", None when the figure is 0.
 
     Args:
         shown: The tables of the filter state.
-        events_page: The Events page.
+        incidents_page: The Incidents page.
         **changes: More filters to set, by the key of their widget, for example
             `countries=["FR"]`.
     """
@@ -180,19 +180,19 @@ def last_30_link(
         return None
     return filter_link(
         str(TILE_LABELS["Last 30 days"]),
-        events_page,
+        incidents_page,
         {PERIOD_KEY: "30d", SOURCES_KEY: shown.no_delay_sources, **changes},
     )
 
 
 def official_link(
-    shown: Shown, events_page: st.Page, **changes: list[str]
+    shown: Shown, incidents_page: st.Page, **changes: list[str]
 ) -> TileLink | None:
     """Return the link that lists the incidents attributed by an authority, None when there are none.
 
     Args:
         shown: The tables of the filter state.
-        events_page: The Events page.
+        incidents_page: The Incidents page.
         **changes: More filters to set, by the key of their widget, for example
             `countries=["FR"]`.
     """
@@ -200,7 +200,7 @@ def official_link(
         return None
     return filter_link(
         str(AUTHORITY_LABEL),
-        events_page,
+        incidents_page,
         {ATTRIBUTION_KEY: ["official"], **changes},
     )
 
@@ -210,7 +210,7 @@ def headline_figures(
     filters: Filters,
     quality: pd.DataFrame | None,
     sources: int,
-    events_page: st.Page,
+    incidents_page: st.Page,
     countries_page: st.Page,
     params: dict[str, list[str]],
 ) -> None:
@@ -220,7 +220,7 @@ def headline_figures(
     Officially attributed, the tiles of one row (`blocks.tile_row`), so they get
     one width and one height, and the row wraps on a narrow screen. Each has one
     link at the bottom of its tile, the door to its list: Incidents opens the
-    Events page and Countries affected the Countries affected page, with the
+    Incidents page and Countries affected the Countries affected page, with the
     filters of the view; Last 30 days and Officially attributed are page links
     that set the filters of their list on a click (`blocks.filter_link`). A link
     to a list of incidents has as many incidents behind it as its figure counts,
@@ -233,7 +233,7 @@ def headline_figures(
         filters: The filters of the sidebar.
         quality: The quality table of the data, or None when it cannot be read.
         sources: The number of sources that have rows in the data.
-        events_page: The Events page.
+        incidents_page: The Incidents page.
         countries_page: The Countries affected page.
         params: The query parameters of the page links, as `view_params` gives them.
     """
@@ -243,14 +243,14 @@ def headline_figures(
     ).strip()
     tile_help = figure_helps(shown, countries_help)
     values = figure_values(shown)
-    last_30, official = shared_tiles(shown, values, events_page, tile_help)
+    last_30, official = shared_tiles(shown, values, incidents_page, tile_help)
     tile_row(
         [
             Tile(
                 str(TILE_LABELS["Incidents"]),
                 values["Incidents"],
                 help=tile_help["Incidents"],
-                link=list_all_link(events_page, params),
+                link=list_all_link(incidents_page, params),
             ),
             last_30,
             Tile(
@@ -335,7 +335,7 @@ def where_tiles(
     shown: Shown,
     key: cache.StateKey,
     map_page: st.Page,
-    events_page: st.Page,
+    incidents_page: st.Page,
     params: dict[str, list[str]],
 ) -> None:
     """Draw the block "Place given by the sources": its heading, the count tiles and a link.
@@ -349,12 +349,14 @@ def where_tiles(
         shown: The tables of the filter state.
         key: The key of the filter state, from `cache.state_key`.
         map_page: The Geography page, which the link under the tiles opens.
-        events_page: The Events page, which the tiles open.
+        incidents_page: The Incidents page, which the tiles open.
         params: The query parameters of the links, as `view_params` gives them.
     """
     st.header(gettext("Place given by the sources"))
     parts = where_parts(cache.where_split_of(shown.lines, key))
-    count_tiles(events_page, params, [part for part in parts if part.code != WHERE_ALL])
+    count_tiles(
+        incidents_page, params, [part for part in parts if part.code != WHERE_ALL]
+    )
     st.page_link(
         map_page,
         label=gettext("See them on the map (Geography)"),
@@ -363,24 +365,24 @@ def where_tiles(
     )
 
 
-def latest_events(
-    shown: Shown, events_page: st.Page, events_params: dict[str, list[str]]
+def latest_incidents(
+    shown: Shown, incidents_page: st.Page, incidents_params: dict[str, list[str]]
 ) -> None:
-    """Draw the table of the latest events, newest first, its caption and a link.
+    """Draw the table of the latest incidents, newest first, its caption and a link.
 
-    The link "All incidents" opens the Events page, which lists every
+    The link "All incidents" opens the Incidents page, which lists every
     incident, as the link of the figure Incidents does.
 
     Args:
         shown: The tables of the filter state.
-        events_page: The Events page.
-        events_params: The query parameters of the link, as `view_params` gives them.
+        incidents_page: The Incidents page.
+        incidents_params: The query parameters of the link, as `view_params` gives them.
     """
     latest = latest_lines(shown)
     st.header(latest_heading())
     incident_table(latest, shown.link_sources, columns=LATEST_COLUMNS)
     st.caption(latest_caption(len(latest)))
-    draw_link(list_all_link(events_page, events_params))
+    draw_link(list_all_link(incidents_page, incidents_params))
 
 
 def countries_block(

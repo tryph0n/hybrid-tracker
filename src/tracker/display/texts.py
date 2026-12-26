@@ -214,7 +214,7 @@ def latest_caption(count: int) -> str:
 def where_label(code: WherePart, at_sea: bool) -> str:
     """Give the label of one part of the split: its tile, its link and its filter choice.
 
-    The words are the ones of the split line. A tile opens the Events page on
+    The words are the ones of the split line. A tile opens the Incidents page on
     its part, so the filter of that page names the part with the same words.
 
     Args:
@@ -829,7 +829,7 @@ def domain_note_text(note: DomainNote) -> str:
 
 
 def no_coordinates_note(names: Sequence[str]) -> str:
-    """Say that no selected event has coordinates, and which sources give none.
+    """Say that none of the selected incidents has coordinates, and which sources give none.
 
     The Where section of the dashboard and the static front page both show this
     text where the map would be.

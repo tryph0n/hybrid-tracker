@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import streamlit as st
 
-from app import cache, page_countries, page_events, where
+from app import cache, page_countries, page_incidents, where
 from app.blocks import page_lines, session_theme, shown_or_message, view_params
 from app.state import page_view
 from tracker.display import gnss_view
@@ -20,11 +20,11 @@ DESCRIPTION = lazy_gettext(
 def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     """Draw the title and the sections of the map.
 
-    The page stops with a message when the filters leave no event.
+    The page stops with a message when the filters leave no incident.
 
     Args:
         loaded: The published data, from `cache.load`.
-        page_of: Gives the page of an address path, for the links to the Events and Countries affected pages.
+        page_of: Gives the page of an address path, for the links to the Incidents and Countries affected pages.
     """
     view, filters = page_view()
     theme = session_theme()
@@ -42,7 +42,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         key,
         theme,
         view.countries,
-        page_of(page_events.URL_PATH),
+        page_of(page_incidents.URL_PATH),
         params,
         gnss_view.layer_period(loaded.layer, filters.days),
     )

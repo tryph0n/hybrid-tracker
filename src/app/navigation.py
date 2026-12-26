@@ -11,7 +11,7 @@ from app import (
     page_countries,
     page_credits,
     page_data,
-    page_events,
+    page_incidents,
     page_map,
     page_overview,
     page_privacy,
@@ -60,10 +60,10 @@ def pages(loaded: cache.Loaded) -> list[st.Page]:
             url_path=page_actors.URL_PATH,
         ),
         st.Page(
-            partial(page_events.render, loaded),
-            title=str(page_events.TITLE),
-            help=str(page_events.DESCRIPTION),
-            url_path=page_events.URL_PATH,
+            partial(page_incidents.render, loaded),
+            title=str(page_incidents.TITLE),
+            help=str(page_incidents.DESCRIPTION),
+            url_path=page_incidents.URL_PATH,
         ),
         st.Page(
             partial(page_data.render, loaded, partial(page_of, loaded)),

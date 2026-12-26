@@ -9,8 +9,8 @@ from tracker.display.i18n import lazy_gettext
 THEME_KEY = "hybrid-tracker-theme"
 """The key of the local storage of the browser that holds the theme chosen on the static front page: `light` or `dark`, never an identifier. The key starts with the project name because all the project sites of one GitHub account share one origin."""
 
-EVENTS_PATH = "events"
-"""The address path of the Events page."""
+INCIDENTS_PATH = "events"
+"""The address path of the Incidents page."""
 
 COUNTRIES_PATH = "countries"
 """The address path of the Countries affected page."""

@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 11:55+0100\n"
+"POT-Creation-Date: 2026-12-26 12:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -20,7 +20,7 @@ msgstr ""
 
 #: src/app/blocks.py:249 src/app/page_actors.py:226 src/app/page_actors.py:343
 #: src/app/page_countries.py:234 src/app/page_countries.py:276
-#: src/app/page_events.py:42 src/app/page_events.py:125
+#: src/app/page_incidents.py:42 src/app/page_incidents.py:125
 #: src/tracker/display/charts.py:361 src/tracker/display/charts.py:493
 #: src/tracker/display/charts.py:551 src/tracker/display/charts.py:999
 #: src/tracker/display/charts.py:1119 src/tracker/display/texts.py:47
@@ -359,36 +359,36 @@ msgstr ""
 msgid "Place given by the sources"
 msgstr ""
 
-#: src/app/overview.py:360
+#: src/app/overview.py:362
 msgid "See them on the map (Geography)"
 msgstr ""
 
-#: src/app/overview.py:409 src/app/page_countries.py:35
+#: src/app/overview.py:411 src/app/page_countries.py:35
 #: src/app/page_countries.py:61 src/tracker/display/texts.py:49
 msgid "Countries affected"
 msgstr ""
 
-#: src/app/overview.py:412
+#: src/app/overview.py:414
 #, python-format
 msgid "Countries affected: top %(count)d"
 msgstr ""
 
-#: src/app/overview.py:418 src/app/page_countries.py:145
+#: src/app/overview.py:420 src/app/page_countries.py:145
 #: src/app/page_countries.py:274 src/tracker/display/labels.py:68
 #: src/tracker/display/views.py:1140
 msgid "Country"
 msgstr ""
 
-#: src/app/overview.py:447
+#: src/app/overview.py:449
 #, python-format
 msgid "States named by the sources: top %(count)d"
 msgstr ""
 
-#: src/app/overview.py:451
+#: src/app/overview.py:453
 msgid "See all states named (Actors)"
 msgstr ""
 
-#: src/app/overview.py:487
+#: src/app/overview.py:489
 msgid ""
 "Each bar is the share of the incidents of the selection. An incident can "
 "count in several countries, several states and several levels. A state "
@@ -844,79 +844,79 @@ msgstr ""
 msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""
 
-#: src/app/page_events.py:44
+#: src/app/page_incidents.py:44
 msgid ""
 "The table of incidents with a search, a detail panel for each incident "
 "and the CSV downloads."
 msgstr ""
 
-#: src/app/page_events.py:133
+#: src/app/page_incidents.py:133
 msgid ""
 "One line for each incident. A value that the sources do not share is "
 "shown with the name of each source. The title, the dates and the place "
 "are those of the first source in the list of sources."
 msgstr ""
 
-#: src/app/page_events.py:141
+#: src/app/page_incidents.py:141
 msgid "Search"
 msgstr ""
 
-#: src/app/page_events.py:143
+#: src/app/page_incidents.py:143
 msgid "Search the title and the place"
 msgstr ""
 
-#: src/app/page_events.py:169
+#: src/app/page_incidents.py:169
 msgid "No incident matches this search and this place."
 msgstr ""
 
-#: src/app/page_events.py:172
+#: src/app/page_incidents.py:172
 msgid "Choose a line of the table to see what each source records."
 msgstr ""
 
-#: src/app/page_events.py:206
+#: src/app/page_incidents.py:206
 msgid "Download selection, CC BY (CSV)"
 msgstr ""
 
-#: src/app/page_events.py:216
+#: src/app/page_incidents.py:216
 msgid "Download selection, CC BY-NC (CSV)"
 msgstr ""
 
-#: src/app/page_events.py:225
+#: src/app/page_incidents.py:225
 msgid "No row of the selection comes from a CC BY source."
 msgstr ""
 
-#: src/app/page_events.py:227
+#: src/app/page_incidents.py:227
 msgid "Credits of the CC BY file:"
 msgstr ""
 
-#: src/app/page_events.py:228
+#: src/app/page_incidents.py:228
 msgid "Credits of the CC BY-NC file:"
 msgstr ""
 
-#: src/app/page_events.py:244
+#: src/app/page_incidents.py:244
 msgid "All"
 msgstr ""
 
-#: src/app/page_events.py:273
+#: src/app/page_incidents.py:273
 msgid "Detail of the incident"
 msgstr ""
 
-#: src/app/page_events.py:280
+#: src/app/page_incidents.py:280
 msgid "Moves the page to the detail of the chosen incident"
 msgstr ""
 
-#: src/app/page_events.py:284
+#: src/app/page_incidents.py:284
 #, python-format
 msgid ""
 "Sources in this cluster: %(count)d (also counts the sources outside the "
 "filters)"
 msgstr ""
 
-#: src/app/page_events.py:305
+#: src/app/page_incidents.py:305
 msgid "Open the source page"
 msgstr ""
 
-#: src/app/page_events.py:309
+#: src/app/page_incidents.py:309
 msgid "All fields"
 msgstr ""
 
