@@ -187,6 +187,9 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: echo "$DOCKERHUB_TOKEN" | docker login -u "${DOCKER_IMAGE%%/*}" --password-stdin
       # Only the tag is pushed here. latest moves after the attestation.
+      # No cache-from: the push run of ci.yml writes the gha cache for this commit,
+      # and a layer written between the scan build and this build would differ from
+      # the scanned one. The local cache of the builder makes this build cheap.
       - name: Publish the image with its provenance
         id: push
         if: steps.image.outputs.published != 'true'
@@ -200,7 +203,6 @@ jobs:
             SNAPSHOT_REVISION=${{ steps.image.outputs.snapshot_revision }}
             SNAPSHOT_DATE=${{ steps.image.outputs.snapshot_date }}
           tags: ${{ steps.image.outputs.image }}
-          cache-from: type=gha
       # The push builds the image a second time: a base image tag that moved between
       # the two builds, or a cache miss, would publish layers that no scan has read.
       # The image is read by its digest (a tag can move). A failed check leaves the

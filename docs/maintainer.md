@@ -1295,18 +1295,18 @@ keep `if:` out of these jobs, so a required check always runs.
 - On a new tag, the Docker image job builds the image, scans it with Trivy and
   writes the full report in the job summary. A critical finding that has a fix
   fails the job before the push. An unfixed finding does not. The job then
-  starts the scanned image with no network and waits for the Docker health
-  status `healthy` (120 s) and the warm-up line (90 s), each counted from the
-  start of the container, as the Docker build check does. A failed start check
-  stops the job before the push. It then
-  logs in to Docker Hub (after the scan and the start check, so the token is not
-  on the runner while they run),
-  pushes the tag with a build provenance attestation, compares the layer list
-  of the pushed image with the one of the scanned image after the push and
-  before the attestation, and moves `latest` to it only after the attestation
-  succeeds. A failed comparison (a different list, an empty list or a failed
-  read) leaves the tag on Docker Hub with no attestation and `latest` unmoved,
-  so the Deploy job does not run and a rerun builds the tag again. To check it, run
+  starts the scanned image with no network and waits for the line
+  `start: Warm-up done` (90 s) and the Docker health status `healthy` (120 s),
+  each counted from the start of the container, as the Docker build check does.
+  A failed start check prints the container log and stops the job before the
+  push. The job logs in to Docker Hub only after the scan and the start check,
+  so the token is not on the runner while they run. It then pushes the tag,
+  compares the layer list of the pushed image with the one of the scanned image
+  after the push and before the attestation, attests the build provenance, and
+  moves `latest` to the tag. A failed comparison (a different list, an empty
+  list or a failed read) leaves the tag on Docker Hub with no attestation and
+  `latest` unmoved, so the Deploy job does not run and a rerun builds the tag
+  again. To check the attestation of a tag, run
   `gh attestation verify oci://index.docker.io/<DOCKER_IMAGE>:<tag> --repo tryph0n/hybrid-tracker`.
   A tag that is already published and attested is not built again. A
   published tag without a valid attestation, such as a tag from before the
@@ -1591,7 +1591,7 @@ A failed run shows a red job in Actions. Read the log of that job first. The job
 | Docs, Mermaid diagrams, range | The log says `mermaid-cli X needs mermaid R, docs/conf.py pins Y`: the pin is outside the range of the installed mermaid-cli | Move `@mermaid-js/mermaid-cli` to a version whose range includes the pin (`npm view @mermaid-js/mermaid-cli@<version> dependencies.mermaid`), or move the pin in `docs/conf.py` and the override together. Then run `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid` and commit the lockfile. |
 | Docs, Mermaid diagrams, range unreadable | The log says `Cannot read the mermaid range of mermaid-cli X (R)`: mermaid-cli declares a range that is not a caret range of a version from 1.0.0. Or it says `Cannot read the pinned Mermaid version V: expected X.Y.Z`: `mermaid_version` in `docs/conf.py` is a pre-release or another form | Read the range (`npm view @mermaid-js/mermaid-cli@X dependencies.mermaid`). Pick a mermaid-cli version with a caret range, or extend `pin_problem` in `scripts/check_mermaid.py` to the new form. For the pin, set `mermaid_version` and `overrides.mermaid` to a release `X.Y.Z`. |
 | Docker build check | A broken `Dockerfile`, a missing file in a `COPY`, an app that does not start, does not answer on `/_stcore/health`, or logs `start: Warm-up failed` with no network (an import error, a wrong snapshot folder or no snapshot), or a browser test fails (a page raises an exception, stops before its key elements, draws an empty chart, or a swipe moves a chart) | Read the log: it shows the build error, the container log or the test that failed, with the page and the fault. Download the artifact `browser-screenshots` of the run to see the pages. Run `docker build .` locally and fix it, or run the browser tests (see "Run the browser tests"). |
-| Docker image | A broken `Dockerfile` that the check missed, an expired token, a wrong namespace, a Docker Hub outage | For a build error, run `docker build .` locally and fix it. Else check `DOCKERHUB_TOKEN` and `DOCKER_IMAGE`, then re-run the failed `deploy.yml` run. |
+| Docker image | A broken `Dockerfile` that the check missed, an expired token, a wrong namespace, a Docker Hub outage, an image that does not start with no network, a pushed image whose layers differ from the scanned image | For a build error, run `docker build .` locally and fix it. Else check `DOCKERHUB_TOKEN` and `DOCKER_IMAGE`, then re-run the failed `deploy.yml` run. For a failed start check, read the container log in the step. For a failed layer comparison, re-run the failed `deploy.yml` run: it builds, scans and pushes the tag again. |
 | Deploy to Render | Render rejected the hook call: 404, the hook URL is old or wrong; 400, the image is not in the repository of the Render service; 409, the service is suspended or the workspace cannot deploy. Or the step "Wait for the new image to answer" failed: the app did not serve the tag of the run at `/app/static/version.txt` within 10 minutes, because the new image does not start or Render keeps the old one | 404: copy the hook from Render (Settings, Deploy Hook) and set the secret again. 400: make `DOCKER_IMAGE` the repository of the Render service. 409: resume the service. Wait failure: read the deploy logs in Render, check `PORT` and the health check path, and open the app address to see which tag it serves. Then re-run the failed `deploy.yml` run. |
 | Hugging Face publish | `invalid_grant`: the Trusted Publisher claims do not match, or one of the two datasets has no Trusted Publisher; or a Hugging Face outage | Check the Trusted Publisher settings, then run the job again. The upload is idempotent. |
 | Hugging Face publish | "Read-back failed": the downloaded dataset commit does not hold the same bytes as the build folder, or still holds a deleted file: a file that the upload skipped, or that differs on the Hub | Run the job again, then compare the files on the Hub. |
