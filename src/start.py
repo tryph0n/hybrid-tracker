@@ -36,6 +36,7 @@ DASHBOARD_MODULES = (
     "app.data_sections",
     "app.data_sources",
     "app.data_steps",
+    "app.data_unused_sources",
     "app.datasets",
     "app.filter_query",
     "app.footer",
@@ -102,6 +103,7 @@ DASHBOARD_MODULES = (
     "tracker.display.privacy",
     "tracker.display.steps",
     "tracker.display.texts",
+    "tracker.display.unused_sources",
     "tracker.display.views",
 )
 """Modules that the dashboard script imports, so the first session finds them loaded."""

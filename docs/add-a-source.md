@@ -16,8 +16,10 @@ No test can read a licence, so this comes before any code.
   data again under CC BY 4.0 (family `open`) or CC BY-NC 4.0 (family `nc`).
 - [ ] If it does not, ask for a written permission. Record the request in
   [Permission requests](permissions.md) and the source in
-  [Waiting for permission](sources.md#waiting-for-permission). Wait for a yes before you
-  go on.
+  [Waiting for permission](sources.md#waiting-for-permission). The app shows the tables
+  "Waiting for permission" and "Not used" from
+  `src/tracker/display/unused_sources.py`, so make each change of a row there too. Wait
+  for a yes before you go on.
 - [ ] Add the source to the table [In the data](sources.md#in-the-data), with the page
   that states its licence. You choose its key in the next step.
 

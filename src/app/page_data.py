@@ -12,6 +12,7 @@ from app import (
     data_places,
     data_sources,
     data_steps,
+    data_unused_sources,
     page_credits,
 )
 from app.blocks import (
@@ -26,7 +27,6 @@ from app.data_sections import (
     all_listed,
     section_header,
     section_link,
-    unwritten_section,
 )
 from app.datasets import dataset_link
 from app.source_records import records_section
@@ -104,7 +104,8 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     data_sources.sections_part(loaded.events, loaded.listed_sources, page_of)
     section_header("places")
     data_places.places_part(loaded.events, loaded.listed_sources, page_of)
-    unwritten_section("sources-that-are-not-used")
+    section_header("sources-that-are-not-used")
+    data_unused_sources.unused_sources_part()
     errors_section()
     datasets_section()
 

@@ -12,8 +12,7 @@ from dataclasses import dataclass
 
 import streamlit as st
 
-from app.blocks import TEXT_WIDTH
-from tracker.display.i18n import LazyString, gettext, lazy_gettext
+from tracker.display.i18n import LazyString, lazy_gettext
 from tracker.display.pages import (
     ERROR_LABEL,
     INCLUSION_HEADING,
@@ -50,12 +49,6 @@ MATCH_RECORD_URL = DOCS_URL + "decisions/0004-deduplication.html"
 def section_header(anchor: str) -> None:
     """Draw the heading of a section of the page with its fixed anchor."""
     st.header(str(SECTIONS[anchor]), anchor=anchor)
-
-
-def unwritten_section(anchor: str) -> None:
-    """Draw a section that other sections link before its text is written."""
-    section_header(anchor)
-    st.markdown(gettext("This part is being written."), width=TEXT_WIDTH)
 
 
 def section_link(anchor: str) -> str:

@@ -73,6 +73,13 @@ def docs_anchors(page: str) -> set[str]:
     return {heading.strip().lower().replace(" ", "-") for heading in headings}
 
 
+def register_sections() -> dict[str, str]:
+    """The Markdown text of each section of the register of the sources, by its heading."""
+    text = (ROOT / "docs" / "sources.md").read_text(encoding="utf-8")
+    sections = [section.partition("\n") for section in text.split("\n## ")[1:]]
+    return {heading: body for heading, _, body in sections}
+
+
 def register_tables() -> dict[str, list[dict[str, str]]]:
     """The tables of the register of the sources, `docs/sources.md`.
 
@@ -80,14 +87,11 @@ def register_tables() -> dict[str, list[dict[str, str]]]:
         For each section, by its heading, the rows of its table: the Markdown text of
         each cell by the header of its column.
     """
-    text = (ROOT / "docs" / "sources.md").read_text(encoding="utf-8")
     tables = {}
-    for section in text.split("\n## ")[1:]:
-        lines = [line for line in section.splitlines() if line.startswith("|")]
+    for heading, body in register_sections().items():
+        lines = [line for line in body.splitlines() if line.startswith("|")]
         header, _, *rows = [line.strip("| ").split(" | ") for line in lines]
-        tables[section.splitlines()[0]] = [
-            dict(zip(header, row, strict=True)) for row in rows
-        ]
+        tables[heading] = [dict(zip(header, row, strict=True)) for row in rows]
     return tables
 
 

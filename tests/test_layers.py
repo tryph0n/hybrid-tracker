@@ -434,6 +434,7 @@ TEXT_PAGES = [
     "data_sections.py",
     "data_sources.py",
     "data_steps.py",
+    "data_unused_sources.py",
     "source_shares.py",
 ]
 

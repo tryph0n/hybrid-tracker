@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 13:33+0100\n"
+"POT-Creation-Date: 2026-12-27 13:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -309,7 +309,8 @@ msgid "Filters of the event sources, with the rows left after each step"
 msgstr ""
 
 #: src/app/data_limits.py:351 src/tracker/display/labels.py:88
-#: src/tracker/display/views.py:1552 src/tracker/display/views.py:1707
+#: src/tracker/display/unused_sources.py:251 src/tracker/display/views.py:1552
+#: src/tracker/display/views.py:1707
 msgid "Source"
 msgstr ""
 
@@ -523,48 +524,44 @@ msgid ""
 "gives only the name."
 msgstr ""
 
-#: src/app/data_sections.py:25 src/app/sidebar.py:203
+#: src/app/data_sections.py:24 src/app/sidebar.py:203
 msgid "Sources"
 msgstr ""
 
-#: src/app/data_sections.py:26
+#: src/app/data_sections.py:25
 msgid "Period covered by each source"
 msgstr ""
 
-#: src/app/data_sections.py:27
+#: src/app/data_sections.py:26
 msgid "What each source records"
 msgstr ""
 
-#: src/app/data_sections.py:28 src/app/page_data.py:237
+#: src/app/data_sections.py:27 src/app/page_data.py:238
 msgid "Freshness of each source"
 msgstr ""
 
-#: src/app/data_sections.py:29
+#: src/app/data_sections.py:28
 msgid "Definitions"
 msgstr ""
 
-#: src/app/data_sections.py:31
+#: src/app/data_sections.py:30
 msgid "How the data is made"
 msgstr ""
 
-#: src/app/data_sections.py:32
+#: src/app/data_sections.py:31
 msgid "Known limits"
 msgstr ""
 
-#: src/app/data_sections.py:33
+#: src/app/data_sections.py:32
 msgid "Each source"
 msgstr ""
 
-#: src/app/data_sections.py:34
+#: src/app/data_sections.py:33
 msgid "Places"
 msgstr ""
 
-#: src/app/data_sections.py:35
+#: src/app/data_sections.py:34
 msgid "Sources that are not used"
-msgstr ""
-
-#: src/app/data_sections.py:58
-msgid "This part is being written."
 msgstr ""
 
 #: src/app/data_sources.py:60
@@ -706,6 +703,33 @@ msgid ""
 "The [high-level design](%(design)s) shows the path of the data in a "
 "diagram, and the [case study](%(study)s) gives the choices behind it and "
 "what they cost."
+msgstr ""
+
+#: src/app/data_unused_sources.py:23
+#, python-format
+msgid ""
+"The data holds nothing from these sources today: some wait for a "
+"permission, and the project does not use the others. The two headings, "
+"the text under each heading, the names, the terms and the reasons are "
+"quotes from the [register of the sources](%(register)s), which is written"
+" in English. The register also gives the licence of the sources that are "
+"not used. \"%(checked)s\" is the day on which the project read the terms "
+"of a source or looked for its data."
+msgstr ""
+
+#: src/app/data_unused_sources.py:34
+#, python-format
+msgid ""
+"A source can be added after a written permission. [Issue #96](%(issue)s) "
+"prepares the requests. Its [first decision](%(decision)s) was to use only"
+" the sources that anyone can download and reuse. A [comment of the same "
+"day](%(reopening)s) opened the issue again, so that the project can ask "
+"for permissions."
+msgstr ""
+
+#: src/app/data_unused_sources.py:59
+#, python-format
+msgid "Sources of the group \"%(group)s\""
 msgstr ""
 
 #: src/app/language.py:115
@@ -1075,11 +1099,11 @@ msgid ""
 "the filters."
 msgstr ""
 
-#: src/app/page_data.py:125
+#: src/app/page_data.py:126
 msgid "Sources, with their rows, dates and licence"
 msgstr ""
 
-#: src/app/page_data.py:140
+#: src/app/page_data.py:141
 msgid ""
 "The rows of the source in the published data, whatever the filters. One "
 "incident can have rows from several sources, so the Incidents page, which"
@@ -1087,58 +1111,58 @@ msgid ""
 "incidents (see the note below)."
 msgstr ""
 
-#: src/app/page_data.py:149
+#: src/app/page_data.py:150
 msgid "Time of the download whose data this table shows."
 msgstr ""
 
-#: src/app/page_data.py:154
+#: src/app/page_data.py:155
 msgid ""
 "Date of the last change that the source gives. Blank: the source gives no"
 " date. The To column gives the newest date of its data."
 msgstr ""
 
-#: src/app/page_data.py:171
+#: src/app/page_data.py:172
 #, python-format
 msgid "%(name)s holds %(holds)s, no incidents: its Rows cell is blank."
 msgstr ""
 
-#: src/app/page_data.py:200
+#: src/app/page_data.py:201
 msgid ""
 "Bar chart of the period that each source covers, from its first to its "
 "newest event day"
 msgstr ""
 
-#: src/app/page_data.py:206
+#: src/app/page_data.py:207
 msgid ""
 "Each bar runs from the first to the newest event day of a source. A rise "
 "in counts can follow a new source and not a real change."
 msgstr ""
 
-#: src/app/page_data.py:214
+#: src/app/page_data.py:215
 #, python-format
 msgid "No bar for %(names)s: the source gives no dates that the page can read."
 msgstr ""
 
-#: src/app/page_data.py:232
+#: src/app/page_data.py:233
 msgid "The freshness figures are missing: no quality table."
 msgstr ""
 
-#: src/app/page_data.py:256
+#: src/app/page_data.py:257
 msgid ""
 "Figures of the newest run of the quality table. Added and Removed count "
 "the rows that this run added to and removed from the source."
 msgstr ""
 
-#: src/app/page_data.py:267
+#: src/app/page_data.py:268
 msgid "Open source alerts"
 msgstr ""
 
-#: src/app/page_data.py:286
+#: src/app/page_data.py:287
 #, python-format
 msgid "Definitions of the values of \"%(field)s\""
 msgstr ""
 
-#: src/app/page_data.py:304
+#: src/app/page_data.py:305
 #, python-format
 msgid ""
 "The data holds the events in Europe, or aimed at it, from %(year)s on, of"
@@ -1149,7 +1173,7 @@ msgid ""
 "stay out."
 msgstr ""
 
-#: src/app/page_data.py:316
+#: src/app/page_data.py:317
 msgid ""
 "A state link is a statement by a source. The project never infers a state"
 " from the nationality or origin of a perpetrator. When a source records a"
@@ -1157,7 +1181,7 @@ msgid ""
 "and `attributed_by` says who gives it."
 msgstr ""
 
-#: src/app/page_data.py:326
+#: src/app/page_data.py:327
 #, python-format
 msgid ""
 "Some sources record as the state the country of origin of the group that "
@@ -1170,47 +1194,47 @@ msgid ""
 "from a field of the source and does not derive it from the group."
 msgstr ""
 
-#: src/app/page_data.py:353
+#: src/app/page_data.py:354
 msgid "Counts are de-duplicated across sources only, not inside one source."
 msgstr ""
 
-#: src/app/page_data.py:358
+#: src/app/page_data.py:359
 msgid "A CEDB row and the EuRepoC row of one incident count twice."
 msgstr ""
 
-#: src/app/page_data.py:363
+#: src/app/page_data.py:364
 msgid ""
 "Counts over time follow the coverage of each source, shown in the chart "
 "above."
 msgstr ""
 
-#: src/app/page_data.py:370
+#: src/app/page_data.py:371
 msgid ""
 "Some dates are to the month or the year only: the event is dated the 1st "
 "of the month that the source gives, or 1 January when the source gives "
 "the year only."
 msgstr ""
 
-#: src/app/page_data.py:385
+#: src/app/page_data.py:386
 #, python-format
 msgid ""
 "To report an error in the data, [open a Data error issue](%(url)s): the "
 "form asks for the fields that a fix needs."
 msgstr ""
 
-#: src/app/page_data.py:393
+#: src/app/page_data.py:394
 msgid ""
 "Report an error in the source data to that source. For a daily source, "
 "the next refresh brings the fix. A frozen snapshot changes only with a "
 "new version of the source."
 msgstr ""
 
-#: src/app/page_data.py:405
+#: src/app/page_data.py:406
 #, python-brace-format
 msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
 msgstr ""
 
-#: src/app/page_data.py:411
+#: src/app/page_data.py:412
 #, python-brace-format
 msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""
@@ -3565,6 +3589,22 @@ msgid "Last refreshed %(time)s. Data from %(sources)d source."
 msgid_plural "Last refreshed %(time)s. Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
+
+#: src/tracker/display/unused_sources.py:23
+msgid "Checked"
+msgstr ""
+
+#: src/tracker/display/unused_sources.py:66
+msgid "Terms today"
+msgstr ""
+
+#: src/tracker/display/unused_sources.py:97
+msgid "Reason"
+msgstr ""
+
+#: src/tracker/display/unused_sources.py:247
+msgid "not checked"
+msgstr ""
 
 #: src/tracker/display/views.py:1017
 #, python-format

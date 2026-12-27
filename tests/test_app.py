@@ -75,6 +75,7 @@ from tracker.display.i18n import lazy_gettext
 from tracker.display.labels import ATTRIBUTION_LABELS, SHOWN_NAMES
 from tracker.display.pages import PROJECT_SENTENCE, WARNING
 from tracker.display.texts import SITE_NAME
+from tracker.display.unused_sources import SOURCE_GROUPS, docs_links, group_table
 from tracker.display.views import DEFAULT_STATUSES, default_filters
 from tracker.pipeline import build, ingest, quality
 from tracker.reference import actors, geonames
@@ -485,12 +486,6 @@ def test_the_data_page_shows_the_limits_of_the_method_above_the_measured_counts(
     assert texts[dates + 1 : counts] == data_method_limits.limits(list(OPEN_SOURCES))
 
 
-def test_the_data_page_says_that_one_section_is_being_written(sample_data_dir):
-    at = open_page(run_app(), "data")
-
-    assert [md.value for md in at.markdown].count("This part is being written.") == 1
-
-
 def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
     sample_data_dir,
 ):
@@ -841,7 +836,6 @@ def test_the_section_places_says_what_each_source_gives_and_links_the_two_place_
         'On the Geography page, the part "Sources with and without coordinates"',
     ):
         assert statement in text
-    assert "This part is being written." not in text
     assert set(re.findall(r"\]\(([^)]*)\)", text)) == {
         "https://droneobservatory.eu/en/methodology#que",
         "https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html#columns",
@@ -855,6 +849,29 @@ def test_the_section_places_says_what_each_source_gives_and_links_the_two_place_
         ("Overview", calc_hash("overview")),
         ("Geography", calc_hash("map")),
     ]
+
+
+def test_the_data_page_lists_the_sources_that_are_not_used_by_group(sample_data_dir):
+    at = open_page(run_app(), "data")
+
+    part = drawn_between(at, "sources-that-are-not-used", "report-an-error")
+    assert [e.value for e in part if e.type == "subheader"] == [
+        "Waiting for permission",
+        "Not used",
+    ]
+    assert [e.value.to_dict("list") for e in part if e.type == "table"] == [
+        group_table(group).to_dict("list") for group in SOURCE_GROUPS
+    ]
+    text = " ".join(e.value for e in part if e.type == "markdown")
+    assert "A source can be added after a written permission." in text
+    assert set(re.findall(r"\]\(([^)]*)\)", text)) >= {
+        "https://hybrid-tracker.readthedocs.io/en/latest/sources.html",
+        "https://hybrid-tracker.readthedocs.io/en/latest/permissions.html",
+        "https://hybrid-tracker.readthedocs.io/en/latest/decisions/0008-no-news-pipeline.html",
+        "https://github.com/tryph0n/hybrid-tracker/issues/96",
+        "https://github.com/tryph0n/hybrid-tracker/issues/96#issuecomment-7220215763",
+        "https://github.com/tryph0n/hybrid-tracker/issues/96#issuecomment-7220332986",
+    }
 
 
 def test_the_section_places_counts_the_events_of_each_source_by_place_precision(
@@ -4585,14 +4602,19 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     i18n.set_language_provider(lambda: "en")
     english_data = open_page(english, "data")
     names = {*SHOWN_NAMES.values(), *(r.title for r in REFERENCES.values())}
-    assert [
-        t for t in page_texts(french_data) if "[fr]" not in t and t not in names
-    ] == []
+    quotes = {
+        text for g in SOURCE_GROUPS for text in (g.heading, docs_links(g.definition))
+    }
+    assert {t for t in page_texts(french_data) if "[fr]" not in t} - names == quotes
     assert not any("[fr]" in t for t in page_texts(english_data))
     french_definitions = pd.concat(
         t.value for t in french_data.table if "[fr] Meaning" in t.value.columns
     ).set_index("[fr] Code")
     assert french_definitions.loc["official", "[fr] Meaning"].startswith("[fr] ")
+    assert [list(t.value.columns) for t in french_data.table[-2:]] == [
+        ["[fr] Source", "[fr] Terms today", "[fr] Checked"],
+        ["[fr] Source", "[fr] Reason", "[fr] Checked"],
+    ]
     french_steps = table_with(french_data, "Filters", {"Step", "Rows left"}).value
     assert all(step.startswith("[fr] ") for step in french_steps["Step"])
     table = table_with(
