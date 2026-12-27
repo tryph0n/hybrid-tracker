@@ -12,7 +12,11 @@ import re
 import tokenize
 from pathlib import Path
 
+from docutils import nodes as docutils_nodes
+from sphinx.application import Sphinx
+
 from tracker.countries import country_name
+from tracker.display.site import preview_url
 
 SOURCE_DIR = Path(__file__).resolve().parents[1] / "src" / "tracker"
 SCHEMA = SOURCE_DIR / "schema.py"
@@ -26,6 +30,7 @@ extensions = [
     "myst_parser",
     "sphinx.ext.napoleon",
     "sphinxcontrib.mermaid",
+    "sphinxext.opengraph",
 ]
 myst_enable_extensions = ["linkify", "substitution", "tasklist"]
 # Only a text with http:// or https:// becomes a link: .py and .md are also
@@ -67,6 +72,16 @@ html_static_path = ["_static"]
 html_css_files = ["checklist.css", "mermaid.css", "tables.css"]
 # Set by Read the Docs; empty in local and CI builds.
 html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")
+
+# Link previews: https://sphinxext-opengraph.readthedocs.io/en/latest/
+# The og:url of a page is its published address. The image is the one of the
+# front page, at its public address with a hash of the file, so the docs and the
+# front page share one image. With an empty base address (local and CI builds)
+# the extension writes a relative og:url and does not warn.
+ogp_site_url = html_baseurl
+ogp_image = preview_url()
+# The extension sets twitter:card only for the cards that it draws itself.
+ogp_custom_meta_tags = ['<meta name="twitter:card" content="summary_large_image" />']
 
 
 @functools.cache
@@ -214,3 +229,44 @@ myst_substitutions = {
     "european_states": european_states(),
     "schema_version": assignments(SCHEMA)["SCHEMA_VERSION"].value,
 }
+
+
+def drop_non_prose(
+    app: Sphinx,
+    pagename: str,
+    templatename: str,
+    context: dict[str, object],
+    doctree: docutils_nodes.document | None,
+) -> None:
+    """Keep only the sentences of a page in the tree that the link preview reads.
+
+    The preview extension builds the description of a page from the text of the
+    tree, in the order of the page. Without this, the description of the front
+    page starts with the alt text of the badges, the one of a module page ends
+    with the names of its headings, and the one of a decision record starts with
+    its status line. Sphinx has written the page body before this event, so the
+    page itself does not change.
+
+    Args:
+        app: The Sphinx application, unused.
+        pagename: The name of the page, unused.
+        templatename: The template of the page, unused.
+        context: The template context of the page, unused.
+        doctree: The tree of the page, None for a page that has no source.
+    """
+    if doctree is None:
+        return
+    non_prose = (docutils_nodes.image, docutils_nodes.table, docutils_nodes.title)
+    for node in list(doctree.findall(non_prose)):
+        node.parent.remove(node)
+    for paragraph in list(doctree.findall(docutils_nodes.paragraph)):
+        if paragraph.astext().startswith("Status: "):
+            paragraph.parent.remove(paragraph)
+
+
+def setup(app: Sphinx) -> None:
+    """Connect the description cleanup before the preview extension reads the tree.
+
+    A lower priority number runs first; the extension uses the default, 500.
+    """
+    app.connect("html-page-context", drop_non_prose, priority=400)
