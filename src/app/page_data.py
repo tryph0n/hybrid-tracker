@@ -268,6 +268,14 @@ def alerts_link() -> None:
     )
 
 
+LABEL_COLUMN_WIDTH = 270
+"""Width in pixels of the column "Label" of the definitions table.
+
+It shows the longest label ("Attributed by analysts, media or others") whole at
+1366 px, with room for a longer French label.
+"""
+
+
 def definitions_section() -> None:
     """Draw the table of the meaning of each domain, attribution and event status."""
     section_header("definitions")
@@ -275,7 +283,14 @@ def definitions_section() -> None:
         definitions_table(),
         alt=gettext("Definitions of each domain, attribution and event status"),
         hide_index=True,
-        column_config=column_config(DEFINITIONS_LABELS),
+        column_config=column_config(
+            DEFINITIONS_LABELS,
+            {
+                "Label": lambda label: st.column_config.TextColumn(
+                    label, width=LABEL_COLUMN_WIDTH
+                )
+            },
+        ),
     )
 
 

@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 10:34+0100\n"
+"POT-Creation-Date: 2026-12-27 11:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1041,11 +1041,11 @@ msgstr ""
 msgid "Open source alerts"
 msgstr ""
 
-#: src/app/page_data.py:276
+#: src/app/page_data.py:284
 msgid "Definitions of each domain, attribution and event status"
 msgstr ""
 
-#: src/app/page_data.py:294
+#: src/app/page_data.py:309
 #, python-format
 msgid ""
 "The data holds the events in Europe, or aimed at it, from %(year)s on, of"
@@ -1056,7 +1056,7 @@ msgid ""
 "stay out."
 msgstr ""
 
-#: src/app/page_data.py:306
+#: src/app/page_data.py:321
 msgid ""
 "A state link is a statement by a source. The project never infers a state"
 " from the nationality or origin of a perpetrator. When a source records a"
@@ -1064,7 +1064,7 @@ msgid ""
 "and `attributed_by` says who gives it."
 msgstr ""
 
-#: src/app/page_data.py:316
+#: src/app/page_data.py:331
 #, python-format
 msgid ""
 "Some sources record as the state the country of origin of the group that "
@@ -1077,47 +1077,47 @@ msgid ""
 "from a field of the source and does not derive it from the group."
 msgstr ""
 
-#: src/app/page_data.py:343
+#: src/app/page_data.py:358
 msgid "Counts are de-duplicated across sources only, not inside one source."
 msgstr ""
 
-#: src/app/page_data.py:348
+#: src/app/page_data.py:363
 msgid "A CEDB row and the EuRepoC row of one incident count twice."
 msgstr ""
 
-#: src/app/page_data.py:353
+#: src/app/page_data.py:368
 msgid ""
 "Counts over time follow the coverage of each source, shown in the chart "
 "above."
 msgstr ""
 
-#: src/app/page_data.py:360
+#: src/app/page_data.py:375
 msgid ""
 "Some dates are to the month or the year only: the event is dated the 1st "
 "of the month that the source gives, or 1 January when the source gives "
 "the year only."
 msgstr ""
 
-#: src/app/page_data.py:375
+#: src/app/page_data.py:390
 #, python-format
 msgid ""
 "To report an error in the data, [open a Data error issue](%(url)s): the "
 "form asks for the fields that a fix needs."
 msgstr ""
 
-#: src/app/page_data.py:383
+#: src/app/page_data.py:398
 msgid ""
 "Report an error in the source data to that source. For a daily source, "
 "the next refresh brings the fix. A frozen snapshot changes only with a "
 "new version of the source."
 msgstr ""
 
-#: src/app/page_data.py:395
+#: src/app/page_data.py:410
 #, python-brace-format
 msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
 msgstr ""
 
-#: src/app/page_data.py:401
+#: src/app/page_data.py:416
 #, python-brace-format
 msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""
