@@ -11,7 +11,8 @@ import streamlit as st
 from app.blocks import TEXT_WIDTH
 from app.data_sections import Item, all_listed, section_link, shown
 from app.datasets import dataset_link
-from app.source_texts import REFERENCE_TEXTS, SOURCE_TEXTS, SourceText
+from app.source_texts import REFERENCE_TEXTS, SOURCE_TEXTS
+from app.source_texts.base import SourceText
 from tracker.display import formats
 from tracker.display.i18n import gettext
 from tracker.display.labels import SHOWN_NAMES, update_mode

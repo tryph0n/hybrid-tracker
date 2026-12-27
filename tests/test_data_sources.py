@@ -6,12 +6,8 @@ import pytest
 
 from app import data_sources
 from app.data_sections import Item
-from app.source_texts import (
-    REFERENCE_TEXTS,
-    SOURCE_TEXTS,
-    ReferenceText,
-    SourceText,
-)
+from app.source_texts import REFERENCE_TEXTS, SOURCE_TEXTS
+from app.source_texts.base import ReferenceText, SourceText
 from tracker.display.i18n import lazy_gettext
 from tracker.sources import SOURCES
 

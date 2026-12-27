@@ -285,7 +285,7 @@ def test_the_check_names_a_module_that_the_list_does_not_hold(source, expected):
 
 def test_the_warm_up_names_each_module_that_the_page_imports():
     entry_source = (ROOT / "src" / "start.py").read_text()
-    pages = [ROOT / "src" / "streamlit_app.py", *(ROOT / "src" / "app").glob("*.py")]
+    pages = [ROOT / "src" / "streamlit_app.py", *(ROOT / "src" / "app").rglob("*.py")]
     missing = {
         str(page.relative_to(ROOT)): unlisted_modules(page.read_text(), entry_source)
         for page in pages

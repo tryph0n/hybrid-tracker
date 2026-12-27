@@ -55,6 +55,8 @@ DASHBOARD_MODULES = (
     "app.sidebar",
     "app.source_records",
     "app.source_texts",
+    "app.source_texts.base",
+    "app.source_texts.eodi",
     "app.state",
     "app.where",
     "streamlit.delta_generator",

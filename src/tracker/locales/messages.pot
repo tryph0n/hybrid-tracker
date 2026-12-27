@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 08:20+0100\n"
+"POT-Creation-Date: 2026-12-27 08:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -474,44 +474,44 @@ msgstr ""
 msgid "This part is being written."
 msgstr ""
 
-#: src/app/data_sources.py:53
+#: src/app/data_sources.py:54
 msgid "Homepage"
 msgstr ""
 
-#: src/app/data_sources.py:54 src/tracker/display/views.py:1551
+#: src/app/data_sources.py:55 src/tracker/display/views.py:1551
 msgid "Update"
 msgstr ""
 
-#: src/app/data_sources.py:56 src/app/page_credits.py:30
+#: src/app/data_sources.py:57 src/app/page_credits.py:30
 #: src/tracker/display/views.py:1557
 msgid "Licence"
 msgstr ""
 
-#: src/app/data_sources.py:61
+#: src/app/data_sources.py:62
 msgid "Published in"
 msgstr ""
 
-#: src/app/data_sources.py:75
+#: src/app/data_sources.py:76
 msgid "What it records"
 msgstr ""
 
-#: src/app/data_sources.py:76
+#: src/app/data_sources.py:77
 msgid "Files"
 msgstr ""
 
-#: src/app/data_sources.py:77
+#: src/app/data_sources.py:78
 msgid "How the source sets its values"
 msgstr ""
 
-#: src/app/data_sources.py:78
+#: src/app/data_sources.py:79
 msgid "What the project changes"
 msgstr ""
 
-#: src/app/data_sources.py:79
+#: src/app/data_sources.py:80
 msgid "Limits"
 msgstr ""
 
-#: src/app/data_sources.py:121
+#: src/app/data_sources.py:122
 #, python-format
 msgid ""
 "Each section says what the source records, which files it gives, how it "
@@ -1326,126 +1326,6 @@ msgid ""
 "row in the domain."
 msgstr ""
 
-#: src/app/source_texts.py:81
-#, python-format
-msgid ""
-"EODI records [drone incidents in Europe](%(scope)s): drones that fly over"
-" a facility, enter an airspace from outside or disrupt an airport. It "
-"finds them in the news and in [official statements](%(origin)s). Its "
-"author, Lucas Alaniz Pintos, publishes it [in a personal "
-"capacity](%(author)s)."
-msgstr ""
-
-#: src/app/source_texts.py:96
-#, python-format
-msgid ""
-"EODI serves the incidents with coordinates in a CSV file, "
-"[%(located)s](%(located_url)s), and the others in a JSON file, "
-"[%(unlocated)s](%(unlocated_url)s). It [rebuilds the files every "
-"hour](%(open_data)s). Each refresh of the project downloads both in full "
-"and replaces all the events of EODI, so the data follows its corrections."
-msgstr ""
-
-#: src/app/source_texts.py:112
-#, python-format
-msgid ""
-"For EODI, \"%(column)s\" in the table %(sources)s is the newest date of "
-"change of an incident in the two files. A change that only removes "
-"incidents does not move it."
-msgstr ""
-
-#: src/app/source_texts.py:124
-#, python-format
-msgid ""
-"EODI gives each incident one of three [types](%(types)s): airport "
-"disruption, which comes first when it applies; incursion, when it is "
-"proven that the drone came from outside the country; overflight, for any "
-"other flight over a facility or a town."
-msgstr ""
-
-#: src/app/source_texts.py:134
-#, python-format
-msgid ""
-"The [status](%(statuses)s) says whether the incident happened. It is "
-"\"reported\" when the news reports it, \"confirmed\" when an authority "
-"states that it happened, \"denied\" when an authority denies it, and "
-"\"attributed\" when an authority also says who is responsible."
-msgstr ""
-
-#: src/app/source_texts.py:145
-#, python-format
-msgid ""
-"The [drone presence](%(presence)s) is another value: it says whether an "
-"authority attributes the incident to a drone. The statement of the "
-"authority is enough, without debris, images or sensor data."
-msgstr ""
-
-#: src/app/source_texts.py:157
-#, python-format
-msgid ""
-"The project [translates the values of EODI](%(code)s). The three types "
-"become the categories \"%(disruption)s\", \"%(incursion)s\" and "
-"\"%(overflight)s\", all in the domain \"%(air)s\"."
-msgstr ""
-
-#: src/app/source_texts.py:170
-#, python-format
-msgid ""
-"The event status comes from the status: \"confirmed\" and \"attributed\" "
-"become \"%(confirmed)s\", \"reported\" becomes \"%(unconfirmed)s\" and "
-"\"denied\" becomes \"%(dismissed)s\" (see %(definitions)s). The drone "
-"presence keeps its four values in a field of its own, so a confirmed "
-"event can have a drone presence that is not confirmed."
-msgstr ""
-
-#: src/app/source_texts.py:185
-#, python-format
-msgid ""
-"When EODI names a responsible state, the event takes that state and the "
-"authority that named it, with the attribution \"%(named)s\". Every other "
-"event has \"%(none)s\"."
-msgstr ""
-
-#: src/app/source_texts.py:195
-msgid ""
-"Titles and places are the English ones of EODI. The time of day and the "
-"other fields of the files, for example the number of drones, are not in "
-"the data. Each event links its page at EODI."
-msgstr ""
-
-#: src/app/source_texts.py:205
-#, python-format
-msgid ""
-"EODI records [drones only](%(scope)s): no balloons, missiles or crewed "
-"aircraft, and no authorised flights. The attacks of the war in Ukraine "
-"are in [other files of EODI](%(open_data)s), which the project does not "
-"read."
-msgstr ""
-
-#: src/app/source_texts.py:216
-#, python-format
-msgid ""
-"Some dates are approximate: their \"%(precision)s\" is then "
-"`approximate`. EODI places an incident as a [point with a "
-"radius](%(scope)s), because the exact position is almost never known. The"
-" data has the point and not the radius."
-msgstr ""
-
-#: src/app/source_texts.py:227
-#, python-format
-msgid ""
-"%(limits)s says what happens to an event that EODI places by name only, "
-"and to two events of EODI on one incident."
-msgstr ""
-
-#: src/app/source_texts.py:235
-#, python-format
-msgid ""
-"The match rule can never join a Leiden event and an event that EODI "
-"places only in a country: neither gives a place that the rule can "
-"compare. Only a [correction by hand](%(record)s) can join them."
-msgstr ""
-
 #: src/app/where.py:82 src/tracker/display/site.py:668
 msgid "Where"
 msgstr ""
@@ -1493,6 +1373,126 @@ msgstr ""
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:26
+#, python-format
+msgid ""
+"EODI records [drone incidents in Europe](%(scope)s): drones that fly over"
+" a facility, enter an airspace from outside or disrupt an airport. It "
+"finds them in the news and in [official statements](%(origin)s). Its "
+"author, Lucas Alaniz Pintos, publishes it [in a personal "
+"capacity](%(author)s)."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:41
+#, python-format
+msgid ""
+"EODI serves the incidents with coordinates in a CSV file, "
+"[%(located)s](%(located_url)s), and the others in a JSON file, "
+"[%(unlocated)s](%(unlocated_url)s). It [rebuilds the files every "
+"hour](%(open_data)s). Each refresh of the project downloads both in full "
+"and replaces all the events of EODI, so the data follows its corrections."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:57
+#, python-format
+msgid ""
+"For EODI, \"%(column)s\" in the table %(sources)s is the newest date of "
+"change of an incident in the two files. A change that only removes "
+"incidents does not move it."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:69
+#, python-format
+msgid ""
+"EODI gives each incident one of three [types](%(types)s): airport "
+"disruption, which comes first when it applies; incursion, when it is "
+"proven that the drone came from outside the country; overflight, for any "
+"other flight over a facility or a town."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:79
+#, python-format
+msgid ""
+"The [status](%(statuses)s) says whether the incident happened. It is "
+"\"reported\" when the news reports it, \"confirmed\" when an authority "
+"states that it happened, \"denied\" when an authority denies it, and "
+"\"attributed\" when an authority also says who is responsible."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:90
+#, python-format
+msgid ""
+"The [drone presence](%(presence)s) is another value: it says whether an "
+"authority attributes the incident to a drone. The statement of the "
+"authority is enough, without debris, images or sensor data."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:102
+#, python-format
+msgid ""
+"The project [translates the values of EODI](%(code)s). The three types "
+"become the categories \"%(disruption)s\", \"%(incursion)s\" and "
+"\"%(overflight)s\", all in the domain \"%(air)s\"."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:115
+#, python-format
+msgid ""
+"The event status comes from the status: \"confirmed\" and \"attributed\" "
+"become \"%(confirmed)s\", \"reported\" becomes \"%(unconfirmed)s\" and "
+"\"denied\" becomes \"%(dismissed)s\" (see %(definitions)s). The drone "
+"presence keeps its four values in a field of its own, so a confirmed "
+"event can have a drone presence that is not confirmed."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:130
+#, python-format
+msgid ""
+"When EODI names a responsible state, the event takes that state and the "
+"authority that named it, with the attribution \"%(named)s\". Every other "
+"event has \"%(none)s\"."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:140
+msgid ""
+"Titles and places are the English ones of EODI. The time of day and the "
+"other fields of the files, for example the number of drones, are not in "
+"the data. Each event links its page at EODI."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:150
+#, python-format
+msgid ""
+"EODI records [drones only](%(scope)s): no balloons, missiles or crewed "
+"aircraft, and no authorised flights. The attacks of the war in Ukraine "
+"are in [other files of EODI](%(open_data)s), which the project does not "
+"read."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:161
+#, python-format
+msgid ""
+"Some dates are approximate: their \"%(precision)s\" is then "
+"`approximate`. EODI places an incident as a [point with a "
+"radius](%(scope)s), because the exact position is almost never known. The"
+" data has the point and not the radius."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:172
+#, python-format
+msgid ""
+"%(limits)s says what happens to an event that EODI places by name only, "
+"and to two events of EODI on one incident."
+msgstr ""
+
+#: src/app/source_texts/eodi.py:180
+#, python-format
+msgid ""
+"The match rule can never join a Leiden event and an event that EODI "
+"places only in a country: neither gives a place that the rule can "
+"compare. Only a [correction by hand](%(record)s) can join them."
 msgstr ""
 
 #: src/tracker/display/basemap.py:67
