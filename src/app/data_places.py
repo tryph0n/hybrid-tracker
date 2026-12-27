@@ -131,8 +131,9 @@ def places(listed_sources: list[str]) -> list[str]:
         gettext(
             'For an event outside the domain "%(air)s", no source of incidents in use '
             "gives a town or coordinates as the place. A title can name a town, but "
-            "the project does not read places from titles, because that would be an "
-            "interpretation. The project [looks for the coordinates](%(rule)s) of a "
+            "the project does not take the place of an event from its title, because "
+            "that would be an interpretation. The project [looks for the "
+            "coordinates](%(rule)s) of a "
             "town only when the source records the town apart from the title.",
             air=DOMAIN_LABELS["air"],
             rule=REPOSITORY_URL + "/issues/46",
@@ -141,8 +142,8 @@ def places(listed_sources: list[str]) -> list[str]:
             "The project also checked other datasets of incidents and uses none of "
             "them: %(unused)s gives the reason for each. The [register of the "
             "sources](%(register)s) lists them with the other kinds of sources, and "
-            "its latest check is of %(date)s. The register says nothing about the "
-            "places of a dataset that is not in it.",
+            "its latest check is of %(date)s. The register lists only the datasets "
+            "that the project checked: others can exist.",
             unused=section_link("sources-that-are-not-used"),
             register=DOCS_URL + "sources.html",
             date=formats.day_month_year(LATEST_CHECK),
@@ -152,7 +153,8 @@ def places(listed_sources: list[str]) -> list[str]:
             'select. On the Overview page, the part "%(tiles)s" counts the incidents '
             "with a point on the map, those with only a country and those with "
             'neither. On the Geography page, the part "%(coordinates)s" names the '
-            "sources of each kind.",
+            "sources whose incidents have coordinates and those whose incidents "
+            "have none.",
             tiles=PLACE_TILES_HEADING,
             coordinates=COORDINATE_SOURCES_HEADING,
         ),
@@ -185,8 +187,9 @@ def places_part(
         small(
             gettext(
                 "A cell counts the events of the source in the published data by what "
-                'the source gives as the place: "%(exact)s" means coordinates, and '
-                '"%(place)s" a name. Blank: the source has no event at that level. An '
+                'the source gives as the place: "%(exact)s" means coordinates, '
+                'which can be approximate, and "%(place)s" a name. Blank: the source has no '
+                "event at that level. An "
                 'event under "%(place)s" can still have a point on the map, with the '
                 "[approximate coordinates](%(columns)s) of the town of that name in "
                 "the GeoNames list. The event keeps its level, because its source "
