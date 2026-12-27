@@ -20,11 +20,16 @@ from tracker.paths import ROOT
 CONFIG = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text())
 
 
-def background_of(theme: str) -> str:
-    """Return the background of a theme in the config, as the browser computes it."""
-    code = CONFIG["theme"][theme]["backgroundColor"].lstrip("#")
+def colour_of(theme: str, name: str) -> str:
+    """Return a colour of a theme in the config, as the browser computes it."""
+    code = CONFIG["theme"][theme][name].lstrip("#")
     red, green, blue = (int(code[i : i + 2], 16) for i in (0, 2, 4))
     return f"rgb({red}, {green}, {blue})"
+
+
+def background_of(theme: str) -> str:
+    """Return the background of a theme in the config, as the browser computes it."""
+    return colour_of(theme, "backgroundColor")
 
 
 SCROLL_SELECTOR = '[data-testid="stMain"]'
