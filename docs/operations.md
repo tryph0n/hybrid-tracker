@@ -9,7 +9,7 @@ Find what to do when something fails, and how to roll back or rotate a credentia
 | An issue `Pipeline run failed` | Open the last run that the issue links, and find the job that failed or was cancelled. | [Data run](#data-run) |
 | An issue `Source alert: <source>` | Read the causes in the last comment, or in the issue when it has none. The run stays green. | [Source alert](#source-alert) |
 | A mail of the heartbeat monitor | No daily run sent its ping. Open the list of runs of `data.yml` in Actions. | [Missing heartbeat](#missing-heartbeat) |
-| A red run of `deploy.yml` | Find the job that failed. The app stays on its earlier image, and no issue reports the run. | [Deploy](#deploy) |
+| A red run of `deploy.yml` | Find the job that failed. If it is Checks or Docker image, the app keeps its earlier image. | [Deploy](#deploy) |
 | A red job GitHub Pages | Find its red step. | [GitHub Pages](#github-pages) |
 | An app that does not open or has a fault | Wait one minute: the app sleeps after 15 minutes with no visit. | [App](#app) |
 | A red build of Read the Docs | Open its log. The docs online stay on their earlier version. | [Read the Docs](#read-the-docs) |
@@ -31,7 +31,7 @@ The failures of `data.yml`:
 | Any job except Stanford history: no answer, HTTP 5xx, or a stop at the time limit | An outage or a slow service. | The next daily run does the work again. If the failure comes back, find the slow or failing step in the log. | Nobody, the first time |
 | Data: `refused with HTTP 409` or `412` | Another write to the raw store during the run. | Re-run the failed jobs, or wait for the next daily run. | Nobody |
 | Data: `refused with HTTP 403` | The private storage of the account is full, or the raw store does not accept the job. | If the settings of the account show a full storage, take a larger plan: a deletion frees nothing, because the raw store [only grows](decisions/0003-storage.md#consequences). Else check the Trusted Publisher, as in the next row. | Maintainer |
-| Data or Hugging Face publish: `invalid_grant` | The Trusted Publisher of the dataset (for Data, the raw store) is missing, or names another repository, branch or workflow. | Correct it in the settings of the dataset ([values](#settings)), then re-run the failed jobs. | Maintainer |
+| Data or Hugging Face publish: `invalid_grant` | The Trusted Publisher of the dataset (for Data, the raw store) is missing, or names another repository, branch or workflow. | Correct it in the settings of the dataset ([values](#first-setup)), then re-run the failed jobs. | Maintainer |
 | Data: red step "Build the published tables" | A fault in an adapter, or a line of `curation/` that names a missing event. | [Sign in](add-a-source.md#how-a-source-runs), then run `TRACKER_STORE=hf uv run tracker build` to see the error on the same data. Correct the code or [the line](add-a-source.md#correct-the-data-by-hand). | Maintainer |
 | Hugging Face publish: `Read-back failed`, or a refused commit | The Hub did not keep a file of the upload, or had an outage. | The next run sends only what differs. If the failure comes back, compare the files on the Hub with the artifact `published-tables` of the run. | Nobody, the first time |
 | Stanford history: any error, or a stop at the time limit | The server of Stanford is slow or down. | [Start the job again](add-a-source.md#fetch-the-older-days-of-stanford). The next daily run closes the issue, but does not start this job. | Maintainer |
@@ -80,7 +80,8 @@ Only this mail shows that no run started.
 ### Deploy
 
 The failures of `deploy.yml`, which puts the app online after a merge that changes a file
-of the image (the list `paths` of the workflow). It has no manual start:
+of the image (the list `paths` of the workflow). No issue reports a red run, and there is no
+manual start:
 
 - After an outage or a wrong setting, re-run only the newest run. An older one puts its
   older code online.
@@ -94,9 +95,10 @@ of the image (the list `paths` of the workflow). It has no manual start:
 | Docker image: red step "Fail on a critical finding that has a fix" | A package of the image has a critical vulnerability, and a corrected version exists. | The log names the package. For a Python package, run `uv lock --upgrade-package <name>` and merge the change. For a system package, re-run the failed jobs when `python:3.13-slim` has the fix. | Maintainer |
 | Docker image: red step "Start the scanned image with no network" | The app does not start, or needs the network to start. | Read the log of the container in this step, then correct the code. | Maintainer |
 | Docker image: red step "Log in to Docker Hub" or "Publish the image with its provenance" | `DOCKERHUB_TOKEN` expired or cannot write, or `DOCKER_IMAGE` names another account. | [Create a new token](#rotate-a-credential) or correct [the variable](#settings), then re-run the failed jobs. | Maintainer |
+| Docker image: any other red step | The image does not build, or a service gave a wrong answer. | Read the log of the step. For a build error, run `docker build .` and correct the cause. Else re-run the failed jobs. | Maintainer |
 | Deploy to Render: `error: 404` | The address of the deploy hook is old or wrong. | Copy it from Render (Settings, Deploy Hook), run `gh secret set RENDER_DEPLOY_HOOK_URL`, then re-run the failed jobs. | Maintainer |
 | Deploy to Render: `error: 400` | The Render service uses another Docker Hub repository than `DOCKER_IMAGE`. | Correct the wrong one, then re-run all the jobs. | Maintainer |
-| Deploy to Render: `error: 409` | Render suspended the service. | Do as for [an app that does not open](#app), then re-run the failed jobs. | Maintainer |
+| Deploy to Render: `error: 409` | The service is suspended in Render. | Do as for [an app that does not open](#app), then re-run the failed jobs. | Maintainer |
 | Deploy to Render: any other red step | The new image does not start on Render, or Render is slow. | Read the log of the last deploy in Render. If the image does not start, correct the code or [the settings of the service](#first-setup). If it is online now, re-run the failed jobs. | Maintainer |
 
 The new image is online when the log of Deploy to Render says
@@ -119,7 +121,7 @@ No alert reports these signs:
 
 | You see | Likely cause | Action | Who acts |
 | --- | --- | --- | --- |
-| The app does not open after one minute | Render suspended the service, because the [free hours or the bandwidth](https://render.com/docs/free) of the month are used up. Or the app stops at start. | Open the service in Render. If it is suspended, wait for the next month or take a paid plan. Else read its log, and [put an earlier image back](#put-an-earlier-image-back). | Maintainer |
+| The app does not open after one minute | The service is suspended, for example because the [free hours or the bandwidth](https://render.com/docs/free) of the month are used up. Or the app stops at start. | Open the service in Render. If it is suspended, wait for the next month, take a paid plan, or resume it if somebody suspended it. Else read its log, and [put an earlier image back](#put-an-earlier-image-back). | Maintainer |
 | A fault that came with the last deploy | The merged code. | [Put an earlier image back](#put-an-earlier-image-back). | Maintainer |
 | Wrong data since the last data run | A source or an adapter. | [Show earlier data](#show-earlier-data). | Maintainer |
 | The footer says that the data may be older than the published tables | The Hub does not answer, or `HYBRID_TRACKER_REVISION` names a revision that does not exist. | In an outage, wait: the app tries again each hour. Else correct the variable on the Render service. | Nobody in an outage, else the maintainer |
@@ -171,15 +173,17 @@ good publish. Nothing can be undone in the raw store, because it
 ### Put an earlier image back
 
 1. In Render, open the Deploys page of the service and click Rollback next to the last good
-   deploy ([Render docs](https://render.com/docs/rollbacks)).
+   deploy ([Render docs](https://render.com/docs/rollbacks)). The variables of that deploy,
+   such as `HYBRID_TRACKER_REVISION`, come back with it.
 2. When the deploy is live, open the app: the fault must be gone. The
    [tag of its image](https://hybrid-tracker.onrender.com/app/static/version.txt) must have
    changed.
-3. Undo the bad change with `git revert`, in a pull request. The next merge that changes the
-   image ends the roll back.
+3. Undo the bad change with `git revert`, in a pull request. Merge it before any other change
+   of the image.
 
-Until step 3 is merged, start no other deploy in Render and change no variable there: Render
-then takes the newest image, `latest`.
+Until the `deploy.yml` run of that merge is green, start no other deploy in Render, change no
+variable there and re-run no earlier `deploy.yml` run. Each of them can put the bad image
+back.
 
 ### Show earlier data
 
@@ -244,7 +248,8 @@ To set up an outside service again:
 4. Read the Docs: import the repository as the project `hybrid-tracker` and turn on the
    builds of pull requests. The rest is in `.readthedocs.yaml`.
 5. Heartbeat monitor: on OpenStatus, create a heartbeat with a period of 1 day and a grace of
-   1 day, then set `HEARTBEAT_URL`.
+   1 day, then set `HEARTBEAT_URL`. Run `gh workflow run data.yml -f scheduled=true` once,
+   because the monitor sends no mail before its first ping.
 6. External scheduler: each day at [the time of the daily run](high-level-design.md#runs),
    start `data.yml` on `main` with the input `scheduled` set to `true`. Its token is in
    [Rotate a credential](#rotate-a-credential).
