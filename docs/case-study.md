@@ -69,7 +69,7 @@ search gave no answer for minutes at a time. The Parquet files still downloaded
 The dashboard, the front page, the data and these docs are on free plans.
 
 The dashboard has only a tenth of a processor and 512 MB of memory
-([settings](maintainer.md#settings)). A second free service would share the same
+([Render plans](https://render.com/docs/compute-plans)). A second free service would share the same
 750 hours and 5 GB of traffic a month, and Render can suspend both when one of these
 runs out ([record 0009](decisions/0009-api.md#if-the-decision-is-reopened)).
 
