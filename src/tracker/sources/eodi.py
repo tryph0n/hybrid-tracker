@@ -107,10 +107,12 @@ GEO_PRECISION = {
 def reshape_unlocated(payload: bytes) -> pd.DataFrame:
     """Incidents without exact coordinates, reshaped like the CSV rows.
 
-    The frame has no `latitud`, `longitud`, `atribucion_actor` or
-    `atribucion_autoridad` column: after the concat in `normalize` those cells
-    are empty. `fin` and `nivel` come from `tiempo.fin.valor` and
-    `lugar.nivel`; an absent `fin` stays empty.
+    The frame has no `latitud` or `longitud` column: after the concat in
+    `normalize` those cells are empty. `fin` and `nivel` come from
+    `tiempo.fin.valor` and `lugar.nivel`; an absent `fin` stays empty. The
+    columns `atribucion_actor` and `atribucion_autoridad` come from the object
+    `atribucion` (`actor`, `autoridad`), empty when it is null, so `map_frame`
+    treats the two files in one way.
 
     Args:
         payload: The bytes of the JSON file.
@@ -120,15 +122,21 @@ def reshape_unlocated(payload: bytes) -> pd.DataFrame:
 
     Raises:
         KeyError: A JSON field other than `tiempo.fin` is missing.
-        ValueError: An incident has the state "atribuido": its actor is not
-            parsed yet, so the ingestion stops.
+        UserError: An incident has the state "atribuido" and no `atribucion`,
+            or an `atribucion` whose `tipo` is not "estado".
     """
     incidents = json.loads(payload)["incidentes"]
 
     rows = []
     for incident in incidents:
-        if incident["estado"]["actual"] == "atribuido":
-            raise UserError(f"Attributed unlocated incident: {incident['id']}")
+        attribution = incident.get("atribucion")
+        if attribution is None and incident["estado"]["actual"] == "atribuido":
+            raise UserError(f"Attributed incident without atribucion: {incident['id']}")
+        if attribution is not None and attribution["tipo"] != "estado":
+            raise UserError(
+                f"Attribution of {incident['id']} is not by a state: "
+                f"{attribution['tipo']!r}"
+            )
         rows.append(
             {
                 "id": incident["id"],
@@ -142,6 +150,8 @@ def reshape_unlocated(payload: bytes) -> pd.DataFrame:
                 "nivel": incident["lugar"]["nivel"],
                 "pais": incident["lugar"]["pais"],
                 "lugar_en": incident["nombres"]["lugar"]["en"],
+                "atribucion_actor": attribution and attribution["actor"],
+                "atribucion_autoridad": attribution and attribution["autoridad"],
                 "enlace": INCIDENT_PAGE.format(id=incident["id"]),
             }
         )
@@ -293,8 +303,8 @@ class EodiSource(EventSource):
                 `map_frame`) or a JSON field is missing (see
                 `reshape_unlocated`).
             ValueError: An unknown date precision, actor or `nivel`, or an
-                attributed unlocated incident (see `map_frame` and
-                `reshape_unlocated`).
+                attribution that the adapter does not know (see `map_frame`
+                and `reshape_unlocated`).
         """
         located = read_csv(io.BytesIO(files[LOCATED_NAME]))
         unlocated = reshape_unlocated(files[UNLOCATED_NAME])
