@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 12:26+0100\n"
+"POT-Creation-Date: 2026-12-27 12:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1815,12 +1815,12 @@ msgstr ""
 #, python-format
 msgid ""
 "The Stanford GPS Lab [monitors GNSS interference](%(resources)s) "
-"worldwide with the messages of aircraft. GNSS is satellite navigation, "
-"such as GPS, and ADS-B is the system in which aircraft broadcast their "
-"position. For each day and each cell of H3, a grid of hexagons that "
-"covers the world, the source counts all the aircraft seen and those that "
-"report a poor position. These counts are not incidents: the project keeps"
-" them in a table of their own, apart from the events."
+"worldwide with ADS-B, the system in which aircraft broadcast their "
+"position. GNSS is satellite navigation, such as GPS. For each day and "
+"each cell of H3, a grid of hexagons that covers the world, the source "
+"counts all the aircraft seen and those that report a poor position. These"
+" counts are not incidents: the project keeps them in a table of their "
+"own, apart from the events."
 msgstr ""
 
 #: src/app/source_texts/stanford.py:43
@@ -1837,14 +1837,15 @@ msgstr ""
 #, python-format
 msgid ""
 "With its position, an aircraft sends a Navigation Integrity Category "
-"(NIC), a number that says [within what distance the position is "
-"guaranteed](%(integrity)s). In normal operation, it is 7 or more. The "
-"source counts an aircraft as one with low navigation quality when it "
-"reports a NIC below 7, and [uses this as an indicator](%(thesis)s) of "
-"possible interference."
+"(NIC), a number for [the distance within which the position is "
+"guaranteed](%(integrity)s). The higher the number, the shorter the "
+"distance. In normal operation, the number is 7 or more. The source counts"
+" an aircraft as one with low navigation quality when it reports a NIC "
+"below 7, and [uses this as an indicator](%(thesis)s) of possible "
+"interference."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:74
+#: src/app/source_texts/stanford.py:75
 #, python-format
 msgid ""
 "The project [keeps the cells](%(code)s) whose centre is in a box around "
@@ -1856,18 +1857,18 @@ msgid ""
 "project does not read them."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:89
+#: src/app/source_texts/stanford.py:90
 #, python-format
 msgid ""
 "The GNSS layer of the Geography page reads one small file, which each "
 "data run computes in advance, with the share of each cell for each period"
-" that the filters offer. It reads no month file of the table, because the"
-" free instance that runs the app has [512 MB of memory](%(plans)s). The "
-"[issue on the layer](%(issue)s) gives the peak of memory measured for a "
-"read of two month files."
+" that the filters offer. The table itself has one file for each month. "
+"The layer reads none of them, because the free instance that runs the app"
+" has [512 MB of memory](%(plans)s). The [issue on the layer](%(issue)s) "
+"gives the peak of memory measured for a read of two of these files."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:105
+#: src/app/source_texts/stanford.py:107
 #, python-format
 msgid ""
 "A high share shows low navigation quality, not its cause: a NIC below 7 "
@@ -1876,7 +1877,7 @@ msgid ""
 " is responsible for it."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:115
+#: src/app/source_texts/stanford.py:117
 #, python-format
 msgid ""
 "The counts are [aircraft-hours](%(table)s): an aircraft seen in a cell "
@@ -1884,7 +1885,7 @@ msgid ""
 "row, so no row means no data, not no interference."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:125
+#: src/app/source_texts/stanford.py:127
 #, python-format
 msgid ""
 "The table %(sources)s gives the first and the newest day, and the "

@@ -25,9 +25,9 @@ def text() -> SourceText:
                 (),
                 lazy_gettext(
                     "The Stanford GPS Lab [monitors GNSS interference](%(resources)s) "
-                    "worldwide with the messages of aircraft. GNSS is satellite "
-                    "navigation, such as GPS, and ADS-B is the system in which aircraft "
-                    "broadcast their position. For each day and each cell of H3, a "
+                    "worldwide with ADS-B, the system in which aircraft broadcast "
+                    "their position. GNSS is satellite navigation, such as GPS. For "
+                    "each day and each cell of H3, a "
                     "grid of hexagons that covers the world, the source counts all "
                     "the aircraft seen and those that report a poor position. These "
                     "counts are not incidents: the project keeps them in a table of "
@@ -57,9 +57,10 @@ def text() -> SourceText:
                 (),
                 lazy_gettext(
                     "With its position, an aircraft sends a Navigation Integrity "
-                    "Category (NIC), a number that says [within what distance the "
-                    "position is guaranteed](%(integrity)s). In normal operation, it "
-                    "is 7 or more. The source counts an aircraft as one with low "
+                    "Category (NIC), a number for [the distance within which the "
+                    "position is guaranteed](%(integrity)s). The higher the number, "
+                    "the shorter the distance. In normal operation, the number is 7 "
+                    "or more. The source counts an aircraft as one with low "
                     "navigation quality when it reports a NIC below 7, and [uses this "
                     "as an indicator](%(thesis)s) of possible interference.",
                     integrity=INTEGRITY_URL,
@@ -88,11 +89,12 @@ def text() -> SourceText:
                 lazy_gettext(
                     "The GNSS layer of the Geography page reads one small file, which "
                     "each data run computes in advance, with the share of each cell "
-                    "for each period that the filters offer. It reads no month file "
-                    "of the table, because the free instance that runs the app has "
+                    "for each period that the filters offer. The table itself has "
+                    "one file for each month. The layer reads none of them, because "
+                    "the free instance that runs the app has "
                     "[512 MB of memory](%(plans)s). The [issue on the "
                     "layer](%(issue)s) gives the peak of memory measured for a read "
-                    "of two month files.",
+                    "of two of these files.",
                     plans=HOST_PLANS_URL,
                     issue=LAYER_ISSUE_URL,
                 ),

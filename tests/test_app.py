@@ -801,7 +801,7 @@ def test_the_section_of_stanford_says_what_the_gnss_layer_reads_and_links_the_ma
     layer = changes[changes.index("The GNSS layer of the Geography page") :]
     assert "reads one small file, which each data run computes in advance" in layer
     assert "the share of each cell for each period" in layer
-    assert "no month file of the table, because the free instance" in layer
+    assert "The layer reads none of them, because the free instance" in layer
     assert "512 MB of memory" in layer
     assert "(https://github.com/tryph0n/hybrid-tracker/issues/80)" in layer
     assert set(
