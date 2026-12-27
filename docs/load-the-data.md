@@ -14,8 +14,8 @@ This prints the number of incidents. Two sources can record the same incident, a
 `is_canonical` is true for only one of these rows.
 
 The [data dictionary](data-dictionary.md) explains each column. Its section
-[Tables](data-dictionary.md#tables) lists the other files, which you read in the
-same way.
+[Tables](data-dictionary.md#tables) lists the other files. For a table with one file
+for each month, give pandas the name of the folder, such as `disinformation_cases`.
 
 You can also read the data with [DuckDB](#duckdb), with the
 [`datasets` library](#the-datasets-library) or with [HTTP requests](#http-requests).
@@ -96,7 +96,8 @@ print(incidents.fetchall())
 The first statement downloads the DuckDB extension that reads remote files. The query
 counts the incidents of each domain
 ([how to count them](data-dictionary.md#cluster-columns)). A tag goes in the address,
-as with pandas.
+as with pandas. For a table with one file for each month, end the address with
+`disinformation_cases/*.parquet`.
 
 pandas and DuckDB download the file again each time. To read it many times, save a
 copy, for example with `events.to_parquet("events.parquet")`.
