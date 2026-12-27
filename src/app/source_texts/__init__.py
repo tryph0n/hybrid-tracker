@@ -12,6 +12,7 @@ from app.source_texts import (
     cedb,
     eodi,
     eurepoc,
+    euvsdisinfo,
     geonames,
     leiden,
     misp_galaxy,
@@ -23,6 +24,7 @@ SOURCE_TEXTS: dict[str, Callable[[], SourceText]] = {
     "cedb": cedb.text,
     "eodi": eodi.text,
     "eurepoc": eurepoc.text,
+    "euvsdisinfo": euvsdisinfo.text,
     "leiden": leiden.text,
     "stanford": stanford.text,
 }

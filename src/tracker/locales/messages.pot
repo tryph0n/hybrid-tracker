@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 12:46+0100\n"
+"POT-Creation-Date: 2026-12-27 12:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1698,6 +1698,58 @@ msgstr ""
 #: src/app/source_texts/eurepoc.py:146
 #, python-format
 msgid "For an incident that CEDB also records, see %(limits)s and %(made)s."
+msgstr ""
+
+#: src/app/source_texts/euvsdisinfo.py:21
+#, python-format
+msgid ""
+"The East StratCom Task Force of the European External Action Service runs"
+" EUvsDisinfo. Each case in its [list](%(cases)s) is a claim that "
+"EUvsDisinfo records as disinformation, not an incident. So the cases are "
+"in a [table of their own](%(table)s), and no count of incidents and no "
+"map of the app includes them."
+msgstr ""
+
+#: src/app/source_texts/euvsdisinfo.py:35
+#, python-format
+msgid ""
+"The project reads no file: it asks a server that EUvsDisinfo gives access"
+" to with a key. Each day, it reads the new cases, and reads again those "
+"of the %(days)s days before the newest one that it has. Every "
+"%(interval)s days, or [later when a read fails](%(table)s), it reads all "
+"the cases from %(year)s on."
+msgstr ""
+
+#: src/app/source_texts/euvsdisinfo.py:51
+#, python-format
+msgid ""
+"EUvsDisinfo chooses the claims that it records. It gives each case a "
+"date, a headline and the countries that the claim is about. The project "
+"does not check these choices. A reader can look up a case in the [list of"
+" EUvsDisinfo](%(cases)s): each row of the table gives the address of the "
+"page of the case."
+msgstr ""
+
+#: src/app/source_texts/euvsdisinfo.py:64
+#, python-format
+msgid ""
+"The project [keeps](%(code)s) the identifier, the date, the headline, the"
+" countries and the page address of each case from %(year)s on. The date "
+"is the day in UTC. The countries become two-letter codes: `Baltic states`"
+" gives three codes, and a region (`EU`) or a former state (`USSR`) gives "
+"none. A case that names only regions or former states has no country."
+msgstr ""
+
+#: src/app/source_texts/euvsdisinfo.py:79
+#, python-format
+msgid ""
+"The headline sums up the claim: it is not a statement of fact. The "
+"countries are not the place of an attack, and no column says who made the"
+" claim. When EUvsDisinfo edits or removes a case that the daily read no "
+"longer reaches, the table shows the change only [after the next read of "
+"all the cases](%(table)s). The number of cases for each month (see "
+"%(limits)s) shows what EUvsDisinfo recorded, not how much disinformation "
+"there was."
 msgstr ""
 
 #: src/app/source_texts/geonames.py:25
