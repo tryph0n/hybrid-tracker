@@ -2183,7 +2183,7 @@ def publish_with_cedb(monkeypatch, tmp_path, day=None):
     monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
 
 
-def test_the_update_column_tells_a_daily_a_monthly_and_a_frozen_source(
+def test_the_update_column_tells_the_update_mode_of_a_source(
     sample_data_dir, monkeypatch, tmp_path
 ):
     publish_with_cedb(monkeypatch, tmp_path)
@@ -2191,9 +2191,7 @@ def test_the_update_column_tells_a_daily_a_monthly_and_a_frozen_source(
     assert (table["Downloaded"] == "").all()
     assert (table["Updated by source"] == "").all()
     table = table.set_index("Source")
-    assert table.loc[SOURCES["eodi"].title, "Update"] == "Daily refresh"
     assert table.loc[SOURCES["cedb"].title, "Update"] == "Monthly refresh"
-    assert table.loc[SOURCES["leiden"].title, "Update"] == "Frozen snapshot"
 
 
 def test_the_records_table_follows_the_sources_table_and_formats_its_counts(

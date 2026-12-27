@@ -1591,30 +1591,19 @@ def test_the_sources_table_texts_follow_the_language_of_the_session(
     marked_french_catalogue, language
 ):
     language("fr")
-    listed = ["eodi", "cedb", "leiden", "euvsdisinfo"]
     events = pd.DataFrame(
         {
-            "source": listed,
-            "date": pd.to_datetime(
-                ["2026-01-01", "2026-02-01", "2023-08-31", "2026-03-01"]
-            ),
+            "source": ["cedb"],
+            "date": pd.to_datetime(["2026-02-01"]),
             "date_precision": "day",
         }
     )
 
-    table = sources_table(events, None, listed, {}, SOURCES, SOURCE_NAMES)
+    table = sources_table(events, None, ["cedb"], {}, SOURCES, SOURCE_NAMES)
 
-    assert table["Update"].tolist() == [
-        "[fr] Daily refresh",
-        "[fr] Monthly refresh",
-        "[fr] Frozen snapshot",
-        "[fr] Daily refresh",
-    ]
+    assert table["Update"].tolist() == ["[fr] Monthly refresh"]
     assert table["Licence"].tolist() == [
-        "CC BY 4.0",
-        "[fr] Non-commercial use, by written permission of 2 December 2026",
-        "CC BY 4.0",
-        "[fr] Reuse authorised with acknowledgement of the source (EEAS legal notice)",
+        "[fr] Non-commercial use, by written permission of 2 December 2026"
     ]
 
 

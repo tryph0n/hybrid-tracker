@@ -1,5 +1,7 @@
 """Palettes and country names of the dashboard, with no Streamlit."""
 
+import dataclasses
+
 import pytest
 
 from tracker.display.labels import (
@@ -10,8 +12,10 @@ from tracker.display.labels import (
     NEUTRAL,
     country_name,
     translated,
+    update_mode,
 )
 from tracker.schema import DOMAINS, DRONE_PRESENCES
+from tracker.sources import SOURCES
 
 PALETTES = [
     pytest.param(LIGHT_PALETTE, id="light"),
@@ -53,3 +57,20 @@ def test_labels_come_out_in_the_language_of_the_session_in_one_process(
 
 def test_each_drone_presence_of_the_schema_has_a_label():
     assert set(DRONE_PRESENCE_LABELS) == set(DRONE_PRESENCES)
+
+
+@pytest.mark.parametrize(
+    ("kind", "refresh", "expected"),
+    [
+        pytest.param("live", "Monthly refresh", "[fr] Monthly refresh", id="own-text"),
+        pytest.param("live", "", "[fr] Daily refresh", id="live"),
+        pytest.param("static", "", "[fr] Frozen snapshot", id="static"),
+    ],
+)
+def test_the_update_mode_is_the_text_of_the_source_else_the_default_of_its_kind(
+    marked_french_catalogue, language, kind, refresh, expected
+):
+    language("fr")
+    source = dataclasses.replace(SOURCES["cedb"], kind=kind, refresh=refresh)
+
+    assert update_mode(source) == expected

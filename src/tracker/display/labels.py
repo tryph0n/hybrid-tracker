@@ -1,15 +1,15 @@
-"""Labels, colours, country names and source names of the dashboard.
+"""Labels, colours, country names, source names and update modes of the dashboard.
 
 This module has no Streamlit code and imports no other module of `tracker.display`
 but `formats` and `i18n`, and the registry (`tracker.sources`): the other modules read
-the label maps, the country names and the short and shown names of the sources from
-here. A label is a lazy string, so it follows the language of the session; `translated`
-turns a map into texts.
+the label maps, the country names, the short and shown names of the sources and their
+update modes from here. A label is a lazy string, so it follows the language of the
+session; `translated` turns a map into texts.
 """
 
 from tracker.display import formats
-from tracker.display.i18n import LazyString, lazy_gettext
-from tracker.sources import SOURCES
+from tracker.display.i18n import LazyString, gettext, lazy_gettext
+from tracker.sources import SOURCES, Source
 
 DOMAIN_LABELS = {
     "air": lazy_gettext("Air"),
@@ -180,6 +180,23 @@ def shown_name(short_name: str, title: str) -> str:
     }:
         title = title[len(short_name) + 1 :].lstrip()
     return f"{short_name} — {title}"
+
+
+def update_mode(source: Source) -> str:
+    """How often the data of a source changes, in the language of the session.
+
+    Args:
+        source: The registry entry.
+
+    Returns:
+        The `refresh` text of the entry when it has one, else the default of its
+        kind.
+    """
+    if source.refresh:
+        return gettext(source.refresh)
+    if source.kind == "live":
+        return gettext("Daily refresh")
+    return gettext("Frozen snapshot")
 
 
 SOURCE_NAMES = {name: source.short_name for name, source in SOURCES.items()}

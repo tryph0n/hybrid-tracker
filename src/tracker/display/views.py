@@ -35,6 +35,7 @@ from tracker.display.labels import (
     SOURCE_NAMES,
     country_name,
     translated,
+    update_mode,
 )
 from tracker.schema import (
     APPROXIMATE,
@@ -1605,18 +1606,12 @@ def sources_table(
             count = len(own)
             first, last = own["date"].min().date(), own["date"].max().date()
             texts = span_texts(own)
-        if source.refresh:
-            update = gettext(source.refresh)
-        elif source.kind == "live":
-            update = gettext("Daily refresh")
-        else:
-            update = gettext("Frozen snapshot")
         rows.append(
             {
                 "Key": name,
                 "Short name": short_names[name],
                 "Source": source.title,
-                "Update": update,
+                "Update": update_mode(source),
                 "Rows": count,
                 "Downloaded": dates.get(name, ("", ""))[0],
                 "Updated by source": dates.get(name, ("", ""))[1],
