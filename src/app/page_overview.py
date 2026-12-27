@@ -21,10 +21,10 @@ from app.blocks import (
 )
 from app.state import page_view
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.pages import PROJECT_SENTENCE, WARNING
+from tracker.display.pages import OVERVIEW_PATH, PROJECT_SENTENCE, WARNING
 from tracker.display.texts import SITE_NAME
 
-URL_PATH = "overview"
+URL_PATH = OVERVIEW_PATH
 TITLE = lazy_gettext("Overview")
 DESCRIPTION = lazy_gettext(
     "The headline figures, the place tiles, the latest incidents, the timeline and the "

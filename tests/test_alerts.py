@@ -1,12 +1,11 @@
 """The alert issues: one per source, open while a cause remains."""
 
 import json
-import re
 import subprocess
 
 import pytest
 import yaml
-from conftest import ROOT
+from conftest import docs_anchors
 from workflow_helpers import workflow
 
 from tracker.errors import UserError
@@ -310,9 +309,7 @@ def test_the_failure_issue_links_the_run_and_the_fixes_of_a_failed_job(
 
 
 def test_the_sections_that_the_alert_texts_link_exist():
-    page = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
-    headings = re.findall(r"^#+ (.+)$", page, re.MULTILINE)
-    assert {"Data run", "Source alert"} <= set(headings)
+    assert {"data-run", "source-alert"} <= docs_anchors("operations")
 
 
 def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():

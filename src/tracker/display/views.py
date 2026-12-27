@@ -32,9 +32,11 @@ from tracker.display.labels import (
     EVENT_STATUS_LABELS,
     EVENT_STATUS_MEANINGS,
     FIELD_LABELS,
+    PLACE_PRECISION_LABELS,
     SOURCE_NAMES,
     country_name,
     translated,
+    update_mode,
 )
 from tracker.schema import (
     APPROXIMATE,
@@ -50,6 +52,7 @@ from tracker.schema import (
     DOMAINS,
     EUROPEAN_STATES,
     EVENT_STATUSES,
+    GEO_PRECISIONS,
     PRECISION_COVERS,
     PUBLISHED_COLUMNS,
     QUALITY_DOWNLOADED_AT,
@@ -1605,18 +1608,12 @@ def sources_table(
             count = len(own)
             first, last = own["date"].min().date(), own["date"].max().date()
             texts = span_texts(own)
-        if source.refresh:
-            update = gettext(source.refresh)
-        elif source.kind == "live":
-            update = gettext("Daily refresh")
-        else:
-            update = gettext("Frozen snapshot")
         rows.append(
             {
                 "Key": name,
                 "Short name": short_names[name],
                 "Source": source.title,
-                "Update": update,
+                "Update": update_mode(source),
                 "Rows": count,
                 "Downloaded": dates.get(name, ("", ""))[0],
                 "Updated by source": dates.get(name, ("", ""))[1],
@@ -1632,28 +1629,83 @@ def sources_table(
     return table.astype({"Rows": "Int64"}) if rows else table
 
 
-def source_domain_counts(events: pd.DataFrame, sources: Sequence[str]) -> pd.DataFrame:
-    """The number of published rows of each source in each domain.
+def source_counts(
+    events: pd.DataFrame, sources: Sequence[str], column: str, values: Sequence[str]
+) -> pd.DataFrame:
+    """The number of published rows of each source at each value of a field.
 
-    Each row has exactly one domain, so the cells of a row add up to the count of
-    that source in the Sources table. A source with no row in a domain has an empty
-    cell there, not 0, and a domain that no source records keeps its column.
+    The cells of a row add up to the count of that source in the Sources table. A
+    source with no row at a value has an empty cell there, not 0, and a value that
+    no source has keeps its column.
 
     Args:
         events: The prepared events.
-        sources: The names of the sources to count, in the order of the result.
+        sources: The names of the sources, in the order of the result. A source with
+            no row in `events`, such as a context source, gets no row.
+        column: The field: a column of `events` that holds one of `values` in each row.
+        values: The values of the field, in the order of the columns of the result.
 
     Returns:
-        One row for each source of `sources`, indexed by source name, with one
-        `Int64` column for each value of `DOMAINS`, in that order.
+        One row for each source, indexed by source name, with one `Int64` column
+        for each value of `values`.
     """
     counts = (
-        events.groupby(["source", "domain"]).size().unstack("domain", fill_value=0)
+        events.groupby(["source", column]).size().unstack(column, fill_value=0)
         if len(events)
         else pd.DataFrame()
     )
-    counts = counts.reindex(index=list(sources), columns=DOMAINS)
+    held = [name for name in sources if name in counts.index]
+    counts = counts.reindex(index=held, columns=list(values))
     return counts.replace(0, pd.NA).astype("Int64")
+
+
+def by_short_name(table: pd.DataFrame) -> pd.DataFrame:
+    """Turn an index of source names into the first column, `Short name`."""
+    names = [SOURCE_NAMES[name] for name in table.index]
+    named = table.reset_index(drop=True).rename_axis(columns=None)
+    named.insert(0, "Short name", names)
+    return named
+
+
+def source_shares(
+    events: pd.DataFrame, sources: Sequence[str], column: str, values: Sequence[str]
+) -> pd.DataFrame:
+    """The share of the published rows of each source at each value of a field.
+
+    Args:
+        events: The prepared events.
+        sources: The names of the sources, in the order of the result. A source with
+            no row in `events`, such as a context source, gets no row.
+        column: The field: a column of `events` that holds one of `values` in each row.
+        values: The values of the field, in the order of the columns of the result.
+
+    Returns:
+        The column `Short name`, then one column for each value of `values`: a
+        fraction of one, 0 when no row of the source has the value. Each row adds
+        up to 1.
+    """
+    counts = source_counts(events, sources, column, values).fillna(0).astype(float)
+    return by_short_name(counts.div(counts.sum(axis=1), axis=0))
+
+
+def place_precision_table(events: pd.DataFrame, sources: Sequence[str]) -> pd.DataFrame:
+    """The number of published rows of each source at each level of place.
+
+    Args:
+        events: The prepared events.
+        sources: The names of the sources, in the order of the result. A source with
+            no row in `events`, such as a context source, gets no row.
+
+    Returns:
+        The short name of the source, then one column of counts for each value of
+        `GEO_PRECISIONS`, under the labels of the page language. A level with no
+        row of the source is an empty cell.
+    """
+    counts = source_counts(events, sources, "geo_precision", GEO_PRECISIONS)
+    labels = translated(PLACE_PRECISION_LABELS)
+    return by_short_name(counts).rename(
+        columns={"Short name": gettext("Source"), **labels}
+    )
 
 
 RECORDS_LABELS = {
@@ -1682,7 +1734,7 @@ def records_table(events: pd.DataFrame, table: pd.DataFrame) -> pd.DataFrame:
     """
     held = table[table["Rows"].fillna(0) > 0]
     shown = held[["Short name", "From text", "To text"]]
-    counts = source_domain_counts(events, held["Key"].tolist())
+    counts = source_counts(events, held["Key"].tolist(), "domain", DOMAINS)
     return pd.concat(
         [shown.reset_index(drop=True), counts.reset_index(drop=True)], axis=1
     )
@@ -1715,12 +1767,11 @@ FRESHNESS_LABELS = {
 """The label of each column of the freshness table, by column name."""
 
 DEFINITIONS_LABELS = {
-    "Kind": lazy_gettext("Kind"),
     "Code": lazy_gettext("Code"),
     "Label": lazy_gettext("Label"),
     "Meaning": lazy_gettext("Meaning"),
 }
-"""The label of each column of the definitions table, by column name."""
+"""The label of each column of the definitions tables, by column name."""
 
 FRESHNESS_COLUMNS = [
     QUALITY_SOURCE,
@@ -1770,15 +1821,28 @@ def freshness_table(
     return table.astype({"Rows": "Int64", "Added": "Int64", "Removed": "Int64"})
 
 
-def definitions_table() -> pd.DataFrame:
+@dataclass(frozen=True)
+class FieldDefinitions:
+    """The definitions of the values of one published column.
+
+    `column` is the name of the column in the data and `heading` its name in the
+    language of the session. `table` holds one row for each value, in the order of
+    the schema, with the columns Code, Label and Meaning.
+    """
+
+    column: str
+    heading: str
+    table: pd.DataFrame
+
+
+def definitions_tables() -> list[FieldDefinitions]:
     """The code, label and meaning of each domain, attribution and event status.
 
-    The meaning of a domain lists its categories, from `CATEGORY_DOMAINS`. The
-    kinds are in the language of the session.
+    The meaning of a domain lists its categories, from `CATEGORY_DOMAINS`.
 
     Returns:
-        One row for each value of `DOMAINS`, `ATTRIBUTIONS` and `EVENT_STATUSES`,
-        in that order, with the columns Kind, Code, Label and Meaning.
+        One item for `DOMAINS`, one for `ATTRIBUTIONS` and one for
+        `EVENT_STATUSES`, in that order.
     """
     categories = translated(CATEGORY_LABELS)
     domain_meanings = {
@@ -1790,27 +1854,40 @@ def definitions_table() -> pd.DataFrame:
         )
         for domain in DOMAINS
     }
-    kinds = [
-        (str(FIELD_LABELS["domain"]), DOMAINS, DOMAIN_LABELS, domain_meanings),
+    fields = [
         (
+            "domain",
+            str(FIELD_LABELS["domain"]),
+            DOMAINS,
+            DOMAIN_LABELS,
+            domain_meanings,
+        ),
+        (
+            "attribution",
             str(FIELD_LABELS["attribution"]),
             ATTRIBUTIONS,
             ATTRIBUTION_LABELS,
             translated(ATTRIBUTION_MEANINGS),
         ),
         (
+            "event_status",
             gettext("Event status"),
             EVENT_STATUSES,
             EVENT_STATUS_LABELS,
             translated(EVENT_STATUS_MEANINGS),
         ),
     ]
-    rows = [
-        (kind, code, str(labels[code]), meanings[code])
-        for kind, codes, labels, meanings in kinds
-        for code in codes
+    return [
+        FieldDefinitions(
+            column,
+            heading,
+            pd.DataFrame(
+                [(code, str(labels[code]), meanings[code]) for code in codes],
+                columns=list(DEFINITIONS_LABELS),
+            ),
+        )
+        for column, heading, codes, labels, meanings in fields
     ]
-    return pd.DataFrame(rows, columns=list(DEFINITIONS_LABELS))
 
 
 def recent_counts(passing: pd.DataFrame, today: pd.Timestamp) -> tuple[int, int]:
@@ -1973,7 +2050,7 @@ def domain_note(
     The rows in `passing` (the rows of the selected sources that pass every filter
     except the period) decide which sources and domains are named. The rows of
     `events` decide what a source records, the end of a source and which sources
-    record a domain, whatever the filters are, through `source_domain_counts`, as
+    record a domain, whatever the filters are, through `source_counts`, as
     the table of what each source records reads them.
 
     A domain is in `ends` when each source that records it is a frozen snapshot
@@ -1989,7 +2066,7 @@ def domain_note(
     Returns:
         The facts, or None when there is none to state.
     """
-    recorded = source_domain_counts(events, order).notna()
+    recorded = source_counts(events, order, "domain", DOMAINS).notna()
     in_cyber = set(passing.loc[passing["domain"] == "cyber", "source"])
     cyber = tuple(name for name in order if name in in_cyber)
     cyber_only = tuple(name for name in cyber if recorded.loc[name].sum() == 1)

@@ -26,6 +26,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
 )
 
 from tracker.display import hub, i18n, texts
+from tracker.display.labels import ATTRIBUTION_LABELS
 from tracker.schema import ORIGIN_NOTE
 
 CHART_COUNT_OF_A_LEVEL = 3
@@ -134,7 +135,7 @@ def test_the_open_russia_expander_has_one_row_for_each_level_and_a_line_for_an_e
     levels = [m.value for m in box.markdown]
     assert levels == [
         "**Attributed by an authority**",
-        "**Assessed by the source's analysts**",
+        f"**{ATTRIBUTION_LABELS['assessed']}**",
         "**Claimed by a group**",
     ]
     assert [c.value for c in box.caption if c.value == "No incident at this level"] == [

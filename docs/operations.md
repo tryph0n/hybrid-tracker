@@ -144,7 +144,7 @@ No alert reports these signs:
 
 A failed download of a live source is not a cause by itself: the issue lists it apart, under
 "Failed download". It becomes the cause `no successful fetch` when it lasts longer than
-`MAX_FETCH_AGE_DAYS`, in `src/tracker/pipeline/quality.py`.
+`MAX_FETCH_AGE_DAYS`, in `src/tracker/method.py`.
 
 - A manual run without `scheduled=true` neither closes the failure issue nor sends the ping.
 - The heartbeat shows that a run succeeded, not that each source is fresh.

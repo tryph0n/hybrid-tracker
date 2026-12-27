@@ -22,6 +22,7 @@ from tracker.display.labels import (
     country_name,
     translated,
 )
+from tracker.display.pages import COORDINATE_SOURCES_HEADING
 from tracker.display.views import (
     APPROXIMATE_MARK,
     CountryOnly,
@@ -672,7 +673,7 @@ def map_notes(
         "",
         (
             (gettext("Markers and legend"), tuple(markers)),
-            (gettext("Sources with and without coordinates"), sources),
+            (str(COORDINATE_SOURCES_HEADING), sources),
         ),
     )
 

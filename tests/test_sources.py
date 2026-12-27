@@ -1,7 +1,7 @@
 """The licence record: every registry entry has one, and docs/sources.md lists it."""
 
 import pytest
-from conftest import ROOT
+from conftest import register_tables
 
 from tracker.sources import (
     FAMILIES,
@@ -27,13 +27,12 @@ def problems(entry) -> list[str]:
 
 def in_the_data() -> dict[str, tuple[str, str]]:
     """The dataset and the licence link of each key of the section "In the data"."""
-    text = (ROOT / "docs" / "sources.md").read_text(encoding="utf-8")
-    section = text.split("## In the data\n", 1)[1].split("\n## ", 1)[0]
-    rows = [line.strip("| ").split(" | ") for line in section.splitlines()]
     return {
-        row[1].strip("`"): (row[2], row[3].rsplit("](", 1)[1].rstrip(")"))
-        for row in rows
-        if len(row) == 5 and row[1].startswith("`")
+        row["Key"].strip("`"): (
+            row["Dataset"],
+            row["Licence"].rsplit("](", 1)[1].rstrip(")"),
+        )
+        for row in register_tables()["In the data"]
     }
 
 

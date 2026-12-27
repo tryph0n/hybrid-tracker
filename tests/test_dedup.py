@@ -13,6 +13,7 @@ import pytest
 from conftest import FIXTURES, ROOT
 
 from tracker.errors import UserError
+from tracker.method import DISTANCE_KM
 from tracker.pipeline import dedup
 from tracker.schema import read_csv
 from tracker.sources import SOURCES
@@ -323,8 +324,8 @@ def test_the_distance_rule_stops_at_25_km():
             event("b:1", "leiden", lat=lat, lon=10.0, title="Zulu", place="X"),
         )
 
-    assert dedup.distance_km(54.0, 10.0, 54.22, 10.0) < dedup.DISTANCE_KM
-    assert dedup.distance_km(54.0, 10.0, 54.23, 10.0) > dedup.DISTANCE_KM
+    assert dedup.distance_km(54.0, 10.0, 54.22, 10.0) < DISTANCE_KM
+    assert dedup.distance_km(54.0, 10.0, 54.23, 10.0) > DISTANCE_KM
     assert len(dedup.matched_pairs(pair(54.22))) == 1
     assert dedup.matched_pairs(pair(54.23)) == []
 

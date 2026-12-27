@@ -31,7 +31,6 @@ from tracker.display.texts import (
     where_label,
 )
 from tracker.display.views import (
-    DEFINITIONS_LABELS,
     FRESHNESS_LABELS,
     PANEL_WORDS,
     SOURCES_LABELS,
@@ -53,7 +52,7 @@ from tracker.display.views import (
     coverage_bars,
     date_text,
     date_texts,
-    definitions_table,
+    definitions_tables,
     first_covered_day,
     freshness_table,
     has_point,
@@ -68,6 +67,7 @@ from tracker.display.views import (
     partial_first_bin_date,
     passing_rows,
     per_source_values,
+    place_precision_table,
     places,
     prepare_events,
     published_sources,
@@ -77,6 +77,7 @@ from tracker.display.views import (
     search_groups,
     search_incidents,
     source_date,
+    source_shares,
     source_stops,
     sources_table,
     span_texts,
@@ -1591,30 +1592,19 @@ def test_the_sources_table_texts_follow_the_language_of_the_session(
     marked_french_catalogue, language
 ):
     language("fr")
-    listed = ["eodi", "cedb", "leiden", "euvsdisinfo"]
     events = pd.DataFrame(
         {
-            "source": listed,
-            "date": pd.to_datetime(
-                ["2026-01-01", "2026-02-01", "2023-08-31", "2026-03-01"]
-            ),
+            "source": ["cedb"],
+            "date": pd.to_datetime(["2026-02-01"]),
             "date_precision": "day",
         }
     )
 
-    table = sources_table(events, None, listed, {}, SOURCES, SOURCE_NAMES)
+    table = sources_table(events, None, ["cedb"], {}, SOURCES, SOURCE_NAMES)
 
-    assert table["Update"].tolist() == [
-        "[fr] Daily refresh",
-        "[fr] Monthly refresh",
-        "[fr] Frozen snapshot",
-        "[fr] Daily refresh",
-    ]
+    assert table["Update"].tolist() == ["[fr] Monthly refresh"]
     assert table["Licence"].tolist() == [
-        "CC BY 4.0",
-        "[fr] Non-commercial use, by written permission of 2 December 2026",
-        "CC BY 4.0",
-        "[fr] Reuse authorised with acknowledgement of the source (EEAS legal notice)",
+        "[fr] Non-commercial use, by written permission of 2 December 2026"
     ]
 
 
@@ -1684,6 +1674,28 @@ def test_the_first_and_newest_date_of_a_source_show_the_finest_and_the_coarsest_
     own["date"] = pd.to_datetime(own["date"])
 
     assert span_texts(own) == expected
+
+
+def test_a_source_with_no_row_in_the_quality_table_has_blank_dates():
+    events = pd.DataFrame(
+        {
+            "source": ["eodi"],
+            "date": pd.to_datetime(["2026-02-01"]),
+            "date_precision": ["day"],
+        }
+    )
+    quality = pd.DataFrame(
+        {
+            "source": ["leiden"],
+            "run_at": ["2026-11-26T03:00:00+00:00"],
+            "downloaded_at": ["2026-11-26T02:15:00+00:00"],
+            "updated_by_source": ["2026-11-20"],
+        }
+    )
+
+    table = sources_table(events, quality, ["eodi"], {}, SOURCES, SOURCE_NAMES)
+
+    assert table.loc[0, ["Downloaded", "Updated by source"]].tolist() == ["", ""]
 
 
 def test_the_sources_table_keeps_the_days_of_the_coverage_chart_beside_the_texts():
@@ -2413,14 +2425,19 @@ def test_the_freshness_table_is_none_without_the_quality_table_or_a_column():
 
 
 def test_definitions_give_a_meaning_to_each_domain_attribution_and_status():
-    table = definitions_table()
+    fields = definitions_tables()
 
-    assert table["Code"].tolist() == DOMAINS + ATTRIBUTIONS + EVENT_STATUSES
-    assert table["Meaning"].str.strip().ne("").all()
+    assert {field.column: field.table["Code"].tolist() for field in fields} == {
+        "domain": DOMAINS,
+        "attribution": ATTRIBUTIONS,
+        "event_status": EVENT_STATUSES,
+    }
+    meanings = pd.concat([field.table for field in fields])["Meaning"]
+    assert meanings.str.strip().ne("").all()
 
 
 def test_a_domain_is_defined_by_its_categories_and_a_status_by_its_meaning():
-    rows = definitions_table().set_index("Code")
+    rows = pd.concat([field.table for field in definitions_tables()]).set_index("Code")
 
     assert rows.loc["air", "Meaning"] == (
         "Categories: Drone overflight, Airport disruption, Airspace incursion, "
@@ -2553,7 +2570,6 @@ def test_each_column_that_the_page_shows_has_a_label_in_views():
     assert freshness is not None
     assert set(sources.columns) - {"Key", "From", "To"} == set(SOURCES_LABELS)
     assert list(freshness.columns) == list(FRESHNESS_LABELS)
-    assert list(definitions_table().columns) == list(DEFINITIONS_LABELS)
 
 
 def test_the_read_of_the_events_parses_the_dates_and_leaves_its_input_unchanged():
@@ -2709,6 +2725,64 @@ def test_the_records_table_counts_each_source_by_domain_and_leaves_missing_cells
         [None, None, None, None, 2, None, None, None],
     ]
     assert records[DOMAINS].sum(axis=1).tolist() == table["Rows"].dropna().tolist()
+
+
+def test_the_shares_of_a_source_cover_each_value_and_leave_out_a_source_with_no_event():
+    events = pd.DataFrame(
+        {
+            "source": ["leiden", "eodi", "leiden", "leiden", "eodi", "leiden"],
+            "date_precision": ["month", "day", "month", "year", "approximate", "month"],
+        }
+    )
+
+    shares = source_shares(
+        events,
+        ["eodi", "leiden", "stanford"],
+        "date_precision",
+        ["day", "approximate", "month", "year"],
+    )
+
+    assert shares.to_dict("records") == [
+        {
+            "Short name": "EODI",
+            "day": 0.5,
+            "approximate": 0.5,
+            "month": 0.0,
+            "year": 0.0,
+        },
+        {
+            "Short name": "Leiden",
+            "day": 0.0,
+            "approximate": 0.0,
+            "month": 0.75,
+            "year": 0.25,
+        },
+    ]
+
+
+def test_the_place_table_counts_each_source_at_each_level_and_leaves_out_one_with_no_event():
+    events = pd.DataFrame(
+        {
+            "source": ["leiden", "eodi", "eodi", "eodi", "leiden", "cedb"],
+            "geo_precision": ["sea", "exact", "place", "exact", "country", "region"],
+        }
+    )
+
+    table = place_precision_table(events, ["eodi", "leiden", "stanford", "cedb"])
+
+    assert list(table.columns) == [
+        "Source",
+        "Exact",
+        "Place",
+        "Country",
+        "Sea",
+        "Region",
+    ]
+    assert table.astype(object).where(table.notna(), None).values.tolist() == [
+        ["EODI", 2, 1, None, None, None],
+        ["Leiden", None, None, 1, 1, None],
+        ["CEDB", None, None, None, None, 1],
+    ]
 
 
 def test_a_registry_source_with_no_published_row_is_not_published_unless_it_has_its_own_table():

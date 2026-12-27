@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import ROOT
+from conftest import ROOT, docs_anchors
 
 from app import page_about
 from tracker.errors import UserError
@@ -488,13 +488,6 @@ def test_the_quick_start_reads_events_of_its_dataset_and_globs_a_month_table_onl
 
 
 def test_each_dictionary_link_of_a_card_names_a_heading_of_the_dictionary():
-    headings = {
-        line[3:].strip().lower().replace(" ", "-")
-        for line in (ROOT / "docs" / "data-dictionary.md")
-        .read_text(encoding="utf-8")
-        .splitlines()
-        if line.startswith("## ")
-    }
     for family in FAMILIES:
         text = split(
             render_card(family, FILES | {"disinformation_cases/2026-12.parquet"})
@@ -508,7 +501,7 @@ def test_each_dictionary_link_of_a_card_names_a_heading_of_the_dictionary():
 
         assert "`is_canonical` is true" in limits
         assert len(anchors) >= 5
-        assert set(anchors) <= headings
+        assert set(anchors) <= docs_anchors("data-dictionary")
 
 
 @pytest.mark.parametrize("family", FAMILIES)

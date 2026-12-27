@@ -16,8 +16,10 @@ No test can read a licence, so this comes before any code.
   data again under CC BY 4.0 (family `open`) or CC BY-NC 4.0 (family `nc`).
 - [ ] If it does not, ask for a written permission. Record the request in
   [Permission requests](permissions.md) and the source in
-  [Waiting for permission](sources.md#waiting-for-permission). Wait for a yes before you
-  go on.
+  [Waiting for permission](sources.md#waiting-for-permission). The app shows the tables
+  "Waiting for permission" and "Not used" from
+  `src/tracker/display/unused_sources.py`, so make each change of a row there too. Wait
+  for a yes before you go on.
 - [ ] Add the source to the table [In the data](sources.md#in-the-data), with the page
   that states its licence. You choose its key in the next step.
 
@@ -90,7 +92,9 @@ The registry is `SOURCES` in `src/tracker/sources/__init__.py`. The class
 
 ### Describe the source
 
-The tests check the credit and the translations, not the other texts.
+The tests check the credit, the translations, and which texts of the page Data and method
+show: the source has its section there, and a text that names it hides when it has no
+published rows. They do not check what a text says.
 
 - [ ] Add a row to the source table of `README.md`, and the credit to its section
   "Licence and credits". The cards of the datasets take the credit from the registry.
@@ -98,6 +102,18 @@ The tests check the credit and the translations, not the other texts.
   `modified_lines` of `src/tracker/pipeline/card.py`. CC BY asks for it.
 - [ ] Add the source to the [Sources](high-level-design.md#sources) section of the
   high-level design.
+- [ ] Write the section of the source for the page Data and method, in
+  `src/app/source_texts/<name>.py`. Start from `eodi.py` for a source of events, or from
+  `stanford.py` for a context source. `SourceText` in `base.py` says what each part
+  holds. Give each part a link to a page where a reader can check it.
+- [ ] Add its function `text` to `SOURCE_TEXTS` in the `__init__.py` of that folder. Add the
+  module and that of the adapter to `DASHBOARD_MODULES` in `src/start.py`.
+- [ ] For a source of events, say in `source_places` of `src/app/data_places.py` what it
+  gives as the place of an event.
+- [ ] In each text of that page, write the keys of the sources that it names. The page
+  shows the text only when all of them have published rows. The tests find a source by
+  its short name: if a text uses another name for it, add that name to `OTHER_NAMES` in
+  `tests/test_data_page_sources.py`.
 - [ ] Add its [known limits](data-dictionary.md#known-limits) to the data dictionary, and
   to `src/app/data_limits.py` for the page Data and method, with the number of rows that
   each rule leaves out.
@@ -206,9 +222,13 @@ the project reviewed.
 4. Write the new version in the docstring and in the credit of `README.md`. In
    [In the data](sources.md#in-the-data), write the day on which you read the licence
    and, for EuRepoC, the new version and its link.
-5. If the years or the address of the dataset change, correct them in the registry and in
+5. Read the section of the source for the page Data and method again, in
+   `src/app/source_texts/<name>.py`. Its quotes, its rules and its links to the documents
+   of the source belong to one version. Read also what the page says of the source in
+   `src/app/data_limits.py` (measured counts) and `src/app/data_places.py` (places).
+6. If the years or the address of the dataset change, correct them in the registry and in
    the source table of `README.md`.
-6. After the merge, run `TRACKER_STORE=hf uv run tracker ingest <name>`, because the data
+7. After the merge, run `TRACKER_STORE=hf uv run tracker ingest <name>`, because the data
    run downloads a static source only once. Then
    [run the data run by hand](operations.md#run-the-data-run-by-hand).
 

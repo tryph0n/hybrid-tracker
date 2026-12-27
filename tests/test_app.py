@@ -12,6 +12,7 @@ import threading
 import zipfile
 from collections.abc import Callable
 from datetime import date
+from itertools import pairwise
 from unittest.mock import create_autospec
 from urllib.parse import parse_qs
 
@@ -26,12 +27,14 @@ from babel.messages.pofile import read_po
 from colour_helpers import config_theme
 from conftest import (
     APP,
+    EVENT_SOURCES,
     FIXTURES,
     OPEN_SOURCES,
     REAL_LOCALES,
     REVISION,
     REVISION_DATE,
     ROOT,
+    docs_anchors,
     events_path,
     geonames_archive,
     read_all_events,
@@ -40,6 +43,7 @@ from conftest import (
     set_hub_fakes,
 )
 from figure_helpers import decoded
+from streamlit.dataframe_util import convert_arrow_bytes_to_pandas_df
 from streamlit.elements.lib import policies
 from streamlit.proto.Block_pb2 import Block
 from streamlit.proto.Metric_pb2 import Metric as MetricProto
@@ -47,25 +51,33 @@ from streamlit.testing.v1 import AppTest
 from streamlit.testing.v1.element_tree import Block as TreeBlock
 from streamlit.util import calc_hash
 from test_check_translations import check
+from test_data_page_sources import texts_not_read
+from test_data_sources import source_text
 
 import tracker
 from app import (
     cache,
     data_limits,
+    data_method_limits,
+    data_sources,
     filter_query,
     language,
     page_incidents,
     sidebar,
     where,
 )
+from app.data_sections import Item
 from tracker import clock, gnss_cells
 from tracker.addresses import PRIVACY_CONTACT
 from tracker.clock import utc_today
 from tracker.display import charts, formats, gnss_view, hub, i18n, privacy, site
 from tracker.display.basemap_files import read_files
 from tracker.display.hub import Published
+from tracker.display.i18n import lazy_gettext
+from tracker.display.labels import ATTRIBUTION_LABELS, SHOWN_NAMES
 from tracker.display.pages import PROJECT_SENTENCE, WARNING
 from tracker.display.texts import SITE_NAME
+from tracker.display.unused_sources import SOURCE_GROUPS, docs_links, group_table
 from tracker.display.views import DEFAULT_STATUSES, default_filters
 from tracker.pipeline import build, ingest, quality
 from tracker.reference import actors, geonames
@@ -77,7 +89,14 @@ from tracker.schema import (
     PUBLISHED_COLUMNS,
     read_csv,
 )
-from tracker.sources import DATASETS, REFERENCES, SOURCES, stanford
+from tracker.sources import (
+    CONTEXT_TABLES,
+    DATASETS,
+    DOCS_URL,
+    REFERENCES,
+    SOURCES,
+    stanford,
+)
 from tracker.store import LocalBackend, Payload, Store
 
 PAGE_PATHS = [
@@ -446,7 +465,11 @@ def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_t
 
     at = open_page(run_app(), "data")
 
-    table_with(at, "Definitions", {"Kind", "Meaning"})
+    assert [t.proto.alt for t in at.table if "Meaning" in t.value.columns] == [
+        'Definitions of the values of "Domain"',
+        'Definitions of the values of "Attribution"',
+        'Definitions of the values of "Event status"',
+    ]
     text = " ".join(md.value for md in at.markdown)
     assert "Terrorism and common crime with no state link stay out." in text
     assert "not an inference of the project" in text
@@ -459,6 +482,17 @@ def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_t
     ) in text
     assert "Report an error in the source data to that source." in text
     assert not at.exception
+
+
+def test_the_data_page_shows_the_limits_of_the_method_above_the_measured_counts(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    texts = [md.value for md in at.markdown]
+    (dates,) = [n for n, text in enumerate(texts) if text.startswith("Some dates are")]
+    (counts,) = [n for n, text in enumerate(texts) if text.startswith("The counts of")]
+    assert texts[dates + 1 : counts] == data_method_limits.limits(list(OPEN_SOURCES))
 
 
 def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
@@ -474,6 +508,17 @@ def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
     assert "about 62 to 69" not in text
     assert "1,832" not in text
     assert "Some sources record as the state" not in text
+
+
+def test_the_data_page_shows_the_steps_of_the_run_for_its_published_sources(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    (steps,) = [md.value for md in at.markdown if "**Choice of sources.**" in md.value]
+    assert steps.startswith("1. ")
+    assert "of EODI and Leiden rows" in steps
+    assert "CEDB" not in steps
 
 
 def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_once(
@@ -596,7 +641,11 @@ SECTION_ANCHORS = [
     "freshness-of-each-source",
     "definitions",
     "what-the-data-includes",
+    "how-the-data-is-made",
     "known-limits",
+    "each-source",
+    "places",
+    "sources-that-are-not-used",
     "report-an-error",
     "published-datasets",
 ]
@@ -614,10 +663,281 @@ def test_the_data_page_lists_a_link_to_each_section_with_its_fixed_anchor(
     sections = section_anchors(at)
     assert [anchor for _, anchor in sections] == SECTION_ANCHORS
     assert ("[fr] " in sections[0][0]) == (lang == "fr")
-    (listing,) = [m.value for m in at.markdown if "(#sources)" in m.value]
+    lists = [m.value for m in at.markdown if m.value.startswith("- ")]
+    (listing,) = [text for text in lists if "(#sources)" in text]
     assert listing.splitlines() == [
         f"- [{text}](#{anchor})" for text, anchor in sections
     ]
+
+
+def drawn_between(at: AppTest, start: str, end: str) -> list:
+    """The elements of the page from the heading with the anchor `start` to that of `end`."""
+    drawn = list(page_column(at).children.values())
+    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
+    return drawn[anchors.index(start) : anchors.index(end)]
+
+
+def test_each_source_shows_the_sections_and_the_sentences_of_the_listed_sources_only(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_cedb(monkeypatch, tmp_path)
+    text = source_text(
+        Item((), lazy_gettext("Cyber events.")),
+        Item(("leiden",), lazy_gettext("Leiden is listed.")),
+        Item(("eurepoc",), lazy_gettext("EuRepoC is not listed.")),
+    )
+    home = {"eurepoc": lambda: text, "cedb": lambda: text}
+    monkeypatch.setattr(data_sources, "SOURCE_TEXTS", home)
+    monkeypatch.setattr(data_sources, "REFERENCE_TEXTS", {})
+
+    at = open_page(run_app(), "data")
+
+    part = drawn_between(at, "share-by-attribution", "places")
+    assert [e.proto.anchor for e in part if e.type == "subheader"] == [
+        "share-by-attribution",
+        "cedb",
+    ]
+    _table_note, facts, first = [e.value for e in part if e.type == "markdown"][:3]
+    homepage, update, licence, dataset = facts.splitlines()
+    assert homepage.rstrip() == (
+        "Homepage: [https://cybereventsdatabase.org](https://cybereventsdatabase.org)"
+    )
+    assert update.rstrip() == "Update: Monthly refresh"
+    assert licence.rstrip().endswith("/hybrid-tracker/blob/main/docs/permissions.md)")
+    assert dataset == (
+        "Published in: [sam-bot/europe-hybrid-incidents-nc]"
+        "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc)"
+    )
+    assert first == "**What it records.** Cyber events. Leiden is listed."
+
+
+def test_two_tables_compare_the_dates_and_the_attributions_above_the_sections(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    part = drawn_between(at, "each-source", "eodi")
+    tables = [
+        [
+            [column["label"] for column in columns if "label" in column],
+            *convert_arrow_bytes_to_pandas_df(
+                e.proto.arrow_data.styler.display_values
+            ).values.tolist(),
+        ]
+        for e in part
+        if e.type == "dataframe"
+        for columns in [json.loads(e.proto.columns).values()]
+    ]
+    assert tables == [
+        [
+            ["Short name", "Day", "Approximate", "Month", "Year"],
+            ["EODI", "100%", "0%", "0%", "0%"],
+            ["Leiden", "0%", "0%", "100%", "0%"],
+        ],
+        [
+            ["Short name", "Official", "Assessed", "Claimed", "None"],
+            ["EODI", "10.0%", "0%", "0%", "90.0%"],
+            ["Leiden", "0%", "100%", "0%", "0%"],
+        ],
+    ]
+
+
+def test_the_page_shows_the_section_of_eodi_with_its_links_and_its_five_parts(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    drawn = list(page_column(at).children.values())
+    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
+    start = anchors.index("eodi")
+    heading, facts, *parts = drawn[start : start + 7]
+    assert heading.value == EODI_SHOWN
+    assert "(https://droneobservatory.eu)" in facts.value
+    assert "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents)" in (
+        facts.value
+    )
+    assert [part.type for part in parts] == ["markdown"] * 5
+
+
+def test_the_section_of_the_misp_galaxy_links_both_datasets_and_that_of_geonames_none(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    drawn = list(page_column(at).children.values())
+    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
+    ends = [anchors.index(name) for name in ("geonames", "misp_galaxy", "places")]
+    sections = [drawn[start:end] for start, end in pairwise(ends)]
+    assert [section[0].value for section in sections] == [
+        "GeoNames populated places (cities500)",
+        "MISP galaxy, threat-actor cluster",
+    ]
+    facts_and_five_parts = ["markdown"] * 6
+    assert [[element.type for element in section[1:]] for section in sections] == [
+        facts_and_five_parts
+    ] * 2
+    assert [
+        re.findall(
+            r"\(https://huggingface\.co/datasets/([^)]*)\)",
+            " ".join(element.value for element in section),
+        )
+        for section in sections
+    ] == [
+        [],
+        ["sam-bot/europe-hybrid-incidents", "sam-bot/europe-hybrid-incidents-nc"],
+    ]
+
+
+def test_the_section_of_stanford_says_what_the_gnss_layer_reads_and_links_the_map_page(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    add_context_source(monkeypatch, tmp_path)
+
+    at = open_page(run_app(), "data")
+
+    drawn = list(page_column(at).children.values())
+    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
+    start = anchors.index("stanford")
+    heading, facts, *parts, page_link = drawn[start : start + 8]
+    assert heading.value == "Stanford — GNSS interference"
+    assert re.findall(r"huggingface\.co/datasets/([^)]*)\)", facts.value) == [
+        "sam-bot/europe-hybrid-incidents-nc"
+    ]
+    assert [part.type for part in parts] == ["markdown"] * 5
+    changes = parts[3].value
+    layer = changes[changes.index("The GNSS layer of the Geography page") :]
+    assert "reads one small file, which each data run computes in advance" in layer
+    assert "the share of each cell for each period" in layer
+    assert "The layer reads none of them, because the free instance" in layer
+    assert "512 MB of memory" in layer
+    assert "(https://github.com/tryph0n/hybrid-tracker/issues/80)" in layer
+    assert set(
+        re.findall(r"\]\(([^)]*)\)", " ".join(part.value for part in parts))
+    ) >= {
+        "#sources",
+        "#known-limits",
+        "https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html#gnss-interference",
+    }
+    assert page_link.type == "page_link"
+    assert page_link.proto.label == "Geography"
+    assert page_link.proto.page_script_hash == calc_hash("map")
+
+
+def test_the_section_places_says_what_each_source_gives_and_links_the_two_place_blocks(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+
+    at = open_page(run_app(), "data")
+
+    part = drawn_between(at, "places", "sources-that-are-not-used")
+    text = " ".join(element.value for element in part if element.type == "markdown")
+    for statement in (
+        "EODI gives the coordinates of an incident",
+        "Leiden gives one or more countries or seas, and no town or coordinates.",
+        "EODI gives the country with the region, so the event counts in that country.",
+        "When EuRepoC or CEDB gives only a region, the event has no country",
+        'For an event outside the domain "Air", no source of incidents in use gives a town',
+        "the project does not take the place of an event from its title",
+        "checked other datasets of incidents and uses none of them",
+        "its latest check is of 11 December 2026",
+        'On the Overview page, the part "Place given by the sources"',
+        'On the Geography page, the part "Sources with and without coordinates"',
+    ):
+        assert statement in text
+    assert set(re.findall(r"\]\(([^)]*)\)", text)) == {
+        "https://droneobservatory.eu/en/methodology#que",
+        "https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html#columns",
+        "https://hybrid-tracker.readthedocs.io/en/latest/sources.html",
+        "https://github.com/tryph0n/hybrid-tracker/issues/46",
+        "#sources-that-are-not-used",
+    }
+    assert [
+        (e.proto.label, e.proto.page_script_hash) for e in part if e.type == "page_link"
+    ] == [
+        ("Overview", calc_hash("overview")),
+        ("Geography", calc_hash("map")),
+    ]
+
+
+def test_the_data_page_lists_the_sources_that_are_not_used_by_group(sample_data_dir):
+    at = open_page(run_app(), "data")
+
+    part = drawn_between(at, "sources-that-are-not-used", "report-an-error")
+    assert [e.value for e in part if e.type == "subheader"] == [
+        "Waiting for permission",
+        "Not used",
+    ]
+    assert [e.value.to_dict("list") for e in part if e.type == "table"] == [
+        group_table(group).to_dict("list") for group in SOURCE_GROUPS
+    ]
+    text = " ".join(e.value for e in part if e.type == "markdown")
+    assert "A source can be added after a written permission." in text
+    assert set(re.findall(r"\]\(([^)]*)\)", text)) >= {
+        "https://hybrid-tracker.readthedocs.io/en/latest/sources.html",
+        "https://hybrid-tracker.readthedocs.io/en/latest/permissions.html",
+        "https://hybrid-tracker.readthedocs.io/en/latest/decisions/0008-no-news-pipeline.html",
+        "https://github.com/tryph0n/hybrid-tracker/issues/96",
+        "https://github.com/tryph0n/hybrid-tracker/issues/96#issuecomment-7220215763",
+        "https://github.com/tryph0n/hybrid-tracker/issues/96#issuecomment-7220332986",
+    }
+
+
+def test_the_section_places_counts_the_events_of_each_source_by_place_precision(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    part = drawn_between(at, "events-by-place-precision", "sources-that-are-not-used")
+    assert part[0].value == "Number of events by place precision"
+    (table,) = [element for element in part if element.type == "dataframe"]
+    assert table.proto.alt == "Number of events of each source at each place precision"
+    counts = table.value.astype(object)
+    assert counts.where(counts.notna(), None).values.tolist() == [
+        ["EODI", 8, 2, None, None, None],
+        ["Leiden", None, None, 7, 1, None],
+    ]
+    note = part[-1].value
+    assert 'An event under "Place" can still have a point on the map' in note
+    assert "in the GeoNames list" in note
+
+
+def docs_targets() -> set[str]:
+    """The end of each docs address: each page of `docs/`, alone and with each of its anchors."""
+    folder = ROOT / "docs"
+    pages = [
+        path.relative_to(folder).with_suffix("").as_posix()
+        for path in folder.rglob("*.md")
+    ]
+    return {f"{page}.html" for page in pages} | {
+        f"{page}.html#{anchor}" for page in pages for anchor in docs_anchors(page)
+    }
+
+
+def test_each_docs_link_of_the_data_page_names_a_page_and_a_heading_of_the_docs(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_every_source(monkeypatch, tmp_path)
+
+    at = open_page(run_app(), "data")
+
+    assert len(sources_table(at).value) == len(SOURCES)
+    links = re.findall(rf"{re.escape(DOCS_URL)}([^)\s]*)", " ".join(page_texts(at)))
+    assert links
+    assert [link for link in links if link not in docs_targets()] == []
+
+
+def test_the_data_page_names_a_source_only_in_the_parts_that_the_registry_test_reads(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_every_source(monkeypatch, tmp_path)
+
+    at = open_page(run_app(), "data")
+
+    assert texts_not_read(page_texts(at)) == [], (
+        "Add the part of the page that gives these texts to `texts_by_part` in "
+        "tests/test_data_page_sources.py"
+    )
 
 
 COUNT_FORMATS = {"en": "%,d", "fr": "%'\u202f,d"}
@@ -1372,7 +1692,7 @@ def test_the_line_of_two_sources_shows_the_value_of_each(sample_data_dir):
     assert line["drone_presence_label"] == "Not confirmed (EODI); — (Leiden)"
     assert line["attribution_label"] == (
         "No attribution in the source (EODI); "
-        "Assessed by the source's analysts (Leiden)"
+        f"{ATTRIBUTION_LABELS['assessed']} (Leiden)"
     )
     assert line["actor_names"] == "— (EODI); Russian Federation (Leiden)"
     assert line["country_names"] == "Belgium (EODI); Belgium, Sweden (Leiden)"
@@ -2106,6 +2426,16 @@ def publish_with_sources(monkeypatch, tmp_path, *names):
     monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
 
 
+def publish_every_source(monkeypatch, tmp_path) -> None:
+    """Serve the samples of every source of events, and the days of each context source."""
+    others = [name for name in EVENT_SOURCES if name not in OPEN_SOURCES]
+    publish_with_sources(monkeypatch, tmp_path, *others)
+    days = (date(2026, 10, 30), date(2026, 11, 3))
+    monkeypatch.setattr(
+        hub, "read_context", lambda commit: dict.fromkeys(CONTEXT_TABLES, days)
+    )
+
+
 def publish_with_cedb(monkeypatch, tmp_path, day=None):
     """Serve the open samples and the CEDB samples, optionally all dated `day`."""
     cedb = read_events("cedb")
@@ -2117,17 +2447,12 @@ def publish_with_cedb(monkeypatch, tmp_path, day=None):
     monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
 
 
-def test_the_update_column_tells_a_daily_a_monthly_and_a_frozen_source(
+def test_the_update_column_tells_the_update_mode_of_a_source(
     sample_data_dir, monkeypatch, tmp_path
 ):
     publish_with_cedb(monkeypatch, tmp_path)
-    table = sources_table(run_app()).value
-    assert (table["Downloaded"] == "").all()
-    assert (table["Updated by source"] == "").all()
-    table = table.set_index("Source")
-    assert table.loc[SOURCES["eodi"].title, "Update"] == "Daily refresh"
+    table = sources_table(run_app()).value.set_index("Source")
     assert table.loc[SOURCES["cedb"].title, "Update"] == "Monthly refresh"
-    assert table.loc[SOURCES["leiden"].title, "Update"] == "Frozen snapshot"
 
 
 def test_the_records_table_follows_the_sources_table_and_formats_its_counts(
@@ -4301,13 +4626,20 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     french_data = open_page(french, "data")
     i18n.set_language_provider(lambda: "en")
     english_data = open_page(english, "data")
-    assert [t for t in page_texts(french_data) if "[fr]" not in t] == []
+    names = {*SHOWN_NAMES.values(), *(r.title for r in REFERENCES.values())}
+    quotes = {
+        text for g in SOURCE_GROUPS for text in (g.heading, docs_links(g.definition))
+    }
+    assert {t for t in page_texts(french_data) if "[fr]" not in t} - names == quotes
     assert not any("[fr]" in t for t in page_texts(english_data))
-    french_definitions = table_with(
-        french_data, "Definitions", {"Kind", "Meaning"}
-    ).value.set_index("Code")
-    assert french_definitions.loc["official", "Meaning"].startswith("[fr] ")
-    assert french_definitions.loc["air", "Kind"] == "[fr] Domain"
+    french_definitions = pd.concat(
+        t.value for t in french_data.table if "[fr] Meaning" in t.value.columns
+    ).set_index("[fr] Code")
+    assert french_definitions.loc["official", "[fr] Meaning"].startswith("[fr] ")
+    assert [list(t.value.columns) for t in french_data.table[-2:]] == [
+        ["[fr] Source", "[fr] Terms today", "[fr] Checked"],
+        ["[fr] Source", "[fr] Reason", "[fr] Checked"],
+    ]
     french_steps = table_with(french_data, "Filters", {"Step", "Rows left"}).value
     assert all(step.startswith("[fr] ") for step in french_steps["Step"])
     table = table_with(

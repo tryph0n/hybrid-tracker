@@ -6,41 +6,19 @@ count them and they do not follow the filters or the daily refresh. A change of 
 filter or of the de-duplication updates its line here.
 """
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 
 import pandas as pd
 import streamlit as st
 
 from app.blocks import TEXT_WIDTH, data_table
+from app.data_sections import MATCH_RECORD_URL, Item, all_listed, shown
 from tracker.display import formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
 from tracker.schema import EUROPEAN_STATES
-from tracker.sources import REPOSITORY_URL
 
 MEASURE_DATE = lazy_gettext("14 December 2026")
-
-DEDUP_RECORD_URL = (
-    f"{REPOSITORY_URL}/blob/"
-    "ceb7fa8f1b6fe20dbb9edc31420b097dae3f1a05/docs/decisions/0004-deduplication.md"
-)
-DUPLICATES_URL = f"{DEDUP_RECORD_URL}?plain=1#L483-L562"
-MATCH_RULE_URL = f"{DEDUP_RECORD_URL}?plain=1#L105-L156"
-
-
-@dataclass(frozen=True)
-class Item:
-    """One text with the sources that it names.
-
-    Attributes:
-        sources: The keys of `SOURCES` that the text names. It shows only when
-            each of them has published rows.
-        text: The message.
-    """
-
-    sources: tuple[str, ...]
-    text: LazyString
 
 
 @dataclass(frozen=True)
@@ -50,6 +28,15 @@ class Step:
     source: str
     step: LazyString
     rows_left: int
+
+
+@dataclass(frozen=True)
+class SourcePart:
+    """A measured count of one source, under a title of its own."""
+
+    source: str
+    title: LazyString
+    text: LazyString
 
 
 STEPS = [
@@ -66,12 +53,12 @@ STEPS = [
     Step("cedb", lazy_gettext("Start on or after 1 January 2022"), 2032),
     Step(
         "cedb",
-        lazy_gettext("Actor type not `Criminal`, `Terrorist` or `Hobbyist`"),
+        lazy_gettext("Actor type not Criminal, Terrorist or Hobbyist"),
         800,
     ),
     Step(
         "cedb",
-        lazy_gettext("An event type other than `Undetermined`: published"),
+        lazy_gettext("An event type other than Undetermined: published"),
         791,
     ),
     Step("eurepoc", lazy_gettext("Incidents that the source serves"), 3414),
@@ -96,7 +83,7 @@ STEPS = [
         457,
     ),
     Step("eodi", lazy_gettext("Rows that the source serves, all published"), 438),
-    Step("leiden", lazy_gettext("Rows of the `EventData` sheet"), 169),
+    Step("leiden", lazy_gettext("Rows of the EventData sheet"), 169),
     Step(
         "leiden",
         lazy_gettext(
@@ -158,7 +145,7 @@ ROWS_CLOSING = lazy_gettext(
     "The tracker keeps the rows of one source apart ([decision record 0004, "
     "Duplicates in one source](%(url)s)), so each of these rows counts as one "
     "incident.",
-    url=DUPLICATES_URL,
+    url=MATCH_RECORD_URL + "#duplicates-in-one-source",
 )
 
 TWICE_SOURCES = ("eodi", "leiden", "eurepoc", "cedb")
@@ -173,9 +160,9 @@ TWICE_ITEMS = [
     Item(
         TWICE_SOURCES,
         lazy_gettext(
-            "A pair matches only when both rows have coordinates, or when the "
-            "place of one row, below the country, is close to the title of the "
-            "other."
+            "A pair can match only when both rows have coordinates, or when the "
+            "title of one row names the place of the other, give or take a few "
+            "letters, and this place is finer than the country."
         ),
     ),
     Item(
@@ -184,7 +171,7 @@ TWICE_ITEMS = [
             "Only EODI rows have coordinates or a place below the country, so a "
             "EuRepoC, CEDB or Leiden row can join only an EODI row ([decision "
             "record 0004, Match rule](%(url)s)).",
-            url=MATCH_RULE_URL,
+            url=MATCH_RECORD_URL + "#match-rule",
         ),
     ),
     Item(
@@ -223,9 +210,9 @@ FILTER_ITEMS = [
     Item(
         ("eurepoc",),
         lazy_gettext(
-            "23 EuRepoC incidents with a European receiver, a kept initiator and "
-            "an incident type, and no start date: the tracker cannot place them "
-            "in time."
+            "23 EuRepoC incidents with a European receiver, an initiator that the "
+            "filters keep and an incident type, and no start date: the tracker "
+            "cannot place them in time."
         ),
     ),
     Item(
@@ -263,23 +250,22 @@ LEFT_OUT_TOTAL = Item(
     ),
 )
 
-LEIDEN_ITEMS = [
-    Item(
-        ("leiden",),
+SOURCE_PARTS = [
+    SourcePart(
+        "leiden",
+        lazy_gettext("Leiden `Excluded` sheet"),
         lazy_gettext(
-            "The Leiden dataset lists in a separate sheet 78 incidents of 2022 "
+            "The Leiden workbook lists in a separate sheet 78 incidents of 2022 "
             "to 2025 that its author leaves out of the dataset; the reasons that "
             "the sheet gives include no clear link with Russia. The tracker "
             "takes the rows of the dataset only, because the inclusion rule "
             "takes the events that a source records, and the author does not "
             "record these as events of the dataset."
         ),
-    )
-]
-
-STANFORD_ITEMS = [
-    Item(
-        ("stanford",),
+    ),
+    SourcePart(
+        "stanford",
+        lazy_gettext("Stanford days with no row"),
         lazy_gettext(
             "The GNSS interference table has no row for 6 days: 8 and 10 October "
             "2022, 31 October 2024, 24 December 2025, 17 February 2026 and 9 May "
@@ -287,12 +273,10 @@ STANFORD_ITEMS = [
             "served has 0 aircraft. A day with no row has no measure; it does "
             "not show that no interference took place."
         ),
-    )
-]
-
-EUVSDISINFO_ITEMS = [
-    Item(
-        ("euvsdisinfo",),
+    ),
+    SourcePart(
+        "euvsdisinfo",
+        lazy_gettext("EUvsDisinfo cases per month"),
         lazy_gettext(
             "The cases per month in the tracker: 77 to 199 from January 2022 to "
             "May 2024, 29 in June 2024, 127 to 207 from July 2024 to July 2025, "
@@ -304,30 +288,8 @@ EUVSDISINFO_ITEMS = [
             "because no source states one.",
             date=MEASURE_DATE,
         ),
-    )
+    ),
 ]
-
-
-def all_listed(sources: Iterable[str], listed_sources: Iterable[str]) -> bool:
-    """Tell if every source of `sources` is in `listed_sources`."""
-    listed = set(listed_sources)
-    return all(source in listed for source in sources)
-
-
-def shown(items: list[Item], listed_sources: list[str]) -> list[str]:
-    """Return the texts of the items whose sources all have published rows.
-
-    Args:
-        items: The items, in order.
-        listed_sources: The sources of the Sources table, context sources
-            included.
-
-    Returns:
-        The texts in the language of the session.
-    """
-    return [
-        str(item.text) for item in items if all_listed(item.sources, listed_sources)
-    ]
 
 
 def steps_table(listed_sources: list[str]) -> pd.DataFrame:
@@ -347,10 +309,23 @@ def steps_table(listed_sources: list[str]) -> pd.DataFrame:
                 "Rows left": step.rows_left,
             }
             for step in STEPS
-            if step.source in listed_sources
+            if all_listed((step.source,), listed_sources)
         ],
         columns=["Source", "Step", "Rows left"],
     )
+
+
+def source_parts(listed_sources: list[str]) -> list[tuple[str, str]]:
+    """The title and the text of each measured count of one source.
+
+    Args:
+        listed_sources: The sources of the Sources table, context sources included.
+    """
+    return [
+        (str(part.title), str(part.text))
+        for part in SOURCE_PARTS
+        if all_listed((part.source,), listed_sources)
+    ]
 
 
 def heading(title: str) -> None:
@@ -411,15 +386,9 @@ def measured_section(listed_sources: list[str]) -> None:
             for text in twice:
                 st.markdown(text, width=TEXT_WIDTH)
         left_out_part(listed_sources)
-        for title, items in (
-            (lazy_gettext("Leiden `Excluded` sheet"), LEIDEN_ITEMS),
-            (lazy_gettext("Stanford days with no row"), STANFORD_ITEMS),
-            (lazy_gettext("EUvsDisinfo cases per month"), EUVSDISINFO_ITEMS),
-        ):
-            texts = shown(items, listed_sources)
-            if texts:
-                heading(str(title))
-                st.markdown(texts[0], width=TEXT_WIDTH)
+        for title, text in source_parts(listed_sources):
+            heading(title)
+            st.markdown(text, width=TEXT_WIDTH)
 
 
 def left_out_part(listed_sources: list[str]) -> None:

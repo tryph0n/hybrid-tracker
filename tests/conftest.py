@@ -62,6 +62,39 @@ REVISION = "4a22c978a3094102a3487dab5cdbdb4c52d6600d"
 REVISION_DATE = "2026-11-26"
 
 
+def docs_anchors(page: str) -> set[str]:
+    """The anchors of the headings of a docs page, down to the level that docs/conf.py links.
+
+    Args:
+        page: The path of the page under `docs/`, with no suffix.
+    """
+    text = (ROOT / "docs" / f"{page}.md").read_text(encoding="utf-8")
+    headings = re.findall(r"^#{2,3} (.+)$", text, re.MULTILINE)
+    return {heading.strip().lower().replace(" ", "-") for heading in headings}
+
+
+def register_sections() -> dict[str, str]:
+    """The Markdown text of each section of the register of the sources, by its heading."""
+    text = (ROOT / "docs" / "sources.md").read_text(encoding="utf-8")
+    sections = [section.partition("\n") for section in text.split("\n## ")[1:]]
+    return {heading: body for heading, _, body in sections}
+
+
+def register_tables() -> dict[str, list[dict[str, str]]]:
+    """The tables of the register of the sources, `docs/sources.md`.
+
+    Returns:
+        For each section, by its heading, the rows of its table: the Markdown text of
+        each cell by the header of its column.
+    """
+    tables = {}
+    for heading, body in register_sections().items():
+        lines = [line for line in body.splitlines() if line.startswith("|")]
+        header, _, *rows = [line.strip("| ").split(" | ") for line in lines]
+        tables[heading] = [dict(zip(header, row, strict=True)) for row in rows]
+    return tables
+
+
 def build_from(events, tmp_path, date=REVISION_DATE):
     """Build the site from these events, as read at a commit of this date, and return the site folder."""
     out = tmp_path / "site"

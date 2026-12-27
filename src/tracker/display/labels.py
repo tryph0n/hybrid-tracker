@@ -1,15 +1,15 @@
-"""Labels, colours, country names and source names of the dashboard.
+"""Labels, colours, country names, source names and update modes of the dashboard.
 
 This module has no Streamlit code and imports no other module of `tracker.display`
 but `formats` and `i18n`, and the registry (`tracker.sources`): the other modules read
-the label maps, the country names and the short and shown names of the sources from
-here. A label is a lazy string, so it follows the language of the session; `translated`
-turns a map into texts.
+the label maps, the country names, the short and shown names of the sources and their
+update modes from here. A label is a lazy string, so it follows the language of the
+session; `translated` turns a map into texts.
 """
 
 from tracker.display import formats
-from tracker.display.i18n import LazyString, lazy_gettext
-from tracker.sources import SOURCES
+from tracker.display.i18n import LazyString, gettext, lazy_gettext
+from tracker.sources import SOURCES, Source
 
 DOMAIN_LABELS = {
     "air": lazy_gettext("Air"),
@@ -55,10 +55,34 @@ DRONE_PRESENCE_LABELS = {
 }
 ATTRIBUTION_LABELS = {
     "official": lazy_gettext("Attributed by an authority"),
-    "assessed": lazy_gettext("Assessed by the source's analysts"),
+    "assessed": lazy_gettext("Attributed by analysts, media or others"),
     "claimed": lazy_gettext("Claimed by a group"),
     "none": lazy_gettext("No attribution in the source"),
 }
+ATTRIBUTION_HEADERS = {
+    "official": lazy_gettext("Official"),
+    "assessed": lazy_gettext("Assessed"),
+    "claimed": lazy_gettext("Claimed"),
+    "none": lazy_gettext("None"),
+}
+"""The short name of each attribution, for a column header: `ATTRIBUTION_LABELS` is its help."""
+
+DATE_PRECISION_LABELS = {
+    "day": lazy_gettext("Day"),
+    "approximate": lazy_gettext("Approximate"),
+    "month": lazy_gettext("Month"),
+    "year": lazy_gettext("Year"),
+}
+PLACE_PRECISION_LABELS = {
+    "exact": lazy_gettext("Exact"),
+    "place": lazy_gettext("Place"),
+    "country": lazy_gettext("Country"),
+    "sea": lazy_gettext("Sea"),
+    "region": lazy_gettext("Region"),
+}
+"""The header of the column of each value of `geo_precision`: one short word, so that
+the six columns of the table show whole on a phone."""
+
 FIELD_LABELS = {
     "event_id": lazy_gettext("Event id"),
     "source": lazy_gettext("Source"),
@@ -103,7 +127,8 @@ ATTRIBUTION_MEANINGS = {
         "A government, prosecutor, court or intelligence service named the state."
     ),
     "assessed": lazy_gettext(
-        "The source's analysts or a security vendor judge the state responsible."
+        "Analysts, security researchers, the media, the target or a third party "
+        "name the state, or the source does not say who does."
     ),
     "claimed": lazy_gettext("A group claimed the act and declares its allegiance."),
     "none": lazy_gettext(
@@ -180,6 +205,23 @@ def shown_name(short_name: str, title: str) -> str:
     }:
         title = title[len(short_name) + 1 :].lstrip()
     return f"{short_name} — {title}"
+
+
+def update_mode(source: Source) -> str:
+    """How often the data of a source changes, in the language of the session.
+
+    Args:
+        source: The registry entry.
+
+    Returns:
+        The `refresh` text of the entry when it has one, else the default of its
+        kind.
+    """
+    if source.refresh:
+        return gettext(source.refresh)
+    if source.kind == "live":
+        return gettext("Daily refresh")
+    return gettext("Frozen snapshot")
 
 
 SOURCE_NAMES = {name: source.short_name for name, source in SOURCES.items()}

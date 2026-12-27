@@ -5,7 +5,16 @@ from collections.abc import Callable
 import pandas as pd
 import streamlit as st
 
-from app import cache, data_limits, page_credits
+from app import (
+    cache,
+    data_limits,
+    data_method_limits,
+    data_places,
+    data_sources,
+    data_steps,
+    data_unused_sources,
+    page_credits,
+)
 from app.blocks import (
     CREDITS_ICON,
     TEXT_WIDTH,
@@ -13,29 +22,30 @@ from app.blocks import (
     column_config,
     data_table,
 )
+from app.data_sections import (
+    SECTIONS,
+    Item,
+    section_header,
+    section_link,
+    shown,
+)
 from app.datasets import dataset_link
 from app.source_records import records_section
 from tracker.display import charts, formats
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.labels import SOURCE_NAMES
-from tracker.display.pages import (
-    DATA_PATH,
-    DATA_TITLE,
-    ERROR_LABEL,
-    INCLUSION_HEADING,
-    PUBLISHED_DATASETS_HEADING,
-)
+from tracker.display.labels import SOURCE_NAMES, translated
+from tracker.display.pages import DATA_PATH, DATA_TITLE
 from tracker.display.texts import approximate_help
 from tracker.display.views import (
     DEFINITIONS_LABELS,
     FRESHNESS_LABELS,
     SOURCES_LABELS,
     coverage_bars,
-    definitions_table,
+    definitions_tables,
     freshness_table,
     sources_table,
 )
-from tracker.schema import ORIGIN_NOTE
+from tracker.schema import ORIGIN_NOTE, SCOPE_START
 from tracker.sources import ERROR_FORM_URL, SOURCE_ALERTS_URL, SOURCES
 from tracker.sources.base import ContextSource
 
@@ -45,34 +55,11 @@ DESCRIPTION = lazy_gettext(
     "Where the data comes from, how fresh it is, and what is counted and what is not."
 )
 
-SECTIONS = {
-    "sources": lazy_gettext("Sources"),
-    "period-covered-by-each-source": lazy_gettext("Period covered by each source"),
-    "what-each-source-records": lazy_gettext("What each source records"),
-    "freshness-of-each-source": lazy_gettext("Freshness of each source"),
-    "definitions": lazy_gettext("Definitions"),
-    "what-the-data-includes": INCLUSION_HEADING,
-    "known-limits": lazy_gettext("Known limits"),
-    "report-an-error": ERROR_LABEL,
-    "published-datasets": PUBLISHED_DATASETS_HEADING,
-}
-"""The sections of the page in page order: the fixed anchor and the heading of each.
-
-The anchor is the slug of the English heading, so the French page has the same
-addresses as the English one. Each heading call of the page and the list of
-links read this table.
-"""
-
-
-def section_header(anchor: str) -> None:
-    """Draw the heading of a section of the page with its fixed anchor."""
-    st.header(str(SECTIONS[anchor]), anchor=anchor)
-
 
 def sections_list() -> None:
     """Draw the list of links to the sections of the page."""
     st.markdown(
-        "\n".join(f"- [{heading}](#{anchor})" for anchor, heading in SECTIONS.items()),
+        "\n".join(f"- {section_link(anchor)}" for anchor in SECTIONS),
         width=TEXT_WIDTH,
     )
 
@@ -85,7 +72,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
     Args:
         loaded: The published data, from `cache.load`.
-        page_of: Gives the page of an address path, for the links to Credits and About.
+        page_of: Gives the page of an address path, for the links to the other pages.
     """
     st.title(gettext("Data and method"))
     st.caption(
@@ -110,8 +97,18 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     records_section(loaded.events, table)
     freshness_section(loaded.quality, loaded.listed_sources)
     definitions_section()
-    inclusion_section(loaded.listed_sources)
+    section_header("what-the-data-includes")
+    for text in inclusion_texts(loaded.listed_sources):
+        st.markdown(text, width=TEXT_WIDTH)
+    section_header("how-the-data-is-made")
+    data_steps.steps_section(loaded.listed_sources)
     limits_section(loaded.listed_sources)
+    section_header("each-source")
+    data_sources.sections_part(loaded.events, loaded.listed_sources, page_of)
+    section_header("places")
+    data_places.places_part(loaded.events, loaded.listed_sources, page_of)
+    section_header("sources-that-are-not-used")
+    data_unused_sources.unused_sources_part()
     errors_section()
     datasets_section()
 
@@ -173,7 +170,18 @@ def sources_section(
             },
         ),
     )
-    context_notes = [
+    if notes := context_notes(listed_sources):
+        st.caption(" ".join(notes), width=TEXT_WIDTH)
+    st.page_link(credits_page, label=str(page_credits.TITLE), icon=CREDITS_ICON)
+
+
+def context_notes(listed_sources: list[str]) -> list[str]:
+    """What each listed context source holds, as its Rows cell is blank.
+
+    Args:
+        listed_sources: The sources of the Sources table, context sources included.
+    """
+    return [
         gettext(
             "%(name)s holds %(holds)s, no incidents: its Rows cell is blank.",
             name=SOURCE_NAMES[name],
@@ -182,9 +190,6 @@ def sources_section(
         for name in listed_sources
         if isinstance(adapter := SOURCES[name].adapter, ContextSource)
     ]
-    if context_notes:
-        st.caption(" ".join(context_notes), width=TEXT_WIDTH)
-    st.page_link(credits_page, label=str(page_credits.TITLE), icon=CREDITS_ICON)
 
 
 def coverage_section(table: pd.DataFrame) -> None:
@@ -278,47 +283,57 @@ def alerts_link() -> None:
 
 
 def definitions_section() -> None:
-    """Draw the table of the meaning of each domain, attribution and event status."""
+    """Draw the definitions, with a heading and a table for each field.
+
+    One table for all the fields needs a fourth column. It is then wider than a
+    phone, and the frame of `st.table` scrolls with no keyboard focus (WCAG 2.1.1).
+    """
     section_header("definitions")
-    data_table(
-        definitions_table(),
-        alt=gettext("Definitions of each domain, attribution and event status"),
-        hide_index=True,
-        column_config=column_config(DEFINITIONS_LABELS),
-    )
+    labels = translated(DEFINITIONS_LABELS)
+    for field in definitions_tables():
+        st.subheader(field.heading, anchor=field.column)
+        st.table(
+            field.table.rename(columns=labels),
+            alt=gettext(
+                'Definitions of the values of "%(field)s"', field=field.heading
+            ),
+            hide_index=True,
+        )
 
 
-def inclusion_section(listed_sources: list[str]) -> None:
-    """Draw the inclusion rule and the sentence on a state taken from a group.
-
-    The paragraph on the sources that record the country of origin of a group
-    names CEDB and EuRepoC, so it shows only when both have published rows.
+def inclusion_texts(listed_sources: list[str]) -> list[str]:
+    """The inclusion rule, then what the project does with a state that a source records.
 
     Args:
-        listed_sources: The sources of the Sources table, context sources included.
+        listed_sources: The sources of the Sources table, context sources
+            included. The paragraph on a state taken from a group shows only when
+            both of its sources are in it.
     """
-    section_header("what-the-data-includes")
-    st.markdown(
-        gettext(
-            "Every event of a category in scope that a source of the register "
-            "records is in the data, whatever its attribution. Attribution `none` "
-            "means that no state is named, or only suspicion, and then `actors` is "
-            "empty. Terrorism and common crime with no state link stay out."
+    items = [
+        Item(
+            (),
+            lazy_gettext(
+                "The data holds the events in Europe, or aimed at it, from %(year)s on, of a "
+                "category in scope, that a source in use records. The attribution does "
+                "not decide: an event that nobody attributes is in the data too. "
+                "Attribution `none` means that no state is named, or only suspicion, and "
+                "then `actors` is empty. Terrorism and common crime with no state link "
+                "stay out.",
+                year=SCOPE_START.year,
+            ),
         ),
-        width=TEXT_WIDTH,
-    )
-    st.markdown(
-        gettext(
-            "A state link is a statement by a source. The project never infers a "
-            "state from the nationality or origin of a perpetrator. When a source "
-            "records a state for an event, the event takes that state as the "
-            "source gives it, and `attributed_by` says who gives it."
+        Item(
+            (),
+            lazy_gettext(
+                "A state link is a statement by a source. The project never infers a "
+                "state from the nationality or origin of a perpetrator. When a source "
+                "records a state for an event, the event takes that state as the "
+                "source gives it, and `attributed_by` says who gives it."
+            ),
         ),
-        width=TEXT_WIDTH,
-    )
-    if data_limits.all_listed(("cedb", "eurepoc"), listed_sources):
-        st.markdown(
-            gettext(
+        Item(
+            ("cedb", "eurepoc"),
+            lazy_gettext(
                 "Some sources record as the state the country of origin of the group "
                 "that they name: CEDB for the actor types `Hacktivist` and "
                 "`Undetermined`, EuRepoC for the initiator categories "
@@ -331,12 +346,13 @@ def inclusion_section(listed_sources: list[str]) -> None:
                 "not derive it from the group.",
                 note=ORIGIN_NOTE,
             ),
-            width=TEXT_WIDTH,
-        )
+        ),
+    ]
+    return shown(items, listed_sources)
 
 
-def limits_section(listed_sources: list[str]) -> None:
-    """Draw the four known limits of the counts, then their measured counts.
+def count_limits(listed_sources: list[str]) -> list[str]:
+    """The limits of the counts, one paragraph for each.
 
     The limit on a CEDB row and the EuRepoC row of one incident shows once, here;
     its size is in the measured counts.
@@ -344,31 +360,46 @@ def limits_section(listed_sources: list[str]) -> None:
     Args:
         listed_sources: The sources of the Sources table, context sources included.
     """
+    items = [
+        Item(
+            (),
+            lazy_gettext(
+                "Counts are de-duplicated across sources only, not inside one source."
+            ),
+        ),
+        Item(
+            ("cedb", "eurepoc"),
+            lazy_gettext("A CEDB row and the EuRepoC row of one incident count twice."),
+        ),
+        Item(
+            (),
+            lazy_gettext(
+                "Counts over time follow the coverage of each source, shown in the "
+                "chart above."
+            ),
+        ),
+        Item(
+            (),
+            lazy_gettext(
+                "Some dates are to the month or the year only: the event is dated the "
+                "1st of the month that the source gives, or 1 January when the source "
+                "gives the year only."
+            ),
+        ),
+    ]
+    return shown(items, listed_sources)
+
+
+def limits_section(listed_sources: list[str]) -> None:
+    """Draw the limits of the counts, those of the method, then the measured counts.
+
+    Args:
+        listed_sources: The sources of the Sources table, context sources included.
+    """
     section_header("known-limits")
-    st.markdown(
-        gettext("Counts are de-duplicated across sources only, not inside one source."),
-        width=TEXT_WIDTH,
-    )
-    if data_limits.all_listed(("cedb", "eurepoc"), listed_sources):
-        st.markdown(
-            gettext("A CEDB row and the EuRepoC row of one incident count twice."),
-            width=TEXT_WIDTH,
-        )
-    st.markdown(
-        gettext(
-            "Counts over time follow the coverage of each source, shown in the "
-            "chart above."
-        ),
-        width=TEXT_WIDTH,
-    )
-    st.markdown(
-        gettext(
-            "Some dates are to the month or the year only: the event is dated the "
-            "1st of the month that the source gives, or 1 January when the source "
-            "gives the year only."
-        ),
-        width=TEXT_WIDTH,
-    )
+    for text in count_limits(listed_sources):
+        st.markdown(text, width=TEXT_WIDTH)
+    data_method_limits.limits_part(listed_sources)
     data_limits.measured_section(listed_sources)
 
 
