@@ -260,6 +260,8 @@ Each record holds the reason and the alternatives rejected.
   end, with the design and wording rules for the pages.
 - [Record 0008](decisions/0008-no-news-pipeline.md): the project builds no news
   pipeline, so new events come only from the event sources of the registry.
+- [Record 0009](decisions/0009-api.md): the project runs no API of its own, because
+  the published datasets already serve the readers.
 
 No record gives the reason for the hosts (Render, Docker Hub, GitHub Pages, the
 heartbeat monitor and Read the Docs).
