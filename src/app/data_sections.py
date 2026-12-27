@@ -2,8 +2,9 @@
 
 `page_data` draws the frame of the page and calls the module of each section, so a
 section cannot import `page_data`: both import this module. It holds the headings,
-the links from one section to another, and the rule that a text which names a source
-shows only when that source has published rows.
+the links from one section to another, the address of the record on the match rule,
+and the rule that a text which names a source shows only when that source has
+published rows.
 """
 
 from collections.abc import Iterable
@@ -17,6 +18,7 @@ from tracker.display.pages import (
     INCLUSION_HEADING,
     PUBLISHED_DATASETS_HEADING,
 )
+from tracker.sources import DOCS_URL
 
 SECTIONS = {
     "sources": lazy_gettext("Sources"),
@@ -36,6 +38,9 @@ The anchor is the slug of the English heading, so the French page has the same
 addresses as the English one. Each heading call of the page and the list of
 links read this table.
 """
+
+MATCH_RECORD_URL = DOCS_URL + "decisions/0004-deduplication.html"
+"""The decision record of the rule that joins the rows of one incident."""
 
 
 def section_header(anchor: str) -> None:

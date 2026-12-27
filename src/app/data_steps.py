@@ -8,7 +8,7 @@ states the value that the run applies.
 import streamlit as st
 
 from app.blocks import TEXT_WIDTH
-from app.data_sections import Item, section_link, shown
+from app.data_sections import MATCH_RECORD_URL, Item, section_link, shown
 from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.method import MAX_FETCH_AGE_DAYS, MAX_SHRINK
@@ -24,7 +24,6 @@ EUREPOC_CEDB_PAIRS = 20
 file by the same test."""
 
 STORES_URL = DOCS_URL + "high-level-design.html#stores-and-published-datasets"
-MATCH_RECORD_URL = DOCS_URL + "decisions/0004-deduplication.html"
 
 
 def build_step(listed_sources: list[str]) -> str:

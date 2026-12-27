@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 07:15+0100\n"
+"POT-Creation-Date: 2026-12-27 07:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -81,84 +81,84 @@ msgid ""
 " than the incidents."
 msgstr ""
 
-#: src/app/data_limits.py:22
+#: src/app/data_limits.py:21
 msgid "14 December 2026"
 msgstr ""
 
-#: src/app/data_limits.py:42
+#: src/app/data_limits.py:34
 msgid "Rows that the source serves"
 msgstr ""
 
-#: src/app/data_limits.py:43
+#: src/app/data_limits.py:35
 msgid "A target country, or the European Union"
 msgstr ""
 
-#: src/app/data_limits.py:47
+#: src/app/data_limits.py:39
 #, python-format
 msgid "Target on the European list of %(count)d states, or the European Union"
 msgstr ""
 
-#: src/app/data_limits.py:52 src/app/data_limits.py:65
+#: src/app/data_limits.py:44 src/app/data_limits.py:57
 msgid "Start on or after 1 January 2022"
 msgstr ""
 
-#: src/app/data_limits.py:55
+#: src/app/data_limits.py:47
 msgid "Actor type not `Criminal`, `Terrorist` or `Hobbyist`"
 msgstr ""
 
-#: src/app/data_limits.py:60
+#: src/app/data_limits.py:52
 msgid "An event type other than `Undetermined`: published"
 msgstr ""
 
-#: src/app/data_limits.py:63
+#: src/app/data_limits.py:55
 msgid "Incidents that the source serves"
 msgstr ""
 
-#: src/app/data_limits.py:64
+#: src/app/data_limits.py:56
 msgid "A start date"
 msgstr ""
 
-#: src/app/data_limits.py:68
+#: src/app/data_limits.py:60
 msgid "A receiver on the European list, or a European region code"
 msgstr ""
 
-#: src/app/data_limits.py:74
+#: src/app/data_limits.py:66
 msgid ""
 "At least one initiator that is not a criminal, a terrorist, an individual"
 " hacker or a hacker for hire with no state link"
 msgstr ""
 
-#: src/app/data_limits.py:81
+#: src/app/data_limits.py:73
 msgid "An incident type other than \"Not available\": published"
 msgstr ""
 
-#: src/app/data_limits.py:84
+#: src/app/data_limits.py:76
 msgid "Rows that the source serves, all published"
 msgstr ""
 
-#: src/app/data_limits.py:85
+#: src/app/data_limits.py:77
 msgid "Rows of the `EventData` sheet"
 msgstr ""
 
-#: src/app/data_limits.py:89
+#: src/app/data_limits.py:81
 msgid ""
 "Rows with an incident year (19 blank rows and 4 notes of the author left "
 "out): published"
 msgstr ""
 
-#: src/app/data_limits.py:97
+#: src/app/data_limits.py:89
 msgid ""
 "The steps are in the order in which the tracker applies them, so a row "
 "that fails two filters counts at the first one."
 msgstr ""
 
-#: src/app/data_limits.py:104
+#: src/app/data_limits.py:96
 msgid ""
 "The four published counts add up to the 1,832 rows of the NonCommercial "
 "dataset, which form 1,821 incidents."
 msgstr ""
 
-#: src/app/data_limits.py:113
+#: src/app/data_limits.py:105
 msgid ""
 "CEDB can record one wave of attacks as several rows, one for each "
 "affected organisation: 12 CEDB rows record the NoName057(16) DDoS attacks"
@@ -166,24 +166,24 @@ msgid ""
 "rows share their title with another CEDB row (47 titles)."
 msgstr ""
 
-#: src/app/data_limits.py:122
+#: src/app/data_limits.py:114
 msgid ""
 "EuRepoC records one row for each incident or campaign. No two EuRepoC "
 "rows have the same title."
 msgstr ""
 
-#: src/app/data_limits.py:129
+#: src/app/data_limits.py:121
 msgid ""
 "Leiden can record one long activity as one row for each period: 24 Leiden"
 " rows share their title with another Leiden row (10 titles), for example "
 "Operation Doppelganger (4 rows, May 2022 to January 2025)."
 msgstr ""
 
-#: src/app/data_limits.py:138
+#: src/app/data_limits.py:130
 msgid "EODI: 6 rows share their title with another EODI row (3 titles)."
 msgstr ""
 
-#: src/app/data_limits.py:144
+#: src/app/data_limits.py:136
 #, python-format
 msgid ""
 "The tracker keeps the rows of one source apart ([decision record 0004, "
@@ -191,17 +191,17 @@ msgid ""
 "incident."
 msgstr ""
 
-#: src/app/data_limits.py:156
+#: src/app/data_limits.py:148
 msgid "The de-duplication joins rows of EODI and Leiden only: 11 incidents."
 msgstr ""
 
-#: src/app/data_limits.py:162
+#: src/app/data_limits.py:154
 msgid ""
 "A pair matches only when both rows have coordinates, or when the place of"
 " one row, below the country, is close to the title of the other."
 msgstr ""
 
-#: src/app/data_limits.py:170
+#: src/app/data_limits.py:162
 #, python-format
 msgid ""
 "Only EODI rows have coordinates or a place below the country, so a "
@@ -209,7 +209,7 @@ msgid ""
 "0004, Match rule](%(url)s))."
 msgstr ""
 
-#: src/app/data_limits.py:179
+#: src/app/data_limits.py:171
 #, python-format
 msgid ""
 "A check of the published data of %(date)s found about 62 to 69 of the "
@@ -217,7 +217,7 @@ msgid ""
 "cyber incident that EuRepoC, CEDB or Leiden also records."
 msgstr ""
 
-#: src/app/data_limits.py:191
+#: src/app/data_limits.py:183
 msgid ""
 "By the coding of the source: of the CEDB rows of 2022 or later with a "
 "European target, CEDB codes 1,221 `Criminal` and 11 `Hobbyist`. The "
@@ -226,46 +226,46 @@ msgid ""
 "Protest (13), Political-Espionage (8) or Sabotage (4)."
 msgstr ""
 
-#: src/app/data_limits.py:204
+#: src/app/data_limits.py:196
 msgid ""
 "9 CEDB rows with the event type `Undetermined` and 1 EuRepoC incident "
 "with the incident type \"Not available\": the tracker has no category for"
 " them."
 msgstr ""
 
-#: src/app/data_limits.py:212
+#: src/app/data_limits.py:204
 msgid ""
 "23 EuRepoC incidents with a European receiver, a kept initiator and an "
 "incident type, and no start date: the tracker cannot place them in time."
 msgstr ""
 
-#: src/app/data_limits.py:220
+#: src/app/data_limits.py:212
 msgid ""
 "EuRepoC incidents that start before 2022 are left out, also when they run"
 " into 2022: about 5, for example EuRepoC 1502, the disruption of Albanian"
 " government services in July 2022, which starts on 1 May 2021."
 msgstr ""
 
-#: src/app/data_limits.py:229
+#: src/app/data_limits.py:221
 msgid ""
 "About 16 CEDB rows with no target country whose text names a European "
 "target (Europe, the EU, NATO in Europe, the Baltic states)."
 msgstr ""
 
-#: src/app/data_limits.py:237
+#: src/app/data_limits.py:229
 #, python-format
 msgid ""
 "2 CEDB rows of 2026 on Greenland, which is not on the European list of "
 "%(count)d states."
 msgstr ""
 
-#: src/app/data_limits.py:247
+#: src/app/data_limits.py:239
 msgid ""
 "In all, about 81 rows of CEDB and EuRepoC (25 + 9 + 1 + 23 + 5 + 16 + 2 ="
 " 81), against 1,248 published rows of these two sources."
 msgstr ""
 
-#: src/app/data_limits.py:256
+#: src/app/data_limits.py:248
 msgid ""
 "The Leiden dataset lists in a separate sheet 78 incidents of 2022 to 2025"
 " that its author leaves out of the dataset; the reasons that the sheet "
@@ -275,7 +275,7 @@ msgid ""
 "dataset."
 msgstr ""
 
-#: src/app/data_limits.py:270
+#: src/app/data_limits.py:262
 msgid ""
 "The GNSS interference table has no row for 6 days: 8 and 10 October 2022,"
 " 31 October 2024, 24 December 2025, 17 February 2026 and 9 May 2026. On "
@@ -284,7 +284,7 @@ msgid ""
 "interference took place."
 msgstr ""
 
-#: src/app/data_limits.py:283
+#: src/app/data_limits.py:275
 #, python-format
 msgid ""
 "The cases per month in the tracker: 77 to 199 from January 2022 to May "
@@ -296,12 +296,12 @@ msgid ""
 "change of August 2025, because no source states one."
 msgstr ""
 
-#: src/app/data_limits.py:336
+#: src/app/data_limits.py:328
 #, python-format
 msgid "Measured counts, %(date)s"
 msgstr ""
 
-#: src/app/data_limits.py:339
+#: src/app/data_limits.py:331
 #, python-format
 msgid ""
 "The counts of this part are fixed values measured on %(date)s. The rows "
@@ -312,84 +312,84 @@ msgid ""
 "not follow the filters of the app."
 msgstr ""
 
-#: src/app/data_limits.py:351
+#: src/app/data_limits.py:343
 msgid "Filters of the event sources"
 msgstr ""
 
-#: src/app/data_limits.py:355
+#: src/app/data_limits.py:347
 msgid "Filters of the event sources, with the rows left after each step"
 msgstr ""
 
-#: src/app/data_limits.py:359 src/tracker/display/labels.py:64
+#: src/app/data_limits.py:351 src/tracker/display/labels.py:64
 #: src/tracker/display/views.py:1549
 msgid "Source"
 msgstr ""
 
-#: src/app/data_limits.py:360
+#: src/app/data_limits.py:352
 msgid "Step"
 msgstr ""
 
-#: src/app/data_limits.py:362
+#: src/app/data_limits.py:354
 msgid "Rows left"
 msgstr ""
 
-#: src/app/data_limits.py:370
+#: src/app/data_limits.py:362
 msgid "What one row is in each source"
 msgstr ""
 
-#: src/app/data_limits.py:374
+#: src/app/data_limits.py:366
 msgid "Cyber incidents counted twice"
 msgstr ""
 
-#: src/app/data_limits.py:379
+#: src/app/data_limits.py:371
 msgid "Leiden `Excluded` sheet"
 msgstr ""
 
-#: src/app/data_limits.py:380
+#: src/app/data_limits.py:372
 msgid "Stanford days with no row"
 msgstr ""
 
-#: src/app/data_limits.py:381
+#: src/app/data_limits.py:373
 msgid "EUvsDisinfo cases per month"
 msgstr ""
 
-#: src/app/data_limits.py:400
+#: src/app/data_limits.py:392
 msgid "Rows that the filters leave out and that the inclusion rule can take"
 msgstr ""
 
-#: src/app/data_limits.py:404
+#: src/app/data_limits.py:396
 msgid "By a filter of the tracker:"
 msgstr ""
 
-#: src/app/data_sections.py:22 src/app/sidebar.py:203
+#: src/app/data_sections.py:24 src/app/sidebar.py:203
 msgid "Sources"
 msgstr ""
 
-#: src/app/data_sections.py:23
+#: src/app/data_sections.py:25
 msgid "Period covered by each source"
 msgstr ""
 
-#: src/app/data_sections.py:24
+#: src/app/data_sections.py:26
 msgid "What each source records"
 msgstr ""
 
-#: src/app/data_sections.py:25 src/app/page_data.py:218
+#: src/app/data_sections.py:27 src/app/page_data.py:218
 msgid "Freshness of each source"
 msgstr ""
 
-#: src/app/data_sections.py:26
+#: src/app/data_sections.py:28
 msgid "Definitions"
 msgstr ""
 
-#: src/app/data_sections.py:28
+#: src/app/data_sections.py:30
 msgid "How the data is made"
 msgstr ""
 
-#: src/app/data_sections.py:29
+#: src/app/data_sections.py:31
 msgid "Known limits"
 msgstr ""
 
-#: src/app/data_steps.py:42
+#: src/app/data_steps.py:41
 #, python-format
 msgid ""
 "**Build.** The tables of the sources of incidents are joined in one, "

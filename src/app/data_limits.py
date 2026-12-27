@@ -12,21 +12,13 @@ import pandas as pd
 import streamlit as st
 
 from app.blocks import TEXT_WIDTH, data_table
-from app.data_sections import Item, shown
+from app.data_sections import MATCH_RECORD_URL, Item, shown
 from tracker.display import formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
 from tracker.schema import EUROPEAN_STATES
-from tracker.sources import REPOSITORY_URL
 
 MEASURE_DATE = lazy_gettext("14 December 2026")
-
-DEDUP_RECORD_URL = (
-    f"{REPOSITORY_URL}/blob/"
-    "ceb7fa8f1b6fe20dbb9edc31420b097dae3f1a05/docs/decisions/0004-deduplication.md"
-)
-DUPLICATES_URL = f"{DEDUP_RECORD_URL}?plain=1#L483-L562"
-MATCH_RULE_URL = f"{DEDUP_RECORD_URL}?plain=1#L105-L156"
 
 
 @dataclass(frozen=True)
@@ -144,7 +136,7 @@ ROWS_CLOSING = lazy_gettext(
     "The tracker keeps the rows of one source apart ([decision record 0004, "
     "Duplicates in one source](%(url)s)), so each of these rows counts as one "
     "incident.",
-    url=DUPLICATES_URL,
+    url=MATCH_RECORD_URL + "#duplicates-in-one-source",
 )
 
 TWICE_SOURCES = ("eodi", "leiden", "eurepoc", "cedb")
@@ -170,7 +162,7 @@ TWICE_ITEMS = [
             "Only EODI rows have coordinates or a place below the country, so a "
             "EuRepoC, CEDB or Leiden row can join only an EODI row ([decision "
             "record 0004, Match rule](%(url)s)).",
-            url=MATCH_RULE_URL,
+            url=MATCH_RECORD_URL + "#match-rule",
         ),
     ),
     Item(
