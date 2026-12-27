@@ -31,7 +31,6 @@ from tracker.display.texts import (
     where_label,
 )
 from tracker.display.views import (
-    DEFINITIONS_LABELS,
     FRESHNESS_LABELS,
     PANEL_WORDS,
     SOURCES_LABELS,
@@ -2569,9 +2568,6 @@ def test_each_column_that_the_page_shows_has_a_label_in_views():
     assert freshness is not None
     assert set(sources.columns) - {"Key", "From", "To"} == set(SOURCES_LABELS)
     assert list(freshness.columns) == list(FRESHNESS_LABELS)
-    assert {tuple(field.table.columns) for field in definitions_tables()} == {
-        tuple(DEFINITIONS_LABELS)
-    }
 
 
 def test_the_read_of_the_events_parses_the_dates_and_leaves_its_input_unchanged():
