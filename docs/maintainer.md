@@ -66,7 +66,7 @@ they connect and when each one runs.
 | File | Runs on | Does |
 |---|---|---|
 | `ci.yml` | each pull request, each push to `main`, and a call from `deploy.yml` | The checks. It needs no secret. |
-| `data.yml` | a dispatch call of the external scheduler [each day](high-level-design.md#runs) (input `scheduled` true), and by hand | Refresh, build, publish, quality, the static front page (a call of `pages.yml` after the publish), alerts and heartbeat. One run at a time (concurrency group `data`). |
+| `data.yml` | a dispatch call of the external scheduler [each day](high-level-design.md#runs) (input `scheduled` true), and by hand | Refresh, build, publish, quality, the static front page (a call of `pages.yml` after the publish), the examples of [Load the data](load-the-data.md), alerts and heartbeat. One run at a time (concurrency group `data`). |
 | `deploy.yml` | a push to `main` that changes a file of the image | Checks, then image, deploy and a health check, and the static front page (a call of `pages.yml` after the checks, next to the image). |
 | `pages.yml` | a call from `deploy.yml` or `data.yml`, and by hand | The static front page on GitHub Pages. One deploy at a time (concurrency group `pages`, queued, never cancelled). |
 
@@ -267,6 +267,7 @@ job from `pages.yml` (it shows in the run that called it).
 | GitHub Pages, build (`pages.yml`) | The step "Build the site" is red, for example a `UserError` when the Hub cannot be read or no event passes the default filters | The cause is in the log of the step. Run `uv run tracker site` to see it: it reads the dataset on the Hub. |
 | GitHub Pages, deploy (`pages.yml`) | The step "Deploy to GitHub Pages" is red: Pages is not set to the source GitHub Actions, or the `github-pages` environment refuses the branch | Check Settings, Pages (source GitHub Actions) and Settings, Environments, `github-pages` (branch `main`), then run the job again. |
 | GitHub Pages, check (`pages.yml`) | The step "Check that both pages answer" shows a code other than 200 for `/en/` or `/fr/` after five tries: the site has no such folder, or Pages serves it late | Read the log of the step and open the page, then run the job again. The step requests only the two pages with `curl`, so it wakes nothing. |
+| Documented examples | An example of [Load the data](load-the-data.md) no longer works: a package, the Hub or the data changed. | The log gives the example and its error. Run `uv run python scripts/check_examples.py`, then correct the page or the data. This failure does not stop the publish. A warning `the service gives no answer` needs no action, unless it comes back each day: then check that the service still exists, and else remove the section HTTP requests from the page. |
 | Read the Docs | A warning or error in the docs build on Read the Docs. On a pull request it shows as a failed check; for `latest`, see Builds in the Read the Docs project. | `latest` stays on the previous version. Fix the docs and push. |
 
 A green Deploy job means that Render accepted the deploy and that the app
@@ -341,7 +342,8 @@ Three signals tell the owner that the data does not refresh.
   or ping the heartbeat monitor. A cancel by hand in a run with no failed job
   opens no issue, closes none and sends no ping.
 - The heartbeat waits for Data, Hugging Face publish and Source alerts only: a failed GitHub Pages job
-  (a call of `pages.yml`) opens the failure issue and does not stop the ping.
+  (a call of `pages.yml`) or Documented examples job opens the failure issue and does not
+  stop the ping.
 - A successful daily run pings a heartbeat monitor (an OpenStatus heartbeat
   with a period of 1 day and a grace of 1 day), with the address in
   `HEARTBEAT_URL`. A manual run without the input `scheduled` does not ping. The monitor alerts the owner

@@ -482,6 +482,8 @@ def test_the_quick_start_reads_events_of_its_dataset_and_globs_a_month_table_onl
     assert f'pd.read_parquet("hf://datasets/{dataset}/events.parquet")' in plain
     assert 'events["is_canonical"]' in plain
     assert "duckdb" not in plain
+    assert "https://hybrid-tracker.readthedocs.io/en/latest/load-the-data.html" in plain
+    assert (ROOT / "docs" / "load-the-data.md").exists()
     assert f"'hf://datasets/{dataset}/disinformation_cases/*.parquet'" in with_month
 
 

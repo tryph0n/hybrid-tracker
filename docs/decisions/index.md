@@ -16,6 +16,7 @@ The table gives the status of each record and the record that replaces it:
 | [0006. News pipeline in two stages](0006-news.md) | Superseded | 2026-11-26 | [0008](0008-no-news-pipeline.md) |
 | [0007. Changelog in the Common Changelog form](0007-changelog.md) | Accepted | 2026-11-30 | |
 | [0008. No news pipeline](0008-no-news-pipeline.md) | Accepted | 2026-12-02 | |
+| [0009. No custom API](0009-api.md) | Accepted | 2026-12-27 | |
 
 ## Change a record
 
@@ -54,4 +55,5 @@ record: such notes made records 0004 and 0005 hard to read.
 0006-news
 0007-changelog
 0008-no-news-pipeline
+0009-api
 ```

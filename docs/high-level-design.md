@@ -77,8 +77,8 @@ changes outside GitHub Actions:
 | Pull request | `ci.yml` | Lint, Tests, Docs, Changelog and Docker build check | Nothing |
 | Push to `main` | `ci.yml` | The same five jobs | Nothing |
 | Push to `main` that changes a file of the image | `ci.yml` and `deploy.yml` | In `deploy.yml`: Checks (the five jobs of `ci.yml`), then Docker image and GitHub Pages at the same time, then Deploy to Render after Docker image | The image on Docker Hub, the dashboard and the front page |
-| Daily, at 04:17 UTC | `data.yml` with the input `scheduled` | The jobs of the diagram below, then Close failure issue and Heartbeat | The three stores, the front page and the alert issues |
-| Manual, on `main` | `data.yml` | The jobs of the diagram below, and Stanford history with the input `history` | The three stores, the front page and the source alert issues. It closes no failure issue and sends no ping, unless the input `scheduled` is true |
+| Daily, at 04:17 UTC | `data.yml` with the input `scheduled` | The jobs of the diagram below and Documented examples, then Close failure issue and Heartbeat | The three stores, the front page and the alert issues |
+| Manual, on `main` | `data.yml` | The jobs of the diagram below and Documented examples, and Stanford history with the input `history` | The three stores, the front page and the source alert issues. It closes no failure issue and sends no ping, unless the input `scheduled` is true |
 | Manual, on another branch | `data.yml` | Data, which fails because the raw store accepts only `main`, then Report failure | The failure issue |
 | Front page, by hand on `main` | `pages.yml` | GitHub Pages | The front page |
 
@@ -108,14 +108,15 @@ tables from that store and checks each source. GitHub Pages waits for the
 publish, because it builds the front page from the published dataset and not
 from the files of the run.
 
-Four more jobs of `data.yml` pass nothing to the jobs of the diagram:
+Five more jobs of `data.yml` pass nothing to the jobs of the diagram:
 
 | Job | When it runs | What it does |
 | --- | --- | --- |
 | Report failure | A job of the run failed or reached its time limit. | It opens the failure issue, or comments on the open one. |
 | Close failure issue | The input `scheduled` is true, and no job of the run failed. | It closes the failure issue. |
-| Heartbeat | The input `scheduled` is true, and Data, Hugging Face publish and Source alerts did not fail. It does not wait for GitHub Pages or Stanford history. | It pings a monitor, which alerts the owner when no ping arrives. |
+| Heartbeat | The input `scheduled` is true, and Data, Hugging Face publish and Source alerts did not fail. It does not wait for GitHub Pages, Stanford history or Documented examples. | It pings a monitor, which alerts the owner when no ping arrives. |
 | Stanford history | The input `history` is true, on `main`, after Data. | It adds the older days of the Stanford table to the raw store. The next data run publishes them. |
+| Documented examples | On `main`, at the start of the run. | It runs each example of [Load the data](load-the-data.md) on the public datasets, as the run before published them. |
 
 `data.yml` has no `schedule` trigger, because GitHub does not start such a run
 on time: "The `schedule` event can be delayed during periods of high loads of
@@ -217,9 +218,10 @@ the jobs that set other permissions, which replace the default:
 | Docker image | `contents: read`, `id-token: write`, `attestations: write`, `artifact-metadata: write` | The attestation of the build provenance is signed with the OIDC token of the run. |
 | Deploy to Render | none | It has no checkout and calls no GitHub API: it calls the deploy hook with a secret. |
 
-Lint, Tests, Docs, Changelog, Docker build check, Checks and Heartbeat keep the
-default. A test compares this section with the workflow files, so a change of the
-permissions of one job fails until the table follows.
+Lint, Tests, Docs, Changelog, Docker build check, Checks, Heartbeat and
+Documented examples keep the default. A test compares this section with the
+workflow files, so a change of the permissions of one job fails until the table
+follows.
 
 Access to the stores is keyless. Each store has a Trusted Publisher with the
 repository `tryph0n/hybrid-tracker`, the branch `main` and the workflow
@@ -258,6 +260,8 @@ Each record holds the reason and the alternatives rejected.
   end, with the design and wording rules for the pages.
 - [Record 0008](decisions/0008-no-news-pipeline.md): the project builds no news
   pipeline, so new events come only from the event sources of the registry.
+- [Record 0009](decisions/0009-api.md): the project runs no API of its own, because
+  the published datasets already serve the readers.
 
 No record gives the reason for the hosts (Render, Docker Hub, GitHub Pages, the
 heartbeat monitor and Read the Docs).

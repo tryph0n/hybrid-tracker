@@ -297,12 +297,11 @@ def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():
     assert SOURCE_ALERT_LABEL not in closing
 
 
-def test_the_heartbeat_job_waits_for_the_source_alerts_job_and_not_for_history():
+def test_the_heartbeat_waits_only_for_data_publish_and_source_alerts():
     jobs = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
     )["jobs"]
-    assert "source-alerts" in jobs["heartbeat"]["needs"]
-    assert "history" not in jobs["heartbeat"]["needs"]
+    assert set(jobs["heartbeat"]["needs"]) == {"data", "publish", "source-alerts"}
 
 
 NOT_REPORTED = {"report-failure", "close-failure", "heartbeat"}

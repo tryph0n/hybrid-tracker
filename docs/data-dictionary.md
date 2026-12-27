@@ -2,12 +2,9 @@
 
 The data lists hybrid incidents reported in Europe since 2022: drone flights,
 sabotage, cyber attacks, influence operations and other hostile acts, as public
-sources record them. Two public datasets on Hugging Face hold it:
-
-- The [open dataset](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents)
-  holds the sources with an open licence, under CC BY 4.0.
-- The [NonCommercial dataset](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc)
-  holds every source, under CC BY-NC 4.0.
+sources record them. Two public datasets hold it, the open dataset and the
+NonCommercial dataset. [Load the data](load-the-data.md) shows how to choose one
+and how to read it.
 
 ## Reading the data
 
@@ -74,15 +71,6 @@ row of it is, and the dataset that holds it.
 The tables on disinformation and on GNSS interference are context tables: they hold
 no event, and no column joins them to `events`. `disinformation_cases` and
 `gnss_interference` have one file for each month.
-
-Read the data of today, or the data of a version with its tag:
-
-```python
-import pandas as pd
-
-events = pd.read_parquet("hf://datasets/sam-bot/europe-hybrid-incidents/events.parquet")
-first = pd.read_csv("hf://datasets/sam-bot/europe-hybrid-incidents@v1.0.0/eodi.csv")
-```
 
 The schema version is {{ schema_version }} today. Version 1.0.0 used other column
 names: the section

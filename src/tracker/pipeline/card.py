@@ -47,6 +47,7 @@ LICENCE_LINKS = {
 
 DOCS_URL = f"{DOCUMENTATION_URL}/en/latest/"
 DICTIONARY_URL = DOCS_URL + "data-dictionary.html"
+LOAD_URL = DOCS_URL + "load-the-data.html"
 OTHER_FAMILY = {"open": "nc", "nc": "open"}
 OTHER_LICENCE_NOTE = {
     "open": "CC BY-NC 4.0, which also holds the rows of the NonCommercial sources",
@@ -399,6 +400,11 @@ def quick_start_section(family: str, files: set[str]) -> list[str]:
             f"(`@v<version>` after the dataset id, as in `{dataset}@v<version>`) "
             "gives one upload of that version, as the Versions section says, not "
             "the newest rows."
+        ),
+        "",
+        (
+            f"[Load the data]({LOAD_URL}) gives the other ways to read the files, "
+            "and says when to use a tag."
         ),
         "",
     ]
