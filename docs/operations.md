@@ -180,7 +180,8 @@ good publish. Nothing can be undone in the raw store, because it
 3. When the deploy is live, open the app: the fault must be gone. The
    [tag of its image](https://hybrid-tracker.onrender.com/app/static/version.txt) must have
    changed. If the fault is still there, roll back to the deploy before it. If no image
-   removes it, look for the cause in the [data](#show-earlier-data).
+   removes it, re-run the newest `deploy.yml` run, then look for the cause in the
+   [data](#show-earlier-data).
 4. Undo the bad change with `git revert`, in a pull request. Merge it before any other change
    of a file of the image: the list `paths` of `deploy.yml`, which includes `README.md`.
 

@@ -109,7 +109,7 @@ def test_pins_that_agree_inside_the_range_give_no_problem(pinned, override, cli_
         ("12.4.0", None, "^12.2.0", "is None", LOCKFILE),
         ("12.4.0", "12.4.0", "latest", "Cannot read the mermaid range", "pin_problem"),
         ("12.4.0", "12.4.0", None, "Cannot read the mermaid range", "pin_problem"),
-        ("12.5-rc", "12.5-rc", "^12.2.0", "Cannot read the pinned Mermaid", LOCKFILE),
+        ("12.5.0-rc.1", "12.5.0-rc.1", "^12.2.0", "Cannot read the pinned", LOCKFILE),
     ],
 )
 def test_pin_problem_names_the_pin_or_the_range_that_is_wrong_and_its_fix(

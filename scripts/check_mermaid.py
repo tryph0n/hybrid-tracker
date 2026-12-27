@@ -6,7 +6,7 @@ docs/_build/html, so it sees every page, and parses each one with mermaid-cli.
 It first checks that the Mermaid that mermaid-cli installed is the
 `mermaid_version` of docs/conf.py, the version that the pages render with, that
 the override of scripts/mermaid/package.json holds the same version, and that
-the installed mermaid-cli accepts it in its `mermaid` range. Each failure names
+the installed mermaid-cli accepts it in its `mermaid` range. Each message names
 its fix.
 
 Usage (from the repository root, after the docs build):
@@ -132,8 +132,8 @@ def pin_problem(
             f"Cannot read the mermaid range of mermaid-cli {cli_version} "
             f"({cli_range}): expected a caret range such as ^12.2.0. Fix: write "
             "another version of mermaid-cli in scripts/mermaid/package.json, then run "
-            f"{UPDATE_LOCKFILE}, or make `pin_problem` in scripts/check_mermaid.py "
-            "read this form."
+            f"{UPDATE_LOCKFILE} and {INSTALL}, or make `pin_problem` in "
+            "scripts/check_mermaid.py read this form."
         )
     lower = tuple(int(part) for part in match.groups())
     pin = tuple(int(part) for part in pinned.split("."))
@@ -143,7 +143,7 @@ def pin_problem(
             f"docs/conf.py pins {pinned}. Fix: write a Mermaid version of this range "
             "in docs/conf.py and in overrides.mermaid of scripts/mermaid/package.json, "
             "or another version of mermaid-cli in that package.json, then run "
-            f"{UPDATE_LOCKFILE}."
+            f"{UPDATE_LOCKFILE} and {INSTALL}."
         )
     return None
 
@@ -165,7 +165,8 @@ def diagram_problem(name: str, output: str) -> str:
     Args:
         name: The diagram, as "diagram 1 of html/page.html".
         output: The error text of mermaid-cli. It tells a Mermaid parser error from
-            another failure, for example a missing browser.
+            another failure: a missing browser, or a diagram that parses and does
+            not render.
     """
     if any(marker in output for marker in PARSE_MARKERS):
         return (
@@ -173,8 +174,9 @@ def diagram_problem(name: str, output: str) -> str:
             "Fix: correct the text of the diagram in the source of the page:"
         )
     return (
-        f"mermaid-cli failed on {name}: the diagram is not the cause. "
-        f"Fix: if Chromium is missing, run {INSTALL}, else correct this error:"
+        f"mermaid-cli failed on {name}. "
+        f"Fix: if Chromium is missing, run {INSTALL}, else correct the cause that "
+        "this error names, in the diagram or in the tool:"
     )
 
 
