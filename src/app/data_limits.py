@@ -30,6 +30,15 @@ class Step:
     rows_left: int
 
 
+@dataclass(frozen=True)
+class SourcePart:
+    """A measured count of one source, under a title of its own."""
+
+    source: str
+    title: LazyString
+    text: LazyString
+
+
 STEPS = [
     Step("cedb", lazy_gettext("Rows that the source serves"), 18023),
     Step("cedb", lazy_gettext("A target country, or the European Union"), 17320),
@@ -241,9 +250,10 @@ LEFT_OUT_TOTAL = Item(
     ),
 )
 
-LEIDEN_ITEMS = [
-    Item(
-        ("leiden",),
+SOURCE_PARTS = [
+    SourcePart(
+        "leiden",
+        lazy_gettext("Leiden `Excluded` sheet"),
         lazy_gettext(
             "The Leiden dataset lists in a separate sheet 78 incidents of 2022 "
             "to 2025 that its author leaves out of the dataset; the reasons that "
@@ -252,12 +262,10 @@ LEIDEN_ITEMS = [
             "takes the events that a source records, and the author does not "
             "record these as events of the dataset."
         ),
-    )
-]
-
-STANFORD_ITEMS = [
-    Item(
-        ("stanford",),
+    ),
+    SourcePart(
+        "stanford",
+        lazy_gettext("Stanford days with no row"),
         lazy_gettext(
             "The GNSS interference table has no row for 6 days: 8 and 10 October "
             "2022, 31 October 2024, 24 December 2025, 17 February 2026 and 9 May "
@@ -265,12 +273,10 @@ STANFORD_ITEMS = [
             "served has 0 aircraft. A day with no row has no measure; it does "
             "not show that no interference took place."
         ),
-    )
-]
-
-EUVSDISINFO_ITEMS = [
-    Item(
-        ("euvsdisinfo",),
+    ),
+    SourcePart(
+        "euvsdisinfo",
+        lazy_gettext("EUvsDisinfo cases per month"),
         lazy_gettext(
             "The cases per month in the tracker: 77 to 199 from January 2022 to "
             "May 2024, 29 in June 2024, 127 to 207 from July 2024 to July 2025, "
@@ -282,7 +288,7 @@ EUVSDISINFO_ITEMS = [
             "because no source states one.",
             date=MEASURE_DATE,
         ),
-    )
+    ),
 ]
 
 
@@ -307,6 +313,19 @@ def steps_table(listed_sources: list[str]) -> pd.DataFrame:
         ],
         columns=["Source", "Step", "Rows left"],
     )
+
+
+def source_parts(listed_sources: list[str]) -> list[tuple[str, str]]:
+    """The title and the text of each measured count of one source.
+
+    Args:
+        listed_sources: The sources of the Sources table, context sources included.
+    """
+    return [
+        (str(part.title), str(part.text))
+        for part in SOURCE_PARTS
+        if all_listed((part.source,), listed_sources)
+    ]
 
 
 def heading(title: str) -> None:
@@ -367,15 +386,9 @@ def measured_section(listed_sources: list[str]) -> None:
             for text in twice:
                 st.markdown(text, width=TEXT_WIDTH)
         left_out_part(listed_sources)
-        for title, items in (
-            (lazy_gettext("Leiden `Excluded` sheet"), LEIDEN_ITEMS),
-            (lazy_gettext("Stanford days with no row"), STANFORD_ITEMS),
-            (lazy_gettext("EUvsDisinfo cases per month"), EUVSDISINFO_ITEMS),
-        ):
-            texts = shown(items, listed_sources)
-            if texts:
-                heading(str(title))
-                st.markdown(texts[0], width=TEXT_WIDTH)
+        for title, text in source_parts(listed_sources):
+            heading(title)
+            st.markdown(text, width=TEXT_WIDTH)
 
 
 def left_out_part(listed_sources: list[str]) -> None:

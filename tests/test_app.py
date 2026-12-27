@@ -27,6 +27,7 @@ from babel.messages.pofile import read_po
 from colour_helpers import config_theme
 from conftest import (
     APP,
+    EVENT_SOURCES,
     FIXTURES,
     OPEN_SOURCES,
     REAL_LOCALES,
@@ -50,6 +51,7 @@ from streamlit.testing.v1 import AppTest
 from streamlit.testing.v1.element_tree import Block as TreeBlock
 from streamlit.util import calc_hash
 from test_check_translations import check
+from test_data_page_sources import texts_not_read
 from test_data_sources import source_text
 
 import tracker
@@ -87,7 +89,14 @@ from tracker.schema import (
     PUBLISHED_COLUMNS,
     read_csv,
 )
-from tracker.sources import DATASETS, DOCS_URL, REFERENCES, SOURCES, stanford
+from tracker.sources import (
+    CONTEXT_TABLES,
+    DATASETS,
+    DOCS_URL,
+    REFERENCES,
+    SOURCES,
+    stanford,
+)
 from tracker.store import LocalBackend, Payload, Store
 
 PAGE_PATHS = [
@@ -908,14 +917,7 @@ def docs_targets() -> set[str]:
 def test_each_docs_link_of_the_data_page_names_a_page_and_a_heading_of_the_docs(
     sample_data_dir, monkeypatch, tmp_path
 ):
-    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
-    month_file = tmp_path / "2026-11.parquet"
-    month_file.write_text("not a parquet file", encoding="utf-8")
-    monkeypatch.setattr(
-        hub,
-        "fetch_month_ends",
-        lambda commit, folder: {f"{folder}/{month_file.name}": month_file},
-    )
+    publish_every_source(monkeypatch, tmp_path)
 
     at = open_page(run_app(), "data")
 
@@ -923,6 +925,19 @@ def test_each_docs_link_of_the_data_page_names_a_page_and_a_heading_of_the_docs(
     links = re.findall(rf"{re.escape(DOCS_URL)}([^)\s]*)", " ".join(page_texts(at)))
     assert links
     assert [link for link in links if link not in docs_targets()] == []
+
+
+def test_the_data_page_names_a_source_only_in_the_parts_that_the_registry_test_reads(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_every_source(monkeypatch, tmp_path)
+
+    at = open_page(run_app(), "data")
+
+    assert texts_not_read(page_texts(at)) == [], (
+        "Add the part of the page that gives these texts to `texts_by_part` in "
+        "tests/test_data_page_sources.py"
+    )
 
 
 COUNT_FORMATS = {"en": "%,d", "fr": "%'\u202f,d"}
@@ -2409,6 +2424,16 @@ def publish_with_sources(monkeypatch, tmp_path, *names):
     path = tmp_path / "with-sources.parquet"
     pd.concat(frames, ignore_index=True).to_parquet(path)
     monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
+
+
+def publish_every_source(monkeypatch, tmp_path) -> None:
+    """Serve the samples of every source of events, and the days of each context source."""
+    others = [name for name in EVENT_SOURCES if name not in OPEN_SOURCES]
+    publish_with_sources(monkeypatch, tmp_path, *others)
+    days = (date(2026, 10, 30), date(2026, 11, 3))
+    monkeypatch.setattr(
+        hub, "read_context", lambda commit: dict.fromkeys(CONTEXT_TABLES, days)
+    )
 
 
 def publish_with_cedb(monkeypatch, tmp_path, day=None):

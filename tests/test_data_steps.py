@@ -11,8 +11,8 @@ from tracker.schema import read_csv
 from tracker.sources import DOCS_URL, SOURCES
 
 
-def steps_text(listed_sources=tuple(SOURCES)) -> str:
-    return "\n".join(data_steps.steps(list(listed_sources)))
+def steps_text() -> str:
+    return "\n".join(data_steps.steps(list(SOURCES)))
 
 
 def number_in(pattern: str) -> float:
@@ -41,24 +41,6 @@ def test_the_steps_state_the_size_of_each_labelled_sample(anchor, sample):
     shown = number_in(rf"\[([\d,]+) pairs\]\([^)]+#{anchor}\)")
 
     assert shown == len(read_csv(FIXTURES / sample))
-
-
-@pytest.mark.parametrize(
-    ("missing", "absent", "present"),
-    [
-        ("eodi", "EODI", "CEDB"),
-        ("leiden", "Leiden", "CEDB"),
-        ("eurepoc", "EuRepoC", "Leiden"),
-        ("cedb", "CEDB", "Leiden"),
-    ],
-)
-def test_a_sample_shows_only_when_both_of_its_sources_have_published_rows(
-    missing, absent, present
-):
-    text = steps_text(name for name in SOURCES if name != missing)
-
-    assert absent not in text
-    assert present in text
 
 
 def test_the_seven_steps_each_link_a_page_of_the_docs():
