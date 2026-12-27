@@ -688,7 +688,7 @@ def test_each_source_shows_the_sections_and_the_sentences_of_the_listed_sources_
         "share-by-attribution",
         "cedb",
     ]
-    facts, first = [e.value for e in part if e.type == "markdown"][:2]
+    _table_note, facts, first = [e.value for e in part if e.type == "markdown"][:3]
     homepage, update, licence, dataset = facts.splitlines()
     assert homepage.rstrip() == (
         "Homepage: [https://cybereventsdatabase.org](https://cybereventsdatabase.org)"

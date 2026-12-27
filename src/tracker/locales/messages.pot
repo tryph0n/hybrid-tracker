@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 11:47+0100\n"
+"POT-Creation-Date: 2026-12-27 11:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1321,15 +1321,15 @@ msgstr ""
 msgid "Short name"
 msgstr ""
 
-#: src/app/source_shares.py:96
+#: src/app/source_shares.py:97
 msgid "Share of events by date precision"
 msgstr ""
 
-#: src/app/source_shares.py:104
+#: src/app/source_shares.py:105
 msgid "Share of the events of each source at each date precision"
 msgstr ""
 
-#: src/app/source_shares.py:108
+#: src/app/source_shares.py:110
 #, python-format
 msgid ""
 "Each row adds up to 100%% of the events of the source in the published "
@@ -1339,15 +1339,15 @@ msgid ""
 "under \"%(day)s\"."
 msgstr ""
 
-#: src/app/source_shares.py:118
+#: src/app/source_shares.py:121
 msgid "Share of events by attribution"
 msgstr ""
 
-#: src/app/source_shares.py:126
+#: src/app/source_shares.py:129
 msgid "Share of the events of each source at each attribution"
 msgstr ""
 
-#: src/app/source_shares.py:131
+#: src/app/source_shares.py:135
 #, python-format
 msgid ""
 "Each row adds up to 100%% of the events of the source in the published "

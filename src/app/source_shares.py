@@ -6,7 +6,7 @@ from typing import Any, cast
 import pandas as pd
 import streamlit as st
 
-from app.blocks import TEXT_WIDTH, column_config, data_table
+from app.blocks import TEXT_WIDTH, column_config, data_table, small
 from app.data_sections import section_link
 from tracker.display import formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
@@ -86,7 +86,8 @@ def comparison_tables(events: pd.DataFrame, listed_sources: list[str]) -> None:
     """Draw the shares by date precision and by attribution, each under its heading.
 
     Two tables and not one: they answer two questions, and one table of eight
-    shares does not fit a phone.
+    shares does not fit a phone. The notes are small text and not captions,
+    because one of them holds a link.
 
     Args:
         events: The prepared events.
@@ -103,14 +104,16 @@ def comparison_tables(events: pd.DataFrame, listed_sources: list[str]) -> None:
         DATE_PRECISION_LABELS,
         alt=gettext("Share of the events of each source at each date precision"),
     )
-    st.caption(
-        gettext(
-            "Each row adds up to 100%% of the events of the source in the published "
-            'data. With "%(approximate)s", the source gives a day and marks it as '
-            'approximate. With "%(month)s" or "%(year)s", the day is unknown. A '
-            "source that does not say when it is unsure of a day has all its days "
-            'under "%(day)s".',
-            **{value: str(label) for value, label in DATE_PRECISION_LABELS.items()},
+    st.markdown(
+        small(
+            gettext(
+                "Each row adds up to 100%% of the events of the source in the published "
+                'data. With "%(approximate)s", the source gives a day and marks it as '
+                'approximate. With "%(month)s" or "%(year)s", the day is unknown. A '
+                "source that does not say when it is unsure of a day has all its days "
+                'under "%(day)s".',
+                **{value: str(label) for value, label in DATE_PRECISION_LABELS.items()},
+            )
         ),
         width=TEXT_WIDTH,
     )
@@ -126,15 +129,17 @@ def comparison_tables(events: pd.DataFrame, listed_sources: list[str]) -> None:
         alt=gettext("Share of the events of each source at each attribution"),
         helps=ATTRIBUTION_LABELS,
     )
-    st.caption(
-        gettext(
-            "Each row adds up to 100%% of the events of the source in the published "
-            "data. %(definitions)s says what each attribution means. A share does "
-            "not say how sure an attribution is. A source that lists only incidents "
-            'linked to a state has no event under "%(none)s", so its shares do not '
-            "compare with those of a source that also lists the others.",
-            definitions=section_link("definitions"),
-            none=ATTRIBUTION_HEADERS["none"],
+    st.markdown(
+        small(
+            gettext(
+                "Each row adds up to 100%% of the events of the source in the published "
+                "data. %(definitions)s says what each attribution means. A share does "
+                "not say how sure an attribution is. A source that lists only incidents "
+                'linked to a state has no event under "%(none)s", so its shares do not '
+                "compare with those of a source that also lists the others.",
+                definitions=section_link("definitions"),
+                none=ATTRIBUTION_HEADERS["none"],
+            )
         ),
         width=TEXT_WIDTH,
     )
