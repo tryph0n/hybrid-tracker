@@ -12,7 +12,7 @@ import pandas as pd
 import streamlit as st
 
 from app.blocks import TEXT_WIDTH, data_table
-from app.data_sections import MATCH_RECORD_URL, Item, shown
+from app.data_sections import MATCH_RECORD_URL, Item, all_listed, shown
 from tracker.display import formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
@@ -303,7 +303,7 @@ def steps_table(listed_sources: list[str]) -> pd.DataFrame:
                 "Rows left": step.rows_left,
             }
             for step in STEPS
-            if step.source in listed_sources
+            if all_listed((step.source,), listed_sources)
         ],
         columns=["Source", "Step", "Rows left"],
     )

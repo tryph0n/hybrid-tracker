@@ -18,7 +18,7 @@ from tracker.display.pages import (
     INCLUSION_HEADING,
     PUBLISHED_DATASETS_HEADING,
 )
-from tracker.sources import DOCS_URL
+from tracker.sources import DOCS_URL, SOURCES
 
 SECTIONS = {
     "sources": lazy_gettext("Sources"),
@@ -71,9 +71,21 @@ class Item:
 
 
 def all_listed(sources: Iterable[str], listed_sources: Iterable[str]) -> bool:
-    """Tell if every source of `sources` is in `listed_sources`."""
-    listed = set(listed_sources)
-    return all(source in listed for source in sources)
+    """Tell if every source of `sources` is in `listed_sources`.
+
+    Args:
+        sources: The keys of `SOURCES` that a text names.
+        listed_sources: The sources of the Sources table, context sources
+            included.
+
+    Raises:
+        ValueError: A key of `sources` is not in the registry. The page lists no
+            source with that key, so the text would never show.
+    """
+    needed = set(sources)
+    if unknown := needed - SOURCES.keys():
+        raise ValueError(f"not a key of SOURCES: {', '.join(sorted(unknown))}")
+    return needed <= set(listed_sources)
 
 
 def shown(items: list[Item], listed_sources: list[str]) -> list[str]:
