@@ -212,6 +212,7 @@ the jobs that set other permissions, which replace the default:
 | Stanford history | `contents: read`, `id-token: write` | The same, for the history. |
 | Hugging Face publish | `contents: read`, `id-token: write` | The publisher signs in with the OIDC token of the run. |
 | GitHub Pages | `contents: read`, `pages: write`, `id-token: write` | It deploys the front page to GitHub Pages, which checks the OIDC token of the run. |
+| Coverage figure | `contents: read`, `actions: read` | It lists the runs of `ci.yml` and downloads the coverage figure of the last successful push run on `main`. The jobs that call `pages.yml` allow `actions: read` for it. |
 | Source alerts | `contents: read`, `issues: write` | It opens, comments on or closes the source alert issues. |
 | Report failure | `issues: write` | It opens or comments on the failure issue. |
 | Close failure issue | `issues: write` | It closes the failure issue. |
