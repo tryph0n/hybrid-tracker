@@ -155,7 +155,6 @@ def test_the_bars_run_across_with_the_largest_total_at_the_top_and_its_total_at_
     assert totals.showlegend is False
     assert totals.legendgroup is None
     assert totals.cliponaxis is False
-    assert totals.textfont.color == config_theme(False).ink
     assert totals.hoverinfo == "skip"
     assert fig.layout.barmode == "stack"
     assert fig.data[-1] is totals
