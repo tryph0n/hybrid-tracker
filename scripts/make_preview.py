@@ -27,7 +27,7 @@ from tracker.addresses import SITE_URL
 from tracker.display.design import theme_colours
 from tracker.display.texts import SITE_NAME
 from tracker.paths import APP_FONT, STATIC_DIR
-from tracker.pipeline.card import INTRO
+from tracker.pipeline.card import intro_sentence
 
 PREVIEW = STATIC_DIR / "preview.png"
 SIZE = (1200, 630)
@@ -63,7 +63,7 @@ def main() -> None:
     first, second = " ".join(words[:half]), " ".join(words[half:])
     draw.text((MARGIN, 120), first, font=title, fill=TITLE_COLOUR)
     draw.text((MARGIN, 230), second, font=title, fill=TITLE_COLOUR)
-    sentence = INTRO["nc"].split(". ")[0] + "."
+    sentence = intro_sentence("nc")
     lines = textwrap.wrap(sentence, DESCRIPTION_WIDTH)
     for row, line in enumerate(lines):
         draw.text((MARGIN, 380 + row * 50), line, font=body, fill=TEXT_COLOUR)

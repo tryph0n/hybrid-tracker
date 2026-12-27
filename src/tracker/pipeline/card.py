@@ -102,6 +102,11 @@ INTRO = {
 }
 
 
+def intro_sentence(family: str) -> str:
+    """The first sentence of the introduction of one card, as a plain sentence."""
+    return INTRO[family].split(". ")[0].rstrip(".") + "."
+
+
 def versions_path(family: str) -> Path:
     """Path of the file that holds the "Versions" section of one family."""
     return CARDS_DIR / f"versions-{family}.md"
