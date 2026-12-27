@@ -127,6 +127,9 @@ REPOSITORY_URL = "https://github.com/tryph0n/hybrid-tracker"
 DOCUMENTATION_URL = "https://hybrid-tracker.readthedocs.io"
 """The home page of the documentation site, without a trailing slash."""
 
+DOCS_URL = f"{DOCUMENTATION_URL}/en/latest/"
+"""The documentation of `main`. The name of a page follows it."""
+
 ERROR_FORM_URL = f"{REPOSITORY_URL}/issues/new?template=data-error.yml"
 """The form that reports an error in the data."""
 

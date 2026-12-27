@@ -190,7 +190,7 @@ jobs:
           else
             gh issue create --label pipeline-failure \
               --title "Pipeline run failed" \
-              --body "A $GITHUB_EVENT_NAME run of the pipeline failed: $RUN_URL. See the runbook in the maintainer guide. The next successful daily run closes this issue."
+              --body "A $GITHUB_EVENT_NAME run of the pipeline failed: $RUN_URL. See [what to do about each failed job](https://hybrid-tracker.readthedocs.io/en/latest/operations.html#data-run) on the Operations page. The next successful daily run closes this issue."
           fi
 
   # One issue per source with a cause, with the label source-alert (not the label

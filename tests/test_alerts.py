@@ -1,10 +1,12 @@
 """The alert issues: one per source, open while a cause remains."""
 
 import json
+import re
 import subprocess
 
 import pytest
 import yaml
+from conftest import ROOT
 from workflow_helpers import workflow
 
 from tracker.errors import UserError
@@ -98,10 +100,12 @@ def test_the_alert_stays_open_while_a_cause_remains_and_closes_with_the_last(
 
 
 HEADING = "Failed download (not a cause by itself, it keeps no issue open):"
-CLOSING = (
-    "See the runbook in the maintainer guide. This issue closes on the first "
-    "run in which the source has no cause."
+OPERATIONS = "https://hybrid-tracker.readthedocs.io/en/latest/operations.html"
+HELP = (
+    f"See [what to do about each cause]({OPERATIONS}#source-alert) on the "
+    "Operations page."
 )
+CLOSING = "This issue closes on the first run in which the source has no cause."
 NO_ROW = {"cause": "no row in the clean table", "at": None}
 
 
@@ -130,6 +134,7 @@ OPEN_ISSUE = [{"number": 1, "title": TITLE}]
             (
                 f"The run {RUN} still finds a cause for this source:\n\n"
                 f"- no row in the clean table\n\n{HEADING}\n\n- {DOWNLOAD}"
+                f"\n\n{HELP}"
             ),
         ),
         (
@@ -148,7 +153,7 @@ OPEN_ISSUE = [{"number": 1, "title": TITLE}]
             (
                 f"The source `eodi` has a cause in the run {RUN}:\n\n"
                 f"- no row in the clean table\n\n{HEADING}\n\n- {DOWNLOAD}"
-                f"\n\n{CLOSING}"
+                f"\n\n{HELP} {CLOSING}"
             ),
         ),
         (
@@ -160,7 +165,7 @@ OPEN_ISSUE = [{"number": 1, "title": TITLE}]
                 f"- refresh failed: ValueError: bad file (from the run of "
                 f"{EARLIER_RUN})\n"
                 f"- no successful fetch since 2026-11-26 (more than 3 days)\n\n"
-                f"{HEADING}\n\n- {DOWNLOAD}"
+                f"{HEADING}\n\n- {DOWNLOAD}\n\n{HELP}"
             ),
         ),
     ],
@@ -285,6 +290,29 @@ def test_run_gh_raises_with_the_gh_message(tmp_path, monkeypatch, script, messag
         alerts.run_gh(["issue", "create", "--body", "ALERT TEXT"])
 
     assert str(error.value) == f"gh issue create failed: {message}"
+
+
+def test_the_failure_issue_links_the_run_and_the_fixes_of_a_failed_job(
+    tmp_path, monkeypatch
+):
+    calls = tmp_path / "calls"
+    fake_gh_on_path(tmp_path, monkeypatch, f'echo "$@" >> "{calls}"')
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("RUN_URL", RUN)
+    script = workflow("data.yml")["jobs"]["report-failure"]["steps"][0]["run"]
+
+    subprocess.run(["bash", "-e", "-c", script], check=True)
+
+    created = calls.read_text(encoding="utf-8").splitlines()[-1]
+    assert created.startswith("issue create")
+    assert f"{RUN}. " in created
+    assert f"({OPERATIONS}#data-run)" in created
+
+
+def test_the_sections_that_the_alert_texts_link_exist():
+    page = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+    headings = re.findall(r"^#+ (.+)$", page, re.MULTILINE)
+    assert {"Data run", "Source alert"} <= set(headings)
 
 
 def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():
