@@ -101,7 +101,8 @@ def start_from_link(
     """Set the value of a filter from the address, once for each session or on a new token.
 
     The address carries the codes of the values, not their shown names, so a
-    link keeps its meaning in any language.
+    link keeps its meaning in any language. `bind="query-params"` of Streamlit
+    writes the shown names, so the widgets do not use it.
 
     Args:
         key: The key of the filter, also its name in the address.
@@ -158,6 +159,7 @@ def render(
     """
     defaults = filter_defaults(published)
     new = use_link_token()
+    # Domains comes before Categories, whose options and default depend on it.
     start_from_link(PERIOD_KEY, list(PERIODS), defaults[PERIOD_KEY], from_address=new)
     start_from_link(SOURCES_KEY, published, defaults[SOURCES_KEY], from_address=new)
     start_from_link(DOMAINS_KEY, DOMAINS, defaults[DOMAINS_KEY], from_address=new)

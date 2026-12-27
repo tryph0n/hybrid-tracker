@@ -7,7 +7,13 @@ language, a new count in the text), the browser goes on to send the old text,
 and the next run drops the value (Streamlit issue 17175). The functions here
 write the value again to the session state when only its text changed, so that
 Streamlit sends the new text. A keyed widget whose text can change in a session
-is drawn through them. Remove them when a Streamlit release fixes the issue.
+is drawn through them. `st.radio` and `st.select_slider` have the same fault, so
+the first use of one needs a function here.
+
+With `index=` or `default=`, Streamlit logs once for each process that the widget
+was "created with a default value but also had its value set via the Session State
+API". The line is harmless. Remove the module when a Streamlit release fixes the
+issue (draft fix: pull request 17232).
 """
 
 from collections.abc import Callable, Sequence

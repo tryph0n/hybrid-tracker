@@ -16,6 +16,8 @@ from tracker.display.views import default_filters
 from tracker.paths import STATIC_DIR
 
 st.set_page_config(layout="wide", page_icon=STATIC_DIR / "favicon.svg")
+# With the sidebar closed, the header shows `icon_image`: the wordmark is wider and
+# pushed one entry of the menu into a "more" item at a width of 960 px.
 st.logo(STATIC_DIR / "logo.svg", size="large", icon_image=STATIC_DIR / "favicon.svg")
 
 view = view_state()

@@ -63,6 +63,8 @@ TEXT_WIDTH = 680
 
 About 80 characters or fewer per line, the limit of WCAG 2.2 1.4.8 (AAA). Streamlit
 caps a width in pixels at the width of its parent, so a narrow window is unchanged.
+Each call gets the width as an argument. A page cannot replace `st.markdown` for its
+own run, because every session shares the module `st`.
 """
 
 PHONE_COLUMNS = 5
@@ -251,7 +253,8 @@ def incidents_bar(incidents: int, theme: Theme) -> "ColumnConfig":
 
     The count tables of the Overview and of the Actors page share the scale of
     the bars: a count over the incidents of the selection, in the text colour of
-    the theme.
+    the theme. The scale ends at 1 or more, because Streamlit shows an error in
+    each cell when the end equals the start.
 
     Args:
         incidents: The incidents of the selection, the end of the scale.
@@ -755,6 +758,9 @@ def data_table(data: pd.DataFrame, *, alt: str, **options: Any) -> Any:
     table, and a touch screen always shows it. Without the space it hides the
     end of a text there. Each table of the app that has a toolbar goes through
     this function, so no caller has to think of the space.
+
+    Streamlit drops the pins of a table when its pinned columns take more than
+    60 % of its width: give a pinned column no large `width`.
 
     Args:
         data: The table.
