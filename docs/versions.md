@@ -15,26 +15,39 @@ new source or a mapping fix, follow [Add or change a source](add-a-source.md), t
 1. Change `src/tracker/schema.py`. Write one comment on the line of each column, because
    the data dictionary shows it. Keep the lists and the constants in the form that they
    have: `docs/conf.py` reads them without importing the file, and the docs build fails on
-   a form that it cannot read. A new category also needs its domain in `CATEGORY_DOMAINS`.
+   a form that it cannot read. A column can also go in other lists of the file:
+   - `NUMERIC_COLUMNS`, for a number. Without it, the build publishes the column as text,
+     and no test fails.
+   - `ALLOWED_VALUES`, for a fixed list of values.
+   - `REQUIRED`, for a column that is never empty.
+
+   A new category also needs its domain in `CATEGORY_DOMAINS`.
 2. Fill a new column in each event adapter of `src/tracker/sources/`, with `None` when the
    source has no such field.
 3. In `src/tracker/display/labels.py`, give a new column its name in `FIELD_LABELS`. Give a
-   new value its label, and its meaning when its list has one. Then
-   [translate them](app.md#change-a-text).
+   new value its label, and its meaning when its list has one. A new domain also needs
+   [a colour](add-a-source.md#register-the-source). Then
+   [translate the texts](app.md#change-a-text).
 4. In `prepare_events` of `src/tracker/display/views.py`, add a new or renamed column,
-   empty, when the data does not have it. Without this, the app fails on the data of an
-   older version.
-5. For a renamed or removed column, find its readers with `git grep <old name>`. For
-   `event_status` or `attribution`, also correct
-   [Reading the data](data-dictionary.md#reading-the-data).
+   empty, when the data does not have it. Without this, the CSV download fails on the data
+   of an older version, and so does each page that reads the column.
+5. For a renamed or removed column, find its readers with `git grep <old name>`. For any
+   change to `event_status`, `drone_presence` or `attribution`, a new value included, also
+   correct [Reading the data](data-dictionary.md#reading-the-data).
 6. Update the sample events in `tests/fixtures/events/`. They have the columns of
    `COLUMNS`, in the same order.
-7. On a [local store](add-a-source.md#how-a-source-runs) that you filled with the code of
-   `main`, run `uv run tracker rebuild`, then `uv run tracker build`. The rebuild reads the
-   stored files, so each difference comes from your change. If the change drops rows on
-   purpose, add `--allow-shrink` to the rebuild.
+7. Compare the data before and after your change, on a
+   [local store](add-a-source.md#how-a-source-runs) that you filled with the code of `main`:
+   - with the code of `main`, run `uv run tracker build --out /tmp/before`;
+   - with your code, run `uv run tracker rebuild`, then
+     `uv run tracker build --out /tmp/after`. If the change drops rows on purpose, add
+     `--allow-shrink` to the rebuild.
+
+   The rebuild reads the stored files, so each difference between the two folders comes from
+   your change.
 8. [Raise the data version](#raise-the-data-version), then [run the checks](checks.md).
-9. Right after the merge, run `TRACKER_STORE=hf uv run tracker rebuild`, then
+9. Right after the merge, pull `main` and run `TRACKER_STORE=hf uv run tracker rebuild`,
+   with `--allow-shrink` if step 7 needed it. Then start
    [the data run](maintainer.md#run-the-data-run-by-hand). The data run refreshes the live
    sources only, so without the rebuild a static source keeps its old columns and values.
    Until the data run ends, the new app reads the data of the old version.
@@ -51,8 +64,10 @@ new source or a mapping fix, follow [Add or change a source](add-a-source.md), t
    `cards/versions-nc.md`, in the form of the sections below it. Say what changed, and how
    to go from the old version to the new one. When the version changes nothing in one of
    the two datasets, say that there.
-3. Write the trailer `Data-Version` in the last paragraph of the squash commit message, with
-   the other footers. It becomes the entry of the changelog, in the imperative mood:
+3. Write the trailer `Data-Version` in the last paragraph of the commit that raises
+   `SCHEMA_VERSION`, with the other footers: the `Changelog` check of the pull request reads
+   it there. Write it also in the last paragraph of the squash commit message. It becomes
+   the entry of the changelog, in the imperative mood:
 
    ```text
    Data-Version: 2.7.0 add the table gnss_interference (NonCommercial dataset only)
@@ -104,7 +119,7 @@ change merged since the last one, from any milestone. Until 1.0.0, raise the min
      [leaves out](#what-the-draft-leaves-out).
 4. Commit `pyproject.toml`, `uv.lock` and `CHANGELOG.md`, with the commit that sets the
    version last. Then run `uv run python scripts/check_changelog.py`. The check reads the
-   commits, not your uncommitted files.
+   version from the commits, so it sees the new one only after this commit.
 5. Squash-merge the pull request, then pull `main`.
 6. Tag the squash commit: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`.
 7. Copy the section of the release to a file, and add under it the facts that are not
