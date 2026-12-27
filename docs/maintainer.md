@@ -11,10 +11,10 @@ the dashboard, see the [home page](index.md).
   names and threat groups, the older days of Stanford, and the corrections by hand.
 - [Change the app](app.md): a page, a filter, a text and its French, the data that the
   dashboard reads, and the files of the maps.
+- [Change the schema or release](versions.md): a column or an allowed value, the data
+  version and its tags, the changelog and the release of the project.
 - [Run the data run by hand](#run-the-data-run-by-hand): after a merge, or for a
   missed day.
-- [Change the schema](#change-the-schema): the data version and its tags.
-- [Release](#release): the changelog, the tag and the notes.
 - [Runbook](#runbook) and [Alerts](#alerts): the cause and the fix of a failed run,
   and the signals that tell you of it.
 - [Rotate a credential](#rotate-a-credential) and [Roll back](#roll-back): a new
@@ -57,60 +57,6 @@ not accepted.
 A new service, a new storage layer, a new framework or a major version of the schema
 needs a decision record. The [decision log](decisions/index.md) says how to add one.
 
-## Change the schema
-
-A new or renamed column changes every stored file. Update every adapter, run
-`uv run tracker rebuild` (a raw store needed, no download: it replays the
-stored payloads, so the diff shows only the schema change; add `--allow-shrink`
-if the change drops rows on purpose), and update `tests/fixtures/events/` and the `HEADER` in
-`tests/test_ingest.py`. `docs/conf.py` reads
-`schema.py` without importing it: keep `COLUMNS`, `CLUSTER_COLUMNS`, `REQUIRED`
-and the lists of `ALLOWED_VALUES` as literal lists, and one comment on each
-column line. It reads in the same way `SOURCE_COLUMNS` of `schema.py` and
-`COLUMNS` of `pipeline/quality.py`, with the comment on the line of each name, and
-`EUROPEAN_STATES` of `schema.py`, a `frozenset` of literals. It also reads
-`SCOPE_START` of `schema.py`, `LAT_RANGE`, `LON_RANGE` and `RECHECK_DAYS` of
-`sources/stanford.py` and `HEAD_DAYS` and `FULL_INTERVAL` of
-`sources/euvsdisinfo.py` for the data dictionary: keep them as a literal, a tuple
-of literals, `timedelta(days=N)` and `date(Y, M, D)`.
-`CLUSTER_COLUMNS` are for the published tables only: the build adds
-them (`tracker.pipeline.dedup`), and `validate` on a clean table does not ask for them.
-
-A renamed column also changes `src/streamlit_app.py` and
-`src/tracker/display/labels.py`, and for `event_status`
-or `attribution`, the section
-[Reading the data](data-dictionary.md#reading-the-data) of the data dictionary.
-
-Raise `SCHEMA_VERSION` in `src/tracker/schema.py`. The data version changes
-by this rule (record 0007):
-
-- Major: a column, table, file or value is removed or renamed.
-- Minor: any other change of form, a new source included.
-- Patch: a fix of values that the processing of the project produced wrongly,
-  with the same columns, tables, types and allowed values.
-- A daily refresh changes no version.
-
-Write the trailer `Data-Version: <version> <change in the imperative mood>` in
-the last paragraph of the squash commit message, with the other footers
-(`Closes #n`). For example: `Data-Version: 2.7.0 add the table gnss_interference
-(NonCommercial dataset only)`. It gives the data entry of the changelog and
-replaces the usual entry of that commit. With two or more commits, the default
-squash message lists the commits: move the trailer to the last paragraph before
-the merge. The `Changelog` check reports a missing trailer.
-
-Add an entry with the mapping from the old version to the
-`Versions` section of `cards/versions-open.md`, and of `cards/versions-nc.md`
-for the new dataset. The publish job tags each dataset `v<SCHEMA_VERSION>` on
-the last commit of the first publish with that version that finishes. Check the tags after the
-first run on `main`. The run token may not be allowed to create a tag. Then the
-job warns and goes on, and the run summary gives the tag and the commit. Create
-the tag by hand with your own login (the tag is never moved or recreated):
-
-```bash
-hf repos tag create sam-bot/europe-hybrid-incidents v<SCHEMA_VERSION> --repo-type dataset --revision <last commit of the publish>
-hf repos tag create sam-bot/europe-hybrid-incidents-nc v<SCHEMA_VERSION> --repo-type dataset --revision <last commit of the publish>
-```
-
 ## Pipeline
 
 Four workflows in `.github/workflows/` run the system. The section
@@ -120,7 +66,7 @@ they connect and when each one runs.
 | File | Runs on | Does |
 |---|---|---|
 | `ci.yml` | each pull request, each push to `main`, and a call from `deploy.yml` | The checks. It needs no secret. |
-| `data.yml` | a dispatch call of the external scheduler each day at 04:17 UTC (input `scheduled` true), and by hand | Refresh, build, publish, quality, the static front page (a call of `pages.yml` after the publish), alerts and heartbeat. One run at a time (concurrency group `data`). |
+| `data.yml` | a dispatch call of the external scheduler [each day](high-level-design.md#runs) (input `scheduled` true), and by hand | Refresh, build, publish, quality, the static front page (a call of `pages.yml` after the publish), alerts and heartbeat. One run at a time (concurrency group `data`). |
 | `deploy.yml` | a push to `main` that changes a file of the image | Checks, then image, deploy and a health check, and the static front page (a call of `pages.yml` after the checks, next to the image). |
 | `pages.yml` | a call from `deploy.yml` or `data.yml`, and by hand | The static front page on GitHub Pages. One deploy at a time (concurrency group `pages`, queued, never cancelled). |
 
@@ -185,7 +131,8 @@ keep `if:` out of these jobs, so a required check always runs.
   does not publish: the next daily or manual run does. The job creates the
   tag `v<SCHEMA_VERSION>` on the last commit of the publish when it does not exist, and never moves or deletes a
   tag. If the Hub refuses the tag, the job warns, goes on, and the run summary
-  gives the tag and the commit: see [Change the schema](#change-the-schema).
+  gives the tag and the commit: see
+  [Create a tag by hand](versions.md#create-a-tag-by-hand).
 - Render redeploys the tag of the run on every `deploy.yml` run, also when the
   tag did not change. The job then polls
   `/app/static/version.txt` on the public address for 10 minutes at most, until
@@ -316,7 +263,7 @@ job from `pages.yml` (it shows in the run that called it).
 | Deploy to Render | Render rejected the hook call: 404, the hook URL is old or wrong; 400, the image is not in the repository of the Render service; 409, the service is suspended or the workspace cannot deploy. Or the step "Wait for the new image to answer" failed: the app did not serve the tag of the run at `/app/static/version.txt` within 10 minutes, because the new image does not start or Render keeps the old one | 404: copy the hook from Render (Settings, Deploy Hook) and set the secret again. 400: make `DOCKER_IMAGE` the repository of the Render service. 409: resume the service. Wait failure: read the deploy logs in Render, check `PORT` and the health check path, and open the app address to see which tag it serves. Then re-run the failed `deploy.yml` run. |
 | Hugging Face publish | `invalid_grant`: the Trusted Publisher claims do not match, or one of the two datasets has no Trusted Publisher; or a Hugging Face outage | Check the Trusted Publisher settings, then run the job again. The upload is idempotent. |
 | Hugging Face publish | "Read-back failed": the downloaded dataset commit does not hold the same bytes as the build folder, or still holds a deleted file: a file that the upload skipped, or that differs on the Hub | Run the job again, then compare the files on the Hub. |
-| Hugging Face publish | A warning "Could not create the tag": the run token cannot create tags | Create the tag by hand, see [Change the schema](#change-the-schema). |
+| Hugging Face publish | A warning "Could not create the tag": the run token cannot create tags | [Create the tag by hand](versions.md#create-a-tag-by-hand). |
 | GitHub Pages, build (`pages.yml`) | The step "Build the site" is red, for example a `UserError` when the Hub cannot be read or no event passes the default filters | The cause is in the log of the step. Run `uv run tracker site` to see it: it reads the dataset on the Hub. |
 | GitHub Pages, deploy (`pages.yml`) | The step "Deploy to GitHub Pages" is red: Pages is not set to the source GitHub Actions, or the `github-pages` environment refuses the branch | Check Settings, Pages (source GitHub Actions) and Settings, Environments, `github-pages` (branch `main`), then run the job again. |
 | GitHub Pages, check (`pages.yml`) | The step "Check that both pages answer" shows a code other than 200 for `/en/` or `/fr/` after five tries: the site has no such folder, or Pages serves it late | Read the log of the step and open the page, then run the job again. The step requests only the two pages with `curl`, so it wakes nothing. |
@@ -410,10 +357,10 @@ with `scheduled` true (`gh workflow run data.yml -f scheduled=true`) starts a
 missed daily run.
 
 The external scheduler lives outside this repository. It sends the dispatch
-call of `data.yml` with `scheduled` true at 04:17 UTC. Its GitHub token has the
-repository permission "Actions: write" on this repository only. Create a new
-token before the old one expires, and put it in the scheduler, not in the
-repository settings.
+call of `data.yml` with `scheduled` true, at the time that
+[Runs](high-level-design.md#runs) gives. Its GitHub token has the repository
+permission "Actions: write" on this repository only. Create a new token before
+the old one expires, and put it in the scheduler, not in the repository settings.
 
 ## Rotate a credential
 
@@ -443,73 +390,6 @@ repository settings.
   dataset revision (see [Dashboard data](app.md#dashboard-data)). The app then
   reads that revision. For a live source, the next publish moves `main` of the
   dataset again, so unset the variable to follow `main`.
-
-## Release
-
-The version is written by hand in `pyproject.toml` only. The package reads it
-from its metadata (`tracker.__version__`).
-
-A release comes at the end of each milestone, when its last issue closes. It
-covers each change merged since the last release, from any milestone. Until
-1.0.0, each release raises the minor version (0.2.0, 0.3.0). The code version
-and the data version are two separate lines: a data version does not set the
-code version (records 0003 and 0007).
-
-`CHANGELOG.md` follows [Common Changelog](https://common-changelog.org/). The
-file changes only in a release pull request.
-
-- The file has the heading `# Changelog` and then only releases, newest first.
-  It has no `[Unreleased]` section. A release heading is `## [X.Y.Z] - YYYY-MM-DD`,
-  and the version links to its GitHub release.
-- The categories come in this order: Changed, Added, Removed, Fixed. In a
-  category, the breaking changes come first, then the data entries, then the
-  other changes, newest first. A breaking change has the prefix `**Breaking:** `.
-- An entry is the description of the commit in the imperative mood, and ends
-  with one link to its commit. It has no type, scope, pull request number or
-  author name.
-- A data entry has the prefix `**[Data X.Y.Z](<card section>):**`, from the
-  trailer `Data-Version` of the commit. A major data version also has the
-  prefix `**Breaking:** `.
-- A commit that breaks a reader and whose type is hidden in the changelog
-  (`docs`, `ci`, `test`, `style`, `chore`) is marked breaking (`!`), so that the
-  draft holds it.
-- The sections of the file are the notes of the GitHub release. They hold only
-  a notice and change groups. Facts that are not changes go after the section,
-  in the notes of the release only.
-
-Steps:
-
-1. In one pull request, set `version` in `pyproject.toml` and run `uv lock`.
-2. Write the draft of the new release and add it at the top of `CHANGELOG.md`:
-   `uv run git-cliff --unreleased --tag vX.Y.Z --prepend CHANGELOG.md`. The
-   draft reads the merged commits, and needs the full history and the tags.
-   For the first release under these rules only: also remove the `[Unreleased]`
-   section, its link line at the end of the file, and the four lines of text
-   between the `# Changelog` heading and the first section. Take from the
-   `[Unreleased]` text the facts that a commit title lacks.
-3. Edit the draft by hand: remove noise (a `build` commit that changes only
-   development dependencies), rephrase an unclear entry, merge related changes,
-   skip changes that cancel each other, move an entry whose category is wrong
-   (a `feat` that changes an existing behaviour), and add the entries of the
-   changes with a hidden type that users see (a `docs` commit for a new
-   documentation). Keep one commit link at the end of each entry.
-4. Commit the change of `version`, `uv.lock` and `CHANGELOG.md`, with the commit
-   that sets the new version as the last commit. Then run
-   `uv run python scripts/check_changelog.py`. The check reads the committed
-   history, so it sees the new version only after this commit. In this pull
-   request it fails until each data version up to this commit has its data
-   entry in the file.
-5. Squash-merge it with a Conventional Commits title, then pull `main`.
-6. Tag the squash commit: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`.
-7. Publish the release with the section as its notes: copy the section of
-   `CHANGELOG.md` to a file, then run `gh release create vX.Y.Z --verify-tag --notes-file <file>`.
-8. Check that the release page shows the notes.
-
-To see the changes not yet released, run `uv run git-cliff --unreleased`.
-
-A trailer forgotten on `main` is fixed by a pull request that adds a
-`commit_preprocessors` line for that commit in `cliff.toml`, because the
-history of `main` is never rewritten.
 
 ## Security
 

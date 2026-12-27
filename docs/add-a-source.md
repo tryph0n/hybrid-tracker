@@ -124,7 +124,7 @@ The tests check the credit and the translations, not the other texts.
   to renew it in [Rotate a credential](maintainer.md#rotate-a-credential). Never write its
   value in the repository, a log or an issue.
 - [ ] Raise the minor number of `SCHEMA_VERSION`, with the card entries and the
-  `Data-Version` trailer: [Change the schema](maintainer.md#change-the-schema).
+  `Data-Version` trailer: [Raise the data version](versions.md#raise-the-data-version).
 - [ ] [Run the checks](checks.md). None of them downloads from a source.
 - [ ] After the merge,
   [run the data run by hand](maintainer.md#run-the-data-run-by-hand). Its summary gives
@@ -173,7 +173,7 @@ second command. A local run of EUvsDisinfo needs
 3. Run `uv run tracker rebuild <name>` and compare the two tables. Both come from the same
    files, so each difference comes from your fix.
 4. Raise the patch number of `SCHEMA_VERSION`:
-   [Change the schema](maintainer.md#change-the-schema).
+   [Raise the data version](versions.md#raise-the-data-version).
 5. After the merge, run `TRACKER_STORE=hf uv run tracker rebuild <name>`, then
    [the data run](maintainer.md#run-the-data-run-by-hand).
 

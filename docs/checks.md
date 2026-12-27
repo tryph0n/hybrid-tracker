@@ -126,7 +126,7 @@ check and their fix:
 | `Docs` | The log says `mermaid-cli failed`. | The diagram is not the cause: read the error under it. If Chromium is missing, run `npm ci --prefix scripts/mermaid` again. |
 | `Docs` | The log names Mermaid versions that do not agree, or a version or range that it cannot read. | Follow the steps of [Upgrade Mermaid or Streamlit](#upgrade-mermaid-or-streamlit). |
 | `Changelog` | The commit that changes `SCHEMA_VERSION` has no `Data-Version` trailer, or a wrong one. | Correct the trailer in the commit message. For a commit on `main`, add a `commit_preprocessors` line to `cliff.toml`. |
-| `Changelog` | A release has no entry for a data version, or an entry with no commit link at its end. | Add the entry or the link to `CHANGELOG.md` ([Release](maintainer.md#release)). |
+| `Changelog` | A release has no entry for a data version, or an entry with no commit link at its end. | Add the entry or the link to `CHANGELOG.md` ([Release](versions.md#release)). |
 | `Docker build check` | The image does not build, or the container does not start, answer or warm up. | The log shows the build error or the log of the container. Run `docker build .` and correct the cause. |
 | `Docker build check` | A browser test fails. | The log names the page and the fault. The artifact `browser-screenshots` of the run shows the pages. |
 

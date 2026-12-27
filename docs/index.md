@@ -27,6 +27,7 @@ maintainer
 add-a-source
 app
 checks
+versions
 ```
 
 ```{toctree}
