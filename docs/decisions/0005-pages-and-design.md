@@ -3,6 +3,351 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+## In short
+
+We keep Streamlit as the front end. Only `src/app/` and the two entry points,
+`src/streamlit_app.py` and `src/start.py`, import it. The data, the filters, the
+charts and the translations are in `src/tracker/` and run without it, so another
+front end can replace the app.
+
+- A static front page covers two limits. It opens at once while the free Render
+  service takes about one minute to restart, and it carries the link preview,
+  which Streamlit cannot set.
+- English is the default language, and gettext gives the French.
+- Each page answers one question. Only the Overview sums up the other pages, and
+  it links to them.
+- Each domain has one fixed colour in each theme. The title of a chart says what
+  the chart counts, not a conclusion, and the page gives the limits of the counts.
+- The interface never says that a state did something. It says who attributed it.
+
+The page [Change the app](../app.md) gives the files and the rules of the app as
+they are now.
+
+## Context
+
+The dashboard grows from one page to seven pages in two languages, with a
+static front page. One written record fixes the rules first. Then each page
+follows the same design, and the front end can be replaced later.
+
+> Seven is the number of pages at the date of this record. The app has more pages
+> now: [`navigation.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/app/navigation.py)
+> lists them.
+
+Facts that the decision depends on:
+
+- A free Render service stops after 15 minutes without traffic and needs about
+  one minute to restart ([Render docs](https://render.com/docs/free)).
+- Streamlit serves one fixed HTML shell, titled "Streamlit" in its
+  [`index.html`](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/app/index.html)
+  (tag 1.68.0, the version in `uv.lock`). `st.set_page_config` cannot set a
+  description or Open Graph tags. The requests are open
+  ([#16634](https://github.com/streamlit/streamlit/issues/16634),
+  [#6567](https://github.com/streamlit/streamlit/issues/6567)).
+
+## Decision
+
+We keep Streamlit as the front end, with the code arrangement, the languages,
+the pages, the design rules and the wording rules below.
+
+### Front end
+
+Streamlit stays. Its ready-made filters, tables and controls are what data
+exploration needs, and coding them by hand would rebuild what exists.
+
+### Its two limits
+
+| Limit | Fact | Cover |
+| --- | --- | --- |
+| A server that sleeps on free hosting | A free Render service stops after 15 minutes without traffic and needs about one minute to restart. | The static front page, built by the data run (#73), opens at once and shows the main figures while the service sleeps. The wake request (#77) starts the dashboard while the visitor reads, which shortens the wait. |
+| No link previews | Streamlit serves one fixed HTML shell. `st.set_page_config` cannot set a description or Open Graph tags. | The static front page (#73) carries the link preview. |
+
+The static front page covers both limits: it is instant and it carries the
+preview. The wake request does not remove the wait: the first dashboard visit
+can still wait while the service starts.
+
+### Code arrangement
+
+- Only `src/app/` and the entry points `src/streamlit_app.py` and `src/start.py`
+  import Streamlit, so that replacing it later stays simple.
+  `tests/test_layers.py` checks it.
+- Data loading, filters, calculations, chart functions and translations live
+  in `src/tracker/` and run without Streamlit.
+- The state of a view (page, filters, language) is one small object that can
+  be read from a URL.
+- Fallback if Streamlit must go: a new front end on the same core. The static
+  front page already proves that at each build.
+
+### No layer over widgets
+
+Pages are thin, not generic. A widget layer would rebuild a framework for a
+need that may never come.
+
+### Languages
+
+English is the default. French comes through gettext catalogues, because
+gettext is plain Python and works inside Streamlit.
+
+### Pages
+
+Each paragraph gives the question of the page, its charts and its filters, as
+its ticket states them.
+
+- Overview ([#65](https://github.com/tryph0n/hybrid-tracker/issues/65)): a
+  visitor must understand the state of the data in ten seconds. Four headline
+  figures (Incidents, Last 30 days, Countries affected, Officially attributed),
+  the block "Place given by the sources" with the count tiles of the split, the
+  five latest incidents and a timeline by domain (since #580, also the incidents per
+  domain, the countries affected and the states named). The
+  ticket states no filter of its own: filter values come from the shared view
+  state, and the 30-day figure ignores the period filter.
+- Geography ([#66](https://github.com/tryph0n/hybrid-tracker/issues/66), named
+  Map until #566): where did the incidents happen, at each level of place
+  precision: at a point, in a country, or with no country. Every chart one below the other, each with its detail
+  blocks or its note under it: the points map, the bars of the incidents in a
+  country only (horizontal stacked bars, one for each country, the largest total
+  at the top and its total at the end of the bar; the 15 countries with the most
+  incidents, or all of them with a toggle; a table of the same countries under
+  the card), the countries map, with a
+  link under its note to the ranking of the Countries affected page; under the split
+  line, count tiles that open the Incidents page on all the incidents, on the
+  incidents at a place, in a country only and with no country, each only when
+  it has incidents. Both maps take the filters of the
+  entry point.
+- Actors ([#101](https://github.com/tryph0n/hybrid-tracker/issues/101)): what
+  is linked to each state, and who made the link. One panel per state, each
+  with a timeline, the domain mix and the countries affected, split by
+  attribution level, and one panel for the incidents with no state named. The
+  panels are ranked by incidents, "No state named" among them, and the first
+  one is open. A table of every state, with the count of each level, and of "No
+  state named" stands at the top, in the order of the panels, and each open
+  panel of a state ends with a link to the incidents of that state on the Incidents
+  page. The panels follow the filters of the entry point. The page ends with
+  the block "Groups named by the sources": the threat groups that the passing
+  rows name, each with its incidents, its sources, its aliases and its country
+  of origin as a publisher gives it, and a search on the names and aliases.
+- Countries affected ([#67](https://github.com/tryph0n/hybrid-tracker/issues/67), named
+  Countries until issue #577): how
+  does one country compare with the others. A country counts the incidents that
+  a source gives it, where the source places the incident or as its target. The
+  page opens on a ranking table that shows the raw count (and, until issue
+  #752, the incidents per million inhabitants beside it), with bars, and the main
+  domain of each state. Under
+  the heading "One country": figures, timeline, domain mix and latest incidents of
+  the chosen country, with a link to its incidents on the Incidents page. The
+  filter is a country selector, driven by the URL.
+- Incidents ([#68](https://github.com/tryph0n/hybrid-tracker/issues/68)): how to
+  reach the incidents behind a figure, check the source and take the selection
+  away. The ticket states no chart: a sortable table, a detail panel and a CSV
+  download. Filters: a search box over title and place, a filter by place (all,
+  at a place, in a country only, with no country), and all the filters of the
+  entry point. The search and the place stay after a switch of page.
+- Data and method, and About
+  ([#102](https://github.com/tryph0n/hybrid-tracker/issues/102)): where the
+  data comes from, how fresh it is, and what is counted and what is not. A
+  sources table and a chart of the period that each source covers. The ticket
+  states no filter. The About page states the maintainer, the licences and how
+  to contribute, with no chart and no filter.
+
+### Design rules
+
+- One fixed colour per domain, in light and dark. The colours are checked for
+  colour-blind separation (the check of #36).
+- At most eight series per chart.
+- Every chart has a title that says what the chart counts, for example
+  "Incidents per month", not a conclusion such as "Drone incidents
+  are rising". Reason: the interface shows what the data records, not an
+  interpretation.
+- Every chart has a caption that states its limit. A count follows source
+  coverage, and a reader must not take a chart for more than it shows.
+- Every chart sits in a card: one bordered block that holds its heading, its
+  chart, its credit, its note, its captions, its link and its help blocks, in
+  this order. Reason: a frame says "this is one unit", so the reader sees what
+  belongs to the chart. The note in a card is body text with no frame, because
+  a frame in a frame draws two borders. A note with no chart keeps its own
+  bordered block. A section with several charts keeps its heading, its split
+  line and its count tiles outside the cards, because they count all the
+  charts of the section. A chart in an expander has no card, because the
+  expander is already its frame.
+- The heading levels follow the structure of the page: one h1, the title of the
+  page; each section is h2 (`st.header`); each sub-section of a section is h3
+  (`st.subheader`). No heading is more than one level below the one before it,
+  and no text in markdown starts with `#`, so that each level comes from one
+  Streamlit call. A heading with an anchor keeps the same anchor when its level
+  changes. A block that two pages share takes the level of its heading from
+  its caller. Reason: a reader who moves by headings, with a screen reader for
+  example, finds the structure of the page from the levels, and a skipped level
+  hides it (WCAG 2.2, 1.3.1 and 2.4.6). The heading "Filters" of the sidebar
+  stays h2, because a level that goes down skips no level.
+- Every row of figures or count tiles is drawn by one function,
+  `blocks.tile_row`: a grid (`st.grid`) of at most four columns, none narrower
+  than 190 px, with a border on each cell that holds one container with no
+  border, as high as the cell, that spreads the figure at the top and its link
+  at the bottom (note of 2026-12-22, Part 1). A page gives it the data of its
+  tiles, not widgets. Reasons: a tile then has one width and one height on every
+  page, and a row of three keeps the column width of a row of four; the border
+  is the border of the cell, so a link sits in the frame of its figure and a
+  tile looks the same with or without a link, and the figure has no border of
+  its own, because a frame in a cell draws two borders; the cells of a row have
+  the height of the tallest one; at 190 px no label, value or link of a tile is
+  cut, in English and in French (measured in a browser at 390, 430, 768, 1100
+  and 1280 px on 2026-12-26), and a window of 1280 px still has four columns,
+  where the default width of about 200 px keeps three. At 1100 px with the
+  sidebar open, and at 768 px, a row of four wraps 3 + 1, because the grid drops
+  one column at a time. A new label must fit in about 136 px and a new link in
+  about 118 px, in both languages. The function takes the fields that the tiles
+  of the site use and no widget options. It draws every change in grey, whatever
+  its sign, because a colour would judge a change that the page only states, and
+  it shows the base period of the change in a caption under its number when the
+  tile gives one.
+- A table is never in a card. Reason: a table draws its own frame, and a card
+  around it draws two frames. A selector and its table sit under the card of
+  their chart.
+- The help blocks of a chart are compact expanders, closed when
+  the page loads. Reason: a compact expander has no frame, so it does not draw
+  a frame in the card. An expander that holds a table keeps the default type.
+- The content of every page sits in the one column that the entry point draws,
+  centred and at most 1440 px wide (`width=CONTENT_WIDTH`, 1440 px,
+  `src/streamlit_app.py`). A page does not set its own page width. Reason: on a wide screen a table or a
+  chart then ends at the edge of the column on every page, and a new page
+  follows with no extra work.
+- A text page (About, Credits, Data and method) passes `width=TEXT_WIDTH`
+  (680 px) on each `st.markdown` and `st.caption` call, as an argument and
+  never by a replacement of `st.markdown`, which every session shares. Reason:
+  a line of prose should stay near 80 characters (WCAG 2.2 1.4.8); tables,
+  charts and links are data, not prose, and keep the full width.
+- No page draws a divider between its sections. Reason: the cards and the
+  headings mark the sections, and each divider adds about 110 px of empty space
+  at 1400 px. Only a line that marks the end of every page, such as the top
+  line of a common footer, may be a divider.
+
+### Custom CSS
+
+This rule covers the CSS that the app sends to the page. It does not cover a
+script that `st.html` runs and that sets no style (today only the script that
+sets the language of the page, in `src/app/language.py`, and the script that moves
+the Incidents page to the detail of a chosen incident, in `src/app/page_incidents.py`,
+sent in an `st.iframe`). It does not cover the
+markup inside a chart figure either: Plotly draws it inside the chart, with the
+colours that the chart functions take for the current theme.
+
+The facts below were checked on Streamlit 1.68.0, the version in `uv.lock`.
+Point 6 checks them again at each upgrade.
+
+1. Use CSS only when no theme option in `.streamlit/config.toml` and no
+   parameter of a Streamlit command does the job. Reason: theming follows the
+   light and the dark theme and survives upgrades. The Streamlit docs say:
+   "Theming applies consistently to every element, while CSS selectors depend
+   on Streamlit's internal HTML structure, which can change between versions."
+   ([Best practices, "Style your app with theming"](https://docs.streamlit.io/develop/concepts/design/best-practices#style-your-app-with-theming)).
+2. Send CSS only with `st.html`, with a body made only of `<style>` blocks,
+   never with `st.markdown(unsafe_allow_html=True)` or a `<link>`. Reason: the
+   `st.markdown` docstring says "If you need HTML or CSS without Markdown, use
+   `st.html`."
+   ([`markdown.py` L208-L212](https://github.com/streamlit/streamlit/blob/1.68.0/lib/streamlit/elements/markdown.py#L208-L212)).
+   For a body of style tags only, "Streamlit will send the content to the event
+   container instead of the main container to avoid taking up space in the
+   app." ([`html.py` L90-L93](https://github.com/streamlit/streamlit/blob/1.68.0/lib/streamlit/elements/html.py#L90-L93)).
+   And `st.html` cleans its body with the HTML profile of DOMPurify
+   ([`dompurifyHooks.ts` L69-L74](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/components/elements/Html/dompurifyHooks.ts#L69-L74)),
+   whose list of HTML tags has `style` and no `link`
+   ([`tags.ts` L3-L123 at DOMPurify 3.4.17](https://github.com/cure53/DOMPurify/blob/3.4.17/src/tags.ts#L3-L123)),
+   so a `<link>` is removed.
+   The app also uses no custom component of Streamlit (`streamlit.components`):
+   a component takes raw CSS and can mount it in the page, and
+   `test_no_file_of_the_app_uses_a_custom_component_of_streamlit` fails for a
+   file that uses one, so a first one must change this rule before it ships.
+   The test does not find a name built at run time (`getattr`, `importlib`).
+3. Each selector is one bare `.st-key-<key>` class, for a key that the code
+   sets, with no descendant, child, tag, attribute, `data-testid`, `.st<Name>`
+   or `st-emotion-cache-*` part. An element with no `key` parameter goes in
+   `st.container(key=...)`. Reason: the key class is the only hook that the
+   Streamlit docs name, and they add: "This is more robust, but the exact HTML
+   structure still isn't guaranteed to stay the same between versions."
+   ([Best practices, "Style your app with theming"](https://docs.streamlit.io/develop/concepts/design/best-practices#style-your-app-with-theming)).
+   The class has already sat on another node than the element
+   ([streamlit#10674](https://github.com/streamlit/streamlit/issues/10674),
+   fixed in 2025).
+4. Set only layout properties: width, height, their minimum and maximum,
+   overflow, margin, padding, gap and alignment. Set no colour, font, border or
+   shadow, and use no `var()`, `prefers-color-scheme` or `light-dark()`. Reason:
+   the page has no theme variable, because "Streamlit automatically injects CSS
+   Custom Properties into a wrapper element around your component instance."
+   ([Components v2 theming, "Accessing theme values"](https://docs.streamlit.io/develop/concepts/custom-components/components-v2/theming#accessing-theme-values)),
+   and only there
+   ([`ThemeCssProvider.tsx` L24-L28](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/components/widgets/BidiComponent/ThemeCssProvider.tsx#L24-L28)).
+   The text of the CSS stays the same when the reader switches the theme, so a
+   colour fits one theme only. `prefers-color-scheme` and `light-dark()` follow
+   the operating system, not the theme menu of the app
+   ([streamlit#6456](https://github.com/streamlit/streamlit/issues/6456), open).
+5. CSS for every page goes in the entry point `src/streamlit_app.py`, before
+   `page.run()`, the call that runs the chosen page. CSS for one page goes in
+   that page, sent on every run that draws the element it styles. Reason: at
+   the end of each run, the frontend removes the elements that the run did not
+   send again
+   ([`AppRoot.ts` L349-L377, `clearStaleNodes`](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/render-tree/AppRoot.ts#L349-L377)),
+   and a switch of page keeps only the elements of the entry point
+   ([L319-L342, `filterMainScriptElements`](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/render-tree/AppRoot.ts#L319-L342)).
+6. Functions build every CSS string, a plain test checks each one against
+   points 2 to 4, and the
+   [release notes of Streamlit](https://docs.streamlit.io/develop/quick-reference/release-notes)
+   are read for CSS changes at each Streamlit upgrade. Reason: CI has no
+   browser, so it checks the text of the CSS, not its effect. The checks are in
+   `tests/test_css.py`, and the page "Run the checks" gives the
+   [upgrade step](../checks.md#upgrade-mermaid-or-streamlit).
+
+Tests also hold the list of the uses of `st.html` and `st.iframe` in the app
+(`st.iframe` can run a script with access to the page, so it can send markup
+and scripts like `st.html`), also under another name or only read, with one
+entry for each use. A new use goes on the list only after a review of its
+markup against the six points, with no `style` attribute. The tests do not read
+the markup, which is built at run time, so a `style` attribute added later
+inside a listed use is found only by review. The scans find the usual forms of a
+mistake, not a call hidden on purpose: the code of the app has only trusted
+authors, and a static scan cannot find each form of a call.
+
+### Wording rules for attribution
+
+The interface never states that a state did something. It states who
+attributed it. A wrong attribution harms people and the credibility of the
+project.
+
+## Alternatives rejected
+
+- A static site generated in Python (Jinja2, Plotly). It is instant and free,
+  but the filters, tables and controls would be coded by hand.
+- Streamlit in the browser ([stlite](https://github.com/whitphx/stlite)). Each
+  visitor's browser must download and start a Python runtime, which is heavy
+  for phones.
+- Quarto dashboards. They have no translation catalogues.
+- Observable Framework and Evidence. They add a JavaScript or SQL codebase to
+  maintain.
+
+## Consequences
+
+- Each page ticket follows the pages, the design rules and the wording rules
+  of this record. The core modules without Streamlit (#76) follow the code
+  arrangement.
+- The first visit after a sleep takes about one minute. The static front page
+  opens at once, and the wake request shortens that wait.
+- The dashboard itself has no link preview. The static front page covers it.
+- Review the decision if Streamlit must go: the fallback above applies.
+- CI checks the text of the CSS, not its effect. Only a look in a browser
+  shows that a box scrolls, that a style of Streamlit does not override a
+  property, or that the key class still sits on the node it styles after an
+  upgrade.
+- With no colour in CSS, a tinted card, a coloured border on one element or a
+  colour per table cell drawn by CSS cannot be built. Use theme options,
+  `pandas.Styler` and column configuration for tables, and the colours of the
+  chart itself, or wait for a native option.
+- Parts of the screen with no key (the page header, the menu of pages, the
+  toolbar) take no CSS under the rule. Only theme options and `[client]`
+  options reach them.
+
+## Changes
+
+These notes stood before "Context" until 27 December 2026, so "below" can point
+to a section that is now above.
+
 2026-12-26: issue #820 (Part 2) shows the whole text of each tile and each page
 link in a window of 390, 430 and 1280 px. Streamlit 1.68.0 cuts a label, a link
 and the description of a change that are too long, and has no option to wrap
@@ -620,318 +965,3 @@ note is now body text in the card of its chart, with no frame of its own. A
 note with no chart keeps its bordered block. The design rules gain the rules of
 the cards, of the tables, of the help blocks and of the dividers. The decision
 does not change.
-
-## Context
-
-The dashboard grows from one page to seven pages in two languages, with a
-static front page. One written record fixes the rules first. Then each page
-follows the same design, and the front end can be replaced later.
-
-Facts that the decision depends on:
-
-- A free Render service stops after 15 minutes without traffic and needs about
-  one minute to restart ([Render docs](https://render.com/docs/free)).
-- Streamlit serves one fixed HTML shell, titled "Streamlit" in its
-  [`index.html`](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/app/index.html)
-  (tag 1.68.0, the version in `uv.lock`). `st.set_page_config` cannot set a
-  description or Open Graph tags. The requests are open
-  ([#16634](https://github.com/streamlit/streamlit/issues/16634),
-  [#6567](https://github.com/streamlit/streamlit/issues/6567)).
-
-## Decision
-
-We keep Streamlit as the front end, with the code arrangement, the languages,
-the pages, the design rules and the wording rules below.
-
-### Front end
-
-Streamlit stays. Its ready-made filters, tables and controls are what data
-exploration needs, and coding them by hand would rebuild what exists.
-
-### Its two limits
-
-| Limit | Fact | Cover |
-| --- | --- | --- |
-| A server that sleeps on free hosting | A free Render service stops after 15 minutes without traffic and needs about one minute to restart. | The static front page, built by the data run (#73), opens at once and shows the main figures while the service sleeps. The wake request (#77) starts the dashboard while the visitor reads, which shortens the wait. |
-| No link previews | Streamlit serves one fixed HTML shell. `st.set_page_config` cannot set a description or Open Graph tags. | The static front page (#73) carries the link preview. |
-
-The static front page covers both limits: it is instant and it carries the
-preview. The wake request does not remove the wait: the first dashboard visit
-can still wait while the service starts.
-
-### Code arrangement
-
-- Streamlit is imported only in `src/app/`, so that replacing it later stays
-  simple.
-- Data loading, filters, calculations, chart functions and translations live
-  in `src/tracker/` and run without Streamlit.
-- The state of a view (page, filters, language) is one small object that can
-  be read from a URL.
-- Fallback if Streamlit must go: a new front end on the same core. The static
-  front page already proves that at each build.
-
-### No layer over widgets
-
-Pages are thin, not generic. A widget layer would rebuild a framework for a
-need that may never come.
-
-### Languages
-
-English is the default. French comes through gettext catalogues, because
-gettext is plain Python and works inside Streamlit.
-
-### Pages
-
-Each paragraph gives the question of the page, its charts and its filters, as
-its ticket states them.
-
-- Overview ([#65](https://github.com/tryph0n/hybrid-tracker/issues/65)): a
-  visitor must understand the state of the data in ten seconds. Four headline
-  figures (Incidents, Last 30 days, Countries affected, Officially attributed),
-  the block "Place given by the sources" with the count tiles of the split, the
-  five latest incidents and a timeline by domain (since #580, also the incidents per
-  domain, the countries affected and the states named). The
-  ticket states no filter of its own: filter values come from the shared view
-  state, and the 30-day figure ignores the period filter.
-- Geography ([#66](https://github.com/tryph0n/hybrid-tracker/issues/66), named
-  Map until #566): where did the incidents happen, at each level of place
-  precision: at a point, in a country, or with no country. Every chart one below the other, each with its detail
-  blocks or its note under it: the points map, the bars of the incidents in a
-  country only (horizontal stacked bars, one for each country, the largest total
-  at the top and its total at the end of the bar; the 15 countries with the most
-  incidents, or all of them with a toggle; a table of the same countries under
-  the card), the countries map, with a
-  link under its note to the ranking of the Countries affected page; under the split
-  line, count tiles that open the Incidents page on all the incidents, on the
-  incidents at a place, in a country only and with no country, each only when
-  it has incidents. Both maps take the filters of the
-  entry point.
-- Actors ([#101](https://github.com/tryph0n/hybrid-tracker/issues/101)): what
-  is linked to each state, and who made the link. One panel per state, each
-  with a timeline, the domain mix and the countries affected, split by
-  attribution level, and one panel for the incidents with no state named. The
-  panels are ranked by incidents, "No state named" among them, and the first
-  one is open. A table of every state, with the count of each level, and of "No
-  state named" stands at the top, in the order of the panels, and each open
-  panel of a state ends with a link to the incidents of that state on the Incidents
-  page. The panels follow the filters of the entry point. The page ends with
-  the block "Groups named by the sources": the threat groups that the passing
-  rows name, each with its incidents, its sources, its aliases and its country
-  of origin as a publisher gives it, and a search on the names and aliases.
-- Countries affected ([#67](https://github.com/tryph0n/hybrid-tracker/issues/67), named
-  Countries until issue #577): how
-  does one country compare with the others. A country counts the incidents that
-  a source gives it, where the source places the incident or as its target. The
-  page opens on a ranking table that shows the raw count (and, until issue
-  #752, the incidents per million inhabitants beside it), with bars, and the main
-  domain of each state. Under
-  the heading "One country": figures, timeline, domain mix and latest incidents of
-  the chosen country, with a link to its incidents on the Incidents page. The
-  filter is a country selector, driven by the URL.
-- Incidents ([#68](https://github.com/tryph0n/hybrid-tracker/issues/68)): how to
-  reach the incidents behind a figure, check the source and take the selection
-  away. The ticket states no chart: a sortable table, a detail panel and a CSV
-  download. Filters: a search box over title and place, a filter by place (all,
-  at a place, in a country only, with no country), and all the filters of the
-  entry point. The search and the place stay after a switch of page.
-- Data and method, and About
-  ([#102](https://github.com/tryph0n/hybrid-tracker/issues/102)): where the
-  data comes from, how fresh it is, and what is counted and what is not. A
-  sources table and a chart of the period that each source covers. The ticket
-  states no filter. The About page states the maintainer, the licences and how
-  to contribute, with no chart and no filter.
-
-### Design rules
-
-- One fixed colour per domain, in light and dark. The colours are checked for
-  colour-blind separation (the check of #36).
-- At most eight series per chart.
-- Every chart has a title that says what the chart counts, for example
-  "Incidents per month", not a conclusion such as "Drone incidents
-  are rising". Reason: the interface shows what the data records, not an
-  interpretation.
-- Every chart has a caption that states its limit. A count follows source
-  coverage, and a reader must not take a chart for more than it shows.
-- Every chart sits in a card: one bordered block that holds its heading, its
-  chart, its credit, its note, its captions, its link and its help blocks, in
-  this order. Reason: a frame says "this is one unit", so the reader sees what
-  belongs to the chart. The note in a card is body text with no frame, because
-  a frame in a frame draws two borders. A note with no chart keeps its own
-  bordered block. A section with several charts keeps its heading, its split
-  line and its count tiles outside the cards, because they count all the
-  charts of the section. A chart in an expander has no card, because the
-  expander is already its frame.
-- The heading levels follow the structure of the page: one h1, the title of the
-  page; each section is h2 (`st.header`); each sub-section of a section is h3
-  (`st.subheader`). No heading is more than one level below the one before it,
-  and no text in markdown starts with `#`, so that each level comes from one
-  Streamlit call. A heading with an anchor keeps the same anchor when its level
-  changes. A block that two pages share takes the level of its heading from
-  its caller. Reason: a reader who moves by headings, with a screen reader for
-  example, finds the structure of the page from the levels, and a skipped level
-  hides it (WCAG 2.2, 1.3.1 and 2.4.6). The heading "Filters" of the sidebar
-  stays h2, because a level that goes down skips no level.
-- Every row of figures or count tiles is drawn by one function,
-  `blocks.tile_row`: a grid (`st.grid`) of at most four columns, none narrower
-  than 190 px, with a border on each cell that holds one container with no
-  border, as high as the cell, that spreads the figure at the top and its link
-  at the bottom (note of 2026-12-22, Part 1). A page gives it the data of its
-  tiles, not widgets. Reasons: a tile then has one width and one height on every
-  page, and a row of three keeps the column width of a row of four; the border
-  is the border of the cell, so a link sits in the frame of its figure and a
-  tile looks the same with or without a link, and the figure has no border of
-  its own, because a frame in a cell draws two borders; the cells of a row have
-  the height of the tallest one; at 190 px no label, value or link of a tile is
-  cut, in English and in French (measured in a browser at 390, 430, 768, 1100
-  and 1280 px on 2026-12-26), and a window of 1280 px still has four columns,
-  where the default width of about 200 px keeps three. At 1100 px with the
-  sidebar open, and at 768 px, a row of four wraps 3 + 1, because the grid drops
-  one column at a time. A new label must fit in about 136 px and a new link in
-  about 118 px, in both languages. The function takes the fields that the tiles
-  of the site use and no widget options. It draws every change in grey, whatever
-  its sign, because a colour would judge a change that the page only states, and
-  it shows the base period of the change in a caption under its number when the
-  tile gives one.
-- A table is never in a card. Reason: a table draws its own frame, and a card
-  around it draws two frames. A selector and its table sit under the card of
-  their chart.
-- The help blocks of a chart are compact expanders, closed when
-  the page loads. Reason: a compact expander has no frame, so it does not draw
-  a frame in the card. An expander that holds a table keeps the default type.
-- The content of every page sits in the one column that the entry point draws,
-  centred and at most 1440 px wide (`width=CONTENT_WIDTH`, 1440 px,
-  `src/streamlit_app.py`). A page does not set its own page width. Reason: on a wide screen a table or a
-  chart then ends at the edge of the column on every page, and a new page
-  follows with no extra work.
-- A text page (About, Credits, Data and method) passes `width=TEXT_WIDTH`
-  (680 px) on each `st.markdown` and `st.caption` call, as an argument and
-  never by a replacement of `st.markdown`, which every session shares. Reason:
-  a line of prose should stay near 80 characters (WCAG 2.2 1.4.8); tables,
-  charts and links are data, not prose, and keep the full width.
-- No page draws a divider between its sections. Reason: the cards and the
-  headings mark the sections, and each divider adds about 110 px of empty space
-  at 1400 px. Only a line that marks the end of every page, such as the top
-  line of a common footer, may be a divider.
-
-### Custom CSS
-
-This rule covers the CSS that the app sends to the page. It does not cover a
-script that `st.html` runs and that sets no style (today only the script that
-sets the language of the page, in `src/app/language.py`, and the script that moves
-the Incidents page to the detail of a chosen incident, in `src/app/page_incidents.py`,
-sent in an `st.iframe`). It does not cover the
-markup inside a chart figure either: Plotly draws it inside the chart, with the
-colours that the chart functions take for the current theme.
-
-The facts below were checked on Streamlit 1.68.0, the version in `uv.lock`.
-Point 6 checks them again at each upgrade.
-
-1. Use CSS only when no theme option in `.streamlit/config.toml` and no
-   parameter of a Streamlit command does the job. Reason: theming follows the
-   light and the dark theme and survives upgrades. The Streamlit docs say:
-   "Theming applies consistently to every element, while CSS selectors depend
-   on Streamlit's internal HTML structure, which can change between versions."
-   ([Best practices, "Style your app with theming"](https://docs.streamlit.io/develop/concepts/design/best-practices#style-your-app-with-theming)).
-2. Send CSS only with `st.html`, with a body made only of `<style>` blocks,
-   never with `st.markdown(unsafe_allow_html=True)` or a `<link>`. Reason: the
-   `st.markdown` docstring says "If you need HTML or CSS without Markdown, use
-   `st.html`."
-   ([`markdown.py` L208-L212](https://github.com/streamlit/streamlit/blob/1.68.0/lib/streamlit/elements/markdown.py#L208-L212)).
-   For a body of style tags only, "Streamlit will send the content to the event
-   container instead of the main container to avoid taking up space in the
-   app." ([`html.py` L90-L93](https://github.com/streamlit/streamlit/blob/1.68.0/lib/streamlit/elements/html.py#L90-L93)).
-   And `st.html` cleans its body with the HTML profile of DOMPurify
-   ([`dompurifyHooks.ts` L69-L74](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/components/elements/Html/dompurifyHooks.ts#L69-L74)),
-   whose list of HTML tags has `style` and no `link`
-   ([`tags.ts` L3-L123 at DOMPurify 3.4.17](https://github.com/cure53/DOMPurify/blob/3.4.17/src/tags.ts#L3-L123)),
-   so a `<link>` is removed.
-   The app also uses no custom component of Streamlit (`streamlit.components`):
-   a component takes raw CSS and can mount it in the page, and
-   `test_no_file_of_the_app_uses_a_custom_component_of_streamlit` fails for a
-   file that uses one, so a first one must change this rule before it ships.
-   The test does not find a name built at run time (`getattr`, `importlib`).
-3. Each selector is one bare `.st-key-<key>` class, for a key that the code
-   sets, with no descendant, child, tag, attribute, `data-testid`, `.st<Name>`
-   or `st-emotion-cache-*` part. An element with no `key` parameter goes in
-   `st.container(key=...)`. Reason: the key class is the only hook that the
-   Streamlit docs name, and they add: "This is more robust, but the exact HTML
-   structure still isn't guaranteed to stay the same between versions."
-   ([Best practices, "Style your app with theming"](https://docs.streamlit.io/develop/concepts/design/best-practices#style-your-app-with-theming)).
-   The class has already sat on another node than the element
-   ([streamlit#10674](https://github.com/streamlit/streamlit/issues/10674),
-   fixed in 2025).
-4. Set only layout properties: width, height, their minimum and maximum,
-   overflow, margin, padding, gap and alignment. Set no colour, font, border or
-   shadow, and use no `var()`, `prefers-color-scheme` or `light-dark()`. Reason:
-   the page has no theme variable, because "Streamlit automatically injects CSS
-   Custom Properties into a wrapper element around your component instance."
-   ([Components v2 theming, "Accessing theme values"](https://docs.streamlit.io/develop/concepts/custom-components/components-v2/theming#accessing-theme-values)),
-   and only there
-   ([`ThemeCssProvider.tsx` L24-L28](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/components/widgets/BidiComponent/ThemeCssProvider.tsx#L24-L28)).
-   The text of the CSS stays the same when the reader switches the theme, so a
-   colour fits one theme only. `prefers-color-scheme` and `light-dark()` follow
-   the operating system, not the theme menu of the app
-   ([streamlit#6456](https://github.com/streamlit/streamlit/issues/6456), open).
-5. CSS for every page goes in the entry point `src/streamlit_app.py`, before
-   `page.run()`, the call that runs the chosen page. CSS for one page goes in
-   that page, sent on every run that draws the element it styles. Reason: at
-   the end of each run, the frontend removes the elements that the run did not
-   send again
-   ([`AppRoot.ts` L349-L377, `clearStaleNodes`](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/render-tree/AppRoot.ts#L349-L377)),
-   and a switch of page keeps only the elements of the entry point
-   ([L319-L342, `filterMainScriptElements`](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/render-tree/AppRoot.ts#L319-L342)).
-6. Functions build every CSS string, a plain test checks each one against
-   points 2 to 4, and the
-   [release notes of Streamlit](https://docs.streamlit.io/develop/quick-reference/release-notes)
-   are read for CSS changes at each Streamlit upgrade. Reason: CI has no
-   browser, so it checks the text of the CSS, not its effect. The checks are in
-   `tests/test_css.py`, and the page "Run the checks" gives the
-   [upgrade step](../checks.md#upgrade-mermaid-or-streamlit).
-
-Tests also hold the list of the uses of `st.html` and `st.iframe` in the app
-(`st.iframe` can run a script with access to the page, so it can send markup
-and scripts like `st.html`), also under another name or only read, with one
-entry for each use. A new use goes on the list only after a review of its
-markup against the six points, with no `style` attribute. The tests do not read
-the markup, which is built at run time, so a `style` attribute added later
-inside a listed use is found only by review. The scans find the usual forms of a
-mistake, not a call hidden on purpose: the code of the app has only trusted
-authors, and a static scan cannot find each form of a call.
-
-### Wording rules for attribution
-
-The interface never states that a state did something. It states who
-attributed it. A wrong attribution harms people and the credibility of the
-project.
-
-## Alternatives rejected
-
-- A static site generated in Python (Jinja2, Plotly). It is instant and free,
-  but the filters, tables and controls would be coded by hand.
-- Streamlit in the browser ([stlite](https://github.com/whitphx/stlite)). Each
-  visitor's browser must download and start a Python runtime, which is heavy
-  for phones.
-- Quarto dashboards. They have no translation catalogues.
-- Observable Framework and Evidence. They add a JavaScript or SQL codebase to
-  maintain.
-
-## Consequences
-
-- Each page ticket follows the pages, the design rules and the wording rules
-  of this record. The core modules without Streamlit (#76) follow the code
-  arrangement.
-- The first visit after a sleep takes about one minute. The static front page
-  opens at once, and the wake request shortens that wait.
-- The dashboard itself has no link preview. The static front page covers it.
-- Review the decision if Streamlit must go: the fallback above applies.
-- CI checks the text of the CSS, not its effect. Only a look in a browser
-  shows that a box scrolls, that a style of Streamlit does not override a
-  property, or that the key class still sits on the node it styles after an
-  upgrade.
-- With no colour in CSS, a tinted card, a coloured border on one element or a
-  colour per table cell drawn by CSS cannot be built. Use theme options,
-  `pandas.Styler` and column configuration for tables, and the colours of the
-  chart itself, or wait for a native option.
-- Parts of the screen with no key (the page header, the menu of pages, the
-  toolbar) take no CSS under the rule. Only theme options and `[client]`
-  options reach them.

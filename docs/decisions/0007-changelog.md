@@ -47,6 +47,10 @@ Form of the file (`cliff.toml` writes it):
   `Data-Version: <version> <change>` in the last paragraph of the squash commit
   message. A major data version also gets the prefix `**Breaking:**`.
 
+> The page "Change the schema or release" gives the current steps: how to
+> [release](../versions.md#release) and how to
+> [raise the data version](../versions.md#raise-the-data-version).
+
 Release steps:
 
 - The file changes only in the release pull request. The maintainer sets the
