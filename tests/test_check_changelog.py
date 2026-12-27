@@ -301,6 +301,7 @@ def test_main_prints_the_problem_and_fails_for_a_data_version_with_no_trailer(
         ("Refs: the column x\nis removed\n", True),
         ("Why the column x is removed.\n", False),
         ("Refs the column x.\n", False),
+        ("The column x is removed.\nNote: see y\n", False),
     ],
     ids=[
         "after-breaking-change",
@@ -309,6 +310,7 @@ def test_main_prints_the_problem_and_fails_for_a_data_version_with_no_trailer(
         "after-value-on-two-lines",
         "after-text",
         "after-text-that-starts-with-a-word",
+        "after-a-footer-form-inside-text",
     ],
 )
 def test_a_data_version_line_is_a_trailer_after_a_footer_and_its_lines_only(

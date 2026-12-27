@@ -106,18 +106,17 @@ def entries_without_commit_link(changelog: str) -> list[str]:
 def find_trailers(message: str) -> list[tuple[str, bool]]:
     """The `Data-Version` trailers of a message, each with "is in the last paragraph".
 
-    A trailer starts a paragraph after the subject, or comes after a footer line
-    or after the lines that go on its value, as git-cliff reads footers (Conventional
-    Commits 1.0.0, rules 8 to 10); a line inside a paragraph of text is not a trailer.
+    A trailer is in a paragraph after the subject: it starts the paragraph, or the
+    paragraph starts with another footer, as git-cliff reads footers (Conventional
+    Commits 1.0.0, rules 8 to 10). A line inside a paragraph of text is not a trailer.
     """
     paragraphs = [p.split("\n") for p in re.split(r"\n\s*\n", message.strip("\n"))]
     found = []
     for index, lines in enumerate(paragraphs[1:], start=1):
-        in_footer = False
+        starts_with_footer = bool(FOOTER_LINE.match(lines[0]))
         for position, line in enumerate(lines):
-            if TRAILER_START.match(line) and (position == 0 or in_footer):
+            if TRAILER_START.match(line) and (position == 0 or starts_with_footer):
                 found.append((line, index == len(paragraphs) - 1))
-            in_footer = in_footer or bool(FOOTER_LINE.match(line))
     return found
 
 
