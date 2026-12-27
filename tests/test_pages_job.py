@@ -2,23 +2,14 @@
 
 import re
 import subprocess
-from pathlib import Path
 
 import pytest
-import yaml
+from workflow_helpers import WORKFLOWS, workflow
 
-ROOT = Path(__file__).resolve().parents[1]
-FOLDER = ROOT / ".github" / "workflows"
-
-
-def load(name):
-    return yaml.safe_load((FOLDER / name).read_text(encoding="utf-8"))
-
-
-PAGES_FILE = load("pages.yml")
+PAGES_FILE = workflow("pages.yml")
 PAGES = PAGES_FILE["jobs"]["pages"]
-DATA = load("data.yml")["jobs"]
-DEPLOY = load("deploy.yml")["jobs"]
+DATA = workflow("data.yml")["jobs"]
+DEPLOY = workflow("deploy.yml")["jobs"]
 CHECK = next(
     s for s in PAGES["steps"] if s.get("name") == "Check that both pages answer"
 )
@@ -84,7 +75,7 @@ def test_the_data_run_calls_pages_after_the_publish_and_the_failure_jobs_wait_fo
     assert "pages" in DATA["close-failure"]["needs"]
 
 
-CI_TESTS = load("ci.yml")["jobs"]["tests"]
+CI_TESTS = workflow("ci.yml")["jobs"]["tests"]
 
 
 def badge_step(name):
@@ -161,16 +152,9 @@ def test_only_the_push_run_on_main_keeps_the_coverage_figure_after_the_tests_pas
     }
 
 
-WORKFLOWS = sorted(
-    p
-    for pattern in ("*.yml", "*.yaml")
-    for p in (ROOT / ".github" / "workflows").glob(pattern)
-)
-
-
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.name)
 def test_every_action_of_every_workflow_is_pinned_to_a_full_commit(path):
-    jobs = yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]
+    jobs = workflow(path.name)["jobs"]
     used = [
         step["uses"]
         for job in jobs.values()

@@ -2,8 +2,8 @@
 
 import re
 
-import yaml
 from conftest import ROOT
+from workflow_helpers import workflow
 
 
 def build_lines() -> list[str]:
@@ -56,11 +56,6 @@ def test_image_tag_and_build_carry_the_snapshot_revision():
     assert "resolve/${SNAPSHOT_REVISION}/events.parquet" in dockerfile
 
 
-def workflow(name):
-    path = ROOT / ".github" / "workflows" / name
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
-
-
 def test_deploy_starts_on_a_change_of_each_file_the_tag_hashes():
     deploy = workflow("deploy.yml")
     paths = {path.removesuffix("/**") for path in deploy[True]["push"]["paths"]}
@@ -107,6 +102,12 @@ def test_the_layers_are_compared_after_the_push_and_before_the_attestation_and_l
     )
     assert steps[check]["if"] == "steps.image.outputs.published != 'true'"
     assert "${{ steps.push.outputs.digest }}" == steps[check]["env"]["DIGEST"]
+
+
+def test_latest_moves_also_when_the_tag_is_already_published():
+    steps = workflow("deploy.yml")["jobs"]["image"]["steps"]
+    for name in ("Log in to Docker Hub", "Move latest to the attested image"):
+        assert "if" not in steps[step_index(steps, name)], name
 
 
 def test_the_scanned_image_is_started_after_the_scans_and_before_the_docker_hub_login():
