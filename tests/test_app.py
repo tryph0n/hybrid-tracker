@@ -41,6 +41,7 @@ from conftest import (
     set_hub_fakes,
 )
 from figure_helpers import decoded
+from streamlit.dataframe_util import convert_arrow_bytes_to_pandas_df
 from streamlit.elements.lib import policies
 from streamlit.proto.Block_pb2 import Block
 from streamlit.proto.Metric_pb2 import Metric as MetricProto
@@ -681,12 +682,12 @@ def test_each_source_shows_the_sections_and_the_sentences_of_the_listed_sources_
 
     drawn = list(page_column(at).children.values())
     anchors = [getattr(element.proto, "anchor", "") for element in drawn]
-    part = drawn[anchors.index("each-source") : anchors.index("places")]
-    assert [(e.type, e.proto.anchor) for e in part if e.type != "markdown"] == [
-        ("header", "each-source"),
-        ("subheader", "cedb"),
+    part = drawn[anchors.index("share-by-attribution") : anchors.index("places")]
+    assert [e.proto.anchor for e in part if e.type == "subheader"] == [
+        "share-by-attribution",
+        "cedb",
     ]
-    facts, first = [e.value for e in part if e.type == "markdown"][1:3]
+    facts, first = [e.value for e in part if e.type == "markdown"][:2]
     homepage, update, licence, dataset = facts.splitlines()
     assert homepage.rstrip() == (
         "Homepage: [https://cybereventsdatabase.org](https://cybereventsdatabase.org)"
@@ -698,6 +699,39 @@ def test_each_source_shows_the_sections_and_the_sentences_of_the_listed_sources_
         "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc)"
     )
     assert first == "**What it records.** Cyber events. Leiden is listed."
+
+
+def test_two_tables_compare_the_dates_and_the_attributions_above_the_sections(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    drawn = list(page_column(at).children.values())
+    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
+    part = drawn[anchors.index("each-source") : anchors.index("eodi")]
+    tables = [
+        [
+            [column["label"] for column in columns if "label" in column],
+            *convert_arrow_bytes_to_pandas_df(
+                e.proto.arrow_data.styler.display_values
+            ).values.tolist(),
+        ]
+        for e in part
+        if e.type == "dataframe"
+        for columns in [json.loads(e.proto.columns).values()]
+    ]
+    assert tables == [
+        [
+            ["Short name", "Day", "Approximate", "Month", "Year"],
+            ["EODI", "100%", "0%", "0%", "0%"],
+            ["Leiden", "0%", "0%", "100%", "0%"],
+        ],
+        [
+            ["Short name", "Official", "Assessed", "Claimed", "None"],
+            ["EODI", "10.0%", "0%", "0%", "90.0%"],
+            ["Leiden", "0%", "100%", "0%", "0%"],
+        ],
+    ]
 
 
 def test_the_page_shows_the_section_of_eodi_with_its_links_and_its_five_parts(

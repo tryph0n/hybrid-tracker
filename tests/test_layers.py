@@ -433,6 +433,7 @@ TEXT_PAGES = [
     "data_sections.py",
     "data_sources.py",
     "data_steps.py",
+    "source_shares.py",
 ]
 
 

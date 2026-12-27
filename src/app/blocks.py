@@ -16,13 +16,14 @@ from app.language import session_language
 from app.page_controls import RESET_ICON, WHERE_ALL, WHERE_KEY, reset_filters
 from app.state import TOKEN_PARAM, ViewState, next_link_token, view_state
 from tracker.display import formats
-from tracker.display.actors import with_no_state_row
+from tracker.display.actors import LEVELS, with_no_state_row
 from tracker.display.basemap import CreditLink
 from tracker.display.chart_tables import domain_table, timeline_table
 from tracker.display.charts import Theme, chart_config
 from tracker.display.design import page_theme
 from tracker.display.i18n import LazyString, gettext
 from tracker.display.labels import (
+    ATTRIBUTION_HEADERS,
     ATTRIBUTION_LABELS,
     FIELD_LABELS,
     SOURCE_NAMES,
@@ -56,6 +57,7 @@ from tracker.display.views import (
 )
 
 if TYPE_CHECKING:
+    from pandas.io.formats.style import Styler
     from streamlit.elements.lib.column_types import ColumnConfig
 
 TEXT_WIDTH = 680
@@ -307,13 +309,8 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
         incidents: The incidents of the selection, the end of the scale of the bars.
         theme: The theme of the session.
     """
-    levels = {
-        "official": gettext("Official"),
-        "assessed": gettext("Assessed"),
-        "claimed": gettext("Claimed"),
-    }
     data_table(
-        top[["state", "incidents", *levels, "origin_only"]],
+        top[["state", "incidents", *LEVELS, "origin_only"]],
         alt=gettext("States named by the sources, with the incidents at each level"),
         hide_index=True,
         placeholder="",
@@ -324,11 +321,11 @@ def states_table(top: pd.DataFrame, incidents: int, theme: Theme) -> None:
             "incidents": incidents_bar(incidents, theme),
             **{
                 level: st.column_config.NumberColumn(
-                    label,
+                    str(ATTRIBUTION_HEADERS[level]),
                     help=str(ATTRIBUTION_LABELS[level]),
                     format=formats.count_format(),
                 )
-                for level, label in levels.items()
+                for level in LEVELS
             },
             "origin_only": st.column_config.NumberColumn(
                 gettext("Origin of the group only"),
@@ -751,7 +748,7 @@ def incident_table(
     )
 
 
-def data_table(data: pd.DataFrame, *, alt: str, **options: Any) -> Any:
+def data_table(data: "pd.DataFrame | Styler", *, alt: str, **options: Any) -> Any:
     """Draw a table with `st.dataframe`, under a space that its toolbar can cover.
 
     The toolbar of `st.dataframe` lies over the end of the element above the
@@ -763,7 +760,7 @@ def data_table(data: pd.DataFrame, *, alt: str, **options: Any) -> Any:
     60 % of its width: give a pinned column no large `width`.
 
     Args:
-        data: The table.
+        data: The table, or its `Styler` when it writes the text of the cells.
         alt: The accessible name of the table: what it lists.
         **options: More arguments of `st.dataframe`, such as `column_config`.
 

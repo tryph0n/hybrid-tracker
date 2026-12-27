@@ -54,6 +54,7 @@ DASHBOARD_MODULES = (
     "app.page_privacy",
     "app.sidebar",
     "app.source_records",
+    "app.source_shares",
     "app.source_texts",
     "app.source_texts.base",
     "app.source_texts.eodi",

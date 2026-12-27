@@ -1651,6 +1651,30 @@ def source_domain_counts(events: pd.DataFrame, sources: Sequence[str]) -> pd.Dat
     return counts.replace(0, pd.NA).astype("Int64")
 
 
+def source_shares(
+    events: pd.DataFrame, sources: Sequence[str], column: str, values: Sequence[str]
+) -> pd.DataFrame:
+    """The share of the published rows of each source at each value of a field.
+
+    Args:
+        events: The prepared events.
+        sources: The names of the sources, in the order of the result. A source with
+            no row in `events`, such as a context source, gets no row.
+        column: The field: a column of `events` that holds one of `values` in each row.
+        values: The values of the field, in the order of the columns of the result.
+
+    Returns:
+        The column `Short name`, then one column for each value of `values`: a
+        fraction of one, 0 when no row of the source has the value. Each row adds
+        up to 1.
+    """
+    shares = pd.crosstab(events["source"], events[column], normalize="index")
+    held = [name for name in sources if name in shares.index]
+    shares = shares.reindex(index=held, columns=list(values), fill_value=0.0)
+    shares.insert(0, "Short name", [SOURCE_NAMES[name] for name in held])
+    return shares.reset_index(drop=True).rename_axis(columns=None)
+
+
 RECORDS_LABELS = {
     "Short name": lazy_gettext("Short name"),
     "From text": lazy_gettext("From"),

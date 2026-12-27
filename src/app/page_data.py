@@ -100,7 +100,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     data_steps.steps_section(loaded.listed_sources)
     limits_section(loaded.listed_sources)
     section_header("each-source")
-    data_sources.sections_part(loaded.listed_sources)
+    data_sources.sections_part(loaded.events, loaded.listed_sources)
     unwritten_section("places")
     unwritten_section("sources-that-are-not-used")
     errors_section()

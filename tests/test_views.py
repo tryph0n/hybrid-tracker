@@ -76,6 +76,7 @@ from tracker.display.views import (
     search_groups,
     search_incidents,
     source_date,
+    source_shares,
     source_stops,
     sources_table,
     span_texts,
@@ -2723,6 +2724,39 @@ def test_the_records_table_counts_each_source_by_domain_and_leaves_missing_cells
         [None, None, None, None, 2, None, None, None],
     ]
     assert records[DOMAINS].sum(axis=1).tolist() == table["Rows"].dropna().tolist()
+
+
+def test_the_shares_of_a_source_cover_each_value_and_leave_out_a_source_with_no_event():
+    events = pd.DataFrame(
+        {
+            "source": ["leiden", "eodi", "leiden", "leiden", "eodi", "leiden"],
+            "date_precision": ["month", "day", "month", "year", "approximate", "month"],
+        }
+    )
+
+    shares = source_shares(
+        events,
+        ["eodi", "leiden", "stanford"],
+        "date_precision",
+        ["day", "approximate", "month", "year"],
+    )
+
+    assert shares.to_dict("records") == [
+        {
+            "Short name": "EODI",
+            "day": 0.5,
+            "approximate": 0.5,
+            "month": 0.0,
+            "year": 0.0,
+        },
+        {
+            "Short name": "Leiden",
+            "day": 0.0,
+            "approximate": 0.0,
+            "month": 0.75,
+            "year": 0.25,
+        },
+    ]
 
 
 def test_a_registry_source_with_no_published_row_is_not_published_unless_it_has_its_own_table():

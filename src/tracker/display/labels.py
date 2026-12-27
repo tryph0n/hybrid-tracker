@@ -59,6 +59,20 @@ ATTRIBUTION_LABELS = {
     "claimed": lazy_gettext("Claimed by a group"),
     "none": lazy_gettext("No attribution in the source"),
 }
+ATTRIBUTION_HEADERS = {
+    "official": lazy_gettext("Official"),
+    "assessed": lazy_gettext("Assessed"),
+    "claimed": lazy_gettext("Claimed"),
+    "none": lazy_gettext("None"),
+}
+"""The short name of each attribution, for a column header: `ATTRIBUTION_LABELS` is its help."""
+
+DATE_PRECISION_LABELS = {
+    "day": lazy_gettext("Day"),
+    "approximate": lazy_gettext("Approximate"),
+    "month": lazy_gettext("Month"),
+    "year": lazy_gettext("Year"),
+}
 FIELD_LABELS = {
     "event_id": lazy_gettext("Event id"),
     "source": lazy_gettext("Source"),
