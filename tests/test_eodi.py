@@ -135,6 +135,12 @@ def unknown_actor(located):
     located.loc[0, "atribucion_actor"] = "Narnia"
 
 
+def authority_without_actor(located):
+    located.loc[0, "estado"] = "confirmado"
+    located.loc[0, "atribucion_actor"] = pd.NA
+    located.loc[0, "atribucion_autoridad"] = "Some authority"
+
+
 def unknown_nivel(located):
     located.loc[0, ["latitud", "longitud"]] = pd.NA
     located["nivel"] = "barrio"
@@ -148,6 +154,7 @@ def unknown_date_precision(located):
     ("change", "message"),
     [
         (unknown_actor, "ACTOR_CODES"),
+        (authority_without_actor, "Attribution without an actor: EODI-"),
         (unknown_nivel, "GEO_PRECISION"),
         (unknown_date_precision, "DATE_PRECISION"),
     ],
@@ -169,26 +176,15 @@ def attribution_missing(incident):
     incident["atribucion"] = None
 
 
-def authority_without_actor(incident):
-    incident["estado"]["actual"] = "confirmado"
-    incident["atribucion"]["actor"] = None
-
-
 def actor_that_is_not_a_state(incident):
     incident["atribucion"]["tipo"] = "organizacion"
-
-
-def attribution_of_an_unknown_actor(incident):
-    incident["atribucion"]["actor"] = "Narnia"
 
 
 @pytest.mark.parametrize(
     ("change", "message"),
     [
         (attribution_missing, "Attribution without an actor: EODI-2025-00212"),
-        (authority_without_actor, "Attribution without an actor: EODI-2025-00212"),
         (actor_that_is_not_a_state, "is not a state"),
-        (attribution_of_an_unknown_actor, "ACTOR_CODES"),
     ],
 )
 def test_an_attribution_that_the_adapter_does_not_know_stops_the_ingestion(
