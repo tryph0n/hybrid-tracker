@@ -476,6 +476,17 @@ def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
     assert "Some sources record as the state" not in text
 
 
+def test_the_data_page_shows_the_steps_of_the_run_for_its_published_sources(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    (steps,) = [md.value for md in at.markdown if "**Choice of sources.**" in md.value]
+    assert steps.startswith("1. ")
+    assert "of EODI and Leiden rows" in steps
+    assert "CEDB" not in steps
+
+
 def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_once(
     sample_data_dir, monkeypatch, tmp_path
 ):
@@ -596,6 +607,7 @@ SECTION_ANCHORS = [
     "freshness-of-each-source",
     "definitions",
     "what-the-data-includes",
+    "how-the-data-is-made",
     "known-limits",
     "report-an-error",
     "published-datasets",

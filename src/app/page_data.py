@@ -5,7 +5,7 @@ from collections.abc import Callable
 import pandas as pd
 import streamlit as st
 
-from app import cache, data_limits, page_credits
+from app import cache, data_limits, data_steps, page_credits
 from app.blocks import (
     CREDITS_ICON,
     TEXT_WIDTH,
@@ -52,6 +52,7 @@ SECTIONS = {
     "freshness-of-each-source": lazy_gettext("Freshness of each source"),
     "definitions": lazy_gettext("Definitions"),
     "what-the-data-includes": INCLUSION_HEADING,
+    "how-the-data-is-made": lazy_gettext("How the data is made"),
     "known-limits": lazy_gettext("Known limits"),
     "report-an-error": ERROR_LABEL,
     "published-datasets": PUBLISHED_DATASETS_HEADING,
@@ -69,10 +70,15 @@ def section_header(anchor: str) -> None:
     st.header(str(SECTIONS[anchor]), anchor=anchor)
 
 
+def section_link(anchor: str) -> str:
+    """The Markdown link to a section of the page, with its heading as the text."""
+    return f"[{SECTIONS[anchor]}](#{anchor})"
+
+
 def sections_list() -> None:
     """Draw the list of links to the sections of the page."""
     st.markdown(
-        "\n".join(f"- [{heading}](#{anchor})" for anchor, heading in SECTIONS.items()),
+        "\n".join(f"- {section_link(anchor)}" for anchor in SECTIONS),
         width=TEXT_WIDTH,
     )
 
@@ -111,6 +117,8 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     freshness_section(loaded.quality, loaded.listed_sources)
     definitions_section()
     inclusion_section(loaded.listed_sources)
+    section_header("how-the-data-is-made")
+    data_steps.steps_section(loaded.listed_sources, section_link)
     limits_section(loaded.listed_sources)
     errors_section()
     datasets_section()

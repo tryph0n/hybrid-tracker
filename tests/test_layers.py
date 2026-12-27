@@ -429,6 +429,7 @@ TEXT_PAGES = [
     "page_data.py",
     "page_privacy.py",
     "data_limits.py",
+    "data_steps.py",
 ]
 
 
