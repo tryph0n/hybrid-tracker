@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # NNNN. Title of the decision
 
 Status: Proposed, Accepted, or Superseded by NNNN.
