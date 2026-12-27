@@ -169,6 +169,11 @@ def attribution_missing(incident):
     incident["atribucion"] = None
 
 
+def authority_without_actor(incident):
+    incident["estado"]["actual"] = "confirmado"
+    incident["atribucion"]["actor"] = None
+
+
 def actor_that_is_not_a_state(incident):
     incident["atribucion"]["tipo"] = "organizacion"
 
@@ -180,7 +185,8 @@ def attribution_of_an_unknown_actor(incident):
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        (attribution_missing, "without atribucion"),
+        (attribution_missing, "Attribution without an actor: EODI-2025-00212"),
+        (authority_without_actor, "Attribution without an actor: EODI-2025-00212"),
         (actor_that_is_not_a_state, "is not a state"),
         (attribution_of_an_unknown_actor, "ACTOR_CODES"),
     ],
