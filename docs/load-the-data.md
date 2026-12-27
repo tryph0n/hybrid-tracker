@@ -15,7 +15,8 @@ This prints the number of incidents. Two sources can record the same incident, a
 
 The [data dictionary](data-dictionary.md) explains each column. Its section
 [Tables](data-dictionary.md#tables) lists the other files. For a table with one file
-for each month, give pandas the name of the folder, such as `disinformation_cases`.
+for each month, put the name of its folder, such as `disinformation_cases`, in place
+of `events.parquet`.
 
 You can also read the data with [DuckDB](#duckdb), with the
 [`datasets` library](#the-datasets-library) or with [HTTP requests](#http-requests).
@@ -112,6 +113,8 @@ from datasets import load_dataset
 events = load_dataset("sam-bot/europe-hybrid-incidents", "events", split="train")
 print(events.num_rows)
 ```
+
+This prints the number of rows, not of incidents.
 
 The second argument is the name of the table, and `train` is the only split.
 `events.to_pandas()` gives a pandas table. The library keeps the files on your disk. To
