@@ -10,7 +10,7 @@ import sys
 from unittest.mock import create_autospec
 
 import pytest
-import yaml
+from workflow_helpers import WORKFLOWS, workflow
 
 import tracker
 from tracker import cli
@@ -170,14 +170,13 @@ def test_alerts_opens_one_issue_for_a_source_with_a_cause(monkeypatch, tmp_path)
     assert created[0][created[0].index("--title") + 1] == "Source alert: eodi"
 
 
-WORKFLOWS = pathlib.Path(__file__).parent.parent / ".github" / "workflows"
 PREFIX = ["uv", "run", "tracker"]
 
 
 def tracker_commands():
     found = []
-    for path in sorted(WORKFLOWS.glob("*.y*ml")):
-        for job in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].values():
+    for path in WORKFLOWS:
+        for job in workflow(path.name)["jobs"].values():
             for step in job.get("steps", []):
                 script = step.get("run", "").replace("\\\n", " ")
                 for line in script.splitlines():

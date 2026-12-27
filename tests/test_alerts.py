@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 import yaml
-from conftest import ROOT
+from workflow_helpers import workflow
 
 from tracker.errors import UserError
 from tracker.pipeline import alerts
@@ -288,19 +288,15 @@ def test_run_gh_raises_with_the_gh_message(tmp_path, monkeypatch, script, messag
 
 
 def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():
-    workflow = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
-    assert workflow["source-alerts"]["permissions"]["issues"] == "write"
-    closing = yaml.dump(workflow["close-failure"]["steps"])
+    jobs = workflow("data.yml")["jobs"]
+    assert jobs["source-alerts"]["permissions"]["issues"] == "write"
+    closing = yaml.dump(jobs["close-failure"]["steps"])
     assert "pipeline-failure" in closing
     assert SOURCE_ALERT_LABEL not in closing
 
 
 def test_the_heartbeat_waits_only_for_data_publish_and_source_alerts():
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     assert set(jobs["heartbeat"]["needs"]) == {"data", "publish", "source-alerts"}
 
 
@@ -309,9 +305,7 @@ NOT_REPORTED = {"report-failure", "close-failure", "heartbeat"}
 
 @pytest.mark.parametrize("name", ["report-failure", "close-failure"])
 def test_the_alert_and_close_jobs_wait_for_every_job_that_they_must_see(name):
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     seen = set(jobs) - NOT_REPORTED
     assert seen - set(jobs[name]["needs"]) == set()
 
@@ -331,19 +325,15 @@ def top_level_parts(condition, operator):
 
 
 def test_the_workflow_runs_by_dispatch_only_with_a_scheduled_input_off_by_default():
-    workflow = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )
-    assert set(workflow[True]) == {"workflow_dispatch"}
-    scheduled = workflow[True]["workflow_dispatch"]["inputs"]["scheduled"]
+    triggers = workflow("data.yml")[True]
+    assert set(triggers) == {"workflow_dispatch"}
+    scheduled = triggers["workflow_dispatch"]["inputs"]["scheduled"]
     assert scheduled["type"] == "boolean"
     assert scheduled["default"] is False
 
 
 def test_report_failure_runs_on_a_failure_or_on_a_stop_of_any_job():
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     condition = str(jobs["report-failure"]["if"])
     parts = top_level_parts(condition, "||")
     assert len(parts) == 2
@@ -356,18 +346,14 @@ def test_report_failure_runs_on_a_failure_or_on_a_stop_of_any_job():
 
 @pytest.mark.parametrize("name", ["close-failure", "heartbeat"])
 def test_close_failure_and_heartbeat_skip_after_a_stop(name):
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     parts = top_level_parts(str(jobs[name]["if"]), "&&")
     assert "!contains(needs.*.result, 'cancelled')" in parts
 
 
 @pytest.mark.parametrize("name", ["close-failure", "heartbeat"])
 def test_close_failure_and_heartbeat_run_when_a_needed_job_is_skipped(name):
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     condition = str(jobs[name]["if"]).removeprefix("${{").removesuffix("}}").strip()
     parts = top_level_parts(condition, "&&")
     assert "!failure()" in parts
@@ -376,9 +362,7 @@ def test_close_failure_and_heartbeat_run_when_a_needed_job_is_skipped(name):
 
 @pytest.mark.parametrize("name", ["close-failure", "heartbeat"])
 def test_close_failure_and_heartbeat_run_on_a_daily_run_only(name):
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     condition = str(jobs[name]["if"]).removeprefix("${{").removesuffix("}}").strip()
     parts = top_level_parts(condition, "&&")
     assert "inputs.scheduled" in parts
@@ -393,9 +377,7 @@ def test_close_failure_and_heartbeat_run_on_a_daily_run_only(name):
 def test_the_heartbeat_step_pings_only_when_its_address_is_set(
     tmp_path, url, addresses
 ):
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     script = jobs["heartbeat"]["steps"][0]["run"]
     calls = tmp_path / "calls"
     curl = tmp_path / "curl"
@@ -413,9 +395,7 @@ def test_the_heartbeat_step_pings_only_when_its_address_is_set(
 
 
 def test_the_alert_job_runs_on_main_only():
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     assert jobs["source-alerts"]["if"] == "github.ref == 'refs/heads/main'"
     assert jobs["source-alerts"]["if"] == jobs["publish"]["if"]
 

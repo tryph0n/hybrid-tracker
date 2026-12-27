@@ -5,8 +5,8 @@ The README copies the figure at the top of the page.
 
 import re
 
-import yaml
 from conftest import ROOT
+from workflow_helpers import WORKFLOWS, workflow
 
 from tracker.sources import REFERENCES, SOURCES
 
@@ -24,10 +24,10 @@ def workflow_jobs() -> list[tuple[str, str, set[str]]]:
     hold a job with the same name, so the names are not unique.
     """
     jobs = []
-    for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml")):
-        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
-        for key, job in workflow["jobs"].items():
-            block = job.get("permissions", workflow["permissions"])
+    for path in WORKFLOWS:
+        content = workflow(path.name)
+        for key, job in content["jobs"].items():
+            block = job.get("permissions", content["permissions"])
             permissions = {f"{scope}: {level}" for scope, level in block.items()}
             jobs.append((path.name, job.get("name", key), permissions))
     return jobs
