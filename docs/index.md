@@ -15,6 +15,7 @@ sources
 :caption: How it is built
 :hidden:
 
+Case study <case-study>
 high-level-design
 architecture
 Decision records <decisions/index>
