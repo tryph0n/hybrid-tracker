@@ -181,8 +181,9 @@ jobs:
           bash scripts/wait_for_container.sh warmup "$name" "$started" 90
       # The login comes after the third-party scan steps, so the token is not
       # in ~/.docker/config.json while they run.
+      # It also runs for an image that is already published, because latest moves
+      # to that image.
       - name: Log in to Docker Hub
-        if: steps.image.outputs.published != 'true'
         env:
           DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -232,12 +233,20 @@ jobs:
           subject-name: index.docker.io/${{ vars.DOCKER_IMAGE }}
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
+      # Each run that deploys an image moves latest to it, so latest is right after
+      # a revert to a published tag too. That run pushes nothing and has no digest:
+      # it takes the tag, whose attestation the first step verified.
       - name: Move latest to the attested image
-        if: steps.image.outputs.published != 'true'
         env:
           DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE }}
+          IMAGE: ${{ steps.image.outputs.image }}
           DIGEST: ${{ steps.push.outputs.digest }}
-        run: docker buildx imagetools create --tag "$DOCKER_IMAGE:latest" "$DOCKER_IMAGE@$DIGEST"
+        run: |
+          source="$IMAGE"
+          if [ -n "$DIGEST" ]; then
+            source="$DOCKER_IMAGE@$DIGEST"
+          fi
+          docker buildx imagetools create --tag "$DOCKER_IMAGE:latest" "$source"
 
   deploy:
     name: Deploy to Render

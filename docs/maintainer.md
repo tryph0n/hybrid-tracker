@@ -111,9 +111,8 @@ keep `if:` out of these jobs, so a required check always runs.
   line puts in the image. A new `COPY` line or a new bind mount in the
   `Dockerfile` must also go in the `git ls-tree` line of the Docker image
   job and in the `paths` of `deploy.yml` (`tests/test_image.py` checks both). The same inputs give
-  the same tag, and nothing is pushed to Docker Hub. `latest` moves only when a
-  new tag is built. After a revert to an earlier tag, `latest` stays on the
-  newer image.
+  the same tag, and no image is built or pushed. `latest` moves to the image of
+  each deploy, also after a revert to an earlier tag.
 - The publish job takes the published tables of the Data job (`tracker build`
   and `tracker quality`) and runs
   `tracker publish` once per dataset: `open` to `sam-bot/europe-hybrid-incidents`
