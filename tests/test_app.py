@@ -32,6 +32,7 @@ from conftest import (
     REVISION,
     REVISION_DATE,
     ROOT,
+    docs_anchors,
     events_path,
     geonames_archive,
     read_all_events,
@@ -77,7 +78,7 @@ from tracker.schema import (
     PUBLISHED_COLUMNS,
     read_csv,
 )
-from tracker.sources import DATASETS, REFERENCES, SOURCES, stanford
+from tracker.sources import DATASETS, DOCS_URL, REFERENCES, SOURCES, stanford
 from tracker.store import LocalBackend, Payload, Store
 
 PAGE_PATHS = [
@@ -630,6 +631,38 @@ def test_the_data_page_lists_a_link_to_each_section_with_its_fixed_anchor(
     assert listing.splitlines() == [
         f"- [{text}](#{anchor})" for text, anchor in sections
     ]
+
+
+def docs_targets() -> set[str]:
+    """The end of each docs address: each page of `docs/`, alone and with each of its anchors."""
+    folder = ROOT / "docs"
+    pages = [
+        path.relative_to(folder).with_suffix("").as_posix()
+        for path in folder.rglob("*.md")
+    ]
+    return {f"{page}.html" for page in pages} | {
+        f"{page}.html#{anchor}" for page in pages for anchor in docs_anchors(page)
+    }
+
+
+def test_each_docs_link_of_the_data_page_names_a_page_and_a_heading_of_the_docs(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+    month_file = tmp_path / "2026-11.parquet"
+    month_file.write_text("not a parquet file", encoding="utf-8")
+    monkeypatch.setattr(
+        hub,
+        "fetch_month_ends",
+        lambda commit, folder: {f"{folder}/{month_file.name}": month_file},
+    )
+
+    at = open_page(run_app(), "data")
+
+    assert len(sources_table(at).value) == len(SOURCES)
+    links = re.findall(rf"{re.escape(DOCS_URL)}([^)\s]*)", " ".join(page_texts(at)))
+    assert links
+    assert [link for link in links if link not in docs_targets()] == []
 
 
 COUNT_FORMATS = {"en": "%,d", "fr": "%'\u202f,d"}

@@ -3,7 +3,7 @@
 import re
 
 import pytest
-from conftest import FIXTURES, docs_anchors
+from conftest import FIXTURES
 
 from app import data_steps
 from tracker import method
@@ -67,14 +67,3 @@ def test_the_seven_steps_each_link_a_page_of_the_docs():
 
     assert len(steps) == 7
     assert [step for step in steps if f"]({DOCS_URL}" not in step] == []
-
-
-def test_each_docs_link_of_the_steps_names_a_heading_of_its_page():
-    links = re.findall(
-        rf"\({re.escape(DOCS_URL)}([\w/-]+)\.html#([\w-]+)\)", steps_text()
-    )
-
-    assert links
-    assert [
-        f"{page}#{anchor}" for page, anchor in links if anchor not in docs_anchors(page)
-    ] == []
