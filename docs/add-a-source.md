@@ -117,9 +117,9 @@ The tests check the credit and the translations, not the other texts.
 ### Publish the source
 
 - [ ] If the source needs a secret, add it to the repository secrets, to the step "Refresh
-  live sources" of `data.yml`, to the [Settings](maintainer.md#settings) table and to
+  live sources" of `data.yml`, to the [Settings](operations.md#settings) table and to
   [the list of secrets](high-level-design.md#trust-boundaries-and-permissions). Say how
-  to renew it in [Rotate a credential](maintainer.md#rotate-a-credential). Never write its
+  to renew it in [Rotate a credential](operations.md#rotate-a-credential). Never write its
   value in the repository, a log or an issue.
 - [ ] Raise the minor number of `SCHEMA_VERSION`, with the card entries and the
   `Data-Version` trailer: [Raise the data version](versions.md#raise-the-data-version).
@@ -158,7 +158,7 @@ These are the commands that you run by hand:
 
 A build needs the town names and the threat groups, so start a new store with the
 second command. A local run of EUvsDisinfo needs
-[its two variables](maintainer.md#settings). The data run also uses `history`,
+[its two variables](operations.md#settings). The data run also uses `history`,
 `publish`, `alerts` and `site`: see
 [the command of each job](architecture.md#commands-of-the-data-run).
 

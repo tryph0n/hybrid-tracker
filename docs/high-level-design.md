@@ -237,7 +237,7 @@ repository only, because the dispatch call needs it and nothing more
 The repository secrets are `DOCKERHUB_TOKEN`, `RENDER_DEPLOY_HOOK_URL`,
 `EUVSDISINFO_API_URL`, `EUVSDISINFO_API_KEY` and `HEARTBEAT_URL`, and the
 repository variable is `DOCKER_IMAGE`. The section
-[Settings](maintainer.md#settings) of the maintainer guide says what each one
+[Settings](operations.md#settings) of the Operations page says what each one
 holds. The two datasets, the docs, the dashboard and the front page are public
 and need no credential to read.
 
