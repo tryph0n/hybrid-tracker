@@ -57,10 +57,12 @@ def limits(listed_sources: list[str]) -> list[str]:
         Item(
             (),
             lazy_gettext(
-                "When a source names a town and gives no coordinates, the data takes "
-                "those of the town, which are approximate. When towns of one country "
-                "share the name, a fixed order picks one, and it can be the wrong one. "
-                "A country, a region or a sea gives no coordinates: see %(places)s.",
+                "When a source places an event in a town and gives no coordinates, the "
+                "data takes those of the town, which are approximate, if the GeoNames "
+                "list that the project uses has a town of that name in the country. "
+                "When towns of one country share the name, a fixed order picks one, and "
+                "it can be the wrong one. An event that the source places only in a "
+                "country, a region or a sea gets no coordinates: see %(places)s.",
                 places=section_link("places"),
             ),
         ),

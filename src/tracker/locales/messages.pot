@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 07:56+0100\n"
+"POT-Creation-Date: 2026-12-27 08:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -389,20 +389,22 @@ msgstr ""
 #: src/app/data_method_limits.py:60
 #, python-format
 msgid ""
-"When a source names a town and gives no coordinates, the data takes those"
-" of the town, which are approximate. When towns of one country share the "
-"name, a fixed order picks one, and it can be the wrong one. A country, a "
-"region or a sea gives no coordinates: see %(places)s."
+"When a source places an event in a town and gives no coordinates, the "
+"data takes those of the town, which are approximate, if the GeoNames list"
+" that the project uses has a town of that name in the country. When towns"
+" of one country share the name, a fixed order picks one, and it can be "
+"the wrong one. An event that the source places only in a country, a "
+"region or a sea gets no coordinates: see %(places)s."
 msgstr ""
 
-#: src/app/data_method_limits.py:70
+#: src/app/data_method_limits.py:72
 #, python-format
 msgid ""
 "The rule of %(inclusion)s says which events can be in the data, and when "
 "a state is shown."
 msgstr ""
 
-#: src/app/data_method_limits.py:78
+#: src/app/data_method_limits.py:80
 #, python-format
 msgid ""
 "An incident that only an unused source records is missing from the data: "
@@ -410,7 +412,7 @@ msgid ""
 "rule that chooses the sources."
 msgstr ""
 
-#: src/app/data_method_limits.py:88
+#: src/app/data_method_limits.py:90
 #, python-format
 msgid ""
 "The data shown for a source can be older than the source: between two "
@@ -419,7 +421,7 @@ msgid ""
 "%(freshness)s the time of the last download that worked."
 msgstr ""
 
-#: src/app/data_method_limits.py:99
+#: src/app/data_method_limits.py:101
 #, python-format
 msgid ""
 "When the app cannot read the published data on Hugging Face, it shows the"
@@ -489,27 +491,27 @@ msgstr ""
 msgid "Published in"
 msgstr ""
 
-#: src/app/data_sources.py:67
+#: src/app/data_sources.py:68
 msgid "What it records"
 msgstr ""
 
-#: src/app/data_sources.py:68
+#: src/app/data_sources.py:69
 msgid "Files"
 msgstr ""
 
-#: src/app/data_sources.py:69
+#: src/app/data_sources.py:70
 msgid "How the source sets its values"
 msgstr ""
 
-#: src/app/data_sources.py:70
+#: src/app/data_sources.py:71
 msgid "What the project changes"
 msgstr ""
 
-#: src/app/data_sources.py:71
+#: src/app/data_sources.py:72
 msgid "Limits"
 msgstr ""
 
-#: src/app/data_sources.py:112
+#: src/app/data_sources.py:113
 #, python-format
 msgid ""
 "The sources of the table %(sources)s come first, in the same order. The "
@@ -522,13 +524,14 @@ msgstr ""
 msgid ""
 "**Build.** The tables of the sources of incidents are joined in one, "
 "without the sources that have no table yet. A source that holds no "
-"incidents keeps a table of its own. A row that names a place in one "
-"country and has no coordinates gets the [coordinates of the "
-"town](%(columns)s) of that name in GeoNames, when the country has one. "
-"Rows of different sources that match form one cluster, which holds at "
-"most one row of each source and counts as one incident. Two rows match on"
-" their country, their dates, and either their distance or their places "
-"and titles ([match rule](%(rule)s)). Some pairs are corrected by hand."
+"incidents keeps a table of its own. When a source places a row in a town "
+"and gives no coordinates, the row gets the [coordinates of the "
+"town](%(columns)s) of that name in the country, if the GeoNames list that"
+" the project uses has one. Rows of different sources that match form one "
+"cluster, which holds at most one row of each source and counts as one "
+"incident. Two rows match on their country, their dates, and either their "
+"distance or their places and titles ([match rule](%(rule)s)). Some pairs "
+"are corrected by hand."
 msgstr ""
 
 #: src/app/data_steps.py:58
