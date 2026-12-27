@@ -43,10 +43,14 @@ write-out = "%{stderr}%{http_code}"
 """
 """The time limit and the retries of each `curl` example, which the page does not show."""
 
-CURL_TIMEOUT = 28
-BUSY = ("429", "502", "503", "504")
-"""The HTTP codes of a service that is down or takes no more requests."""
+NO_CONNECTION = (7, 28, 52, 56)
+"""The `curl` exit codes of a refused connection, a timeout, an empty answer and a broken connection."""
+BUSY = ("429", "500", "502", "503", "504")
+"""The HTTP codes of a service that has an internal error, is down or takes no more requests."""
 TIMEOUT = 300
+"""The time limit of one example, in seconds."""
+TIMEOUT_STATUS = 124
+"""The exit code of the command `timeout` for a program that it stops."""
 
 
 def examples_of(page: str) -> list[tuple[str, str]]:
@@ -66,7 +70,10 @@ def examples_of(page: str) -> list[tuple[str, str]]:
 
 
 def run(language: str, code: str, home: Path) -> subprocess.CompletedProcess[str]:
-    """Run an example with no token and no cached file, in an empty home folder."""
+    """Run an example with no token and no cached file, in an empty home folder.
+
+    An example that does not end in time gives a failed result that says so.
+    """
     (home / ".curlrc").write_text(CURL_SETTINGS, encoding="utf-8")
     env = os.environ | {
         "HOME": str(home),
@@ -74,20 +81,25 @@ def run(language: str, code: str, home: Path) -> subprocess.CompletedProcess[str
         "HF_HOME": str(home / "huggingface"),
         "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",
     }
-    return subprocess.run(
-        [*COMMANDS[language], code],
-        check=False,
-        capture_output=True,
-        text=True,
-        cwd=home,
-        env=env,
-        timeout=TIMEOUT,
-    )
+    command = [*COMMANDS[language], code]
+    try:
+        return subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            cwd=home,
+            env=env,
+            timeout=TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        late = f"The example did not end in {TIMEOUT} seconds."
+        return subprocess.CompletedProcess(command, TIMEOUT_STATUS, stderr=late)
 
 
 def no_answer(result: subprocess.CompletedProcess[str]) -> bool:
     """Whether a `curl` example failed because the service is down, busy or too slow."""
-    return result.returncode == CURL_TIMEOUT or (
+    return result.returncode in NO_CONNECTION or (
         result.returncode != 0 and result.stderr.endswith(BUSY)
     )
 
@@ -96,8 +108,13 @@ def fault_of(language: str, result: subprocess.CompletedProcess[str]) -> str | N
     """What is wrong with the result of an example, or None when it gives data."""
     if result.returncode != 0:
         return "\n".join(result.stderr.splitlines()[-5:])
-    if language == "bash" and not json.loads(result.stdout).get("rows"):
-        return "The answer has no row."
+    if language == "bash":
+        try:
+            answer = json.loads(result.stdout)
+        except json.JSONDecodeError:
+            return "The answer is not JSON."
+        if not answer.get("rows"):
+            return "The answer has no row."
     if not result.stdout.strip():
         return "The example prints nothing."
     return None

@@ -104,6 +104,7 @@ def test_a_block_in_a_language_that_nothing_runs_is_refused():
     [
         ("```bash\necho '{\"rows\": [1]}'\n```\n", 0, "OK"),
         ("```bash\necho '{\"rows\": []}'\n```\n", 1, "no row"),
+        ("```bash\necho '<html>'\n```\n", 1, "not JSON"),
         ("```bash\nprintf 'error: 422' >&2; exit 22\n```\n", 1, "error: 422"),
         ("```bash\nprintf 'error: 504' >&2; exit 22\n```\n", 0, "::warning::"),
         ("```bash\nprintf 'too slow' >&2; exit 28\n```\n", 0, "::warning::"),
@@ -114,6 +115,7 @@ def test_a_block_in_a_language_that_nothing_runs_is_refused():
     ids=[
         "rows",
         "answer-without-rows",
+        "answer-that-is-not-json",
         "refused-request",
         "gateway-error",
         "timeout",
@@ -131,6 +133,20 @@ def test_the_run_fails_on_a_wrong_example_and_only_warns_when_the_service_is_dow
 
     assert check_examples.main() == status
     assert said in capsys.readouterr().out
+
+
+def test_the_run_names_an_example_that_does_not_end_in_time(
+    tmp_path, monkeypatch, capsys
+):
+    path = tmp_path / "page.md"
+    path.write_text("```bash\nsleep 60\n```\n", encoding="utf-8")
+    monkeypatch.setattr(check_examples, "PAGE", path)
+    monkeypatch.setattr(check_examples, "TIMEOUT", 0.1)
+
+    assert check_examples.main() == 1
+    said = capsys.readouterr().out
+    assert "Example 1 of page.md" in said
+    assert "did not end in 0.1 seconds" in said
 
 
 @pytest.mark.parametrize(
