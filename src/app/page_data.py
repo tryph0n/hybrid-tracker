@@ -24,9 +24,10 @@ from app.blocks import (
 )
 from app.data_sections import (
     SECTIONS,
-    all_listed,
+    Item,
     section_header,
     section_link,
+    shown,
 )
 from app.datasets import dataset_link
 from app.source_records import records_section
@@ -96,7 +97,9 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     records_section(loaded.events, table)
     freshness_section(loaded.quality, loaded.listed_sources)
     definitions_section()
-    inclusion_section(loaded.listed_sources)
+    section_header("what-the-data-includes")
+    for text in inclusion_texts(loaded.listed_sources):
+        st.markdown(text, width=TEXT_WIDTH)
     section_header("how-the-data-is-made")
     data_steps.steps_section(loaded.listed_sources)
     limits_section(loaded.listed_sources)
@@ -167,7 +170,18 @@ def sources_section(
             },
         ),
     )
-    context_notes = [
+    if notes := context_notes(listed_sources):
+        st.caption(" ".join(notes), width=TEXT_WIDTH)
+    st.page_link(credits_page, label=str(page_credits.TITLE), icon=CREDITS_ICON)
+
+
+def context_notes(listed_sources: list[str]) -> list[str]:
+    """What each listed context source holds, as its Rows cell is blank.
+
+    Args:
+        listed_sources: The sources of the Sources table, context sources included.
+    """
+    return [
         gettext(
             "%(name)s holds %(holds)s, no incidents: its Rows cell is blank.",
             name=SOURCE_NAMES[name],
@@ -176,9 +190,6 @@ def sources_section(
         for name in listed_sources
         if isinstance(adapter := SOURCES[name].adapter, ContextSource)
     ]
-    if context_notes:
-        st.caption(" ".join(context_notes), width=TEXT_WIDTH)
-    st.page_link(credits_page, label=str(page_credits.TITLE), icon=CREDITS_ICON)
 
 
 def coverage_section(table: pd.DataFrame) -> None:
@@ -290,40 +301,39 @@ def definitions_section() -> None:
         )
 
 
-def inclusion_section(listed_sources: list[str]) -> None:
-    """Draw the inclusion rule and the sentence on a state taken from a group.
-
-    The paragraph on the sources that record the country of origin of a group
-    names CEDB and EuRepoC, so it shows only when both have published rows.
+def inclusion_texts(listed_sources: list[str]) -> list[str]:
+    """The inclusion rule, then what the project does with a state that a source records.
 
     Args:
-        listed_sources: The sources of the Sources table, context sources included.
+        listed_sources: The sources of the Sources table, context sources
+            included. The paragraph on a state taken from a group shows only when
+            both of its sources are in it.
     """
-    section_header("what-the-data-includes")
-    st.markdown(
-        gettext(
-            "The data holds the events in Europe, or aimed at it, from %(year)s on, of a "
-            "category in scope, that a source in use records. The attribution does "
-            "not decide: an event that nobody attributes is in the data too. "
-            "Attribution `none` means that no state is named, or only suspicion, and "
-            "then `actors` is empty. Terrorism and common crime with no state link "
-            "stay out.",
-            year=SCOPE_START.year,
+    items = [
+        Item(
+            (),
+            lazy_gettext(
+                "The data holds the events in Europe, or aimed at it, from %(year)s on, of a "
+                "category in scope, that a source in use records. The attribution does "
+                "not decide: an event that nobody attributes is in the data too. "
+                "Attribution `none` means that no state is named, or only suspicion, and "
+                "then `actors` is empty. Terrorism and common crime with no state link "
+                "stay out.",
+                year=SCOPE_START.year,
+            ),
         ),
-        width=TEXT_WIDTH,
-    )
-    st.markdown(
-        gettext(
-            "A state link is a statement by a source. The project never infers a "
-            "state from the nationality or origin of a perpetrator. When a source "
-            "records a state for an event, the event takes that state as the "
-            "source gives it, and `attributed_by` says who gives it."
+        Item(
+            (),
+            lazy_gettext(
+                "A state link is a statement by a source. The project never infers a "
+                "state from the nationality or origin of a perpetrator. When a source "
+                "records a state for an event, the event takes that state as the "
+                "source gives it, and `attributed_by` says who gives it."
+            ),
         ),
-        width=TEXT_WIDTH,
-    )
-    if all_listed(("cedb", "eurepoc"), listed_sources):
-        st.markdown(
-            gettext(
+        Item(
+            ("cedb", "eurepoc"),
+            lazy_gettext(
                 "Some sources record as the state the country of origin of the group "
                 "that they name: CEDB for the actor types `Hacktivist` and "
                 "`Undetermined`, EuRepoC for the initiator categories "
@@ -336,12 +346,13 @@ def inclusion_section(listed_sources: list[str]) -> None:
                 "not derive it from the group.",
                 note=ORIGIN_NOTE,
             ),
-            width=TEXT_WIDTH,
-        )
+        ),
+    ]
+    return shown(items, listed_sources)
 
 
-def limits_section(listed_sources: list[str]) -> None:
-    """Draw the limits of the counts, those of the method, then the measured counts.
+def count_limits(listed_sources: list[str]) -> list[str]:
+    """The limits of the counts, one paragraph for each.
 
     The limit on a CEDB row and the EuRepoC row of one incident shows once, here;
     its size is in the measured counts.
@@ -349,31 +360,45 @@ def limits_section(listed_sources: list[str]) -> None:
     Args:
         listed_sources: The sources of the Sources table, context sources included.
     """
+    items = [
+        Item(
+            (),
+            lazy_gettext(
+                "Counts are de-duplicated across sources only, not inside one source."
+            ),
+        ),
+        Item(
+            ("cedb", "eurepoc"),
+            lazy_gettext("A CEDB row and the EuRepoC row of one incident count twice."),
+        ),
+        Item(
+            (),
+            lazy_gettext(
+                "Counts over time follow the coverage of each source, shown in the "
+                "chart above."
+            ),
+        ),
+        Item(
+            (),
+            lazy_gettext(
+                "Some dates are to the month or the year only: the event is dated the "
+                "1st of the month that the source gives, or 1 January when the source "
+                "gives the year only."
+            ),
+        ),
+    ]
+    return shown(items, listed_sources)
+
+
+def limits_section(listed_sources: list[str]) -> None:
+    """Draw the limits of the counts, those of the method, then the measured counts.
+
+    Args:
+        listed_sources: The sources of the Sources table, context sources included.
+    """
     section_header("known-limits")
-    st.markdown(
-        gettext("Counts are de-duplicated across sources only, not inside one source."),
-        width=TEXT_WIDTH,
-    )
-    if all_listed(("cedb", "eurepoc"), listed_sources):
-        st.markdown(
-            gettext("A CEDB row and the EuRepoC row of one incident count twice."),
-            width=TEXT_WIDTH,
-        )
-    st.markdown(
-        gettext(
-            "Counts over time follow the coverage of each source, shown in the "
-            "chart above."
-        ),
-        width=TEXT_WIDTH,
-    )
-    st.markdown(
-        gettext(
-            "Some dates are to the month or the year only: the event is dated the "
-            "1st of the month that the source gives, or 1 January when the source "
-            "gives the year only."
-        ),
-        width=TEXT_WIDTH,
-    )
+    for text in count_limits(listed_sources):
+        st.markdown(text, width=TEXT_WIDTH)
     data_method_limits.limits_part(listed_sources)
     data_limits.measured_section(listed_sources)
 
