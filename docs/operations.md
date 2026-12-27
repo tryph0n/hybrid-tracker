@@ -94,7 +94,7 @@ manual start:
 | Checks: any other failure | The merged code fails a check that its pull request passed. | [Fix the check](checks.md#fix-a-failed-check). | Maintainer |
 | Docker image: red step "Fail on a critical finding that has a fix" | A package of the image has a critical vulnerability, and a corrected version exists. | The log names the package. For a Python package, run `uv lock --upgrade-package <name>` and merge the change. For a system package, re-run the failed jobs when `python:3.13-slim` has the fix. | Maintainer |
 | Docker image: red step "Start the scanned image with no network" | The app does not start, or needs the network to start. | Read the log of the container in this step, then correct the code. | Maintainer |
-| Docker image: red step "Log in to Docker Hub" or "Publish the image with its provenance" | `DOCKERHUB_TOKEN` expired or cannot write, or `DOCKER_IMAGE` names another account. | [Create a new token](#rotate-a-credential) or correct [the variable](#settings), then re-run the failed jobs. | Maintainer |
+| Docker image: red step "Log in to Docker Hub", "Publish the image with its provenance" or "Move latest to the attested image" | `DOCKERHUB_TOKEN` expired or cannot write, or `DOCKER_IMAGE` names another account. | [Create a new token](#rotate-a-credential) or correct [the variable](#settings), then re-run the failed jobs. | Maintainer |
 | Docker image: any other red step | The image does not build, or a service gave a wrong answer. | Read the log of the step. For a build error, run `docker build .` and correct the cause. Else re-run the failed jobs. | Maintainer |
 | Deploy to Render: `error: 404` | The address of the deploy hook is old or wrong. | Copy it from Render (Settings, Deploy Hook), run `gh secret set RENDER_DEPLOY_HOOK_URL`, then re-run the failed jobs. | Maintainer |
 | Deploy to Render: `error: 400` | The Render service uses another Docker Hub repository than `DOCKER_IMAGE`. | Correct the wrong one, then re-run all the jobs. | Maintainer |
@@ -172,14 +172,17 @@ good publish. Nothing can be undone in the raw store, because it
 
 ### Put an earlier image back
 
-1. In Render, open the Deploys page of the service and click Rollback next to the last good
-   deploy ([Render docs](https://render.com/docs/rollbacks)). The variables of that deploy,
-   such as `HYBRID_TRACKER_REVISION`, come back with it.
-2. When the deploy is live, open the app: the fault must be gone. The
+1. In Actions, cancel each `deploy.yml` run that runs or waits: it would put the bad image
+   back. Its change goes online with step 4.
+2. In Render, open the Deploys page of the service and click Rollback next to the last good
+   deploy ([Render docs](https://render.com/docs/rollbacks)). Until the next deploy, the app
+   runs with the variables of that deploy, such as `HYBRID_TRACKER_REVISION`.
+3. When the deploy is live, open the app: the fault must be gone. The
    [tag of its image](https://hybrid-tracker.onrender.com/app/static/version.txt) must have
-   changed.
-3. Undo the bad change with `git revert`, in a pull request. Merge it before any other change
-   of the image.
+   changed. If the fault is still there, roll back to the deploy before it. If no image
+   removes it, look for the cause in the [data](#show-earlier-data).
+4. Undo the bad change with `git revert`, in a pull request. Merge it before any other change
+   of a file of the image: the list `paths` of `deploy.yml`, which includes `README.md`.
 
 Until the `deploy.yml` run of that merge is green, start no other deploy in Render, change no
 variable there and re-run no earlier `deploy.yml` run. Each of them can put the bad image
