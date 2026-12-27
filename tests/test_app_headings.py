@@ -7,22 +7,12 @@ from conftest import APP
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
+    PAGE_PATHS,
     clear_streamlit_cache,
     fake_hub,
 )
 
 LEVELS = {"title": 1, "header": 2, "subheader": 3}
-
-PAGES = [
-    "overview",
-    "map",
-    "countries",
-    "actors",
-    "events",
-    "data",
-    "about",
-    "credits",
-]
 
 
 def headings(element) -> list[tuple[int, str]]:
@@ -55,7 +45,7 @@ def page_at(url_path: str) -> AppTest:
     return at
 
 
-@pytest.mark.parametrize("url_path", PAGES)
+@pytest.mark.parametrize("url_path", PAGE_PATHS)
 def test_a_page_has_one_title_then_sections_and_sub_sections_with_no_skipped_level(
     sample_data_dir, url_path
 ):
