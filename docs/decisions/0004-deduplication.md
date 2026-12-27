@@ -176,6 +176,8 @@ The trial measure below used RapidFuzz 3.14: `fuzz.token_set_ratio` for the
 titles and `fuzz.ratio` for the words. RapidFuzz is not a dependency of the
 project yet. The clusters ticket (#94) adds it.
 
+> RapidFuzz is now a dependency: see [`pyproject.toml`](https://github.com/tryph0n/hybrid-tracker/blob/main/pyproject.toml).
+
 ### Curation
 
 The clusters ticket (#94) adds two files: `curation/merges.csv` and
@@ -352,6 +354,8 @@ that pass the filters. The rules:
   month of the date of the line.
 - The map shows an incident with coordinates on its line, with one marker for
   each domain of the passing rows, at the same place.
+  > Replaced by [issue #554](https://github.com/tryph0n/hybrid-tracker/issues/554):
+  > the points map draws one point for each incident.
 - The CSV holds the rows in scope of the listed incidents, with the published
   columns.
 
@@ -657,9 +661,8 @@ Reasons:
   it the pair on 2 December 2026 (the first revision of the NonCommercial
   dataset without it is `df9a124`, 3 December 2026), so the example is no
   longer a pair of the data. "Duplicates in one source" keeps such rows
-  apart. The README
-  text that #94 writes says "de-duplicated across sources only" and links to
-  #147.
+  apart. The README says that rows of one source are not joined, and links to
+  this record.
 - The match rule does not join a CEDB row and a EuRepoC row of one incident:
   12 of the 20 pairs of the CEDB sample are one incident, and the rule accepts
   none. A EuRepoC incident can match several CEDB rows, and a cluster holds at

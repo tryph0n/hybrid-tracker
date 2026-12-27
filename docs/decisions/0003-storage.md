@@ -13,6 +13,8 @@ the names, folders and access of those stores are fixed first. Each payload is
 kept as fetched, so that a mapping fix can be replayed and an upstream edit
 leaves a trace.
 
+> News volumes: replaced by [record 0008](0008-no-news-pipeline.md), no news is stored.
+
 A source under a NonCommercial licence cannot be merged into a CC BY table, so
 the public data is split in two datasets.
 
@@ -50,6 +52,10 @@ store, with no stored secret.
 | `europe-hybrid-incidents` | Public | CC BY 4.0 | Events from CC BY, CC0, public-domain and open-government sources, and events that the project extracts |
 | `europe-hybrid-incidents-nc` | Public | CC BY-NC 4.0 | All of the above, plus events from NonCommercial sources |
 
+> News article metadata and extracted events: replaced by
+> [record 0008](0008-no-news-pipeline.md), no news is stored and events come only
+> from the event sources.
+
 The raw store is private and has no licence, because it holds third-party
 payloads that the project does not republish. Signed out, the page of the NC
 dataset opens and the page of the raw store does not.
@@ -69,6 +75,7 @@ One folder holds at most 10,000 entries, so the raw store is sharded by date.
 
 - Payloads: `raw/<source>/<YYYY>/<MM>/<DD>/<file>`, as fetched.
 - News article metadata: `news/<source>/<YYYY>/<MM>/<DD>/<file>`.
+  > Replaced by [record 0008](0008-no-news-pipeline.md): no news is stored.
 - Clean tables: `clean/<source>.parquet`, one file per source.
 - Clean tables of a context table (one row per cell and per day, which grows
   each day): `clean/<source>/<YYYY>-<MM>.parquet`, one file per calendar month
@@ -104,6 +111,8 @@ pattern `<table>/*.parquet`.
   relies on it. `CHANGELOG.md` is the code changelog, which the changelog,
   version and first tag ticket (#26) keeps by hand: it lists code versions
   only.
+  > Changelog kept by hand: replaced by [record 0007](0007-changelog.md), a tool
+  > drafts each release.
 
 ### History of the raw store
 
@@ -136,6 +145,7 @@ time, so one repository holds two publisher entries.
 
 - Keep the data in git. The daily bot commits fill the history, and git has no
   room for news volumes.
+  > News volumes: replaced by [record 0008](0008-no-news-pipeline.md), no news is stored.
 - One public dataset for all sources. A NonCommercial source cannot be merged
   into a CC BY table, so the whole dataset would have to be NonCommercial.
 - A flat folder for the raw payloads. One folder holds at most 10,000 entries.

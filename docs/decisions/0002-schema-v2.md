@@ -62,6 +62,9 @@ table.
 
 ### Columns
 
+> This table is the form of schema 2.0.0. The data dictionary gives the
+> [current columns](../data-dictionary.md#columns).
+
 One row is one incident or one campaign. `end_date` covers campaigns. The
 column order is the order of this table.
 

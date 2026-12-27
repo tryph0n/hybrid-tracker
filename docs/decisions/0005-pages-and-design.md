@@ -29,6 +29,10 @@ The dashboard grows from one page to seven pages in two languages, with a
 static front page. One written record fixes the rules first. Then each page
 follows the same design, and the front end can be replaced later.
 
+> Seven is the number of pages at the date of this record. The app has more pages
+> now: [`navigation.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/app/navigation.py)
+> lists them.
+
 Facts that the decision depends on:
 
 - A free Render service stops after 15 minutes without traffic and needs about
@@ -63,8 +67,9 @@ can still wait while the service starts.
 
 ### Code arrangement
 
-- Streamlit is imported only in `src/app/`, so that replacing it later stays
-  simple.
+- Only `src/app/` and the entry points `src/streamlit_app.py` and `src/start.py`
+  import Streamlit, so that replacing it later stays simple.
+  `tests/test_layers.py` checks it.
 - Data loading, filters, calculations, chart functions and translations live
   in `src/tracker/` and run without Streamlit.
 - The state of a view (page, filters, language) is one small object that can
