@@ -69,6 +69,16 @@ def test_normalize_follows_schema(events):
                 "category": "airspace_incursion",
             },
         ),
+        (
+            "EODI-2025-00212",
+            {
+                "actors": "RU",
+                "attribution": "official",
+                "attributed_by": "Președintele Republicii Moldova",
+                "event_status": "confirmed",
+                "geo_precision": "place",
+            },
+        ),
         ("EODI-2026-00148", {"date": "2026-09-26"}),
         ("EODI-2025-00042", {"date": "2025-09-22", "date_precision": "day"}),
         ("EODI-2025-00112", {"date": "2025-10-04", "end_date": "2025-10-05"}),
@@ -125,6 +135,12 @@ def unknown_actor(located):
     located.loc[0, "atribucion_actor"] = "Narnia"
 
 
+def authority_without_actor(located):
+    located.loc[0, "estado"] = "confirmado"
+    located.loc[0, "atribucion_actor"] = pd.NA
+    located.loc[0, "atribucion_autoridad"] = "Some authority"
+
+
 def unknown_nivel(located):
     located.loc[0, ["latitud", "longitud"]] = pd.NA
     located["nivel"] = "barrio"
@@ -138,6 +154,7 @@ def unknown_date_precision(located):
     ("change", "message"),
     [
         (unknown_actor, "ACTOR_CODES"),
+        (authority_without_actor, "Attribution without an actor: EODI-"),
         (unknown_nivel, "GEO_PRECISION"),
         (unknown_date_precision, "DATE_PRECISION"),
     ],
@@ -149,11 +166,36 @@ def test_an_unknown_upstream_value_stops_the_ingestion(change, message):
         eodi.map_frame(located)
 
 
-def test_attributed_unlocated_incident_stops_the_ingestion():
+def unlocated_with(change) -> bytes:
     payload = json.loads(UNLOCATED.read_text(encoding="utf-8"))
-    payload["incidentes"][1]["estado"]["actual"] = "atribuido"
-    with pytest.raises(ValueError, match="Attributed unlocated incident"):
-        eodi.reshape_unlocated(json.dumps(payload).encode())
+    change(payload["incidentes"][1])
+    return json.dumps(payload).encode()
+
+
+def attribution_missing(incident):
+    incident["atribucion"] = None
+
+
+def actor_that_is_not_a_state(incident):
+    incident["atribucion"]["tipo"] = "organizacion"
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (attribution_missing, "Attribution without an actor: EODI-2025-00212"),
+        (actor_that_is_not_a_state, "is not a state"),
+    ],
+)
+def test_an_attribution_that_the_adapter_does_not_know_stops_the_ingestion(
+    change, message
+):
+    files = {
+        eodi.LOCATED_NAME: LOCATED.read_bytes(),
+        eodi.UNLOCATED_NAME: unlocated_with(change),
+    }
+    with pytest.raises(ValueError, match=message):
+        eodi.ADAPTER.normalize(files)
 
 
 @pytest.mark.parametrize(

@@ -13,6 +13,8 @@ import tokenize
 from pathlib import Path
 
 from tracker.countries import country_name
+from tracker.display.site import preview_url
+from tracker.pipeline.card import intro_sentence
 
 SOURCE_DIR = Path(__file__).resolve().parents[1] / "src" / "tracker"
 SCHEMA = SOURCE_DIR / "schema.py"
@@ -67,6 +69,15 @@ html_static_path = ["_static"]
 html_css_files = ["checklist.css", "mermaid.css", "tables.css"]
 # Set by Read the Docs; empty in local and CI builds.
 html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")
+
+# The tags of a link preview are in _templates/page.html, not in an extension:
+# an extension reads the description from the first text of a page, which here is
+# a badge, a status line or a heading.
+templates_path = ["_templates"]
+html_context = {
+    "preview_image": preview_url(),
+    "preview_description": intro_sentence("nc"),
+}
 
 
 @functools.cache
