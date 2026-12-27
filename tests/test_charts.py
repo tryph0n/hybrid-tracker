@@ -1300,14 +1300,28 @@ def test_the_streamlit_template_has_the_font_the_backgrounds_and_the_grid_of_its
     assert layout.xaxis.showgrid is False
 
 
+def test_the_buttons_of_one_chart_reach_3_to_1_on_the_page_of_both_themes_in_each_state():
+    fig = go.Figure()
+
+    charts.set_layout(fig, height=300)
+
+    buttons = fig.layout.modebar
+    ratios = [
+        contrast(colour, config_colours(dark)["backgroundColor"])
+        for colour in (buttons.color, buttons.activecolor)
+        for dark in (False, True)
+    ]
+    assert min(ratios) >= 3
+
+
 def test_a_value_that_a_figure_sets_wins_over_the_streamlit_template():
     template = charts.streamlit_template("#ffffff", "#000000", "#888888", "F", "F")
     fig = go.Figure(go.Bar(x=[1], y=[1]))
-    charts.set_layout(fig, top=33)
+    charts.set_layout(fig, height=300, right=33)
 
     fig.update_layout(template=template)
 
-    assert fig.layout.margin.t == 33
+    assert fig.layout.margin.r == 33
     assert fig.layout.margin.l == 0
     assert fig.layout.template.layout.plot_bgcolor == "#ffffff"
 

@@ -331,7 +331,7 @@ def test_the_four_tiles_have_a_label_a_value_and_the_line_of_the_overview(built)
         in by_label["Incidents"]
     )
     assert (
-        f'<a href="{DASHBOARD_URL}/countries?lang=en">Rank the countries</a>'
+        f'<a href="{DASHBOARD_URL}/countries?lang=en">Rank countries</a>'
         in by_label["Countries affected"]
     )
     last_30 = by_label["Last 30 days"]

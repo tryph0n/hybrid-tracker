@@ -45,7 +45,7 @@ LIST_ALL_LABEL = lazy_gettext("All incidents")
 AUTHORITY_LABEL = lazy_gettext("By an authority")
 """The label of every link that opens the incidents attributed by an authority."""
 
-RANK_COUNTRIES_LABEL = lazy_gettext("Rank the countries")
+RANK_COUNTRIES_LABEL = lazy_gettext("Rank countries")
 """The label of the link that opens the Countries affected page."""
 
 VS_PRIOR_LABEL = lazy_gettext("vs. prior 30 days")

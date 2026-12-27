@@ -484,7 +484,7 @@ def no_attribution_link(incidents_page: st.Page) -> None:
     """
     draw_link(
         filter_link(
-            gettext("List the incidents with no attribution on the Incidents page"),
+            gettext("List the incidents with no attribution"),
             incidents_page,
             {ATTRIBUTION_KEY: ["none"]},
         )

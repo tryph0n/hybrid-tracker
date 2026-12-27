@@ -112,7 +112,8 @@ ATTRIBUTION_MEANINGS = {
 }
 
 NEUTRAL = "#898781"
-"""The grey of `other`, of the lines that mark a frozen source and of the hatch key."""
+"""The grey of `other`, of the lines that mark a frozen source, of the hatch key and of
+the chart buttons."""
 
 # One fixed colour per domain code, checked for colour-blind separation on each theme.
 # "Other" stays neutral grey.

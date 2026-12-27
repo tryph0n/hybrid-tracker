@@ -3264,7 +3264,6 @@ def test_each_row_of_tiles_is_a_bordered_grid_with_one_cell_for_each_figure(
     assert len(at.grid) == len(rows)
     for grid, labels in zip(grids, rows, strict=True):
         assert grid.column_count == 4
-        assert grid.min_column_width == 160
         assert grid.proto.wrap
         assert grid.border
         cells = list(grid.children.values())
@@ -3301,9 +3300,9 @@ def test_a_place_tile_has_the_same_help_on_the_overview_and_the_geography_page(
 def card_children(cell) -> list:
     """The elements of a tile of a tile row: the children of its one container.
 
-    The figure and its note sit in one inner container; its elements come in
-    the place of the container, and the note is left out: a test of the note
-    reads the captions of the page.
+    The figure and the captions under it sit in one inner container; its
+    elements come in the place of the container, and the captions are left out:
+    a test of a caption reads the captions of the tile or of the page.
     """
     (card,) = cell.children.values()
     return [
@@ -4783,7 +4782,7 @@ def test_the_countries_link_under_the_countries_note_opens_the_countries_page_wi
     countries_hash = calc_hash("countries")
     without_lang = map_at(sources="eodi")
     link = page_links(without_lang)[-1].proto
-    assert link.label == "Rank the countries"
+    assert link.label == "Rank countries"
     assert (link.page_script_hash, link.query_string) == (
         countries_hash,
         "sources=eodi",
@@ -4846,7 +4845,8 @@ def test_the_overview_figures_count_each_window_and_show_the_change(
     tiles = {tile.label: tile for tile in at.metric}
     assert (tiles["Last 30 days"].value, tiles["Last 30 days"].delta) == ("1", "-1")
     assert tiles["Last 30 days"].proto.color == MetricProto.MetricColor.GRAY
-    assert tiles["Last 30 days"].proto.delta_description == "vs. prior 30 days"
+    cells = {cell.metric[0].label: cell for cell in at.grid[0].children.values()}
+    assert cells["Last 30 days"].caption[0].value == "vs. prior 30 days"
     assert tiles["Incidents"].value == "18"
     assert "Compared with the 30 days before" in tiles["Last 30 days"].help
     assert "counts in a window only if that date falls" not in captions(at)

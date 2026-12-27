@@ -42,7 +42,8 @@ The fifth check, `Docker build check`, builds the image, starts it and
 
 The browser tests open each page of the app in Chromium, in both languages, both
 themes and both widths. They also scan each page with axe for accessibility
-faults. Run them against a local container of the image:
+faults, and look for a text that is cut or lies under the buttons of a chart or a
+table. Run them against a local container of the image:
 
 ```bash
 docker build -t hybrid-tracker:local .
@@ -82,11 +83,27 @@ The scan does not judge the contrast of these texts, so check them in another wa
 - the closed sidebar at phone width;
 - the end of the sidebar when it is longer than the page (About).
 
+### Correct a cut or covered text
+
+The message names the page and quotes the text.
+
+- `text cut in a tile or a link`: Streamlit hides what does not fit on one line. Use a
+  shorter text with the same meaning in both languages, or a caption, which wraps.
+  The text under `TILE_MIN_WIDTH` in `src/app/blocks.py` gives the room of a tile.
+- `text under a button bar`: for a chart, call `set_layout` of `src/tracker/display/charts.py` on
+  the figure. It keeps a strip for the buttons at the top and puts the legend under it.
+- `icon of a chart button`: the icon is under 3:1 on the colour of the page. Correct
+  `BUTTON_COLOR` in `src/tracker/display/charts.py`.
+
+The check reads a page as it opens. It does not see the content of a closed expander,
+the cells of a table or the labels of a map.
+
 ### Add a browser test
 
 Open a page of the app with the `open_page` fixture, which checks and scans it.
-For another page, call `axe_faults` of `browser_tests/checks.py`, so that the scan
-has one definition.
+For another page, call the functions that it needs from `browser_tests/checks.py`
+(`axe_faults`, `cut_text_faults`, `button_bar_faults`), so that each check has one
+definition.
 
 A test file that looks for a free port and then starts a server on it needs the
 mark `xdist_group("checks")`, the same group as `browser_tests/test_checks.py`. With

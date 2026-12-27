@@ -495,8 +495,8 @@ msgid "States named by the sources: top %(count)d"
 msgstr "États nommés par les sources : top %(count)d"
 
 #: src/app/overview.py:469
-msgid "See all states named (Actors)"
-msgstr "Voir tous les États nommés (Acteurs)"
+msgid "See all states named"
+msgstr "Voir tous les États nommés"
 
 #: src/app/overview.py:505
 msgid ""
@@ -725,11 +725,11 @@ msgstr ""
 #: src/app/page_actors.py:474
 #, python-format
 msgid "List the incidents of %(state)s"
-msgstr "Lister les incidents de cet État (%(state)s)"
+msgstr "Lister les incidents (%(state)s)"
 
 #: src/app/page_actors.py:489
-msgid "List the incidents with no attribution on the Incidents page"
-msgstr "Lister les incidents sans attribution sur la page Incidents"
+msgid "List the incidents with no attribution"
+msgstr "Lister les incidents sans attribution"
 
 #: src/app/page_countries.py:37
 #, python-format
@@ -1331,7 +1331,7 @@ msgid ""
 " country only"
 msgstr ""
 "Diagramme à barres des incidents par pays, par domaine, pour les "
-"incidents dans un pays seulement"
+"incidents avec le pays seulement"
 
 #: src/app/where.py:168
 msgid "Show GNSS interference"
@@ -1344,7 +1344,7 @@ msgstr "Afficher les %(count)s pays"
 
 #: src/app/where.py:202
 msgid "Incidents in a country only, per country and domain"
-msgstr "Incidents dans un pays seulement, par pays et par domaine"
+msgstr "Incidents avec le pays seulement, par pays et par domaine"
 
 #: src/app/where.py:244
 msgid "List the incidents of a place with several incidents"
@@ -1779,7 +1779,7 @@ msgid "By an authority"
 msgstr "Par une autorité"
 
 #: src/tracker/display/pages.py:48
-msgid "Rank the countries"
+msgid "Rank countries"
 msgstr "Classer les pays"
 
 #: src/tracker/display/pages.py:51
@@ -2147,7 +2147,7 @@ msgstr ""
 
 #: src/tracker/display/texts.py:50
 msgid "Officially attributed"
-msgstr "Attribués officiellement"
+msgstr "Attribution officielle"
 
 #: src/tracker/display/texts.py:54
 msgid "Code: Apache 2.0. Data: CC BY 4.0 and CC BY-NC 4.0."
@@ -2351,7 +2351,7 @@ msgstr "En un lieu"
 
 #: src/tracker/display/texts.py:232
 msgid "In a country only"
-msgstr "Dans un pays seulement"
+msgstr "Pays seulement"
 
 #: src/tracker/display/texts.py:233
 msgid "At sea only"
@@ -2512,12 +2512,12 @@ msgstr "%(count)s en un lieu"
 #: src/tracker/display/texts.py:481 src/tracker/display/texts.py:489
 #, python-format
 msgid "%(count)s in a country only"
-msgstr "%(count)s dans un pays seulement"
+msgstr "%(count)s avec le pays seulement"
 
 #: src/tracker/display/texts.py:484
 #, python-format
 msgid "%(count)s in a country only (bars)"
-msgstr "%(count)s dans un pays seulement (barres)"
+msgstr "%(count)s avec le pays seulement (barres)"
 
 #: src/tracker/display/texts.py:494 src/tracker/display/texts.py:499
 #, python-format
@@ -2698,9 +2698,9 @@ msgstr[2] "%(number)s incidents en un lieu"
 #, python-format
 msgid "%(number)s incident in a country only (no point on the map)"
 msgid_plural "%(number)s incidents in a country only (no point on the map)"
-msgstr[0] "%(number)s incident dans un pays seulement (aucun point sur la carte)"
-msgstr[1] "%(number)s d’incidents dans un pays seulement (aucun point sur la carte)"
-msgstr[2] "%(number)s incidents dans un pays seulement (aucun point sur la carte)"
+msgstr[0] "%(number)s incident avec le pays seulement (aucun point sur la carte)"
+msgstr[1] "%(number)s d’incidents avec le pays seulement (aucun point sur la carte)"
+msgstr[2] "%(number)s incidents avec le pays seulement (aucun point sur la carte)"
 
 #: src/tracker/display/texts.py:729
 #, python-format
