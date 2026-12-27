@@ -48,24 +48,28 @@ from streamlit.testing.v1 import AppTest
 from streamlit.testing.v1.element_tree import Block as TreeBlock
 from streamlit.util import calc_hash
 from test_check_translations import check
+from test_data_sources import source_text
 
 import tracker
 from app import (
     cache,
     data_limits,
     data_method_limits,
+    data_sources,
     filter_query,
     language,
     page_incidents,
     sidebar,
     where,
 )
+from app.data_sections import Item
 from tracker import clock, gnss_cells
 from tracker.addresses import PRIVACY_CONTACT
 from tracker.clock import utc_today
 from tracker.display import charts, formats, gnss_view, hub, i18n, privacy, site
 from tracker.display.basemap_files import read_files
 from tracker.display.hub import Published
+from tracker.display.i18n import lazy_gettext
 from tracker.display.pages import PROJECT_SENTENCE, WARNING
 from tracker.display.texts import SITE_NAME
 from tracker.display.views import DEFAULT_STATUSES, default_filters
@@ -628,6 +632,7 @@ SECTION_ANCHORS = [
     "what-the-data-includes",
     "how-the-data-is-made",
     "known-limits",
+    "each-source",
     "places",
     "sources-that-are-not-used",
     "report-an-error",
@@ -652,6 +657,42 @@ def test_the_data_page_lists_a_link_to_each_section_with_its_fixed_anchor(
     assert listing.splitlines() == [
         f"- [{text}](#{anchor})" for text, anchor in sections
     ]
+
+
+def test_each_source_shows_the_sections_and_the_sentences_of_the_listed_sources_only(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_cedb(monkeypatch, tmp_path)
+    text = source_text(
+        Item((), lazy_gettext("Cyber events.")),
+        Item(("leiden",), lazy_gettext("Leiden is listed.")),
+        Item(("eurepoc",), lazy_gettext("EuRepoC is not listed.")),
+    )
+    home = {"eurepoc": lambda: text, "cedb": lambda: text}
+    monkeypatch.setattr(data_sources, "SOURCE_TEXTS", home)
+    monkeypatch.setattr(data_sources, "REFERENCE_TEXTS", {})
+
+    at = open_page(run_app(), "data")
+
+    drawn = list(page_column(at).children.values())
+    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
+    part = drawn[anchors.index("each-source") : anchors.index("places")]
+    assert [(e.type, e.proto.anchor) for e in part if e.type != "markdown"] == [
+        ("header", "each-source"),
+        ("subheader", "cedb"),
+    ]
+    facts, first = [e.value for e in part if e.type == "markdown"][1:3]
+    homepage, update, licence, dataset = facts.splitlines()
+    assert homepage.rstrip() == (
+        "Homepage: [https://cybereventsdatabase.org](https://cybereventsdatabase.org)"
+    )
+    assert update.rstrip() == "Update: Monthly refresh"
+    assert licence.rstrip().endswith("/hybrid-tracker/blob/main/docs/permissions.md)")
+    assert dataset == (
+        "Published in: [sam-bot/europe-hybrid-incidents-nc]"
+        "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc)"
+    )
+    assert first == "**What it records.** Cyber events. Leiden is listed."
 
 
 def docs_targets() -> set[str]:

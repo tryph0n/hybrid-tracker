@@ -30,6 +30,7 @@ SECTIONS = {
     "what-the-data-includes": INCLUSION_HEADING,
     "how-the-data-is-made": lazy_gettext("How the data is made"),
     "known-limits": lazy_gettext("Known limits"),
+    "each-source": lazy_gettext("Each source"),
     "places": lazy_gettext("Places"),
     "sources-that-are-not-used": lazy_gettext("Sources that are not used"),
     "report-an-error": ERROR_LABEL,

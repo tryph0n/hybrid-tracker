@@ -5,7 +5,14 @@ from collections.abc import Callable
 import pandas as pd
 import streamlit as st
 
-from app import cache, data_limits, data_method_limits, data_steps, page_credits
+from app import (
+    cache,
+    data_limits,
+    data_method_limits,
+    data_sources,
+    data_steps,
+    page_credits,
+)
 from app.blocks import (
     CREDITS_ICON,
     TEXT_WIDTH,
@@ -92,6 +99,8 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     section_header("how-the-data-is-made")
     data_steps.steps_section(loaded.listed_sources)
     limits_section(loaded.listed_sources)
+    section_header("each-source")
+    data_sources.sections_part(loaded.listed_sources)
     unwritten_section("places")
     unwritten_section("sources-that-are-not-used")
     errors_section()

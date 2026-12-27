@@ -431,6 +431,7 @@ TEXT_PAGES = [
     "data_limits.py",
     "data_method_limits.py",
     "data_sections.py",
+    "data_sources.py",
     "data_steps.py",
 ]
 

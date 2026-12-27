@@ -1,0 +1,83 @@
+"""The sections under "Each source" of the Data and method page, from test entries."""
+
+from app import data_sources
+from app.data_sections import Item
+from app.source_texts import ReferenceText, SourceText
+from tracker.display.i18n import lazy_gettext
+
+
+def parts(*records: Item) -> dict[str, list[Item]]:
+    """The five parts of a section: these items in the first one, a word in the others."""
+    others = ("files", "own_values", "mapping", "limits")
+    return {
+        "records": list(records),
+        **{name: [Item((), lazy_gettext("Text."))] for name in others},
+    }
+
+
+def source_text(*records: Item) -> SourceText:
+    """The text of a test source, with these items in its first part."""
+    return SourceText(**parts(*records))
+
+
+def reference_text(*families: str) -> ReferenceText:
+    """The text of a test reference dataset that the datasets of these families hold."""
+    return ReferenceText(
+        **parts(Item((), lazy_gettext("Names."))),
+        update=lazy_gettext("By hand"),
+        families=families,
+    )
+
+
+def test_the_sections_follow_the_registry_with_the_reference_datasets_last(monkeypatch):
+    texts = {name: source_text for name in ("leiden", "eurepoc", "eodi")}
+    references = {name: reference_text for name in ("misp_galaxy", "geonames")}
+    monkeypatch.setattr(data_sources, "SOURCE_TEXTS", texts)
+    monkeypatch.setattr(data_sources, "REFERENCE_TEXTS", references)
+
+    found = data_sources.sections(["eodi", "leiden"])
+
+    assert [(section.anchor, section.heading) for section in found] == [
+        ("eodi", "EODI — European Observatory of Drone Incidents"),
+        ("leiden", "Leiden — Russian Operations Against Europe Dataset, 2022-2025"),
+        ("geonames", "GeoNames populated places (cities500)"),
+        ("misp_galaxy", "MISP galaxy, threat-actor cluster"),
+    ]
+
+
+def test_a_reference_dataset_gives_its_own_update_mode_and_the_datasets_that_hold_it(
+    monkeypatch,
+):
+    references = {
+        "geonames": reference_text,
+        "misp_galaxy": lambda: reference_text("open", "nc"),
+    }
+    monkeypatch.setattr(data_sources, "SOURCE_TEXTS", {})
+    monkeypatch.setattr(data_sources, "REFERENCE_TEXTS", references)
+
+    geonames, misp = [section.texts[0] for section in data_sources.sections([])]
+
+    assert geonames.splitlines() == [
+        "Homepage: [https://www.geonames.org](https://www.geonames.org)  ",
+        "Update: By hand  ",
+        "Licence: [CC BY 4.0](https://download.geonames.org/export/dump/readme.txt)",
+    ]
+    assert misp.splitlines()[-1] == (
+        "Published in: [sam-bot/europe-hybrid-incidents]"
+        "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents), "
+        "[sam-bot/europe-hybrid-incidents-nc]"
+        "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc)"
+    )
+
+
+def test_a_part_with_no_sentence_to_show_is_left_out():
+    text = source_text(Item(("leiden",), lazy_gettext("Leiden is not listed.")))
+
+    paragraphs = data_sources.paragraphs(text, ["eodi"])
+
+    assert paragraphs == [
+        "**Files.** Text.",
+        "**How the source sets its values.** Text.",
+        "**What the project changes.** Text.",
+        "**Limits.** Text.",
+    ]
