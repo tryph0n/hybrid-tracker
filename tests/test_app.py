@@ -453,7 +453,11 @@ def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_t
 
     at = open_page(run_app(), "data")
 
-    assert [t for t in at.table if "Meaning" in t.value.columns]
+    assert [t.proto.alt for t in at.table if "Meaning" in t.value.columns] == [
+        'Definitions of the values of "Domain"',
+        'Definitions of the values of "Attribution"',
+        'Definitions of the values of "Event status"',
+    ]
     text = " ".join(md.value for md in at.markdown)
     assert "Terrorism and common crime with no state link stay out." in text
     assert "not an inference of the project" in text
@@ -4426,11 +4430,10 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
         t for t in page_texts(french_data) if "[fr]" not in t and t not in names
     ] == []
     assert not any("[fr]" in t for t in page_texts(english_data))
-    french_definitions = next(
+    french_definitions = pd.concat(
         t.value for t in french_data.table if "[fr] Meaning" in t.value.columns
     ).set_index("[fr] Code")
     assert french_definitions.loc["official", "[fr] Meaning"].startswith("[fr] ")
-    assert french_definitions.loc["air", "[fr] Kind"] == "[fr] Domain"
     french_steps = table_with(french_data, "Filters", {"Step", "Rows left"}).value
     assert all(step.startswith("[fr] ") for step in french_steps["Step"])
     table = table_with(

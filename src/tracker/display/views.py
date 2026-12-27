@@ -1710,12 +1710,11 @@ FRESHNESS_LABELS = {
 """The label of each column of the freshness table, by column name."""
 
 DEFINITIONS_LABELS = {
-    "Kind": lazy_gettext("Kind"),
     "Code": lazy_gettext("Code"),
     "Label": lazy_gettext("Label"),
     "Meaning": lazy_gettext("Meaning"),
 }
-"""The label of each column of the definitions table, by column name."""
+"""The label of each column of the definitions tables, by column name."""
 
 FRESHNESS_COLUMNS = [
     QUALITY_SOURCE,
@@ -1765,15 +1764,28 @@ def freshness_table(
     return table.astype({"Rows": "Int64", "Added": "Int64", "Removed": "Int64"})
 
 
-def definitions_table() -> pd.DataFrame:
+@dataclass(frozen=True)
+class FieldDefinitions:
+    """The definitions of the values of one published column.
+
+    `column` is the name of the column in the data and `heading` its name in the
+    language of the session. `table` holds one row for each value, in the order of
+    the schema, with the columns Code, Label and Meaning.
+    """
+
+    column: str
+    heading: str
+    table: pd.DataFrame
+
+
+def definitions_tables() -> list[FieldDefinitions]:
     """The code, label and meaning of each domain, attribution and event status.
 
-    The meaning of a domain lists its categories, from `CATEGORY_DOMAINS`. The
-    kinds are in the language of the session.
+    The meaning of a domain lists its categories, from `CATEGORY_DOMAINS`.
 
     Returns:
-        One row for each value of `DOMAINS`, `ATTRIBUTIONS` and `EVENT_STATUSES`,
-        in that order, with the columns Kind, Code, Label and Meaning.
+        One item for `DOMAINS`, one for `ATTRIBUTIONS` and one for
+        `EVENT_STATUSES`, in that order.
     """
     categories = translated(CATEGORY_LABELS)
     domain_meanings = {
@@ -1785,27 +1797,40 @@ def definitions_table() -> pd.DataFrame:
         )
         for domain in DOMAINS
     }
-    kinds = [
-        (str(FIELD_LABELS["domain"]), DOMAINS, DOMAIN_LABELS, domain_meanings),
+    fields = [
         (
+            "domain",
+            str(FIELD_LABELS["domain"]),
+            DOMAINS,
+            DOMAIN_LABELS,
+            domain_meanings,
+        ),
+        (
+            "attribution",
             str(FIELD_LABELS["attribution"]),
             ATTRIBUTIONS,
             ATTRIBUTION_LABELS,
             translated(ATTRIBUTION_MEANINGS),
         ),
         (
+            "event_status",
             gettext("Event status"),
             EVENT_STATUSES,
             EVENT_STATUS_LABELS,
             translated(EVENT_STATUS_MEANINGS),
         ),
     ]
-    rows = [
-        (kind, code, str(labels[code]), meanings[code])
-        for kind, codes, labels, meanings in kinds
-        for code in codes
+    return [
+        FieldDefinitions(
+            column,
+            heading,
+            pd.DataFrame(
+                [(code, str(labels[code]), meanings[code]) for code in codes],
+                columns=list(DEFINITIONS_LABELS),
+            ),
+        )
+        for column, heading, codes, labels, meanings in fields
     ]
-    return pd.DataFrame(rows, columns=list(DEFINITIONS_LABELS))
 
 
 def recent_counts(passing: pd.DataFrame, today: pd.Timestamp) -> tuple[int, int]:

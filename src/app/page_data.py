@@ -31,7 +31,7 @@ from app.datasets import dataset_link
 from app.source_records import records_section
 from tracker.display import charts, formats
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.labels import SOURCE_NAMES
+from tracker.display.labels import SOURCE_NAMES, translated
 from tracker.display.pages import DATA_PATH, DATA_TITLE
 from tracker.display.texts import approximate_help
 from tracker.display.views import (
@@ -39,7 +39,7 @@ from tracker.display.views import (
     FRESHNESS_LABELS,
     SOURCES_LABELS,
     coverage_bars,
-    definitions_table,
+    definitions_tables,
     freshness_table,
     sources_table,
 )
@@ -269,15 +269,22 @@ def alerts_link() -> None:
 
 
 def definitions_section() -> None:
-    """Draw the table of the meaning of each domain, attribution and event status."""
+    """Draw the definitions, with a heading and a table for each field.
+
+    One table for all the fields needs a fourth column. It is then wider than a
+    phone, and the frame of `st.table` scrolls with no keyboard focus (WCAG 2.1.1).
+    """
     section_header("definitions")
-    st.table(
-        definitions_table().rename(
-            columns={name: str(label) for name, label in DEFINITIONS_LABELS.items()}
-        ),
-        alt=gettext("Definitions of each domain, attribution and event status"),
-        hide_index=True,
-    )
+    labels = translated(DEFINITIONS_LABELS)
+    for field in definitions_tables():
+        st.subheader(field.heading, anchor=field.column)
+        st.table(
+            field.table.rename(columns=labels),
+            alt=gettext(
+                'Definitions of the values of "%(field)s"', field=field.heading
+            ),
+            hide_index=True,
+        )
 
 
 def inclusion_section(listed_sources: list[str]) -> None:

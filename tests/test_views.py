@@ -53,7 +53,7 @@ from tracker.display.views import (
     coverage_bars,
     date_text,
     date_texts,
-    definitions_table,
+    definitions_tables,
     first_covered_day,
     freshness_table,
     has_point,
@@ -2424,14 +2424,19 @@ def test_the_freshness_table_is_none_without_the_quality_table_or_a_column():
 
 
 def test_definitions_give_a_meaning_to_each_domain_attribution_and_status():
-    table = definitions_table()
+    fields = definitions_tables()
 
-    assert table["Code"].tolist() == DOMAINS + ATTRIBUTIONS + EVENT_STATUSES
-    assert table["Meaning"].str.strip().ne("").all()
+    assert {field.column: field.table["Code"].tolist() for field in fields} == {
+        "domain": DOMAINS,
+        "attribution": ATTRIBUTIONS,
+        "event_status": EVENT_STATUSES,
+    }
+    meanings = pd.concat([field.table for field in fields])["Meaning"]
+    assert meanings.str.strip().ne("").all()
 
 
 def test_a_domain_is_defined_by_its_categories_and_a_status_by_its_meaning():
-    rows = definitions_table().set_index("Code")
+    rows = pd.concat([field.table for field in definitions_tables()]).set_index("Code")
 
     assert rows.loc["air", "Meaning"] == (
         "Categories: Drone overflight, Airport disruption, Airspace incursion, "
@@ -2564,7 +2569,9 @@ def test_each_column_that_the_page_shows_has_a_label_in_views():
     assert freshness is not None
     assert set(sources.columns) - {"Key", "From", "To"} == set(SOURCES_LABELS)
     assert list(freshness.columns) == list(FRESHNESS_LABELS)
-    assert list(definitions_table().columns) == list(DEFINITIONS_LABELS)
+    assert {tuple(field.table.columns) for field in definitions_tables()} == {
+        tuple(DEFINITIONS_LABELS)
+    }
 
 
 def test_the_read_of_the_events_parses_the_dates_and_leaves_its_input_unchanged():
