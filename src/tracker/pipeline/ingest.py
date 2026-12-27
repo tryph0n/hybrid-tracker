@@ -44,6 +44,7 @@ import pandas as pd
 
 from tracker.errors import UserError
 from tracker.layout import clean_path
+from tracker.method import MAX_SHRINK
 from tracker.records import (
     DOWNLOAD_MARK,
     commit_clean,
@@ -59,11 +60,6 @@ from tracker.store import Store, StoreError, open_store
 from tracker.summary import section
 
 logger = logging.getLogger(__name__)
-
-# A refresh that loses more than this share of the stored events is rejected:
-# it is more likely an upstream outage than a real correction. Kept small
-# because one missing upstream file can be only ~15% of a source.
-MAX_SHRINK = 0.05
 
 TARGETS = ("live", "static")
 

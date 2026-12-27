@@ -62,6 +62,7 @@ from tracker.layout import (
     QUALITY_PATH,
     clean_path,
 )
+from tracker.method import MAX_FETCH_AGE_DAYS
 from tracker.records import encode_record, read_failure, read_lineage
 from tracker.schema import (
     QUALITY_DOWNLOADED_AT,
@@ -82,7 +83,6 @@ from tracker.summary import section, write_summary
 
 logger = logging.getLogger(__name__)
 
-MAX_FETCH_AGE_DAYS = 3
 REFRESH_FAILED = "refresh failed: "
 
 

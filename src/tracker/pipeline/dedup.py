@@ -23,12 +23,10 @@ from rapidfuzz import fuzz
 
 from tracker.countries import UNREGISTERED_CODES, country_name
 from tracker.errors import UserError
+from tracker.method import DISTANCE_KM, TITLE_THRESHOLD, WORD_THRESHOLD
 from tracker.schema import code_list, last_covered_day
 from tracker.text import strip_marks
 
-DISTANCE_KM = 25.0
-WORD_THRESHOLD = 75.0
-TITLE_THRESHOLD = 40.0
 EARTH_RADIUS_KM = 6371.0088
 
 CURATION_COLUMNS = ["event_id_a", "event_id_b", "reason"]
