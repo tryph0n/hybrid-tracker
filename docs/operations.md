@@ -93,7 +93,7 @@ Only this mail shows that no run started.
 
 | Alert | Opens when | Closes when |
 | --- | --- | --- |
-| Issue `Pipeline run failed` | A job of `data.yml` fails or reaches its time limit, except Heartbeat. | A daily run succeeds. |
+| Issue `Pipeline run failed` | A job of `data.yml` fails or reaches its time limit, except Heartbeat and Close failure issue. | A daily run succeeds. |
 | Issue `Source alert: <source>` | The quality check of a run finds a cause for the source. | A run finds no cause. |
 | Mail of the heartbeat monitor | No ping came for 48 hours. A daily run sends one when Data, Hugging Face publish and Source alerts succeed. | The next ping comes. |
 
