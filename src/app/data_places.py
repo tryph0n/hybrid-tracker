@@ -7,19 +7,21 @@ events with no country and the towns that no source gives are explained only her
 import datetime
 from collections.abc import Callable
 
+import pandas as pd
 import streamlit as st
 
-from app.blocks import MAP_ICON, OVERVIEW_ICON, TEXT_WIDTH
+from app.blocks import MAP_ICON, OVERVIEW_ICON, TEXT_WIDTH, count_table, small
 from app.data_sections import Item, section_link, shown
 from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.display.labels import DOMAIN_LABELS, FIELD_LABELS
+from tracker.display.labels import DOMAIN_LABELS, FIELD_LABELS, PLACE_PRECISION_LABELS
 from tracker.display.pages import (
     COORDINATE_SOURCES_HEADING,
     MAP_PATH,
     OVERVIEW_PATH,
     PLACE_TILES_HEADING,
 )
+from tracker.display.views import place_precision_table
 from tracker.sources import DOCS_URL, REPOSITORY_URL
 
 LATEST_CHECK = datetime.date(2026, 12, 11)
@@ -157,10 +159,13 @@ def places(listed_sources: list[str]) -> list[str]:
     ]
 
 
-def places_part(listed_sources: list[str], page_of: Callable[[str], st.Page]) -> None:
-    """Draw the paragraphs, then a link to each page that shows the places.
+def places_part(
+    events: pd.DataFrame, listed_sources: list[str], page_of: Callable[[str], st.Page]
+) -> None:
+    """Draw the paragraphs, a link to each page that shows the places, then the table.
 
     Args:
+        events: The prepared events.
         listed_sources: The sources of the Sources table, context sources included.
         page_of: Gives the page of an address path.
     """
@@ -168,3 +173,28 @@ def places_part(listed_sources: list[str], page_of: Callable[[str], st.Page]) ->
         st.markdown(text, width=TEXT_WIDTH)
     st.page_link(page_of(OVERVIEW_PATH), icon=OVERVIEW_ICON)
     st.page_link(page_of(MAP_PATH), icon=MAP_ICON)
+    st.subheader(
+        gettext("Number of events by place precision"),
+        anchor="events-by-place-precision",
+    )
+    count_table(
+        place_precision_table(events, listed_sources),
+        gettext("Number of events of each source at each place precision"),
+    )
+    st.markdown(
+        small(
+            gettext(
+                "A cell counts the events of the source in the published data by what "
+                'the source gives as the place: "%(exact)s" means coordinates, and '
+                '"%(place)s" a name. Blank: the source has no event at that level. An '
+                'event under "%(place)s" can still have a point on the map, with the '
+                "[approximate coordinates](%(columns)s) of the town of that name in "
+                "the GeoNames list. The event keeps its level, because its source "
+                "gives only the name.",
+                exact=PLACE_PRECISION_LABELS["exact"],
+                place=PLACE_PRECISION_LABELS["place"],
+                columns=COLUMNS_URL,
+            )
+        ),
+        width=TEXT_WIDTH,
+    )

@@ -67,6 +67,7 @@ from tracker.display.views import (
     partial_first_bin_date,
     passing_rows,
     per_source_values,
+    place_precision_table,
     places,
     prepare_events,
     published_sources,
@@ -2756,6 +2757,31 @@ def test_the_shares_of_a_source_cover_each_value_and_leave_out_a_source_with_no_
             "month": 0.75,
             "year": 0.25,
         },
+    ]
+
+
+def test_the_place_table_counts_each_source_at_each_level_and_leaves_out_one_with_no_event():
+    events = pd.DataFrame(
+        {
+            "source": ["leiden", "eodi", "eodi", "eodi", "leiden", "cedb"],
+            "geo_precision": ["sea", "exact", "place", "exact", "country", "region"],
+        }
+    )
+
+    table = place_precision_table(events, ["eodi", "leiden", "stanford", "cedb"])
+
+    assert list(table.columns) == [
+        "Source",
+        "Exact",
+        "Place",
+        "Country",
+        "Sea",
+        "Region",
+    ]
+    assert table.astype(object).where(table.notna(), None).values.tolist() == [
+        ["EODI", 2, 1, None, None, None],
+        ["Leiden", None, None, 1, 1, None],
+        ["CEDB", None, None, None, None, 1],
     ]
 
 

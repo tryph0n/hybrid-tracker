@@ -103,7 +103,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     section_header("each-source")
     data_sources.sections_part(loaded.events, loaded.listed_sources, page_of)
     section_header("places")
-    data_places.places_part(loaded.listed_sources, page_of)
+    data_places.places_part(loaded.events, loaded.listed_sources, page_of)
     unwritten_section("sources-that-are-not-used")
     errors_section()
     datasets_section()

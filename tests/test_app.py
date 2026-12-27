@@ -666,6 +666,13 @@ def test_the_data_page_lists_a_link_to_each_section_with_its_fixed_anchor(
     ]
 
 
+def drawn_between(at: AppTest, start: str, end: str) -> list:
+    """The elements of the page from the heading with the anchor `start` to that of `end`."""
+    drawn = list(page_column(at).children.values())
+    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
+    return drawn[anchors.index(start) : anchors.index(end)]
+
+
 def test_each_source_shows_the_sections_and_the_sentences_of_the_listed_sources_only(
     sample_data_dir, monkeypatch, tmp_path
 ):
@@ -681,9 +688,7 @@ def test_each_source_shows_the_sections_and_the_sentences_of_the_listed_sources_
 
     at = open_page(run_app(), "data")
 
-    drawn = list(page_column(at).children.values())
-    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
-    part = drawn[anchors.index("share-by-attribution") : anchors.index("places")]
+    part = drawn_between(at, "share-by-attribution", "places")
     assert [e.proto.anchor for e in part if e.type == "subheader"] == [
         "share-by-attribution",
         "cedb",
@@ -707,9 +712,7 @@ def test_two_tables_compare_the_dates_and_the_attributions_above_the_sections(
 ):
     at = open_page(run_app(), "data")
 
-    drawn = list(page_column(at).children.values())
-    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
-    part = drawn[anchors.index("each-source") : anchors.index("eodi")]
+    part = drawn_between(at, "each-source", "eodi")
     tables = [
         [
             [column["label"] for column in columns if "label" in column],
@@ -823,10 +826,7 @@ def test_the_section_places_says_what_each_source_gives_and_links_the_two_place_
 
     at = open_page(run_app(), "data")
 
-    drawn = list(page_column(at).children.values())
-    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
-    ends = [anchors.index(name) for name in ("places", "sources-that-are-not-used")]
-    part = drawn[slice(*ends)]
+    part = drawn_between(at, "places", "sources-that-are-not-used")
     text = " ".join(element.value for element in part if element.type == "markdown")
     for statement in (
         "EODI gives the coordinates of an incident",
@@ -855,6 +855,25 @@ def test_the_section_places_says_what_each_source_gives_and_links_the_two_place_
         ("Overview", calc_hash("overview")),
         ("Geography", calc_hash("map")),
     ]
+
+
+def test_the_section_places_counts_the_events_of_each_source_by_place_precision(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    part = drawn_between(at, "events-by-place-precision", "sources-that-are-not-used")
+    assert part[0].value == "Number of events by place precision"
+    (table,) = [element for element in part if element.type == "dataframe"]
+    assert table.proto.alt == "Number of events of each source at each place precision"
+    counts = table.value.astype(object)
+    assert counts.where(counts.notna(), None).values.tolist() == [
+        ["EODI", 8, 2, None, None, None],
+        ["Leiden", None, None, 7, 1, None],
+    ]
+    note = part[-1].value
+    assert 'An event under "Place" can still have a point on the map' in note
+    assert "in the GeoNames list" in note
 
 
 def docs_targets() -> set[str]:

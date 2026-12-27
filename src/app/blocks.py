@@ -774,20 +774,13 @@ def data_table(data: "pd.DataFrame | Styler", *, alt: str, **options: Any) -> An
     return st.dataframe(data, alt=alt, **options)
 
 
-def chart_table(table: pd.DataFrame, alt: str, caption: str = "") -> None:
-    """Draw the table behind a chart: its first column is text, pinned, and the others are counts.
-
-    A table of more than `PHONE_COLUMNS` columns also says how to see them all.
+def count_table(table: pd.DataFrame, alt: str) -> None:
+    """Draw a table of counts: its first column is text, pinned, and an empty cell is blank.
 
     Args:
-        table: The table, from `tracker.display.chart_tables`.
+        table: The table, with the labels of the page as the names of its columns.
         alt: The accessible name of the table.
-        caption: A caption above the table, or an empty text for none.
     """
-    if len(table.columns) > PHONE_COLUMNS:
-        caption = f"{caption} {sideways_note()}".lstrip()
-    if caption:
-        st.caption(caption)
     label, *numbers = table.columns
     data_table(
         table,
@@ -802,6 +795,23 @@ def chart_table(table: pd.DataFrame, alt: str, caption: str = "") -> None:
             },
         },
     )
+
+
+def chart_table(table: pd.DataFrame, alt: str, caption: str = "") -> None:
+    """Draw the table behind a chart, a `count_table`, under its caption.
+
+    A table of more than `PHONE_COLUMNS` columns also says how to see them all.
+
+    Args:
+        table: The table, from `tracker.display.chart_tables`.
+        alt: The accessible name of the table.
+        caption: A caption above the table, or an empty text for none.
+    """
+    if len(table.columns) > PHONE_COLUMNS:
+        caption = f"{caption} {sideways_note()}".lstrip()
+    if caption:
+        st.caption(caption)
+    count_table(table, alt)
 
 
 def table_box(label: str, key: str) -> DeltaGenerator | None:

@@ -73,6 +73,16 @@ DATE_PRECISION_LABELS = {
     "month": lazy_gettext("Month"),
     "year": lazy_gettext("Year"),
 }
+PLACE_PRECISION_LABELS = {
+    "exact": lazy_gettext("Exact"),
+    "place": lazy_gettext("Place"),
+    "country": lazy_gettext("Country"),
+    "sea": lazy_gettext("Sea"),
+    "region": lazy_gettext("Region"),
+}
+"""The header of the column of each value of `geo_precision`: one short word, so that
+the six columns of the table show whole on a phone."""
+
 FIELD_LABELS = {
     "event_id": lazy_gettext("Event id"),
     "source": lazy_gettext("Source"),
