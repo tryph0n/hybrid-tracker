@@ -22,7 +22,6 @@ def number_in(pattern: str) -> float:
 
 
 def test_the_steps_state_the_numbers_that_the_data_run_uses():
-    assert number_in(r"less than ([\d.]+) km") == method.DISTANCE_KM
     assert number_in(r"more than ([\d.]+)% of") / 100 == method.MAX_SHRINK
     assert number_in(r"more than ([\d.]+) days") == method.MAX_FETCH_AGE_DAYS
 

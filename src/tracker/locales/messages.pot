@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 07:06+0100\n"
+"POT-Creation-Date: 2026-12-27 07:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -398,28 +398,26 @@ msgid ""
 "coordinates gets the [coordinates of the town](%(columns)s) of that name "
 "in GeoNames, when the country has one. Rows of different sources that "
 "match form one cluster, which holds at most one row of each source and "
-"counts as one incident. The [match rule](%(rule)s) asks for a shared "
-"country and for dates that overlap or are one day apart, where a date "
-"known to the month or the year covers all of it. It also asks for less "
-"than %(distance)s km between the two rows, or for similar titles, one of "
-"which names the place of the other row. Some pairs are corrected by hand."
+"counts as one incident. Two rows match on their country, their dates, and"
+" their distance or their titles ([match rule](%(rule)s)). Some pairs are "
+"corrected by hand."
 msgstr ""
 
-#: src/app/data_steps.py:62
+#: src/app/data_steps.py:58
 #, python-format
 msgid ""
 "The rule is measured on [%(count)s pairs](%(url)s) of EODI and Leiden "
 "rows that were labelled by hand."
 msgstr ""
 
-#: src/app/data_steps.py:71
+#: src/app/data_steps.py:67
 #, python-format
 msgid ""
 "The rule cannot match a EuRepoC row with a CEDB row: a separate sample of"
 " [%(count)s pairs](%(url)s) shows it."
 msgstr ""
 
-#: src/app/data_steps.py:89
+#: src/app/data_steps.py:85
 #, python-format
 msgid ""
 "**Choice of sources.** A source enters the data only when its licence, or"
@@ -428,7 +426,7 @@ msgid ""
 " that are not in the data."
 msgstr ""
 
-#: src/app/data_steps.py:96
+#: src/app/data_steps.py:92
 #, python-format
 msgid ""
 "**Download.** The files of each source are kept unchanged in a [private "
@@ -436,7 +434,7 @@ msgid ""
 "publish again."
 msgstr ""
 
-#: src/app/data_steps.py:102
+#: src/app/data_steps.py:98
 #, python-format
 msgid ""
 "**Mapping and checks.** An [adapter for each source](%(url)s) maps its "
@@ -448,7 +446,7 @@ msgid ""
 " go on."
 msgstr ""
 
-#: src/app/data_steps.py:115
+#: src/app/data_steps.py:111
 #, python-format
 msgid ""
 "**Quality.** Each run writes one row for each source in the quality "
@@ -459,7 +457,7 @@ msgid ""
 "alert when no daily run succeeds."
 msgstr ""
 
-#: src/app/data_steps.py:126
+#: src/app/data_steps.py:122
 #, python-format
 msgid ""
 "**Publish.** The open dataset leaves out the rows of the NonCommercial "
@@ -469,14 +467,14 @@ msgid ""
 "tag](%(stores)s) never moves."
 msgstr ""
 
-#: src/app/data_steps.py:136
+#: src/app/data_steps.py:132
 #, python-format
 msgid ""
 "**Schedule.** [The run](%(url)s) starts every day, and the app then reads"
 " the new data."
 msgstr ""
 
-#: src/app/data_steps.py:157
+#: src/app/data_steps.py:153
 #, python-format
 msgid ""
 "The [high-level design](%(design)s) shows the path of the data in a "
@@ -2752,3 +2750,4 @@ msgstr ""
 #: src/tracker/sources/stanford.py:922
 msgid "GNSS interference by day"
 msgstr ""
+

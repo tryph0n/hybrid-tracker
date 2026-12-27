@@ -11,7 +11,7 @@ from app.blocks import TEXT_WIDTH
 from app.data_sections import Item, section_link, shown
 from tracker.display import formats
 from tracker.display.i18n import gettext, lazy_gettext
-from tracker.method import DISTANCE_KM, MAX_FETCH_AGE_DAYS, MAX_SHRINK
+from tracker.method import MAX_FETCH_AGE_DAYS, MAX_SHRINK
 from tracker.sources import DOCS_URL
 
 EODI_LEIDEN_PAIRS = 130
@@ -45,15 +45,11 @@ def build_step(listed_sources: list[str]) -> str:
                 "has no coordinates gets the [coordinates of the town](%(columns)s) of "
                 "that name in GeoNames, when the country has one. Rows of different "
                 "sources that match form one cluster, which holds at most one row of "
-                "each source and counts as one incident. The [match rule](%(rule)s) "
-                "asks for a shared country and for dates that overlap or are one day "
-                "apart, where a date known to the month or the year covers all of it. "
-                "It also asks for less than %(distance)s km between the two rows, or "
-                "for similar titles, one of which names the place of the other row. "
-                "Some pairs are corrected by hand.",
+                "each source and counts as one incident. Two rows match on their "
+                "country, their dates, and their distance or their titles "
+                "([match rule](%(rule)s)). Some pairs are corrected by hand.",
                 columns=DOCS_URL + "data-dictionary.html#columns",
                 rule=MATCH_RECORD_URL + "#in-short",
-                distance=formats.decimal_text(f"{DISTANCE_KM:g}"),
             ),
         ),
         Item(
