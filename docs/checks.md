@@ -36,6 +36,10 @@ The fifth check, `Docker build check`, builds the image, starts it and
   the coverage of `src/tracker` and `src/app` is under `fail_under` in
   `pyproject.toml`. Without `--cov`, nothing checks the coverage. The page script
   `src/streamlit_app.py` is not counted, because the tests run it as a script.
+- The tests run the Python examples of [Load the data](load-the-data.md) on sample
+  data. After a change of that page, run `uv run python scripts/check_examples.py`: it
+  runs every example on the published data. The daily data run does the same. A pull
+  request does not, because it must not fail when Hugging Face is down.
 - No check downloads from a source. A broken adapter shows on the next data run.
 
 ## Run the browser tests

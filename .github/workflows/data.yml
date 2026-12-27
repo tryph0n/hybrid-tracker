@@ -144,11 +144,30 @@ jobs:
       pages: write
       id-token: write
 
+  # The examples of docs/load-the-data.md, on the published data. It waits for no job: it reads
+  # the data of the last publish, which the REST service of the Hub had time to index. Only
+  # report-failure and close-failure need it: a wrong example opens the failure issue, and
+  # stops neither the publish nor the ping.
+  examples:
+    name: Documented examples
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install
+        run: uv sync --locked
+      - name: Run each example of the page
+        run: uv run python scripts/check_examples.py
+
   # Alerts. Every job of the run is listed in needs of report-failure and close-failure, so a
   # failure in any of them is seen. Each job does nothing until its secret is set, where it needs one.
   report-failure:
     name: Report failure
-    needs: [data, publish, pages, source-alerts, history]
+    needs: [data, publish, pages, source-alerts, history, examples]
     # A job that reaches its timeout-minutes ends cancelled, not failed, while the run
     # is not cancelled: the second part reports it. A cancel by hand makes cancelled() true.
     if: failure() || (!cancelled() && contains(needs.*.result, 'cancelled'))
@@ -205,7 +224,7 @@ jobs:
 
   close-failure:
     name: Close failure issue
-    needs: [data, publish, pages, source-alerts, history]
+    needs: [data, publish, pages, source-alerts, history, examples]
     if: ${{ !failure() && !cancelled() && !contains(needs.*.result, 'cancelled') && inputs.scheduled }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
