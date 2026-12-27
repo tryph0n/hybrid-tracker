@@ -6,7 +6,8 @@ docs/_build/html, so it sees every page, and parses each one with mermaid-cli.
 It first checks that the Mermaid that mermaid-cli installed is the
 `mermaid_version` of docs/conf.py, the version that the pages render with, that
 the override of scripts/mermaid/package.json holds the same version, and that
-the installed mermaid-cli accepts it in its `mermaid` range.
+the installed mermaid-cli accepts it in its `mermaid` range. Each failure names
+its fix.
 
 Usage (from the repository root, after the docs build):
     npm ci --prefix scripts/mermaid
@@ -31,6 +32,14 @@ PARSE_MARKERS = (
     "Lexical error",
     "Parsing failed",
     "UnknownDiagramError",
+)
+INSTALL = "`npm ci --prefix scripts/mermaid`"
+UPDATE_LOCKFILE = (
+    "`npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid`"
+)
+PIN_FIX = (
+    "Fix: write one version, as X.Y.Z, in mermaid_version of docs/conf.py and in "
+    f"overrides.mermaid of scripts/mermaid/package.json, then run {UPDATE_LOCKFILE}."
 )
 
 
@@ -70,7 +79,10 @@ def pinned_version(conf: str) -> str:
     """The `mermaid_version` that docs/conf.py sets."""
     match = re.search(r'^mermaid_version = "([^"]+)"', conf, re.MULTILINE)
     if match is None:
-        raise ValueError("mermaid_version not found in docs/conf.py")
+        raise ValueError(
+            "mermaid_version not found in docs/conf.py. "
+            'Fix: write the line `mermaid_version = "X.Y.Z"` there.'
+        )
     return match.group(1)
 
 
@@ -87,32 +99,51 @@ def tool_package(*parts: str) -> dict:
 
 
 def pin_problem(
-    pinned: str, override: str | None, cli_version: str, cli_range: str | None
+    pinned: str,
+    override: str | None,
+    installed: str,
+    cli_version: str,
+    cli_range: str | None,
 ) -> str | None:
     """The message for a pin that the check cannot trust, or None when the pins agree.
 
-    The range must be a caret range of a version from 1.0.0 (`^12.2.0`), the form
-    that mermaid-cli declares; any other form cannot be read.
+    The two pins come before the installed version: a new install cannot repair pins
+    that differ. The range must be a caret range of a version from 1.0.0 (`^12.2.0`),
+    the form that mermaid-cli declares; any other form cannot be read.
     """
     if override != pinned:
         return (
             f"overrides.mermaid in scripts/mermaid/package.json is {override}, "
-            f"mermaid_version in docs/conf.py is {pinned}."
+            f"mermaid_version in docs/conf.py is {pinned}. {PIN_FIX}"
         )
     if re.fullmatch(r"\d+\.\d+\.\d+", pinned) is None:
-        return f"Cannot read the pinned Mermaid version {pinned}: expected X.Y.Z."
+        return (
+            f"Cannot read the pinned Mermaid version {pinned}: expected X.Y.Z. "
+            f"{PIN_FIX}"
+        )
+    if installed != pinned:
+        return (
+            f"Mermaid {installed} is installed, docs/conf.py pins {pinned}. "
+            f"Fix: run {INSTALL}."
+        )
     match = re.fullmatch(r"\^([1-9]\d*)\.(\d+)\.(\d+)", cli_range or "")
     if match is None:
         return (
             f"Cannot read the mermaid range of mermaid-cli {cli_version} "
-            f"({cli_range}): expected a caret range such as ^12.2.0."
+            f"({cli_range}): expected a caret range such as ^12.2.0. Fix: write "
+            "another version of mermaid-cli in scripts/mermaid/package.json, then run "
+            f"{UPDATE_LOCKFILE}, or make `pin_problem` in scripts/check_mermaid.py "
+            "read this form."
         )
     lower = tuple(int(part) for part in match.groups())
     pin = tuple(int(part) for part in pinned.split("."))
     if pin[0] != lower[0] or pin < lower:
         return (
             f"mermaid-cli {cli_version} needs mermaid {cli_range}, "
-            f"docs/conf.py pins {pinned}."
+            f"docs/conf.py pins {pinned}. Fix: write a Mermaid version of this range "
+            "in docs/conf.py and in overrides.mermaid of scripts/mermaid/package.json, "
+            "or another version of mermaid-cli in that package.json, then run "
+            f"{UPDATE_LOCKFILE}."
         )
     return None
 
@@ -128,22 +159,34 @@ def numbered_diagrams(html: Path) -> list[tuple[Path, int, str]]:
     ]
 
 
-def is_syntax_error(output: str) -> bool:
-    """Whether the mmdc error text is a Mermaid parser error and not, for example, a missing browser."""
-    return any(marker in output for marker in PARSE_MARKERS)
+def diagram_problem(name: str, output: str) -> str:
+    """The message for a diagram that mermaid-cli refuses, above its error text.
+
+    Args:
+        name: The diagram, as "diagram 1 of html/page.html".
+        output: The error text of mermaid-cli. It tells a Mermaid parser error from
+            another failure, for example a missing browser.
+    """
+    if any(marker in output for marker in PARSE_MARKERS):
+        return (
+            f"Syntax error in {name}. "
+            "Fix: correct the text of the diagram in the source of the page:"
+        )
+    return (
+        f"mermaid-cli failed on {name}: the diagram is not the cause. "
+        f"Fix: if Chromium is missing, run {INSTALL}, else correct this error:"
+    )
 
 
 def main() -> int:
     """Parse each diagram of the built docs with mermaid-cli and give the exit status."""
     pinned = pinned_version(CONF.read_text(encoding="utf-8"))
     installed = installed_version()
-    if installed != pinned:
-        print(f"Mermaid {installed} is installed, docs/conf.py pins {pinned}.")
-        return 1
     cli = tool_package("node_modules", "@mermaid-js/mermaid-cli")
     problem = pin_problem(
         pinned,
         tool_package().get("overrides", {}).get("mermaid"),
+        installed,
         cli["version"],
         cli.get("dependencies", {}).get("mermaid"),
     )
@@ -178,10 +221,8 @@ def main() -> int:
             if result.returncode != 0:
                 failed += 1
                 output = result.stderr or result.stdout
-                label = (
-                    "Syntax error" if is_syntax_error(output) else "mermaid-cli failed"
-                )
-                print(f"{label} in diagram {number} of {HTML.name / page}:")
+                name = f"diagram {number} of {HTML.name / page}"
+                print(diagram_problem(name, output))
                 print("\n".join(output.splitlines()[:8]))
     print(f"Mermaid {installed} parsed {len(found) - failed} of {len(found)} diagrams.")
     return 1 if failed else 0
