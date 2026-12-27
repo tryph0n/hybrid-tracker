@@ -26,16 +26,16 @@ def introduction() -> list[str]:
             "the text under each heading, the names, the terms and the reasons are "
             "quotes from the [register of the sources](%(register)s), which is "
             "written in English. The register also gives the licence of the sources "
-            'that are not used. "%(checked)s" is the day on which the project read '
-            "the terms of a source or looked for its data.",
+            'that the project does not use. "%(checked)s" is the day on which the '
+            "project read the terms of a source or looked for its data.",
             register=DOCS_URL + "sources.html",
             checked=CHECKED_LABEL,
         ),
         gettext(
             "A source can be added after a written permission. [Issue #96](%(issue)s) "
-            "prepares the requests. Its [first decision](%(decision)s) was to use only "
+            "tracks the requests. Its [first decision](%(decision)s) was to use only "
             "the sources that anyone can download and reuse. A [comment of the same "
-            "day](%(reopening)s) opened the issue again, so that the project can ask "
+            "day](%(reopening)s) opened the issue again, so that the project could ask "
             "for permissions.",
             issue=ISSUE_URL,
             decision=ISSUE_URL + "#issuecomment-7220215763",

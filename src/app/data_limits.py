@@ -53,12 +53,12 @@ STEPS = [
     Step("cedb", lazy_gettext("Start on or after 1 January 2022"), 2032),
     Step(
         "cedb",
-        lazy_gettext("Actor type not `Criminal`, `Terrorist` or `Hobbyist`"),
+        lazy_gettext("Actor type not Criminal, Terrorist or Hobbyist"),
         800,
     ),
     Step(
         "cedb",
-        lazy_gettext("An event type other than `Undetermined`: published"),
+        lazy_gettext("An event type other than Undetermined: published"),
         791,
     ),
     Step("eurepoc", lazy_gettext("Incidents that the source serves"), 3414),

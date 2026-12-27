@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 14:15+0100\n"
+"POT-Creation-Date: 2026-12-27 14:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -91,11 +91,11 @@ msgid "Start on or after 1 January 2022"
 msgstr ""
 
 #: src/app/data_limits.py:56
-msgid "Actor type not `Criminal`, `Terrorist` or `Hobbyist`"
+msgid "Actor type not Criminal, Terrorist or Hobbyist"
 msgstr ""
 
 #: src/app/data_limits.py:61
-msgid "An event type other than `Undetermined`: published"
+msgid "An event type other than Undetermined: published"
 msgstr ""
 
 #: src/app/data_limits.py:64
@@ -712,19 +712,19 @@ msgid ""
 "waits for a permission, and it does not use the others. The two headings,"
 " the text under each heading, the names, the terms and the reasons are "
 "quotes from the [register of the sources](%(register)s), which is written"
-" in English. The register also gives the licence of the sources that are "
-"not used. \"%(checked)s\" is the day on which the project read the terms "
-"of a source or looked for its data."
+" in English. The register also gives the licence of the sources that the "
+"project does not use. \"%(checked)s\" is the day on which the project "
+"read the terms of a source or looked for its data."
 msgstr ""
 
 #: src/app/data_unused_sources.py:35
 #, python-format
 msgid ""
 "A source can be added after a written permission. [Issue #96](%(issue)s) "
-"prepares the requests. Its [first decision](%(decision)s) was to use only"
-" the sources that anyone can download and reuse. A [comment of the same "
-"day](%(reopening)s) opened the issue again, so that the project can ask "
-"for permissions."
+"tracks the requests. Its [first decision](%(decision)s) was to use only "
+"the sources that anyone can download and reuse. A [comment of the same "
+"day](%(reopening)s) opened the issue again, so that the project could ask"
+" for permissions."
 msgstr ""
 
 #: src/app/data_unused_sources.py:60
