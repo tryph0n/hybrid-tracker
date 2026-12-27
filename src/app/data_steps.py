@@ -39,14 +39,18 @@ def build_step(listed_sources: list[str]) -> str:
         Item(
             (),
             lazy_gettext(
-                "**Build.** The tables of the sources are joined in one, without the "
-                "sources that have no table yet. A row with a place name and no "
-                "coordinates gets [those of the town](%(columns)s) of that name in "
-                "GeoNames, when its country has one. Rows of different sources that "
-                "record the same incident form one cluster, which counts as one "
-                "incident. The [match rule](%(rule)s) asks for a shared country, dates "
-                "at most one day apart, and either less than %(distance)s km between "
-                "the two rows or a similar place and title.",
+                "**Build.** The tables of the event sources are joined in one, without "
+                "the sources that have no table yet. A source that holds no incidents "
+                "keeps a table of its own. A row that names a place in one country and "
+                "has no coordinates gets the [coordinates of the town](%(columns)s) of "
+                "that name in GeoNames, when the country has one. Rows of different "
+                "sources that match form one cluster, which holds at most one row of "
+                "each source and counts as one incident. The [match rule](%(rule)s) "
+                "asks for a shared country and for dates that overlap or are one day "
+                "apart, where a date known to the month or the year covers all of it. "
+                "It also asks for less than %(distance)s km between the two rows, or "
+                "for similar titles, one of which names the place of the other row. "
+                "Some pairs are corrected by hand.",
                 columns=DOCS_URL + "data-dictionary.html#columns",
                 rule=MATCH_RECORD_URL + "#in-short",
                 distance=formats.decimal_text(f"{DISTANCE_KM:g}"),
@@ -96,11 +100,12 @@ def steps(listed_sources: list[str]) -> list[str]:
         ),
         gettext(
             "**Mapping and checks.** An [adapter for each source](%(url)s) maps its "
-            "files to the columns of the data, with the rule of the section "
-            "%(inclusion)s. The refresh of a source stops on a label that the "
-            "adapter does not know, on a row that fails the checks, or on a loss of "
-            "more than %(share)s of the stored events. The source then keeps its "
-            "last good table, and the other sources go on.",
+            "files to the columns of the data, and the events follow the rule of the "
+            "section %(inclusion)s. The refresh of a source stops on a label that the "
+            "adapter does not know or on a row that fails the checks. The refresh of "
+            "an event source also stops on a loss of more than %(share)s of its "
+            "stored events. The source then keeps its last good table, and the other "
+            "sources go on.",
             url=DOCS_URL + "add-a-source.html#how-a-source-runs",
             inclusion=section_link("what-the-data-includes"),
             share=formats.share(MAX_SHRINK),
