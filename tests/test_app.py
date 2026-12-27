@@ -53,6 +53,7 @@ import tracker
 from app import (
     cache,
     data_limits,
+    data_method_limits,
     filter_query,
     language,
     page_incidents,
@@ -462,6 +463,23 @@ def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_t
     assert not at.exception
 
 
+def test_the_data_page_shows_the_limits_of_the_method_above_the_measured_counts(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    texts = [md.value for md in at.markdown]
+    (dates,) = [n for n, text in enumerate(texts) if text.startswith("Some dates are")]
+    (counts,) = [n for n, text in enumerate(texts) if text.startswith("The counts of")]
+    assert texts[dates + 1 : counts] == data_method_limits.limits(list(OPEN_SOURCES))
+
+
+def test_the_data_page_says_that_two_sections_are_being_written(sample_data_dir):
+    at = open_page(run_app(), "data")
+
+    assert [md.value for md in at.markdown].count("This part is being written.") == 2
+
+
 def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
     sample_data_dir,
 ):
@@ -610,6 +628,8 @@ SECTION_ANCHORS = [
     "what-the-data-includes",
     "how-the-data-is-made",
     "known-limits",
+    "places",
+    "sources-that-are-not-used",
     "report-an-error",
     "published-datasets",
 ]
@@ -627,7 +647,8 @@ def test_the_data_page_lists_a_link_to_each_section_with_its_fixed_anchor(
     sections = section_anchors(at)
     assert [anchor for _, anchor in sections] == SECTION_ANCHORS
     assert ("[fr] " in sections[0][0]) == (lang == "fr")
-    (listing,) = [m.value for m in at.markdown if "(#sources)" in m.value]
+    lists = [m.value for m in at.markdown if m.value.startswith("- ")]
+    (listing,) = [text for text in lists if "(#sources)" in text]
     assert listing.splitlines() == [
         f"- [{text}](#{anchor})" for text, anchor in sections
     ]

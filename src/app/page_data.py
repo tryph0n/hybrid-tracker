@@ -5,7 +5,7 @@ from collections.abc import Callable
 import pandas as pd
 import streamlit as st
 
-from app import cache, data_limits, data_steps, page_credits
+from app import cache, data_limits, data_method_limits, data_steps, page_credits
 from app.blocks import (
     CREDITS_ICON,
     TEXT_WIDTH,
@@ -13,7 +13,13 @@ from app.blocks import (
     column_config,
     data_table,
 )
-from app.data_sections import SECTIONS, all_listed, section_header, section_link
+from app.data_sections import (
+    SECTIONS,
+    all_listed,
+    section_header,
+    section_link,
+    unwritten_section,
+)
 from app.datasets import dataset_link
 from app.source_records import records_section
 from tracker.display import charts, formats
@@ -86,6 +92,8 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     section_header("how-the-data-is-made")
     data_steps.steps_section(loaded.listed_sources)
     limits_section(loaded.listed_sources)
+    unwritten_section("places")
+    unwritten_section("sources-that-are-not-used")
     errors_section()
     datasets_section()
 
@@ -310,7 +318,7 @@ def inclusion_section(listed_sources: list[str]) -> None:
 
 
 def limits_section(listed_sources: list[str]) -> None:
-    """Draw the four known limits of the counts, then their measured counts.
+    """Draw the limits of the counts, those of the method, then the measured counts.
 
     The limit on a CEDB row and the EuRepoC row of one incident shows once, here;
     its size is in the measured counts.
@@ -343,6 +351,7 @@ def limits_section(listed_sources: list[str]) -> None:
         ),
         width=TEXT_WIDTH,
     )
+    data_method_limits.limits_part(listed_sources)
     data_limits.measured_section(listed_sources)
 
 
