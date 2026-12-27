@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 07:24+0100\n"
+"POT-Creation-Date: 2026-12-27 07:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -389,25 +389,25 @@ msgstr ""
 #: src/app/data_method_limits.py:60
 #, python-format
 msgid ""
-"When towns of one country share a name, a fixed order picks one, so "
-"approximate coordinates can be those of the wrong town. A name that no "
-"town has, such as that of a country, a sea, a coast or a region, gives no"
-" coordinates: see %(places)s."
+"When a source names a town and gives no coordinates, the data takes those"
+" of the town, which are approximate. When towns of one country share the "
+"name, a fixed order picks one, and it can be the wrong one. A country, a "
+"region or a sea gives no coordinates: see %(places)s."
 msgstr ""
 
 #: src/app/data_method_limits.py:70
 #, python-format
 msgid ""
-"An event outside the rule of %(inclusion)s is not in the data, and a "
-"state is shown only as that rule says."
+"The rule of %(inclusion)s says which events can be in the data, and when "
+"a state is shown."
 msgstr ""
 
 #: src/app/data_method_limits.py:78
 #, python-format
 msgid ""
-"An incident that only a source outside the data records is missing: see "
-"%(unused)s, and the step \"Choice of sources\" of %(made)s for the rule "
-"that chooses the sources."
+"An incident that only an unused source records is missing from the data: "
+"see %(unused)s, and the step \"Choice of sources\" of %(made)s for the "
+"rule that chooses the sources."
 msgstr ""
 
 #: src/app/data_method_limits.py:88
@@ -998,14 +998,17 @@ msgid "Definitions of each domain, attribution and event status"
 msgstr ""
 
 #: src/app/page_data.py:285
+#, python-format
 msgid ""
-"Every event of a category in scope that a source of the register records "
-"is in the data, whatever its attribution. Attribution `none` means that "
-"no state is named, or only suspicion, and then `actors` is empty. "
-"Terrorism and common crime with no state link stay out."
+"The data holds the events in Europe, or aimed at it, from %(year)s on, of"
+" a category in scope, that a source in use records. The attribution does "
+"not decide: an event that nobody attributes is in the data too. "
+"Attribution `none` means that no state is named, or only suspicion, and "
+"then `actors` is empty. Terrorism and common crime with no state link "
+"stay out."
 msgstr ""
 
-#: src/app/page_data.py:294
+#: src/app/page_data.py:297
 msgid ""
 "A state link is a statement by a source. The project never infers a state"
 " from the nationality or origin of a perpetrator. When a source records a"
@@ -1013,7 +1016,7 @@ msgid ""
 "and `attributed_by` says who gives it."
 msgstr ""
 
-#: src/app/page_data.py:304
+#: src/app/page_data.py:307
 #, python-format
 msgid ""
 "Some sources record as the state the country of origin of the group that "
@@ -1026,47 +1029,47 @@ msgid ""
 "from a field of the source and does not derive it from the group."
 msgstr ""
 
-#: src/app/page_data.py:331
+#: src/app/page_data.py:334
 msgid "Counts are de-duplicated across sources only, not inside one source."
 msgstr ""
 
-#: src/app/page_data.py:336
+#: src/app/page_data.py:339
 msgid "A CEDB row and the EuRepoC row of one incident count twice."
 msgstr ""
 
-#: src/app/page_data.py:341
+#: src/app/page_data.py:344
 msgid ""
 "Counts over time follow the coverage of each source, shown in the chart "
 "above."
 msgstr ""
 
-#: src/app/page_data.py:348
+#: src/app/page_data.py:351
 msgid ""
 "Some dates are to the month or the year only: the event is dated the 1st "
 "of the month that the source gives, or 1 January when the source gives "
 "the year only."
 msgstr ""
 
-#: src/app/page_data.py:363
+#: src/app/page_data.py:366
 #, python-format
 msgid ""
 "To report an error in the data, [open a Data error issue](%(url)s): the "
 "form asks for the fields that a fix needs."
 msgstr ""
 
-#: src/app/page_data.py:371
+#: src/app/page_data.py:374
 msgid ""
 "Report an error in the source data to that source. For a daily source, "
 "the next refresh brings the fix. A frozen snapshot changes only with a "
 "new version of the source."
 msgstr ""
 
-#: src/app/page_data.py:383
+#: src/app/page_data.py:386
 #, python-brace-format
 msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
 msgstr ""
 
-#: src/app/page_data.py:389
+#: src/app/page_data.py:392
 #, python-brace-format
 msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""

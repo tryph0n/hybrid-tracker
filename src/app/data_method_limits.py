@@ -57,27 +57,27 @@ def limits(listed_sources: list[str]) -> list[str]:
         Item(
             (),
             lazy_gettext(
-                "When towns of one country share a name, a fixed order picks one, so "
-                "approximate coordinates can be those of the wrong town. A name that "
-                "no town has, such as that of a country, a sea, a coast or a region, "
-                "gives no coordinates: see %(places)s.",
+                "When a source names a town and gives no coordinates, the data takes "
+                "those of the town, which are approximate. When towns of one country "
+                "share the name, a fixed order picks one, and it can be the wrong one. "
+                "A country, a region or a sea gives no coordinates: see %(places)s.",
                 places=section_link("places"),
             ),
         ),
         Item(
             (),
             lazy_gettext(
-                "An event outside the rule of %(inclusion)s is not in the data, and a "
-                "state is shown only as that rule says.",
+                "The rule of %(inclusion)s says which events can be in the data, and "
+                "when a state is shown.",
                 inclusion=section_link("what-the-data-includes"),
             ),
         ),
         Item(
             (),
             lazy_gettext(
-                "An incident that only a source outside the data records is missing: "
-                'see %(unused)s, and the step "Choice of sources" of %(made)s for the '
-                "rule that chooses the sources.",
+                "An incident that only an unused source records is missing from the "
+                'data: see %(unused)s, and the step "Choice of sources" of %(made)s '
+                "for the rule that chooses the sources.",
                 unused=section_link("sources-that-are-not-used"),
                 made=section_link("how-the-data-is-made"),
             ),

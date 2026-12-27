@@ -36,7 +36,7 @@ from tracker.display.views import (
     freshness_table,
     sources_table,
 )
-from tracker.schema import ORIGIN_NOTE
+from tracker.schema import ORIGIN_NOTE, SCOPE_START
 from tracker.sources import ERROR_FORM_URL, SOURCE_ALERTS_URL, SOURCES
 from tracker.sources.base import ContextSource
 
@@ -282,10 +282,13 @@ def inclusion_section(listed_sources: list[str]) -> None:
     section_header("what-the-data-includes")
     st.markdown(
         gettext(
-            "Every event of a category in scope that a source of the register "
-            "records is in the data, whatever its attribution. Attribution `none` "
-            "means that no state is named, or only suspicion, and then `actors` is "
-            "empty. Terrorism and common crime with no state link stay out."
+            "The data holds the events in Europe, or aimed at it, from %(year)s on, of a "
+            "category in scope, that a source in use records. The attribution does "
+            "not decide: an event that nobody attributes is in the data too. "
+            "Attribution `none` means that no state is named, or only suspicion, and "
+            "then `actors` is empty. Terrorism and common crime with no state link "
+            "stay out.",
+            year=SCOPE_START.year,
         ),
         width=TEXT_WIDTH,
     )
