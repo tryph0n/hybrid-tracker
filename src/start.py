@@ -94,6 +94,15 @@ def warm_up() -> None:
     collector tracks, so the collection that Streamlit runs after each script
     run no longer walks the modules and the caches that the warm-up filled.
     Only this thread calls `gc.freeze()`, once, at the end of the warm-up.
+
+    Limits:
+
+    - After a new commit of the data, or after midnight UTC, the first session
+      builds again what the cache keys hold with the commit and the day.
+    - A frozen object in a reference cycle, such as a Plotly figure, stays in
+      memory until the process ends, also when a cache drops it.
+    - Streamlit logs `Thread 'warm-up': missing ScriptRunContext!`, because the
+      thread has no session. The line is harmless.
     """
     started = time.monotonic()
     try:

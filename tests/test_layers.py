@@ -422,7 +422,13 @@ def test_each_icon_constant_of_the_app_is_a_known_material_icon(name):
 
 
 TEXT_CALLS = {"markdown", "caption"}
-TEXT_PAGES = ["page_about.py", "page_credits.py", "page_data.py", "data_limits.py"]
+TEXT_PAGES = [
+    "page_about.py",
+    "page_credits.py",
+    "page_data.py",
+    "page_privacy.py",
+    "data_limits.py",
+]
 
 
 def text_width_problems(source: str) -> list[str]:
@@ -448,7 +454,7 @@ def text_width_problems(source: str) -> list[str]:
     return problems
 
 
-def test_each_text_call_of_the_three_text_pages_has_the_one_text_width():
+def test_each_text_call_of_the_text_pages_has_the_one_text_width():
     problems = [
         f"{name} {problem}"
         for name in TEXT_PAGES

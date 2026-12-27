@@ -5,6 +5,7 @@ from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     CHOICE_HINT,
+    FILTER_KEYS,
     clear_streamlit_cache,
     fake_hub,
     incidents_at,
@@ -15,16 +16,6 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
 from test_app_countries import countries_at
 
 BUTTON_KEY = "reset_filters"
-FILTER_KEYS = [
-    "period",
-    "sources",
-    "domains",
-    "categories",
-    "actors",
-    "attributions",
-    "statuses",
-    "countries",
-]
 FAR_FROM_DEFAULT = {
     "period": "90d",
     "sources": "leiden",

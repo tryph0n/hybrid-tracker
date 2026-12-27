@@ -775,7 +775,8 @@ def full_read(
     The read ends at a page whose last case is dated before `SCOPE_START`, or that
     holds fewer than `PAGE_SIZE` cases. It stops at `MAX_FULL_PAGES` pages, or when
     `FULL_BUDGET` has passed since `start`: no call starts after that. Each page
-    names `start` in its URL, and the end page adds an end mark.
+    names `start` in its URL, and the end page adds an end mark. A new case moves
+    each later case one place, so a full read stores almost every page again.
 
     Args:
         store: The raw store.
@@ -889,7 +890,8 @@ def table_cases(store: Store) -> TableCases:
     sort by `fetched_at`, so for one id the newest version wins. Only the winning
     version of an id goes through `case_row`: an older version that the mapping
     refuses raises nothing, and an id whose newest version is dated before
-    `SCOPE_START` has no row.
+    `SCOPE_START` has no row. So a case that EUvsDisinfo removes stays in the table
+    until the next complete full read: a head read drops no stored case.
 
     Args:
         store: The raw store.

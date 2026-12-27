@@ -12,17 +12,16 @@ by `str.format`) are not those of its English entry or whose braces do not pair
 with a placeholder, on a plain space before `:` `;` `!` `?`, after `«` or
 before `»`, and on a straight apostrophe U+0027 outside a code span in a French
 text (U+2019 is the apostrophe of set text, Unicode 18.0, section 6.2.7; the
-English `msgid` keeps U+0027), also in the French column of the glossary of
-the maintainer guide (`docs/maintainer.md`; it fails too when the glossary
-table has no row): `pybabel compile` lets these through, and the lone `%` and
-the wrong brace marks fail only when the page shows the text. With
-`--english-only`, `app` runs only the template check.
+English `msgid` keeps U+0027), also in the French column of the glossary
+(`src/tracker/locales/fr/glossary.md`; it fails too when the glossary table has
+no row): `pybabel compile` lets these through, and the lone `%` and the wrong
+brace marks fail only when the page shows the text. With `--english-only`,
+`app` runs only the template check.
 
 Usage (from the repository root):
     uv run python scripts/check_translations.py app [--english-only]
 
-The `pybabel` commands that write or update the app catalogue are in the
-maintainer guide, section "Update the app catalogue" (`docs/maintainer.md`).
+The command that writes the template is in `docs/app.md`, section "Change a text".
 """
 
 import re
@@ -40,8 +39,7 @@ from tracker.paths import ROOT
 
 APP_LOCALES = i18n.LOCALES
 APP_TEMPLATE = APP_LOCALES / f"{i18n.DOMAIN}.pot"
-GUIDE = ROOT / "docs" / "maintainer.md"
-GLOSSARY_HEADING = "### French glossary"
+GLOSSARY = APP_LOCALES / "fr" / "glossary.md"
 
 PLACEHOLDER = re.compile(r"%\((\w+)\)[-#0 +]*\d*(?:\.\d+)?[a-zA-Z]")
 LONE_PERCENT = re.compile(r"%(?!%)")
@@ -226,45 +224,37 @@ def apostrophe_problems(domain: str, po: Path) -> list[str]:
 
 
 def glossary_rows(lines: list[str]) -> list[tuple[int, list[str]]]:
-    """The (line number, cells) of each row of the French glossary table.
+    """The (line number, cells) of each row of the one table of the glossary.
 
-    The table is under `GLOSSARY_HEADING`, up to the next heading. Its header
-    and its separator line are not rows.
+    The header and the separator line are not rows.
     """
-    start = next(
-        (number for number, line in enumerate(lines) if line == GLOSSARY_HEADING), None
-    )
-    if start is None:
-        return []
-    rows = []
-    for number, line in enumerate(lines[start + 1 :], start + 2):
-        if line.startswith("#"):
-            break
-        if "|" in line:
-            cells = line.strip().strip("|").split("|")
-            rows.append((number, [cell.strip() for cell in cells]))
+    rows = [
+        (number, [cell.strip() for cell in line.strip().strip("|").split("|")])
+        for number, line in enumerate(lines, 1)
+        if "|" in line
+    ]
     return rows[2:]
 
 
-def glossary_problems(guide: Path) -> list[str]:
+def glossary_problems(glossary: Path) -> list[str]:
     """The lines of the glossary whose French cell holds a straight apostrophe.
 
-    A guide with no glossary row, or a row with other than two cells, is a
-    problem: the rule would read nothing and pass.
+    A glossary with no row, or a row with other than two cells, is a problem:
+    the rule would read nothing and pass.
     """
-    rows = glossary_rows(guide.read_text(encoding="utf-8").split("\n"))
+    rows = glossary_rows(glossary.read_text(encoding="utf-8").split("\n"))
     if not rows:
-        return [f"guide: {shown_file(guide)} has no row under {GLOSSARY_HEADING!r}."]
+        return [f"glossary: {shown_file(glossary)} has no table row."]
     problems = []
     for number, cells in rows:
         if len(cells) != 2:
             problems.append(
-                f"guide: {shown_file(guide)} line {number} has {len(cells)} cells, "
-                "the glossary has 2."
+                f"glossary: {shown_file(glossary)} line {number} has "
+                f"{len(cells)} cells, the table has 2."
             )
             continue
         if straight_apostrophes(cells[1]):
-            problems.append(apostrophe_problem("guide", guide, number, cells[1]))
+            problems.append(apostrophe_problem("glossary", glossary, number, cells[1]))
     return problems
 
 
@@ -296,7 +286,7 @@ def template_problems(committed: Path, fresh: Path) -> list[str]:
 
 
 def extract_template(target: Path) -> None:
-    """Extract the messages of `src` with the command of the maintainer guide."""
+    """Extract the messages of `src` with the command of `docs/app.md`."""
     CommandLineInterface().run(
         [
             "pybabel",
@@ -314,7 +304,7 @@ def extract_template(target: Path) -> None:
 
 
 def app_problems(
-    locales: Path, template: Path, guide: Path, english_only: bool = False
+    locales: Path, template: Path, glossary: Path, english_only: bool = False
 ) -> list[str]:
     """The template check, then the checks of each catalogue and of the glossary.
 
@@ -336,7 +326,7 @@ def app_problems(
             if key in english:
                 problems += text_problems(domain, english[key], message)
         problems += apostrophe_problems(domain, po)
-    return problems + glossary_problems(guide)
+    return problems + glossary_problems(glossary)
 
 
 def report(problems: list[str], ok: str) -> int:
@@ -354,7 +344,7 @@ def main(argv: list[str]) -> int:
     if command == "app":
         english_only = "--english-only" in argv[2:]
         return report(
-            app_problems(APP_LOCALES, APP_TEMPLATE, GUIDE, english_only),
+            app_problems(APP_LOCALES, APP_TEMPLATE, GLOSSARY, english_only),
             "The app template follows the code."
             if english_only
             else "The app template and catalogues follow the code.",

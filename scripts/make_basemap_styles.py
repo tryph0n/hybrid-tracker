@@ -26,7 +26,20 @@ The changes, in each style:
 - the source `ne2_shaded`, which no layer uses, is removed.
 
 The script stops with an error and changes no file when a download fails, when a
-style has no name label, or when a layer uses `ne2_shaded`.
+style has no name label, when a text field reads neither a name nor `ref`, or when
+a layer uses `ne2_shaded`.
+
+A person runs the script and reviews what it writes: a new style can break the
+contrast of the group numbers, or change the addresses of the fonts and the icons.
+The app still needs the server for the tiles. When the server fails, the map shows
+the points, the group numbers and the legend on a plain colour, with no land, border
+or name; when it is slow, the points wait for it.
+
+To use another provider, change `STYLE_URL`, `STYLE_OF_THEME`, the licence addresses
+and the text of `notice_entry` here, the module `tracker.display.basemap`, and the
+text of `tracker.display.privacy`, which says what the provider receives from a
+visitor. When its tiles do not follow the OpenMapTiles schema (`name:<language>`,
+`name:latin`), change `name_expression` and `label_kind` too.
 
 Usage (from the repository root):
     uv run python scripts/make_basemap_styles.py

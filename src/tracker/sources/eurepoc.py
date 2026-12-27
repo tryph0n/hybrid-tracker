@@ -14,7 +14,7 @@ the raw initiator names that `canonical_names` turns into group names at
 build time (the clean table is private). When
 a new version is published: check its licence, read its handbook for new
 labels, set `PINNED_VERSION` and `RECORD_ID`, run `tracker ingest`, and update
-the citation (see docs/maintainer.md). Add each new `attributing_actor` value
+the credits (see docs/add-a-source.md). Add each new `attributing_actor` value
 of the `official` rows to `OFFICIAL_ACTORS` (the ingest stops on an unknown
 value): write the office in place of the name of a person, because a new
 version can bring the name of a private individual into them.

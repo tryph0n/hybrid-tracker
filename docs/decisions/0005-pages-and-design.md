@@ -885,7 +885,8 @@ Point 6 checks them again at each upgrade.
    [release notes of Streamlit](https://docs.streamlit.io/develop/quick-reference/release-notes)
    are read for CSS changes at each Streamlit upgrade. Reason: CI has no
    browser, so it checks the text of the CSS, not its effect. The checks are in
-   `tests/test_css.py`; the maintainer guide lists them and the upgrade step.
+   `tests/test_css.py`, and the page "Run the checks" gives the
+   [upgrade step](../checks.md#upgrade-mermaid-or-streamlit).
 
 Tests also hold the list of the uses of `st.html` and `st.iframe` in the app
 (`st.iframe` can run a script with access to the page, so it can send markup

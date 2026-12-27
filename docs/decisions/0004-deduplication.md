@@ -38,7 +38,7 @@ commit `cbad1cd`):
 - From 2025-09-01, Leiden has 19 rows, and the titles of 12 of them name
   drones. Leiden records 5 of these 12 with the `EventCategory`
   "Reconnaissance" (4) or "Unknown" (1), and 7 with "Disruption". The Leiden
-  adapter (`src/tracker/leiden.py`) maps "Reconnaissance" to the domain
+  adapter (`src/tracker/sources/leiden.py`) maps "Reconnaissance" to the domain
   `espionage`, "Unknown" to `other` and "Disruption" to `air`.
 - One Leiden row can group several incidents that EODI records one by one.
   `leiden:be7d76769768` names five Danish airports on one night.
@@ -384,7 +384,7 @@ with "Unsure", and the measures leave it out (1 pair). On a `match` or
 do not settle (5 pairs).
 
 The Leiden adapter makes each id from a hash of the year, the month, and the
-`What` and `Where` text (`event_ids` in `src/tracker/leiden.py`), so an
+`What` and `Where` text (`event_ids` in `src/tracker/sources/leiden.py`), so an
 upstream edit of that text changes the id with no error: the measure in #94
 must fail when a pair of the sample or a line of the curation files names an
 `event_id` that is not in the data.

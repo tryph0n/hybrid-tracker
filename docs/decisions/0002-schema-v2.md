@@ -24,7 +24,7 @@ Facts that the decision depends on:
 - The Leiden dataset card says: "Reuse must credit the original sources"
   (`data/events/README.md`).
 - Seven Leiden rows name only a sea ("Baltic Sea" or "North Sea") and no country.
-- The EODI adapter already reads two names of Ukraine (`src/tracker/eodi.py`).
+- The EODI adapter already reads two names of Ukraine (`src/tracker/sources/eodi.py`).
 
 ## Decision
 
@@ -35,7 +35,7 @@ table.
 ### Inclusion rule
 
 - Attribution never decides inclusion. Every event of a category in scope,
-  recorded by a source of the registry (`src/tracker/sources.py`), is in the
+  recorded by a source of the registry (`src/tracker/sources/`), is in the
   tracker, whatever its attribution. Reason: most recorded incidents have no
   attribution, and v2 keeps every current event.
 - The interface shows the attribution level of every event. No attribution

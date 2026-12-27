@@ -148,6 +148,5 @@ browser fetches in `src/static/`, and their names in a JSON table in
 | `gnss_cells.py` | `scripts/make_gnss_cells.py` | The shapes of the cells of the GNSS interference layer |
 
 `gnss_cells.py` is in the kernel, because the data run and the display both read
-its table. The maintainer guide says when to run the scripts of the
-[countries map](maintainer.md#countries-map-file) and of the
-[basemap](maintainer.md#basemap-style-files).
+its table. See when to run each script in
+[Refresh the map files](app.md#refresh-the-map-files).

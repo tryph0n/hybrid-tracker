@@ -8,8 +8,8 @@ provider, so each session gets its own text. Code that runs with no session sets
 its language for a block with `language_of`, which comes before the provider.
 
 The catalogues are `locales/<lang>/LC_MESSAGES/messages.mo`, compiled from the
-`.po` files (see the maintainer guide). A language with no compiled catalogue gives
-the English text.
+`.po` files (see `docs/app.md`). A language with no compiled catalogue gives the
+English text.
 """
 
 import contextlib

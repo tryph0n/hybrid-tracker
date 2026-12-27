@@ -1,0 +1,10 @@
+/* A checklist shows an empty box as its bullet. The input of each item is hidden:
+   it is disabled and has no label, so a screen reader would read it as a control
+   with no name. */
+.task-list-item {
+  list-style-type: "\2610\00a0";
+}
+
+.task-list-item-checkbox {
+  display: none;
+}

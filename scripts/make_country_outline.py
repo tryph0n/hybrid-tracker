@@ -15,7 +15,9 @@ object that plotly.js may ask for, with no geometry. The script writes:
 - `src/static/NOTICE.txt`: its entry. The script writes only its own entry.
 - `src/tracker/reference/country_outline.json`: the name of the folder.
 
-The output depends on this script only, so a new run gives the same file.
+The output depends on this script only, so a new run gives the same file. When a new
+plotly.js asks for an object that the file lacks, the map stays empty: add the object
+to `LAYERS`.
 
 Usage (from the repository root):
     uv run python scripts/make_country_outline.py

@@ -14,7 +14,8 @@ from tracker.display import charts
 from tracker.paths import STREAMLIT_CONFIG
 
 CONTENT_WIDTH = 1440
-"""The widest the content of a dashboard page gets, in pixels."""
+"""The widest the content of a dashboard page gets, in pixels: a wide screen does not
+stretch the lines and the charts."""
 
 WHITE = "#FFFFFF"
 """The text colour of the main button of the front page. The config has no white
