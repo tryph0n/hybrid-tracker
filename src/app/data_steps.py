@@ -39,15 +39,16 @@ def build_step(listed_sources: list[str]) -> str:
         Item(
             (),
             lazy_gettext(
-                "**Build.** The tables of the event sources are joined in one, without "
-                "the sources that have no table yet. A source that holds no incidents "
-                "keeps a table of its own. A row that names a place in one country and "
-                "has no coordinates gets the [coordinates of the town](%(columns)s) of "
-                "that name in GeoNames, when the country has one. Rows of different "
-                "sources that match form one cluster, which holds at most one row of "
-                "each source and counts as one incident. Two rows match on their "
-                "country, their dates, and their distance or their titles "
-                "([match rule](%(rule)s)). Some pairs are corrected by hand.",
+                "**Build.** The tables of the sources of incidents are joined in one, "
+                "without the sources that have no table yet. A source that holds no "
+                "incidents keeps a table of its own. A row that names a place in one "
+                "country and has no coordinates gets the [coordinates of the "
+                "town](%(columns)s) of that name in GeoNames, when the country has "
+                "one. Rows of different sources that match form one cluster, which "
+                "holds at most one row of each source and counts as one incident. Two"
+                " rows match on their country, their dates, and either their distance"
+                " or their places and titles ([match rule](%(rule)s)). Some pairs are"
+                " corrected by hand.",
                 columns=DOCS_URL + "data-dictionary.html#columns",
                 rule=MATCH_RECORD_URL + "#in-short",
             ),
@@ -99,7 +100,7 @@ def steps(listed_sources: list[str]) -> list[str]:
             "files to the columns of the data, and the events follow the rule of the "
             "section %(inclusion)s. The refresh of a source stops on a label that the "
             "adapter does not know or on a row that fails the checks. The refresh of "
-            "an event source also stops on a loss of more than %(share)s of its "
+            "a source of incidents also stops on a loss of more than %(share)s of its "
             "stored events. The source then keeps its last good table, and the other "
             "sources go on.",
             url=DOCS_URL + "add-a-source.html#how-a-source-runs",
