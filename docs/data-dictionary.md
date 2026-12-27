@@ -19,7 +19,8 @@ attribution. Four fields keep these questions apart:
 - `actors`: which states does a source link to the event? It is empty when nobody
   attributes the event.
 - `attribution`: how strong is that link (`official` for an authority, `assessed`
-  for analysts, the media or others, `claimed` for a group, `none`)?
+  for analysts, security researchers, the media, the target or a third party, or
+  when the source does not say who, `claimed` for a group, `none`)?
   `attributed_by` names who made the link.
 
 The dashboard hides the `dismissed` events by default, so it shows fewer events
