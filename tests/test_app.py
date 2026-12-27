@@ -70,7 +70,7 @@ from tracker.display import charts, formats, gnss_view, hub, i18n, privacy, site
 from tracker.display.basemap_files import read_files
 from tracker.display.hub import Published
 from tracker.display.i18n import lazy_gettext
-from tracker.display.labels import SHOWN_NAMES
+from tracker.display.labels import ATTRIBUTION_LABELS, SHOWN_NAMES
 from tracker.display.pages import PROJECT_SENTENCE, WARNING
 from tracker.display.texts import SITE_NAME
 from tracker.display.views import DEFAULT_STATUSES, default_filters
@@ -1497,7 +1497,7 @@ def test_the_line_of_two_sources_shows_the_value_of_each(sample_data_dir):
     assert line["drone_presence_label"] == "Not confirmed (EODI); — (Leiden)"
     assert line["attribution_label"] == (
         "No attribution in the source (EODI); "
-        "Assessed by the source's analysts (Leiden)"
+        f"{ATTRIBUTION_LABELS['assessed']} (Leiden)"
     )
     assert line["actor_names"] == "— (EODI); Russian Federation (Leiden)"
     assert line["country_names"] == "Belgium (EODI); Belgium, Sweden (Leiden)"

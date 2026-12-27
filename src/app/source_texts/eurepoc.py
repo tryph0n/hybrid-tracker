@@ -102,10 +102,9 @@ def text() -> SourceText:
                     "when none is settled or when it names a criminal, and keeps "
                     "the strongest: "
                     '"%(official)s", then "%(assessed)s", then "%(claimed)s" (see '
-                    '%(definitions)s). Here "%(assessed)s" stands for a statement of '
-                    "security researchers, the target, the media or a third party. For "
-                    'an authority, the field "%(attributed_by)s" gives the office, not '
-                    'the person. The field "%(group)s" holds a name only '
+                    "%(definitions)s). For an authority, the field "
+                    '"%(attributed_by)s" gives the office, not the person. The '
+                    'field "%(group)s" holds a name only '
                     "when the project's [list of groups](%(groups)s) has it.",
                     official=ATTRIBUTION_LABELS["official"],
                     assessed=ATTRIBUTION_LABELS["assessed"],

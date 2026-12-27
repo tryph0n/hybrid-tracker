@@ -104,17 +104,17 @@ column order is the order of this table.
 - `attribution` has four levels:
   - `official`: a government, prosecutor, court or intelligence service named the
     state.
-  - `assessed`: the source's analysts or a security vendor judge the state
-    responsible.
+  - `assessed`: analysts, security researchers, the media, the target or a third
+    party name the state, or the source does not say who does.
   - `claimed`: a group claimed the act and declares its allegiance.
   - `none`: no source attributes the event to a state: no state named, or
     suspicion only.
 - `attributed_by` names who made the link. Reason: the interface states who
   attributed each event. It is a government office for `official`, and the
-  dataset or vendor for `assessed`. For a dataset, it names the author as the
-  citation of the dataset does, for example "Leiden University dataset
-  (B. Schuurman)". Reason: the dataset card requires credit to the original
-  sources.
+  dataset, or the kind of party that the source records, for `assessed`. For a
+  dataset, it names the author as the citation of the dataset does, for example
+  "Leiden University dataset (B. Schuurman)". Reason: the dataset card requires
+  credit to the original sources.
 - Records never name a private individual, suspects included. Reason: a wrong
   attribution can harm a person. The credited author of a published dataset is
   not a private individual named in a record. A title taken from a source is

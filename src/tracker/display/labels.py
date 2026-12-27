@@ -55,7 +55,7 @@ DRONE_PRESENCE_LABELS = {
 }
 ATTRIBUTION_LABELS = {
     "official": lazy_gettext("Attributed by an authority"),
-    "assessed": lazy_gettext("Assessed by the source's analysts"),
+    "assessed": lazy_gettext("Attributed by analysts, media or others"),
     "claimed": lazy_gettext("Claimed by a group"),
     "none": lazy_gettext("No attribution in the source"),
 }
@@ -103,7 +103,8 @@ ATTRIBUTION_MEANINGS = {
         "A government, prosecutor, court or intelligence service named the state."
     ),
     "assessed": lazy_gettext(
-        "The source's analysts or a security vendor judge the state responsible."
+        "Analysts, security researchers, the media, the target or a third party "
+        "name the state, or the source does not say who does."
     ),
     "claimed": lazy_gettext("A group claimed the act and declares its allegiance."),
     "none": lazy_gettext(

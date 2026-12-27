@@ -19,8 +19,8 @@ attribution. Four fields keep these questions apart:
 - `actors`: which states does a source link to the event? It is empty when nobody
   attributes the event.
 - `attribution`: how strong is that link (`official` for an authority, `assessed`
-  for the analysts of the source, `claimed` for a group, `none`)? `attributed_by`
-  names who made the link.
+  for analysts, the media or others, `claimed` for a group, `none`)?
+  `attributed_by` names who made the link.
 
 The dashboard hides the `dismissed` events by default, so it shows fewer events
 than the files hold.

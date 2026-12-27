@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 09:18+0100\n"
+"POT-Creation-Date: 2026-12-27 10:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1541,14 +1541,12 @@ msgid ""
 "The project reads the settled attribution, or all the others when none is"
 " settled or when it names a criminal, and keeps the strongest: "
 "\"%(official)s\", then \"%(assessed)s\", then \"%(claimed)s\" (see "
-"%(definitions)s). Here \"%(assessed)s\" stands for a statement of "
-"security researchers, the target, the media or a third party. For an "
-"authority, the field \"%(attributed_by)s\" gives the office, not the "
-"person. The field \"%(group)s\" holds a name only when the project's "
-"[list of groups](%(groups)s) has it."
+"%(definitions)s). For an authority, the field \"%(attributed_by)s\" gives"
+" the office, not the person. The field \"%(group)s\" holds a name only "
+"when the project's [list of groups](%(groups)s) has it."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:124
+#: src/app/source_texts/eurepoc.py:123
 #, python-format
 msgid ""
 "EuRepoC [leaves out](%(method)s) many attacks by criminals on companies. "
@@ -1558,7 +1556,7 @@ msgid ""
 " year of each one dated 1 January."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:137
+#: src/app/source_texts/eurepoc.py:136
 #, python-format
 msgid ""
 "The place gives only the countries or the regions of the targets in "
@@ -1566,7 +1564,7 @@ msgid ""
 " step of the selection."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:147
+#: src/app/source_texts/eurepoc.py:146
 #, python-format
 msgid "For an incident that CEDB also records, see %(limits)s and %(made)s."
 msgstr ""
@@ -1943,7 +1941,7 @@ msgid "Attributed by an authority"
 msgstr ""
 
 #: src/tracker/display/labels.py:58
-msgid "Assessed by the source's analysts"
+msgid "Attributed by analysts, media or others"
 msgstr ""
 
 #: src/tracker/display/labels.py:59
@@ -2051,24 +2049,26 @@ msgid "A government, prosecutor, court or intelligence service named the state."
 msgstr ""
 
 #: src/tracker/display/labels.py:106
-msgid "The source's analysts or a security vendor judge the state responsible."
+msgid ""
+"Analysts, security researchers, the media, the target or a third party "
+"name the state, or the source does not say who does."
 msgstr ""
 
-#: src/tracker/display/labels.py:108
+#: src/tracker/display/labels.py:109
 msgid "A group claimed the act and declares its allegiance."
 msgstr ""
 
-#: src/tracker/display/labels.py:110
+#: src/tracker/display/labels.py:111
 msgid ""
 "No source attributes the event to a state: no state named, or suspicion "
 "only."
 msgstr ""
 
-#: src/tracker/display/labels.py:198
+#: src/tracker/display/labels.py:199
 msgid "Daily refresh"
 msgstr ""
 
-#: src/tracker/display/labels.py:199
+#: src/tracker/display/labels.py:200
 msgid "Frozen snapshot"
 msgstr ""
 

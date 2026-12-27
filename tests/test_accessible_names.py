@@ -21,6 +21,8 @@ from test_app_actors import (  # noqa: F401  (the fixture of the Actors tests)
     two_more_states,
 )
 
+from tracker.display.labels import ATTRIBUTION_LABELS
+
 NAMED_CALLS = {"plotly_chart", "dataframe", "table", "data_table"}
 """The calls that draw a chart or a table, which `alt` names: Streamlit's and `blocks.data_table`."""
 
@@ -128,7 +130,7 @@ def test_no_two_names_of_the_actors_page_with_every_expander_open_and_every_swit
     assert [n for n in names if not n.strip()] == []
     assert len(set(names)) == len(names)
     assert any(n.endswith("China, Claimed by a group") for n in names)
-    assert any(n.endswith("Ukraine, Assessed by the source's analysts") for n in names)
+    assert any(n.endswith(f"Ukraine, {ATTRIBUTION_LABELS['assessed']}") for n in names)
     assert (
         "Bar chart of the incidents per month, by domain: "
         "Russian Federation, Attributed by an authority"

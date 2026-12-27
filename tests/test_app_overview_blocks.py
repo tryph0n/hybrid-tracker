@@ -30,6 +30,8 @@ from test_app_actors import (  # noqa: F401
     two_more_states,
 )
 
+from tracker.display.labels import ATTRIBUTION_LABELS
+
 COUNTRY_COLUMNS = {"country", "events"}
 STATE_COLUMNS = {"state", "official", "assessed", "claimed", "origin_only"}
 
@@ -249,7 +251,7 @@ def test_the_state_column_is_first_and_pinned_and_the_level_headers_are_short_wi
         for level in ("official", "assessed", "claimed")
     ] == [
         ("Official", "Attributed by an authority"),
-        ("Assessed", "Assessed by the source's analysts"),
+        ("Assessed", str(ATTRIBUTION_LABELS["assessed"])),
         ("Claimed", "Claimed by a group"),
     ]
 

@@ -188,7 +188,8 @@ EVENT_STATUSES = ["confirmed", "unconfirmed", "dismissed"]
 DRONE_PRESENCES = ["confirmed", "not_confirmed", "not_substantiated", "ruled_out"]
 
 # "official": a government, prosecutor, court or intelligence service named the state.
-# "assessed": the source's analysts or a security vendor judge the state responsible.
+# "assessed": analysts, security researchers, the media, the target or a third party
+# name the state, or the source does not say who does.
 # "claimed": a group claimed the act and declares its allegiance.
 # "none": no source attributes the event to a state.
 ATTRIBUTIONS = ["official", "assessed", "claimed", "none"]
