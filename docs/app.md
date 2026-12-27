@@ -188,9 +188,12 @@ the Chromium of the [browser tests](checks.md#run-the-browser-tests).
    came late: run the script again.
 4. Correct the texts that say what the files show: the alternative text of the picture in
    `README.md`, and the steps, the counts and the day in `docs/dashboard-video.md`.
-5. Commit each file one time, when it is final: git keeps every version of it.
+5. Commit each file one time, when it is final: git keeps every version of it. If the
+   commit hook refuses a video of more than 1 MB, raise `-crf` a little in
+   `VIDEO_OPTIONS` of the script, and record again.
 
 The picture plays one time and stops in less than five seconds, because a reader cannot
-pause it: this is what
-[WCAG 2.2, 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) asks.
-Show a longer use in the video, which has controls.
+pause it:
+[WCAG 2.2, 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) asks
+for a way to pause a picture that moves for longer. Show a longer use in the video, which
+has controls.
