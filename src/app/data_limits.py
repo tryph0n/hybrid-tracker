@@ -6,13 +6,13 @@ count them and they do not follow the filters or the daily refresh. A change of 
 filter or of the de-duplication updates its line here.
 """
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 
 import pandas as pd
 import streamlit as st
 
 from app.blocks import TEXT_WIDTH, data_table
+from app.data_sections import Item, shown
 from tracker.display import formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
@@ -27,20 +27,6 @@ DEDUP_RECORD_URL = (
 )
 DUPLICATES_URL = f"{DEDUP_RECORD_URL}?plain=1#L483-L562"
 MATCH_RULE_URL = f"{DEDUP_RECORD_URL}?plain=1#L105-L156"
-
-
-@dataclass(frozen=True)
-class Item:
-    """One text with the sources that it names.
-
-    Attributes:
-        sources: The keys of `SOURCES` that the text names. It shows only when
-            each of them has published rows.
-        text: The message.
-    """
-
-    sources: tuple[str, ...]
-    text: LazyString
 
 
 @dataclass(frozen=True)
@@ -306,28 +292,6 @@ EUVSDISINFO_ITEMS = [
         ),
     )
 ]
-
-
-def all_listed(sources: Iterable[str], listed_sources: Iterable[str]) -> bool:
-    """Tell if every source of `sources` is in `listed_sources`."""
-    listed = set(listed_sources)
-    return all(source in listed for source in sources)
-
-
-def shown(items: list[Item], listed_sources: list[str]) -> list[str]:
-    """Return the texts of the items whose sources all have published rows.
-
-    Args:
-        items: The items, in order.
-        listed_sources: The sources of the Sources table, context sources
-            included.
-
-    Returns:
-        The texts in the language of the session.
-    """
-    return [
-        str(item.text) for item in items if all_listed(item.sources, listed_sources)
-    ]
 
 
 def steps_table(listed_sources: list[str]) -> pd.DataFrame:

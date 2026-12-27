@@ -13,18 +13,13 @@ from app.blocks import (
     column_config,
     data_table,
 )
+from app.data_sections import SECTIONS, all_listed, section_header, section_link
 from app.datasets import dataset_link
 from app.source_records import records_section
 from tracker.display import charts, formats
 from tracker.display.i18n import gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
-from tracker.display.pages import (
-    DATA_PATH,
-    DATA_TITLE,
-    ERROR_LABEL,
-    INCLUSION_HEADING,
-    PUBLISHED_DATASETS_HEADING,
-)
+from tracker.display.pages import DATA_PATH, DATA_TITLE
 from tracker.display.texts import approximate_help
 from tracker.display.views import (
     DEFINITIONS_LABELS,
@@ -44,35 +39,6 @@ TITLE = DATA_TITLE
 DESCRIPTION = lazy_gettext(
     "Where the data comes from, how fresh it is, and what is counted and what is not."
 )
-
-SECTIONS = {
-    "sources": lazy_gettext("Sources"),
-    "period-covered-by-each-source": lazy_gettext("Period covered by each source"),
-    "what-each-source-records": lazy_gettext("What each source records"),
-    "freshness-of-each-source": lazy_gettext("Freshness of each source"),
-    "definitions": lazy_gettext("Definitions"),
-    "what-the-data-includes": INCLUSION_HEADING,
-    "how-the-data-is-made": lazy_gettext("How the data is made"),
-    "known-limits": lazy_gettext("Known limits"),
-    "report-an-error": ERROR_LABEL,
-    "published-datasets": PUBLISHED_DATASETS_HEADING,
-}
-"""The sections of the page in page order: the fixed anchor and the heading of each.
-
-The anchor is the slug of the English heading, so the French page has the same
-addresses as the English one. Each heading call of the page and the list of
-links read this table.
-"""
-
-
-def section_header(anchor: str) -> None:
-    """Draw the heading of a section of the page with its fixed anchor."""
-    st.header(str(SECTIONS[anchor]), anchor=anchor)
-
-
-def section_link(anchor: str) -> str:
-    """The Markdown link to a section of the page, with its heading as the text."""
-    return f"[{SECTIONS[anchor]}](#{anchor})"
 
 
 def sections_list() -> None:
@@ -118,7 +84,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     definitions_section()
     inclusion_section(loaded.listed_sources)
     section_header("how-the-data-is-made")
-    data_steps.steps_section(loaded.listed_sources, section_link)
+    data_steps.steps_section(loaded.listed_sources)
     limits_section(loaded.listed_sources)
     errors_section()
     datasets_section()
@@ -324,7 +290,7 @@ def inclusion_section(listed_sources: list[str]) -> None:
         ),
         width=TEXT_WIDTH,
     )
-    if data_limits.all_listed(("cedb", "eurepoc"), listed_sources):
+    if all_listed(("cedb", "eurepoc"), listed_sources):
         st.markdown(
             gettext(
                 "Some sources record as the state the country of origin of the group "
@@ -357,7 +323,7 @@ def limits_section(listed_sources: list[str]) -> None:
         gettext("Counts are de-duplicated across sources only, not inside one source."),
         width=TEXT_WIDTH,
     )
-    if data_limits.all_listed(("cedb", "eurepoc"), listed_sources):
+    if all_listed(("cedb", "eurepoc"), listed_sources):
         st.markdown(
             gettext("A CEDB row and the EuRepoC row of one incident count twice."),
             width=TEXT_WIDTH,

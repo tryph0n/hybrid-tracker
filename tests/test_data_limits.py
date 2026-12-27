@@ -3,6 +3,7 @@
 import pytest
 
 from app import data_limits
+from app.data_sections import shown
 from tracker.sources import SOURCES
 
 ALL_ITEMS = [
@@ -30,7 +31,7 @@ ROWS_OF = {
 def test_no_line_names_a_source_that_has_no_published_rows(missing):
     listed = [name for name in SOURCES if name != missing]
 
-    texts = data_limits.shown(ALL_ITEMS, listed)
+    texts = shown(ALL_ITEMS, listed)
     table = data_limits.steps_table(listed)
 
     assert texts
@@ -41,18 +42,6 @@ def test_no_line_names_a_source_that_has_no_published_rows(missing):
 def test_each_line_shows_when_every_source_has_published_rows():
     listed = list(SOURCES)
 
-    assert len(data_limits.shown(ALL_ITEMS, listed)) == len(ALL_ITEMS)
+    assert len(shown(ALL_ITEMS, listed)) == len(ALL_ITEMS)
     assert len(data_limits.steps_table(listed)) == len(data_limits.STEPS)
     assert data_limits.steps_table([]).empty
-
-
-@pytest.mark.parametrize(
-    ("sources", "listed", "expected"),
-    [
-        (("cedb", "eurepoc"), ["eodi", "cedb", "eurepoc"], True),
-        (("cedb", "eurepoc"), ["eodi", "cedb"], False),
-        ((), [], True),
-    ],
-)
-def test_all_listed_needs_every_source_of_the_list(sources, listed, expected):
-    assert data_limits.all_listed(sources, listed) is expected

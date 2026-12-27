@@ -5,14 +5,12 @@ detail. A number that the run uses comes from `tracker.method`, so the page
 states the value that the run applies.
 """
 
-from collections.abc import Callable
-
 import streamlit as st
 
-from app import data_limits
 from app.blocks import TEXT_WIDTH
+from app.data_sections import Item, section_link, shown
 from tracker.display import formats
-from tracker.display.i18n import gettext
+from tracker.display.i18n import gettext, lazy_gettext
 from tracker.method import DISTANCE_KM, MAX_FETCH_AGE_DAYS, MAX_SHRINK
 from tracker.sources import DOCS_URL
 
@@ -36,49 +34,51 @@ def build_step(listed_sources: list[str]) -> str:
         listed_sources: The sources of the Sources table. The sentence on a
             sample shows only when both of its sources are in it.
     """
-    distance = formats.decimal_text(f"{DISTANCE_KM:g}")
-    sentences = [
-        gettext(
-            "**Build.** The tables of the sources are joined in one, without the "
-            "sources that have no table yet. A row with a place name and no "
-            "coordinates gets [those of the town](%(columns)s) of that name in "
-            "GeoNames, when its country has one. Rows of different sources that "
-            "record the same incident form one cluster, which counts as one "
-            "incident. The [match rule](%(rule)s) asks for a shared country, dates "
-            "at most one day apart, and either less than %(distance)s km between "
-            "the two rows or a similar place and title.",
-            columns=DOCS_URL + "data-dictionary.html#columns",
-            rule=MATCH_RECORD_URL + "#in-short",
-            distance=distance,
-        )
-    ]
-    if data_limits.all_listed(("eodi", "leiden"), listed_sources):
-        sentences.append(
-            gettext(
+    # Built at each call: the numbers are written in the language of the session.
+    items = [
+        Item(
+            (),
+            lazy_gettext(
+                "**Build.** The tables of the sources are joined in one, without the "
+                "sources that have no table yet. A row with a place name and no "
+                "coordinates gets [those of the town](%(columns)s) of that name in "
+                "GeoNames, when its country has one. Rows of different sources that "
+                "record the same incident form one cluster, which counts as one "
+                "incident. The [match rule](%(rule)s) asks for a shared country, dates "
+                "at most one day apart, and either less than %(distance)s km between "
+                "the two rows or a similar place and title.",
+                columns=DOCS_URL + "data-dictionary.html#columns",
+                rule=MATCH_RECORD_URL + "#in-short",
+                distance=formats.decimal_text(f"{DISTANCE_KM:g}"),
+            ),
+        ),
+        Item(
+            ("eodi", "leiden"),
+            lazy_gettext(
                 "The rule is measured on [%(count)s pairs](%(url)s) of EODI and "
                 "Leiden rows that were labelled by hand.",
                 count=formats.number(EODI_LEIDEN_PAIRS),
                 url=MATCH_RECORD_URL + "#labelled-sample",
-            )
-        )
-    if data_limits.all_listed(("eurepoc", "cedb"), listed_sources):
-        sentences.append(
-            gettext(
+            ),
+        ),
+        Item(
+            ("eurepoc", "cedb"),
+            lazy_gettext(
                 "The rule cannot match a EuRepoC row with a CEDB row: a separate "
                 "sample of [%(count)s pairs](%(url)s) shows it.",
                 count=formats.number(EUREPOC_CEDB_PAIRS),
                 url=MATCH_RECORD_URL + "#labelled-sample-of-the-cyber-events-database",
-            )
-        )
-    return " ".join(sentences)
+            ),
+        ),
+    ]
+    return " ".join(shown(items, listed_sources))
 
 
-def steps(listed_sources: list[str], section_link: Callable[[str], str]) -> list[str]:
+def steps(listed_sources: list[str]) -> list[str]:
     """The paragraph of each step of the data run, in the order of the run.
 
     Args:
         listed_sources: The sources of the Sources table, context sources included.
-        section_link: Gives the link to a section of the page from its anchor.
     """
     return [
         gettext(
@@ -135,19 +135,15 @@ def steps(listed_sources: list[str], section_link: Callable[[str], str]) -> list
     ]
 
 
-def steps_section(
-    listed_sources: list[str], section_link: Callable[[str], str]
-) -> None:
+def steps_section(listed_sources: list[str]) -> None:
     """Draw the steps as a numbered list, then the links to the whole picture.
 
     Args:
         listed_sources: The sources of the Sources table, context sources included.
-        section_link: Gives the link to a section of the page from its anchor.
     """
     st.markdown(
         "\n".join(
-            f"{number}. {text}"
-            for number, text in enumerate(steps(listed_sources, section_link), 1)
+            f"{number}. {text}" for number, text in enumerate(steps(listed_sources), 1)
         ),
         width=TEXT_WIDTH,
     )

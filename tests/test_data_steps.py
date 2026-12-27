@@ -12,8 +12,7 @@ from tracker.sources import DOCS_URL, SOURCES
 
 
 def steps_text(listed_sources=tuple(SOURCES)) -> str:
-    """The steps, with the anchor alone as the link to a section of the page."""
-    return "\n".join(data_steps.steps(list(listed_sources), "#{}".format))
+    return "\n".join(data_steps.steps(list(listed_sources)))
 
 
 def number_in(pattern: str) -> float:
