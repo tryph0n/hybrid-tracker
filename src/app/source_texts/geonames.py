@@ -87,8 +87,9 @@ def text() -> ReferenceText:
                     "capitals. It looks for the name in the country of the event, and "
                     "ignores case and accents. When several places have the name, it "
                     "takes one for which this is the main name, then the one with the "
-                    "larger population, then a capital before the seat of a division "
-                    "and any other place, then the one with the lower GeoNames number.",
+                    "larger population, then a capital before the seat of a division, "
+                    "and a seat before any other place, then the one with the lower "
+                    "GeoNames number.",
                     code=code_url(adapter),
                 ),
             ),

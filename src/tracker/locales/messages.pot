@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 11:51+0100\n"
+"POT-Creation-Date: 2026-12-27 12:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1335,19 +1335,20 @@ msgid ""
 "Each row adds up to 100%% of the events of the source in the published "
 "data. With \"%(approximate)s\", the source gives a day and marks it as "
 "approximate. With \"%(month)s\" or \"%(year)s\", the day is unknown. A "
-"source that does not say when it is unsure of a day has all its days "
-"under \"%(day)s\"."
+"source that never marks a day as approximate has no event under "
+"\"%(approximate)s\", so its events under \"%(day)s\" can include days "
+"that it is unsure of."
 msgstr ""
 
-#: src/app/source_shares.py:121
+#: src/app/source_shares.py:122
 msgid "Share of events by attribution"
 msgstr ""
 
-#: src/app/source_shares.py:129
+#: src/app/source_shares.py:130
 msgid "Share of the events of each source at each attribution"
 msgstr ""
 
-#: src/app/source_shares.py:135
+#: src/app/source_shares.py:136
 #, python-format
 msgid ""
 "Each row adds up to 100%% of the events of the source in the published "
@@ -1651,11 +1652,11 @@ msgid ""
 "the name in the country of the event, and ignores case and accents. When "
 "several places have the name, it takes one for which this is the main "
 "name, then the one with the larger population, then a capital before the "
-"seat of a division and any other place, then the one with the lower "
-"GeoNames number."
+"seat of a division, and a seat before any other place, then the one with "
+"the lower GeoNames number."
 msgstr ""
 
-#: src/app/source_texts/geonames.py:98
+#: src/app/source_texts/geonames.py:99
 #, python-format
 msgid ""
 "The event gets the coordinates of that place, and its column "
@@ -1663,7 +1664,7 @@ msgid ""
 "gives never change."
 msgstr ""
 
-#: src/app/source_texts/geonames.py:109
+#: src/app/source_texts/geonames.py:110
 #, python-format
 msgid ""
 "GeoNames gives its data \"%(no_warranty)s\" ([readme](%(readme)s)). It "
@@ -1776,12 +1777,13 @@ msgstr ""
 msgid ""
 "The list is edited by hand, and anyone can propose a change. Its "
 "[rules](%(rules)s) recommend the original source as the reference of a "
-"group. They describe the country as the origin of the group and give it a"
-" level of confidence. The suspected state sponsor comes from the site of "
-"the Council on Foreign Relations, cfr.org."
+"group. They describe the country as the origin of the group and define a "
+"level of confidence for it, which most groups of the list do not have. "
+"The suspected state sponsor comes from the site of the Council on Foreign"
+" Relations, cfr.org."
 msgstr ""
 
-#: src/app/source_texts/misp_galaxy.py:76
+#: src/app/source_texts/misp_galaxy.py:77
 #, python-format
 msgid ""
 "The project [keeps](%(code)s) the names, the country and the suspected "
@@ -1791,7 +1793,7 @@ msgid ""
 "quotes it."
 msgstr ""
 
-#: src/app/source_texts/misp_galaxy.py:88
+#: src/app/source_texts/misp_galaxy.py:89
 #, python-format
 msgid ""
 "When a source attributes an incident to a group of this table, the field "
@@ -1800,7 +1802,7 @@ msgid ""
 "So is a name that two groups share."
 msgstr ""
 
-#: src/app/source_texts/misp_galaxy.py:100
+#: src/app/source_texts/misp_galaxy.py:101
 #, python-format
 msgid ""
 "The country is where the group is based. It is [not proof](%(table)s) "

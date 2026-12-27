@@ -110,8 +110,9 @@ def comparison_tables(events: pd.DataFrame, listed_sources: list[str]) -> None:
                 "Each row adds up to 100%% of the events of the source in the published "
                 'data. With "%(approximate)s", the source gives a day and marks it as '
                 'approximate. With "%(month)s" or "%(year)s", the day is unknown. A '
-                "source that does not say when it is unsure of a day has all its days "
-                'under "%(day)s".',
+                "source that never marks a day as approximate has no event under "
+                '"%(approximate)s", so its events under "%(day)s" can include days '
+                "that it is unsure of.",
                 **{value: str(label) for value, label in DATE_PRECISION_LABELS.items()},
             )
         ),

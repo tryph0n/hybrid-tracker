@@ -63,8 +63,9 @@ def text() -> ReferenceText:
                     "The list is edited by hand, and anyone can propose a change. Its "
                     "[rules](%(rules)s) recommend the original source as the reference "
                     "of a group. They describe the country as the origin of the group "
-                    "and give it a level of confidence. The suspected state sponsor "
-                    "comes from the site of the Council on Foreign Relations, cfr.org.",
+                    "and define a level of confidence for it, which most groups of the "
+                    "list do not have. The suspected state sponsor comes from the site "
+                    "of the Council on Foreign Relations, cfr.org.",
                     rules=RULES_URL,
                 ),
             ),
