@@ -55,7 +55,7 @@ not accepted.
 ## Record a decision
 
 A new service, a new storage layer, a new framework or a major version of the schema
-needs a decision record. The [decision log](decisions/index.md) says how to add one.
+needs a decision record. See [how to add one](decisions/index.md#add-a-record).
 
 ## Pipeline
 

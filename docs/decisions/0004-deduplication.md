@@ -3,17 +3,28 @@
 Status: Accepted.
 Date: 2026-11-25.
 
-2026-12-18: issue #554 changed the points map: it draws one point for each
-incident, and groups the close points of one colour into a disc with their
-number up to zoom 5. A place and the list under the map do not change. The
-decision does not change.
+## In short
 
-2026-12-14: issue #537 changed the map line of the decision on the shown line:
-the points map draws one marker for each place, not one for each domain of an
-incident. The marker has the colour of the domain of its incidents, or the
-colour "Several domains" when they have several, and the hover gives the count
-of each domain, where an incident in two domains counts in both. The decision
-does not change.
+Rows of different [sources](../sources.md) that record one incident form a cluster, and a cluster
+counts as one incident. Rows of one source are never joined.
+
+- Two rows are compared when they share a country and their dates overlap or are
+  one day apart. A date known to the month or the year covers all of it.
+- They match when they are less than 25 km apart, or when their titles are
+  similar and one title names the place of the other row
+  ([thresholds](#match-rule)).
+- Two files correct by hand some pairs that the rule gets wrong:
+  `curation/merges.csv` and `curation/splits.csv`.
+- A cluster holds at most one row of each source. Its id is the `event_id` of its
+  row from the first source in the order of
+  [`SOURCES`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources/__init__.py).
+- On 130 labelled pairs of EODI and Leiden rows, the rule alone has a precision
+  of 0.63 and a recall of 0.86, and a test fails below these values. With the
+  corrections, both are 1.00, counted by Leiden row. The same pairs set the rule,
+  so this is a best case.
+
+The data dictionary gives the
+[current rule and columns](../data-dictionary.md#cluster-columns).
 
 ## Context
 
@@ -165,6 +176,8 @@ Reasons:
 The trial measure below used RapidFuzz 3.14: `fuzz.token_set_ratio` for the
 titles and `fuzz.ratio` for the words. RapidFuzz is not a dependency of the
 project yet. The clusters ticket (#94) adds it.
+
+> RapidFuzz is now a dependency: see [`pyproject.toml`](https://github.com/tryph0n/hybrid-tracker/blob/main/pyproject.toml).
 
 ### Curation
 
@@ -342,6 +355,8 @@ that pass the filters. The rules:
   month of the date of the line.
 - The map shows an incident with coordinates on its line, with one marker for
   each domain of the passing rows, at the same place.
+  > Replaced by [issue #554](https://github.com/tryph0n/hybrid-tracker/issues/554):
+  > the points map draws one point for each incident.
 - The CSV holds the rows in scope of the listed incidents, with the published
   columns.
 
@@ -473,6 +488,8 @@ by pairs, and fails when one of them is less than the floor: precision 0.63
 curation, so a change that makes the rule worse can pass the targets. The
 floor finds it. When the labels change, measure the floor again and change it
 in this record.
+
+> The floor is now set in [`tests/test_dedup.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/tests/test_dedup.py): change it there and in "In short".
 
 Trial measure on the sample, on the data at commit `cbad1cd`. The same sample
 set the thresholds and the curation, so the numbers are a best case.
@@ -647,9 +664,8 @@ Reasons:
   it the pair on 2 December 2026 (the first revision of the NonCommercial
   dataset without it is `df9a124`, 3 December 2026), so the example is no
   longer a pair of the data. "Duplicates in one source" keeps such rows
-  apart. The README
-  text that #94 writes says "de-duplicated across sources only" and links to
-  #147.
+  apart. The README says that rows of one source are not joined, and links to
+  this record.
 - The match rule does not join a CEDB row and a EuRepoC row of one incident:
   12 of the 20 pairs of the CEDB sample are one incident, and the rule accepts
   none. A EuRepoC incident can match several CEDB rows, and a cluster holds at
@@ -658,3 +674,17 @@ Reasons:
   rule for the cyber rows of two sources is a follow-up.
 - The sample covers one period and two sources. Extend it when a source is
   added.
+
+## Changes
+
+2026-12-18: issue #554 changed the points map: it draws one point for each
+incident, and groups the close points of one colour into a disc with their
+number up to zoom 5. A place and the list under the map do not change. The
+decision does not change.
+
+2026-12-14: issue #537 changed the map line of the decision on the shown line:
+the points map draws one marker for each place, not one for each domain of an
+incident. The marker has the colour of the domain of its incidents, or the
+colour "Several domains" when they have several, and the hover gives the count
+of each domain, where an incident in two domains counts in both. The decision
+does not change.
