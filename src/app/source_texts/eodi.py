@@ -7,10 +7,10 @@ from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     CATEGORY_LABELS,
     DOMAIN_LABELS,
+    DRONE_PRESENCE_LABELS,
     EVENT_STATUS_LABELS,
-    FIELD_LABELS,
 )
-from tracker.display.views import SOURCES_LABELS
+from tracker.display.views import APPROXIMATE_MARK
 from tracker.sources import eodi as adapter
 
 METHOD_URL = "https://droneobservatory.eu/en/methodology"
@@ -42,23 +42,12 @@ def text() -> SourceText:
                     "[%(located)s](%(located_url)s), and the others in a JSON file, "
                     "[%(unlocated)s](%(unlocated_url)s). It [rebuilds the files every "
                     "hour](%(open_data)s). Each refresh of the project downloads both "
-                    "in full and replaces all the events of EODI, so the data follows "
-                    "its corrections.",
+                    "in full, so the corrections of EODI reach the data.",
                     located=adapter.LOCATED_NAME,
                     located_url=adapter.LOCATED_URL,
                     unlocated=adapter.UNLOCATED_NAME,
                     unlocated_url=adapter.UNLOCATED_URL,
                     open_data=METHOD_URL + "#datos-abiertos",
-                ),
-            ),
-            Item(
-                (),
-                lazy_gettext(
-                    'For EODI, "%(column)s" in the table %(sources)s is the newest '
-                    "date of change of an incident in the two files. A change that "
-                    "only removes incidents does not move it.",
-                    column=SOURCES_LABELS["Updated by source"],
-                    sources=section_link("sources"),
                 ),
             ),
         ],
@@ -67,9 +56,9 @@ def text() -> SourceText:
                 (),
                 lazy_gettext(
                     "EODI gives each incident one of three [types](%(types)s): airport "
-                    "disruption, which comes first when it applies; incursion, when it "
-                    "is proven that the drone came from outside the country; "
-                    "overflight, for any other flight over a facility or a town.",
+                    "disruption, used whenever it applies; incursion, when it is "
+                    "proven that the drone came from outside the country; overflight, "
+                    "for any other flight over a facility or a town.",
                     types=METHOD_URL + "#tipos",
                 ),
             ),
@@ -87,10 +76,9 @@ def text() -> SourceText:
             Item(
                 (),
                 lazy_gettext(
-                    "The [drone presence](%(presence)s) is another value: it says "
-                    "whether an authority attributes the incident to a drone. The "
-                    "statement of the authority is enough, without debris, images or "
-                    "sensor data.",
+                    "The [drone presence](%(presence)s) says whether an authority "
+                    "attributes the incident to a drone. The statement of the "
+                    "authority is enough, without debris, images or sensor data.",
                     presence=METHOD_URL + "#presencia",
                 ),
             ),
@@ -112,24 +100,27 @@ def text() -> SourceText:
             Item(
                 (),
                 lazy_gettext(
-                    'The event status comes from the status: "confirmed" and '
-                    '"attributed" become "%(confirmed)s", "reported" becomes '
-                    '"%(unconfirmed)s" and "denied" becomes "%(dismissed)s" (see '
-                    "%(definitions)s). The drone presence keeps its four values in a "
-                    "field of its own, so a confirmed event can have a drone presence "
-                    "that is not confirmed.",
+                    'The EODI statuses "confirmed" and "attributed" become '
+                    '"%(confirmed)s", "reported" becomes "%(unconfirmed)s" and '
+                    '"denied" becomes "%(dismissed)s" (see %(definitions)s). The drone '
+                    'presence is a separate field: an event can be "%(confirmed)s" '
+                    'while its drone presence is "%(not_confirmed)s", '
+                    '"%(not_substantiated)s" or "%(ruled_out)s".',
                     confirmed=EVENT_STATUS_LABELS["confirmed"],
                     unconfirmed=EVENT_STATUS_LABELS["unconfirmed"],
                     dismissed=EVENT_STATUS_LABELS["dismissed"],
                     definitions=section_link("definitions"),
+                    not_confirmed=DRONE_PRESENCE_LABELS["not_confirmed"],
+                    not_substantiated=DRONE_PRESENCE_LABELS["not_substantiated"],
+                    ruled_out=DRONE_PRESENCE_LABELS["ruled_out"],
                 ),
             ),
             Item(
                 (),
                 lazy_gettext(
-                    "When EODI names a responsible state, the event takes that state "
-                    'and the authority that named it, with the attribution "%(named)s".'
-                    ' Every other event has "%(none)s".',
+                    "When an authority names a responsible state, the event gives "
+                    'both, with the attribution "%(named)s". Every other event has '
+                    '"%(none)s".',
                     named=ATTRIBUTION_LABELS["official"],
                     none=ATTRIBUTION_LABELS["none"],
                 ),
@@ -139,7 +130,7 @@ def text() -> SourceText:
                 lazy_gettext(
                     "Titles and places are the English ones of EODI. The time of day "
                     "and the other fields of the files, for example the number of "
-                    "drones, are not in the data. Each event links its page at EODI."
+                    "drones, are not in the data."
                 ),
             ),
         ],
@@ -158,29 +149,29 @@ def text() -> SourceText:
             Item(
                 (),
                 lazy_gettext(
-                    'Some dates are approximate: their "%(precision)s" is then '
-                    "`approximate`. EODI places an incident as a [point with a "
+                    'Some dates are approximate: the app shows "%(mark)s" after the '
+                    "day. EODI places an incident as a [point with a "
                     "radius](%(scope)s), because the exact position is almost never "
-                    "known. The data has the point and not the radius.",
-                    precision=FIELD_LABELS["date_precision"],
+                    "known. The data has only the point.",
+                    mark=APPROXIMATE_MARK,
                     scope=METHOD_URL + "#que",
                 ),
             ),
             Item(
                 (),
                 lazy_gettext(
-                    "%(limits)s says what happens to an event that EODI places by name "
-                    "only, and to two events of EODI on one incident.",
+                    "%(limits)s covers the events that EODI places by name only, and "
+                    "two events of EODI on one incident.",
                     limits=section_link("known-limits"),
                 ),
             ),
             Item(
                 ("leiden",),
                 lazy_gettext(
-                    "The match rule can never join a Leiden event and an event that "
-                    "EODI places only in a country: neither gives a place that the "
-                    "rule can compare. Only a [correction by hand](%(record)s) can "
-                    "join them.",
+                    "The rule that joins the events of several sources can never join "
+                    "a Leiden event and an event that EODI places only in a country, "
+                    "because neither names a place to compare. Only a [correction by "
+                    "hand](%(record)s) can.",
                     record=MATCH_RECORD_URL + "#consequences",
                 ),
             ),

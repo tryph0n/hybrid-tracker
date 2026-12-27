@@ -9,7 +9,6 @@ from app.data_sections import Item
 from app.source_texts import REFERENCE_TEXTS, SOURCE_TEXTS
 from app.source_texts.base import ReferenceText, SourceText
 from tracker.display.i18n import lazy_gettext
-from tracker.sources import SOURCES
 
 BOTH_DATASETS = (
     "Published in: [sam-bot/europe-hybrid-incidents]"
@@ -90,7 +89,7 @@ def test_an_open_source_links_the_two_datasets_that_hold_its_rows(monkeypatch):
 def test_each_part_of_a_section_links_a_page_where_a_reader_can_check_it(key):
     [parts] = [
         section.texts[1:]
-        for section in data_sources.sections(list(SOURCES))
+        for section in data_sources.sections([key])
         if section.anchor == key
     ]
 

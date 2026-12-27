@@ -40,15 +40,15 @@ def build_step(listed_sources: list[str]) -> str:
             lazy_gettext(
                 "**Build.** The tables of the sources of incidents are joined in one, "
                 "without the sources that have no table yet. A source that holds no "
-                "incidents keeps a table of its own. When a source places a row in a "
-                "town and gives no coordinates, the row gets the [coordinates of the "
-                "town](%(columns)s) of that name in the country, if the GeoNames list "
-                "that the project uses has one. Rows of different sources that match "
-                "form one cluster, which holds at most one row of each source and "
-                "counts as one incident. Two rows match on their country, their dates, "
-                "and either their distance or their places and titles ([match "
+                "incidents keeps a table of its own. When a source gives only the name "
+                "of a town, the build looks for its [coordinates](%(columns)s) in "
+                "GeoNames: see %(limits)s. Rows of different sources that match form "
+                "one cluster, which holds at most one row of each source and counts as "
+                "one incident. Two rows match on their country, their dates, and "
+                "either their distance or their places and titles ([match "
                 "rule](%(rule)s)). Some pairs are corrected by hand.",
                 columns=DOCS_URL + "data-dictionary.html#columns",
+                limits=section_link("known-limits"),
                 rule=MATCH_RECORD_URL + "#in-short",
             ),
         ),
