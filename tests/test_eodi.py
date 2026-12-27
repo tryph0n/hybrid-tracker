@@ -169,7 +169,7 @@ def attribution_missing(incident):
     incident["atribucion"] = None
 
 
-def attribution_by_a_non_state(incident):
+def actor_that_is_not_a_state(incident):
     incident["atribucion"]["tipo"] = "organizacion"
 
 
@@ -181,7 +181,7 @@ def attribution_of_an_unknown_actor(incident):
     ("change", "message"),
     [
         (attribution_missing, "without atribucion"),
-        (attribution_by_a_non_state, "not by a state"),
+        (actor_that_is_not_a_state, "is not a state"),
         (attribution_of_an_unknown_actor, "ACTOR_CODES"),
     ],
 )

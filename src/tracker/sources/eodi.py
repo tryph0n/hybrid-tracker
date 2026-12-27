@@ -134,8 +134,7 @@ def reshape_unlocated(payload: bytes) -> pd.DataFrame:
             raise UserError(f"Attributed incident without atribucion: {incident['id']}")
         if attribution is not None and attribution["tipo"] != "estado":
             raise UserError(
-                f"Attribution of {incident['id']} is not by a state: "
-                f"{attribution['tipo']!r}"
+                f"The actor of {incident['id']} is not a state: {attribution['tipo']!r}"
             )
         rows.append(
             {
