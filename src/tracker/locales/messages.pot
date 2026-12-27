@@ -1932,14 +1932,15 @@ msgid ""
 "The project [leaves out](%(code)s) the sections of a town, the abandoned,"
 " historical and destroyed places, and the former capitals. It looks for "
 "the name in the country of the event, and ignores case and accents. When "
-"several places have the name, the project compares them on these points, "
-"in this order, and the first difference decides: the name is the main "
-"name of the place, the population is larger, the place is a capital, the "
-"place is the seat of a division (the largest division first), the "
-"GeoNames number is lower."
+"several places have the name, the project takes the first one in this "
+"order: the place whose main name it is, then the one with the larger "
+"population, then a capital, then the seat of a division (the largest "
+"division first), then the one with the lower GeoNames number. Each "
+"criterion decides only between places that are equal on the criteria "
+"before it."
 msgstr ""
 
-#: src/app/source_texts/geonames.py:100
+#: src/app/source_texts/geonames.py:101
 #, python-format
 msgid ""
 "The event gets the coordinates of that place, and its column "
@@ -1947,7 +1948,7 @@ msgid ""
 "gives never change."
 msgstr ""
 
-#: src/app/source_texts/geonames.py:111
+#: src/app/source_texts/geonames.py:112
 #, python-format
 msgid ""
 "GeoNames gives its data \"%(no_warranty)s\" ([readme](%(readme)s)). It "
@@ -1981,10 +1982,10 @@ msgid ""
 "applies: authorities or politicians linked it to Russia, it seems to fit "
 "a pattern of similar incidents that officials suspected Russia of, or "
 "journalists found hard evidence of a link to Russia. No column says which"
-" one."
+" reason applies."
 msgstr ""
 
-#: src/app/source_texts/leiden.py:68
+#: src/app/source_texts/leiden.py:69
 #, python-format
 msgid ""
 "The project [turns each type into a category](%(code)s). \"Terrorism\" "
@@ -1996,7 +1997,7 @@ msgid ""
 "type that the author gives."
 msgstr ""
 
-#: src/app/source_texts/leiden.py:87
+#: src/app/source_texts/leiden.py:88
 #, python-format
 msgid ""
 "Each event gets the status \"%(confirmed)s\". Its state is Russia, with "
@@ -2006,7 +2007,7 @@ msgid ""
 "the workbook are not in the data."
 msgstr ""
 
-#: src/app/source_texts/leiden.py:102
+#: src/app/source_texts/leiden.py:103
 #, python-format
 msgid ""
 "The author writes in the [workbook](%(dataset)s) that the data "
@@ -2015,7 +2016,7 @@ msgid ""
 "to the invasion."
 msgstr ""
 
-#: src/app/source_texts/leiden.py:113
+#: src/app/source_texts/leiden.py:114
 #, python-format
 msgid ""
 "It gives only the month or the year in which an incident starts, and one "
@@ -2024,7 +2025,7 @@ msgid ""
 "that fill several rows."
 msgstr ""
 
-#: src/app/source_texts/leiden.py:125
+#: src/app/source_texts/leiden.py:126
 #, python-format
 msgid ""
 "The incidents have no number in the workbook, so the [id of an "
@@ -2133,26 +2134,26 @@ msgstr ""
 msgid ""
 "The project [keeps the cells](%(code)s) whose centre is in a box around "
 "Europe and in which the source saw an aircraft. It does not change the "
-"two counts, and it adds the share of aircraft with low navigation "
+"two counts, and it adds the share of aircraft-hours with low navigation "
 "quality. The [data dictionary](%(table)s) gives the limits of the box and"
 " explains each column. The source also publishes single events of "
 "interference, and files on spoofing (false satellite signals). The "
 "project does not read them."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:89
+#: src/app/source_texts/stanford.py:90
 #, python-format
 msgid ""
 "The GNSS layer of the Geography page reads one small file, which each "
 "data run computes in advance, with the share of each cell for each period"
-" that the filters offer: the share of its aircraft with low navigation "
-"quality. The table itself has one file for each month. The layer reads "
-"none of them, because the free instance that runs the app has [512 MB of "
-"memory](%(plans)s). The [issue on the layer](%(issue)s) gives the peak of"
-" memory measured for a read of two of these files."
+" that the filters offer: the share of aircraft-hours with low navigation "
+"quality in the cell. The table itself has one file for each month. The "
+"layer reads none of them, because the free instance that runs the app has"
+" [512 MB of memory](%(plans)s). The [issue on the layer](%(issue)s) gives"
+" the peak of memory measured for a read of two of these files."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:107
+#: src/app/source_texts/stanford.py:108
 #, python-format
 msgid ""
 "A high share shows low navigation quality, not its cause: a NIC below 7 "
@@ -2161,7 +2162,7 @@ msgid ""
 " is responsible for it."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:117
+#: src/app/source_texts/stanford.py:118
 #, python-format
 msgid ""
 "The counts are [aircraft-hours](%(table)s): an aircraft seen in a cell "
@@ -2169,7 +2170,7 @@ msgid ""
 "row, so no row means no data, not no interference."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:127
+#: src/app/source_texts/stanford.py:128
 #, python-format
 msgid ""
 "The table %(sources)s gives the first and the newest day, and the "

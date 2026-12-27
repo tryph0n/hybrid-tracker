@@ -73,9 +73,10 @@ def text() -> SourceText:
                 lazy_gettext(
                     "The project [keeps the cells](%(code)s) whose centre is in a box "
                     "around Europe and in which the source saw an aircraft. It does "
-                    "not change the two counts, and it adds the share of aircraft "
-                    "with low navigation quality. The [data dictionary](%(table)s) "
-                    "gives the limits of the box and explains each column. The source "
+                    "not change the two counts, and it adds the share of "
+                    "aircraft-hours with low navigation quality. The "
+                    "[data dictionary](%(table)s) gives the limits of the box and "
+                    "explains each column. The source "
                     "also publishes single events of interference, and files on "
                     "spoofing (false satellite signals). The project does not read "
                     "them.",
@@ -88,10 +89,10 @@ def text() -> SourceText:
                 lazy_gettext(
                     "The GNSS layer of the Geography page reads one small file, which "
                     "each data run computes in advance, with the share of each cell "
-                    "for each period that the filters offer: the share of its aircraft "
-                    "with low navigation quality. The table itself has one file for "
-                    "each month. The layer reads none of them, because "
-                    "the free instance that runs the app has "
+                    "for each period that the filters offer: the share of "
+                    "aircraft-hours with low navigation quality in the cell. The "
+                    "table itself has one file for each month. The layer reads none "
+                    "of them, because the free instance that runs the app has "
                     "[512 MB of memory](%(plans)s). The [issue on the "
                     "layer](%(issue)s) gives the peak of memory measured for a read "
                     "of two of these files.",

@@ -86,11 +86,12 @@ def text() -> ReferenceText:
                     "abandoned, historical and destroyed places, and the former "
                     "capitals. It looks for the name in the country of the event, and "
                     "ignores case and accents. When several places have the name, the "
-                    "project compares them on these points, in this order, and the "
-                    "first difference decides: the name is the main name of the place, "
-                    "the population is larger, the place is a capital, the place is "
-                    "the seat of a division (the largest division first), the GeoNames "
-                    "number is lower.",
+                    "project takes the first one in this order: the place whose main "
+                    "name it is, then the one with the larger population, then a "
+                    "capital, then the seat of a division (the largest division "
+                    "first), then the one with the lower GeoNames number. Each "
+                    "criterion decides only between places that are equal on the "
+                    "criteria before it.",
                     code=code_url(adapter),
                 ),
             ),

@@ -56,7 +56,8 @@ def text() -> SourceText:
                     "least one applies: authorities or politicians linked it to "
                     "Russia, it seems to fit a pattern of similar incidents that "
                     "officials suspected Russia of, or journalists found hard "
-                    "evidence of a link to Russia. No column says which one.",
+                    "evidence of a link to Russia. No column says which reason "
+                    "applies.",
                     dataset=adapter.DATASET_URL,
                 ),
             ),
