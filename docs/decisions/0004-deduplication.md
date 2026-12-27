@@ -144,7 +144,9 @@ Place: take the place of one row and remove the names of its countries. The
 place is similar when each word that stays is close to a word of the title of
 the other row. Two words are close when their normalised Indel similarity is
 at least 75 out of 100. Test both directions. A place that holds only country
-or sea names is never similar. Reasons:
+names is never similar, and neither is the place of a row whose `geo_precision`
+is `country` or `sea`. EODI gives a sea with its country as a `region`, and the
+words of that sea count. Reasons:
 
 - Leiden has no place below the country, but its titles name the airports and
   the bases.
@@ -650,10 +652,12 @@ Reasons:
   only through the margin of one day, and all three are `no_match`: on the
   sample, the margin adds 3 candidates and no match. Review these rules when a
   second source with coordinates or day dates arrives.
-- 36 EODI rows have no coordinates and a place of country or sea names only
-  (30 name a country, 6 a sea and a country). The match rule can never join
-  them to a Leiden row: there is no distance, and no place word. Only a merge
-  can join them.
+- An EODI row that names only a country (34 rows with no coordinates on
+  2026-12-27) has no place word, and a Leiden row has neither a place word nor
+  coordinates. The match rule can never join them: only a merge can. An EODI
+  row that names a sea and a country, for example "Black Sea, Romania", has
+  place words, so the rule can join it to a Leiden row of that country whose
+  title names that sea.
 - The counts are de-duplicated across sources only. EODI has rows that can
   describe one incident, for example `eodi:EODI-2025-00005` and
   `eodi:EODI-2025-00335`, which both record a closure of Brussels Airport on
