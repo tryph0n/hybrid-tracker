@@ -7,16 +7,17 @@ packages of the data run.
 """
 
 DISTANCE_KM = 25.0
-"""Two rows of different sources that are less than this many kilometres apart
-may record the same incident (de-duplication, match by distance)."""
+"""Two candidate rows of different sources that are less than this many
+kilometres apart match, whatever their titles say."""
 
 WORD_THRESHOLD = 75.0
-"""Minimum similarity between two words, on a scale from 0 to 100 (rapidfuzz
-ratio), for the words to count as the same word when titles are compared."""
+"""Minimum similarity, from 0 to 100, between a word of the place of one row and
+a word of the title of the other, for the title to name that place."""
 
 TITLE_THRESHOLD = 40.0
-"""Minimum similarity between two titles, on a scale from 0 to 100, for rows
-with the same place to match when they are not close enough by distance."""
+"""Minimum similarity, from 0 to 100, between the titles of two rows that do not
+match by distance. They match when the title of one also names the place of the
+other."""
 
 MAX_SHRINK = 0.05
 """Largest share (0.05 is 5 %) of the stored events that a refresh may lose.
