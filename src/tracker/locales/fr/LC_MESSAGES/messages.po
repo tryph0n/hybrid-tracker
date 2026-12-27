@@ -1428,7 +1428,7 @@ msgstr "Réalisé avec Plotly.js"
 
 #: src/tracker/display/charts.py:273
 msgid "Double-click on legend to isolate one trace"
-msgstr "Double-cliquez sur la légende pour n’afficher que cette entrée"
+msgstr "Double-cliquez sur une entrée de la légende pour n’afficher qu’elle"
 
 #: src/tracker/display/charts.py:276
 msgid "Preparing image - this may take a few seconds"

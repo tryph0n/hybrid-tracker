@@ -865,7 +865,7 @@ def test_the_bar_of_each_chart_keeps_its_buttons_in_the_language_of_the_page(
     ("path", "notice"),
     [
         ("en/", "Double-click on legend to isolate one trace"),
-        ("fr/", "Double-cliquez sur la légende pour n’afficher que cette entrée"),
+        ("fr/", "Double-cliquez sur une entrée de la légende pour n’afficher qu’elle"),
     ],
     ids=["en", "fr"],
 )

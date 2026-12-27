@@ -280,18 +280,22 @@ PLOTLY_TEXTS = {
         "Sorry, there was a problem downloading your image!"
     ),
 }
-"""The texts that plotly.js shows on a chart of the dashboard, each under its own English
-text as key. plotly.js reads a text in `dictionary` by this key and shows the English
-key when it has no entry, with no error, so a key must be word for word the one in
-the plotly.js file (`tests/test_chart_config.py` checks it)."""
+"""The texts that plotly.js shows on the charts, each under its own English text as key.
+
+They are the names of the buttons, the name of the logo (front page only, because
+Streamlit hides the logo), the notice of the legend and the notices of the download.
+plotly.js shows the English key when it finds no text, with no error, so a key must be
+word for word the one in the plotly.js file (`tests/test_chart_config.py` checks it).
+"""
 
 
 def chart_config() -> dict[str, Any]:
     """Return the Plotly config of each chart, in the language of the page.
 
     An English page gets no locale. Another language gets the month and day names
-    and the number marks of `tracker.display.formats`, and the texts of `PLOTLY_TEXTS`
-    (the buttons and the notices), as the `locales` setting of plotly.js. Plotly takes the default `separators` of a figure from the marks, so
+    and the number marks of `tracker.display.formats`, and the texts of
+    `PLOTLY_TEXTS` (the buttons and the notices), as the `locales` setting of
+    plotly.js. Plotly takes the default `separators` of a figure from the marks, so
     no figure sets them. The config goes in the call, not in the cached figure,
     because the cache gives one figure to the sessions of every language.
 
