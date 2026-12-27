@@ -9,6 +9,7 @@
 load-the-data
 data-dictionary
 sources
+dashboard-video
 ```
 
 ```{toctree}
