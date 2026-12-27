@@ -36,9 +36,10 @@ the points, the group numbers and the legend on a plain colour, with no land, bo
 or name; when it is slow, the points wait for it.
 
 To use another provider, change `STYLE_URL`, `STYLE_OF_THEME`, the licence addresses
-and the text of `notice_entry` here, and the module `tracker.display.basemap`. When
-its tiles do not follow the OpenMapTiles schema (`name:<language>`, `name:latin`),
-change `name_expression` and `label_kind` too.
+and the text of `notice_entry` here, the module `tracker.display.basemap`, and the
+text of `tracker.display.privacy`, which says what the provider receives from a
+visitor. When its tiles do not follow the OpenMapTiles schema (`name:<language>`,
+`name:latin`), change `name_expression` and `label_kind` too.
 
 Usage (from the repository root):
     uv run python scripts/make_basemap_styles.py

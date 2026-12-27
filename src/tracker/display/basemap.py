@@ -1,9 +1,8 @@
 """What the points map takes from its tile provider: the style file, the font and the credit.
 
-This is the one module of `src/` that names the provider. A change of provider
-touches this module, `scripts/make_basemap_styles.py` and the files that the script
-writes, not the pages. The style files themselves are the copies of
-`src/static/`, named by `reference/basemap.json`.
+The docstring of `scripts/make_basemap_styles.py` lists what a change of provider
+touches. The style files themselves are the copies of `src/static/`, named by
+`reference/basemap.json`.
 """
 
 from dataclasses import dataclass

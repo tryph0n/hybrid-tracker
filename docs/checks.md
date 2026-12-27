@@ -85,13 +85,15 @@ The scan does not judge the contrast of these texts, so check them in another wa
 
 ### Correct a cut or covered text
 
-The message names the page and quotes the text.
+The message names the page, and quotes the text or gives the contrast of the icon.
 
 - `text cut in a tile or a link`: Streamlit hides what does not fit on one line. Use a
   shorter text with the same meaning in both languages, or a caption, which wraps.
   The text under `TILE_MIN_WIDTH` in `src/app/blocks.py` gives the room of a tile.
 - `text under a button bar`: for a chart, call `set_layout` of `src/tracker/display/charts.py` on
   the figure. It keeps a strip for the buttons at the top and puts the legend under it.
+  For a table, draw it with `data_table` of `src/app/blocks.py`, which keeps a space
+  above it.
 - `icon of a chart button`: the icon is under 3:1 on the colour of the page. Correct
   `BUTTON_COLOR` in `src/tracker/display/charts.py`.
 

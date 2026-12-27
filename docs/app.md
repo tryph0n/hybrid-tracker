@@ -5,8 +5,8 @@ refresh the files of its maps. The dashboard is a Streamlit app.
 
 ## Find the code
 
-The [codemap](architecture.md#codemap) gives the role of every folder. The app itself
-has these files:
+The [codemap](architecture.md#codemap) gives the role of every folder. These files of
+the app matter most:
 
 - `src/streamlit_app.py`: the frame of every page. On each run it reads the data, draws
   the menu and the filters, runs the chosen page, then draws the footer.
@@ -51,9 +51,13 @@ Tests check each of these rules:
    sidebar then shows the filters as disabled.
 5. Add the module to `DASHBOARD_MODULES` in `src/start.py`, so that the image loads it
    before the first visit.
-6. Add its address to `PAGE_PATHS` in `tests/test_app.py`. The tests that open every page
-   then open it too. The [browser tests](checks.md#run-the-browser-tests) read the list of
-   the pages from the app.
+6. Add its address to `PAGE_PATHS` in `tests/test_app.py`. For a page of text, add its
+   file to `TEXT_PAGES` in `tests/test_layers.py`.
+7. In `tests/test_app.py`, add the page to what the menu test and the document title test
+   expect. For a page in the footer, add it to `FOOTER_LINKS`.
+
+The tests that open every page read `PAGE_PATHS`. The
+[browser tests](checks.md#run-the-browser-tests) read the list of the pages from the app.
 
 Choose the address with care, because a later change breaks the links that readers saved
 ([Cool URIs don't change](https://www.w3.org/Provider/Style/URI)). For this reason, the
@@ -68,14 +72,19 @@ from these steps:
 1. In `src/tracker/display/views.py`, add the field to `Filters` and to `Filters.of`, and
    its default to `default_selection`. The front page and the warm-up of the caches read
    this default too.
-2. In the same file, apply the filter to the rows in `passing_rows`, and pass it in
-   `build_tables`. Test the rule in `tests/test_views.py`.
+2. In the same file, add the column that the filter reads to `FILTER_COLUMNS`, apply the
+   filter to the rows in `passing_rows`, and pass it in `build_tables`. Test the rule in
+   `tests/test_views.py`.
 3. Add its key to `src/app/filter_query.py`, with the name of the field. The key is also
    the name of the filter in the address.
 4. In `render` of `src/app/sidebar.py`, add a call of `start_from_link`, the widget, and
    the value of the filter in `Filters.of` and in `values`. Draw the widget with
-   `option_labels`, which keeps the choice when the language changes.
-5. [Add its texts](#change-a-text) to the translation.
+   `option_labels`, which keeps the choice when the language changes, and pass
+   `disabled=not uses_filters`, for the pages that read no filter.
+5. Add its key to `FILTER_KEYS` in `tests/test_app.py`, and a value other than its default
+   to `FAR_FROM_DEFAULT` in `tests/test_app_reset.py`. The tests of the disabled filters
+   and of "Reset filters" then cover it.
+6. [Add its texts](#change-a-text) to the translation.
 
 These steps are for a filter that takes a list of values. A filter with one value, such as
 Period, has its default in `default_filters` of `views.py` and in `filter_defaults` of
@@ -102,6 +111,10 @@ uv run python scripts/check_translations.py app --english-only
 uv run pytest -m "not real_french"
 ```
 
+To see the French on your machine, compile the catalogue first:
+`uv run pybabel compile -d src/tracker/locales`. The compiled files are not in the
+repository.
+
 CI runs `check_translations.py app` with no option. It fails when the template does not
 follow the code, when a French text is missing or out of date, and when a French text
 breaks a rule of placeholders or typography. The docstring of the script gives each rule.
@@ -109,19 +122,21 @@ breaks a rule of placeholders or typography. The docstring of the script gives e
 ## Dashboard data
 
 The app always reads the NonCommercial dataset, `sam-bot/europe-hybrid-incidents-nc`, which
-holds the rows of every source. It reads these tables at one revision:
+holds the rows of every source. It reads these files at one revision:
 
 - `events.parquet`: the events;
 - `quality.parquet`: the dates of each source;
 - `threat_actors.parquet`: the aliases and the countries of the groups;
-- `gnss_layer.parquet`: the GNSS interference layer.
+- `gnss_layer.parquet`: the GNSS interference layer;
+- the oldest and the newest month file of each context source: its first and its newest
+  day.
 
-When one of the last three cannot be read, the app logs a warning and shows the events
-without it. When the Hub does not answer, the app shows
-[an earlier read or the snapshot](high-level-design.md#app-front-page-and-docs), and the
-footer says so. The snapshot holds the events only, from the head of `main` of the dataset
-when the image was built. A data run builds no image, so the snapshot can be several
-publishes old.
+When a file other than `events.parquet` cannot be read, the app logs a warning and shows
+the events without it. When the Hub does not answer, or the revision does not exist, the
+app shows [an earlier read or the snapshot](high-level-design.md#app-front-page-and-docs),
+and the footer says so. The snapshot holds the events only, from the head of `main` of the
+dataset when the image was built. A data run builds no image, so the snapshot can be
+several publishes old.
 
 Two environment variables change what the app reads. Set the first one on the Render
 service to [roll back](maintainer.md#roll-back) the data:

@@ -159,9 +159,9 @@ def render(
     """
     defaults = filter_defaults(published)
     new = use_link_token()
-    # Domains comes before Categories, whose options and default depend on it.
     start_from_link(PERIOD_KEY, list(PERIODS), defaults[PERIOD_KEY], from_address=new)
     start_from_link(SOURCES_KEY, published, defaults[SOURCES_KEY], from_address=new)
+    # Domains comes before Categories, whose options and default depend on it.
     start_from_link(DOMAINS_KEY, DOMAINS, defaults[DOMAINS_KEY], from_address=new)
     category_options = categories_of(st.session_state[DOMAINS_KEY])
     defaults = filter_defaults(published, st.session_state[DOMAINS_KEY])
