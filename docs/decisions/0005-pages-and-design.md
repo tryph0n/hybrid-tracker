@@ -3,6 +3,26 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+## In short
+
+We keep Streamlit as the front end. Only `src/app/` and the two entry points,
+`src/streamlit_app.py` and `src/start.py`, import it. The data, the filters, the
+charts and the translations are in `src/tracker/` and run without it, so another
+front end can replace the app.
+
+- A static front page covers two limits. It opens at once while the free Render
+  service takes about one minute to restart, and it carries the link preview,
+  which Streamlit cannot set.
+- English is the default language, and gettext gives the French.
+- Each page answers one question. Only the Overview sums up the other pages, and
+  it links to them.
+- Each domain has one fixed colour in each theme. The title of a chart says what
+  the chart counts, not a conclusion, and the page gives the limits of the counts.
+- The interface never says that a state did something. It says who attributed it.
+
+The page [Change the app](../app.md) gives the files and the rules of the app as
+they are now.
+
 ## Context
 
 The dashboard grows from one page to seven pages in two languages, with a
@@ -319,6 +339,9 @@ project.
   options reach them.
 
 ## Changes
+
+These notes stood before "Context" until 27 December 2026, so "below" can point
+to a section that is now above.
 
 2026-12-26: issue #820 (Part 2) shows the whole text of each tile and each page
 link in a window of 390, 430 and 1280 px. Streamlit 1.68.0 cuts a label, a link

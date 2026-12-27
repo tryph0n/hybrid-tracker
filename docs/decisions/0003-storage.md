@@ -5,10 +5,6 @@ replaced by record 0007. Its parts on news article metadata no longer apply:
 record 0008 drops the news pipeline.
 Date: 2026-11-25.
 
-2026-11-30: issue #92 split the workflow file `pipeline.yml` into `ci.yml`,
-`data.yml` and `deploy.yml`, so the data run has the file name `data.yml`. The
-decision (keyless access from a run on `main`) does not change.
-
 ## Context
 
 The daily bot commits fill the git history, and git has no room for news
@@ -170,3 +166,9 @@ time, so one repository holds two publisher entries.
   repository: the fallback token then applies.
 - Each registry entry needs a family, and the code that fills the public
   datasets must follow it.
+
+## Changes
+
+2026-11-30: issue #92 split the workflow file `pipeline.yml` into `ci.yml`,
+`data.yml` and `deploy.yml`, so the data run has the file name `data.yml`. The
+decision (keyless access from a run on `main`) does not change.

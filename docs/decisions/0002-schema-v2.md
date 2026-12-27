@@ -3,11 +3,6 @@
 Status: Accepted.
 Date: 2026-11-25.
 
-2026-12-14: issue #541 named, in the State link section, the case of a state that
-a source records as the country of origin of the group that it names. The rule
-does not change: the new bullet names a case that the first bullet already
-covers.
-
 ## Context
 
 Schema v1 links each event to Russia only (`russia_link`) and has seven
@@ -230,3 +225,10 @@ Russia. Several "Disruption" rows describe the same events as EODI rows. #94
 - `actors` can hold a code outside the five states tracked at launch.
 - Review this record when a source adds a domain that the eight domains do not
   cover, or when a domain needs more than six categories.
+
+## Changes
+
+2026-12-14: issue #541 named, in the State link section, the case of a state that
+a source records as the country of origin of the group that it names. The rule
+does not change: the new bullet names a case that the first bullet already
+covers.

@@ -3,17 +3,27 @@
 Status: Accepted.
 Date: 2026-11-25.
 
-2026-12-18: issue #554 changed the points map: it draws one point for each
-incident, and groups the close points of one colour into a disc with their
-number up to zoom 5. A place and the list under the map do not change. The
-decision does not change.
+## In short
 
-2026-12-14: issue #537 changed the map line of the decision on the shown line:
-the points map draws one marker for each place, not one for each domain of an
-incident. The marker has the colour of the domain of its incidents, or the
-colour "Several domains" when they have several, and the hover gives the count
-of each domain, where an incident in two domains counts in both. The decision
-does not change.
+Rows of different sources that record one incident form a cluster, and a cluster
+counts as one incident. Rows of one source are never joined.
+
+- Two rows are compared when they share a country and their dates overlap or are
+  one day apart. A date known to the month or the year covers all of it.
+- They match when they are less than 25 km apart, or when their titles are
+  similar and one title names the place of the other row
+  ([thresholds](#match-rule)).
+- Two files correct by hand the pairs that the rule gets wrong:
+  `curation/merges.csv` and `curation/splits.csv`.
+- A cluster holds at most one row of each source. Its id is the `event_id` of its
+  row from the first source in this order: `eodi`, `leiden`, `eurepoc`, `cedb`.
+- On 130 labelled pairs of EODI and Leiden rows, the rule alone has a precision
+  of 0.63 and a recall of 0.86, and a test fails below these values. With the
+  corrections, both are 1.00, counted by Leiden row. The same pairs set the rule,
+  so this is a best case.
+
+The data dictionary gives the
+[current rule and columns](../data-dictionary.md#cluster-columns).
 
 ## Context
 
@@ -658,3 +668,17 @@ Reasons:
   rule for the cyber rows of two sources is a follow-up.
 - The sample covers one period and two sources. Extend it when a source is
   added.
+
+## Changes
+
+2026-12-18: issue #554 changed the points map: it draws one point for each
+incident, and groups the close points of one colour into a disc with their
+number up to zoom 5. A place and the list under the map do not change. The
+decision does not change.
+
+2026-12-14: issue #537 changed the map line of the decision on the shown line:
+the points map draws one marker for each place, not one for each domain of an
+incident. The marker has the colour of the domain of its incidents, or the
+colour "Several domains" when they have several, and the hover gives the count
+of each domain, where an incident in two domains counts in both. The decision
+does not change.
