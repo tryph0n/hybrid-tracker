@@ -9,6 +9,7 @@ from app import (
     cache,
     data_limits,
     data_method_limits,
+    data_places,
     data_sources,
     data_steps,
     page_credits,
@@ -101,7 +102,8 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     limits_section(loaded.listed_sources)
     section_header("each-source")
     data_sources.sections_part(loaded.events, loaded.listed_sources, page_of)
-    unwritten_section("places")
+    section_header("places")
+    data_places.places_part(loaded.listed_sources, page_of)
     unwritten_section("sources-that-are-not-used")
     errors_section()
     datasets_section()

@@ -430,6 +430,7 @@ TEXT_PAGES = [
     "page_privacy.py",
     "data_limits.py",
     "data_method_limits.py",
+    "data_places.py",
     "data_sections.py",
     "data_sources.py",
     "data_steps.py",

@@ -79,6 +79,9 @@ then shows that there are more: Streamlit draws no scrollbar.
 LINE_RESET_KEY = "line_reset_filters"
 """The key of the Reset filters button next to the filter line."""
 
+OVERVIEW_ICON = ":material/home:"
+"""The icon of a link that opens the Overview page."""
+
 LIST_ICON = ":material/list:"
 """The icon of a link that opens a list of incidents."""
 

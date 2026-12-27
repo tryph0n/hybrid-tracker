@@ -9,11 +9,20 @@ from tracker.display.i18n import lazy_gettext
 THEME_KEY = "hybrid-tracker-theme"
 """The key of the local storage of the browser that holds the theme chosen on the static front page: `light` or `dark`, never an identifier. The key starts with the project name because all the project sites of one GitHub account share one origin."""
 
+OVERVIEW_PATH = "overview"
+"""The address path of the Overview page."""
+
+PLACE_TILES_HEADING = lazy_gettext("Place given by the sources")
+"""The heading of the block of the Overview page that counts the incidents by the place that the sources give."""
+
 INCIDENTS_PATH = "events"
 """The address path of the Incidents page."""
 
 MAP_PATH = "map"
 """The address path of the Geography page."""
+
+COORDINATE_SOURCES_HEADING = lazy_gettext("Sources with and without coordinates")
+"""The heading of the block under the points map that names the sources of each kind."""
 
 COUNTRIES_PATH = "countries"
 """The address path of the Countries affected page."""

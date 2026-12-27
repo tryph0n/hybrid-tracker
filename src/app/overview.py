@@ -39,7 +39,7 @@ from app.page_controls import WHERE_ALL
 from tracker.display.charts import Theme, chart_config
 from tracker.display.countries import top_countries
 from tracker.display.i18n import gettext
-from tracker.display.pages import AUTHORITY_LABEL, VS_PRIOR_LABEL
+from tracker.display.pages import AUTHORITY_LABEL, PLACE_TILES_HEADING, VS_PRIOR_LABEL
 from tracker.display.steps import timeline_inputs
 from tracker.display.texts import (
     COUNTRIES_HELP,
@@ -360,7 +360,7 @@ def where_tiles(
         incidents_page: The Incidents page, which the tiles open.
         params: The query parameters of the links, as `view_params` gives them.
     """
-    st.header(gettext("Place given by the sources"))
+    st.header(str(PLACE_TILES_HEADING))
     parts = where_parts(cache.where_split_of(shown.lines, key))
     count_tiles(
         incidents_page, params, [part for part in parts if part.code != WHERE_ALL]

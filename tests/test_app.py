@@ -485,10 +485,10 @@ def test_the_data_page_shows_the_limits_of_the_method_above_the_measured_counts(
     assert texts[dates + 1 : counts] == data_method_limits.limits(list(OPEN_SOURCES))
 
 
-def test_the_data_page_says_that_two_sections_are_being_written(sample_data_dir):
+def test_the_data_page_says_that_one_section_is_being_written(sample_data_dir):
     at = open_page(run_app(), "data")
 
-    assert [md.value for md in at.markdown].count("This part is being written.") == 2
+    assert [md.value for md in at.markdown].count("This part is being written.") == 1
 
 
 def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
@@ -814,6 +814,47 @@ def test_the_section_of_stanford_says_what_the_gnss_layer_reads_and_links_the_ma
     assert page_link.type == "page_link"
     assert page_link.proto.label == "Geography"
     assert page_link.proto.page_script_hash == calc_hash("map")
+
+
+def test_the_section_places_says_what_each_source_gives_and_links_the_two_place_blocks(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
+
+    at = open_page(run_app(), "data")
+
+    drawn = list(page_column(at).children.values())
+    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
+    ends = [anchors.index(name) for name in ("places", "sources-that-are-not-used")]
+    part = drawn[slice(*ends)]
+    text = " ".join(element.value for element in part if element.type == "markdown")
+    for statement in (
+        "EODI gives the coordinates of an incident",
+        "Leiden gives one or more countries or seas, and no town or coordinates.",
+        "EODI gives the country with the region, so the event counts in that country.",
+        "When EuRepoC or CEDB gives only a region, the event has no country",
+        'For an event outside the domain "Air", no source of incidents in use gives a town',
+        "the project does not read places from titles",
+        "checked other datasets of incidents and uses none of them",
+        "its latest check is of 11 December 2026",
+        'On the Overview page, the part "Place given by the sources"',
+        'On the Geography page, the part "Sources with and without coordinates"',
+    ):
+        assert statement in text
+    assert "This part is being written." not in text
+    assert set(re.findall(r"\]\(([^)]*)\)", text)) == {
+        "https://droneobservatory.eu/en/methodology#que",
+        "https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html#columns",
+        "https://hybrid-tracker.readthedocs.io/en/latest/sources.html",
+        "https://github.com/tryph0n/hybrid-tracker/issues/46",
+        "#sources-that-are-not-used",
+    }
+    assert [
+        (e.proto.label, e.proto.page_script_hash) for e in part if e.type == "page_link"
+    ] == [
+        ("Overview", calc_hash("overview")),
+        ("Geography", calc_hash("map")),
+    ]
 
 
 def docs_targets() -> set[str]:
