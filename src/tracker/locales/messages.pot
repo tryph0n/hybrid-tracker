@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 20:42+0100\n"
+"POT-Creation-Date: 2026-12-27 02:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,9 +22,9 @@ msgstr ""
 #: src/app/page_countries.py:237 src/app/page_countries.py:282
 #: src/app/page_incidents.py:43 src/app/page_incidents.py:126
 #: src/tracker/display/chart_tables.py:125
-#: src/tracker/display/chart_tables.py:158 src/tracker/display/charts.py:360
-#: src/tracker/display/charts.py:492 src/tracker/display/charts.py:547
-#: src/tracker/display/charts.py:995 src/tracker/display/charts.py:1115
+#: src/tracker/display/chart_tables.py:158 src/tracker/display/charts.py:484
+#: src/tracker/display/charts.py:620 src/tracker/display/charts.py:674
+#: src/tracker/display/charts.py:1121 src/tracker/display/charts.py:1240
 #: src/tracker/display/texts.py:47
 msgid "Incidents"
 msgstr ""
@@ -1171,64 +1171,108 @@ msgstr ""
 msgid "Town centre (GeoNames) of the place that the source names"
 msgstr ""
 
-#: src/tracker/display/charts.py:397
+#: src/tracker/display/charts.py:265
+msgid "Download plot as a PNG"
+msgstr ""
+
+#: src/tracker/display/charts.py:266
+msgid "Pan"
+msgstr ""
+
+#: src/tracker/display/charts.py:267
+msgid "Zoom in"
+msgstr ""
+
+#: src/tracker/display/charts.py:268
+msgid "Zoom out"
+msgstr ""
+
+#: src/tracker/display/charts.py:269
+msgid "Reset view"
+msgstr ""
+
+#: src/tracker/display/charts.py:270
+msgid "Reset"
+msgstr ""
+
+#: src/tracker/display/charts.py:271
+msgid "Produced with Plotly.js"
+msgstr ""
+
+#: src/tracker/display/charts.py:273
+msgid "Double-click on legend to isolate one trace"
+msgstr ""
+
+#: src/tracker/display/charts.py:276
+msgid "Preparing image - this may take a few seconds"
+msgstr ""
+
+#: src/tracker/display/charts.py:278
+msgid "Image download succeeded"
+msgstr ""
+
+#: src/tracker/display/charts.py:280
+msgid "Sorry, there was a problem downloading your image!"
+msgstr ""
+
+#: src/tracker/display/charts.py:526
 #, python-format
 msgid "%(name)s ends"
 msgstr ""
 
-#: src/tracker/display/charts.py:426
+#: src/tracker/display/charts.py:555
 #, python-format
 msgid "Counts up to %(date)s; the period is not over."
 msgstr ""
 
-#: src/tracker/display/charts.py:435
+#: src/tracker/display/charts.py:564
 #, python-format
 msgid "Counts from %(date)s; the period starts inside this bin."
 msgstr ""
 
-#: src/tracker/display/charts.py:622 src/tracker/display/charts.py:651
+#: src/tracker/display/charts.py:749 src/tracker/display/charts.py:778
 msgid "Point"
 msgstr ""
 
-#: src/tracker/display/charts.py:639
+#: src/tracker/display/charts.py:766
 #, python-format
 msgid "%(count)s incidents here"
 msgstr ""
 
-#: src/tracker/display/charts.py:655
+#: src/tracker/display/charts.py:782
 #, python-format
 msgid "+%(count)s more"
 msgstr ""
 
-#: src/tracker/display/charts.py:694
+#: src/tracker/display/charts.py:821
 msgid "Several domains"
 msgstr ""
 
-#: src/tracker/display/charts.py:819
+#: src/tracker/display/charts.py:945
 msgid "GNSS cell"
 msgstr ""
 
-#: src/tracker/display/charts.py:821
+#: src/tracker/display/charts.py:947
 #, python-format
 msgid "%(share)s of aircraft-hours with low navigation quality"
 msgstr ""
 
-#: src/tracker/display/charts.py:825
+#: src/tracker/display/charts.py:951
 #, python-format
 msgid "Aircraft-hours with low navigation quality: %(low)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:829
+#: src/tracker/display/charts.py:955
 #, python-format
 msgid "Aircraft-hours: %(total)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:832
+#: src/tracker/display/charts.py:958
 #, python-format
 msgid "Days with data: %(days)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:1091
+#: src/tracker/display/charts.py:1217
 msgid "Hatched: also names other countries"
 msgstr ""
 

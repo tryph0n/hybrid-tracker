@@ -822,18 +822,60 @@ READ_BARS = r"""() => Object.fromEntries(['timeline', 'points-map'].map((id) => 
 """The titles of the buttons of the bar of each chart, in order."""
 
 
-def test_the_bar_of_each_chart_has_no_upload_and_no_selection_button_and_keeps_the_others(
-    browser, site_url
+@pytest.mark.parametrize(
+    ("path", "download", "pan", "zoom_in", "zoom_out", "reset", "logo"),
+    [
+        (
+            "en/",
+            "Download plot as a PNG",
+            "Pan",
+            "Zoom in",
+            "Zoom out",
+            "Reset view",
+            "Produced with Plotly.js",
+        ),
+        (
+            "fr/",
+            "Télécharger le graphique en PNG",
+            "Déplacer",
+            "Zoom avant",
+            "Zoom arrière",
+            "Réinitialiser la vue",
+            "Réalisé avec Plotly.js",
+        ),
+    ],
+    ids=["en", "fr"],
+)
+def test_the_bar_of_each_chart_keeps_its_buttons_in_the_language_of_the_page(
+    browser, site_url, path, download, pan, zoom_in, zoom_out, reset, logo
 ):
-    page = open_site(browser, site_url, "light")
-    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    page = open_site(browser, site_url, "light", path=path)
+    wait_for_charts(page, theme_colours(False).page, f"basemap-light-{path[:2]}-")
 
     bars = page.evaluate(READ_BARS)
 
-    logo = "Produced with Plotly.js"
-    download = "Download plot as a PNG"
     assert bars == {
         "timeline": [download, logo],
-        "points-map": [download, "Pan", "Zoom in", "Zoom out", "Reset view", logo],
+        "points-map": [download, pan, zoom_in, zoom_out, reset, logo],
     }
+    page.context.close()
+
+
+@pytest.mark.parametrize(
+    ("path", "notice"),
+    [
+        ("en/", "Double-click on legend to isolate one trace"),
+        ("fr/", "Double-cliquez sur la légende pour n’afficher que cette entrée"),
+    ],
+    ids=["en", "fr"],
+)
+def test_the_notice_after_the_first_click_in_a_legend_is_in_the_language_of_the_page(
+    browser, site_url, path, notice
+):
+    page = open_site(browser, site_url, "light", path=path)
+    wait_for_charts(page, theme_colours(False).page, f"basemap-light-{path[:2]}-")
+
+    page.locator("#timeline .legend .traces").first.click()
+
+    expect(page.locator(".plotly-notifier")).to_contain_text(notice)
     page.context.close()

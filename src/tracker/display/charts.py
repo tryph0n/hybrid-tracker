@@ -261,12 +261,37 @@ def set_layout(
         )
 
 
+PLOTLY_TEXTS = {
+    "Download plot as a PNG": lazy_gettext("Download plot as a PNG"),
+    "Pan": lazy_gettext("Pan"),
+    "Zoom in": lazy_gettext("Zoom in"),
+    "Zoom out": lazy_gettext("Zoom out"),
+    "Reset view": lazy_gettext("Reset view"),
+    "Reset": lazy_gettext("Reset"),
+    "Produced with Plotly.js": lazy_gettext("Produced with Plotly.js"),
+    "Double-click on legend to isolate one trace": lazy_gettext(
+        "Double-click on legend to isolate one trace"
+    ),
+    "Preparing image - this may take a few seconds": lazy_gettext(
+        "Preparing image - this may take a few seconds"
+    ),
+    "Image download succeeded": lazy_gettext("Image download succeeded"),
+    "Sorry, there was a problem downloading your image!": lazy_gettext(
+        "Sorry, there was a problem downloading your image!"
+    ),
+}
+"""The texts that plotly.js shows on a chart of the dashboard, each under its own English
+text as key. plotly.js reads a text in `dictionary` by this key and shows the English
+key when it has no entry, with no error, so a key must be word for word the one in
+the plotly.js file (`tests/test_chart_config.py` checks it)."""
+
+
 def chart_config() -> dict[str, Any]:
     """Return the Plotly config of each chart, in the language of the page.
 
     An English page gets no locale. Another language gets the month and day names
-    and the number marks of `tracker.display.formats`, as the `locales` setting of
-    plotly.js. Plotly takes the default `separators` of a figure from the marks, so
+    and the number marks of `tracker.display.formats`, and the texts of `PLOTLY_TEXTS`
+    (the buttons and the notices), as the `locales` setting of plotly.js. Plotly takes the default `separators` of a figure from the marks, so
     no figure sets them. The config goes in the call, not in the cached figure,
     because the cache gives one figure to the sessions of every language.
 
@@ -286,7 +311,8 @@ def chart_config() -> dict[str, Any]:
                     "shortDays": formats.day_names(abbreviated=True),
                     "decimal": formats.decimal_mark(),
                     "thousands": formats.group_separator(),
-                }
+                },
+                "dictionary": {key: str(text) for key, text in PLOTLY_TEXTS.items()},
             }
         }
     return config
