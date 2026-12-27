@@ -111,7 +111,9 @@ published rows. They do not check what a text says.
 - [ ] For a source of events, say in `source_places` of `src/app/data_places.py` what it
   gives as the place of an event.
 - [ ] In each text of that page, write the keys of the sources that it names. The page
-  shows the text only when all of them have published rows.
+  shows the text only when all of them have published rows. The tests find a source by
+  its short name: if a text uses another name for it, add that name to `OTHER_NAMES` in
+  `tests/test_data_page_sources.py`.
 - [ ] Add its [known limits](data-dictionary.md#known-limits) to the data dictionary, and
   to `src/app/data_limits.py` for the page Data and method, with the number of rows that
   each rule leaves out.
@@ -222,7 +224,8 @@ the project reviewed.
    and, for EuRepoC, the new version and its link.
 5. Read the section of the source for the page Data and method again, in
    `src/app/source_texts/<name>.py`. Its quotes, its rules and its links to the documents
-   of the source belong to one version.
+   of the source belong to one version. Read also what the page says of the source in
+   `src/app/data_limits.py` (measured counts) and `src/app/data_places.py` (places).
 6. If the years or the address of the dataset change, correct them in the registry and in
    the source table of `README.md`.
 7. After the merge, run `TRACKER_STORE=hf uv run tracker ingest <name>`, because the data

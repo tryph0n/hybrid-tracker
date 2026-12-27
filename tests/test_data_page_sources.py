@@ -1,7 +1,8 @@
 """The sources that the Data and method page names, against the registry.
 
-A new source needs no change here, as each test reads the registry. A new part of the
-page needs its line in `texts_by_part`: a test in `test_app.py` draws the page and
+A new source needs no change here, as each test reads the registry, unless a text calls
+it by another word than its short name: add that word to `OTHER_NAMES`. A new part of
+the page needs its line in `texts_by_part`: a test in `test_app.py` draws the page and
 fails when a text that names a source is not in it.
 """
 
