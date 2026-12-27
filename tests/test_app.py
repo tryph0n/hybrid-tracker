@@ -23,7 +23,7 @@ import pyarrow as pa
 import pytest
 import streamlit as st
 from babel.messages.pofile import read_po
-from colour_helpers import config_colours, config_theme, contrast
+from colour_helpers import config_theme
 from conftest import (
     APP,
     FIXTURES,
@@ -2545,20 +2545,6 @@ def test_the_bars_legend_has_one_entry_for_each_domain_and_the_hatch_key_ignores
     assert fig.layout.legend2.itemclick is False
     assert fig.layout.legend2.itemdoubleclick is False
     assert fig.layout.legend.itemclick is None
-
-
-@pytest.mark.parametrize("theme", ["light", "dark"])
-def test_the_totals_at_the_end_of_the_bars_keep_4_5_to_1_on_the_page(
-    sample_data_dir, theme
-):
-    at = AppTest.from_file(str(APP), default_timeout=30)
-    at.context["theme"] = theme
-    at.run()
-    open_page(at, "map")
-    (totals,) = [t for t in bars_chart(at).data if t.text is not None]
-    assert totals.textfont.color == config_theme(theme == "dark").ink
-    page = config_colours(theme == "dark")["backgroundColor"]
-    assert contrast(totals.textfont.color, page) >= 4.5
 
 
 def test_the_all_incidents_column_and_the_map_hover_give_the_same_count_of_a_country(

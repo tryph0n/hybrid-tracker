@@ -1231,7 +1231,6 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme, limit: int) -> go.Fig
         orientation="h",
         text=[formats.number(total) for total in rows["total"]],
         textposition="outside",
-        textfont={"color": theme.ink},
         cliponaxis=False,
         showlegend=False,
         hoverinfo="skip",
