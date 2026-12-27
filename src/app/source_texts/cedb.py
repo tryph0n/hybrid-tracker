@@ -66,9 +66,9 @@ def text() -> SourceText:
                     '("%(disruptive)s"), `Exploitive` ("%(exploitive)s") or `Mixed` '
                     '("%(mixed)s"). They also give the actor a type, such as '
                     "`Nation-State`, `Hacktivist` (a person or group with a political or "
-                    "social cause) or `Criminal`. Either "
-                    "type can also be `Undetermined`. On who is responsible, the "
-                    'methodology says: "%(attributions)s"',
+                    "social cause) or `Criminal`. The type of the event and the type "
+                    "of the actor can also be `Undetermined`. On who is responsible, "
+                    'the methodology says: "%(attributions)s"',
                     method=METHOD_URL,
                     disruptive=DISRUPTIVE,
                     exploitive=EXPLOITIVE,

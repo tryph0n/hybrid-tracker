@@ -69,9 +69,9 @@ def text() -> SourceText:
                     '"Terrorism" becomes "%(bomb)s", "Vandalism" becomes '
                     '"%(vandalism)s", "Disruption" becomes "%(airspace)s", "Disruptive '
                     'immigration" becomes "%(migration)s" and "Unknown" becomes '
-                    '"%(unclassified)s". The other types keep their name, and a plan or '
-                    'an attempt gets the category of the act. The field "%(field)s" '
-                    "keeps the type that the author gives.",
+                    '"%(unclassified)s". The other types become the category of the '
+                    "same meaning, and a plan or an attempt gets the category of the "
+                    'act. The field "%(field)s" keeps the type that the author gives.',
                     code=code_url(adapter),
                     bomb=CATEGORY_LABELS["bomb_or_threat"],
                     vandalism=CATEGORY_LABELS["symbolic_vandalism"],

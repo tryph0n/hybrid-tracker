@@ -119,8 +119,8 @@ def text() -> SourceText:
                 (),
                 lazy_gettext(
                     "When an authority names a responsible state, the event gives "
-                    'both, with the attribution "%(named)s". Every other event has '
-                    '"%(none)s".',
+                    'the authority and the state, with the attribution "%(named)s". '
+                    'Every other event has "%(none)s".',
                     named=ATTRIBUTION_LABELS["official"],
                     none=ATTRIBUTION_LABELS["none"],
                 ),
@@ -161,7 +161,7 @@ def text() -> SourceText:
                 (),
                 lazy_gettext(
                     "%(limits)s covers the events that EODI places by name only, and "
-                    "two events of EODI on one incident.",
+                    "the case of two EODI events for one incident.",
                     limits=section_link("known-limits"),
                 ),
             ),

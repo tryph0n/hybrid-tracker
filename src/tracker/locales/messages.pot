@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 13:43+0100\n"
+"POT-Creation-Date: 2026-12-27 13:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -354,12 +354,12 @@ msgstr ""
 #, python-format
 msgid ""
 "The match rule and its corrections by hand were set on the same pairs "
-"that [measure them](%(measures)s), so the measures are a best case. The "
-"pairs come from EODI and Leiden rows of one period: the step \"Build\" of"
-" %(made)s explains the rule and gives their number."
+"that [measure them](%(measures)s), so the real result can be lower than "
+"these measures. The pairs come from EODI and Leiden rows of one period: "
+"the step \"Build\" of %(made)s explains the rule and gives their number."
 msgstr ""
 
-#: src/app/data_method_limits.py:41
+#: src/app/data_method_limits.py:42
 #, python-format
 msgid ""
 "When the sources of an incident give it different domains, it counts once"
@@ -367,7 +367,7 @@ msgid ""
 "number of incidents."
 msgstr ""
 
-#: src/app/data_method_limits.py:50
+#: src/app/data_method_limits.py:51
 #, python-format
 msgid ""
 "A period other than \"%(all_time)s\" can [leave out an event](%(url)s) "
@@ -375,7 +375,7 @@ msgid ""
 "period."
 msgstr ""
 
-#: src/app/data_method_limits.py:60
+#: src/app/data_method_limits.py:61
 #, python-format
 msgid ""
 "When a source places an event in a town and gives no coordinates, the "
@@ -386,14 +386,14 @@ msgid ""
 "region or a sea gets no coordinates: see %(places)s."
 msgstr ""
 
-#: src/app/data_method_limits.py:72
+#: src/app/data_method_limits.py:73
 #, python-format
 msgid ""
 "The rule of %(inclusion)s says which events can be in the data, and when "
 "a state is shown."
 msgstr ""
 
-#: src/app/data_method_limits.py:80
+#: src/app/data_method_limits.py:81
 #, python-format
 msgid ""
 "An incident that only an unused source records is missing from the data: "
@@ -401,7 +401,7 @@ msgid ""
 "rule that chooses the sources."
 msgstr ""
 
-#: src/app/data_method_limits.py:90
+#: src/app/data_method_limits.py:91
 #, python-format
 msgid ""
 "The data shown for a source can be older than the source: between two "
@@ -410,7 +410,7 @@ msgid ""
 "%(freshness)s the time of the last download that worked."
 msgstr ""
 
-#: src/app/data_method_limits.py:101
+#: src/app/data_method_limits.py:102
 #, python-format
 msgid ""
 "When the app cannot read the published data on Hugging Face, it shows the"
@@ -687,7 +687,7 @@ msgid ""
 "sources, and the NonCommercial dataset holds the rows of every source: "
 "see the section %(datasets)s and [how to load them](%(load)s). Each file "
 "is read back after it is sent and compared byte for byte. A [version "
-"tag](%(stores)s) never moves."
+"tag](%(stores)s) always gives the same data."
 msgstr ""
 
 #: src/app/data_steps.py:132
@@ -1559,8 +1559,9 @@ msgid ""
 "(\"%(disruptive)s\"), `Exploitive` (\"%(exploitive)s\") or `Mixed` "
 "(\"%(mixed)s\"). They also give the actor a type, such as `Nation-State`,"
 " `Hacktivist` (a person or group with a political or social cause) or "
-"`Criminal`. Either type can also be `Undetermined`. On who is "
-"responsible, the methodology says: \"%(attributions)s\""
+"`Criminal`. The type of the event and the type of the actor can also be "
+"`Undetermined`. On who is responsible, the methodology says: "
+"\"%(attributions)s\""
 msgstr ""
 
 #: src/app/source_texts/cedb.py:84
@@ -1701,8 +1702,9 @@ msgstr ""
 #: src/app/source_texts/eodi.py:121
 #, python-format
 msgid ""
-"When an authority names a responsible state, the event gives both, with "
-"the attribution \"%(named)s\". Every other event has \"%(none)s\"."
+"When an authority names a responsible state, the event gives the "
+"authority and the state, with the attribution \"%(named)s\". Every other "
+"event has \"%(none)s\"."
 msgstr ""
 
 #: src/app/source_texts/eodi.py:131
@@ -1732,8 +1734,8 @@ msgstr ""
 #: src/app/source_texts/eodi.py:163
 #, python-format
 msgid ""
-"%(limits)s covers the events that EODI places by name only, and two "
-"events of EODI on one incident."
+"%(limits)s covers the events that EODI places by name only, and the case "
+"of two EODI events for one incident."
 msgstr ""
 
 #: src/app/source_texts/eodi.py:171
@@ -1798,14 +1800,15 @@ msgstr ""
 #, python-format
 msgid ""
 "The project reads the settled attribution, or all the others when none is"
-" settled or when it names a criminal, and keeps the strongest: "
-"\"%(official)s\", then \"%(assessed)s\", then \"%(claimed)s\" (see "
-"%(definitions)s). For an authority, the field \"%(attributed_by)s\" gives"
-" the office, not the person. The field \"%(group)s\" holds a name only "
-"when the project's [list of groups](%(groups)s) has it."
+" settled or when the settled one names a criminal, and keeps the "
+"strongest: \"%(official)s\", then \"%(assessed)s\", then \"%(claimed)s\" "
+"(see %(definitions)s). For an authority, the field \"%(attributed_by)s\" "
+"gives the office or the institution, not the person. The field "
+"\"%(group)s\" holds a name only when the project's [list of "
+"groups](%(groups)s) has it."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:123
+#: src/app/source_texts/eurepoc.py:122
 #, python-format
 msgid ""
 "EuRepoC [leaves out](%(method)s) many attacks by criminals on companies. "
@@ -1815,7 +1818,7 @@ msgid ""
 " year of each one dated 1 January."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:136
+#: src/app/source_texts/eurepoc.py:135
 #, python-format
 msgid ""
 "The place gives only the countries or the regions of the targets in "
@@ -1823,7 +1826,7 @@ msgid ""
 " step of the selection."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:146
+#: src/app/source_texts/eurepoc.py:145
 #, python-format
 msgid "For an incident that CEDB also records, see %(limits)s and %(made)s."
 msgstr ""
@@ -1875,8 +1878,8 @@ msgid ""
 "The headline sums up the claim: it is not a statement of fact. The "
 "countries are not the place of an attack, and no column says who made the"
 " claim. A case that EUvsDisinfo removes stays in the table until [the "
-"next read of all the cases](%(table)s). A change to a case that the daily"
-" read no longer reaches also shows only after that read. The number of "
+"next read of all the cases](%(table)s). A change to an older case, which "
+"the daily read no longer covers, also waits for that read. The number of "
 "cases for each month (see %(limits)s) shows what EUvsDisinfo recorded, "
 "not how much disinformation there was."
 msgstr ""
@@ -1929,13 +1932,14 @@ msgid ""
 "The project [leaves out](%(code)s) the sections of a town, the abandoned,"
 " historical and destroyed places, and the former capitals. It looks for "
 "the name in the country of the event, and ignores case and accents. When "
-"several places have the name, it takes one for which this is the main "
-"name, then the one with the larger population, then a capital before the "
-"seat of a division, and a seat before any other place, then the one with "
-"the lower GeoNames number."
+"several places have the name, the project compares them on these points, "
+"in this order, and the first difference decides: the name is the main "
+"name of the place, the population is larger, the place is a capital, the "
+"place is the seat of a division (the largest division first), the "
+"GeoNames number is lower."
 msgstr ""
 
-#: src/app/source_texts/geonames.py:99
+#: src/app/source_texts/geonames.py:100
 #, python-format
 msgid ""
 "The event gets the coordinates of that place, and its column "
@@ -1943,7 +1947,7 @@ msgid ""
 "gives never change."
 msgstr ""
 
-#: src/app/source_texts/geonames.py:110
+#: src/app/source_texts/geonames.py:111
 #, python-format
 msgid ""
 "GeoNames gives its data \"%(no_warranty)s\" ([readme](%(readme)s)). It "
@@ -1987,9 +1991,9 @@ msgid ""
 "becomes \"%(bomb)s\", \"Vandalism\" becomes \"%(vandalism)s\", "
 "\"Disruption\" becomes \"%(airspace)s\", \"Disruptive immigration\" "
 "becomes \"%(migration)s\" and \"Unknown\" becomes \"%(unclassified)s\". "
-"The other types keep their name, and a plan or an attempt gets the "
-"category of the act. The field \"%(field)s\" keeps the type that the "
-"author gives."
+"The other types become the category of the same meaning, and a plan or an"
+" attempt gets the category of the act. The field \"%(field)s\" keeps the "
+"type that the author gives."
 msgstr ""
 
 #: src/app/source_texts/leiden.py:87
@@ -2097,12 +2101,12 @@ msgid ""
 "worldwide with ADS-B, the system in which aircraft broadcast their "
 "position. GNSS is satellite navigation, such as GPS. For each day and "
 "each cell of H3, a grid of hexagons that covers the world, the source "
-"counts all the aircraft seen and those that report a poor position. These"
+"counts all the aircraft seen and those with low navigation quality. These"
 " counts are not incidents: the project keeps them in a table of their "
 "own, apart from the events."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:43
+#: src/app/source_texts/stanford.py:42
 #, python-format
 msgid ""
 "The project reads the [JSON file](%(resources)s) that the source makes "
@@ -2112,7 +2116,7 @@ msgid ""
 "results may be incomplete](%(answers)s)."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:59
+#: src/app/source_texts/stanford.py:58
 #, python-format
 msgid ""
 "With its position, an aircraft sends a Navigation Integrity Category "
@@ -2124,7 +2128,7 @@ msgid ""
 "interference."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:75
+#: src/app/source_texts/stanford.py:74
 #, python-format
 msgid ""
 "The project [keeps the cells](%(code)s) whose centre is in a box around "
@@ -2136,15 +2140,16 @@ msgid ""
 "project does not read them."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:90
+#: src/app/source_texts/stanford.py:89
 #, python-format
 msgid ""
 "The GNSS layer of the Geography page reads one small file, which each "
 "data run computes in advance, with the share of each cell for each period"
-" that the filters offer. The table itself has one file for each month. "
-"The layer reads none of them, because the free instance that runs the app"
-" has [512 MB of memory](%(plans)s). The [issue on the layer](%(issue)s) "
-"gives the peak of memory measured for a read of two of these files."
+" that the filters offer: the share of its aircraft with low navigation "
+"quality. The table itself has one file for each month. The layer reads "
+"none of them, because the free instance that runs the app has [512 MB of "
+"memory](%(plans)s). The [issue on the layer](%(issue)s) gives the peak of"
+" memory measured for a read of two of these files."
 msgstr ""
 
 #: src/app/source_texts/stanford.py:107

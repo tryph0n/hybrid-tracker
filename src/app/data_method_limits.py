@@ -28,9 +28,10 @@ def limits(listed_sources: list[str]) -> list[str]:
             ("eodi", "leiden"),
             lazy_gettext(
                 "The match rule and its corrections by hand were set on the same "
-                "pairs that [measure them](%(measures)s), so the measures are a best "
-                "case. The pairs come from EODI and Leiden rows of one period: the "
-                'step "Build" of %(made)s explains the rule and gives their number.',
+                "pairs that [measure them](%(measures)s), so the real result can be "
+                "lower than these measures. The pairs come from EODI and Leiden rows "
+                'of one period: the step "Build" of %(made)s explains the rule and '
+                "gives their number.",
                 measures=MATCH_RECORD_URL + "#measures-and-targets",
                 made=section_link("how-the-data-is-made"),
             ),

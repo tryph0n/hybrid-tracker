@@ -83,11 +83,11 @@ def text() -> SourceText:
                     "The headline sums up the claim: it is not a statement of fact. The "
                     "countries are not the place of an attack, and no column says who "
                     "made the claim. A case that EUvsDisinfo removes stays in the table "
-                    "until [the next read of all the cases](%(table)s). A change to a "
-                    "case that the daily read no longer reaches also shows only after "
-                    "that read. The number of "
-                    "cases for each month (see %(limits)s) shows what EUvsDisinfo "
-                    "recorded, not how much disinformation there was.",
+                    "until [the next read of all the cases](%(table)s). A change to an "
+                    "older case, which the daily read no longer covers, also waits for "
+                    "that read. The number of cases for each month (see %(limits)s) "
+                    "shows what EUvsDisinfo recorded, not how much disinformation "
+                    "there was.",
                     table=TABLE_URL,
                     limits=section_link("known-limits"),
                 ),

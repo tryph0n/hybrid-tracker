@@ -27,11 +27,10 @@ def text() -> SourceText:
                     "The Stanford GPS Lab [monitors GNSS interference](%(resources)s) "
                     "worldwide with ADS-B, the system in which aircraft broadcast "
                     "their position. GNSS is satellite navigation, such as GPS. For "
-                    "each day and each cell of H3, a "
-                    "grid of hexagons that covers the world, the source counts all "
-                    "the aircraft seen and those that report a poor position. These "
-                    "counts are not incidents: the project keeps them in a table of "
-                    "their own, apart from the events.",
+                    "each day and each cell of H3, a grid of hexagons that covers the "
+                    "world, the source counts all the aircraft seen and those with low "
+                    "navigation quality. These counts are not incidents: the project "
+                    "keeps them in a table of their own, apart from the events.",
                     resources=RESOURCES_URL,
                 ),
             ),
@@ -89,8 +88,9 @@ def text() -> SourceText:
                 lazy_gettext(
                     "The GNSS layer of the Geography page reads one small file, which "
                     "each data run computes in advance, with the share of each cell "
-                    "for each period that the filters offer. The table itself has "
-                    "one file for each month. The layer reads none of them, because "
+                    "for each period that the filters offer: the share of its aircraft "
+                    "with low navigation quality. The table itself has one file for "
+                    "each month. The layer reads none of them, because "
                     "the free instance that runs the app has "
                     "[512 MB of memory](%(plans)s). The [issue on the "
                     "layer](%(issue)s) gives the peak of memory measured for a read "

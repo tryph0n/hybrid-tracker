@@ -85,11 +85,12 @@ def text() -> ReferenceText:
                     "The project [leaves out](%(code)s) the sections of a town, the "
                     "abandoned, historical and destroyed places, and the former "
                     "capitals. It looks for the name in the country of the event, and "
-                    "ignores case and accents. When several places have the name, it "
-                    "takes one for which this is the main name, then the one with the "
-                    "larger population, then a capital before the seat of a division, "
-                    "and a seat before any other place, then the one with the lower "
-                    "GeoNames number.",
+                    "ignores case and accents. When several places have the name, the "
+                    "project compares them on these points, in this order, and the "
+                    "first difference decides: the name is the main name of the place, "
+                    "the population is larger, the place is a capital, the place is "
+                    "the seat of a division (the largest division first), the GeoNames "
+                    "number is lower.",
                     code=code_url(adapter),
                 ),
             ),

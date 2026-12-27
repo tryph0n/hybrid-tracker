@@ -123,7 +123,7 @@ def steps(listed_sources: list[str]) -> list[str]:
             "sources, and the NonCommercial dataset holds the rows of every source: "
             "see the section %(datasets)s and [how to load them](%(load)s). Each "
             "file is read back after it is sent and compared byte for byte. A "
-            "[version tag](%(stores)s) never moves.",
+            "[version tag](%(stores)s) always gives the same data.",
             datasets=section_link("published-datasets"),
             load=DOCS_URL + "load-the-data.html",
             stores=STORES_URL,
