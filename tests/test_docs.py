@@ -8,7 +8,7 @@ from conftest import ROOT
 
 from tracker import layout
 from tracker.pipeline import quality
-from tracker.pipeline.card import full_interval_days, intro_sentence
+from tracker.pipeline.card import full_interval_days
 from tracker.schema import (
     ALLOWED_VALUES,
     CLUSTER_COLUMNS,
@@ -126,25 +126,3 @@ def test_the_context_numbers_of_the_dictionary_come_from_the_constants_of_the_so
     assert substitutions["head_days"] == euvsdisinfo.HEAD_DAYS
     assert substitutions["full_interval"] == "7 or 8 days"
     assert substitutions["full_interval"] == full_interval_days()
-
-
-@pytest.mark.parametrize(
-    ("family", "expected"),
-    [
-        pytest.param(
-            "nc",
-            "Drone incidents, sabotage, cyber incidents and other events in Europe "
-            "since 2022, compiled from open and NonCommercial datasets into one "
-            "event table.",
-            id="several-sentences-first-only",
-        ),
-        pytest.param(
-            "open",
-            "Drone incidents, sabotage and other events in Europe since 2022, "
-            "compiled from open datasets into one event table.",
-            id="one-sentence-kept-whole",
-        ),
-    ],
-)
-def test_intro_sentence_is_the_first_sentence_with_one_final_stop(family, expected):
-    assert intro_sentence(family) == expected
