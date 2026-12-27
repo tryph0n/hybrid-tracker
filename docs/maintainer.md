@@ -13,10 +13,10 @@ the dashboard, see the [home page](index.md).
   dashboard reads, and the files of the maps.
 - [Change the schema or release](versions.md): a column or an allowed value, the data
   version and its tags, the changelog and the release of the project.
-- [Run the data run by hand](#run-the-data-run-by-hand): after a merge, or for a
-  missed day.
-- [Runbook](#runbook) and [Alerts](#alerts): the cause and the fix of a failed run,
-  and the signals that tell you of it.
+- [Operations](operations.md): the runbook of an alert or a red run, and the data run
+  by hand.
+- [Fix a failed deploy or docs build](#fix-a-failed-deploy-or-docs-build): the image,
+  Render and Read the Docs.
 - [Rotate a credential](#rotate-a-credential) and [Roll back](#roll-back): a new
   value for a secret, and the return to an earlier image or dataset.
 - [Settings](#settings) and [Security](#security): the secrets and variables of the
@@ -188,18 +188,6 @@ keep `if:` out of these jobs, so a required check always runs.
   jobs do nothing until their variable or secret is set. A failed `deploy.yml`
   run opens no issue: read it in Actions.
 
-### Run the data run by hand
-
-Run `gh workflow run data.yml`, or use Actions, data, Run workflow. A run
-with no input never runs Close failure issue or Heartbeat. To start a missed
-daily run, run `gh workflow run data.yml -f scheduled=true`: it runs both jobs,
-like the daily run. On a branch other than `main`, run `gh workflow run data.yml --ref <branch>`.
-Such a run writes nothing to the raw store and publishes nothing: the store
-accepts only a run of `data.yml` on `main`
-([record 0003](decisions/0003-storage.md)), and the publish job runs only on
-`main`. The section [Runs](high-level-design.md#runs) of the high-level design
-gives the jobs that run on a branch.
-
 ## Settings
 
 In the GitHub repository settings, Secrets and variables, Actions:
@@ -211,7 +199,7 @@ In the GitHub repository settings, Secrets and variables, Actions:
 | `RENDER_DEPLOY_HOOK_URL` | secret | Deploy hook of the Render service (Settings, Deploy Hook). The service image must be the repository in `DOCKER_IMAGE`: Render rejects an image from another repository. |
 | `EUVSDISINFO_API_URL` | secret | Address of the EUvsDisinfo server, from the provider. It starts with `https://`. Only the step "Refresh live sources" of `data.yml` reads it. Never write the value in the repository, a log or an issue. |
 | `EUVSDISINFO_API_KEY` | secret | Access key of the EUvsDisinfo server, from the provider. It goes in a request header. Only the step "Refresh live sources" of `data.yml` reads it. Never write the value in the repository, a log or an issue. |
-| `HEARTBEAT_URL` | secret | Ping address of the heartbeat monitor (see "Alerts"). Until it is set, the Heartbeat job is green and sends nothing. |
+| `HEARTBEAT_URL` | secret | Ping address of the [heartbeat monitor](operations.md#alerts), an OpenStatus heartbeat with a period of 1 day and a grace of 1 day. Until it is set, the Heartbeat job is green and sends nothing. |
 
 The Render service is a web service created from the image
 `docker.io/<user>/<repository>:latest`. It runs on the free plan, with
@@ -249,123 +237,25 @@ The docs are built on Read the Docs (project `hybrid-tracker`) from the `docs/`
 folder, with `.readthedocs.yaml`. It sets `fail_on_warning`, so a warning fails
 that build too. The project has pull request previews on.
 
-## Runbook
+The external scheduler lives outside this repository. It sends the dispatch
+call of `data.yml` with `scheduled` true, at the time that
+[Runs](high-level-design.md#runs) gives. Its GitHub token has the repository
+permission "Actions: write" on this repository only.
 
-A failed run shows a red job in Actions. Read the log of that job first. For a
-check of a pull request (`ci.yml`), see
-[Fix a failed check](checks.md#fix-a-failed-check). The jobs of the daily run come
-from `data.yml`, the image and Deploy jobs from `deploy.yml`, and the GitHub Pages
-job from `pages.yml` (it shows in the run that called it).
+## Fix a failed deploy or docs build
+
+Read the log of the red job first. The jobs Docker image and Deploy to Render are in
+`deploy.yml`:
 
 | Failed job | Likely cause | Action |
 |---|---|---|
-| Data, refresh | The upstream format changed, an unknown label, the shrink guard, an outage | The source keeps its last clean table and the other sources go on: the run stays green and the run summary names the source with its error. Run `uv run tracker ingest <name>` locally and read the error. Fix the adapter, or wait for the upstream, then run the data run by hand. For a real correction, see [Accept a real drop of rows](add-a-source.md#accept-a-real-drop-of-rows). |
-| Data, a source alert | A cause of one source in the quality check: a refresh that failed after a successful download (for a static source, any failed refresh), no clean table, no row, no successful fetch for more than three days, or, for a context source, no new day stored for more than 7 days (Stanford) or 14 days (EUvsDisinfo). The run stays green. | Open the issue `Source alert: <source>` (label `source-alert`): it lists the causes of the last run. Fix each cause as in the row "Data, refresh". A failed download of a live source of less than three days is no cause: the issue lists it apart, under the heading `Failed download (not a cause by itself, it keeps no issue open):`, and this failure alone neither opens nor keeps the issue open. A cause that comes from an earlier run, when a later download failed, has the time of that run. The issue closes by itself on the first run where the source has no cause. |
-| Data, build | An adapter bug, or a published table that breaks the schema. The error usually names the column. | Find the cause, fix it, push. |
 | Docker image | A broken `Dockerfile` that the check missed, an expired token, a wrong namespace, a Docker Hub outage, an image that does not start with no network, a pushed image whose layers differ from the scanned image | For a build error, run `docker build .` locally and fix it. Else check `DOCKERHUB_TOKEN` and `DOCKER_IMAGE`, then re-run the failed `deploy.yml` run. For a failed start check, read the container log in the step. For a failed layer comparison, re-run the failed `deploy.yml` run: it builds, scans and pushes the tag again. |
 | Deploy to Render | Render rejected the hook call: 404, the hook URL is old or wrong; 400, the image is not in the repository of the Render service; 409, the service is suspended or the workspace cannot deploy. Or the step "Wait for the new image to answer" failed: the app did not serve the tag of the run at `/app/static/version.txt` within 10 minutes, because the new image does not start or Render keeps the old one | 404: copy the hook from Render (Settings, Deploy Hook) and set the secret again. 400: make `DOCKER_IMAGE` the repository of the Render service. 409: resume the service. Wait failure: read the deploy logs in Render, check `PORT` and the health check path, and open the app address to see which tag it serves. Then re-run the failed `deploy.yml` run. |
-| Hugging Face publish | `invalid_grant`: the Trusted Publisher claims do not match, or one of the two datasets has no Trusted Publisher; or a Hugging Face outage | Check the Trusted Publisher settings, then run the job again. The upload is idempotent. |
-| Hugging Face publish | "Read-back failed": the downloaded dataset commit does not hold the same bytes as the build folder, or still holds a deleted file: a file that the upload skipped, or that differs on the Hub | Run the job again, then compare the files on the Hub. |
-| Hugging Face publish | A warning "Could not create the tag": the run token cannot create tags | [Create the tag by hand](versions.md#create-a-tag-by-hand). |
-| GitHub Pages, build (`pages.yml`) | The step "Build the site" is red, for example a `UserError` when the Hub cannot be read or no event passes the default filters | The cause is in the log of the step. Run `uv run tracker site` to see it: it reads the dataset on the Hub. |
-| GitHub Pages, deploy (`pages.yml`) | The step "Deploy to GitHub Pages" is red: Pages is not set to the source GitHub Actions, or the `github-pages` environment refuses the branch | Check Settings, Pages (source GitHub Actions) and Settings, Environments, `github-pages` (branch `main`), then run the job again. |
-| GitHub Pages, check (`pages.yml`) | The step "Check that both pages answer" shows a code other than 200 for `/en/` or `/fr/` after five tries: the site has no such folder, or Pages serves it late | Read the log of the step and open the page, then run the job again. The step requests only the two pages with `curl`, so it wakes nothing. |
-| Documented examples | An example of [Load the data](load-the-data.md) no longer works: a package, the Hub or the data changed. | The log gives the example and its error. Run `uv run python scripts/check_examples.py`, then correct the page or the data. This failure does not stop the publish. A warning `the service gives no answer` needs no action, unless it comes back each day: then check that the service still exists, and else remove the section HTTP requests from the page. |
 | Read the Docs | A warning or error in the docs build on Read the Docs. On a pull request it shows as a failed check; for `latest`, see Builds in the Read the Docs project. | `latest` stays on the previous version. Fix the docs and push. |
 
 A green Deploy job means that Render accepted the deploy and that the app
 serves the tag of the run. When the secret is not set, the job is green and
 checks nothing.
-
-The download of the Stanford days trusts the system roots. On 2026-12-07 the
-server sent its full chain, and its certificate is valid to 16 June 2027. A TLS
-error can mean that the server no longer sends the intermediate certificate;
-`openssl s_client -connect waas-nas.stanford.edu:443 -servername waas-nas.stanford.edu -showcerts` shows the chain.
-
-A local run of EUvsDisinfo needs the two variables `EUVSDISINFO_API_URL` and
-`EUVSDISINFO_API_KEY`. The [Settings](#settings) table lists them. Never write the
-value of one of them, or a host, in the repository, a log or an issue. The run does a
-head read of the newest cases or a full read of every case: see `fetch_pages` in
-[the module](autoapi/tracker/sources/euvsdisinfo/index.rst). Each failure has an
-effect and an action:
-
-- A variable is not set, is empty, or is malformed (a character that is not
-  printable ASCII; an address that does not start with `https://`, has no host
-  or cannot be parsed). The source fails before any request. The error names
-  the variable, never its value. The check runs inside the call, so the error
-  has the download mark, and the alert counts it only after three days, as a
-  failed download (row "Data, a source alert"). Action: set the variable or the
-  secret.
-- A call fails in the head read (at any page), or at the first page of a full
-  read. Nothing is saved. It is a failed download, so the alert counts it only
-  after three days. Action: read the error text of the call in the run summary.
-  It names the step of the call (`connect`, `request` or `read`) and the cause:
-  a failed step (the type of the error), an HTTP status with the error of the
-  server when it gives one, an answer with HTTP 200 that holds an error or no
-  response to the request, no answer within 20 seconds, or an answer that has
-  not the recorded form.
-- The head read reaches its 30 pages before the cut-off. This can happen only
-  when cases were stored before the run. Its pages are saved, the source
-  fails, and cases can be missing until the next complete full read. The error
-  has no download mark, so the alert lists it at once. Action: none, unless
-  the next full read is also incomplete, because a complete full read reads
-  every page down to 1 January 2022.
-- A full read is incomplete: it reaches its page cap or its time budget, or a
-  call fails after the first page. Its pages are saved and no case leaves the
-  table. The source fails with a text that names the cause, and the next run
-  tries a full read again. The error has no download mark, so the alert lists
-  it at once. When the page cap or the time budget repeats, the list has more
-  than 100 pages from 1 January 2022, or the pages take more than about 4.8
-  seconds on average (8 minutes for 100 pages). Action: change the cap
-  or the budget in the code, and keep the data job under its 30-minute limit
-  ([data.yml L62](https://github.com/tryph0n/hybrid-tracker/blob/main/.github/workflows/data.yml#L62)),
-  because the other sources run in the same job.
-- The mapping refuses a case (for example a case with no id, date or url, an
-  unknown country, a date that is not an integer number of Unix seconds or is
-  outside 1 January 2000 to the day of the run, or an address that is not
-  `https` on the host of the cases), or a stored page has not the form of the
-  recorded answer. When the write of the month files refuses a case or a page,
-  the pages of the run stay saved. A date that a read refuses stops the read
-  before the save of its page: the head read then saves nothing, and the full
-  read keeps only its earlier saves of 50 pages. The error has no download
-  mark, so the alert lists it at once, as a refresh that failed after a
-  download. Action: as in the row "Data, refresh" of the runbook.
-
-## Alerts
-
-Three signals tell the owner that the data does not refresh.
-
-- A failed daily or manual run opens one issue with the label
-  `pipeline-failure` and the link of the run. While that issue is open, each
-  new failure adds a comment to it. The next successful daily run closes
-  it. A green manual run without the input `scheduled` does not. A pull request or a push never opens or
-  closes it.
-- A job that GitHub stops at its time limit counts as a failure for this issue:
-  it opens the issue or adds a comment, and that run does not close the issue
-  or ping the heartbeat monitor. A cancel by hand in a run with no failed job
-  opens no issue, closes none and sends no ping.
-- The heartbeat waits for Data, Hugging Face publish and Source alerts only: a failed GitHub Pages job
-  (a call of `pages.yml`) or Documented examples job opens the failure issue and does not
-  stop the ping.
-- A successful daily run pings a heartbeat monitor (an OpenStatus heartbeat
-  with a period of 1 day and a grace of 1 day), with the address in
-  `HEARTBEAT_URL`. A manual run without the input `scheduled` does not ping. The monitor alerts the owner
-  when no ping arrives for 48 hours. A daily run that the external scheduler does not start fails
-  nothing and opens no issue: only this alert shows it.
-- A source with a cause in the quality check has its own issue, titled `Source alert: <source>`, with the label `source-alert`. The Source alerts job of a daily or manual run opens it, or comments on it when it is already open, with the causes of that run. The comment lists the causes first, each one keeps the issue open. When a live source has a failed download in the run, a second part follows with the heading `Failed download (not a cause by itself, it keeps no issue open):` and the error: a failed download of less than three days opens no issue and keeps none open, and after more than three days it is also the cause "no successful fetch ... (more than 3 days)". A cause that a later failed download left in place (a refresh that failed after a download) names the run where it failed. The closing comment `No cause remains for this source in the run <url>.` carries the second part too when the download still fails. The job closes the issue only on the first run where the source has no cause: a source with two causes stays open until both end. When a source has two or more open alert issues (for example one opened by hand with the same title and label), the job keeps the one with the lowest number, because it holds the history. In the same run it closes each other one with a comment that names the kept issue (`#<number>`) and says that the alert goes on there, with or without a cause. A successful fetch ends only the cause "no successful fetch for more than three days", not "no new day stored" of a context source (7 days for Stanford, 14 days for EUvsDisinfo), which ends when a run stores a new day. The job needs the Data job to succeed, and the Close failure job does not touch this label. The heartbeat pings after a run with no failed Data, Hugging Face publish or Source alerts job, even when a source has a cause: it shows that a run succeeded, not that each source is fresh.
-
-On a failure issue, open the linked run and follow the table above. On a
-heartbeat alert, check the run list of `data.yml` in Actions, the invocation log
-of the external scheduler and the expiry of its token. If the last daily run is
-green, check that `HEARTBEAT_URL` is the address of the monitor. A manual run
-with `scheduled` true (`gh workflow run data.yml -f scheduled=true`) starts a
-missed daily run.
-
-The external scheduler lives outside this repository. It sends the dispatch
-call of `data.yml` with `scheduled` true, at the time that
-[Runs](high-level-design.md#runs) gives. Its GitHub token has the repository
-permission "Actions: write" on this repository only. Create a new token before
-the old one expires, and put it in the scheduler, not in the repository settings.
 
 ## Rotate a credential
 
@@ -381,6 +271,8 @@ the old one expires, and put it in the scheduler, not in the repository settings
   `gh secret set EUVSDISINFO_API_URL` (it prompts for the value).
 - EUvsDisinfo key: ask EUvsDisinfo for a new key, then run
   `gh secret set EUVSDISINFO_API_KEY` (it prompts for the value).
+- Token of the external scheduler: create a new token before the old one expires,
+  and put it in the scheduler, not in the repository settings.
 
 ## Roll back
 

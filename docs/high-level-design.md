@@ -198,8 +198,7 @@ Three signals tell the owner that the data does not refresh:
   when the run never started;
 - a source with a problem in the quality check gets its own issue.
 
-The section [Alerts](maintainer.md#alerts) of the maintainer guide gives the
-action for each one.
+The page [Operations](operations.md) gives the action for each one.
 
 ## Trust boundaries and permissions
 
