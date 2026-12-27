@@ -144,6 +144,54 @@
         "motivo": "ataque"
       },
       "fuentes": []
+    },
+    {
+      "id": "EODI-2026-00084",
+      "tipo": "incursion",
+      "estado": {
+        "actual": "confirmado",
+        "historial": []
+      },
+      "presencia_dron": "confirmada",
+      "titulo": {
+        "en": "Drone enters Romanian airspace near Tulcea",
+        "es": "Dron entra en el espacio aéreo de Rumania cerca de Tulcea"
+      },
+      "tiempo": {
+        "inicio": {
+          "precision": "dia",
+          "valor": "2026-04-16T22:43Z"
+        }
+      },
+      "lugar": {
+        "centro_region": {
+          "lat": 45.026,
+          "lon": 28.623
+        },
+        "localidad": "Tulcea",
+        "nivel": "region",
+        "pais": "RO",
+        "region": "Tulcea"
+      },
+      "nombres": {
+        "localidad": {
+          "en": "Tulcea",
+          "es": "Tulcea"
+        },
+        "lugar": {
+          "en": "Tulcea, Romania",
+          "es": "Tulcea, Rumanía"
+        },
+        "region": {
+          "en": "Tulcea",
+          "es": "Tulcea"
+        }
+      },
+      "zona": {
+        "grupo": "frontera",
+        "motivo": "ataque"
+      },
+      "fuentes": []
     }
   ]
 }

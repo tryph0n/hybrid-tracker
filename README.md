@@ -7,11 +7,19 @@ in Europe since 2022, as open and NonCommercial datasets record them.
 [![data](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml/badge.svg)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml)
 [![docs](https://readthedocs.org/projects/hybrid-tracker/badge/?version=latest)](https://hybrid-tracker.readthedocs.io/en/latest/)
 [![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Ftryph0n.github.io%2Fhybrid-tracker%2Fbadges%2Fcoverage.json)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/ci.yml)
+[![code licence: Apache 2.0](https://img.shields.io/badge/code%20licence-Apache%202.0-blue)](https://github.com/tryph0n/hybrid-tracker/blob/main/LICENSE)
+[![open dataset: CC BY 4.0](https://img.shields.io/badge/open%20dataset-CC%20BY%204.0-blue)](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents)
+[![NonCommercial dataset: CC BY-NC 4.0](https://img.shields.io/badge/NonCommercial%20dataset-CC%20BY--NC%204.0-blue)](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc)
 
 Front page: [tryph0n.github.io/hybrid-tracker](https://tryph0n.github.io/hybrid-tracker/),
 with the maps and charts and the link to the dashboard.
 
-![Top of the dashboard: the title, the project sentence, four counts and the chart of events per month](docs/img/dashboard.png)
+![The page Geography of the dashboard: the filter Period changes to the last 90 days, and the counts and the points of the map change with it](docs/img/dashboard.gif)
+
+[Watch the video](https://hybrid-tracker.readthedocs.io/en/latest/dashboard-video.html)
+(half a minute, no sound) to see two filters on two pages. Map:
+[OpenFreeMap](https://openfreemap.org) [© OpenMapTiles](https://openmaptiles.org/),
+with data from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
 The project is a daily data pipeline, two public datasets and a dashboard. It
 records what each source states, and it holds to these rules:
@@ -208,8 +216,9 @@ must credit the original sources:
 Approximate coordinates: an event with `geo_precision` `place`, no coordinates, a
 place that reads "Name, Country" and one country code gets the coordinates of the
 town of that name in that country, with `geo_precision` `place`. When no town
-matches, `lat` and `lon` stay empty. The town centre comes from GeoNames, which
-is not an event source. Changes: the file is filtered to populated places with
+matches, `lat` and `lon` stay empty. An event with only a region gets no
+coordinates. The town centre comes from GeoNames, which is not an event source.
+Changes: the file is filtered to populated places with
 at least 500 inhabitants (`cities500`), and matched to events by name and country. Reuse must credit it:
 
 - GeoNames, https://www.geonames.org: place names and coordinates, filtered to
