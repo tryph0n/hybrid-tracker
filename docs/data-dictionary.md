@@ -113,6 +113,10 @@ GeoNames town of that name in that country. `geo_precision` is then `place`. Whe
 no town has that name, `lat` and `lon` stay empty. Coordinates that a source gives
 never change.
 
+When a source places an event only in a region, `geo_precision` is `region`, and
+`lat` and `lon` are empty, also when the place has the name of a town. The source
+does not say where in the region the event took place.
+
 ## Cluster columns
 
 Two sources can record the same incident. The rows of one incident form a cluster,

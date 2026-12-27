@@ -5,8 +5,9 @@
 --
 -- The place of an EODI event reads "Name, Country": the end after the last
 -- comma is dropped. Only a row at `place` precision is matched, so a country,
--- a sea or a coast is never taken for a town. A row with coordinates is never
--- touched. A name with no town in the country stays empty.
+-- a region or a sea is never taken for a town, also when a town has its name. A
+-- row with coordinates is never touched. A name with no town in the country
+-- stays empty.
 UPDATE events
 SET lat = geocode.lat,
     lon = geocode.lon,

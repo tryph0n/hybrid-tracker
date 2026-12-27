@@ -452,7 +452,8 @@ LIMITS = [
             "Coordinates can be approximate. Only a row with `geo_precision` `place`, "
             'no coordinates, a place that reads "Name, Country" and one country code '
             "gets the coordinates of the GeoNames town of that name in that country. "
-            "When no town matches, `lat` and `lon` stay empty."
+            "When no town matches, `lat` and `lon` stay empty. An event with only a "
+            "region gets no coordinates."
         ),
         "columns",
     ),
