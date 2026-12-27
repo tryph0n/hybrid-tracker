@@ -41,7 +41,7 @@ SCHEMA_VERSION = re.compile(r'^SCHEMA_VERSION = "([^"]+)"', re.MULTILINE)
 RELEASE_HEADING = re.compile(r"^## \[(\d+)\.(\d+)\.(\d+)\]")
 TRAILER_START = re.compile(r"^Data-Version:")
 TRAILER_FORM = re.compile(r"^Data-Version: (\d+\.\d+\.\d+) \S")
-FOOTER_LINE = re.compile(r"^[\w-]+(: | #)")
+FOOTER_LINE = re.compile(r"^([\w-]+|BREAKING CHANGE)(: | #)")
 TRAILER_FORM_HELP = "expected `Data-Version: X.Y.Z <change>`"
 COMMIT_LINK = re.compile(
     r"\(\[`([0-9a-f]{7})`\]\(https://github\.com/tryph0n/hybrid-tracker/commit/"
@@ -106,16 +106,18 @@ def entries_without_commit_link(changelog: str) -> list[str]:
 def find_trailers(message: str) -> list[tuple[str, bool]]:
     """The `Data-Version` trailers of a message, each with "is in the last paragraph".
 
-    A trailer starts a paragraph after the subject or follows a footer line, as
-    git-cliff reads footers; a line inside a paragraph is not a trailer.
+    A trailer starts a paragraph after the subject, or comes after a footer line
+    or after the lines that go on its value, as git-cliff reads footers (Conventional
+    Commits 1.0.0, rules 8 to 10); a line inside a paragraph of text is not a trailer.
     """
     paragraphs = [p.split("\n") for p in re.split(r"\n\s*\n", message.strip("\n"))]
     found = []
     for index, lines in enumerate(paragraphs[1:], start=1):
+        in_footer = False
         for position, line in enumerate(lines):
-            starts = position == 0 or FOOTER_LINE.match(lines[position - 1])
-            if TRAILER_START.match(line) and starts:
+            if TRAILER_START.match(line) and (position == 0 or in_footer):
                 found.append((line, index == len(paragraphs) - 1))
+            in_footer = in_footer or bool(FOOTER_LINE.match(line))
     return found
 
 

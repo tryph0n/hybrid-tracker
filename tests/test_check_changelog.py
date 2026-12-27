@@ -290,3 +290,49 @@ def test_main_prints_the_problem_and_fails_for_a_data_version_with_no_trailer(
     out = capsys.readouterr().out
     assert "Data 2.0.0: no data entry in the git-cliff draft" in out
     assert "The changelog check passed." not in out
+
+
+@pytest.mark.parametrize(
+    ("footers", "is_trailer"),
+    [
+        ("BREAKING CHANGE: the column x is removed\n", True),
+        ("BREAKING-CHANGE: the column x is removed\n", True),
+        ("BREAKING CHANGE: the column x\nis removed\n", True),
+        ("Refs: the column x\nis removed\n", True),
+        ("Why the column x is removed.\n", False),
+        ("Refs the column x.\n", False),
+    ],
+    ids=[
+        "after-breaking-change",
+        "after-breaking-hyphen",
+        "after-breaking-value-on-two-lines",
+        "after-value-on-two-lines",
+        "after-text",
+        "after-text-that-starts-with-a-word",
+    ],
+)
+def test_a_data_version_line_is_a_trailer_after_a_footer_and_its_lines_only(
+    footers, is_trailer
+):
+    message = f"feat(x): remove y\n\n{footers}Data-Version: 3.0.0 remove the column x"
+
+    assert [line for line, _ in check_changelog.find_trailers(message)] == (
+        ["Data-Version: 3.0.0 remove the column x"] if is_trailer else []
+    )
+
+
+def test_a_trailer_after_breaking_change_gets_the_form_and_place_checks(tmp_path):
+    repo = new_repo(tmp_path)
+    other = commit_file(
+        repo,
+        "other.txt",
+        "x\n",
+        "feat(x): remove y\n\nBREAKING CHANGE: the column x is removed\n"
+        "Data-Version: 3.0.0",
+    )
+
+    wrong_form = (
+        f"Commit {other[:7]}: trailer `Data-Version: 3.0.0` has a wrong form, "
+        "expected `Data-Version: X.Y.Z <change>`"
+    )
+    assert check_changelog.problems(repo) == [wrong_form]
