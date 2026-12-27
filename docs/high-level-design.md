@@ -262,5 +262,6 @@ Each record holds the reason and the alternatives rejected.
 - [Record 0009](decisions/0009-api.md): the project runs no API of its own, because
   the published datasets already serve the readers.
 
-No record gives the reason for the hosts (Render, Docker Hub, GitHub Pages, the
-heartbeat monitor and Read the Docs).
+The hosts have no record: Render, Docker Hub, GitHub Pages, Read the Docs, the
+external scheduler and the heartbeat monitor. This is a personal project with no
+budget, so the owner chose hosts that cannot send a surprise bill.

@@ -6,10 +6,11 @@ about drone incidents, sabotage, cyber incidents and other events in Europe sinc
 [front page](https://tryph0n.github.io/hybrid-tracker/) and a dashboard.
 
 The hardest choice was to leave the news out, although no open dataset holds most new
-events ([record 0006](decisions/0006-news.md)). A person has to read each news item
-before it becomes a row, because a wrong attribution can harm someone. That makes a
-queue to clear every day, and I cannot give it the time
-([record 0008](decisions/0008-no-news-pipeline.md)).
+events ([record 0006](decisions/0006-news.md)). It came down to means: time and budget.
+A person has to read each news item before it becomes a row, because a wrong attribution
+can harm someone, and I cannot do that every day
+([record 0008](decisions/0008-no-news-pipeline.md)). My goal was not a real-time
+dashboard right away. It was to read a trend, measure it, compare it and study it.
 
 The cost is coverage. In the
 [data of 26 December 2026](https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc/tree/e86fc1c6bd12b6cbe82fdd6ce92eb0669d59bca2),
@@ -66,7 +67,8 @@ search gave no answer for minutes at a time. The Parquet files still downloaded
 
 ### Free hosting
 
-The dashboard, the front page, the data and these docs are on free plans.
+This is a personal project with no budget, so I chose hosts that cannot send me a
+surprise bill. The dashboard, the front page, the data and these docs are on free plans.
 
 The dashboard has only a tenth of a processor and 512 MB of memory
 ([Render plans](https://render.com/docs/compute-plans)). A second free service would share the same
@@ -79,23 +81,7 @@ Read on 27 December 2026.
 
 | Figure | Value | Where to check it |
 | --- | --- | --- |
-| Incidents | 1,915 in the data of 26 December 2026. Some cyber incidents count [more than once](#what-i-would-do-next). | [Front page](https://tryph0n.github.io/hybrid-tracker/), rebuilt by each daily run |
+| Incidents | 1,915 in the data of 26 December 2026. Some cyber incidents count [more than once](https://github.com/tryph0n/hybrid-tracker/issues/552). | [Front page](https://tryph0n.github.io/hybrid-tracker/), rebuilt by each daily run |
 | Sources | 6: four give events, two give context | [Data](index.md#data) |
 | Time of a daily run | About 5 minutes (3 to 10): the median of 13 scheduled runs (04:17 UTC), 13 to 26 December 2026. The run of 17 December is left out: it was cancelled, then started again by hand. | [Data runs](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml) |
-| Monthly cost of Render, GitHub, Hugging Face and Read the Docs | 0 USD, on their free plans | [Render](https://render.com/pricing), [GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [Hugging Face](https://huggingface.co/docs/hub/storage-limits), [Read the Docs](https://about.readthedocs.com/pricing/) |
-
-The cost row leaves out the image registry, the scheduler that starts the daily run
-and the monitor that warns me when a run is missing.
-
-## What I would do next
-
-- Add a source, to cover more than drones and cyber incidents after 2025. Some
-  [permission requests](permissions.md) still wait for an answer
-  ([#97](https://github.com/tryph0n/hybrid-tracker/issues/97)).
-- Count each cyber incident once. On 14 December 2026, about 62 to 69 of the 1,821
-  incidents were a second or third record of another one
-  ([#552](https://github.com/tryph0n/hybrid-tracker/issues/552)).
-- Explain in the dashboard how the data is made, and add the limits of the method
-  ([#203](https://github.com/tryph0n/hybrid-tracker/issues/203)).
-- Release version 1.0.0, so that a reader can cite one version of the code and the
-  data that goes with it ([#87](https://github.com/tryph0n/hybrid-tracker/issues/87)).
+| Monthly cost of the whole project | 0 USD: every service is on its free plan | [Render](https://render.com/pricing) (dashboard), [Docker Hub](https://www.docker.com/pricing/) (image of the dashboard), [GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-actions) (code, daily run and front page), [Hugging Face](https://huggingface.co/docs/hub/storage-limits) (data), [Read the Docs](https://about.readthedocs.com/pricing/) (these docs), [Cloudflare](https://developers.cloudflare.com/workers/platform/pricing/) (scheduler that starts the daily run), [OpenStatus](https://www.openstatus.dev/pricing) (monitor that warns me when a run is missing) |
