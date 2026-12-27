@@ -20,6 +20,7 @@ On a pull request, the base is `git merge-base origin/$GITHUB_BASE_REF HEAD`, or
 revision given as the argument. The trailers of the commits after the base pass when
 a commit of the branch sets their version, because the squash merge makes one commit.
 The fix for a commit of `main` is a `commit_preprocessors` line in `cliff.toml`.
+Each message names its fix.
 """
 
 import json
@@ -43,9 +44,13 @@ TRAILER_START = re.compile(r"^Data-Version:")
 TRAILER_FORM = re.compile(r"^Data-Version: (\d+\.\d+\.\d+) \S")
 FOOTER_LINE = re.compile(r"^([\w-]+|BREAKING CHANGE)(: | #)")
 TRAILER_FORM_HELP = "expected `Data-Version: X.Y.Z <change>`"
+MAIN_COMMIT_FIX = (
+    "If the commit is on main, correct its message with a `commit_preprocessors` "
+    "line in cliff.toml."
+)
+COMMIT_URL = "https://github.com/tryph0n/hybrid-tracker/commit/"
 COMMIT_LINK = re.compile(
-    r"\(\[`([0-9a-f]{7})`\]\(https://github\.com/tryph0n/hybrid-tracker/commit/"
-    r"([0-9a-f]{40})\)\)$"
+    rf"\(\[`([0-9a-f]{{7}})`\]\({re.escape(COMMIT_URL)}([0-9a-f]{{40}})\)\)$"
 )
 
 
@@ -125,9 +130,11 @@ def layout_problems(message: str) -> list[str]:
     trailers = find_trailers(message)
     found = []
     if len(trailers) > 1:
-        found.append("more than one trailer: the draft reads only the first")
+        found.append(
+            "more than one trailer: the draft reads only the first. Fix: keep one."
+        )
     found += [
-        f"trailer `{line}` is not in the last paragraph"
+        f"trailer `{line}` is not in the last paragraph. Fix: move it there."
         for line, last in trailers
         if not last
     ]
@@ -138,14 +145,18 @@ def form_problem(trailer: str) -> str | None:
     """The reason why a trailer does not have the form `Data-Version: X.Y.Z <change>`."""
     if TRAILER_FORM.match(trailer):
         return None
-    return f"trailer `{trailer}` has a wrong form, {TRAILER_FORM_HELP}"
+    return f"trailer `{trailer}` has a wrong form, {TRAILER_FORM_HELP}."
 
 
 def place_problem(version: str, before: str | None, after: str | None) -> str | None:
     """The reason why a commit with this trailer version does not set `SCHEMA_VERSION`."""
     if after == version and before != version:
         return None
-    return f"`SCHEMA_VERSION` is {before} before and {after} after the commit"
+    return (
+        f"`SCHEMA_VERSION` is {before} before and {after} after the commit. Fix: write "
+        "the version that the commit sets, or move the trailer to the commit that sets "
+        f"{version}."
+    )
 
 
 def git(root: Path, *args: str) -> str:
@@ -222,7 +233,8 @@ def trailer_problems(root: Path, base: str | None) -> list[str]:
     """The problems of the `Data-Version` trailers after the base tag.
 
     The commits after `base` are judged as one change: a trailer passes when a
-    commit of the branch sets its version. Other commits are judged alone.
+    commit of the branch sets its version. Other commits are judged alone, and
+    their messages add the fix for a commit of main, whose text cannot change.
     """
     commits = cliff_commits(root)
     values = {
@@ -250,14 +262,17 @@ def trailer_problems(root: Path, base: str | None) -> list[str]:
                     reason = (
                         f"trailer `{trailer}`: no commit of the branch sets"
                         f" `SCHEMA_VERSION` to {version}; the branch sets"
-                        f" {sorted(branch_values, key=version_key)}"
+                        f" {sorted(branch_values, key=version_key)}. Fix: write the"
+                        f" same version in the trailer and in {SCHEMA}, or remove the"
+                        " trailer."
                     )
             elif reason is None:
                 place = place_problem(version, before, after)
                 reason = place and f"trailer `{trailer}`: {place}"
             if reason:
                 reasons.append(reason)
-        found += [f"Commit {commit[:7]}: {reason}" for reason in reasons]
+        main_fix = "" if commit in branch else f" {MAIN_COMMIT_FIX}"
+        found += [f"Commit {commit[:7]}: {reason}{main_fix}" for reason in reasons]
     return found
 
 
@@ -268,15 +283,27 @@ def problems(root: Path, base: str | None = None) -> list[str]:
     for version in missing_data_versions(
         schema_versions_in(root, f"{BASE_TAG}..HEAD"), draft(root)
     ):
-        found.append(f"Data {version}: no data entry in the git-cliff draft")
+        found.append(
+            f"Data {version}: no data entry in the git-cliff draft. Fix: write "
+            f"`Data-Version: {version} <change>` in the last paragraph of the message of "
+            "the commit that sets this version, or, if the commit is on main, in a "
+            "`commit_preprocessors` line of cliff.toml."
+        )
     release = last_release_commit(root)
     if release:
         for version in missing_data_versions(
             schema_versions_in(root, f"{BASE_TAG}..{release}"), changelog
         ):
-            found.append(f"Data {version}: no data entry in CHANGELOG.md")
+            found.append(
+                f"Data {version}: no data entry in CHANGELOG.md. Fix: copy the entry "
+                f"from the output of `uv run git-cliff {BASE_TAG}..HEAD` to the section "
+                "of its release."
+            )
     for entry in entries_without_commit_link(changelog):
-        found.append(f"No commit link at the end of the entry: {entry}")
+        found.append(
+            f'No commit link at the end of the entry "{entry}". Fix: end the entry in '
+            f"CHANGELOG.md with ([`<first 7 characters>`]({COMMIT_URL}<full commit id>))."
+        )
     return found + trailer_problems(root, base)
 
 

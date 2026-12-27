@@ -139,7 +139,7 @@ dataset when the image was built. A data run builds no image, so the snapshot ca
 several publishes old.
 
 Two environment variables change what the app reads. Set the first one on the Render
-service to [roll back](maintainer.md#roll-back) the data:
+service to [roll back](operations.md#show-earlier-data) the data:
 
 | Variable | Default | Value |
 | --- | --- | --- |

@@ -48,7 +48,7 @@ new source or a mapping fix, follow [Add or change a source](add-a-source.md), t
 8. [Raise the data version](#raise-the-data-version), then [run the checks](checks.md).
 9. Right after the merge, pull `main` and run `TRACKER_STORE=hf uv run tracker rebuild`,
    with `--allow-shrink` if step 7 needed it. Then start
-   [the data run](maintainer.md#run-the-data-run-by-hand). The data run refreshes the live
+   [the data run](operations.md#run-the-data-run-by-hand). The data run refreshes the live
    sources only, so without the rebuild a static source keeps its old columns and values.
    Until the data run ends, the new app reads the data of the old version.
 

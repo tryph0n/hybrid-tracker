@@ -2,8 +2,8 @@
 
 import re
 
-import yaml
 from conftest import ROOT
+from workflow_helpers import workflow
 
 
 def build_lines() -> list[str]:
@@ -54,11 +54,6 @@ def test_image_tag_and_build_carry_the_snapshot_revision():
     dockerfile = "\n".join(build_lines())
     assert "ARG SNAPSHOT_REVISION" in dockerfile
     assert "resolve/${SNAPSHOT_REVISION}/events.parquet" in dockerfile
-
-
-def workflow(name):
-    path = ROOT / ".github" / "workflows" / name
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 def test_deploy_starts_on_a_change_of_each_file_the_tag_hashes():

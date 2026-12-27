@@ -117,15 +117,15 @@ The tests check the credit and the translations, not the other texts.
 ### Publish the source
 
 - [ ] If the source needs a secret, add it to the repository secrets, to the step "Refresh
-  live sources" of `data.yml`, to the [Settings](maintainer.md#settings) table and to
+  live sources" of `data.yml`, to the [Settings](operations.md#settings) table and to
   [the list of secrets](high-level-design.md#trust-boundaries-and-permissions). Say how
-  to renew it in [Rotate a credential](maintainer.md#rotate-a-credential). Never write its
+  to renew it in [Rotate a credential](operations.md#rotate-a-credential). Never write its
   value in the repository, a log or an issue.
 - [ ] Raise the minor number of `SCHEMA_VERSION`, with the card entries and the
   `Data-Version` trailer: [Raise the data version](versions.md#raise-the-data-version).
 - [ ] [Run the checks](checks.md). None of them downloads from a source.
 - [ ] After the merge,
-  [run the data run by hand](maintainer.md#run-the-data-run-by-hand). Its summary gives
+  [run the data run by hand](operations.md#run-the-data-run-by-hand). Its summary gives
   the number of rows of the source, or the error that stopped it.
 
 ## How a source runs
@@ -134,7 +134,7 @@ The tests check the credit and the translations, not the other texts.
 raw store, then maps them to a clean table. A mapping fix replays the stored files, so
 it needs no download. The ingest refuses a refresh that loses more than 5% of the
 stored events. A source that fails keeps its last clean table and does not stop the
-others. [Alerts](maintainer.md#alerts) says when an issue reports the failure.
+others. [Alerts](operations.md#alerts) says when an issue reports the failure.
 
 Choose the raw store before you run a command. This one is a local folder:
 
@@ -158,7 +158,7 @@ These are the commands that you run by hand:
 
 A build needs the town names and the threat groups, so start a new store with the
 second command. A local run of EUvsDisinfo needs
-[its two variables](maintainer.md#settings). The data run also uses `history`,
+[its two variables](operations.md#settings). The data run also uses `history`,
 `publish`, `alerts` and `site`: see
 [the command of each job](architecture.md#commands-of-the-data-run).
 
@@ -173,7 +173,7 @@ second command. A local run of EUvsDisinfo needs
 4. Raise the patch number of `SCHEMA_VERSION`:
    [Raise the data version](versions.md#raise-the-data-version).
 5. After the merge, run `TRACKER_STORE=hf uv run tracker rebuild <name>`, then
-   [the data run](maintainer.md#run-the-data-run-by-hand).
+   [the data run](operations.md#run-the-data-run-by-hand).
 
 If the fix removes more than 5% of the events on purpose, add `--allow-shrink` to
 `rebuild`.
@@ -186,7 +186,7 @@ refused files are in the raw store.
 1. Check on the site of the source that the rows are really gone. An outage of the source
    is more likely than a correction, and it ends without you.
 2. Run `TRACKER_STORE=hf uv run tracker rebuild <name> --allow-shrink`.
-3. [Run the data run by hand](maintainer.md#run-the-data-run-by-hand). The error leaves
+3. [Run the data run by hand](operations.md#run-the-data-run-by-hand). The error leaves
    the run summary when the refresh succeeds.
 
 ## Take a new version of Leiden or EuRepoC
@@ -210,7 +210,7 @@ the project reviewed.
    the source table of `README.md`.
 6. After the merge, run `TRACKER_STORE=hf uv run tracker ingest <name>`, because the data
    run downloads a static source only once. Then
-   [run the data run by hand](maintainer.md#run-the-data-run-by-hand).
+   [run the data run by hand](operations.md#run-the-data-run-by-hand).
 
 ## Refresh the town names
 
@@ -232,7 +232,7 @@ The names of the threat groups come from one commit of the
 3. On a local store, run `uv run tracker ingest misp_galaxy`, then `uv run tracker build`.
    Compare the new `threat_actors` table with the published one.
 4. After the merge, run `TRACKER_STORE=hf uv run tracker ingest misp_galaxy`, then
-   [the data run](maintainer.md#run-the-data-run-by-hand).
+   [the data run](operations.md#run-the-data-run-by-hand).
 
 ## Fetch the older days of Stanford
 

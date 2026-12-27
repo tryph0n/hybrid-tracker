@@ -126,11 +126,7 @@ check and their fix:
 | `Tests` | A test fails, or the coverage is under the threshold. | Run `uv run pytest --cov`. It names the failed test and gives the lines that no test runs. |
 | `Tests` | The app catalogue does not follow the code, or a French text breaks a rule. | [Change a text](app.md#change-a-text). |
 | `Docs` | The build gives a warning on a docstring, a page or a changed `schema.py`. | Run the `sphinx-build` command above and read the warning. |
-| `Docs` | A Mermaid diagram has a syntax error. | The log names the page and the number of the diagram in that page. Correct the text of the diagram. |
-| `Docs` | The log says `mermaid-cli failed`. | The diagram is not the cause: read the error under it. If Chromium is missing, run `npm ci --prefix scripts/mermaid` again. |
-| `Docs` | The log names Mermaid versions that do not agree, or a version or range that it cannot read. | Follow the steps of [Upgrade Mermaid or Streamlit](#upgrade-mermaid-or-streamlit). |
-| `Changelog` | The commit that changes `SCHEMA_VERSION` has no `Data-Version` trailer, or a wrong one. | Correct the trailer in the commit message. For a commit on `main`, add a `commit_preprocessors` line to `cliff.toml`. |
-| `Changelog` | A release has no entry for a data version, or an entry with no commit link at its end. | Add the entry or the link to `CHANGELOG.md` ([Release](versions.md#release)). |
+| `Docs` or `Changelog` | A fault in a Mermaid diagram or version, a `Data-Version` trailer, or an entry of `CHANGELOG.md`. | The log names the fix. |
 | `Docker build check` | The image does not build, or the container does not start, answer or warm up. | The log shows the build error or the log of the container. Run `docker build .` and correct the cause. |
 | `Docker build check` | A browser test fails. | The log names the page and the fault. The artifact `browser-screenshots` of the run shows the pages. |
 
@@ -147,9 +143,7 @@ Dependabot opens no pull request for a new major version of
 `@mermaid-js/mermaid-cli`. To move Mermaid to another version:
 
 1. Choose a mermaid-cli version that accepts the new Mermaid version:
-   `npm view @mermaid-js/mermaid-cli@<version> dependencies.mermaid`. The check
-   reads only a caret range from 1.0.0, such as `^12.2.0`. For another form, extend
-   `pin_problem` in `scripts/check_mermaid.py`.
+   `npm view @mermaid-js/mermaid-cli@<version> dependencies.mermaid`.
 2. Write the Mermaid version, as `X.Y.Z`, in `mermaid_version` of `docs/conf.py` and
    in `overrides.mermaid` of `scripts/mermaid/package.json`.
 3. Write the mermaid-cli version in the same `package.json`.
