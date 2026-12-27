@@ -17,7 +17,9 @@ The review of the French text checks the names.
 | category | catégorie |
 | attribution | attribution |
 | Officially attributed (figure) | Attribution officielle |
-| attribution levels | Attribuée par une autorité, Évaluée par les analystes de la source, Revendiquée par un groupe, Aucune attribution dans la source |
+| attribution levels | Attribuée par une autorité, Attribuée par analystes, médias ou autres, Revendiquée par un groupe, Aucune attribution dans la source |
+| assessed (attribution level) | Attribuée par analystes, médias ou autres (meaning: analysts, security researchers, the media, the target or a third party name the state, or the source does not say who names it) |
+| attribution levels (column headers) | Officiel, Évalué, Revendiqué, Aucun (they agree with « niveau d’attribution », which a text near each table says; the feminine Revendiquée cuts the table on a phone) |
 | event status | statut de l’événement |
 | state (a political entity) | État |
 | country | pays |
@@ -90,3 +92,38 @@ The review of the French text checks the names.
 | standard contractual clauses | clauses contractuelles types |
 | EU-U.S. Data Privacy Framework | cadre de protection des données UE-États-Unis |
 | supervisory authority | autorité de contrôle |
+| date precision | précision de la date (Jour, Approximatif, Mois, Année) |
+| place precision | précision du lieu (Exact, Lieu, Pays, Mer, Région: one short word each, so that the six columns show whole on a phone) |
+| region (a part of a country in EODI, several countries in EuRepoC and CEDB) | région |
+| section, part (of a page) | section, partie |
+| permission, request (to a source) | autorisation, demande |
+| terms (of a source), Terms today (column) | conditions, Conditions actuelles |
+| check (a dataset, to choose it or not) | examiner |
+| Checked (column of dates), not checked | Vérifié le, non vérifié |
+| run, data run | exécution, exécution du traitement des données |
+| build (step of the data run) | assemblage |
+| monitor (of the daily run) | service de surveillance |
+| adapter (of a source) | adaptateur |
+| mapping (of the files of a source to the columns) | conversion |
+| record (of a source) | enregistrement |
+| row (of a table or a file) | ligne |
+| match, match rule | correspondre, règle de correspondance |
+| by hand, labelled by hand | à la main, annoté à la main |
+| review (of a record, of a new version) | vérification |
+| workbook, sheet | classeur, feuille |
+| reference dataset | jeu de données de référence |
+| data dictionary | dictionnaire de données |
+| homepage (of a source) | page web |
+| digest (SHA-256) | empreinte |
+| version tag | étiquette de version |
+| alert issue | issue d’alerte (feminine) |
+| case, headline, claim (EUvsDisinfo) | cas, titre, affirmation (never revendication) |
+| settled attribution (EuRepoC) | attribution retenue |
+| codebook (EuRepoC) | guide de codage |
+| cyber event | événement cyber |
+| hijacking (EuRepoC) | détournement |
+| ransomware | rançongiciel |
+| town, section of a town | localité, quartier |
+| seat of an administrative division | chef-lieu |
+| suspected state sponsor | État soupçonné de soutenir le groupe |
+| spoofing (GNSS) | leurrage |
