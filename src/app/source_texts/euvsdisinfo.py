@@ -54,8 +54,8 @@ def text() -> SourceText:
                     "EUvsDisinfo chooses the claims that it records. It gives each case "
                     "a date, a headline and the countries that the claim is about. The "
                     "project does not check these choices. A reader can look up a case "
-                    "in the [list of EUvsDisinfo](%(cases)s): each row of the table "
-                    "gives the address of the page of the case.",
+                    "in the [list of EUvsDisinfo](%(cases)s): each row of the "
+                    "project's table gives the address of the page of the case.",
                     cases=CASES_URL,
                 ),
             ),

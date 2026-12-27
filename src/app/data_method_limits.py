@@ -91,7 +91,7 @@ def limits(listed_sources: list[str]) -> list[str]:
                 "The data shown for a source can be older than the source: between two "
                 "refreshes, or after a failed one, which keeps the last good data. "
                 "%(sources)s gives the time of the download that the data comes from, "
-                "and %(freshness)s the time of the last download that worked.",
+                "and %(freshness)s the time of the last fetch that worked.",
                 sources=section_link("sources"),
                 freshness=section_link("freshness-of-each-source"),
             ),

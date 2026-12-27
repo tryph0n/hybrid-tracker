@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 14:22+0100\n"
+"POT-Creation-Date: 2026-12-27 14:25+0100\n"
 "PO-Revision-Date: 2026-12-23 00:28+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -104,7 +104,7 @@ msgstr "Type d’acteur autre que Criminal, Terrorist ou Hobbyist"
 
 #: src/app/data_limits.py:61
 msgid "An event type other than Undetermined: published"
-msgstr "Un type d’événement autre qu’Undetermined : publié"
+msgstr "Un type d’événement autre qu’Undetermined : lignes publiées"
 
 #: src/app/data_limits.py:64
 msgid "Incidents that the source serves"
@@ -116,7 +116,7 @@ msgstr "Une date de début"
 
 #: src/app/data_limits.py:69
 msgid "A receiver on the European list, or a European region code"
-msgstr "Un destinataire de la liste européenne, ou un code de région européenne"
+msgstr "Une cible sur la liste européenne, ou un code de région européenne"
 
 #: src/app/data_limits.py:75
 msgid ""
@@ -128,15 +128,15 @@ msgstr ""
 
 #: src/app/data_limits.py:82
 msgid "An incident type other than \"Not available\": published"
-msgstr "Un type d’incident autre que « Not available » : publié"
+msgstr "Un type d’incident autre que « Not available » : incidents publiés"
 
 #: src/app/data_limits.py:85
 msgid "Rows that the source serves, all published"
 msgstr "Lignes que la source fournit, toutes publiées"
 
 #: src/app/data_limits.py:86
-msgid "Rows of the `EventData` sheet"
-msgstr "Lignes de la feuille `EventData`"
+msgid "Rows of the EventData sheet"
+msgstr "Lignes de la feuille EventData"
 
 #: src/app/data_limits.py:90
 msgid ""
@@ -219,12 +219,13 @@ msgstr ""
 
 #: src/app/data_limits.py:163
 msgid ""
-"A pair matches only when both rows have coordinates, or when the place of"
-" one row, below the country, is close to the title of the other."
+"A pair can match only when both rows have coordinates, or when the title "
+"of one row names the place of the other, give or take a few letters, and "
+"this place is finer than the country."
 msgstr ""
-"Une paire correspond seulement quand les deux lignes ont des coordonnées,"
-" ou quand le lieu d’une ligne, plus précis que le pays, est proche du "
-"titre de l’autre."
+"Une paire ne peut correspondre que dans deux cas : les deux lignes ont "
+"des coordonnées, ou le titre de l’une nomme, à quelques lettres près, le "
+"lieu de l’autre, et ce lieu est plus précis que le pays."
 
 #: src/app/data_limits.py:171
 #, python-format
@@ -276,12 +277,13 @@ msgstr ""
 
 #: src/app/data_limits.py:213
 msgid ""
-"23 EuRepoC incidents with a European receiver, a kept initiator and an "
-"incident type, and no start date: the tracker cannot place them in time."
+"23 EuRepoC incidents with a European receiver, an initiator that the "
+"filters keep and an incident type, and no start date: the tracker cannot "
+"place them in time."
 msgstr ""
-"23 incidents d’EuRepoC avec un destinataire européen, un initiateur "
-"retenu et un type d’incident, mais sans date de début : le tracker ne "
-"peut pas les situer dans le temps."
+"23 incidents d’EuRepoC avec une cible européenne, un initiateur que les "
+"filtres gardent et un type d’incident, mais sans date de début : le "
+"tracker ne peut pas les situer dans le temps."
 
 #: src/app/data_limits.py:221
 msgid ""
@@ -325,20 +327,19 @@ msgstr "Feuille `Excluded` de Leiden"
 
 #: src/app/data_limits.py:258
 msgid ""
-"The Leiden dataset lists in a separate sheet 78 incidents of 2022 to 2025"
-" that its author leaves out of the dataset; the reasons that the sheet "
-"gives include no clear link with Russia. The tracker takes the rows of "
-"the dataset only, because the inclusion rule takes the events that a "
+"The Leiden workbook lists in a separate sheet 78 incidents of 2022 to "
+"2025 that its author leaves out of the dataset; the reasons that the "
+"sheet gives include no clear link with Russia. The tracker takes the rows"
+" of the dataset only, because the inclusion rule takes the events that a "
 "source records, and the author does not record these as events of the "
 "dataset."
 msgstr ""
-"Le jeu de données de Leiden liste dans une feuille séparée 78 incidents "
-"de 2022 à 2025 que son auteur laisse hors du jeu de données ; parmi les "
-"raisons que donne la feuille figure l’absence de lien clair avec la "
-"Russie. Le tracker ne prend que les lignes du jeu de données, parce que "
-"la règle d’inclusion retient les événements qu’une source enregistre, et "
-"que l’auteur n’enregistre pas ceux-ci comme des événements du jeu de "
-"données."
+"Le classeur de Leiden liste dans une feuille séparée 78 incidents de 2022"
+" à 2025 que son auteur laisse hors du jeu de données ; parmi les raisons "
+"que donne la feuille figure l’absence de lien clair avec la Russie. Le "
+"tracker ne prend que les lignes du jeu de données, parce que la règle "
+"d’inclusion retient les événements qu’une source enregistre, et que "
+"l’auteur n’enregistre pas ceux-ci comme des événements du jeu de données."
 
 #: src/app/data_limits.py:268
 msgid "Stanford days with no row"
@@ -526,13 +527,13 @@ msgid ""
 "The data shown for a source can be older than the source: between two "
 "refreshes, or after a failed one, which keeps the last good data. "
 "%(sources)s gives the time of the download that the data comes from, and "
-"%(freshness)s the time of the last download that worked."
+"%(freshness)s the time of the last fetch that worked."
 msgstr ""
 "Les données affichées pour une source peuvent être plus anciennes que la "
 "source : entre deux actualisations, ou après l’échec d’une actualisation,"
 " qui laisse en place les dernières données valides. La section "
 "%(sources)s donne l’heure du téléchargement d’où viennent les données, et"
-" la section %(freshness)s celle du dernier téléchargement réussi."
+" la section %(freshness)s celle de la dernière récupération réussie."
 
 #: src/app/data_method_limits.py:102
 #, python-format
@@ -1495,9 +1496,9 @@ msgstr ""
 "visent, à partir de %(year)s, quand leur catégorie est dans le périmètre "
 "et qu’une source utilisée les enregistre. L’attribution n’entre pas en "
 "compte : un événement que personne n’attribue est aussi dans les données."
-" L’attribution `none` signifie qu’aucun État n’est nommé, ou seulement un"
-" soupçon, et alors `actors` est vide. Le terrorisme et la criminalité de "
-"droit commun sans lien avec un État restent exclus."
+" L’attribution `none` signifie qu’aucun État n’est nommé, ou que la "
+"source n’exprime qu’un soupçon, et alors `actors` est vide. Le terrorisme"
+" et la criminalité de droit commun sans lien avec un État restent exclus."
 
 #: src/app/page_data.py:328
 msgid ""
@@ -2410,14 +2411,14 @@ msgid ""
 "EUvsDisinfo chooses the claims that it records. It gives each case a "
 "date, a headline and the countries that the claim is about. The project "
 "does not check these choices. A reader can look up a case in the [list of"
-" EUvsDisinfo](%(cases)s): each row of the table gives the address of the "
-"page of the case."
+" EUvsDisinfo](%(cases)s): each row of the project's table gives the "
+"address of the page of the case."
 msgstr ""
 "EUvsDisinfo choisit les affirmations qu’il enregistre. Il donne à chaque "
 "cas une date, un titre et les pays dont parle l’affirmation. Le projet ne"
 " vérifie pas ces choix. Un lecteur peut retrouver un cas dans la [liste "
-"d’EUvsDisinfo](%(cases)s) : chaque ligne de la table donne l’adresse de "
-"la page du cas."
+"d’EUvsDisinfo](%(cases)s) : chaque ligne de la table du projet donne "
+"l’adresse de la page du cas."
 
 #: src/app/source_texts/euvsdisinfo.py:67
 #, python-format
@@ -2431,9 +2432,9 @@ msgid ""
 msgstr ""
 "Le projet [garde](%(code)s) l’identifiant, la date, le titre, les pays et"
 " l’adresse de la page de chaque cas à partir de %(year)s. La date est le "
-"jour en temps UTC. Les pays deviennent des codes à deux lettres : `Baltic"
-" states` donne trois codes, et une partie de la Géorgie (`Georgian region"
-" of Abkhazia`) donne le code de la Géorgie. Toute autre région (`EU`) et "
+"jour en UTC. Les pays deviennent des codes à deux lettres : `Baltic "
+"states` donne trois codes, et une partie de la Géorgie (`Georgian region "
+"of Abkhazia`) donne le code de la Géorgie. Toute autre région (`EU`) et "
 "un ancien État (`USSR`) n’en donnent aucun : un cas qui ne nomme rien "
 "d’autre n’a donc pas de pays."
 
@@ -2705,7 +2706,7 @@ msgstr ""
 #: src/app/source_texts/misp_galaxy.py:49
 #, python-format
 msgid ""
-"The list is one JSON file on GitHub, which changes at any time. The "
+"The list is one JSON file on GitHub, which can change at any time. The "
 "project reads the file `%(file)s` of [one commit](%(url)s), `%(commit)s`,"
 " and rejects a download with another SHA-256 digest."
 msgstr ""

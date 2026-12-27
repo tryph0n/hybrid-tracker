@@ -46,7 +46,7 @@ def text() -> ReferenceText:
             Item(
                 (),
                 lazy_gettext(
-                    "The list is one JSON file on GitHub, which changes at any time. "
+                    "The list is one JSON file on GitHub, which can change at any time. "
                     "The project reads the file `%(file)s` of [one "
                     "commit](%(url)s), `%(commit)s`, and rejects a download with "
                     "another SHA-256 digest.",

@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 14:22+0100\n"
+"POT-Creation-Date: 2026-12-27 14:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -125,7 +125,7 @@ msgid "Rows that the source serves, all published"
 msgstr ""
 
 #: src/app/data_limits.py:86
-msgid "Rows of the `EventData` sheet"
+msgid "Rows of the EventData sheet"
 msgstr ""
 
 #: src/app/data_limits.py:90
@@ -185,8 +185,9 @@ msgstr ""
 
 #: src/app/data_limits.py:163
 msgid ""
-"A pair matches only when both rows have coordinates, or when the place of"
-" one row, below the country, is close to the title of the other."
+"A pair can match only when both rows have coordinates, or when the title "
+"of one row names the place of the other, give or take a few letters, and "
+"this place is finer than the country."
 msgstr ""
 
 #: src/app/data_limits.py:171
@@ -223,8 +224,9 @@ msgstr ""
 
 #: src/app/data_limits.py:213
 msgid ""
-"23 EuRepoC incidents with a European receiver, a kept initiator and an "
-"incident type, and no start date: the tracker cannot place them in time."
+"23 EuRepoC incidents with a European receiver, an initiator that the "
+"filters keep and an incident type, and no start date: the tracker cannot "
+"place them in time."
 msgstr ""
 
 #: src/app/data_limits.py:221
@@ -259,10 +261,10 @@ msgstr ""
 
 #: src/app/data_limits.py:258
 msgid ""
-"The Leiden dataset lists in a separate sheet 78 incidents of 2022 to 2025"
-" that its author leaves out of the dataset; the reasons that the sheet "
-"gives include no clear link with Russia. The tracker takes the rows of "
-"the dataset only, because the inclusion rule takes the events that a "
+"The Leiden workbook lists in a separate sheet 78 incidents of 2022 to "
+"2025 that its author leaves out of the dataset; the reasons that the "
+"sheet gives include no clear link with Russia. The tracker takes the rows"
+" of the dataset only, because the inclusion rule takes the events that a "
 "source records, and the author does not record these as events of the "
 "dataset."
 msgstr ""
@@ -407,7 +409,7 @@ msgid ""
 "The data shown for a source can be older than the source: between two "
 "refreshes, or after a failed one, which keeps the last good data. "
 "%(sources)s gives the time of the download that the data comes from, and "
-"%(freshness)s the time of the last download that worked."
+"%(freshness)s the time of the last fetch that worked."
 msgstr ""
 
 #: src/app/data_method_limits.py:102
@@ -1857,8 +1859,8 @@ msgid ""
 "EUvsDisinfo chooses the claims that it records. It gives each case a "
 "date, a headline and the countries that the claim is about. The project "
 "does not check these choices. A reader can look up a case in the [list of"
-" EUvsDisinfo](%(cases)s): each row of the table gives the address of the "
-"page of the case."
+" EUvsDisinfo](%(cases)s): each row of the project's table gives the "
+"address of the page of the case."
 msgstr ""
 
 #: src/app/source_texts/euvsdisinfo.py:67
@@ -2051,7 +2053,7 @@ msgstr ""
 #: src/app/source_texts/misp_galaxy.py:49
 #, python-format
 msgid ""
-"The list is one JSON file on GitHub, which changes at any time. The "
+"The list is one JSON file on GitHub, which can change at any time. The "
 "project reads the file `%(file)s` of [one commit](%(url)s), `%(commit)s`,"
 " and rejects a download with another SHA-256 digest."
 msgstr ""

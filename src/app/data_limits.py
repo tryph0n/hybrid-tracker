@@ -83,7 +83,7 @@ STEPS = [
         457,
     ),
     Step("eodi", lazy_gettext("Rows that the source serves, all published"), 438),
-    Step("leiden", lazy_gettext("Rows of the `EventData` sheet"), 169),
+    Step("leiden", lazy_gettext("Rows of the EventData sheet"), 169),
     Step(
         "leiden",
         lazy_gettext(
@@ -160,9 +160,9 @@ TWICE_ITEMS = [
     Item(
         TWICE_SOURCES,
         lazy_gettext(
-            "A pair matches only when both rows have coordinates, or when the "
-            "place of one row, below the country, is close to the title of the "
-            "other."
+            "A pair can match only when both rows have coordinates, or when the "
+            "title of one row names the place of the other, give or take a few "
+            "letters, and this place is finer than the country."
         ),
     ),
     Item(
@@ -210,9 +210,9 @@ FILTER_ITEMS = [
     Item(
         ("eurepoc",),
         lazy_gettext(
-            "23 EuRepoC incidents with a European receiver, a kept initiator and "
-            "an incident type, and no start date: the tracker cannot place them "
-            "in time."
+            "23 EuRepoC incidents with a European receiver, an initiator that the "
+            "filters keep and an incident type, and no start date: the tracker "
+            "cannot place them in time."
         ),
     ),
     Item(
@@ -255,7 +255,7 @@ SOURCE_PARTS = [
         "leiden",
         lazy_gettext("Leiden `Excluded` sheet"),
         lazy_gettext(
-            "The Leiden dataset lists in a separate sheet 78 incidents of 2022 "
+            "The Leiden workbook lists in a separate sheet 78 incidents of 2022 "
             "to 2025 that its author leaves out of the dataset; the reasons that "
             "the sheet gives include no clear link with Russia. The tracker "
             "takes the rows of the dataset only, because the inclusion rule "
