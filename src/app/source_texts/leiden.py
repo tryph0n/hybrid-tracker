@@ -39,10 +39,9 @@ def text() -> SourceText:
             Item(
                 (),
                 lazy_gettext(
-                    "The author publishes versions of one [Excel "
-                    "workbook](%(dataset)s) on Harvard Dataverse. The project reads "
-                    "the sheet `EventData` of version %(version)s. A newer version "
-                    "enters the data only after a review.",
+                    "The project reads the sheet `EventData` of version %(version)s of "
+                    "the [Excel workbook](%(dataset)s) on Harvard Dataverse. A newer "
+                    "version enters the data only after a review.",
                     dataset=adapter.DATASET_URL,
                     version=adapter.PINNED_VERSION,
                 ),
@@ -52,13 +51,12 @@ def text() -> SourceText:
             Item(
                 (),
                 lazy_gettext(
-                    "The sheet `ReadMe` of the [workbook](%(dataset)s) gives the rules. "
-                    "An incident is in the dataset for at least one of three reasons: "
-                    "authorities or politicians linked it to Russia, it seems to fit a "
-                    "pattern of similar incidents that officials suspected Russia of, "
-                    "or journalists found hard evidence of a link to Russia. No column "
-                    "says which reason applies. The same sheet defines the types of "
-                    "incident.",
+                    "The sheet `ReadMe` of the [workbook](%(dataset)s) defines the types "
+                    "of incident and gives three reasons to list one, of which at "
+                    "least one applies: authorities or politicians linked it to "
+                    "Russia, it seems to fit a pattern of similar incidents that "
+                    "officials suspected Russia of, or journalists found hard "
+                    "evidence of a link to Russia. No column says which one.",
                     dataset=adapter.DATASET_URL,
                 ),
             ),
@@ -112,8 +110,9 @@ def text() -> SourceText:
             Item(
                 (),
                 lazy_gettext(
-                    "It gives the month in which an incident starts, or only the year, "
-                    "and a country or a sea as the place (see %(places)s). %(limits)s "
+                    "It gives only the month or the year in which an incident starts, "
+                    "and one or more countries or seas as the place (see %(places)s). "
+                    "%(limits)s "
                     "covers the incidents that the author leaves out and the long "
                     "operations that fill several rows.",
                     places=section_link("places"),

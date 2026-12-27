@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 09:01+0100\n"
+"POT-Creation-Date: 2026-12-27 09:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1501,8 +1501,8 @@ msgstr ""
 #, python-format
 msgid ""
 "The project reads two CSV files of [version %(version)s on "
-"Zenodo](%(record)s). One has a row for each incident. The other has the "
-"attributions: the public statements on who is responsible. A newer "
+"Zenodo](%(record)s): one has a row for each incident, the other the "
+"attributions, the public statements on who is responsible. A newer "
 "version enters the data only after a review."
 msgstr ""
 
@@ -1523,10 +1523,10 @@ msgid ""
 "The project [keeps the incidents](%(code)s) from %(year)s on with a "
 "target in Europe. It leaves out an incident when each attribution names a"
 " criminal, a terrorist, an individual hacker or a hacker for hire with no"
-" state link. An incident with no attribution stays."
+" state link."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:87
+#: src/app/source_texts/eurepoc.py:86
 #, python-format
 msgid ""
 "Each event is in the domain \"%(cyber)s\" and gets the first category "
@@ -1535,17 +1535,17 @@ msgid ""
 "types. The status is always \"%(confirmed)s\"."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:102
+#: src/app/source_texts/eurepoc.py:101
 #, python-format
 msgid ""
-"The project reads the settled attribution, or all of them when none is "
-"settled, and keeps the strongest: \"%(official)s\", then "
-"\"%(assessed)s\", then \"%(claimed)s\" (see %(definitions)s). Here "
-"\"%(assessed)s\" stands for a statement of security researchers, the "
-"target, the media or a third party. For an authority, the field "
-"\"%(attributed_by)s\" gives the office and not the name of a person. The "
-"field \"%(group)s\" holds a name only when the project's [list of "
-"groups](%(groups)s) has it."
+"The project reads the settled attribution, or all the others when none is"
+" settled or when it names a criminal, and keeps the strongest: "
+"\"%(official)s\", then \"%(assessed)s\", then \"%(claimed)s\" (see "
+"%(definitions)s). Here \"%(assessed)s\" stands for a statement of "
+"security researchers, the target, the media or a third party. For an "
+"authority, the field \"%(attributed_by)s\" gives the office, not the "
+"person. The field \"%(group)s\" holds a name only when the project's "
+"[list of groups](%(groups)s) has it."
 msgstr ""
 
 #: src/app/source_texts/eurepoc.py:124
@@ -1583,23 +1583,23 @@ msgstr ""
 #: src/app/source_texts/leiden.py:42
 #, python-format
 msgid ""
-"The author publishes versions of one [Excel workbook](%(dataset)s) on "
-"Harvard Dataverse. The project reads the sheet `EventData` of version "
-"%(version)s. A newer version enters the data only after a review."
+"The project reads the sheet `EventData` of version %(version)s of the "
+"[Excel workbook](%(dataset)s) on Harvard Dataverse. A newer version "
+"enters the data only after a review."
 msgstr ""
 
-#: src/app/source_texts/leiden.py:55
+#: src/app/source_texts/leiden.py:54
 #, python-format
 msgid ""
-"The sheet `ReadMe` of the [workbook](%(dataset)s) gives the rules. An "
-"incident is in the dataset for at least one of three reasons: authorities"
-" or politicians linked it to Russia, it seems to fit a pattern of similar"
-" incidents that officials suspected Russia of, or journalists found hard "
-"evidence of a link to Russia. No column says which reason applies. The "
-"same sheet defines the types of incident."
+"The sheet `ReadMe` of the [workbook](%(dataset)s) defines the types of "
+"incident and gives three reasons to list one, of which at least one "
+"applies: authorities or politicians linked it to Russia, it seems to fit "
+"a pattern of similar incidents that officials suspected Russia of, or "
+"journalists found hard evidence of a link to Russia. No column says which"
+" one."
 msgstr ""
 
-#: src/app/source_texts/leiden.py:70
+#: src/app/source_texts/leiden.py:68
 #, python-format
 msgid ""
 "The project [turns each type into a category](%(code)s). \"Terrorism\" "
@@ -1611,7 +1611,7 @@ msgid ""
 "author gives."
 msgstr ""
 
-#: src/app/source_texts/leiden.py:89
+#: src/app/source_texts/leiden.py:87
 #, python-format
 msgid ""
 "Each event gets the status \"%(confirmed)s\". Its state is Russia, with "
@@ -1621,7 +1621,7 @@ msgid ""
 "the workbook are not in the data."
 msgstr ""
 
-#: src/app/source_texts/leiden.py:104
+#: src/app/source_texts/leiden.py:102
 #, python-format
 msgid ""
 "The author writes in the [workbook](%(dataset)s) that the data "
@@ -1630,16 +1630,16 @@ msgid ""
 "to the invasion."
 msgstr ""
 
-#: src/app/source_texts/leiden.py:115
+#: src/app/source_texts/leiden.py:113
 #, python-format
 msgid ""
-"It gives the month in which an incident starts, or only the year, and a "
-"country or a sea as the place (see %(places)s). %(limits)s covers the "
-"incidents that the author leaves out and the long operations that fill "
-"several rows."
+"It gives only the month or the year in which an incident starts, and one "
+"or more countries or seas as the place (see %(places)s). %(limits)s "
+"covers the incidents that the author leaves out and the long operations "
+"that fill several rows."
 msgstr ""
 
-#: src/app/source_texts/leiden.py:126
+#: src/app/source_texts/leiden.py:125
 #, python-format
 msgid ""
 "The incidents have no number in the workbook, so the [id of an "

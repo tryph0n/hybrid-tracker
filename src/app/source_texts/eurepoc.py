@@ -44,9 +44,9 @@ def text() -> SourceText:
                 (),
                 lazy_gettext(
                     "The project reads two CSV files of [version %(version)s on "
-                    "Zenodo](%(record)s). One has a row for each incident. The other "
-                    "has the attributions: the public statements on who is "
-                    "responsible. A newer version enters the data only after a review.",
+                    "Zenodo](%(record)s): one has a row for each incident, the other "
+                    "the attributions, the public statements on who is responsible. "
+                    "A newer version enters the data only after a review.",
                     version=adapter.PINNED_VERSION,
                     record=adapter.RECORD_PAGE,
                 ),
@@ -75,8 +75,7 @@ def text() -> SourceText:
                     "The project [keeps the incidents](%(code)s) from %(year)s on with "
                     "a target in Europe. It leaves out an incident when each "
                     "attribution names a criminal, a terrorist, an individual hacker "
-                    "or a hacker for hire with no state link. An incident with no "
-                    "attribution stays.",
+                    "or a hacker for hire with no state link.",
                     code=code_url(adapter),
                     year=SCOPE_START.year,
                 ),
@@ -99,13 +98,14 @@ def text() -> SourceText:
             Item(
                 (),
                 lazy_gettext(
-                    "The project reads the settled attribution, or all of them when "
-                    "none is settled, and keeps the strongest: "
+                    "The project reads the settled attribution, or all the others "
+                    "when none is settled or when it names a criminal, and keeps "
+                    "the strongest: "
                     '"%(official)s", then "%(assessed)s", then "%(claimed)s" (see '
                     '%(definitions)s). Here "%(assessed)s" stands for a statement of '
                     "security researchers, the target, the media or a third party. For "
-                    'an authority, the field "%(attributed_by)s" gives the office and '
-                    'not the name of a person. The field "%(group)s" holds a name only '
+                    'an authority, the field "%(attributed_by)s" gives the office, not '
+                    'the person. The field "%(group)s" holds a name only '
                     "when the project's [list of groups](%(groups)s) has it.",
                     official=ATTRIBUTION_LABELS["official"],
                     assessed=ATTRIBUTION_LABELS["assessed"],
