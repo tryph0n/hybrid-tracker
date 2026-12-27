@@ -8,7 +8,7 @@ that draws the page changes.
 
 from collections.abc import Callable
 
-from app.source_texts import eodi, eurepoc, leiden
+from app.source_texts import eodi, eurepoc, geonames, leiden, misp_galaxy
 from app.source_texts.base import ReferenceText, SourceText
 
 SOURCE_TEXTS: dict[str, Callable[[], SourceText]] = {
@@ -22,5 +22,8 @@ A function builds it at each call, because a link to a section of the page or a
 number is written in the language of the session.
 """
 
-REFERENCE_TEXTS: dict[str, Callable[[], ReferenceText]] = {}
+REFERENCE_TEXTS: dict[str, Callable[[], ReferenceText]] = {
+    "geonames": geonames.text,
+    "misp_galaxy": misp_galaxy.text,
+}
 """The text of each entry of `REFERENCES`, by its key, built in the same way."""

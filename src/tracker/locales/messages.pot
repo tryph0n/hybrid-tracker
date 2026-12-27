@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 11:40+0100\n"
+"POT-Creation-Date: 2026-12-27 11:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1601,6 +1601,77 @@ msgstr ""
 msgid "For an incident that CEDB also records, see %(limits)s and %(made)s."
 msgstr ""
 
+#: src/app/source_texts/geonames.py:25
+#, python-format
+msgid ""
+"[By hand](%(steps)s); a data run downloads the file only when the project"
+" has no copy of it"
+msgstr ""
+
+#: src/app/source_texts/geonames.py:34
+#, python-format
+msgid ""
+"GeoNames is a [database of place names](%(about)s) of the whole world, "
+"with the coordinates of each place. It records no incidents. The project "
+"uses its list of towns to place an event on the map when a source gives "
+"only the name of a town."
+msgstr ""
+
+#: src/app/source_texts/geonames.py:46
+#, python-format
+msgid ""
+"The project reads the file `%(file)s`. The [readme](%(readme)s) says that"
+" it holds \"%(content)s\": the towns of more than 500 inhabitants, and "
+"smaller ones that are the seat of an administrative division."
+msgstr ""
+
+#: src/app/source_texts/geonames.py:58
+#, python-format
+msgid ""
+"GeoNames [exports its data every day](%(about)s), and the file has no "
+"version number. So the project keeps each copy that it downloads, with "
+"its date and its SHA-256 digest, and reads the latest one."
+msgstr ""
+
+#: src/app/source_texts/geonames.py:70
+#, python-format
+msgid ""
+"GeoNames [joins the data of many publishers](%(origin)s), such as "
+"national mapping agencies and statistics offices, and its users can "
+"[correct or add a place](%(manual)s). One [code](%(codes)s) gives the "
+"type of each place, for example a capital, a section of a town or an "
+"abandoned place."
+msgstr ""
+
+#: src/app/source_texts/geonames.py:85
+#, python-format
+msgid ""
+"The project [leaves out](%(code)s) the sections of a town, the abandoned,"
+" historical and destroyed places, and the former capitals. It looks for "
+"the name in the country of the event, and ignores case and accents. When "
+"several places have the name, it takes one for which this is the main "
+"name, then the one with the larger population, then a capital before the "
+"seat of a division and any other place, then the one with the lower "
+"GeoNames number."
+msgstr ""
+
+#: src/app/source_texts/geonames.py:98
+#, python-format
+msgid ""
+"The event gets the coordinates of that place, and its column "
+"`geo_precision` [says `place`](%(columns)s). Coordinates that a source "
+"gives never change."
+msgstr ""
+
+#: src/app/source_texts/geonames.py:109
+#, python-format
+msgid ""
+"GeoNames gives its data \"%(no_warranty)s\" ([readme](%(readme)s)). It "
+"has one point for each town, which is not the site of the event. An event"
+" gets no coordinates when the file does not have its town, or has it only"
+" under another spelling. See also %(limits)s and %(places)s."
+msgstr ""
+
 #: src/app/source_texts/leiden.py:29
 #, python-format
 msgid ""
@@ -1675,6 +1746,67 @@ msgid ""
 "The incidents have no number in the workbook, so the [id of an "
 "event](%(ids)s) comes from its year, month, title and place. It changes "
 "when a new version edits one of them."
+msgstr ""
+
+#: src/app/source_texts/misp_galaxy.py:25
+#, python-format
+msgid "[By hand](%(steps)s), with a change of the code"
+msgstr ""
+
+#: src/app/source_texts/misp_galaxy.py:33
+#, python-format
+msgid ""
+"The MISP galaxy is a set of public lists on cyber threats, made for "
+"[MISP](%(misp)s), an open-source platform to share threat information. "
+"The project reads the list of [threat actors](%(actors)s): "
+"\"%(description)s\" It gives the other names of a group and, for some "
+"groups, a country. It records no incidents."
+msgstr ""
+
+#: src/app/source_texts/misp_galaxy.py:49
+#, python-format
+msgid ""
+"The list is one JSON file on GitHub, which changes at any time. The "
+"project reads the file `%(file)s` of [one commit](%(url)s), `%(commit)s`,"
+" and rejects a download with another SHA-256 digest."
+msgstr ""
+
+#: src/app/source_texts/misp_galaxy.py:63
+#, python-format
+msgid ""
+"The list is edited by hand, and anyone can propose a change. Its "
+"[rules](%(rules)s) recommend the original source as the reference of a "
+"group. They describe the country as the origin of the group and give it a"
+" level of confidence. The suspected state sponsor comes from the site of "
+"the Council on Foreign Relations, cfr.org."
+msgstr ""
+
+#: src/app/source_texts/misp_galaxy.py:76
+#, python-format
+msgid ""
+"The project [keeps](%(code)s) the names, the country and the suspected "
+"state sponsor of each group, without the level of confidence. When the "
+"list has no country for a group, the project can add one from a public "
+"page. The table [`threat_actors`](%(table)s) then names the page and "
+"quotes it."
+msgstr ""
+
+#: src/app/source_texts/misp_galaxy.py:88
+#, python-format
+msgid ""
+"When a source attributes an incident to a group of this table, the field "
+"\"%(group)s\" of the event gets the main name of the group. A name that "
+"is not in the table is left out, because it can be the name of a person. "
+"So is a name that two groups share."
+msgstr ""
+
+#: src/app/source_texts/misp_galaxy.py:100
+#, python-format
+msgid ""
+"The country is where the group is based. It is [not proof](%(table)s) "
+"that this state sponsors the group, and the project never takes the state"
+" or the attribution of an event from it. A group that entered the list "
+"after the commit is not in the data."
 msgstr ""
 
 #: src/tracker/display/basemap.py:67

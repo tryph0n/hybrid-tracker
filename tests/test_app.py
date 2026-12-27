@@ -12,6 +12,7 @@ import threading
 import zipfile
 from collections.abc import Callable
 from datetime import date
+from itertools import pairwise
 from unittest.mock import create_autospec
 from urllib.parse import parse_qs
 
@@ -749,6 +750,35 @@ def test_the_page_shows_the_section_of_eodi_with_its_links_and_its_five_parts(
         facts.value
     )
     assert [part.type for part in parts] == ["markdown"] * 5
+
+
+def test_the_section_of_the_misp_galaxy_links_both_datasets_and_that_of_geonames_none(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    drawn = list(page_column(at).children.values())
+    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
+    ends = [anchors.index(name) for name in ("geonames", "misp_galaxy", "places")]
+    sections = [drawn[start:end] for start, end in pairwise(ends)]
+    assert [section[0].value for section in sections] == [
+        "GeoNames populated places (cities500)",
+        "MISP galaxy, threat-actor cluster",
+    ]
+    facts_and_five_parts = ["markdown"] * 6
+    assert [[element.type for element in section[1:]] for section in sections] == [
+        facts_and_five_parts
+    ] * 2
+    assert [
+        re.findall(
+            r"\(https://huggingface\.co/datasets/([^)]*)\)",
+            " ".join(element.value for element in section),
+        )
+        for section in sections
+    ] == [
+        [],
+        ["sam-bot/europe-hybrid-incidents", "sam-bot/europe-hybrid-incidents-nc"],
+    ]
 
 
 def docs_targets() -> set[str]:
@@ -4459,7 +4489,7 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     french_data = open_page(french, "data")
     i18n.set_language_provider(lambda: "en")
     english_data = open_page(english, "data")
-    names = set(SHOWN_NAMES.values())
+    names = {*SHOWN_NAMES.values(), *(r.title for r in REFERENCES.values())}
     assert [
         t for t in page_texts(french_data) if "[fr]" not in t and t not in names
     ] == []

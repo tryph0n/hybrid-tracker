@@ -80,7 +80,7 @@ def test_a_reference_dataset_gives_its_own_update_mode_and_the_datasets_that_hol
 def test_an_open_source_links_the_two_datasets_that_hold_its_rows(monkeypatch):
     monkeypatch.setattr(data_sources, "SOURCE_TEXTS", {"leiden": source_text})
 
-    [leiden] = data_sources.sections(["leiden"])
+    [leiden, *_] = data_sources.sections(["leiden"])
 
     assert leiden.texts[0].splitlines()[-1] == BOTH_DATASETS
 
