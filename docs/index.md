@@ -24,6 +24,10 @@ Decision records <decisions/index>
 :hidden:
 
 maintainer
+add-a-source
+app
+checks
+versions
 ```
 
 ```{toctree}

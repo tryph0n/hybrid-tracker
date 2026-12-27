@@ -1,0 +1,215 @@
+# Run the checks
+
+Run these commands before a push. They are the commands of the checks that each
+pull request must pass, from `.github/workflows/ci.yml`:
+
+```bash
+# Install once for the four checks below
+uv sync --locked --group docs
+
+# Lint
+uv run ruff check . && uv run ruff format --check .
+uv run --locked mypy
+
+# Tests
+uv run python scripts/check_translations.py app
+uv run pybabel compile -d src/tracker/locales
+uv run pytest -n auto --cov
+
+# Docs
+uv run sphinx-build -W --keep-going -b html docs docs/_build/html
+npm ci --prefix scripts/mermaid
+uv run python scripts/check_mermaid.py
+
+# Changelog (needs the full history and the tags)
+uv run python scripts/check_changelog.py
+uv run pytest tests/test_changelog_draft.py::test_the_history_gives_the_eight_data_entries_once_each
+```
+
+The fifth check, `Docker build check`, builds the image, starts it and
+[runs the browser tests](#run-the-browser-tests) against it. `Docs` waits for
+`Lint`, and the other checks run at the same time.
+
+- mypy is strict on `src/tracker` and standard on the app. On a
+  `# type: ignore`, write the error code and a reason.
+- The tests include the dashboard, run headless on sample data. They fail when
+  the coverage of `src/tracker` and `src/app` is under `fail_under` in
+  `pyproject.toml`. Without `--cov`, nothing checks the coverage. The page script
+  `src/streamlit_app.py` is not counted, because the tests run it as a script.
+- No check downloads from a source. A broken adapter shows on the next data run.
+
+## Run the browser tests
+
+The browser tests open each page of the app in Chromium, in both languages, both
+themes and both widths. They also scan each page with axe for accessibility
+faults, and look for a text that is cut or lies under the buttons of a chart or a
+table. Run them against a local container of the image:
+
+```bash
+docker build -t hybrid-tracker:local .
+docker run -d --name tracker-local -p 8501:8501 hybrid-tracker:local
+curl -s -o /dev/null --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8501/_stcore/health
+uv sync --locked --group docs --group browser
+uv run --group browser playwright install --only-shell chromium
+uv run --group browser pytest browser_tests --base-url http://127.0.0.1:8501 --check-timeout 20 -n 2 --dist loadgroup
+docker rm -f tracker-local
+```
+
+Do not start or stop another container while the tests run: a change of the
+Docker network drops the requests of the browser. More than 2 workers do not make
+the run shorter. The screenshots go to `browser-screenshots/`, or to the folder that
+`--screenshots-dir` gives. `uv run pytest` with no path runs no browser test.
+
+To test an app that you started from the checkout, first compile the French
+catalogue with the `pybabel compile` command above: the `.mo` files are not
+committed. Then give the address of the app to `--base-url`.
+
+`browser_tests/test_front_page.py` needs no running app: it builds the front page
+from sample events and serves it.
+
+### Correct a contrast fault
+
+Correct the text or its colour. Do not add a case to the scan: it leaves out two
+kinds of text only, which `is_tolerated` in `browser_tests/checks.py` gives with
+their reasons.
+
+The scan does not judge the contrast of these texts, so check them in another way:
+
+- the text of a chart;
+- the cells of a table and the labels of the map, which are drawn in a canvas;
+- the content of an iframe;
+- what a click opens, except the detail of an incident with "All fields" open;
+- the options that scroll inside a filter;
+- the closed sidebar at phone width;
+- the end of the sidebar when it is longer than the page (About).
+
+### Correct a cut or covered text
+
+The message names the page, and quotes the text or gives the contrast of the icon.
+
+- `text cut in a tile or a link`: Streamlit hides what does not fit on one line. Use a
+  shorter text with the same meaning in both languages, or a caption, which wraps.
+  The text under `TILE_MIN_WIDTH` in `src/app/blocks.py` gives the room of a tile.
+- `text under a button bar`: for a chart, call `set_layout` of `src/tracker/display/charts.py` on
+  the figure. It keeps a strip for the buttons at the top and puts the legend under it.
+  For a table, draw it with `data_table` of `src/app/blocks.py`, which keeps a space
+  above it.
+- `icon of a chart button`: the icon is under 3:1 on the colour of the page. Correct
+  `BUTTON_COLOR` in `src/tracker/display/charts.py`.
+
+The check reads a page as it opens. It does not see the content of a closed expander,
+the cells of a table or the labels of a map.
+
+### Add a browser test
+
+Open a page of the app with the `open_page` fixture, which checks and scans it.
+For another page, call the functions that it needs from `browser_tests/checks.py`
+(`axe_faults`, `cut_text_faults`, `button_bar_faults`), so that each check has one
+definition.
+
+A test file that looks for a free port and then starts a server on it needs the
+mark `xdist_group("checks")`, the same group as `browser_tests/test_checks.py`. With
+no mark, or with another group, two workers can take the same port.
+
+## Fix a failed check
+
+Read the log of the failed job first. This table gives the usual failures of each
+check and their fix:
+
+| Check | Failure | Fix |
+|---|---|---|
+| `Lint` | A style error or a type error. | For the style, run `uv run ruff check --fix . && uv run ruff format .`. For a type, run `uv run --locked mypy` and correct the code. |
+| `Tests` | A test fails, or the coverage is under the threshold. | Run `uv run pytest --cov`. It names the failed test and gives the lines that no test runs. |
+| `Tests` | The app catalogue does not follow the code, or a French text breaks a rule. | [Change a text](app.md#change-a-text). |
+| `Docs` | The build gives a warning on a docstring, a page or a changed `schema.py`. | Run the `sphinx-build` command above and read the warning. |
+| `Docs` | A Mermaid diagram has a syntax error. | The log names the page and the number of the diagram in that page. Correct the text of the diagram. |
+| `Docs` | The log says `mermaid-cli failed`. | The diagram is not the cause: read the error under it. If Chromium is missing, run `npm ci --prefix scripts/mermaid` again. |
+| `Docs` | The log names Mermaid versions that do not agree, or a version or range that it cannot read. | Follow the steps of [Upgrade Mermaid or Streamlit](#upgrade-mermaid-or-streamlit). |
+| `Changelog` | The commit that changes `SCHEMA_VERSION` has no `Data-Version` trailer, or a wrong one. | Correct the trailer in the commit message. For a commit on `main`, add a `commit_preprocessors` line to `cliff.toml`. |
+| `Changelog` | A release has no entry for a data version, or an entry with no commit link at its end. | Add the entry or the link to `CHANGELOG.md` ([Release](versions.md#release)). |
+| `Docker build check` | The image does not build, or the container does not start, answer or warm up. | The log shows the build error or the log of the container. Run `docker build .` and correct the cause. |
+| `Docker build check` | A browser test fails. | The log names the page and the fault. The artifact `browser-screenshots` of the run shows the pages. |
+
+The docstring of `scripts/check_changelog.py` gives each rule of the changelog
+check.
+
+After a merge that changes a file of the image, `deploy.yml` runs the five checks
+again, and a failure there stops the deploy. A failed push run of `ci.yml` does
+not stop it. No check stops a data run.
+
+## Upgrade Mermaid or Streamlit
+
+Dependabot opens no pull request for a new major version of
+`@mermaid-js/mermaid-cli`. To move Mermaid to another version:
+
+1. Choose a mermaid-cli version that accepts the new Mermaid version:
+   `npm view @mermaid-js/mermaid-cli@<version> dependencies.mermaid`. The check
+   reads only a caret range from 1.0.0, such as `^12.2.0`. For another form, extend
+   `pin_problem` in `scripts/check_mermaid.py`.
+2. Write the Mermaid version, as `X.Y.Z`, in `mermaid_version` of `docs/conf.py` and
+   in `overrides.mermaid` of `scripts/mermaid/package.json`.
+3. Write the mermaid-cli version in the same `package.json`.
+4. Update the lockfile, and commit it with the three versions:
+   `npm install --package-lock-only --ignore-scripts --prefix scripts/mermaid`.
+5. Run the `Docs` commands above, then open the diagrams in the built pages. They
+   must keep the layout and the look that `mermaid_init_config` in `docs/conf.py`
+   sets.
+
+Streamlit needs a read before the merge, because CI checks the text of the CSS of the
+app and not its effect. Do it for each pull request that changes the version of
+`streamlit` in `uv.lock`, also the weekly one of Dependabot. Read the
+[release notes](https://docs.streamlit.io/develop/quick-reference/release-notes) of
+each version after the old one, up to the new one. Look for a change to `st.html`, to
+the `st-key-<key>` class, or to an element that the app styles
+([Custom CSS](decisions/0005-pages-and-design.md#custom-css), record 0005).
+
+## Protect main
+
+The repository ruleset "Protect main" guards the default branch. It refuses a
+direct push, a force-push and the deletion of `main`. A change reaches `main`
+only through a pull request, merged by squash, with the required checks green.
+It asks for no approval, because a person cannot approve their own pull
+request. It has no bypass actor.
+
+These jobs of `ci.yml` are required, by name:
+
+| Check | What it proves |
+|---|---|
+| `Lint` | Ruff and the type check. |
+| `Tests` | The app catalogue, the test suite and its coverage. |
+| `Docs` | The docs build and the Mermaid diagrams. |
+| `Changelog` | The data entries and the commit links. |
+| `Docker build check` | The image builds, answers its health check and warms up from its snapshot with no network. Each page of the started container loads in a real browser with no fault. |
+
+These checks are not required, on purpose:
+
+- `Analyze (python)`, `Analyze (actions)` and `CodeQL` come from code scanning.
+  A dynamic CodeQL run cannot be re-run, so a failed run could not be cleared.
+- `docs/readthedocs.org:hybrid-tracker` is a commit status of an outside
+  service. An outage there would block every merge. The `Docs` job builds the
+  same pages with `-W`.
+- The jobs of `data.yml` and `deploy.yml` do not run on a pull request, so they
+  would wait for ever.
+
+The strict policy is off: a pull request need not be up to date with `main`,
+so Dependabot does not rebase its pull requests before each merge.
+
+### Merge a fix when a required check is broken
+
+With no bypass actor, a broken required check also blocks the pull request that
+fixes it. Only a repository admin can lift the block, by turning the ruleset
+off for the time of the fix:
+
+1. Find the id: `gh api repos/tryph0n/hybrid-tracker/rulesets --jq '.[] | {id, name, enforcement}'`.
+2. Disable it: `gh api -X PUT repos/tryph0n/hybrid-tracker/rulesets/<id> -f enforcement=disabled`.
+   The method is `PUT`, not `PATCH`.
+3. Merge the fix pull request by squash.
+4. Enable it again at once: the same command with `-f enforcement=active`.
+   Check the state: `gh api repos/tryph0n/hybrid-tracker/rulesets/<id> --jq '.enforcement, (.rules | map(.type))'`.
+   The rules must still be `deletion`, `non_fast_forward`, `pull_request` and
+   `required_status_checks`.
+   If a rule is missing, apply the full ruleset body again (comment on
+   [#47](https://github.com/tryph0n/hybrid-tracker/issues/47)).
+
+While the ruleset is disabled, `main` accepts a direct push, a force-push and
+a deletion: keep this time short.

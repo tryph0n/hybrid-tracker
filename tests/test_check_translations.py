@@ -110,19 +110,19 @@ def test_template_check_names_a_new_and_a_dropped_message(tmp_path):
     ]
 
 
-GLOSSARY_HEAD = "### French glossary\n\nIntro.\n\n| English | French |\n|---|---|\n"
+GLOSSARY_HEAD = "# French glossary\n\nIntro.\n\n| English | French |\n|---|---|\n"
 
 
-def clean_guide(tmp_path):
-    """A guide whose glossary has one row with no straight apostrophe."""
-    guide = tmp_path / "maintainer.md"
-    guide.write_text(GLOSSARY_HEAD + "| a | a |\n")
-    return guide
+def clean_glossary(tmp_path):
+    """A glossary with one row and no straight apostrophe."""
+    glossary = tmp_path / "glossary.md"
+    glossary.write_text(GLOSSARY_HEAD + "| a | a |\n")
+    return glossary
 
 
 def test_app_check_passes_on_the_branch_with_no_catalogue(tmp_path):
     template = ROOT / "src" / "tracker" / "locales" / "messages.pot"
-    assert check.app_problems(tmp_path, template, clean_guide(tmp_path)) == []
+    assert check.app_problems(tmp_path, template, clean_glossary(tmp_path)) == []
 
 
 def write_catalogues(tmp_path, monkeypatch, template_text, french_text):
@@ -139,7 +139,7 @@ def write_catalogues(tmp_path, monkeypatch, template_text, french_text):
     (fr / "messages.po").write_text(french_text)
     monkeypatch.setattr(check, "APP_LOCALES", tmp_path)
     monkeypatch.setattr(check, "APP_TEMPLATE", template)
-    monkeypatch.setattr(check, "GUIDE", clean_guide(tmp_path))
+    monkeypatch.setattr(check, "GLOSSARY", clean_glossary(tmp_path))
     return template
 
 
@@ -147,7 +147,7 @@ def test_app_check_reads_the_catalogue_of_each_language(tmp_path, monkeypatch):
     text = catalogue(("", "text", ""))
     template = write_catalogues(tmp_path, monkeypatch, text, text)
 
-    assert check.app_problems(tmp_path, template, clean_guide(tmp_path)) == [
+    assert check.app_problems(tmp_path, template, clean_glossary(tmp_path)) == [
         "app/fr: no translation for 'text'."
     ]
 
@@ -279,7 +279,7 @@ def test_the_app_check_reports_the_text_rules_of_a_catalogue_with_the_entry_name
         catalogue(("", "%(n)s left", "reste 5%"), ("", "Done", "Fini !")),
     )
 
-    assert check.app_problems(tmp_path, template, clean_guide(tmp_path)) == [
+    assert check.app_problems(tmp_path, template, clean_glossary(tmp_path)) == [
         (
             "app/fr: form 0 of '%(n)s left' has the placeholders [], the English "
             "text has ['n']."
@@ -350,7 +350,7 @@ def test_the_app_check_names_the_line_of_each_straight_apostrophe(
     plural = lines.index('msgstr[1] "%(n)s d\'incidents"') + 1
     code = lines.index("msgstr \"Plus qu'`Undetermined` et `l'État`\"") + 1
 
-    problems = check.app_problems(tmp_path, template, clean_guide(tmp_path))
+    problems = check.app_problems(tmp_path, template, clean_glossary(tmp_path))
 
     named = [p.split(" has ")[0] for p in problems]
     assert named == [
@@ -402,46 +402,40 @@ def test_english_only_leaves_the_straight_apostrophes_out(tmp_path, monkeypatch)
         ("| a | a |\n b | l'b\n", [8]),
         ("| it's | l\u2019a |\n", []),
         ("| a | l'a et d'a |\n", [7]),
-        ("| a | a |\n\n### Next\n\n| a | l'a |\n", []),
     ],
     ids=[
         "straight apostrophe in the French column",
         "indented row with no outer pipe",
         "straight apostrophe in the English column only",
         "two apostrophes in one row",
-        "table after the next heading",
     ],
 )
 def test_the_glossary_rule_names_each_row_with_a_straight_apostrophe(
     tmp_path, rows, lines
 ):
-    path = tmp_path / "maintainer.md"
+    path = tmp_path / "glossary.md"
     path.write_text(GLOSSARY_HEAD + rows)
 
     problems = check.glossary_problems(path)
 
     assert [p.split(" has ")[0] for p in problems] == [
-        f"guide: {path.as_posix()} line {line}" for line in lines
+        f"glossary: {path.as_posix()} line {line}" for line in lines
     ]
 
 
 @pytest.mark.parametrize(
-    ("guide", "expected"),
+    ("text", "expected"),
     [
-        (
-            GLOSSARY_HEAD.replace("French glossary", "Glossary") + "| a | a |\n",
-            "no row",
-        ),
-        (GLOSSARY_HEAD, "no row"),
+        (GLOSSARY_HEAD, "no table row"),
         (GLOSSARY_HEAD + "| a | b | c |\n", "3 cells"),
     ],
-    ids=["heading renamed", "table with no row", "row with three cells"],
+    ids=["table with no row", "row with three cells"],
 )
 def test_the_glossary_rule_fails_on_a_glossary_that_it_cannot_read(
-    tmp_path, guide, expected
+    tmp_path, text, expected
 ):
-    path = tmp_path / "maintainer.md"
-    path.write_text(guide)
+    path = tmp_path / "glossary.md"
+    path.write_text(text)
 
     problems = check.glossary_problems(path)
 
@@ -449,9 +443,9 @@ def test_the_glossary_rule_fails_on_a_glossary_that_it_cannot_read(
 
 
 def test_english_only_leaves_the_glossary_out(tmp_path):
-    guide = tmp_path / "maintainer.md"
-    guide.write_text(GLOSSARY_HEAD + "| a | l'a |\n")
+    glossary = tmp_path / "glossary.md"
+    glossary.write_text(GLOSSARY_HEAD + "| a | l'a |\n")
     template = ROOT / "src" / "tracker" / "locales" / "messages.pot"
 
-    assert check.app_problems(tmp_path, template, guide, english_only=True) == []
-    assert len(check.app_problems(tmp_path, template, guide)) == 1
+    assert check.app_problems(tmp_path, template, glossary, english_only=True) == []
+    assert len(check.app_problems(tmp_path, template, glossary)) == 1

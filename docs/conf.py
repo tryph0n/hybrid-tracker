@@ -27,7 +27,7 @@ extensions = [
     "sphinx.ext.napoleon",
     "sphinxcontrib.mermaid",
 ]
-myst_enable_extensions = ["linkify", "substitution"]
+myst_enable_extensions = ["linkify", "substitution", "tasklist"]
 # Only a text with http:// or https:// becomes a link: .py and .md are also
 # country domains, so a file name would become one.
 myst_linkify_fuzzy_links = False
@@ -64,7 +64,7 @@ autoapi_options = ["members", "undoc-members", "show-module-summary"]
 html_theme = "furo"
 html_title = project
 html_static_path = ["_static"]
-html_css_files = ["mermaid.css", "tables.css"]
+html_css_files = ["checklist.css", "mermaid.css", "tables.css"]
 # Set by Read the Docs; empty in local and CI builds.
 html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")
 
