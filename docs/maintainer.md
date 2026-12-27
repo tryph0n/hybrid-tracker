@@ -82,13 +82,16 @@ keep `if:` out of these jobs, so a required check always runs.
   there: Tests runs in `ci.yml`.
 - The Pages job is in `pages.yml`. `deploy.yml` calls it after the checks of each merge that changes an
   image file, `data.yml` calls it after Publish (and only when Publish succeeded), and it can run by hand.
-  It runs on `main` only and checks out the head of `main`. It reads no artifact: `tracker site` reads the
+  It runs on `main` only and checks out the head of `main`. `tracker site` reads the
   published dataset on the Hub at the revision of the dashboard (`HYBRID_TRACKER_REVISION` is set on Render only, so the page
   reads `main`). The job installs without Streamlit, compiles the catalogues (`pybabel compile`), builds the site with
   `tracker site`, which fails when a language has no compiled catalogue, deploys it through the
   `github-pages` environment (branch policy `main`), then requests `/en/` and `/fr/` and fails
   unless both answer 200. The site is at https://tryph0n.github.io/hybrid-tracker/. A change to
   `pages.yml` alone goes live at the next run that calls it or a manual run, because it is not a file of the image.
+  The job Coverage figure runs first. It reads the artifact `coverage` of the last successful push run of
+  `ci.yml` on `main` and writes `badges/coverage.json` on the site, which the README badge shows. With no figure
+  (no run, an expired artifact, an API error) the badge says "unknown" and the job stays green.
 - A data run changes no file of the repository, so it starts no `deploy.yml` run. A new
   snapshot of the published events reaches the image with the next change of an
   image file. This is acceptable, because the app reads the Hub first.

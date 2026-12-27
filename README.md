@@ -6,6 +6,7 @@ in Europe since 2022, as open and NonCommercial datasets record them.
 [![ci](https://github.com/tryph0n/hybrid-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/ci.yml)
 [![data](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml/badge.svg)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml)
 [![docs](https://readthedocs.org/projects/hybrid-tracker/badge/?version=latest)](https://hybrid-tracker.readthedocs.io/en/latest/)
+[![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Ftryph0n.github.io%2Fhybrid-tracker%2Fbadges%2Fcoverage.json)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/ci.yml)
 
 Front page: [tryph0n.github.io/hybrid-tracker](https://tryph0n.github.io/hybrid-tracker/),
 with the maps and charts and the link to the dashboard.
