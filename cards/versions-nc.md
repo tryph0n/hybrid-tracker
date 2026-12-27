@@ -19,9 +19,9 @@ such as the county of Tulcea in Romania, now has `geo_precision` `region`, and
 its `lat` and `lon` are empty. Before, it had `place` and, when a town had the
 name of the region, the coordinates of that town (20 events on 27 December
 2026). A row with the value `region` can now have a country. If you select the
-rows with `geo_precision` `place`, add `region` to keep these events. The
-columns, the tables and the allowed values do not change. The tag `v2.13.1` is
-on the commit of the first upload.
+rows with `geo_precision` `place`, add the rows with `region` and a country to
+keep these events. The columns, the tables and the allowed values do not
+change. The tag `v2.13.1` is on the commit of the first upload.
 
 ### 2.13.0
 

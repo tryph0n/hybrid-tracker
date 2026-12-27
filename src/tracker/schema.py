@@ -32,7 +32,7 @@ COLUMNS = [
     "place",  # free-text location as given by the source
     "lat",  # latitude in decimal degrees, from the source or, when geo_precision is "place", from the GeoNames town that the build finds; empty when there is neither
     "lon",  # longitude in decimal degrees, filled or empty as lat
-    "geo_precision",  # "exact" (coordinates from the source), "place" (named place), "country", "sea" (only a sea named), "region" (only a region named, in one country or across several, or an organisation of states)
+    "geo_precision",  # "exact" (coordinates from the source), "place" (named place), "country", "sea" (only a sea named, no country), "region" (only a region named: a county, a coast or a sea of one country, a region across several, or an organisation of states)
     "domain",  # field of the event
     "category",  # kind of event; each category belongs to one domain
     "subcategory",  # the source's own label, untouched

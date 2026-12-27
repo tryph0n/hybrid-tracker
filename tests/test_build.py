@@ -449,7 +449,7 @@ def test_a_town_without_coordinates_gets_those_of_geonames(store, tmp_path):
     assert arna["place"] == "Arna, Norway"
 
 
-def test_a_region_that_is_not_a_town_stays_empty(store, tmp_path):
+def test_a_place_that_no_town_matches_stays_empty(store, tmp_path):
     events = build_events(store, tmp_path)
 
     gagauzia = events.loc["eodi:EODI-2025-00212"]
