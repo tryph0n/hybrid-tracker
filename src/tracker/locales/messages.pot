@@ -474,49 +474,50 @@ msgstr ""
 msgid "This part is being written."
 msgstr ""
 
-#: src/app/data_sources.py:46
+#: src/app/data_sources.py:53
 msgid "Homepage"
 msgstr ""
 
-#: src/app/data_sources.py:47 src/tracker/display/views.py:1551
+#: src/app/data_sources.py:54 src/tracker/display/views.py:1551
 msgid "Update"
 msgstr ""
 
-#: src/app/data_sources.py:49 src/app/page_credits.py:30
+#: src/app/data_sources.py:56 src/app/page_credits.py:30
 #: src/tracker/display/views.py:1557
 msgid "Licence"
 msgstr ""
 
-#: src/app/data_sources.py:54
+#: src/app/data_sources.py:61
 msgid "Published in"
 msgstr ""
 
-#: src/app/data_sources.py:68
+#: src/app/data_sources.py:75
 msgid "What it records"
 msgstr ""
 
-#: src/app/data_sources.py:69
+#: src/app/data_sources.py:76
 msgid "Files"
 msgstr ""
 
-#: src/app/data_sources.py:70
+#: src/app/data_sources.py:77
 msgid "How the source sets its values"
 msgstr ""
 
-#: src/app/data_sources.py:71
+#: src/app/data_sources.py:78
 msgid "What the project changes"
 msgstr ""
 
-#: src/app/data_sources.py:72
+#: src/app/data_sources.py:79
 msgid "Limits"
 msgstr ""
 
-#: src/app/data_sources.py:113
+#: src/app/data_sources.py:121
 #, python-format
 msgid ""
-"The sources of the table %(sources)s come first, in the same order. The "
-"reference datasets come last: the project reads them to complete the data"
-" of the sources."
+"Each section says what the source records, which files it gives, how it "
+"sets its values, what the project changes and what the limits are. The "
+"sources are in the order of the table %(sources)s. The reference datasets"
+" come last: the project reads them to complete the data of the sources."
 msgstr ""
 
 #: src/app/data_steps.py:41

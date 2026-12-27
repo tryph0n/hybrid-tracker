@@ -1675,6 +1675,28 @@ def test_the_first_and_newest_date_of_a_source_show_the_finest_and_the_coarsest_
     assert span_texts(own) == expected
 
 
+def test_a_source_with_no_row_in_the_quality_table_has_blank_dates():
+    events = pd.DataFrame(
+        {
+            "source": ["eodi"],
+            "date": pd.to_datetime(["2026-02-01"]),
+            "date_precision": ["day"],
+        }
+    )
+    quality = pd.DataFrame(
+        {
+            "source": ["leiden"],
+            "run_at": ["2026-11-26T03:00:00+00:00"],
+            "downloaded_at": ["2026-11-26T02:15:00+00:00"],
+            "updated_by_source": ["2026-11-20"],
+        }
+    )
+
+    table = sources_table(events, quality, ["eodi"], {}, SOURCES, SOURCE_NAMES)
+
+    assert table.loc[0, ["Downloaded", "Updated by source"]].tolist() == ["", ""]
+
+
 def test_the_sources_table_keeps_the_days_of_the_coverage_chart_beside_the_texts():
     events = pd.DataFrame(
         {

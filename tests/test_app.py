@@ -2228,10 +2228,7 @@ def test_the_update_column_tells_the_update_mode_of_a_source(
     sample_data_dir, monkeypatch, tmp_path
 ):
     publish_with_cedb(monkeypatch, tmp_path)
-    table = sources_table(run_app()).value
-    assert (table["Downloaded"] == "").all()
-    assert (table["Updated by source"] == "").all()
-    table = table.set_index("Source")
+    table = sources_table(run_app()).value.set_index("Source")
     assert table.loc[SOURCES["cedb"].title, "Update"] == "Monthly refresh"
 
 

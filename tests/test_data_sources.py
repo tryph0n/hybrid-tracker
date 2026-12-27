@@ -5,6 +5,13 @@ from app.data_sections import Item
 from app.source_texts import ReferenceText, SourceText
 from tracker.display.i18n import lazy_gettext
 
+BOTH_DATASETS = (
+    "Published in: [sam-bot/europe-hybrid-incidents]"
+    "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents), "
+    "[sam-bot/europe-hybrid-incidents-nc]"
+    "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc)"
+)
+
 
 def parts(*records: Item) -> dict[str, list[Item]]:
     """The five parts of a section: these items in the first one, a word in the others."""
@@ -62,12 +69,15 @@ def test_a_reference_dataset_gives_its_own_update_mode_and_the_datasets_that_hol
         "Update: By hand  ",
         "Licence: [CC BY 4.0](https://download.geonames.org/export/dump/readme.txt)",
     ]
-    assert misp.splitlines()[-1] == (
-        "Published in: [sam-bot/europe-hybrid-incidents]"
-        "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents), "
-        "[sam-bot/europe-hybrid-incidents-nc]"
-        "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc)"
-    )
+    assert misp.splitlines()[-1] == BOTH_DATASETS
+
+
+def test_an_open_source_links_the_two_datasets_that_hold_its_rows(monkeypatch):
+    monkeypatch.setattr(data_sources, "SOURCE_TEXTS", {"leiden": source_text})
+
+    [leiden] = data_sources.sections(["leiden"])
+
+    assert leiden.texts[0].splitlines()[-1] == BOTH_DATASETS
 
 
 def test_a_part_with_no_sentence_to_show_is_left_out():

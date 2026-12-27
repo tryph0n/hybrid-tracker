@@ -15,7 +15,14 @@ from app.source_texts import REFERENCE_TEXTS, SOURCE_TEXTS, SourceText
 from tracker.display import formats
 from tracker.display.i18n import gettext
 from tracker.display.labels import SHOWN_NAMES, update_mode
-from tracker.sources import REFERENCES, SOURCES, Reference, Source
+from tracker.sources import (
+    FAMILIES,
+    REFERENCES,
+    SOURCES,
+    Reference,
+    Source,
+    family_sources,
+)
 
 
 @dataclass(frozen=True)
@@ -90,7 +97,8 @@ def sections(listed_sources: list[str]) -> list[Section]:
     found = []
     for key, source in SOURCES.items():
         if key in SOURCE_TEXTS and all_listed((key,), listed_sources):
-            head = facts(source, update_mode(source), (source.family,))
+            families = tuple(f for f in FAMILIES if key in family_sources(f))
+            head = facts(source, update_mode(source), families)
             body = paragraphs(SOURCE_TEXTS[key](), listed_sources)
             found.append(Section(key, SHOWN_NAMES[key], [head, *body]))
     for key, reference in REFERENCES.items():
@@ -110,9 +118,11 @@ def sections_part(listed_sources: list[str]) -> None:
     """
     st.markdown(
         gettext(
-            "The sources of the table %(sources)s come first, in the same order. "
-            "The reference datasets come last: the project reads them to complete "
-            "the data of the sources.",
+            "Each section says what the source records, which files it gives, how "
+            "it sets its values, what the project changes and what the limits are. "
+            "The sources are in the order of the table %(sources)s. The reference "
+            "datasets come last: the project reads them to complete the data of the "
+            "sources.",
             sources=section_link("sources"),
         ),
         width=TEXT_WIDTH,
