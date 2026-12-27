@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 12:34+0100\n"
+"POT-Creation-Date: 2026-12-27 12:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1405,6 +1405,104 @@ msgstr ""
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
+msgstr ""
+
+#: src/app/source_texts/cedb.py:38
+#, python-format
+msgid ""
+"The Cyber Events Database (CEDB) collects [public information on cyber "
+"events](%(method)s) worldwide, from 2014 on. A cyber event is the result "
+"of unauthorised technical actions that achieve an effect on a target. The"
+" University of Maryland [maintains the database](%(about)s)."
+msgstr ""
+
+#: src/app/source_texts/cedb.py:52
+#, python-format
+msgid ""
+"The source publishes its records in one [Excel workbook](%(page)s). Each "
+"month, a new workbook adds the events of the month before. The project "
+"downloads the workbook every day, so the corrections of the source also "
+"reach the data."
+msgstr ""
+
+#: src/app/source_texts/cedb.py:64
+#, python-format
+msgid ""
+"Scripts search websites and the news. [Researchers review the "
+"results](%(method)s) and give each event a type: `Disruptive` "
+"(\"%(disruptive)s\"), `Exploitive` (\"%(exploitive)s\") or `Mixed` "
+"(\"%(mixed)s\"). They also give the actor a type, such as `Nation-State`,"
+" `Hacktivist` (an activist) or `Criminal`. Either type can also be "
+"`Undetermined`. On who is responsible, the methodology says: "
+"\"%(attributions)s\""
+msgstr ""
+
+#: src/app/source_texts/cedb.py:83
+#, python-format
+msgid ""
+"The project [keeps a record](%(code)s) dated from %(year)s on when its "
+"target is a European state or the European Union, its actor type is "
+"`Nation-State`, `Hacktivist` or `Undetermined`, and its event type is not"
+" `Undetermined`."
+msgstr ""
+
+#: src/app/source_texts/cedb.py:94
+#, python-format
+msgid ""
+"Each event is in the domain \"%(cyber)s\", with the status "
+"\"%(confirmed)s\". `Disruptive` and `Mixed` become the category "
+"\"%(disruption)s\", and `Exploitive` becomes \"%(theft)s\". The field "
+"\"%(subtype)s\" keeps the more precise type of the source."
+msgstr ""
+
+#: src/app/source_texts/cedb.py:108
+#, python-format
+msgid ""
+"When a record gives the country of the actor, the event gets the "
+"attribution \"%(assessed)s\" (see %(definitions)s), because the source "
+"does not say who made the attribution. For the actor types `Hacktivist` "
+"and `Undetermined`, the field \"%(attributed_by)s\" says that this is the"
+" country of origin of the group. Every other event has \"%(none)s\"."
+msgstr ""
+
+#: src/app/source_texts/cedb.py:123
+#, python-format
+msgid ""
+"The title is the description of the source only when the name of the "
+"actor was [reviewed by hand](%(review)s), because it can be the name of a"
+" person. The project builds every other title from the event type, the "
+"industry and the country. The field \"%(group)s\" holds a name only when "
+"the project's [list of groups](%(groups)s) has it."
+msgstr ""
+
+#: src/app/source_texts/cedb.py:139
+#, python-format
+msgid ""
+"The place is only the country of the target, or the European Union (see "
+"%(places)s). A date can be [an estimate of the source](%(page)s), and no "
+"mark says so. The newest weeks are missing, because each workbook ends "
+"with the month before."
+msgstr ""
+
+#: src/app/source_texts/cedb.py:150
+#, python-format
+msgid ""
+"Since January 2025, the source [also searches a database of world "
+"news](%(page)s) to find more events, so a rise in the counts from that "
+"month on can come from this search. The source estimates that 40 to 60 "
+"records of June 2025 are missing, after an outage of that database."
+msgstr ""
+
+#: src/app/source_texts/cedb.py:161
+#, python-format
+msgid ""
+"%(limits)s gives the counts at each step of the selection, and says when "
+"one wave of attacks counts several times."
+msgstr ""
+
+#: src/app/source_texts/cedb.py:169
+#, python-format
+msgid "For an incident that EuRepoC also records, see %(limits)s and %(made)s."
 msgstr ""
 
 #: src/app/source_texts/eodi.py:26

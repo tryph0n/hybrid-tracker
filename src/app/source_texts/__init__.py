@@ -8,10 +8,19 @@ that draws the page changes.
 
 from collections.abc import Callable
 
-from app.source_texts import eodi, eurepoc, geonames, leiden, misp_galaxy, stanford
+from app.source_texts import (
+    cedb,
+    eodi,
+    eurepoc,
+    geonames,
+    leiden,
+    misp_galaxy,
+    stanford,
+)
 from app.source_texts.base import ReferenceText, SourceText
 
 SOURCE_TEXTS: dict[str, Callable[[], SourceText]] = {
+    "cedb": cedb.text,
     "eodi": eodi.text,
     "eurepoc": eurepoc.text,
     "leiden": leiden.text,
