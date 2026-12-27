@@ -95,14 +95,14 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   and links to the Geography, Incidents, Countries affected and Actors pages:
   under the title and the intro come the four headline figures (one row of
   tiles, `blocks.tile_row`: a grid of at most four columns, none narrower than
-  160 px, each tile a bordered cell that holds one container with no border,
+  190 px, each tile a bordered cell that holds one container with no border,
   as high as the cell, that spreads its elements, so the tiles get one width and
   one height, the figure sits at the top and its link at the bottom, and the
   row wraps one column at a time on a narrow screen): Incidents (the
   total of the view, with a thousands separator), Last 30 days, Countries
   affected and Officially attributed. Each figure has one link, full width, at
   the bottom of its tile, in its frame: Incidents has "All incidents"
-  and Countries affected "Rank the countries", two `st.page_link` that carry the
+  and Countries affected "Rank countries", two `st.page_link` that carry the
   filters of the view (`blocks.list_all_link` with `where=all`, and
   `blocks.rank_countries_link`); Last 30 days has the page link "Last 30 days"
   and Officially attributed the page link "By an authority"
@@ -146,10 +146,10 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   two blocks side by side, which stack on a narrow screen. "Countries affected"
   (left) lists the five first countries of the ranking of the Countries
   affected page (`countries.top_countries`, which calls `country_ranking`),
-  with a bar for the incidents and the link "Rank the countries".
+  with a bar for the incidents and the link "Rank countries".
   "States named by the sources" (right) lists the first five entries of the Actors
-  page, with a bar for the incidents, and the link "See all states named
-  (Actors)". The states (`actors.top_states`, from `state_panels`) have the count
+  page, with a bar for the incidents, and the link "See all states named". The
+  states (`actors.top_states`, from `state_panels`) have the count
   of each level (Official, Assessed, Claimed) and the column "Origin of the group
   only" (`actors.origin_only_counts`: the incidents in which every row that names
   the state holds the words `ORIGIN_NOTE` in `attributed_by`). The row "No state
@@ -201,9 +201,9 @@ hooks run the Ruff of the project environment, so the Ruff version is only in
   attributed ("By an authority") have the links of the Overview figures
   (`overview.last_30_link`, `overview.official_link`) with the Countries filter
   on the country, and a tile of 0 has no link. The change of the figure Last 30
-  days reads "vs. prior 30 days" on both pages. The Actors links to the
-  incidents with no attribution and to the incidents of each state also use
-  `blocks.filter_link`.
+  days has the caption "vs. prior 30 days" under it on both pages. The Actors
+  links to the incidents with no attribution and to the incidents of each state
+  also use `blocks.filter_link`.
   Under the title of the Overview, Geography, Countries affected, Actors and
   Incidents (`blocks.page_lines`) a caption says "No filter: all incidents" when no
   filter is on, else "Filters on: N of M incidents" (N: the incidents that the
@@ -1039,12 +1039,14 @@ names.
 | domain | domaine (Air: Aérien) |
 | category | catégorie |
 | attribution | attribution |
+| Officially attributed (figure) | Attribution officielle |
 | attribution levels | Attribuée par une autorité, Évaluée par les analystes de la source, Revendiquée par un groupe, Aucune attribution dans la source |
 | event status | statut de l’événement |
 | state (a political entity) | État |
 | country | pays |
 | actor | acteur |
 | place | lieu |
+| In a country only (place) | Pays seulement (in a sentence: avec le pays seulement) |
 | point (on the map) | point |
 | coordinates | coordonnées |
 | period, filter, legend | période, filtre, légende |
@@ -1227,6 +1229,31 @@ The scan does not judge the contrast of these texts, so check them in another wa
 - the closed sidebar at phone width;
 - the end of the sidebar when it is longer than the page (About).
 
+`check_page` also fails when a tile or a page link cuts its text
+(`cut_text_faults`), because Streamlit hides what does not fit in one line. The
+message names the page and quotes each text. The check compares the width of the
+text with the width of its box for every tile and page link on the page, so a new
+one needs no change in the test. It reads the page as it opens:
+`browser_tests/test_actors.py` opens the expander of each state on a phone and
+calls the same function for their links. To fix such a fault, use a shorter text
+with the same meaning in both languages, or a caption, which wraps; the room of a
+tile is in the text under `blocks.TILE_MIN_WIDTH`.
+
+`check_page` also reads the button bar of each chart and of each table
+(`button_bar_faults`). plotly.js and Streamlit draw it over the page, and a touch
+screen always shows the bar of a chart. The check fails in two cases, and its message
+names the page:
+
+- A bar covers a text, for example an entry of a legend or the line above a table. The
+  message quotes the text. To fix it, call `charts.set_layout`, which keeps a strip of
+  `BUTTON_BAR_PX` at the top of a figure for the bar and puts the legend under it.
+- An icon of a chart button is under 3:1 on the colour of the page (WCAG 2.2, 1.4.11),
+  for which axe has no rule. `charts.BUTTON_COLOR` holds the colour and its reason.
+
+It reads the page as it opens, and not what a canvas draws: the cells of a table and
+the labels of a map. `browser_tests/test_front_page.py` calls the same function for the
+front page on a phone.
+
 CI runs the browser tests on 2 workers (`-n 2 --dist loadgroup`), which cut the
 step from a median of 207 s to 116 s in the trial of #799 (3 workers gave the
 same median, 4 were slower). Without `-n` the tests run one after the other, as
@@ -1351,7 +1378,10 @@ keep `if:` out of these jobs, so a required check always runs.
   any violation except two kinds of `color-contrast` nodes: the text of a disabled
   widget (WCAG 2.2, 1.4.3 gives it no contrast requirement), and, in the dark theme, the
   label of the selected segment of the language switch and of the "Place" choice while
-  it measures 3.5:1 or more (the limit of #592); the check of the checks,
+  it measures 3.5:1 or more (the limit of #592), a check that no tile or page
+  link cuts its text (`cut_text_faults`), and a check that no button bar of a chart or
+  a table covers a text and that the icons of the chart buttons reach 3:1
+  (`button_bar_faults`); the check of the checks,
   `test_checks.py`, serves its small apps from the checkout on the runner), and uploads the
   screenshots as the artifact `browser-screenshots`, also when a test fails.
   The browser step times out at 12 minutes and the job at 20, so a slow run still uploads the screenshots. It needs no secret, and it is a required check (see "Protect main").

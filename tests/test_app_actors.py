@@ -329,7 +329,7 @@ def test_the_no_state_link_opens_the_incidents_page_on_the_incidents_with_no_att
     toggle(at, "actor_none", True)
     assert not at.main.button
 
-    follow_link(at, "List the incidents with no attribution on the Incidents page")
+    follow_link(at, "List the incidents with no attribution")
 
     assert [t.value for t in at.title] == ["Incidents"]
     assert at.multiselect(key="attributions").value == ["none"]

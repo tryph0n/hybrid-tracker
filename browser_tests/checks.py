@@ -242,6 +242,109 @@ def axe_faults(page: Page, theme: str) -> list[str]:
     return axe_faults_of(violations, theme, surroundings)
 
 
+CUT_TEXTS = """async () => {
+    await document.fonts.ready;
+    const hosts = '[data-testid="stMetric"], [data-testid="stPageLink"]';
+    const cut = [];
+    for (const host of document.querySelectorAll(hosts)) {
+        for (const text of host.querySelectorAll('p')) {
+            let box = text;
+            while (box !== host && getComputedStyle(box).overflowX === 'visible') {
+                box = box.parentElement;
+            }
+            const whole = document.createRange();
+            whole.selectNodeContents(text);
+            const width = whole.getBoundingClientRect().width;
+            if (width > box.getBoundingClientRect().width + 0.5) cut.push(text.textContent);
+        }
+    }
+    return cut;
+}"""
+"""Read the texts of the tiles and the page links that are wider than their box.
+
+Streamlit writes each of these texts on one line in a paragraph, and an element
+around it hides what does not fit. A range over the paragraph gives the width of
+the whole text, also of the hidden part. The half pixel is the rounding of the
+browser."""
+
+
+def cut_text_faults(page: Page) -> list[str]:
+    """Return one fault that quotes each text that a tile or a page link cuts, or none.
+
+    The check reads every tile and page link that the page shows, so a new one
+    needs no change here. A closed expander of the Actors page holds no link yet: open it first.
+    """
+    cut = page.evaluate(CUT_TEXTS)
+    if not cut:
+        return []
+    return ["text cut in a tile or a link: " + ", ".join(f'"{text}"' for text in cut)]
+
+
+BUTTON_BARS = '.modebar-group, [data-testid="stElementToolbarButtonContainer"]'
+"""The button bars: a group of the buttons of a chart, and the toolbar of a table."""
+
+COVERED_TEXTS = """(selector) => {
+    const bars = [...document.querySelectorAll(selector)]
+        .filter((bar) => bar.checkVisibility({visibilityProperty: true}))
+        .map((bar) => [bar, bar.getBoundingClientRect()]);
+    const overlap = (a, b) =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5
+        && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+    const covered = new Set();
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+        const text = texts.currentNode;
+        const seen = {visibilityProperty: true, opacityProperty: true};
+        if (!text.data.trim() || !text.parentElement.checkVisibility(seen)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const lines = [...range.getClientRects()];
+        const under = ([bar, box]) =>
+            !bar.contains(text) && lines.some((line) => overlap(line, box));
+        if (bars.some(under)) covered.add(text.data.trim());
+    }
+    return [...covered];
+}"""
+"""Read the texts that have a line under a button bar.
+
+A desktop browser shows a bar only on hover, so a bar with no opacity counts too. The
+half pixel is the rounding of the browser."""
+
+ICON_CONTRASTS = """(background) => {
+    const {Color, getContrast} = axe.commons.color;
+    const colour = (text) => { const read = new Color(); read.parseString(text); return read; };
+    return [...document.querySelectorAll('.modebar-btn .icon path')].map(
+        (icon) => getContrast(colour(background), colour(getComputedStyle(icon).fill)));
+}"""
+"""Read the contrast of each icon of the chart buttons, with the colour maths of axe."""
+
+ICON_MIN_CONTRAST = 3
+"""The contrast of the icon of a button with its background (WCAG 2.2, 1.4.11).
+
+axe has no rule for it."""
+
+
+def button_bar_faults(page: Page, theme: str) -> list[str]:
+    """Return the faults of the button bars of the charts and tables, or none.
+
+    One fault quotes each text that a bar covers. The other gives the lowest contrast
+    of the icons of the chart buttons, when it is under `ICON_MIN_CONTRAST`. The check
+    reads every bar that the page holds, so a new chart or table needs no change here.
+    It does not see what a canvas draws: the cells of a table and the labels of a map.
+    """
+    faults = []
+    covered = page.evaluate(COVERED_TEXTS, BUTTON_BARS)
+    if covered:
+        faults.append(
+            "text under a button bar: " + ", ".join(f'"{text}"' for text in covered)
+        )
+    page.evaluate(Axe().axe_script)
+    contrasts = page.evaluate(ICON_CONTRASTS, background_of(theme))
+    if contrasts and min(contrasts) < ICON_MIN_CONTRAST:
+        faults.append(f"icon of a chart button at {min(contrasts):.2f}:1")
+    return faults
+
+
 def check_page(
     page: Page,
     name: str,
@@ -254,8 +357,9 @@ def check_page(
     The page is settled when the script has finished, no element is loading and
     the footer shows and each chart element holds a drawn chart, or when an error
     banner shows. A page with no fault of its key elements is then scanned with axe
-    (`axe_faults`). A page with such a fault is not scanned: it fails anyway, and a
-    scan of a broken page could fail on its own and hide the first cause.
+    (`axe_faults`) and read for cut texts (`cut_text_faults`) and for the button
+    bars (`button_bar_faults`). A page with such a fault is not scanned: it fails
+    anyway, and a scan of a broken page could fail on its own and hide the first cause.
 
     Args:
         page: A page that has been told to load the address.
@@ -274,7 +378,11 @@ def check_page(
         pass
     faults = faults_of(page.evaluate(PROBE), theme)
     if not faults:
-        faults = axe_faults(page, theme)
+        faults = (
+            axe_faults(page, theme)
+            + cut_text_faults(page)
+            + button_bar_faults(page, theme)
+        )
     if faults:
         raise AssertionError(
             "\n".join([f"{name}: " + "; ".join(faults), *(events or [])])

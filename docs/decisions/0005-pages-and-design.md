@@ -3,6 +3,52 @@
 Status: Accepted.
 Date: 2026-11-26.
 
+2026-12-26: issue #820 (Part 2) shows the whole text of each tile and each page
+link in a window of 390, 430 and 1280 px. Streamlit 1.68.0 cuts a label, a link
+and the description of a change that are too long, and has no option to wrap
+them, so the room and the words change:
+
+- The narrowest column of a row of tiles goes from 160 px to 190 px. A phone of
+  390 px then has one tile per row and a phone of 430 px two. 190 px is the
+  widest column that keeps the four headline figures on one row in a window of
+  1280 px, where the page has 810 px beside the open sidebar and the scroll bar.
+  A column of 250 px would hold every old text, but the four figures would then
+  wrap 3 + 1 at that size.
+- The base period of a change ("vs. prior 30 days") is a caption under the
+  change, because a caption wraps. The front page already shows it outside the
+  chip of the change.
+- A name that is still too long gets shorter words with the same meaning. The
+  link to the Countries affected page is "Rank countries", also in the earlier
+  notes. In French, the figure "Officially attributed" is "Attribution
+  officielle" and the place "In a country only" is "Pays seulement". The links
+  of the Actors page no longer name the Incidents page, and the French one of a
+  state no longer says "de cet État", because the link opens that page and the
+  expander names the state. For the same reason, the Overview link "See all
+  states named" no longer names the Actors page, whose icon it shows.
+
+A check of each page load in the browser tests fails on a cut text. The decision
+does not change.
+
+2026-12-26: issue #820 (Part 1) keeps the buttons of a chart off its texts. On a
+touch screen plotly.js always shows them, at the top right of the figure, and on a
+phone they lay over an entry of the legend:
+
+- Each chart has a strip of 28 px at its top for the buttons, on the dashboard and on
+  the front page. The legend starts under the strip, and the figures are 18 to 26 px
+  higher, so each plot keeps its height in a window of 1280 px. On a phone or a
+  tablet, a legend of more than one line takes its other lines from the plot. Fewer
+  entries on the first line of the legend was not taken: the room beside the buttons
+  depends on the language and the width.
+- The icons of the buttons have one grey, #898781, in both themes, also under the
+  pointer and for the active button (the Pan button of the countries map no longer
+  shows that it is on): 3.59:1 on the light page and 5.00:1 on the dark one (WCAG 2.2,
+  1.4.11, asks 3:1). A colour for each theme was not taken: a chart that is open when
+  the browser changes theme keeps the colour of the old theme, about 1:1 on the new
+  page.
+
+A check of each page load in the browser tests fails on a text under the buttons and
+on an icon under 3:1. The decision does not change.
+
 2026-12-26: issue #253 notes that the static front page, "built by the data run"
 in the table under "Its two limits", is also built by the deploy workflow and by
 hand (`pages.yml`). The decision does not change.
@@ -221,7 +267,7 @@ because a Streamlit parameter does the job. A card with no link keeps its
 figure at the top. One list has one label on every page (WCAG 2.2, 3.2.4
 Consistent Identification), and a short label does not wrap: "All incidents"
 (the figure Incidents, the tile "All incidents" of the Geography page and the
-link under "Latest incidents"), "Last 30 days", "By an authority", "Rank the
+link under "Latest incidents"), "Last 30 days", "By an authority", "Rank
 countries" (the figure Countries affected and the links under the countries
 notes of the Overview and the Geography page) and, for a place tile, the label
 of its tile ("At a place", "In a country only", "With no country" or "At sea
@@ -267,7 +313,7 @@ incidents" (the figure Incidents, the tile "All incidents" of the Geography page
 and the link under "Latest incidents"), "List the incidents at a place", "List the
 incidents in a country only", "List the incidents with no country" (or "at sea
 only" when the tile reads "At sea only"), "List the incidents of the last 30
-days", "List the incidents with an official attribution" and "Rank the
+days", "List the incidents with an official attribution" and "Rank
 countries". One icon marks one kind of target on the whole site: `:material/list:`
 for a list of incidents, `:material/leaderboard:` for the Countries affected
 page. Every card link is a page link (`st.page_link`), also a link that changes a
@@ -286,7 +332,7 @@ change.
 timeline: the card "Incidents per domain", then two blocks side by side,
 "Countries affected" and "States named by the sources" (a section heading, h2,
 with "top N" when the block has rows). Each sums up one page and links to it
-("Rank the countries", "See all states named (Actors)"), as the note of issue
+("Rank countries", "See all states named"), as the note of issue
 #579 asks. They show five rows each, because the Overview is a preview and the
 full ranking lives on its page. The order of the rows is the order of the
 pages, so a reader who opens the page sees the same first rows. The level
@@ -530,7 +576,7 @@ rules for a chart, with their reasons:
   point.
 - A chart whose table or link is already on its page gets no second one: the
   bars of the incidents in a country only (their table), the coverage chart
-  (the Sources table) and the countries map (the link "Rank the countries").
+  (the Sources table) and the countries map (the link "Rank countries").
   The GNSS layer has no table, because its data is one value for each map cell.
 
 The decision does not change.
@@ -727,7 +773,7 @@ its ticket states them.
   stays h2, because a level that goes down skips no level.
 - Every row of figures or count tiles is drawn by one function,
   `blocks.tile_row`: a grid (`st.grid`) of at most four columns, none narrower
-  than 160 px, with a border on each cell that holds one container with no
+  than 190 px, with a border on each cell that holds one container with no
   border, as high as the cell, that spreads the figure at the top and its link
   at the bottom (note of 2026-12-22, Part 1). A page gives it the data of its
   tiles, not widgets. Reasons: a tile then has one width and one height on every
@@ -735,15 +781,17 @@ its ticket states them.
   is the border of the cell, so a link sits in the frame of its figure and a
   tile looks the same with or without a link, and the figure has no border of
   its own, because a frame in a cell draws two borders; the cells of a row have
-  the height of the tallest one; at 160 px no label and no value of the four
-  headline figures is cut from 1400 px down to 390 px (measured in a browser on
-  2026-12-17), where the default width of about 200 px keeps fewer columns. At
-  about 1100 px with the sidebar open a row of four wraps 3 + 1, because the
-  grid drops one column at a time. The function takes the fields that the tiles
+  the height of the tallest one; at 190 px no label, value or link of a tile is
+  cut, in English and in French (measured in a browser at 390, 430, 768, 1100
+  and 1280 px on 2026-12-26), and a window of 1280 px still has four columns,
+  where the default width of about 200 px keeps three. At 1100 px with the
+  sidebar open, and at 768 px, a row of four wraps 3 + 1, because the grid drops
+  one column at a time. A new label must fit in about 136 px and a new link in
+  about 118 px, in both languages. The function takes the fields that the tiles
   of the site use and no widget options. It draws every change in grey, whatever
   its sign, because a colour would judge a change that the page only states, and
-  it shows the base period of the change next to its number when the tile gives
-  one.
+  it shows the base period of the change in a caption under its number when the
+  tile gives one.
 - A table is never in a card. Reason: a table draws its own frame, and a card
   around it draws two frames. A selector and its table sit under the card of
   their chart.

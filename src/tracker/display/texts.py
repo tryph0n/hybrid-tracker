@@ -214,8 +214,9 @@ def latest_caption(count: int) -> str:
 def where_label(code: WherePart, at_sea: bool) -> str:
     """Give the label of one part of the split: its tile, its link and its filter choice.
 
-    The words are the ones of the split line. A tile opens the Incidents page on
-    its part, so the filter of that page names the part with the same words.
+    The words are the ones of the split line, or a shorter form of them in French.
+    A tile opens the Incidents page on its part, so the filter of that page names
+    the part with the same words as the tile.
 
     Args:
         code: The code of the part, from `WHERE_PARTS`.

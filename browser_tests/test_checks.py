@@ -106,6 +106,23 @@ def test_a_whole_app_passes(browser, serve):
         ("stopped_app.py", "light", "no footer links"),
         ("no_title_app.py", "light", "no title (h1)"),
         (
+            "cut_text_app.py",
+            "light",
+            (
+                'text cut in a tile or a link: "A label with too many words", '
+                '"the base period of the change", "A link with too many words"'
+            ),
+        ),
+        (
+            "covered_text_app.py",
+            "light",
+            (
+                'text under a button bar: "An entry of a legend", '
+                '"A text above a table that is not as wide as the text"; '
+                "icon of a chart button at 1.61:1"
+            ),
+        ),
+        (
             "undrawn_chart_app.py",
             "light",
             "1 of 1 chart elements hold no drawn chart",

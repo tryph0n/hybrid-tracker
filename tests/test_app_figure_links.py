@@ -73,7 +73,7 @@ def test_each_figure_has_its_link_at_the_bottom_of_its_tile_with_its_label_icon_
     assert [(link.proto.label, link.proto.icon) for link in links] == [
         (LIST_ALL, ":material/list:"),
         (LAST_30, ":material/list:"),
-        ("Rank the countries", ":material/leaderboard:"),
+        ("Rank countries", ":material/leaderboard:"),
         (OFFICIAL, ":material/list:"),
     ]
     assert links[0].proto.page_script_hash == calc_hash("events")

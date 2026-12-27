@@ -157,7 +157,26 @@ STOP_LABEL_STEP = 0.08
 OPEN_BIN_OPACITY = 0.5
 BAR_FILL = 0.8
 DOMAIN_BARGAP = 0.45
-BARS_TOP_PX = 60
+
+BUTTON_BAR_PX = 28
+"""The strip at the top of each figure where plotly.js draws its button bar.
+
+plotly.js puts the bar 2 px under the top edge, over what is there, and a touch
+screen always shows it. The legend and the plot start under the strip.
+"""
+
+LEGEND_LINE_PX = 32
+"""The room of a legend of one line above the plot. A legend of more lines takes its
+other lines from the plot."""
+
+BUTTON_COLOR = NEUTRAL
+"""The colour of the chart buttons, in each state and in both themes.
+
+It reaches 3:1 on both page colours (WCAG 2.2, 1.4.11). A colour of the theme would not
+hold: an open dashboard page keeps its figures when the browser changes theme, and
+plotly.js keeps the colours of the first draw for a button that the pointer has left.
+"""
+
 BARS_BOTTOM_PX = 70
 BAR_ROW_PX = 28
 BAR_TOTAL_DIGIT_PX = 8
@@ -209,21 +228,36 @@ def theme_of(dark: bool, surface: str, ink: str, border: str) -> Theme:
 
 
 def set_layout(
-    fig: go.Figure, *, right: int = 0, top: int = 10, legend_y: float | None = None
+    fig: go.Figure, *, height: int, right: int = 0, legend: bool = False
 ) -> None:
-    """Sets the margins of a figure and, when asked, its horizontal legend.
+    """Set the height and the margins of a figure, its buttons and, when asked, its legend.
+
+    The button bar has a strip of its own at the top of the figure, so it covers no
+    text at any width or language. The legend starts under the strip and pushes the
+    plot down by its real height.
 
     Args:
         fig: The figure to change, in place.
+        height: The height of the plot and of what is under it, in pixels. The strip
+            of the buttons and one line of legend come on top of it.
         right: The right margin, in pixels.
-        top: The top margin, in pixels.
-        legend_y: The height of the legend above the plot, as a share of the plot.
-            None leaves the legend as it is.
+        legend: Draw a horizontal legend above the plot.
     """
-    fig.update_layout(margin={"l": 0, "r": right, "t": top, "b": 0})
-    if legend_y is not None:
+    top = BUTTON_BAR_PX + (LEGEND_LINE_PX if legend else 0)
+    fig.update_layout(
+        height=top + height,
+        margin={"l": 0, "r": right, "t": top, "b": 0},
+        modebar={"color": BUTTON_COLOR, "activecolor": BUTTON_COLOR},
+    )
+    if legend:
         fig.update_layout(
-            legend={"orientation": "h", "yanchor": "bottom", "y": legend_y, "x": 0}
+            legend={
+                "orientation": "h",
+                "x": 0,
+                "yref": "container",
+                "y": 1 - BUTTON_BAR_PX / (top + height),
+                "yanchor": "top",
+            }
         )
 
 
@@ -430,14 +464,11 @@ def timeline_chart(
         hovertemplate=formats.join("%{x}, %{fullData.name}", "%{y}")
         + "<extra></extra>",
     )
-    fig.update_layout(
-        barcornerradius=3,
-        height=420,
-    )
+    fig.update_layout(barcornerradius=3)
     fade_bins(
         fig, partial_bin_lines(in_domain["line_date"], weekly, data_date, first_day)
     )
-    set_layout(fig, legend_y=1.02)
+    set_layout(fig, height=384, legend=True)
     fig.update_yaxes(
         **count_ticks(max(counts.groupby("period")["events"].sum(), default=0))
     )
@@ -558,12 +589,11 @@ def domain_mix_chart(in_domain: pd.DataFrame, theme: Theme) -> go.Figure:
         )
     )
     fig.update_layout(
-        height=80 + 40 * len(labels),
         bargap=DOMAIN_BARGAP,
         yaxis={"autorange": "reversed"},
         xaxis={"title": gettext("Incidents"), **count_ticks(max(values, default=0))},
     )
-    set_layout(fig, right=48)
+    set_layout(fig, height=70 + 40 * len(labels), right=48)
     lock_zoom(fig)
     return fig
 
@@ -612,7 +642,6 @@ def country_domain_chart(
         )
     fig.update_layout(
         barmode="stack",
-        height=120 + 28 * len(order),
         legend_traceorder="normal",
         yaxis={"autorange": "reversed"},
         xaxis={
@@ -620,7 +649,7 @@ def country_domain_chart(
             **count_ticks(max(stacked, default=0)),
         },
     )
-    set_layout(fig, right=30, legend_y=1.02)
+    set_layout(fig, height=85 + 28 * len(order), right=30, legend=True)
     lock_zoom(fig)
     return fig
 
@@ -655,9 +684,9 @@ def coverage_chart(bars: pd.DataFrame) -> go.Figure:
         marker_color=NEUTRAL,
         hovertemplate="%{y}<br>%{customdata[0]} - %{customdata[1]}<extra></extra>",
     )
-    fig.update_layout(barcornerradius=3, height=40 * len(frame) + 70)
+    fig.update_layout(barcornerradius=3)
     fig.update_yaxes(autorange="reversed")
-    set_layout(fig)
+    set_layout(fig, height=60 + 40 * len(frame))
     lock_zoom(fig)
     return fig
 
@@ -730,8 +759,8 @@ def place_hover(place: Place) -> str:
     return "<br>".join(lines)
 
 
-POINTS_MAP_HEIGHT = 560
-"""The height of the points map on the Geography page, in pixels."""
+POINTS_MAP_HEIGHT = 526
+"""The height of the points map under its legend, in pixels."""
 
 
 def points_map(
@@ -823,9 +852,8 @@ def points_map(
             "zoom": 2.7,
             "center": EUROPE_CENTER,
         },
-        height=POINTS_MAP_HEIGHT,
     )
-    set_layout(fig, legend_y=1.01)
+    set_layout(fig, height=POINTS_MAP_HEIGHT, legend=True)
     return fig
 
 
@@ -1092,8 +1120,8 @@ def countries_map(counts: pd.DataFrame, theme: Theme, url: str) -> go.Figure:
         center={"lon": view["lon"], "lat": view["lat"]},
         projection_scale=view["scale"],
     )
-    fig.update_layout(dragmode=False, height=560)
-    set_layout(fig)
+    fig.update_layout(dragmode=False)
+    set_layout(fig, height=550)
     return fig
 
 
@@ -1182,7 +1210,6 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme, limit: int) -> go.Fig
     fig.update_layout(
         barmode="stack",
         barcornerradius=3,
-        height=BARS_TOP_PX + BARS_BOTTOM_PX + BAR_ROW_PX * len(names),
         xaxis={
             "title": gettext("Incidents"),
             "rangemode": "tozero",
@@ -1207,9 +1234,9 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme, limit: int) -> go.Fig
     )
     set_layout(
         fig,
+        height=BAR_ROW_PX * len(names) + BARS_BOTTOM_PX,
         right=BAR_TOTAL_DIGIT_PX * len(formats.number(largest)) + 8,
-        top=BARS_TOP_PX,
-        legend_y=1.02,
+        legend=True,
     )
     fig.update_layout(margin_b=BARS_BOTTOM_PX)
     lock_zoom(fig)

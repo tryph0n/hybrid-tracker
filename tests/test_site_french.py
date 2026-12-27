@@ -12,7 +12,7 @@ def test_each_label_that_the_page_shares_with_the_dashboard_is_a_message_of_the_
 
     for label in (
         "All incidents",
-        "Rank the countries",
+        "Rank countries",
         "vs. prior 30 days",
         "By an authority",
         "Data and method",

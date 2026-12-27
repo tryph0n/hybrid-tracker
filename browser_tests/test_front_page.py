@@ -14,7 +14,7 @@ import pandas as pd
 import pytest
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
-from checks import axe_faults
+from checks import axe_faults, button_bar_faults
 from playwright.sync_api import Browser, Page, Playwright, Route, expect
 
 from tracker.addresses import DASHBOARD_URL, SITE_URL
@@ -737,6 +737,22 @@ def test_the_axe_scan_finds_no_fault_on_each_page_in_both_languages_and_themes_w
     page.evaluate(OPEN_TABLES)
 
     assert axe_faults(page, scheme) == []
+    page.context.close()
+
+
+@pytest.mark.parametrize(
+    ("scheme", "path"), [("light", "en/"), ("dark", "fr/")], ids=["en-light", "fr-dark"]
+)
+def test_no_text_of_the_front_page_is_under_the_buttons_of_a_chart_and_their_icons_show_on_a_phone(
+    browser, playwright: Playwright, site_url, scheme, path
+):
+    phone = {**playwright.devices["iPhone 13"], "device_scale_factor": 1}
+    page = open_site(browser, site_url, scheme, path=path, context_args=phone)
+    colour = theme_colours(scheme == "dark").page
+    wait_for_charts(page, colour, f"basemap-{scheme}-{path[:2]}-")
+
+    expect(page.locator(".modebar-btn .icon").first).to_be_visible()
+    assert button_bar_faults(page, scheme) == []
     page.context.close()
 
 
