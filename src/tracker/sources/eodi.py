@@ -96,10 +96,13 @@ ACTOR_CODES = {
 }
 
 # EODI "lugar.nivel" of an unlocated incident: how precisely the place is known.
-# "region" is a named region without coordinates, for example "Romanian coast".
+# "region" is a county, a coast or a sea of the country, for example "Tulcea,
+# Romania". It can have the name of a town, and EODI does not say where in the
+# region the incident took place, so it is not a "place": the build gives a
+# "place" the coordinates of the town of its name.
 GEO_PRECISION = {
     "localidad": "place",
-    "region": "place",
+    "region": "region",
     "pais": "country",
 }
 

@@ -25,7 +25,7 @@ def events() -> pd.DataFrame:
 
 def test_normalize_follows_schema(events):
     validate(events)
-    assert len(events) == 9 + 3
+    assert len(events) == 9 + 4
 
 
 @pytest.mark.parametrize(
@@ -109,6 +109,14 @@ def test_normalize_follows_schema(events):
             },
         ),
         (
+            "EODI-2026-00084",
+            {
+                "countries": "RO",
+                "place": "Tulcea, Romania",
+                "geo_precision": "region",
+            },
+        ),
+        (
             "EODI-2025-00010",
             {"date_precision": "approximate", "date": "2025-09-13", "countries": "PL"},
         ),
@@ -124,9 +132,10 @@ def test_located_and_unlocated_coordinates(events):
         "eodi:EODI-2025-00140",
         "eodi:EODI-2025-00212",
         "eodi:EODI-2025-00222",
+        "eodi:EODI-2026-00084",
     }
     unlocated = events["event_id"].isin(unlocated_ids)
-    assert unlocated.sum() == 3
+    assert unlocated.sum() == 4
     assert events.loc[unlocated, ["lat", "lon"]].isna().all().all()
     assert events.loc[~unlocated, ["lat", "lon"]].notna().all().all()
 

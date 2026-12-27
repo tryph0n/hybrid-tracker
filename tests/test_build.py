@@ -477,14 +477,14 @@ def test_a_source_that_gives_coordinates_is_never_overwritten(store, tmp_path):
     )
 
 
-def test_a_row_without_place_precision_is_not_matched_as_a_town(store, tmp_path):
+def test_a_region_with_the_name_of_a_town_gets_no_coordinates(store, tmp_path):
     put_clean(
         store,
         "eodi",
         pd.concat(
             [
                 fixture_events("eodi"),
-                unlocated("sea", "Aegean Sea, Greece", "GR", "sea"),
+                unlocated("region", "Tulcea, Romania", "RO", "region"),
             ],
             ignore_index=True,
         ),
@@ -492,12 +492,15 @@ def test_a_row_without_place_precision_is_not_matched_as_a_town(store, tmp_path)
     put_geonames(
         store,
         [
-            {"id": 3, "name": "Aegean Sea", "country": "GR", "lat": "1", "lon": "1"},
+            {"id": 3, "name": "Tulcea", "country": "RO", "lat": "1", "lon": "1"},
         ],
     )
     events = build_events(store, tmp_path)
 
-    assert pd.isna(events.loc["eodi:sea", "lat"])
+    tulcea = events.loc["eodi:region"]
+    assert pd.isna(tulcea["lat"]) and pd.isna(tulcea["lon"])
+    assert tulcea["geo_precision"] == "region"
+    assert (tulcea["place"], tulcea["countries"]) == ("Tulcea, Romania", "RO")
 
 
 def test_a_place_with_no_comma_stays_without_coordinates(store, tmp_path):
