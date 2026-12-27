@@ -22,16 +22,16 @@ Each dataset has its own columns, licence and rhythm, from a daily refresh to a
 snapshot that never changes ([sources](index.md#data)). Two of them can record the
 same incident, which should count once ([record 0004](decisions/0004-deduplication.md)).
 
-When a source names the state behind an incident, the table says who made that
-statement and adds no conclusion of its own ([record 0002](decisions/0002-schema-v2.md)).
+When a source links an incident to a state, the table says who made that statement and
+adds no conclusion of its own ([record 0002](decisions/0002-schema-v2.md)).
 
 The [data path figure](high-level-design.md) shows the way from a source to a reader.
 
 ## Trade-offs
 
-These four choices gave something up. Other pages hold the full list of
-[main decisions](high-level-design.md#main-decisions), and the stack and
-[how I work with AI agents](index.md#how-it-is-built).
+These four choices gave something up. The high-level design lists the
+[main decisions](high-level-design.md#main-decisions), and the start page gives the
+stack and [how I work with AI agents](index.md#how-it-is-built).
 
 ### Files, not a database server
 
@@ -81,7 +81,7 @@ Read on 27 December 2026.
 | --- | --- | --- |
 | Incidents | 1,915 in the data of 26 December 2026. Some cyber incidents count [more than once](#what-i-would-do-next). | [Front page](https://tryph0n.github.io/hybrid-tracker/), rebuilt by each daily run |
 | Sources | 6: four give events, two give context | [Data](index.md#data) |
-| Time of a daily run | About 5 minutes (3 to 10): the median of 13 scheduled runs, 13 to 26 December 2026. The run of 17 December, cancelled, is left out. | [Data runs](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml) |
+| Time of a daily run | About 5 minutes (3 to 10): the median of 13 scheduled runs (04:17 UTC), 13 to 26 December 2026. The run of 17 December is left out: it was cancelled, then started again by hand. | [Data runs](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml) |
 | Monthly cost of Render, GitHub, Hugging Face and Read the Docs | 0 USD, on their free plans | [Render](https://render.com/pricing), [GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [Hugging Face](https://huggingface.co/docs/hub/storage-limits), [Read the Docs](https://about.readthedocs.com/pricing/) |
 
 The cost row leaves out the image registry, the scheduler that starts the daily run
