@@ -6,6 +6,7 @@
 :caption: Use the data
 :hidden:
 
+load-the-data
 data-dictionary
 sources
 ```
