@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 08:56+0100\n"
+"POT-Creation-Date: 2026-12-27 09:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1483,6 +1483,92 @@ msgid ""
 "The rule that joins the events of several sources can never join a Leiden"
 " event and an event that EODI places only in a country, because neither "
 "names a place to compare. Only a [correction by hand](%(record)s) can."
+msgstr ""
+
+#: src/app/source_texts/eurepoc.py:30
+#, python-format
+msgid ""
+"The European Repository of Cyber Incidents (EuRepoC) lists [cyber "
+"incidents worldwide](%(method)s) that are publicly known and have a "
+"political side: the target is a state or political body, the incident is "
+"linked to a state or to a political motive, or it became a political "
+"subject. Since February 2023, it also lists each known incident against "
+"critical infrastructure. A [group of research institutes](%(about)s) runs"
+" it."
+msgstr ""
+
+#: src/app/source_texts/eurepoc.py:46
+#, python-format
+msgid ""
+"The project reads two CSV files of [version %(version)s on "
+"Zenodo](%(record)s). One has a row for each incident. The other has the "
+"attributions: the public statements on who is responsible. A newer "
+"version enters the data only after a review."
+msgstr ""
+
+#: src/app/source_texts/eurepoc.py:59
+#, python-format
+msgid ""
+"EuRepoC describes each incident with the terms of its "
+"[codebook](%(codebook)s). An incident can have several types: disruption,"
+" data theft, hijacking (access to a system and control of it) and "
+"ransomware, which always comes with another type. EuRepoC [makes no "
+"attribution itself](%(handbook)s). It records those that others made "
+"public and marks one as settled: the only one, or the most widely shared."
+msgstr ""
+
+#: src/app/source_texts/eurepoc.py:75
+#, python-format
+msgid ""
+"The project [keeps the incidents](%(code)s) from %(year)s on with a "
+"target in Europe. It leaves out an incident when each attribution names a"
+" criminal, a terrorist, an individual hacker or a hacker for hire with no"
+" state link. An incident with no attribution stays."
+msgstr ""
+
+#: src/app/source_texts/eurepoc.py:87
+#, python-format
+msgid ""
+"Each event is in the domain \"%(cyber)s\" and gets the first category "
+"that applies: \"%(disruption)s\", then \"%(theft)s\", then "
+"\"%(intrusion)s\" for a hijacking. The field \"%(types)s\" keeps all the "
+"types. The status is always \"%(confirmed)s\"."
+msgstr ""
+
+#: src/app/source_texts/eurepoc.py:102
+#, python-format
+msgid ""
+"The project reads the settled attribution, or all of them when none is "
+"settled, and keeps the strongest: \"%(official)s\", then "
+"\"%(assessed)s\", then \"%(claimed)s\" (see %(definitions)s). Here "
+"\"%(assessed)s\" stands for a statement of security researchers, the "
+"target, the media or a third party. For an authority, the field "
+"\"%(attributed_by)s\" gives the office and not the name of a person. The "
+"field \"%(group)s\" holds a name only when the project's [list of "
+"groups](%(groups)s) has it."
+msgstr ""
+
+#: src/app/source_texts/eurepoc.py:124
+#, python-format
+msgid ""
+"EuRepoC [leaves out](%(method)s) many attacks by criminals on companies. "
+"When it does not know the day or the month of an incident, it [writes the"
+" 1st of the month or 1 January](%(handbook)s), with no mark. So the "
+"project shows only the month of each incident dated the 1st, and only the"
+" year of each one dated 1 January."
+msgstr ""
+
+#: src/app/source_texts/eurepoc.py:137
+#, python-format
+msgid ""
+"The place gives only the countries or the regions of the targets in "
+"Europe (see %(places)s). %(limits)s gives the number of incidents at each"
+" step of the selection."
+msgstr ""
+
+#: src/app/source_texts/eurepoc.py:147
+#, python-format
+msgid "For an incident that CEDB also records, see %(limits)s and %(made)s."
 msgstr ""
 
 #: src/app/source_texts/leiden.py:29
