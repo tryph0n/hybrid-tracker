@@ -174,10 +174,7 @@ Reasons:
   more.
 
 The trial measure below used RapidFuzz 3.14: `fuzz.token_set_ratio` for the
-titles and `fuzz.ratio` for the words. RapidFuzz is not a dependency of the
-project yet. The clusters ticket (#94) adds it.
-
-> RapidFuzz is now a dependency: see [`pyproject.toml`](https://github.com/tryph0n/hybrid-tracker/blob/main/pyproject.toml).
+titles and `fuzz.ratio` for the words.
 
 ### Curation
 
