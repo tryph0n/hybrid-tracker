@@ -12,6 +12,9 @@ THEME_KEY = "hybrid-tracker-theme"
 INCIDENTS_PATH = "events"
 """The address path of the Incidents page."""
 
+MAP_PATH = "map"
+"""The address path of the Geography page."""
+
 COUNTRIES_PATH = "countries"
 """The address path of the Countries affected page."""
 

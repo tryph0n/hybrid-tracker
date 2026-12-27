@@ -781,6 +781,41 @@ def test_the_section_of_the_misp_galaxy_links_both_datasets_and_that_of_geonames
     ]
 
 
+def test_the_section_of_stanford_says_what_the_gnss_layer_reads_and_links_the_map_page(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    add_context_source(monkeypatch, tmp_path)
+
+    at = open_page(run_app(), "data")
+
+    drawn = list(page_column(at).children.values())
+    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
+    start = anchors.index("stanford")
+    heading, facts, *parts, page_link = drawn[start : start + 8]
+    assert heading.value == "Stanford — GNSS interference"
+    assert re.findall(r"huggingface\.co/datasets/([^)]*)\)", facts.value) == [
+        "sam-bot/europe-hybrid-incidents-nc"
+    ]
+    assert [part.type for part in parts] == ["markdown"] * 5
+    changes = parts[3].value
+    layer = changes[changes.index("The GNSS layer of the Geography page") :]
+    assert "reads one small file, which each data run computes in advance" in layer
+    assert "the share of each cell for each period" in layer
+    assert "no month file of the table, because the free instance" in layer
+    assert "512 MB of memory" in layer
+    assert "(https://github.com/tryph0n/hybrid-tracker/issues/80)" in layer
+    assert set(
+        re.findall(r"\]\(([^)]*)\)", " ".join(part.value for part in parts))
+    ) >= {
+        "#sources",
+        "#known-limits",
+        "https://hybrid-tracker.readthedocs.io/en/latest/data-dictionary.html#gnss-interference",
+    }
+    assert page_link.type == "page_link"
+    assert page_link.proto.label == "Geography"
+    assert page_link.proto.page_script_hash == calc_hash("map")
+
+
 def docs_targets() -> set[str]:
     """The end of each docs address: each page of `docs/`, alone and with each of its anchors."""
     folder = ROOT / "docs"

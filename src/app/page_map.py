@@ -9,8 +9,9 @@ from app.blocks import page_lines, session_theme, shown_or_message, view_params
 from app.state import page_view
 from tracker.display import gnss_view
 from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.pages import MAP_PATH
 
-URL_PATH = "map"
+URL_PATH = MAP_PATH
 TITLE = lazy_gettext("Geography")
 DESCRIPTION = lazy_gettext(
     "Where the incidents happened: the points map and the incidents in each country."

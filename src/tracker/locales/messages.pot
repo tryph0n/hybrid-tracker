@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 12:16+0100\n"
+"POT-Creation-Date: 2026-12-27 12:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -661,7 +661,7 @@ msgstr ""
 msgid "Who maintains the project, the licences and how to contribute."
 msgstr ""
 
-#: src/app/page_about.py:33 src/tracker/display/pages.py:39
+#: src/app/page_about.py:33 src/tracker/display/pages.py:42
 msgid "About"
 msgstr ""
 
@@ -947,7 +947,7 @@ msgstr ""
 msgid "Citation"
 msgstr ""
 
-#: src/app/page_credits.py:41 src/tracker/display/pages.py:33
+#: src/app/page_credits.py:41 src/tracker/display/pages.py:36
 msgid "Credits"
 msgstr ""
 
@@ -963,7 +963,7 @@ msgid ""
 "is not."
 msgstr ""
 
-#: src/app/page_data.py:75 src/tracker/display/pages.py:21
+#: src/app/page_data.py:75 src/tracker/display/pages.py:24
 msgid "Data and method"
 msgstr ""
 
@@ -1210,11 +1210,11 @@ msgstr ""
 msgid "All the fields of the chosen incident, one column for each source"
 msgstr ""
 
-#: src/app/page_map.py:14 src/app/page_map.py:32
+#: src/app/page_map.py:15 src/app/page_map.py:33
 msgid "Geography"
 msgstr ""
 
-#: src/app/page_map.py:16
+#: src/app/page_map.py:17
 msgid ""
 "Where the incidents happened: the points map and the incidents in each "
 "country."
@@ -1811,6 +1811,86 @@ msgid ""
 "after the commit is not in the data."
 msgstr ""
 
+#: src/app/source_texts/stanford.py:27
+#, python-format
+msgid ""
+"The Stanford GPS Lab [monitors GNSS interference](%(resources)s) "
+"worldwide with the messages of aircraft. GNSS is satellite navigation, "
+"such as GPS, and ADS-B is the system in which aircraft broadcast their "
+"position. For each day and each cell of H3, a grid of hexagons that "
+"covers the world, the source counts all the aircraft seen and those that "
+"report a poor position. These counts are not incidents: the project keeps"
+" them in a table of their own, apart from the events."
+msgstr ""
+
+#: src/app/source_texts/stanford.py:43
+#, python-format
+msgid ""
+"The project reads the [JSON file](%(resources)s) that the source makes "
+"for each day, with the cells of the whole world. Each refresh downloads "
+"the days that the project does not have yet. It also downloads again the "
+"last %(days)s days that it has, because the source [warned that recent "
+"results may be incomplete](%(answers)s)."
+msgstr ""
+
+#: src/app/source_texts/stanford.py:59
+#, python-format
+msgid ""
+"With its position, an aircraft sends a Navigation Integrity Category "
+"(NIC), a number that says [within what distance the position is "
+"guaranteed](%(integrity)s). In normal operation, it is 7 or more. The "
+"source counts an aircraft as one with low navigation quality when it "
+"reports a NIC below 7, and [uses this as an indicator](%(thesis)s) of "
+"possible interference."
+msgstr ""
+
+#: src/app/source_texts/stanford.py:74
+#, python-format
+msgid ""
+"The project [keeps the cells](%(code)s) whose centre is in a box around "
+"Europe and in which the source saw an aircraft. It does not change the "
+"two counts, and it adds the share of aircraft with low navigation "
+"quality. The [data dictionary](%(table)s) gives the limits of the box and"
+" explains each column. The source also publishes single events of "
+"interference, and files on spoofing (false satellite signals). The "
+"project does not read them."
+msgstr ""
+
+#: src/app/source_texts/stanford.py:89
+#, python-format
+msgid ""
+"The GNSS layer of the Geography page reads one small file, which each "
+"data run computes in advance, with the share of each cell for each period"
+" that the filters offer. It reads no month file of the table, because the"
+" free instance that runs the app has [512 MB of memory](%(plans)s). The "
+"[issue on the layer](%(issue)s) gives the peak of memory measured for a "
+"read of two month files."
+msgstr ""
+
+#: src/app/source_texts/stanford.py:105
+#, python-format
+msgid ""
+"A high share shows low navigation quality, not its cause: a NIC below 7 "
+"[may reflect interference or a fault](%(thesis)s) in the equipment of the"
+" aircraft. The table does not say where an interference comes from or who"
+" is responsible for it."
+msgstr ""
+
+#: src/app/source_texts/stanford.py:115
+#, python-format
+msgid ""
+"The counts are [aircraft-hours](%(table)s): an aircraft seen in a cell "
+"during 3 hours of a day counts 3 times. A cell with no aircraft has no "
+"row, so no row means no data, not no interference."
+msgstr ""
+
+#: src/app/source_texts/stanford.py:125
+#, python-format
+msgid ""
+"The table %(sources)s gives the first and the newest day, and the "
+"measured counts of %(limits)s give the days with no row."
+msgstr ""
+
 #: src/tracker/display/basemap.py:67
 msgid "© OpenStreetMap contributors"
 msgstr ""
@@ -2266,60 +2346,60 @@ msgstr ""
 msgid "Frozen snapshot"
 msgstr ""
 
-#: src/tracker/display/pages.py:24
+#: src/tracker/display/pages.py:27
 msgid "What the data includes"
 msgstr ""
 
-#: src/tracker/display/pages.py:27
+#: src/tracker/display/pages.py:30
 msgid "Published datasets"
 msgstr ""
 
-#: src/tracker/display/pages.py:42
+#: src/tracker/display/pages.py:45
 msgid "All incidents"
 msgstr ""
 
-#: src/tracker/display/pages.py:45
+#: src/tracker/display/pages.py:48
 msgid "By an authority"
 msgstr ""
 
-#: src/tracker/display/pages.py:48
+#: src/tracker/display/pages.py:51
 msgid "Rank countries"
 msgstr ""
 
-#: src/tracker/display/pages.py:51
+#: src/tracker/display/pages.py:54
 msgid "vs. prior 30 days"
 msgstr ""
 
-#: src/tracker/display/pages.py:54
+#: src/tracker/display/pages.py:57
 msgid "Report an error"
 msgstr ""
 
-#: src/tracker/display/pages.py:57
+#: src/tracker/display/pages.py:60
 msgid "Source code"
 msgstr ""
 
-#: src/tracker/display/pages.py:60
+#: src/tracker/display/pages.py:63
 msgid "Documentation"
 msgstr ""
 
-#: src/tracker/display/pages.py:66
+#: src/tracker/display/pages.py:69
 msgid "Data and privacy"
 msgstr ""
 
-#: src/tracker/display/pages.py:70
+#: src/tracker/display/pages.py:73
 msgid ""
 "Who receives which data of a visitor, why, for how long, and what the "
 "visitor can do."
 msgstr ""
 
-#: src/tracker/display/pages.py:75
+#: src/tracker/display/pages.py:78
 msgid ""
 "Maps and charts of drone incidents, sabotage, cyber incidents and other "
 "events in Europe since 2022, as open and NonCommercial datasets record "
 "them."
 msgstr ""
 
-#: src/tracker/display/pages.py:82
+#: src/tracker/display/pages.py:85
 msgid ""
 "A reported incident is not a confirmed one, and a confirmed one is not an"
 " attribution. An attribution is a statement of the source named in each "
