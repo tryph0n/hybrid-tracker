@@ -99,8 +99,9 @@ def text() -> SourceText:
                 (),
                 lazy_gettext(
                     "The project reads the settled attribution, or all the others "
-                    "when none is settled or when the settled one names a criminal, "
-                    'and keeps the strongest: "%(official)s", then "%(assessed)s", '
+                    "when none is settled or when the settled one names an actor "
+                    "that the project leaves out, such as a criminal, and keeps the "
+                    'strongest: "%(official)s", then "%(assessed)s", '
                     'then "%(claimed)s" (see %(definitions)s). For an authority, the '
                     'field "%(attributed_by)s" gives the office or the institution, '
                     'not the person. The field "%(group)s" holds a name only when the '

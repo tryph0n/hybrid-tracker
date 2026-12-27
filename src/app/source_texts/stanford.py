@@ -74,12 +74,12 @@ def text() -> SourceText:
                     "The project [keeps the cells](%(code)s) whose centre is in a box "
                     "around Europe and in which the source saw an aircraft. It does "
                     "not change the two counts, and it adds the share of "
-                    "aircraft-hours with low navigation quality. The "
+                    "aircraft-hours with low navigation quality (an aircraft seen in "
+                    "a cell during 3 hours of a day counts 3 times). The "
                     "[data dictionary](%(table)s) gives the limits of the box and "
-                    "explains each column. The source "
-                    "also publishes single events of interference, and files on "
-                    "spoofing (false satellite signals). The project does not read "
-                    "them.",
+                    "explains each column. The source also publishes single events "
+                    "of interference, and files on spoofing (false satellite "
+                    "signals). The project does not read them.",
                     code=code_url(adapter),
                     table=TABLE_URL,
                 ),
@@ -115,9 +115,8 @@ def text() -> SourceText:
             Item(
                 (),
                 lazy_gettext(
-                    "The counts are [aircraft-hours](%(table)s): an aircraft seen in a "
-                    "cell during 3 hours of a day counts 3 times. A cell with no "
-                    "aircraft has no row, so no row means no data, not no "
+                    "The counts are [aircraft-hours](%(table)s), not aircraft. A cell "
+                    "with no aircraft has no row, so no row means no data, not no "
                     "interference.",
                     table=TABLE_URL,
                 ),

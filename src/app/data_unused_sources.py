@@ -20,8 +20,9 @@ def introduction() -> list[str]:
     """The paragraphs above the lists, in the language of the page."""
     return [
         gettext(
-            "The data holds nothing from these sources today: some wait for a "
-            "permission, and the project does not use the others. The two headings, "
+            "The data holds nothing from these sources today: for some, the "
+            "project waits for a permission, and it does not use the others. The two "
+            "headings, "
             "the text under each heading, the names, the terms and the reasons are "
             "quotes from the [register of the sources](%(register)s), which is "
             "written in English. The register also gives the licence of the sources "

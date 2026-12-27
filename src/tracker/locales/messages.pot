@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 13:51+0100\n"
+"POT-Creation-Date: 2026-12-27 13:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -708,16 +708,16 @@ msgstr ""
 #: src/app/data_unused_sources.py:23
 #, python-format
 msgid ""
-"The data holds nothing from these sources today: some wait for a "
-"permission, and the project does not use the others. The two headings, "
-"the text under each heading, the names, the terms and the reasons are "
+"The data holds nothing from these sources today: for some, the project "
+"waits for a permission, and it does not use the others. The two headings,"
+" the text under each heading, the names, the terms and the reasons are "
 "quotes from the [register of the sources](%(register)s), which is written"
 " in English. The register also gives the licence of the sources that are "
 "not used. \"%(checked)s\" is the day on which the project read the terms "
 "of a source or looked for its data."
 msgstr ""
 
-#: src/app/data_unused_sources.py:34
+#: src/app/data_unused_sources.py:35
 #, python-format
 msgid ""
 "A source can be added after a written permission. [Issue #96](%(issue)s) "
@@ -727,7 +727,7 @@ msgid ""
 "for permissions."
 msgstr ""
 
-#: src/app/data_unused_sources.py:59
+#: src/app/data_unused_sources.py:60
 #, python-format
 msgid "Sources of the group \"%(group)s\""
 msgstr ""
@@ -1800,15 +1800,15 @@ msgstr ""
 #, python-format
 msgid ""
 "The project reads the settled attribution, or all the others when none is"
-" settled or when the settled one names a criminal, and keeps the "
-"strongest: \"%(official)s\", then \"%(assessed)s\", then \"%(claimed)s\" "
-"(see %(definitions)s). For an authority, the field \"%(attributed_by)s\" "
-"gives the office or the institution, not the person. The field "
-"\"%(group)s\" holds a name only when the project's [list of "
-"groups](%(groups)s) has it."
+" settled or when the settled one names an actor that the project leaves "
+"out, such as a criminal, and keeps the strongest: \"%(official)s\", then "
+"\"%(assessed)s\", then \"%(claimed)s\" (see %(definitions)s). For an "
+"authority, the field \"%(attributed_by)s\" gives the office or the "
+"institution, not the person. The field \"%(group)s\" holds a name only "
+"when the project's [list of groups](%(groups)s) has it."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:122
+#: src/app/source_texts/eurepoc.py:123
 #, python-format
 msgid ""
 "EuRepoC [leaves out](%(method)s) many attacks by criminals on companies. "
@@ -1818,7 +1818,7 @@ msgid ""
 " year of each one dated 1 January."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:135
+#: src/app/source_texts/eurepoc.py:136
 #, python-format
 msgid ""
 "The place gives only the countries or the regions of the targets in "
@@ -1826,7 +1826,7 @@ msgid ""
 " step of the selection."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:145
+#: src/app/source_texts/eurepoc.py:146
 #, python-format
 msgid "For an incident that CEDB also records, see %(limits)s and %(made)s."
 msgstr ""
@@ -2135,8 +2135,9 @@ msgid ""
 "The project [keeps the cells](%(code)s) whose centre is in a box around "
 "Europe and in which the source saw an aircraft. It does not change the "
 "two counts, and it adds the share of aircraft-hours with low navigation "
-"quality. The [data dictionary](%(table)s) gives the limits of the box and"
-" explains each column. The source also publishes single events of "
+"quality (an aircraft seen in a cell during 3 hours of a day counts 3 "
+"times). The [data dictionary](%(table)s) gives the limits of the box and "
+"explains each column. The source also publishes single events of "
 "interference, and files on spoofing (false satellite signals). The "
 "project does not read them."
 msgstr ""
@@ -2165,12 +2166,11 @@ msgstr ""
 #: src/app/source_texts/stanford.py:118
 #, python-format
 msgid ""
-"The counts are [aircraft-hours](%(table)s): an aircraft seen in a cell "
-"during 3 hours of a day counts 3 times. A cell with no aircraft has no "
-"row, so no row means no data, not no interference."
+"The counts are [aircraft-hours](%(table)s), not aircraft. A cell with no "
+"aircraft has no row, so no row means no data, not no interference."
 msgstr ""
 
-#: src/app/source_texts/stanford.py:128
+#: src/app/source_texts/stanford.py:127
 #, python-format
 msgid ""
 "The table %(sources)s gives the first and the newest day, and the "
