@@ -9,10 +9,11 @@ the dashboard, see the [home page](index.md).
 - [Add or change a source](add-a-source.md): the checklist of a new source, a fix of
   a mapping, a real drop of rows, a new version of Leiden or EuRepoC, newer town
   names and threat groups, the older days of Stanford, and the corrections by hand.
+- [Change the app](app.md): a page, a filter, a text and its French, the data that the
+  dashboard reads, and the files of the maps.
 - [Run the data run by hand](#run-the-data-run-by-hand): after a merge, or for a
   missed day.
 - [Change the schema](#change-the-schema): the data version and its tags.
-- [Update the app catalogue](#update-the-app-catalogue): the French texts of the app.
 - [Release](#release): the changelog, the tag and the notes.
 - [Runbook](#runbook) and [Alerts](#alerts): the cause and the fix of a failed run,
   and the signals that tell you of it.
@@ -47,8 +48,8 @@ not accepted.
 - Write its title as a
   [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/),
   `type(scope): description`, because it becomes the title of the squash commit.
-- Write code, commits, issues and docs in English. The only French text is the
-  [app catalogue](#update-the-app-catalogue).
+- Write code, commits, issues and docs in English. The only French text is
+  [the translation of the app](app.md#change-a-text).
 - Give the reason for each new dependency in the pull request.
 
 ## Record a decision
@@ -550,87 +551,6 @@ hf repos tag create sam-bot/europe-hybrid-incidents v<SCHEMA_VERSION> --repo-typ
 hf repos tag create sam-bot/europe-hybrid-incidents-nc v<SCHEMA_VERSION> --repo-type dataset --revision <last commit of the publish>
 ```
 
-## Update the app catalogue
-
-The text of the dashboard is English in the code, wrapped by `gettext`,
-`ngettext` or `lazy_gettext` from `tracker.display.i18n`. A text of the source
-registry (`gap_reason`, `refresh`, and a licence written as a sentence) is marked
-with `translatable` from `tracker.sources.base`, because the registry may not import
-`tracker.display`; the page translates it where it shows it. The translations are
-in `src/tracker/locales/<lang>/LC_MESSAGES/messages.po`; the template
-`src/tracker/locales/messages.pot` is committed, and the compiled `messages.mo`
-files are not (the image, CI and the Pages job build them). The catalogue has one domain,
-`messages`, and `babel.cfg` makes the extract read the Python files.
-
-1. Extract the template (the `-k` option adds the lazy form to the keywords):
-   `uv run pybabel extract -F babel.cfg -k lazy_gettext -k translatable --project=hybrid-tracker -o src/tracker/locales/messages.pot src`
-2. Create a catalogue for a new language:
-   `uv run pybabel init -i src/tracker/locales/messages.pot -d src/tracker/locales -l fr`
-3. Update the catalogues of the existing languages after a new extract:
-   `uv run pybabel update --ignore-obsolete -i src/tracker/locales/messages.pot -d src/tracker/locales`
-   A new entry has an empty `msgstr`; a changed one has the flag `#, fuzzy`,
-   which the compiler skips. Write the French text with the glossary
-   (`src/tracker/locales/fr/glossary.md`) and the typography below, and delete the flag.
-4. Compile the `.mo` files: `uv run pybabel compile -d src/tracker/locales`.
-
-Steps 3 and 4 exit 1 with "no message catalogs found" while the folder holds no
-`.po` file, so run step 2 first (a test catalogue is enough). A language with no
-compiled catalogue shows the English text, and the language switch of the page
-offers a language only when its compiled catalogue exists. The compile does not
-fail on a missing or a fuzzy entry: it leaves them out.
-
-CI runs `uv run python scripts/check_translations.py app` before the tests. It
-fails when the template differs from a new extract (the header, the locations
-and the order are left out), and when a catalogue has a missing or a fuzzy entry,
-an entry that the template no longer has, or a plural entry with an empty form.
-It also checks each French text, because `pybabel compile` lets these through:
-the placeholder names of each plural form are those of the English entry (the
-first French form follows the English singular, the others the English plural);
-the brace marks (`{name}`, filled by `str.format`) of each form are those of the
-English entry, in any order, and its braces pair (`{{` and `}}` are literal
-braces, not marks; an English text that does not parse has no mark);
-a `%` of a plural entry, or of an entry with a placeholder, is written `%%`
-(a lone `%` compiles, then raises `ValueError` when the page shows the text);
-and no plain space comes before `:` `;` `!` `?`, after `«` or before `»` (write
-a no-break space U+00A0, so that the mark does not wrap to the next line);
-and no straight apostrophe U+0027 is in a French text outside a code span (see
-"French typography"). The same check reads the French column of the
-glossary. Run it after step 1, and after step 3 for each language. CI then compiles the catalogues, and skips the
-step while the folder holds no `.po` file.
-
-To check only that the template follows the code, run
-`uv run python scripts/check_translations.py app --english-only`. It skips the
-checks of each catalogue (missing, fuzzy and obsolete entries, placeholders,
-brace marks, `%`, spaces before punctuation and straight apostrophes) and of the
-glossary, and exits 1 on a template problem, else 0. Use it
-while the French entries of a change are not written yet.
-
-Each test that uses the fixture `real_french_catalogue` carries the marker
-`real_french`, added by `tests/conftest.py`. Run
-`uv run pytest -m "not real_french"` to leave these tests out. A plain
-`uv run pytest` still runs them, and so does CI.
-
-### French typography
-
-- A no-break space U+00A0 comes before `:` `;` `!` `?`, after `«` and before `»`,
-  so that the mark does not wrap to the next line. The app check
-  (`scripts/check_translations.py app`) fails on a plain space there.
-  The check sees only the texts of the catalogue. A label that the code joins to
-  a value (a hover line, a count of a year, a line of the Credits page) takes its
-  join from `tracker.display.formats.join`, which writes the colon of the page
-  language, so a later line does not miss the mark.
-- The apostrophe is U+2019 `’`, not the straight `'` of the keyboard: "When text
-  is set, U+2019 ’ RIGHT SINGLE QUOTATION MARK is preferred as apostrophe, but
-  only U+0027 is present on most keyboards" ([Unicode 18.0, section
-  6.2.7](https://www.unicode.org/versions/Unicode18.0.0/core-spec/chapter-6/#G12411)).
-  English texts (the `msgid`), code, identifiers, SQL literals, regular
-  expressions and code spans keep `'`.
-- No narrow no-break space U+202F in the catalogue: the numbers and the dates
-  come from the format module of the app (`tracker.display.formats`).
-- A French plural entry has three forms: the first covers 0 and 1 and follows
-  the English singular, the second is for exact millions (`%(number)s d’incidents`),
-  the third is the plural.
-
 ## Pipeline
 
 Four workflows in `.github/workflows/` run the system. The section
@@ -677,7 +597,7 @@ keep `if:` out of these jobs, so a required check always runs.
   The packages come from `uv.lock`, so a lockfile change gives a new
   tag. A change to any of them gives a new tag.
   The tag also hashes the revision of the snapshot of the published events (see
-  "Dashboard data" below), so a new publish gives a new tag.
+  [Dashboard data](app.md#dashboard-data)), so a new publish gives a new tag.
   `.dockerignore` is one of them, because it decides which files a `COPY`
   line puts in the image. A new `COPY` line or a new bind mount in the
   `Dockerfile` must also go in the `git ls-tree` line of the Docker image
@@ -769,145 +689,6 @@ accepts only a run of `data.yml` on `main`
 ([record 0003](decisions/0003-storage.md)), and the publish job runs only on
 `main`. The section [Runs](high-level-design.md#runs) of the high-level design
 gives the jobs that run on a branch.
-
-## Dashboard data
-
-The dashboard reads `events.parquet` of `sam-bot/europe-hybrid-incidents-nc`
-(`tracker.display.hub`), which holds the rows of both licence families. It
-resolves the revision to a commit, downloads the file at that commit (Hugging
-Face disk cache). At the same commit it also reads `quality.parquet`,
-`threat_actors.parquet` (the aliases and the countries of the groups) and
-`gnss_layer.parquet` (the GNSS interference layer); a file that cannot be read
-is logged as a warning and gives no table, and the events still load. The app
-keeps the result for one hour, once for all the languages (`read_hub`,
-`st.cache_resource(ttl="1h", refresh_mode="background")` in
-`src/app/cache.py`). After the hour, the app shows the data that it has while it
-reads the Hub again in a background thread. A read that fails does not raise,
-because Streamlit would drop the old data at twice the ttl: see the next list.
-The raw events of that read are shared and never changed. Each language
-then prepares its own label columns once for each commit (`prepared_events`),
-from a copy of the raw events. The footer of every page gives the revision and
-the date of that commit.
-
-- `HYBRID_TRACKER_REVISION` sets the revision: a branch, a tag or a commit. The
-  default is `main`. Set it as an environment variable of the Render service.
-  The open dataset has no Parquet at its tags `v1.0.0` to `v2.1.0`, so use the
-  NonCommercial dataset tags (for example `v2.1.0`).
-- When the Hub cannot be read (no answer, an unknown revision or an unreadable
-  file) and the process holds a good read of the configured revision, the app
-  keeps the data of that read (events, commit, date, quality table, table of
-  the threat groups, GNSS interference layer and days of the context sources,
-  with no copy of the events). The footer of every page gives the cause, says
-  that the page shows the data of the last successful read and gives its
-  revision and date. A failed read never replaces the last good read, and the next good read
-  replaces it and removes the notice. The process holds this read in
-  `last_good_read` (`src/app/cache.py`), with no age limit.
-- When the process has no good read of the configured revision (for example it
-  starts with no Hub), the app reads the snapshot that the image build bundles
-  in `data/snapshot/` (`events.parquet` and `snapshot.json`) and says so in the
-  footer. `HYBRID_TRACKER_SNAPSHOT_DIR` changes the folder. The snapshot has
-  no `threat_actors.parquet`, so on the snapshot, and at a revision before the
-  table existed, the app has no table of the groups: the block "Groups named by
-  the sources" of the Actors page shows the groups without aliases and
-  countries, says so, and searches the group names only.
-- The Docker image job pins the head of `main` of the dataset, passes it to the
-  build (`SNAPSHOT_REVISION`, `SNAPSHOT_DATE`) and hashes it in the image tag.
-  A local `docker build` with no argument bundles the head of `main`, and the
-  footer then names the revision `main`.
-  A data run does not start the image job, so the snapshot can be several
-  publishes behind: the app still reads the Hub at run time.
-
-## Countries map file
-
-The countries map draws the 43 states of the European list from the Natural
-Earth admin-0 countries file (1:50m, version 5.1.2, public domain), which the
-browser fetches from `/app/static/`. `src/static/NOTICE.txt` gives the source
-URL, the version and the licence. The repository holds a cut of the file, not
-the file, and the cut keeps only the 43 states (`EUROPEAN_STATES`): the data
-covers only them, so a neighbour shape would carry no data and shows as an empty
-area:
-
-- `src/static/countries-<hash>.geojson`, where `<hash>` is the first 12 hex
-  digits of the SHA-256 of its content, so a new cut has a new URL and no browser
-  uses an old copy;
-- `src/tracker/reference/country_map.json`, with the name of that file, the
-  lon/lat ranges of the map and the box of each code, which the view of the map
-  reads.
-
-To make the cut again, for example for a new Natural Earth version (change
-`VERSION` in `scripts/cut_country_map.py` first), run
-`uv run python scripts/cut_country_map.py`. The script downloads the file, cuts
-it, removes the old cut file and writes the notice and the table. Commit the new
-file, the notice and the table together, and run `uv run pytest`: the tests check
-that the cut holds one shape for each state of the European list and no other, that the name matches the
-content, and that the table matches the file. A new version can change shapes or
-fields, so also look at the map in both themes. If the file is missing or not
-served, the map area stays empty and only the browser console gives the error;
-the Docker build check of CI fetches the file from the started image.
-
-The map has a trace with a `locationmode`, so plotly.js also fetches an outline
-file (`europe_110m.json`) of the scope of its `geo` subplot, from `cdn.plot.ly`
-unless the config of the chart gives another address. The map reads no shape
-from it, so the repository holds an empty topology, made by
-`uv run python scripts/make_country_outline.py`, in
-`src/static/topojson-<hash>/europe_110m.json`. plotly.js fixes the file name, so
-the hash is in the folder name. `charts.countries_map_config` gives the folder to
-plotly.js as `topojsonURL`, with the base path of the server. If a new Streamlit
-or plotly.js reads an object of the outline, the map stays empty and the browser
-console gives the error: look at the map in both themes after such an update.
-
-## Basemap style files
-
-The points map draws vector tiles of OpenFreeMap. A style says which layers to
-draw and how, and the stock styles write each place name in two scripts (for
-example "Bulgaria България"). The app therefore serves its own copy of the
-`bright` style (light theme) and of the `dark` style (dark theme) from
-`/app/static/`, one file for each theme and each language of the page
-(`LANGUAGES` in `src/app/language.py`). In each file, every name label reads the
-name in the language of the file, then the Latin name, then the local name; the
-labels of the road numbers still read `ref`. The script also removes the icon
-`circle-11` (the icon file holds `circle_11`, so the browser asked a CDN for it
-and got a 404) and the source `ne2_shaded`, which no layer uses. What the repository
-holds:
-
-- `src/static/basemap-<theme>-<language>-<hash>.json`, where `<hash>` is the first
-  12 hex digits of the SHA-256 of the content, so a new style has a new URL and no
-  browser uses an old copy;
-- `src/tracker/reference/basemap.json`, with the name of each file for each theme
-  and language;
-- `src/static/licences/`, the licence copies of the two styles and of the changes
-  of OpenFreeMap to them, and `src/static/NOTICE.txt`, which gives the source, the
-  date of the copy, the change and the licences. The hooks of pre-commit skip the
-  licence copies (they have spaces at the end of lines).
-
-To make the files again, run `uv run python scripts/make_basemap_styles.py`. The
-files do not follow OpenFreeMap by themselves: a style that changes with no review
-could break the contrast of the group numbers, and the addresses of the fonts and
-icons in a style can change. The script needs network access to
-`tiles.openfreemap.org` and `raw.githubusercontent.com`. It stops with an error and
-changes no file when a download fails, when a style has no name label, when a text
-field reads neither a name nor `ref`, or when a layer reads `ne2_shaded`. Commit
-the files, the table and the notice together, and run `uv run pytest`: the tests
-check that each theme and language has a file, that the name matches the content,
-that the folder holds no file that the table does not name, and that no layer asks
-for `circle-11`. The Docker job of CI fetches each file from the started image: a
-missing or not served file shows no point on the map, because plotly.js adds the
-points only after the style has loaded, and only the browser console gives the
-error.
-
-When OpenFreeMap refuses or fails to answer, the map shows the points, the group
-numbers and the legend on a plain colour, with no land, border or name (trial run
-of 2026-12-21, tile server blocked in the browser). The credit under the map is a
-text of the app, so it stays. When OpenFreeMap is slow, the points wait for the end
-of its request.
-
-To use another provider, change `STYLE_URL`, `STYLE_OF_THEME` and the licence
-addresses in `scripts/make_basemap_styles.py`, the notice text of the script,
-and `name_expression` and `label_kind` when the tiles of the new provider do not
-follow the OpenMapTiles schema (`name:<language>`, `name:latin`), and
-`src/tracker/display/basemap.py`, the module of the app that names the provider
-(credit links and font of the numbers), then run the script and commit what it
-writes.
 
 ## Settings
 
@@ -1099,7 +880,7 @@ repository settings.
   job prints it ("snapshot revision ...").
   This lasts until the next push to `main` that changes an image file and reaches the Deploy job. To keep the earlier version, `git revert` the bad change on `main` in a pull request.
 - Data: set `HYBRID_TRACKER_REVISION` on the Render service to an earlier
-  dataset revision (see [Dashboard data](#dashboard-data)). The app then
+  dataset revision (see [Dashboard data](app.md#dashboard-data)). The app then
   reads that revision. For a live source, the next publish moves `main` of the
   dataset again, so unset the variable to follow `main`.
 

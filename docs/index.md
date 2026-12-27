@@ -25,6 +25,7 @@ Decision records <decisions/index>
 
 maintainer
 add-a-source
+app
 checks
 ```
 

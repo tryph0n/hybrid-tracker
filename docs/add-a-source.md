@@ -114,7 +114,7 @@ The tests check the credit and the translations, not the other texts.
 - [ ] If the source brings the first events of a domain to a family, add a tag for the
   domain to `TAGS` in `card.py`.
 - [ ] Translate each new text of the app:
-  [Update the app catalogue](maintainer.md#update-the-app-catalogue).
+  [Change a text](app.md#change-a-text).
 
 ### Publish the source
 

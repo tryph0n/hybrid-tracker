@@ -173,8 +173,8 @@ revision `main` by default, so new data needs no deploy. After one hour, it
 reads the dataset again in the background and shows the data that it has in the
 meantime. When the Hub cannot be read, it keeps the data of its last good read.
 When it has none, it reads the snapshot of the events that the image holds. The
-footer says which data the page shows (section
-[Dashboard data](maintainer.md#dashboard-data) of the maintainer guide).
+footer says which data the page shows. [Dashboard data](app.md#dashboard-data)
+gives the files that the app reads and the variables that change them.
 
 A free Render service stops after 15 minutes without traffic and takes about one
 minute to restart ([record 0005](decisions/0005-pages-and-design.md)). The

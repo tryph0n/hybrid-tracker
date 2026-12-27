@@ -118,7 +118,7 @@ check and their fix:
 |---|---|---|
 | `Lint` | A style error or a type error. | For the style, run `uv run ruff check --fix . && uv run ruff format .`. For a type, run `uv run --locked mypy` and correct the code. |
 | `Tests` | A test fails, or the coverage is under the threshold. | Run `uv run pytest --cov`. It names the failed test and gives the lines that no test runs. |
-| `Tests` | The app catalogue does not follow the code, or a French text breaks a rule. | [Update the app catalogue](maintainer.md#update-the-app-catalogue). |
+| `Tests` | The app catalogue does not follow the code, or a French text breaks a rule. | [Change a text](app.md#change-a-text). |
 | `Docs` | The build gives a warning on a docstring, a page or a changed `schema.py`. | Run the `sphinx-build` command above and read the warning. |
 | `Docs` | A Mermaid diagram has a syntax error. | The log names the page and the number of the diagram in that page. Correct the text of the diagram. |
 | `Docs` | The log says `mermaid-cli failed`. | The diagram is not the cause: read the error under it. If Chromium is missing, run `npm ci --prefix scripts/mermaid` again. |

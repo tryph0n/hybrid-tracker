@@ -21,8 +21,7 @@ brace marks fail only when the page shows the text. With `--english-only`,
 Usage (from the repository root):
     uv run python scripts/check_translations.py app [--english-only]
 
-The `pybabel` commands that write or update the app catalogue are in the
-maintainer guide, section "Update the app catalogue" (`docs/maintainer.md`).
+The command that writes the template is in `docs/app.md`, section "Change a text".
 """
 
 import re
@@ -287,7 +286,7 @@ def template_problems(committed: Path, fresh: Path) -> list[str]:
 
 
 def extract_template(target: Path) -> None:
-    """Extract the messages of `src` with the command of the maintainer guide."""
+    """Extract the messages of `src` with the command of `docs/app.md`."""
     CommandLineInterface().run(
         [
             "pybabel",
