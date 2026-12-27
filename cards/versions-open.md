@@ -22,6 +22,17 @@ The branch `main` holds `events.parquet` and `events.csv`, and no longer holds
 `eodi.csv` or `leiden.csv`. The other tables are the ones that the top of this
 card lists. To read a tag, use the file names of that tag.
 
+### 2.13.1
+
+A fix of wrong values. An EODI event that the source places only in a region,
+such as the county of Tulcea in Romania, now has `geo_precision` `region`, and
+its `lat` and `lon` are empty. Before, it had `place` and, when a town had the
+name of the region, the coordinates of that town (20 events on 27 December
+2026). They are the first rows of this dataset with the value `region`. If you
+select the rows with `geo_precision` `place`, add `region` to keep these events.
+The columns, the tables and the allowed values do not change. The tag `v2.13.1`
+is on the commit of the first upload.
+
 ### 2.13.0
 
 The same tables and columns as 2.12.0. The version follows the NonCommercial

@@ -11,7 +11,7 @@ import pandas as pd
 
 from tracker.errors import UserError
 
-SCHEMA_VERSION = "2.13.0"
+SCHEMA_VERSION = "2.13.1"
 
 # First day of the scope of the project, "in Europe since 2022". docs/conf.py reads
 # it without importing this module: keep it as date(Y, M, D).
@@ -28,11 +28,11 @@ COLUMNS = [
     "date",  # event start, YYYY-MM-DD (UTC date when the source gives a time)
     "end_date",  # end of a campaign, YYYY-MM-DD, not before date, empty for a single incident
     "date_precision",  # "day", "approximate" (day marked approximate), "month" (on the 1st), "year" (on 1 January)
-    "countries",  # ISO 3166-1 alpha-2 codes joined by ";", empty for open sea or a row that names only a region
+    "countries",  # ISO 3166-1 alpha-2 codes joined by ";", empty when the row names no country
     "place",  # free-text location as given by the source
     "lat",  # latitude in decimal degrees, from the source or, when geo_precision is "place", from the GeoNames town that the build finds; empty when there is neither
     "lon",  # longitude in decimal degrees, filled or empty as lat
-    "geo_precision",  # "exact" (coordinates from the source), "place" (named place), "country", "sea" (only a sea named), "region" (only a region or an organisation of states named, no country)
+    "geo_precision",  # "exact" (coordinates from the source), "place" (named place), "country", "sea" (only a sea named, no country), "region" (only a region named: a county, a coast or a sea of one country, a region across several, or an organisation of states)
     "domain",  # field of the event
     "category",  # kind of event; each category belongs to one domain
     "subcategory",  # the source's own label, untouched
