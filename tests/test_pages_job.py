@@ -36,7 +36,7 @@ def test_the_pages_workflow_starts_on_a_call_and_by_hand_only():
 
 
 def test_the_pages_job_runs_on_main_only_in_one_queued_group_with_the_pages_environment():
-    assert PAGES["if"] == "${{ !cancelled() && github.ref == 'refs/heads/main' }}"
+    assert PAGES["if"] == "github.ref == 'refs/heads/main'"
     assert PAGES["environment"]["name"] == "github-pages"
     assert PAGES["concurrency"] == {
         "group": "pages",
@@ -45,7 +45,7 @@ def test_the_pages_job_runs_on_main_only_in_one_queued_group_with_the_pages_envi
     }
 
 
-def test_the_pages_job_checks_out_main_and_builds_without_streamlit_and_reads_only_the_badge_artifact():
+def test_the_pages_job_checks_out_main_and_builds_without_streamlit_and_reads_only_the_coverage_artifact():
     steps = PAGES["steps"]
     commands = [step.get("run", "") for step in steps]
     [checkout] = [s for s in steps if s.get("uses", "").startswith("actions/checkout@")]
@@ -53,7 +53,7 @@ def test_the_pages_job_checks_out_main_and_builds_without_streamlit_and_reads_on
     assert "uv sync --locked --no-install-package streamlit" in commands
     assert "uv run --no-sync tracker site --out site" in commands
     [download] = [s for s in steps if "download-artifact" in s.get("uses", "")]
-    assert download["with"]["name"] == "coverage-badge"
+    assert download["with"]["name"] == "coverage"
 
 
 def test_the_pages_job_compiles_the_catalogues_before_it_builds_the_site():
@@ -84,67 +84,54 @@ def test_the_data_run_calls_pages_after_the_publish_and_the_failure_jobs_wait_fo
     assert "pages" in DATA["close-failure"]["needs"]
 
 
-COVERAGE = PAGES_FILE["jobs"]["coverage"]
 CI_TESTS = load("ci.yml")["jobs"]["tests"]
 
 
-def coverage_step(name):
-    return next(s for s in COVERAGE["steps"] if s.get("name") == name)
+def badge_step(name):
+    return next(s for s in PAGES["steps"] if s.get("name") == name)
 
 
-def test_only_the_coverage_job_may_read_the_runs_and_the_pages_job_keeps_its_scopes():
-    assert COVERAGE["permissions"] == {"contents": "read", "actions": "read"}
-    assert COVERAGE["if"] == "github.ref == 'refs/heads/main'"
-    assert PAGES["permissions"] == {
-        "contents": "read",
-        "pages": "write",
-        "id-token": "write",
-    }
-    assert PAGES["needs"] == "coverage"
-
-
-def test_a_failed_lookup_or_download_of_the_figure_does_not_fail_the_job():
-    lookup = coverage_step("Find the last successful test run on main")
-    download = coverage_step("Get its coverage figure")
-    assert lookup["continue-on-error"] is True
-    assert download["continue-on-error"] is True
+def test_the_badge_steps_run_after_the_build_before_the_upload_and_cannot_fail_the_deploy():
+    names = [s.get("name") for s in PAGES["steps"]]
+    lookup = badge_step("Find the last successful test run on main")
+    download = badge_step("Get its coverage figure")
+    write = badge_step("Write the badge file")
+    for step in (lookup, download, write):
+        assert step["continue-on-error"] is True
+        assert step["timeout-minutes"] == 2
     assert download["if"] == "steps.run.outputs.id != ''"
     assert download["with"]["github-token"] == "${{ github.token }}"
     assert download["with"]["run-id"] == "${{ steps.run.outputs.id }}"
-    badge = coverage_step("Write the badge file")
-    assert "if" not in badge
-    assert "continue-on-error" not in badge
-    assert COVERAGE["steps"].index(badge) > COVERAGE["steps"].index(download)
-
-
-def test_the_site_job_takes_the_badge_file_but_a_missing_one_does_not_fail_it():
-    step = next(
-        s for s in PAGES["steps"] if s.get("name") == "Add the coverage badge file"
-    )
-    assert step["continue-on-error"] is True
-    assert step["with"]["path"] == "site/badges"
-    names = [s.get("name") for s in PAGES["steps"]]
-    assert names.index("Build the site") < names.index(step["name"])
-    assert names.index(step["name"]) < names.index("Keep the site for the deploy")
+    assert names.index("Build the site") < names.index(lookup["name"])
+    assert names.index(lookup["name"]) < names.index(download["name"])
+    assert names.index(download["name"]) < names.index(write["name"])
+    assert names.index(write["name"]) < names.index("Keep the site for the deploy")
+    assert "site/badges/coverage.json" in write["run"]
+    assert PAGES["permissions"]["actions"] == "read"
 
 
 @pytest.mark.parametrize(
-    ("answer", "expected"),
-    [("4242\n", "id=4242\n"), ("", "id=\n")],
+    ("json_answer", "expected"),
+    [('[{"databaseId": 4242}]', "id=4242\n"), ("[]", "id=\n")],
     ids=["a-run", "no-run"],
 )
 def test_the_lookup_asks_for_a_push_run_on_main_that_succeeded_and_gives_its_id(
-    tmp_path, answer, expected
+    tmp_path, json_answer, expected
 ):
+    # The fake gh answers like `gh run list --json` and applies the --jq filter with jq.
     fake = tmp_path / "bin"
     fake.mkdir()
     (fake / "gh").write_text(
-        f'#!/bin/sh\necho "$@" > "{tmp_path}/args"\nprintf %s "{answer.strip()}"\n'
+        f"""#!/bin/sh
+echo "$@" > "{tmp_path}/args"
+for a; do [ "$prev" = --jq ] && filter=$a; prev=$a; done
+echo '{json_answer}' | jq -r "$filter"
+"""
     )
     (fake / "gh").chmod(0o755)
     output = tmp_path / "output"
     env = {"PATH": f"{fake}:/usr/bin:/bin", "GITHUB_OUTPUT": str(output)}
-    step = coverage_step("Find the last successful test run on main")
+    step = badge_step("Find the last successful test run on main")
 
     subprocess.run(["bash", "-e", "-c", step["run"]], check=True, env=env)
 
@@ -159,13 +146,13 @@ def test_the_lookup_asks_for_a_push_run_on_main_that_succeeded_and_gives_its_id(
     assert output.read_text() == expected
 
 
-def test_the_test_run_keeps_the_coverage_figure_after_the_tests_pass():
+def test_only_the_push_run_on_main_keeps_the_coverage_figure_after_the_tests_pass():
     steps = CI_TESTS["steps"]
     run = next(s for s in steps if s.get("name") == "Run the tests")
     keep = next(s for s in steps if s.get("name") == "Keep the coverage figure")
     assert "--cov-report=json:coverage.json" in run["run"]
     assert steps.index(keep) == steps.index(run) + 1
-    assert "if" not in keep
+    assert keep["if"] == "github.ref == 'refs/heads/main' && github.workflow == 'ci'"
     assert keep["with"] == {
         "name": "coverage",
         "path": "coverage.json",

@@ -15,58 +15,9 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
 
 jobs:
-  # The figure of the coverage badge. Every step that reads the GitHub API or the artifact
-  # may fail: the script then writes the badge "unknown", and the job and the site stay green.
-  # Only this job has actions: read, to list the runs of ci.yml and read an artifact of one.
-  coverage:
-    name: Coverage figure
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      # Event push and branch main: the run of a pull request, also one from a fork whose
-      # branch is named main, is not a push, so its figure never reaches the badge.
-      - name: Find the last successful test run on main
-        id: run
-        continue-on-error: true
-        run: |
-          id=$(gh run list --workflow ci.yml --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          echo "id=$id" >> "$GITHUB_OUTPUT"
-      - name: Get its coverage figure
-        if: steps.run.outputs.id != ''
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: coverage
-          path: coverage
-          run-id: ${{ steps.run.outputs.id }}
-          github-token: ${{ github.token }}
-      - name: Write the badge file
-        run: uv run --no-project python scripts/write_coverage_badge.py coverage/coverage.json badges/coverage.json
-      - name: Keep the badge file for the site
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage-badge
-          path: badges
-          if-no-files-found: error
-          retention-days: 1
-
   pages:
     name: GitHub Pages
-    needs: coverage
-    # Also when the coverage job failed: a badge must not hold the front page.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # One deploy at a time, set here and not on the callers, so that a manual run is in the
@@ -78,6 +29,7 @@ jobs:
       queue: max
     permissions:
       contents: read
+      actions: read # the badge step lists the runs of ci.yml and reads an artifact of one
       pages: write # deploy-pages publishes the artifact
       id-token: write # deploy-pages checks that the deploy comes from this run
     environment:
@@ -97,12 +49,33 @@ jobs:
         run: uv run --no-sync pybabel compile -d src/tracker/locales
       - name: Build the site
         run: uv run --no-sync tracker site --out site
-      - name: Add the coverage badge file
+      # A badge never fails the page: with no figure the script writes "unknown". Event push
+      # and branch main: the run of a pull request, also one from a fork whose branch is
+      # named main, is not a push, so its figure never reaches the badge.
+      - name: Find the last successful test run on main
+        id: run
         continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          id=$(gh run list --workflow ci.yml --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Get its coverage figure
+        if: steps.run.outputs.id != ''
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: coverage-badge
-          path: site/badges
+          name: coverage
+          path: coverage
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+      - name: Write the badge file
+        continue-on-error: true
+        timeout-minutes: 2
+        run: uv run --no-sync python scripts/write_coverage_badge.py coverage/coverage.json site/badges/coverage.json
       - name: Keep the site for the deploy
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

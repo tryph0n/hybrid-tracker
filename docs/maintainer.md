@@ -89,9 +89,9 @@ keep `if:` out of these jobs, so a required check always runs.
   `github-pages` environment (branch policy `main`), then requests `/en/` and `/fr/` and fails
   unless both answer 200. The site is at https://tryph0n.github.io/hybrid-tracker/. A change to
   `pages.yml` alone goes live at the next run that calls it or a manual run, because it is not a file of the image.
-  The job Coverage figure runs first. It reads the artifact `coverage` of the last successful push run of
-  `ci.yml` on `main` and writes `badges/coverage.json` on the site, which the README badge shows. With no figure
-  (no run, an expired artifact, an API error) the badge says "unknown" and the job stays green.
+  After the build it takes the artifact `coverage` of the last successful push run of `ci.yml` on `main` and
+  writes `badges/coverage.json`, which the README badge reads. With no figure the badge says "unknown" and the
+  job stays green.
 - A data run changes no file of the repository, so it starts no `deploy.yml` run. A new
   snapshot of the published events reaches the image with the next change of an
   image file. This is acceptable, because the app reads the Hub first.

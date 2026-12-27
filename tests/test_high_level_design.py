@@ -21,16 +21,12 @@ def workflow_jobs() -> list[tuple[str, str, set[str]]]:
     """Each job of each workflow file: the file, the display name and the permissions.
 
     The permissions are the block of the job, else the one of the file. Two files can
-    hold a job with the same name, so the names are not unique. A job that calls a
-    workflow (`uses`) is left out: its block is only the ceiling of the called jobs,
-    which are listed with their own blocks.
+    hold a job with the same name, so the names are not unique.
     """
     jobs = []
     for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml")):
         workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
         for key, job in workflow["jobs"].items():
-            if "uses" in job:
-                continue
             block = job.get("permissions", workflow["permissions"])
             permissions = {f"{scope}: {level}" for scope, level in block.items()}
             jobs.append((path.name, job.get("name", key), permissions))
