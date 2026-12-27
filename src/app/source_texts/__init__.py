@@ -8,10 +8,13 @@ that draws the page changes.
 
 from collections.abc import Callable
 
-from app.source_texts import eodi
+from app.source_texts import eodi, leiden
 from app.source_texts.base import ReferenceText, SourceText
 
-SOURCE_TEXTS: dict[str, Callable[[], SourceText]] = {"eodi": eodi.text}
+SOURCE_TEXTS: dict[str, Callable[[], SourceText]] = {
+    "eodi": eodi.text,
+    "leiden": leiden.text,
+}
 """The text of each entry of `SOURCES`, by its key.
 
 A function builds it at each call, because a link to a section of the page or a

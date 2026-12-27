@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 08:40+0100\n"
+"POT-Creation-Date: 2026-12-27 08:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1483,6 +1483,82 @@ msgid ""
 "The rule that joins the events of several sources can never join a Leiden"
 " event and an event that EODI places only in a country, because neither "
 "names a place to compare. Only a [correction by hand](%(record)s) can."
+msgstr ""
+
+#: src/app/source_texts/leiden.py:29
+#, python-format
+msgid ""
+"The dataset lists [Russian operations against Europe](%(dataset)s) linked"
+" to the invasion of Ukraine in 2022: sabotage, attacks and influence "
+"campaigns that take place in the physical world or have a clear effect on"
+" it. Its author is Bart Schuurman, a professor at Leiden University."
+msgstr ""
+
+#: src/app/source_texts/leiden.py:42
+#, python-format
+msgid ""
+"The author publishes versions of one [Excel workbook](%(dataset)s) on "
+"Harvard Dataverse. The project reads the sheet `EventData` of version "
+"%(version)s. A newer version enters the data only after a review."
+msgstr ""
+
+#: src/app/source_texts/leiden.py:55
+#, python-format
+msgid ""
+"The sheet `ReadMe` of the [workbook](%(dataset)s) gives the rules. An "
+"incident is in the dataset for at least one of three reasons: authorities"
+" or politicians linked it to Russia, it seems to fit a pattern of similar"
+" incidents that officials suspected Russia of, or journalists found hard "
+"evidence of a link to Russia. No column says which reason applies. The "
+"same sheet defines the types of incident."
+msgstr ""
+
+#: src/app/source_texts/leiden.py:70
+#, python-format
+msgid ""
+"The project [turns each type into a category](%(code)s). \"Terrorism\" "
+"becomes \"%(bomb)s\", \"Vandalism\" becomes \"%(vandalism)s\", "
+"\"Disruption\" becomes \"%(airspace)s\", \"Disruptive immigration\" "
+"becomes \"%(migration)s\" and \"Unknown\" becomes \"%(unclassified)s\". "
+"The other types keep their name, and a plan or an attempt gets the "
+"category of the act. The field \"%(field)s\" keeps the type that the "
+"author gives."
+msgstr ""
+
+#: src/app/source_texts/leiden.py:89
+#, python-format
+msgid ""
+"Each event gets the status \"%(confirmed)s\". Its state is Russia, with "
+"the attribution \"%(assessed)s\" (see %(definitions)s), because the "
+"dataset lists only incidents that the author links to Russia. The second "
+"type that some incidents have, the goals, the targets and the notes of "
+"the workbook are not in the data."
+msgstr ""
+
+#: src/app/source_texts/leiden.py:104
+#, python-format
+msgid ""
+"The author writes in the [workbook](%(dataset)s) that the data "
+"\"%(caveat)s\". The dataset leaves out most cyber operations, the "
+"intimidation of Russian opponents abroad, and spying with no clear link "
+"to the invasion."
+msgstr ""
+
+#: src/app/source_texts/leiden.py:115
+#, python-format
+msgid ""
+"It gives the month in which an incident starts, or only the year, and a "
+"country or a sea as the place (see %(places)s). %(limits)s covers the "
+"incidents that the author leaves out and the long operations that fill "
+"several rows."
+msgstr ""
+
+#: src/app/source_texts/leiden.py:126
+#, python-format
+msgid ""
+"The incidents have no number in the workbook, so the [id of an "
+"event](%(ids)s) comes from its year, month, title and place. It changes "
+"when a new version edits one of them."
 msgstr ""
 
 #: src/tracker/display/basemap.py:67
