@@ -5,6 +5,7 @@ The registry gives the order, the title and the facts of each section, and
 compare the sources come first (`source_shares`).
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import pandas as pd
@@ -15,7 +16,7 @@ from app.data_sections import Item, all_listed, section_link, shown
 from app.datasets import dataset_link
 from app.source_shares import comparison_tables
 from app.source_texts import REFERENCE_TEXTS, SOURCE_TEXTS
-from app.source_texts.base import SourceText
+from app.source_texts.base import PageLink, SourceText
 from tracker.display import formats
 from tracker.display.i18n import gettext
 from tracker.display.labels import SHOWN_NAMES, update_mode
@@ -37,11 +38,13 @@ class Section:
         anchor: The registry key, so the address is the same in each language.
         heading: The name of the source or of the reference dataset.
         texts: The facts of the registry, then the paragraphs.
+        page: The page to link under the texts, or None.
     """
 
     anchor: str
     heading: str
     texts: list[str]
+    page: PageLink | None
 
 
 def facts(entry: Source | Reference, update: str, families: tuple[str, ...]) -> str:
@@ -101,25 +104,31 @@ def sections(listed_sources: list[str]) -> list[Section]:
     found = []
     for key, source in SOURCES.items():
         if key in SOURCE_TEXTS and all_listed((key,), listed_sources):
+            text = SOURCE_TEXTS[key]()
             families = tuple(f for f in FAMILIES if key in family_sources(f))
             head = facts(source, update_mode(source), families)
-            body = paragraphs(SOURCE_TEXTS[key](), listed_sources)
-            found.append(Section(key, SHOWN_NAMES[key], [head, *body]))
+            body = paragraphs(text, listed_sources)
+            found.append(Section(key, SHOWN_NAMES[key], [head, *body], text.page))
     for key, reference in REFERENCES.items():
         if key in REFERENCE_TEXTS:
             text = REFERENCE_TEXTS[key]()
             head = facts(reference, str(text.update), text.families)
             body = paragraphs(text, listed_sources)
-            found.append(Section(key, reference.title, [head, *body]))
+            found.append(Section(key, reference.title, [head, *body], text.page))
     return found
 
 
-def sections_part(events: pd.DataFrame, listed_sources: list[str]) -> None:
+def sections_part(
+    events: pd.DataFrame,
+    listed_sources: list[str],
+    page_of: Callable[[str], st.Page],
+) -> None:
     """Draw what the part holds, the two tables, then each section under its own heading.
 
     Args:
         events: The prepared events.
         listed_sources: The sources of the Sources table, context sources included.
+        page_of: Gives the page of an address path, for the page that a section links.
     """
     st.markdown(
         gettext(
@@ -139,3 +148,5 @@ def sections_part(events: pd.DataFrame, listed_sources: list[str]) -> None:
         st.subheader(section.heading, anchor=section.anchor)
         for text in section.texts:
             st.markdown(text, width=TEXT_WIDTH)
+        if section.page:
+            st.page_link(page_of(section.page.path), icon=section.page.icon)

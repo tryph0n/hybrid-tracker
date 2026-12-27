@@ -70,7 +70,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
 
     Args:
         loaded: The published data, from `cache.load`.
-        page_of: Gives the page of an address path, for the links to Credits and About.
+        page_of: Gives the page of an address path, for the links to the other pages.
     """
     st.title(gettext("Data and method"))
     st.caption(
@@ -100,7 +100,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     data_steps.steps_section(loaded.listed_sources)
     limits_section(loaded.listed_sources)
     section_header("each-source")
-    data_sources.sections_part(loaded.events, loaded.listed_sources)
+    data_sources.sections_part(loaded.events, loaded.listed_sources, page_of)
     unwritten_section("places")
     unwritten_section("sources-that-are-not-used")
     errors_section()

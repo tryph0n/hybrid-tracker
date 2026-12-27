@@ -1,13 +1,14 @@
 """The sections under "Each source" of the Data and method page."""
 
 import re
+from dataclasses import replace
 
 import pytest
 
 from app import data_sources
 from app.data_sections import Item
 from app.source_texts import REFERENCE_TEXTS, SOURCE_TEXTS
-from app.source_texts.base import ReferenceText, SourceText
+from app.source_texts.base import PageLink, ReferenceText, SourceText
 from tracker.display.i18n import lazy_gettext
 
 BOTH_DATASETS = (
@@ -83,6 +84,28 @@ def test_an_open_source_links_the_two_datasets_that_hold_its_rows(monkeypatch):
     [leiden, *_] = data_sources.sections(["leiden"])
 
     assert leiden.texts[0].splitlines()[-1] == BOTH_DATASETS
+
+
+def test_a_source_and_a_reference_dataset_can_each_link_a_page_and_need_not(
+    monkeypatch,
+):
+    page = PageLink(path="credits", icon=":material/copyright:")
+    sources = {"eodi": source_text, "leiden": lambda: replace(source_text(), page=page)}
+    references = {
+        "geonames": lambda: replace(reference_text(), page=page),
+        "misp_galaxy": reference_text,
+    }
+    monkeypatch.setattr(data_sources, "SOURCE_TEXTS", sources)
+    monkeypatch.setattr(data_sources, "REFERENCE_TEXTS", references)
+
+    found = data_sources.sections(["eodi", "leiden"])
+
+    assert {section.anchor: section.page for section in found} == {
+        "eodi": None,
+        "leiden": page,
+        "geonames": page,
+        "misp_galaxy": None,
+    }
 
 
 @pytest.mark.parametrize("key", [*SOURCE_TEXTS, *REFERENCE_TEXTS])

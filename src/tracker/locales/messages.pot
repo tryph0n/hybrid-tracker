@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 12:07+0100\n"
+"POT-Creation-Date: 2026-12-27 12:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -462,44 +462,44 @@ msgstr ""
 msgid "This part is being written."
 msgstr ""
 
-#: src/app/data_sources.py:57
+#: src/app/data_sources.py:60
 msgid "Homepage"
 msgstr ""
 
-#: src/app/data_sources.py:58 src/tracker/display/views.py:1551
+#: src/app/data_sources.py:61 src/tracker/display/views.py:1551
 msgid "Update"
 msgstr ""
 
-#: src/app/data_sources.py:60 src/app/page_credits.py:30
+#: src/app/data_sources.py:63 src/app/page_credits.py:30
 #: src/tracker/display/views.py:1557
 msgid "Licence"
 msgstr ""
 
-#: src/app/data_sources.py:65
+#: src/app/data_sources.py:68
 msgid "Published in"
 msgstr ""
 
-#: src/app/data_sources.py:79
+#: src/app/data_sources.py:82
 msgid "What it records"
 msgstr ""
 
-#: src/app/data_sources.py:80
+#: src/app/data_sources.py:83
 msgid "Files"
 msgstr ""
 
-#: src/app/data_sources.py:81
+#: src/app/data_sources.py:84
 msgid "How the source sets its values"
 msgstr ""
 
-#: src/app/data_sources.py:82
+#: src/app/data_sources.py:85
 msgid "What the project changes"
 msgstr ""
 
-#: src/app/data_sources.py:83
+#: src/app/data_sources.py:86
 msgid "Limits"
 msgstr ""
 
-#: src/app/data_sources.py:126
+#: src/app/data_sources.py:135
 #, python-format
 msgid ""
 "Two tables compare the sources: how exact their dates are, and who "

@@ -9,6 +9,22 @@ from tracker.sources import REPOSITORY_URL
 
 
 @dataclass(frozen=True, kw_only=True)
+class PageLink:
+    """The link from a section to a page of the app that shows the data of the source.
+
+    It is not in a paragraph, because only a page link opens a page of the app in the
+    same session. Its label is the title of the page.
+
+    Attributes:
+        path: The address path of the page.
+        icon: The icon of the links to that page, a constant of `app.blocks`.
+    """
+
+    path: str
+    icon: str
+
+
+@dataclass(frozen=True, kw_only=True)
 class SourceText:
     """The five parts of the section of a source, in the order of the page.
 
@@ -26,6 +42,7 @@ class SourceText:
             them.
         limits: What the source does not record, and the precision of its dates and
             places.
+        page: The page to link under the five parts, or None.
     """
 
     records: list[Item]
@@ -33,6 +50,7 @@ class SourceText:
     own_values: list[Item]
     mapping: list[Item]
     limits: list[Item]
+    page: PageLink | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
