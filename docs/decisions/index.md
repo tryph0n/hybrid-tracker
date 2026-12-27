@@ -23,20 +23,20 @@ An accepted record keeps its text, because it shows what was decided on its date
 Only these changes are allowed:
 
 - a status line;
-- an "In short" block under the date, with the decision as it holds today;
+- an "In short" block under the date, with the decision as it holds today; update it when a detail of the decision changes;
 - a mark at a part that is replaced, with a link to what replaces it;
 - a fix of a false fact or a dead path;
 - a move of dated notes to "Changes", at the end.
 
 When a decision changes, write a new record. A change of a detail goes to the
-[changelog](https://github.com/tryph0n/hybrid-tracker/blob/main/CHANGELOG.md), which each
-release drafts from the titles of the pull requests. Do not add a dated note to the
+[changelog](https://github.com/tryph0n/hybrid-tracker/blob/main/CHANGELOG.md), which is drafted
+at each release from the titles of the pull requests. Do not add a dated note to the
 record: such notes made records 0004 and 0005 hard to read.
 
 ## Add a record
 
 1. Copy [the template](template.md) to `docs/decisions/NNNN-short-title.md`, with the next
-   free number, and fill in its four parts.
+   free number, delete the `orphan: true` block at its top, and fill in its four parts.
 2. Add the record to the table above and to the `toctree` at the end of
    `docs/decisions/index.md`. The docs build fails when a record is not in the `toctree`.
 3. If the record replaces another one, set the status of the old record to

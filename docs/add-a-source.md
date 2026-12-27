@@ -57,8 +57,7 @@ The registry is `SOURCES` in `src/tracker/sources/__init__.py`. The class
 
 - [ ] Import the module and add its `Source` entry. The order of the entries matters
   when two sources record the same incident: the first one gives its date, its place and
-  its `cluster_id`. Write the reason for the order in
-  [record 0004](decisions/0004-deduplication.md#source-order).
+  its `cluster_id`. Write the reason for the order in a comment at the entry.
 - [ ] Set `gap_reason` for a static source, and for a live source that publishes with a
   delay. No test finds a live source that lacks it.
 - [ ] Set `refresh` if the text "Daily refresh" or "Frozen snapshot" is wrong for the
@@ -87,8 +86,7 @@ The registry is `SOURCES` in `src/tracker/sources/__init__.py`. The class
   label. For a source of events, `tests/test_source_contract.py` already checks the
   key, the ids, the dates, the columns and `normalize` without a network.
 - [ ] If the source records the same incidents as another one, label pairs of events by
-  hand in `tests/fixtures/dedup_pairs_<name>.csv` and write the result in
-  [record 0004](decisions/0004-deduplication.md).
+  hand in `tests/fixtures/dedup_pairs_<name>.csv` and write the result in the docstring of the test that reads them.
 
 ### Describe the source
 

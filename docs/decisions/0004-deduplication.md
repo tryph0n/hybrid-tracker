@@ -5,7 +5,7 @@ Date: 2026-11-25.
 
 ## In short
 
-Rows of different sources that record one incident form a cluster, and a cluster
+Rows of different [sources](../sources.md) that record one incident form a cluster, and a cluster
 counts as one incident. Rows of one source are never joined.
 
 - Two rows are compared when they share a country and their dates overlap or are
@@ -13,10 +13,11 @@ counts as one incident. Rows of one source are never joined.
 - They match when they are less than 25 km apart, or when their titles are
   similar and one title names the place of the other row
   ([thresholds](#match-rule)).
-- Two files correct by hand the pairs that the rule gets wrong:
+- Two files correct by hand some pairs that the rule gets wrong:
   `curation/merges.csv` and `curation/splits.csv`.
 - A cluster holds at most one row of each source. Its id is the `event_id` of its
-  row from the first source in this order: `eodi`, `leiden`, `eurepoc`, `cedb`.
+  row from the first source in the order of
+  [`SOURCES`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources/__init__.py).
 - On 130 labelled pairs of EODI and Leiden rows, the rule alone has a precision
   of 0.63 and a recall of 0.86, and a test fails below these values. With the
   corrections, both are 1.00, counted by Leiden row. The same pairs set the rule,
@@ -487,6 +488,8 @@ by pairs, and fails when one of them is less than the floor: precision 0.63
 curation, so a change that makes the rule worse can pass the targets. The
 floor finds it. When the labels change, measure the floor again and change it
 in this record.
+
+> The floor is now set in [`tests/test_dedup.py`](https://github.com/tryph0n/hybrid-tracker/blob/main/tests/test_dedup.py): change it there and in "In short".
 
 Trial measure on the sample, on the data at commit `cbad1cd`. The same sample
 set the thresholds and the curation, so the numbers are a best case.

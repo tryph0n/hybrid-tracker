@@ -15,7 +15,8 @@ decision wrong.
 
 ## Decision
 
-The choice, in one or two sentences, in the active voice: "We use ...".
+The choice, in one or two sentences, in the active voice: "We use ...". Values that change with the
+code (thresholds, lists, layouts) live in the code or on a reference page: link them here.
 
 ## Alternatives rejected
 
