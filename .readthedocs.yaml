@@ -17,9 +17,17 @@ python:
       groups:
         - docs
 
-# A search for a column name must give the data dictionary first.
+# A search for a column name must give the data dictionary first. A rank
+# multiplies the score of a page (-10: 0.01, -8: 0.1, -5: 0.4, 0: 1, 3: 1.5),
+# so a lower rank for the other pages does more than a higher rank for the
+# dictionary. The API pages and the index of the code are for a developer, who
+# can open them from the menu; the records explain choices and come next. The
+# last pattern that matches a page wins, so record 0006 (a dropped plan) comes
+# after the pattern of all the records.
 search:
   ranking:
     data-dictionary.html: 3
-    autoapi/*: -5
-    decisions/0006-news.html: -8
+    autoapi/*: -10
+    genindex.html: -10
+    decisions/*: -8
+    decisions/0006-news.html: -9
