@@ -1,7 +1,8 @@
 # Change the app
 
-Add a page, a filter or a text to the dashboard, choose the data that it reads, and
-refresh the files of its maps. The dashboard is a Streamlit app.
+Add a page, a filter or a text to the dashboard, choose the data that it reads, refresh
+the files of its maps, and record it again after a change of look. The dashboard is a
+Streamlit app.
 
 ## Find the code
 
@@ -171,3 +172,25 @@ For each of them:
    empty and only the console of the browser gives the error.
 4. Commit together all that the script wrote: the files, `src/static/NOTICE.txt` and the
    table in `src/tracker/reference/`.
+
+## Record the dashboard again
+
+Two files show the dashboard in use: `docs/img/dashboard.gif`, the picture of the README,
+and `docs/_static/dashboard.mp4`, the video of the page
+[Watch the dashboard](dashboard-video.md). `browser_tests/record_dashboard.py` makes both.
+Run it when a change of the look or of the filters makes them wrong. It needs `ffmpeg`, and
+the Chromium of the [browser tests](checks.md#run-the-browser-tests).
+
+1. [Start the app](index.md#run-locally) from your checkout.
+2. Run `uv run --group browser python browser_tests/record_dashboard.py`. For an app at
+   another address than `http://127.0.0.1:8501`, give it with `--base-url`.
+3. Play both files. If a map is still empty when the next step starts, the background map
+   came late: run the script again.
+4. Correct the texts that say what the files show: the alternative text of the picture in
+   `README.md`, and the steps, the counts and the day in `docs/dashboard-video.md`.
+5. Commit each file one time, when it is final: git keeps every version of it.
+
+The picture plays one time and stops in less than five seconds, because a reader cannot
+pause it: this is what
+[WCAG 2.2, 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) asks.
+Show a longer use in the video, which has controls.

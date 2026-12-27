@@ -90,7 +90,8 @@ and the tests:
 - `cards/`: the list of versions in the card of each dataset.
 - `scripts/`: the scripts that make files of the repository, such as the map
   shapes, and the checks of the CI.
-- `tests/` and `browser_tests/`: the unit tests, and the tests in a browser.
+- `tests/` and `browser_tests/`: the unit tests, and the tests in a browser with
+  the script that records the dashboard.
 
 ## Commands of the data run
 
