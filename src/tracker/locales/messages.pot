@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 12:50+0100\n"
+"POT-Creation-Date: 2026-12-27 13:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1432,12 +1432,12 @@ msgid ""
 "results](%(method)s) and give each event a type: `Disruptive` "
 "(\"%(disruptive)s\"), `Exploitive` (\"%(exploitive)s\") or `Mixed` "
 "(\"%(mixed)s\"). They also give the actor a type, such as `Nation-State`,"
-" `Hacktivist` (an activist) or `Criminal`. Either type can also be "
-"`Undetermined`. On who is responsible, the methodology says: "
-"\"%(attributions)s\""
+" `Hacktivist` (a person or group with a political or social cause) or "
+"`Criminal`. Either type can also be `Undetermined`. On who is "
+"responsible, the methodology says: \"%(attributions)s\""
 msgstr ""
 
-#: src/app/source_texts/cedb.py:83
+#: src/app/source_texts/cedb.py:84
 #, python-format
 msgid ""
 "The project [keeps a record](%(code)s) dated from %(year)s on when its "
@@ -1446,7 +1446,7 @@ msgid ""
 " `Undetermined`."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:94
+#: src/app/source_texts/cedb.py:95
 #, python-format
 msgid ""
 "Each event is in the domain \"%(cyber)s\", with the status "
@@ -1455,7 +1455,7 @@ msgid ""
 "\"%(subtype)s\" keeps the more precise type of the source."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:108
+#: src/app/source_texts/cedb.py:109
 #, python-format
 msgid ""
 "When a record gives the country of the actor, the event gets the "
@@ -1465,17 +1465,18 @@ msgid ""
 " country of origin of the group. Every other event has \"%(none)s\"."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:123
+#: src/app/source_texts/cedb.py:124
 #, python-format
 msgid ""
-"The title is the description of the source only when the name of the "
-"actor was [reviewed by hand](%(review)s), because it can be the name of a"
-" person. The project builds every other title from the event type, the "
-"industry and the country. The field \"%(group)s\" holds a name only when "
-"the project's [list of groups](%(groups)s) has it."
+"The description that the source writes can name the actor, who can be a "
+"person. The project uses it as the title only when [a review by "
+"hand](%(review)s) found that the actor field names no person. It builds "
+"every other title from the event type, the industry (when the source "
+"gives it) and the country. The field \"%(group)s\" holds a name only when"
+" the project's [list of groups](%(groups)s) has it."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:139
+#: src/app/source_texts/cedb.py:141
 #, python-format
 msgid ""
 "The place is only the country of the target, or the European Union (see "
@@ -1484,23 +1485,24 @@ msgid ""
 "with the month before."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:150
+#: src/app/source_texts/cedb.py:152
 #, python-format
 msgid ""
 "Since January 2025, the source [also searches a database of world "
 "news](%(page)s) to find more events, so a rise in the counts from that "
 "month on can come from this search. The source estimates that 40 to 60 "
-"records of June 2025 are missing, after an outage of that database."
+"records of June 2025, worldwide, are missing after an outage of that "
+"database."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:161
+#: src/app/source_texts/cedb.py:163
 #, python-format
 msgid ""
 "%(limits)s gives the counts at each step of the selection, and says when "
 "one wave of attacks counts several times."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:169
+#: src/app/source_texts/cedb.py:171
 #, python-format
 msgid "For an incident that EuRepoC also records, see %(limits)s and %(made)s."
 msgstr ""
@@ -1716,11 +1718,11 @@ msgid ""
 "The project reads no file: it asks a server that EUvsDisinfo gives access"
 " to with a key. Each day, it reads the new cases, and reads again those "
 "of the %(days)s days before the newest one that it has. Every "
-"%(interval)s days, or [later when a read fails](%(table)s), it reads all "
-"the cases from %(year)s on."
+"%(interval)s or %(longest)s days, or [later when a read "
+"fails](%(table)s), it reads all the cases from %(year)s on."
 msgstr ""
 
-#: src/app/source_texts/euvsdisinfo.py:51
+#: src/app/source_texts/euvsdisinfo.py:54
 #, python-format
 msgid ""
 "EUvsDisinfo chooses the claims that it records. It gives each case a "
@@ -1730,26 +1732,27 @@ msgid ""
 "page of the case."
 msgstr ""
 
-#: src/app/source_texts/euvsdisinfo.py:64
+#: src/app/source_texts/euvsdisinfo.py:67
 #, python-format
 msgid ""
 "The project [keeps](%(code)s) the identifier, the date, the headline, the"
 " countries and the page address of each case from %(year)s on. The date "
 "is the day in UTC. The countries become two-letter codes: `Baltic states`"
-" gives three codes, and a region (`EU`) or a former state (`USSR`) gives "
-"none. A case that names only regions or former states has no country."
+" gives three codes, and a part of Georgia (`Georgian region of Abkhazia`)"
+" gives the code of Georgia. Any other region (`EU`) and a former state "
+"(`USSR`) give none, so a case that names only these has no country."
 msgstr ""
 
-#: src/app/source_texts/euvsdisinfo.py:79
+#: src/app/source_texts/euvsdisinfo.py:83
 #, python-format
 msgid ""
 "The headline sums up the claim: it is not a statement of fact. The "
 "countries are not the place of an attack, and no column says who made the"
-" claim. When EUvsDisinfo edits or removes a case that the daily read no "
-"longer reaches, the table shows the change only [after the next read of "
-"all the cases](%(table)s). The number of cases for each month (see "
-"%(limits)s) shows what EUvsDisinfo recorded, not how much disinformation "
-"there was."
+" claim. A case that EUvsDisinfo removes stays in the table until [the "
+"next read of all the cases](%(table)s). A change to a case that the daily"
+" read no longer reaches also shows only after that read. The number of "
+"cases for each month (see %(limits)s) shows what EUvsDisinfo recorded, "
+"not how much disinformation there was."
 msgstr ""
 
 #: src/app/source_texts/geonames.py:25

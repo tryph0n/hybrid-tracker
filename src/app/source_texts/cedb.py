@@ -65,7 +65,8 @@ def text() -> SourceText:
                     "results](%(method)s) and give each event a type: `Disruptive` "
                     '("%(disruptive)s"), `Exploitive` ("%(exploitive)s") or `Mixed` '
                     '("%(mixed)s"). They also give the actor a type, such as '
-                    "`Nation-State`, `Hacktivist` (an activist) or `Criminal`. Either "
+                    "`Nation-State`, `Hacktivist` (a person or group with a political or "
+                    "social cause) or `Criminal`. Either "
                     "type can also be `Undetermined`. On who is responsible, the "
                     'methodology says: "%(attributions)s"',
                     method=METHOD_URL,
@@ -120,10 +121,11 @@ def text() -> SourceText:
             Item(
                 (),
                 lazy_gettext(
-                    "The title is the description of the source only when the name of "
-                    "the actor was [reviewed by hand](%(review)s), because it can be "
-                    "the name of a person. The project builds every other title from "
-                    "the event type, the industry and the country. The field "
+                    "The description that the source writes can name the actor, who can "
+                    "be a person. The project uses it as the title only when [a review "
+                    "by hand](%(review)s) found that the actor field names no person. "
+                    "It builds every other title from the event type, the industry "
+                    "(when the source gives it) and the country. The field "
                     '"%(group)s" holds a name only when the project\'s [list of '
                     "groups](%(groups)s) has it.",
                     review=DOCS_URL + "add-a-source.html#correct-the-data-by-hand",
@@ -150,8 +152,8 @@ def text() -> SourceText:
                     "Since January 2025, the source [also searches a database of "
                     "world news](%(page)s) to find more events, so a rise in the "
                     "counts from that month on can come from this search. The source "
-                    "estimates that 40 to 60 records of June 2025 are missing, after "
-                    "an outage of that database.",
+                    "estimates that 40 to 60 records of June 2025, worldwide, are missing "
+                    "after an outage of that database.",
                     page=adapter.PAGE_URL,
                 ),
             ),

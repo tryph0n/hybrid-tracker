@@ -35,10 +35,13 @@ def text() -> SourceText:
                     "The project reads no file: it asks a server that EUvsDisinfo gives "
                     "access to with a key. Each day, it reads the new cases, and reads "
                     "again those of the %(days)s days before the newest one that it "
-                    "has. Every %(interval)s days, or [later when a read "
-                    "fails](%(table)s), it reads all the cases from %(year)s on.",
+                    "has. Every %(interval)s or %(longest)s days, or [later when a "
+                    "read fails](%(table)s), it reads all the cases from %(year)s on.",
                     days=adapter.HEAD_DAYS,
                     interval=adapter.FULL_INTERVAL.days,
+                    # A run that starts a little earlier than the last one reaches
+                    # the interval one day later.
+                    longest=adapter.FULL_INTERVAL.days + 1,
                     table=TABLE_URL,
                     year=SCOPE_START.year,
                 ),
@@ -64,9 +67,10 @@ def text() -> SourceText:
                     "The project [keeps](%(code)s) the identifier, the date, the "
                     "headline, the countries and the page address of each case from "
                     "%(year)s on. The date is the day in UTC. The countries become "
-                    "two-letter codes: `Baltic states` gives three codes, and a region "
-                    "(`EU`) or a former state (`USSR`) gives none. A case that names "
-                    "only regions or former states has no country.",
+                    "two-letter codes: `Baltic states` gives three codes, and a part of "
+                    "Georgia (`Georgian region of Abkhazia`) gives the code of "
+                    "Georgia. Any other region (`EU`) and a former state (`USSR`) give "
+                    "none, so a case that names only these has no country.",
                     code=code_url(adapter),
                     year=SCOPE_START.year,
                 ),
@@ -78,9 +82,10 @@ def text() -> SourceText:
                 lazy_gettext(
                     "The headline sums up the claim: it is not a statement of fact. The "
                     "countries are not the place of an attack, and no column says who "
-                    "made the claim. When EUvsDisinfo edits or removes a case that the "
-                    "daily read no longer reaches, the table shows the change only "
-                    "[after the next read of all the cases](%(table)s). The number of "
+                    "made the claim. A case that EUvsDisinfo removes stays in the table "
+                    "until [the next read of all the cases](%(table)s). A change to a "
+                    "case that the daily read no longer reaches also shows only after "
+                    "that read. The number of "
                     "cases for each month (see %(limits)s) shows what EUvsDisinfo "
                     "recorded, not how much disinformation there was.",
                     table=TABLE_URL,
