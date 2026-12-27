@@ -26,6 +26,7 @@ Decision records <decisions/index>
 :hidden:
 
 maintainer
+operations
 add-a-source
 app
 checks

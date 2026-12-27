@@ -38,7 +38,7 @@ records what each source states, and it holds to these rules:
 - **A daily run that reports its failures.** A source that fails keeps its last
   data, and the other sources go on. Each source with a problem in the quality
   check, for example no successful download for more than three days, gets its
-  own [alert issue](https://hybrid-tracker.readthedocs.io/en/latest/maintainer.html#alerts).
+  own [alert issue](https://hybrid-tracker.readthedocs.io/en/latest/operations.html#alerts).
 
 ## Where each part is
 

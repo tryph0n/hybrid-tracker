@@ -51,9 +51,19 @@
     },
     {
       "id": "EODI-2025-00212",
+      "atribucion": {
+        "actor": "Rusia",
+        "autoridad": "Președintele Republicii Moldova",
+        "fecha": {
+          "precision": "dia",
+          "valor": "2025-02-14T00:00Z"
+        },
+        "pais": "RU",
+        "tipo": "estado"
+      },
       "tipo": "incursion",
       "estado": {
-        "actual": "confirmado",
+        "actual": "atribuido",
         "historial": []
       },
       "presencia_dron": "confirmada",

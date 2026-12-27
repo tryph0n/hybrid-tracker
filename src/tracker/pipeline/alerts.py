@@ -24,11 +24,15 @@ from pathlib import Path
 from typing import Any, Literal
 
 from tracker.errors import UserError
-from tracker.sources import SOURCE_ALERT_LABEL
+from tracker.sources import DOCS_URL, SOURCE_ALERT_LABEL
 
 logger = logging.getLogger(__name__)
 
 TITLE_PREFIX = "Source alert: "
+HELP = (
+    f"See [what to do about each cause]({DOCS_URL}operations.html#source-alert) "
+    "on the Operations page."
+)
 
 Gh = Callable[[Sequence[str]], str]
 
@@ -120,7 +124,9 @@ def body(action: Action, run_url: str) -> str:
     """The text of the issue, of the comment or of the closing comment.
 
     The causes come first. A failed download follows in a part of its own, since
-    it keeps no issue open. The closing text of a new issue stays last.
+    it keeps no issue open. A text with causes then links their fixes: the comment
+    too, because an issue can be older than the link. The closing text of a new issue
+    stays last.
     """
     download = ""
     if action.download_error is not None:
@@ -140,13 +146,12 @@ def body(action: Action, run_url: str) -> str:
     if action.kind == "comment":
         return (
             f"The run {run_url} still finds a cause for this source:\n\n"
-            f"{causes}{download}"
+            f"{causes}{download}\n\n{HELP}"
         )
     return (
         f"The source `{action.source}` has a cause in the run {run_url}:\n\n"
-        f"{causes}{download}"
-        "\n\nSee the runbook in the maintainer guide. This issue closes on the "
-        "first run in which the source has no cause."
+        f"{causes}{download}\n\n{HELP} This issue closes on the first run in which "
+        "the source has no cause."
     )
 
 

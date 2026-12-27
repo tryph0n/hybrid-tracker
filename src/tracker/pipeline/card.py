@@ -23,7 +23,7 @@ from tracker.schema import SCHEMA_VERSION, SCOPE_START
 from tracker.sources import (
     CONTEXT_TABLES,
     DATASETS,
-    DOCUMENTATION_URL,
+    DOCS_URL,
     ERROR_FORM_URL,
     LICENSE_URL,
     MAINTAINER,
@@ -45,7 +45,6 @@ LICENCE_LINKS = {
 }
 
 
-DOCS_URL = f"{DOCUMENTATION_URL}/en/latest/"
 DICTIONARY_URL = DOCS_URL + "data-dictionary.html"
 LOAD_URL = DOCS_URL + "load-the-data.html"
 OTHER_FAMILY = {"open": "nc", "nc": "open"}
@@ -100,6 +99,11 @@ INTRO = {
         "and the rows of the sources whose licence forbids commercial use."
     ),
 }
+
+
+def intro_sentence(family: str) -> str:
+    """The first sentence of the introduction of one card, as a plain sentence."""
+    return INTRO[family].split(". ")[0].rstrip(".") + "."
 
 
 def versions_path(family: str) -> Path:

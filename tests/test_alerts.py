@@ -1,11 +1,13 @@
 """The alert issues: one per source, open while a cause remains."""
 
 import json
+import re
 import subprocess
 
 import pytest
 import yaml
 from conftest import ROOT
+from workflow_helpers import workflow
 
 from tracker.errors import UserError
 from tracker.pipeline import alerts
@@ -98,10 +100,12 @@ def test_the_alert_stays_open_while_a_cause_remains_and_closes_with_the_last(
 
 
 HEADING = "Failed download (not a cause by itself, it keeps no issue open):"
-CLOSING = (
-    "See the runbook in the maintainer guide. This issue closes on the first "
-    "run in which the source has no cause."
+OPERATIONS = "https://hybrid-tracker.readthedocs.io/en/latest/operations.html"
+HELP = (
+    f"See [what to do about each cause]({OPERATIONS}#source-alert) on the "
+    "Operations page."
 )
+CLOSING = "This issue closes on the first run in which the source has no cause."
 NO_ROW = {"cause": "no row in the clean table", "at": None}
 
 
@@ -130,6 +134,7 @@ OPEN_ISSUE = [{"number": 1, "title": TITLE}]
             (
                 f"The run {RUN} still finds a cause for this source:\n\n"
                 f"- no row in the clean table\n\n{HEADING}\n\n- {DOWNLOAD}"
+                f"\n\n{HELP}"
             ),
         ),
         (
@@ -148,7 +153,7 @@ OPEN_ISSUE = [{"number": 1, "title": TITLE}]
             (
                 f"The source `eodi` has a cause in the run {RUN}:\n\n"
                 f"- no row in the clean table\n\n{HEADING}\n\n- {DOWNLOAD}"
-                f"\n\n{CLOSING}"
+                f"\n\n{HELP} {CLOSING}"
             ),
         ),
         (
@@ -160,7 +165,7 @@ OPEN_ISSUE = [{"number": 1, "title": TITLE}]
                 f"- refresh failed: ValueError: bad file (from the run of "
                 f"{EARLIER_RUN})\n"
                 f"- no successful fetch since 2026-11-26 (more than 3 days)\n\n"
-                f"{HEADING}\n\n- {DOWNLOAD}"
+                f"{HEADING}\n\n- {DOWNLOAD}\n\n{HELP}"
             ),
         ),
     ],
@@ -287,20 +292,39 @@ def test_run_gh_raises_with_the_gh_message(tmp_path, monkeypatch, script, messag
     assert str(error.value) == f"gh issue create failed: {message}"
 
 
+def test_the_failure_issue_links_the_run_and_the_fixes_of_a_failed_job(
+    tmp_path, monkeypatch
+):
+    calls = tmp_path / "calls"
+    fake_gh_on_path(tmp_path, monkeypatch, f'echo "$@" >> "{calls}"')
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("RUN_URL", RUN)
+    script = workflow("data.yml")["jobs"]["report-failure"]["steps"][0]["run"]
+
+    subprocess.run(["bash", "-e", "-c", script], check=True)
+
+    created = calls.read_text(encoding="utf-8").splitlines()[-1]
+    assert created.startswith("issue create")
+    assert f"{RUN}. " in created
+    assert f"({OPERATIONS}#data-run)" in created
+
+
+def test_the_sections_that_the_alert_texts_link_exist():
+    page = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+    headings = re.findall(r"^#+ (.+)$", page, re.MULTILINE)
+    assert {"Data run", "Source alert"} <= set(headings)
+
+
 def test_the_alert_job_can_write_issues_and_close_failure_leaves_alerts_open():
-    workflow = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
-    assert workflow["source-alerts"]["permissions"]["issues"] == "write"
-    closing = yaml.dump(workflow["close-failure"]["steps"])
+    jobs = workflow("data.yml")["jobs"]
+    assert jobs["source-alerts"]["permissions"]["issues"] == "write"
+    closing = yaml.dump(jobs["close-failure"]["steps"])
     assert "pipeline-failure" in closing
     assert SOURCE_ALERT_LABEL not in closing
 
 
 def test_the_heartbeat_waits_only_for_data_publish_and_source_alerts():
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     assert set(jobs["heartbeat"]["needs"]) == {"data", "publish", "source-alerts"}
 
 
@@ -309,9 +333,7 @@ NOT_REPORTED = {"report-failure", "close-failure", "heartbeat"}
 
 @pytest.mark.parametrize("name", ["report-failure", "close-failure"])
 def test_the_alert_and_close_jobs_wait_for_every_job_that_they_must_see(name):
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     seen = set(jobs) - NOT_REPORTED
     assert seen - set(jobs[name]["needs"]) == set()
 
@@ -331,19 +353,15 @@ def top_level_parts(condition, operator):
 
 
 def test_the_workflow_runs_by_dispatch_only_with_a_scheduled_input_off_by_default():
-    workflow = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )
-    assert set(workflow[True]) == {"workflow_dispatch"}
-    scheduled = workflow[True]["workflow_dispatch"]["inputs"]["scheduled"]
+    triggers = workflow("data.yml")[True]
+    assert set(triggers) == {"workflow_dispatch"}
+    scheduled = triggers["workflow_dispatch"]["inputs"]["scheduled"]
     assert scheduled["type"] == "boolean"
     assert scheduled["default"] is False
 
 
 def test_report_failure_runs_on_a_failure_or_on_a_stop_of_any_job():
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     condition = str(jobs["report-failure"]["if"])
     parts = top_level_parts(condition, "||")
     assert len(parts) == 2
@@ -356,18 +374,14 @@ def test_report_failure_runs_on_a_failure_or_on_a_stop_of_any_job():
 
 @pytest.mark.parametrize("name", ["close-failure", "heartbeat"])
 def test_close_failure_and_heartbeat_skip_after_a_stop(name):
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     parts = top_level_parts(str(jobs[name]["if"]), "&&")
     assert "!contains(needs.*.result, 'cancelled')" in parts
 
 
 @pytest.mark.parametrize("name", ["close-failure", "heartbeat"])
 def test_close_failure_and_heartbeat_run_when_a_needed_job_is_skipped(name):
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     condition = str(jobs[name]["if"]).removeprefix("${{").removesuffix("}}").strip()
     parts = top_level_parts(condition, "&&")
     assert "!failure()" in parts
@@ -376,9 +390,7 @@ def test_close_failure_and_heartbeat_run_when_a_needed_job_is_skipped(name):
 
 @pytest.mark.parametrize("name", ["close-failure", "heartbeat"])
 def test_close_failure_and_heartbeat_run_on_a_daily_run_only(name):
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     condition = str(jobs[name]["if"]).removeprefix("${{").removesuffix("}}").strip()
     parts = top_level_parts(condition, "&&")
     assert "inputs.scheduled" in parts
@@ -393,9 +405,7 @@ def test_close_failure_and_heartbeat_run_on_a_daily_run_only(name):
 def test_the_heartbeat_step_pings_only_when_its_address_is_set(
     tmp_path, url, addresses
 ):
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     script = jobs["heartbeat"]["steps"][0]["run"]
     calls = tmp_path / "calls"
     curl = tmp_path / "curl"
@@ -413,9 +423,7 @@ def test_the_heartbeat_step_pings_only_when_its_address_is_set(
 
 
 def test_the_alert_job_runs_on_main_only():
-    jobs = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "data.yml").read_text(encoding="utf-8")
-    )["jobs"]
+    jobs = workflow("data.yml")["jobs"]
     assert jobs["source-alerts"]["if"] == "github.ref == 'refs/heads/main'"
     assert jobs["source-alerts"]["if"] == jobs["publish"]["if"]
 

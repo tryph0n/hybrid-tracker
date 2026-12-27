@@ -92,22 +92,34 @@ def test_a_data_version_with_a_trailer_passes_before_any_release(tmp_path):
 def test_a_data_version_with_no_trailer_fails(tmp_path):
     repo = new_repo(tmp_path)
     schema_commit(repo, "2.0.0", "feat(x): add y\n\nCloses #4")
-    assert check_changelog.problems(repo) == [
-        "Data 2.0.0: no data entry in the git-cliff draft"
-    ]
+    (found,) = check_changelog.problems(repo)
+    problem, _, fix = found.partition(" Fix: ")
+    assert problem == "Data 2.0.0: no data entry in the git-cliff draft."
+    assert "`Data-Version: 2.0.0 <change>`" in fix
+    assert "`commit_preprocessors` line of cliff.toml" in fix
 
 
 def test_the_release_needs_the_data_entries_up_to_its_commit(tmp_path):
     repo = new_repo(tmp_path)
     schema_commit(repo, "2.0.0", "feat(x): add y\n\nData-Version: 2.0.0 add y")
     release_commit(repo, "0.2.0", "# Changelog\n")
-    assert check_changelog.problems(repo) == [
-        "Data 2.0.0: no data entry in CHANGELOG.md"
-    ]
+    (found,) = check_changelog.problems(repo)
+    problem, _, fix = found.partition(" Fix: ")
+    assert problem == "Data 2.0.0: no data entry in CHANGELOG.md."
+    assert "uv run git-cliff v0.1.0..HEAD" in fix
     release_commit(
         repo, "0.2.1", f"# Changelog\n\n- {DATA.replace('2.7.0', '2.0.0')}\n"
     )
     assert check_changelog.problems(repo) == []
+
+
+def test_an_entry_of_a_release_with_no_commit_link_gets_the_form_of_the_link(tmp_path):
+    repo = new_repo(tmp_path)
+    release_commit(repo, "0.2.0", changelog("- Add x"))
+    (found,) = check_changelog.problems(repo)
+    problem, _, fix = found.partition(" Fix: ")
+    assert problem == 'No commit link at the end of the entry "Add x".'
+    assert "https://github.com/tryph0n/hybrid-tracker/commit/<" in fix
 
 
 def test_a_data_version_after_the_release_waits_for_the_next_one(tmp_path):
@@ -125,7 +137,7 @@ def test_a_data_version_after_the_release_waits_for_the_next_one(tmp_path):
     [
         (True, False, []),
         (True, True, []),
-        (False, False, ["Data 2.0.0: no data entry in the git-cliff draft"]),
+        (False, False, ["Data 2.0.0: no data entry in the git-cliff draft."]),
     ],
 )
 def test_the_draft_rule_reads_every_commit_after_v0_1_0_whatever_the_tags(
@@ -141,7 +153,8 @@ def test_the_draft_rule_reads_every_commit_after_v0_1_0_whatever_the_tags(
     run_git(repo, "tag", "-a", "v0.2.0", "-m", "v0.2.0")
     if later_commit:
         schema_commit(repo, "2.1.0", "feat(x): add z\n\nData-Version: 2.1.0 add z")
-    assert check_changelog.problems(repo) == expected
+    found = [p.partition(" Fix: ")[0] for p in check_changelog.problems(repo)]
+    assert found == expected
 
 
 @pytest.mark.parametrize(
@@ -162,20 +175,21 @@ def test_a_trailer_needs_a_colon_a_space_three_numbers_and_a_change(trailer, rig
 
 
 @pytest.mark.parametrize(
-    ("message", "count"),
+    ("message", "fixes"),
     [
-        ("feat(x): add y\n\nWhy.\n\nCloses #4\nData-Version: 2.8.0 add y", 0),
-        ("feat(x): add y\n\nData-Version: 2.8.0 add y\n\nWhy.", 1),
+        ("feat(x): add y\n\nWhy.\n\nCloses #4\nData-Version: 2.8.0 add y", []),
+        ("feat(x): add y\n\nData-Version: 2.8.0 add y\n\nWhy.", ["move it there."]),
         (
             "feat(x): add y\n\nData-Version: 2.8.0 add y\nData-Version: 2.8.0 add other",
-            1,
+            ["keep one."],
         ),
-        ("feat(x): add y\n\nSee the line Data-Version: 2.8.0 add y in it.", 0),
-        ("feat(x): add y\n\nWhy.\nData-Version: 2.8.0 add y", 0),
+        ("feat(x): add y\n\nSee the line Data-Version: 2.8.0 add y in it.", []),
+        ("feat(x): add y\n\nWhy.\nData-Version: 2.8.0 add y", []),
     ],
 )
-def test_the_trailers_of_a_message_are_alone_in_its_last_paragraph(message, count):
-    assert len(check_changelog.layout_problems(message)) == count
+def test_the_trailers_of_a_message_are_alone_in_its_last_paragraph(message, fixes):
+    found = check_changelog.layout_problems(message)
+    assert [problem.partition(" Fix: ")[2] for problem in found] == fixes
 
 
 @pytest.mark.parametrize(
@@ -204,16 +218,16 @@ def three_commits(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("base", "tag", "reported"),
+    ("base", "tag", "fix"),
     [
-        (None, False, True),
-        ("first^", False, False),
-        ("first", False, True),
-        (None, True, True),
+        (None, False, "`commit_preprocessors` line in cliff.toml"),
+        ("first^", False, None),
+        ("first", False, "in the trailer and in src/tracker/schema.py"),
+        (None, True, "move the trailer to the commit that sets 2.8.0"),
     ],
 )
 def test_the_branch_rule_judges_the_commits_after_the_base_as_one_change(
-    three_commits, base, tag, reported
+    three_commits, base, tag, fix
 ):
     repo, first, second, third = three_commits
     if tag:
@@ -221,9 +235,10 @@ def test_the_branch_rule_judges_the_commits_after_the_base_as_one_change(
     revision = {None: None, "first^": f"{first}^", "first": first}[base]
     base_id = revision and run_git(repo, "rev-parse", revision)
     found = check_changelog.problems(repo, base_id)
-    if reported:
+    if fix:
         assert len(found) == 1
         assert found[0].startswith(f"Commit {second[:7]}: trailer `Data-Version: 2.8.0")
+        assert fix in found[0].partition(" Fix: ")[2]
     else:
         assert found == []
 
@@ -333,8 +348,8 @@ def test_a_trailer_after_breaking_change_gets_the_form_and_place_checks(tmp_path
         "Data-Version: 3.0.0",
     )
 
-    wrong_form = (
+    (found,) = check_changelog.problems(repo)
+    assert found.startswith(
         f"Commit {other[:7]}: trailer `Data-Version: 3.0.0` has a wrong form, "
         "expected `Data-Version: X.Y.Z <change>`"
     )
-    assert check_changelog.problems(repo) == [wrong_form]

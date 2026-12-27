@@ -29,7 +29,7 @@ def test_diagrams_of_takes_only_mermaid_blocks_and_unescapes_them():
 
 def test_pinned_version_reads_conf_and_rejects_a_conf_without_it():
     assert check_mermaid.pinned_version('mermaid_version = "12.4.0"\n') == "12.4.0"
-    with pytest.raises(ValueError, match="mermaid_version not found"):
+    with pytest.raises(ValueError, match='Fix: write the line `mermaid_version = "'):
         check_mermaid.pinned_version("project = 'x'")
 
 
@@ -46,14 +46,26 @@ def test_diagrams_are_numbered_per_page(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("output", "expected"),
+    ("output", "problem", "fix"),
     [
-        ("Error: Parse error on line 5:\nExpecting 'SQE'", True),
-        ("Error: Could not find Chrome (ver. 1.2.3)", False),
+        (
+            "Error: Parse error on line 5:\nExpecting 'SQE'",
+            "Syntax error in diagram 2 of html/a.html",
+            "the text of the diagram",
+        ),
+        (
+            "Error: Could not find Chrome (ver. 1.2.3)",
+            "mermaid-cli failed on diagram 2 of html/a.html",
+            "npm ci --prefix scripts/mermaid",
+        ),
     ],
 )
-def test_only_a_parser_message_is_a_syntax_error(output, expected):
-    assert check_mermaid.is_syntax_error(output) is expected
+def test_only_a_parser_message_is_a_syntax_error_and_each_failure_names_its_fix(
+    output, problem, fix
+):
+    message = check_mermaid.diagram_problem("diagram 2 of html/a.html", output)
+    assert message.startswith(problem)
+    assert fix in message.partition("Fix: ")[2]
 
 
 def make_tool(tmp_path, pin="11.14.0", installed="11.14.0", override="11.14.0"):
@@ -75,28 +87,41 @@ def make_tool(tmp_path, pin="11.14.0", installed="11.14.0", override="11.14.0"):
     return conf
 
 
+LOCKFILE = "npm install --package-lock-only"
+
+
 @pytest.mark.parametrize(
-    ("pinned", "override", "cli_range", "fragment"),
+    ("pinned", "override", "cli_range"),
+    [("12.4.0", "12.4.0", "^12.2.0"), ("12.2.0", "12.2.0", "^12.2.0")],
+)
+def test_pins_that_agree_inside_the_range_give_no_problem(pinned, override, cli_range):
+    assert (
+        check_mermaid.pin_problem(pinned, override, pinned, "12.2.0", cli_range) is None
+    )
+
+
+@pytest.mark.parametrize(
+    ("pinned", "override", "cli_range", "fragment", "fix"),
     [
-        ("12.4.0", "12.4.0", "^12.2.0", None),
-        ("12.2.0", "12.2.0", "^12.2.0", None),
-        ("12.1.0", "12.1.0", "^12.2.0", "needs mermaid ^12.2.0"),
-        ("13.0.0", "13.0.0", "^12.2.0", "needs mermaid ^12.2.0"),
-        ("12.4.0", "12.2.0", "^12.2.0", "is 12.2.0"),
-        ("12.4.0", None, "^12.2.0", "is None"),
-        ("12.4.0", "12.4.0", "latest", "Cannot read the mermaid range"),
-        ("12.4.0", "12.4.0", None, "Cannot read the mermaid range"),
-        ("12.5.0-rc.1", "12.5.0-rc.1", "^12.2.0", "Cannot read the pinned Mermaid"),
+        ("12.1.0", "12.1.0", "^12.2.0", "needs mermaid ^12.2.0", LOCKFILE),
+        ("13.0.0", "13.0.0", "^12.2.0", "needs mermaid ^12.2.0", LOCKFILE),
+        ("12.4.0", "12.2.0", "^12.2.0", "is 12.2.0", LOCKFILE),
+        ("12.4.0", None, "^12.2.0", "is None", LOCKFILE),
+        ("12.4.0", "12.4.0", "latest", "Cannot read the mermaid range", "pin_problem"),
+        ("12.4.0", "12.4.0", None, "Cannot read the mermaid range", "pin_problem"),
+        ("12.5.0-rc.1", "12.5.0-rc.1", "^12.2.0", "Cannot read the pinned", LOCKFILE),
     ],
 )
-def test_pin_problem_decides_from_the_two_pins_and_the_range(
-    pinned, override, cli_range, fragment
+def test_pin_problem_names_the_pin_or_the_range_that_is_wrong_and_its_fix(
+    pinned, override, cli_range, fragment, fix
 ):
-    problem = check_mermaid.pin_problem(pinned, override, "12.2.0", cli_range)
-    if fragment is None:
-        assert problem is None
-    else:
-        assert fragment in problem
+    installed = override or pinned  # npm installs the version of the override
+    message = check_mermaid.pin_problem(
+        pinned, override, installed, "12.2.0", cli_range
+    )
+    problem, _, named_fix = message.partition("Fix: ")
+    assert fragment in problem
+    assert fix in named_fix
 
 
 def test_main_stops_when_the_pin_is_outside_the_range_of_mermaid_cli(
@@ -135,7 +160,9 @@ def test_main_stops_when_installed_mermaid_differs_from_the_pin(
 
     monkeypatch.setattr(check_mermaid.subprocess, "run", no_parse)
     assert check_mermaid.main() == 1
-    assert "11.15.0 is installed" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "11.15.0 is installed" in out
+    assert "Fix: run `npm ci --prefix scripts/mermaid`" in out
 
 
 def test_main_parses_each_diagram_of_the_build_and_names_the_build(
@@ -192,5 +219,5 @@ def test_main_names_the_diagram_that_mermaid_cli_refuses(tmp_path, monkeypatch, 
     monkeypatch.setattr(check_mermaid.subprocess, "run", refuse)
     assert check_mermaid.main() == 1
     out = capsys.readouterr().out
-    assert "Syntax error in diagram 1 of html/page.html:" in out
+    assert "Syntax error in diagram 1 of html/page.html" in out
     assert "parsed 0 of 1 diagrams" in out

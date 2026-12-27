@@ -107,10 +107,12 @@ GEO_PRECISION = {
 def reshape_unlocated(payload: bytes) -> pd.DataFrame:
     """Incidents without exact coordinates, reshaped like the CSV rows.
 
-    The frame has no `latitud`, `longitud`, `atribucion_actor` or
-    `atribucion_autoridad` column: after the concat in `normalize` those cells
-    are empty. `fin` and `nivel` come from `tiempo.fin.valor` and
-    `lugar.nivel`; an absent `fin` stays empty.
+    The frame has no `latitud` or `longitud` column: after the concat in
+    `normalize` those cells are empty. `fin` and `nivel` come from
+    `tiempo.fin.valor` and `lugar.nivel`; an absent `fin` stays empty. The
+    columns `atribucion_actor` and `atribucion_autoridad` come from the object
+    `atribucion` (`actor`, `autoridad`), empty when it is null, so `map_frame`
+    treats the two files in one way.
 
     Args:
         payload: The bytes of the JSON file.
@@ -119,16 +121,19 @@ def reshape_unlocated(payload: bytes) -> pd.DataFrame:
         One row per incident, with the CSV column names the other rows use.
 
     Raises:
-        KeyError: A JSON field other than `tiempo.fin` is missing.
-        ValueError: An incident has the state "atribuido": its actor is not
-            parsed yet, so the ingestion stops.
+        KeyError: A JSON field other than `tiempo.fin` is missing, including
+            `tipo`, `actor` and `autoridad` of an `atribucion`.
+        UserError: An `atribucion` has a `tipo` other than "estado".
     """
     incidents = json.loads(payload)["incidentes"]
 
     rows = []
     for incident in incidents:
-        if incident["estado"]["actual"] == "atribuido":
-            raise UserError(f"Attributed unlocated incident: {incident['id']}")
+        attribution = incident.get("atribucion")
+        if attribution is not None and attribution["tipo"] != "estado":
+            raise UserError(
+                f"The actor of {incident['id']} is not a state: {attribution['tipo']!r}"
+            )
         rows.append(
             {
                 "id": incident["id"],
@@ -142,6 +147,8 @@ def reshape_unlocated(payload: bytes) -> pd.DataFrame:
                 "nivel": incident["lugar"]["nivel"],
                 "pais": incident["lugar"]["pais"],
                 "lugar_en": incident["nombres"]["lugar"]["en"],
+                "atribucion_actor": attribution and attribution["actor"],
+                "atribucion_autoridad": attribution and attribution["autoridad"],
                 "enlace": INCIDENT_PAGE.format(id=incident["id"]),
             }
         )
@@ -166,11 +173,19 @@ def map_frame(raw: pd.DataFrame) -> pd.DataFrame:
 
     Raises:
         KeyError: A column of `raw` is missing.
-        ValueError: An unknown date precision, actor or `nivel`.
+        UserError: An unknown date precision, actor or `nivel`, or a row whose
+            `estado` is "atribuido" or that has an `atribucion_autoridad`, but
+            has no `atribucion_actor`. The message names the ids.
     """
     nivel = raw["nivel"] if "nivel" in raw else pd.Series(pd.NA, index=raw.index)
     actors = raw["atribucion_actor"].map(actor_code, na_action=None)
     attributed = actors.notna()
+    lost = (raw["estado"].eq("atribuido") | raw["atribucion_autoridad"].notna()) & ~(
+        attributed
+    )
+    if lost.any():
+        ids = ", ".join(raw.loc[lost, "id"])
+        raise UserError(f"Attribution without an actor: {ids}")
     events = pd.DataFrame(
         {
             "event_id": raw["id"].map(lambda i: make_event_id(EodiSource.key, i)),
@@ -292,9 +307,9 @@ class EodiSource(EventSource):
             KeyError: A payload is missing, a column is missing (see
                 `map_frame`) or a JSON field is missing (see
                 `reshape_unlocated`).
-            ValueError: An unknown date precision, actor or `nivel`, or an
-                attributed unlocated incident (see `map_frame` and
-                `reshape_unlocated`).
+            UserError: An unknown date precision, actor or `nivel`, or an
+                attribution that the adapter does not know (see `map_frame`
+                and `reshape_unlocated`).
         """
         located = read_csv(io.BytesIO(files[LOCATED_NAME]))
         unlocated = reshape_unlocated(files[UNLOCATED_NAME])

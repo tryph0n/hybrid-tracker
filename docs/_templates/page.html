@@ -1,0 +1,14 @@
+{% extends "!page.html" %}
+{% block extrahead %}
+  {{ super() }}
+  <meta property="og:title" content="{{ (title|striptags or docstitle|striptags)|e }}">
+  <meta property="og:site_name" content="{{ project|e }}">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="{{ preview_description|e }}">
+  <meta property="og:image" content="{{ preview_image|e }}">
+  <meta property="og:image:alt" content="{{ project|e }}">
+  <meta name="twitter:card" content="summary_large_image">
+  {%- if pageurl %}
+  <meta property="og:url" content="{{ pageurl|e }}">
+  {%- endif %}
+{% endblock %}
