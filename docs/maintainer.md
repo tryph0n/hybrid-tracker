@@ -95,12 +95,13 @@ the Arrow memory pool as system" of the Docker build check fails when the line
 is missing or names another backend. No check reads the arena cap of glibc: it
 logs no line.
 
-The publish job needs no secret. Create the two public datasets on Hugging Face
-first. In the settings of each one, add a Trusted Publisher with repository `tryph0n/hybrid-tracker`,
+The jobs of `data.yml` sign in to Hugging Face with no secret. Create the private raw store
+`sam-bot/hybrid-tracker-raw` and the two public datasets first. In the settings of each one,
+add a Trusted Publisher with repository `tryph0n/hybrid-tracker`,
 branch `main` and workflow `data.yml`. Renaming the repository, the branch
 or the workflow file breaks the trust: delete the Trusted Publisher and add it
 again with the new values. A Trusted Publisher token writes to one dataset only,
-so the job has one step per dataset, each with its own `HF_OIDC_RESOURCE`.
+so the publish job has one step per dataset, each with its own `HF_OIDC_RESOURCE`.
 
 The docs are built on Read the Docs (project `hybrid-tracker`) from the `docs/`
 folder, with `.readthedocs.yaml`. It sets `fail_on_warning`, so a warning fails
