@@ -98,7 +98,8 @@ def test_the_badge_steps_run_after_the_build_before_the_upload_and_cannot_fail_t
     write = badge_step("Write the badge file")
     for step in (lookup, download, write):
         assert step["continue-on-error"] is True
-        assert step["timeout-minutes"] == 2
+    badge_minutes = sum(step["timeout-minutes"] for step in (lookup, download, write))
+    assert badge_minutes < PAGES["timeout-minutes"]
     assert download["if"] == "steps.run.outputs.id != ''"
     assert download["with"]["github-token"] == "${{ github.token }}"
     assert download["with"]["run-id"] == "${{ steps.run.outputs.id }}"

@@ -59,8 +59,8 @@ jobs:
         run: if compgen -G "src/tracker/locales/*/LC_MESSAGES/messages.po" > /dev/null; then uv run pybabel compile -d src/tracker/locales; fi
       - name: Run the tests
         run: uv run pytest -n auto --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY" --cov-report=json:coverage.json
-      # The badge of pages.yml reads this figure. Only the push run on main keeps it: an outage
-      # of the artifact store must not fail a pull request or the Checks call of deploy.yml.
+      # The badge of pages.yml reads this figure. Only the push run on main keeps it, so this
+      # upload adds no cause of failure to a pull request or to the Checks call of deploy.yml.
       - name: Keep the coverage figure
         if: github.ref == 'refs/heads/main' && github.workflow == 'ci'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -45,7 +45,7 @@ jobs:
     uses: ./.github/workflows/pages.yml
     permissions:
       contents: read
-      actions: read # the coverage job of pages.yml
+      actions: read # the badge steps of pages.yml
       pages: write
       id-token: write
 
