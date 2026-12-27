@@ -70,6 +70,7 @@ from tracker.display import charts, formats, gnss_view, hub, i18n, privacy, site
 from tracker.display.basemap_files import read_files
 from tracker.display.hub import Published
 from tracker.display.i18n import lazy_gettext
+from tracker.display.labels import SHOWN_NAMES
 from tracker.display.pages import PROJECT_SENTENCE, WARNING
 from tracker.display.texts import SITE_NAME
 from tracker.display.views import DEFAULT_STATUSES, default_filters
@@ -693,6 +694,23 @@ def test_each_source_shows_the_sections_and_the_sentences_of_the_listed_sources_
         "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc)"
     )
     assert first == "**What it records.** Cyber events. Leiden is listed."
+
+
+def test_the_page_shows_the_section_of_eodi_with_its_links_and_its_five_parts(
+    sample_data_dir,
+):
+    at = open_page(run_app(), "data")
+
+    drawn = list(page_column(at).children.values())
+    anchors = [getattr(element.proto, "anchor", "") for element in drawn]
+    start = anchors.index("eodi")
+    heading, facts, *parts = drawn[start : start + 7]
+    assert heading.value == EODI_SHOWN
+    assert "(https://droneobservatory.eu)" in facts.value
+    assert "(https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents)" in (
+        facts.value
+    )
+    assert [part.type for part in parts] == ["markdown"] * 5
 
 
 def docs_targets() -> set[str]:
@@ -4403,7 +4421,10 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
     french_data = open_page(french, "data")
     i18n.set_language_provider(lambda: "en")
     english_data = open_page(english, "data")
-    assert [t for t in page_texts(french_data) if "[fr]" not in t] == []
+    names = set(SHOWN_NAMES.values())
+    assert [
+        t for t in page_texts(french_data) if "[fr]" not in t and t not in names
+    ] == []
     assert not any("[fr]" in t for t in page_texts(english_data))
     french_definitions = table_with(
         french_data, "Definitions", {"Kind", "Meaning"}

@@ -68,6 +68,7 @@ DASHBOARD_MODULES = (
     "tracker.schema",
     "tracker.sources",
     "tracker.sources.base",
+    "tracker.sources.eodi",
     "tracker.display.actors",
     "tracker.display.basemap",
     "tracker.display.charts",
