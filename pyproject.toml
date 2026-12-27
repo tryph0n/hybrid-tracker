@@ -43,7 +43,6 @@ docs = [
     "sphinx==9.2.0",
     "sphinx-autoapi==3.9.0",
     "sphinxcontrib-mermaid==2.1.1",
-    "sphinxext-opengraph==0.13.0",
 ]
 browser = [
     "axe-playwright-python==0.1.10",
