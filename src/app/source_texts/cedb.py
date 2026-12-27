@@ -124,8 +124,8 @@ def text() -> SourceText:
                     "The description that the source writes can name the actor, who can "
                     "be a person. The project uses it as the title only when [a review "
                     "by hand](%(review)s) found that the actor field names no person. "
-                    "It builds every other title from the event type, the industry "
-                    "(when the source gives it) and the country. The field "
+                    "The project builds every other title from the event type, the "
+                    "industry (when the source gives it) and the country. The field "
                     '"%(group)s" holds a name only when the project\'s [list of '
                     "groups](%(groups)s) has it.",
                     review=DOCS_URL + "add-a-source.html#correct-the-data-by-hand",
