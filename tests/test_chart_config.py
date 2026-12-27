@@ -9,6 +9,7 @@ import json
 
 import plotly.io as pio
 import pytest
+from plotly.offline import get_plotlyjs
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
     fake_hub,
@@ -17,7 +18,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
 )
 
 from tracker.display import i18n
-from tracker.display.charts import chart_config
+from tracker.display.charts import PLOTLY_TEXTS, chart_config
 
 NNBSP = "\u202f"
 ENGLISH = {"scrollZoom": False}
@@ -40,6 +41,25 @@ def test_a_french_page_gets_the_names_and_marks_of_french_from_sunday(language):
     assert fmt["months"][:2] == ["janvier", "février"]
     assert fmt["shortMonths"][:2] == ["janv.", "févr."]
     assert (fmt["decimal"], fmt["thousands"]) == (",", NNBSP)
+
+
+def test_a_french_page_gives_plotly_a_french_text_for_each_key_it_shows(
+    real_french_catalogue, language
+):
+    language("fr")
+    dictionary = chart_config()["locales"]["fr"]["dictionary"]
+    assert dictionary.keys() == PLOTLY_TEXTS.keys()
+    for key, text in dictionary.items():
+        assert text != key, key
+        assert "'" not in text, key
+
+
+def test_each_key_of_the_dictionary_is_the_english_text_in_the_plotly_file(language):
+    language("en")
+    plotly_js = get_plotlyjs()
+    for key, text in PLOTLY_TEXTS.items():
+        assert str(text) == key
+        assert f'"{key}"' in plotly_js, key
 
 
 def test_each_call_gives_a_new_dict_so_a_page_cannot_change_the_next(language):
