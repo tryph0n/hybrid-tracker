@@ -20,6 +20,7 @@ import time
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
+from itertools import pairwise
 from typing import Any, NamedTuple, override
 
 import pandas as pd
@@ -728,6 +729,117 @@ def new_day_stored_at(store: Store) -> pd.Timestamp | None:
             found = fetched
             newest = max(days)
     return found
+
+
+SMALL_TOTAL_MAX = 2
+"""A cell has a small total when its `total_aircraft_count` is at most this."""
+SMALL_SHARE_PERCENT = 1
+"""A day has small totals when at least this percent of its cells have a small total."""
+
+
+class DayCounts(NamedTuple):
+    """The cells of one day in the month files."""
+
+    cells: int
+    """All the cells of the day."""
+    small: int
+    """The cells with a total of 1 or 2 aircraft."""
+
+    @property
+    def small_totals(self) -> bool:
+        """Whether the day has small totals: `small` is at least 1% of `cells`."""
+        return self.small * 100 >= self.cells * SMALL_SHARE_PERCENT
+
+
+class RegimeChange(NamedTuple):
+    """A day whose class (small totals or not) differs from the day with rows before it."""
+
+    day: date
+    previous_day: date
+    """The previous day with rows, not always the previous calendar day."""
+    counts: DayCounts
+    previous_counts: DayCounts
+
+
+def day_counts(store: Store, months: Sequence[str]) -> dict[date, DayCounts]:
+    """The cells of each day with rows in the month files of `months`.
+
+    Reads only the columns `day` and `total_aircraft_count`.
+
+    Args:
+        store: The raw store.
+        months: The months to read, as `YYYY-MM`. A month with no file adds
+            nothing.
+
+    Returns:
+        The counts of each day that has a row.
+    """
+    frames = []
+    for month in months:
+        content = ADAPTER.read_month(store, month)
+        if content is not None:
+            frames.append(
+                pd.read_parquet(
+                    io.BytesIO(content), columns=["day", "total_aircraft_count"]
+                )
+            )
+    if not frames:
+        return {}
+    rows = pd.concat(frames, ignore_index=True)
+    rows["small"] = rows["total_aircraft_count"] <= SMALL_TOTAL_MAX
+    grouped = rows.groupby("day")["small"].agg(["size", "sum"])
+    return {
+        day: DayCounts(int(cells), int(small))
+        for day, cells, small in grouped.itertuples()
+    }
+
+
+def changes_between(counts: Mapping[date, DayCounts]) -> list[RegimeChange]:
+    """The days whose class differs from the day with rows before them.
+
+    Args:
+        counts: The counts of the days with rows.
+
+    Returns:
+        The change days, oldest first. The first day is no change day.
+    """
+    days = sorted(counts)
+    return [
+        RegimeChange(day, before, counts[day], counts[before])
+        for before, day in pairwise(days)
+        if counts[day].small_totals != counts[before].small_totals
+    ]
+
+
+def regime_changes(store: Store) -> list[RegimeChange]:
+    """The change days among the `RECHECK_DAYS` newest stored days, oldest first.
+
+    A day with no row has no class and is skipped. The day before a change day
+    is the previous day with rows, also in an older month. The first day with
+    rows of the table is no change day.
+
+    Args:
+        store: The raw store.
+
+    Returns:
+        The change days, empty when the store holds no day or no month file.
+
+    Raises:
+        OSError, ValueError, pyarrow.ArrowException: A month file cannot be read
+            or lacks a column.
+    """
+    window = stored_days(store)[-RECHECK_DAYS:]
+    if not window:
+        return []
+    first = window[0]
+    months = stored_months(store)
+    counts = day_counts(store, [m for m in months if m >= month_of(first)])
+    older = [m for m in months if m < month_of(first)]
+    while older and not any(day < first for day in counts):
+        counts.update(day_counts(store, [older.pop()]))
+    days = sorted(day for day in counts if day < first)[-1:]
+    days += sorted(day for day in counts if day >= first)
+    return changes_between({day: counts[day] for day in days})
 
 
 @dataclass(frozen=True)
