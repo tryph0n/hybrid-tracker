@@ -38,6 +38,16 @@ def test_a_known_cell_has_its_known_shape_and_each_feature_has_the_id_of_its_pla
     assert paris["geometry"]["coordinates"] == [PARIS_RING]
 
 
+def test_each_larger_shape_is_the_hexagon_of_its_cell():
+    shapes = json.loads((STATIC_DIR / TABLE["coarse_file"]).read_text())["features"]
+    rings = [shape["geometry"]["coordinates"][0] for shape in shapes]
+
+    for cell, ring in zip(TABLE["coarse_cells"], rings, strict=True):
+        corners = [(lon, lat) for lat, lon in h3.cell_to_boundary(cell)]
+        assert ring[0] == ring[-1]
+        assert ring[:-1] == [pytest.approx(corner, abs=1e-4) for corner in corners]
+
+
 @pytest.mark.parametrize(
     ("lat_edge", "lon_edge", "expected"),
     [
