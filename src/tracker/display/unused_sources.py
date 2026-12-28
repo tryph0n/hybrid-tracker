@@ -215,7 +215,7 @@ SOURCE_GROUPS = (
             ),
             UnusedSource(
                 "[DroneLedger](https://droneincidents.com/about/), drone incidents",
-                "No person checks each incident; most of its incidents in Europe are also in EODI",
+                "Its editors do not check each incident in person; most of its incidents in Europe are also in EODI",
                 date(2026, 12, 28),
             ),
             UnusedSource(
