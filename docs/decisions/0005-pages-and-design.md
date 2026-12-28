@@ -360,15 +360,18 @@ about 320 km hide 21% of the high cells. A larger cell takes its share from the 
 of the counts of its small cells, not from an average of shares, and follows the same
 rules for its level and its outline.
 
-- What the larger cells hide: for all time, about 15% of the high small cells lie in
-  a larger cell that is not high, and 4% to 5% for the other periods. A larger cell
-  can also cover a place with no data. The legend says both, and the hover gives the
-  small cell, then the larger cell around it, at every zoom.
-- Why the switch is in the map style: Streamlit 1.68.0 sends no zoom event to the
-  app, and a new figure puts the map back at its opening view. A trace of plotly.js
-  4.3.0 has no zoom limit, and a script on the page needs private parts of Plotly.
-  The layers of the map style have `minzoom` and `maxzoom`, which are public options
-  of MapLibre.
+- What the larger cells hide: for all time, about 15% of the high small cells lie in a
+  larger cell that is not high, and 4% to 5% for the other periods. A larger cell can
+  also cover a place with no data. The legend says both, and the hover gives the small
+  cell, then the larger cell around it, at every zoom. Near an edge, the hover can name
+  the neighbour of the larger cell under the pointer, because about 7% of the area of
+  the small cells is outside the hexagon of their larger cell.
+- Why the switch is in the map style: Streamlit 1.68.0 sends no zoom event to the app,
+  and a new figure puts the map back at its opening view. A trace of plotly.js 4.3.0 has
+  no zoom limit, and a script on the page needs private parts of Plotly. The layers of
+  the map style have `minzoom` and `maxzoom`, which are public options of MapLibre.
+  `layout.map.layers` was tried: it has no hover, and it holds the shapes in the figure,
+  so a cached map takes 2.30 MB (with two larger sizes) against 1.02 MB.
 
 The decision does not change.
 
