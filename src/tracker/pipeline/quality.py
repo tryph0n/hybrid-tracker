@@ -41,7 +41,14 @@ months, blank when there is none. It has a cause when no run stored a new day
 for more than the days that its adapter gives in
 `ContextSource.max_new_day_age_days` (7 by default, 14 for EUvsDisinfo, which
 publishes once a week), since the days fetched again keep `last_fetch_at`
-recent.
+recent. A context source can also give causes of its own check
+(`ContextSource.extra_causes`). Stanford gives one for each change day among its
+7 newest stored days: a day where the cells with a total of 1 or 2 aircraft
+change from under 1% of its cells to at least 1%, or back, compared with the
+previous day with rows. The cause names the day and the counts of both days. It
+stays while the change day is among the 7 newest stored days (the days that
+each run fetches again), so the alert closes by itself about a week later. A
+month file that cannot be read gives one cause, and the other causes stay.
 """
 
 import io
@@ -296,6 +303,7 @@ def causes(
     failure: Mapping[str, Any] | None,
     now: pd.Timestamp,
     new_day: pd.Timestamp | None = None,
+    extra: Sequence[str] = (),
 ) -> list[str]:
     """Why a source has an alert in this run, empty when it has none.
 
@@ -310,6 +318,8 @@ def causes(
         now: Time of this run.
         new_day: For a context source, time of the latest run that stored a new
             day. A successful fetch does not move it.
+        extra: For a context source, the causes that its adapter checks itself
+            (`ContextSource.extra_causes`).
     """
     found = []
     if events is None:
@@ -342,7 +352,7 @@ def causes(
             f"no new day stored since {new_day.isoformat()} "
             f"(more than {adapter.max_new_day_age_days} days)"
         )
-    return found
+    return [*found, *extra]
 
 
 def download_error(name: str, failure: Mapping[str, Any] | None) -> str | None:
@@ -477,7 +487,10 @@ def source_rows(
             else None
         )
         failure = read_failure(name, store)
-        found = causes(name, events, fetched, failure, now, new_day)
+        extra = (
+            adapter.extra_causes(store) if isinstance(adapter, ContextSource) else ()
+        )
+        found = causes(name, events, fetched, failure, now, new_day, extra)
         if found:
             alerts[name] = found
         if found or download_error(name, failure):

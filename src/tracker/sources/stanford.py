@@ -842,6 +842,37 @@ def regime_changes(store: Store) -> list[RegimeChange]:
     return changes_between({day: counts[day] for day in days})
 
 
+def regime_cause(change: RegimeChange) -> str:
+    """The text of the alert cause for one change day: facts and counts only."""
+
+    def describe(day: date, counts: DayCounts) -> str:
+        kind = "small totals" if counts.small_totals else "no small totals"
+        return (
+            f"{kind} on {day} ({counts.small} of {counts.cells} cells "
+            "have a total of 1 or 2)"
+        )
+
+    return (
+        f"recording of the totals changed on {change.day}: "
+        f"{describe(change.previous_day, change.previous_counts)}, "
+        f"then {describe(change.day, change.counts)}"
+    )
+
+
+def regime_causes(store: Store) -> list[str]:
+    """The causes of the change days among the newest stored days.
+
+    A month file that cannot be read, or that lacks a column, gives one cause
+    and no error, so the other causes of the source stay.
+    """
+    try:
+        return [regime_cause(change) for change in regime_changes(store)]
+    except (OSError, ValueError, KeyError, pa.ArrowException) as error:
+        logger.warning("the check of the recorded totals failed: %r", error)
+        message = "the check of the recorded totals could not read the month files"
+        return [f"{message}: {type(error).__name__}"]
+
+
 @dataclass(frozen=True)
 class History:
     """The result of `history`."""
@@ -1064,6 +1095,11 @@ class Stanford(ContextSource):
     def new_day_stored_at(self, store: Store) -> pd.Timestamp | None:
         """Time of the latest run that stored a new day (see the function)."""
         return new_day_stored_at(store)
+
+    @override
+    def extra_causes(self, store: Store) -> list[str]:
+        """A change of the recorded totals (see the function `regime_causes`)."""
+        return regime_causes(store)
 
 
 ADAPTER = Stanford()

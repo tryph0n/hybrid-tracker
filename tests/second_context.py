@@ -24,11 +24,17 @@ class SecondContext(ContextSource):
     table = "second_table"
     holds = "a second table"
 
-    def __init__(self, stored_days: bool = True, table_written: bool = True):
+    def __init__(
+        self,
+        stored_days: bool = True,
+        table_written: bool = True,
+        extra: list[str] | None = None,
+    ):
         self.calls: list[str] = []
         self.columns = ["day", "value"]
         self.has_days = stored_days
         self.table_written = table_written
+        self.extra = extra or []
 
     def ingest(self, store: Store) -> None:
         self.calls.append("ingest")
@@ -46,6 +52,9 @@ class SecondContext(ContextSource):
 
     def stored_days(self, store: Store) -> list[date]:
         return DAYS
+
+    def extra_causes(self, store: Store) -> list[str]:
+        return self.extra
 
     def new_day_stored_at(self, store: Store) -> pd.Timestamp | None:
         return NEW_DAY_AT

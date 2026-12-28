@@ -189,6 +189,21 @@ class ContextSource(ABC):
                 columns.append(pd.read_parquet(io.BytesIO(content), columns=["day"]))
         return pd.concat(columns, ignore_index=True) if columns else None
 
+    def extra_causes(self, store: Store) -> list[str]:
+        """The causes of an alert that this source checks itself, none by default.
+
+        The quality check adds them to its own causes of the source. A source
+        that overrides this method returns its causes, and never raises: a fault of
+        its check is a cause, so the other causes stay.
+
+        Args:
+            store: The raw store.
+
+        Returns:
+            One text for each current cause, empty when there is none.
+        """
+        return []
+
     @abstractmethod
     def stored_days(self, store: Store) -> list[date]:
         """The days of the stored data of the source, oldest first.
