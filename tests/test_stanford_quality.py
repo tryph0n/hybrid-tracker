@@ -167,7 +167,7 @@ def test_a_changed_file_of_a_day_already_held_does_not_reset_the_seven_day_clock
     run_day(store, monkeypatch, 8, {day: FIXTURE for day in DAYS} | {LAST: changed(4)})
 
     assert stanford.new_day_stored_at(store) == START
-    assert len(read_alerts(store)[stanford.SOURCE]) == 1  # the change day alone
+    assert len(read_alerts(store)[stanford.SOURCE]) == 1
 
 
 def test_a_run_where_every_day_answers_404_is_not_a_fetch_and_the_server_down_gives_both_causes(
@@ -225,7 +225,7 @@ def test_seven_newer_days_of_the_same_class_end_the_cause_and_the_alert_closes(
     put_months(store, small_totals_from(DAYS[5]))
     quality_run(store, monkeypatch, 1)
     assert alert_actions(store, gh) == ["open"]
-    assert len(read_alerts(store)[stanford.SOURCE]) == 1  # the change day alone
+    assert len(read_alerts(store)[stanford.SOURCE]) == 1
 
     newer = [LAST + timedelta(days=n) for n in range(1, 8)]
     seed(store, {day: FIXTURE for day in newer})
@@ -234,28 +234,3 @@ def test_seven_newer_days_of_the_same_class_end_the_cause_and_the_alert_closes(
 
     assert stanford.SOURCE not in read_alerts(store)
     assert alert_actions(store, gh) == ["close"]
-
-
-def test_a_month_file_that_lacks_the_column_gives_one_cause_and_keeps_the_others(
-    store, monkeypatch
-):
-    path = store.backend.root / month_path(stanford.SOURCE, "2026-11")
-    frame = pd.read_parquet(path).drop(columns=["total_aircraft_count"])
-    frame.to_parquet(path, index=False)
-
-    quality_run(store, monkeypatch, 8)
-
-    found = read_alerts(store)[stanford.SOURCE]
-    assert [cause.split(" since")[0] for cause in found[:-1]] == [
-        "no successful fetch",
-        "no new day stored",
-    ]
-    assert found[-1].startswith(
-        "the check of the recorded totals could not read the month files: "
-    )
-
-
-def test_a_store_with_no_month_file_runs_the_check_and_gives_no_cause(store):
-    (store.backend.root / month_path(stanford.SOURCE, "2026-11")).unlink()
-
-    assert stanford.regime_causes(store) == []

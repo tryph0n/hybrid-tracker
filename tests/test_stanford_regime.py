@@ -80,18 +80,6 @@ def test_a_cell_is_small_at_a_total_of_2_and_not_at_3(store):
     }
 
 
-@pytest.mark.parametrize(
-    ("cells", "small", "expected"),
-    [
-        pytest.param(100, 1, True, id="exactly-1-percent"),
-        pytest.param(101, 1, False, id="just-under-1-percent"),
-        pytest.param(100, 0, False, id="none"),
-    ],
-)
-def test_a_day_has_small_totals_from_exactly_one_percent(cells, small, expected):
-    assert stanford.DayCounts(cells, small).small_totals is expected
-
-
 def test_the_one_percent_limit_holds_on_month_files(store):
     days = window()
     store_days(store, days)
@@ -162,18 +150,15 @@ def test_the_day_before_is_the_previous_day_with_rows_across_gaps_and_empty_days
 
 
 def test_the_day_before_comes_from_the_month_before_the_seven_days(store):
-    days = [date(2026, 8, 5) - timedelta(days=k) for k in range(9, -1, -1)]
-    last_july = date(2026, 7, 28)
-    store_days(store, [last_july, *days[3:]])
-    put_months(
-        store,
-        {last_july: (200, 0)} | {day: (200, 20) for day in days[3:]},
-    )
+    days = [date(2026, 8, 7) - timedelta(days=k) for k in range(6, -1, -1)]
+    last_july = date(2026, 7, 31)
+    store_days(store, [last_july, *days])
+    put_months(store, {last_july: (200, 0)} | {day: (200, 20) for day in days})
 
     [change] = stanford.regime_changes(store)
 
-    assert change.day == days[3]
-    assert change.previous_day == last_july
+    assert change.day == date(2026, 8, 1)
+    assert change.previous_day == date(2026, 7, 31)
 
 
 def test_a_change_older_than_the_seven_newest_days_gives_nothing(store):

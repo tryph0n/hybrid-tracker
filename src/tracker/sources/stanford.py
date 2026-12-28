@@ -743,7 +743,7 @@ class DayCounts(NamedTuple):
     cells: int
     """All the cells of the day."""
     small: int
-    """The cells with a total of 1 or 2 aircraft."""
+    """The cells with a total of 1 or 2."""
 
     @property
     def small_totals(self) -> bool:
@@ -774,18 +774,9 @@ def day_counts(store: Store, months: Sequence[str]) -> dict[date, DayCounts]:
     Returns:
         The counts of each day that has a row.
     """
-    frames = []
-    for month in months:
-        content = ADAPTER.read_month(store, month)
-        if content is not None:
-            frames.append(
-                pd.read_parquet(
-                    io.BytesIO(content), columns=["day", "total_aircraft_count"]
-                )
-            )
-    if not frames:
+    rows = ADAPTER.read_months(store, months, ["day", "total_aircraft_count"])
+    if rows is None:
         return {}
-    rows = pd.concat(frames, ignore_index=True)
     rows["small"] = rows["total_aircraft_count"] <= SMALL_TOTAL_MAX
     grouped = rows.groupby("day")["small"].agg(["size", "sum"])
     return {
@@ -823,10 +814,6 @@ def regime_changes(store: Store) -> list[RegimeChange]:
 
     Returns:
         The change days, empty when the store holds no day or no month file.
-
-    Raises:
-        OSError, ValueError, pyarrow.ArrowException: A month file cannot be read
-            or lacks a column.
     """
     window = stored_days(store)[-RECHECK_DAYS:]
     if not window:
@@ -837,9 +824,7 @@ def regime_changes(store: Store) -> list[RegimeChange]:
     older = [m for m in months if m < month_of(first)]
     while older and not any(day < first for day in counts):
         counts.update(day_counts(store, [older.pop()]))
-    days = sorted(day for day in counts if day < first)[-1:]
-    days += sorted(day for day in counts if day >= first)
-    return changes_between({day: counts[day] for day in days})
+    return [change for change in changes_between(counts) if change.day >= first]
 
 
 def regime_cause(change: RegimeChange) -> str:
@@ -860,17 +845,8 @@ def regime_cause(change: RegimeChange) -> str:
 
 
 def regime_causes(store: Store) -> list[str]:
-    """The causes of the change days among the newest stored days.
-
-    A month file that cannot be read, or that lacks a column, gives one cause
-    and no error, so the other causes of the source stay.
-    """
-    try:
-        return [regime_cause(change) for change in regime_changes(store)]
-    except (OSError, ValueError, KeyError, pa.ArrowException) as error:
-        logger.warning("the check of the recorded totals failed: %r", error)
-        message = "the check of the recorded totals could not read the month files"
-        return [f"{message}: {type(error).__name__}"]
+    """The causes of the change days among the newest stored days."""
+    return [regime_cause(change) for change in regime_changes(store)]
 
 
 @dataclass(frozen=True)

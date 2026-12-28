@@ -622,7 +622,24 @@ def test_a_context_source_adds_the_causes_that_its_adapter_checks_itself(
     assert "its own check" not in str(
         master(store).set_index("source").loc["stanford", "cause"]
     )
-    assert not hasattr(quality, "stanford")
+
+
+def test_a_fault_of_the_own_check_of_a_context_source_gives_one_cause_and_keeps_the_others(
+    store, out, monkeypatch
+):
+    adapter = register_second(monkeypatch)
+    put_month(store, adapter, [1, 2])
+
+    def fail(store):
+        raise TypeError("a text column")
+
+    monkeypatch.setattr(adapter, "extra_causes", fail)
+
+    quality.run(store, out)
+
+    row = master(store).set_index("source").loc[adapter.key]
+    assert "no new day stored since" in row["cause"]
+    assert row["cause"].endswith("; the source's own check failed: TypeError")
 
 
 def test_an_event_row_and_a_context_row_give_the_same_shared_fields():
