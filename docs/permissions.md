@@ -13,5 +13,7 @@ the project publish its data again, or leave out a part of the data.
 | Washington Institute, Iranian External Operations | 2 December 2026 | Waiting | Nothing yet |
 | Freedom House, transnational repression | 2 December 2026 | Waiting | Nothing yet |
 | GPSJam | 2 December 2026 | Waiting | Nothing yet |
+| Northwestern University AquaLab, Sentinel cable failure events | 28 December 2026 | Waiting | Nothing yet |
+| Northwestern Security & AI Lab, CableIncidentsDB | 28 December 2026 | Waiting | Nothing yet |
 
 [Sources and licences](sources.md) says which sources are in the data today.
