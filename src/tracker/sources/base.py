@@ -2,7 +2,7 @@
 
 import io
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import date
 
 import pandas as pd
@@ -172,6 +172,27 @@ class ContextSource(ABC):
         """
         return store.backend.read(month_path(self.key, month))
 
+    def read_months(
+        self, store: Store, months: Sequence[str], columns: list[str]
+    ) -> pd.DataFrame | None:
+        """Read some columns of the month files in the clean store.
+
+        Args:
+            store: The raw store.
+            months: The months to read, as `YYYY-MM`.
+            columns: The columns to read.
+
+        Returns:
+            The columns of the month files that exist, one after the other, or
+            None when the clean store holds none of them.
+        """
+        frames = []
+        for month in months:
+            content = self.read_month(store, month)
+            if content is not None:
+                frames.append(pd.read_parquet(io.BytesIO(content), columns=columns))
+        return pd.concat(frames, ignore_index=True) if frames else None
+
     def table_days(self, store: Store) -> pd.DataFrame | None:
         """Read the `day` column of the month files in the clean store.
 
@@ -182,12 +203,20 @@ class ContextSource(ABC):
             The column `day` of the months of `stored_months`, or None when the
             clean store holds no month file of them.
         """
-        columns = []
-        for month in self.stored_months(store):
-            content = self.read_month(store, month)
-            if content is not None:
-                columns.append(pd.read_parquet(io.BytesIO(content), columns=["day"]))
-        return pd.concat(columns, ignore_index=True) if columns else None
+        return self.read_months(store, self.stored_months(store), ["day"])
+
+    def extra_causes(self, store: Store) -> list[str]:
+        """The causes of an alert that this source checks itself, none by default.
+
+        The quality check adds them to its own causes of the source.
+
+        Args:
+            store: The raw store.
+
+        Returns:
+            One text for each current cause, empty when there is none.
+        """
+        return []
 
     @abstractmethod
     def stored_days(self, store: Store) -> list[date]:

@@ -41,7 +41,16 @@ months, blank when there is none. It has a cause when no run stored a new day
 for more than the days that its adapter gives in
 `ContextSource.max_new_day_age_days` (7 by default, 14 for EUvsDisinfo, which
 publishes once a week), since the days fetched again keep `last_fetch_at`
-recent.
+recent. A context source can also give causes of its own check
+(`ContextSource.extra_causes`). Stanford gives one for each change day among its
+7 newest stored days: a day where the cells with a total of 1 or 2
+change from under 1% of its cells to at least 1%, or back, compared with the
+previous day with rows. The cause names the day and the counts of both days. It
+stays while the change day is among the 7 newest stored days (the days that
+each run fetches again), so the cause ends by itself about a week later when
+the source publishes each day. A fault of an extra check gives one cause, `the
+source's own check failed`, and the other causes stay. A month file that cannot
+be read still stops the run, as before.
 """
 
 import io
@@ -296,6 +305,7 @@ def causes(
     failure: Mapping[str, Any] | None,
     now: pd.Timestamp,
     new_day: pd.Timestamp | None = None,
+    extra: Sequence[str] = (),
 ) -> list[str]:
     """Why a source has an alert in this run, empty when it has none.
 
@@ -310,6 +320,8 @@ def causes(
         now: Time of this run.
         new_day: For a context source, time of the latest run that stored a new
             day. A successful fetch does not move it.
+        extra: For a context source, the causes that its adapter checks itself
+            (`ContextSource.extra_causes`).
     """
     found = []
     if events is None:
@@ -342,7 +354,7 @@ def causes(
             f"no new day stored since {new_day.isoformat()} "
             f"(more than {adapter.max_new_day_age_days} days)"
         )
-    return found
+    return [*found, *extra]
 
 
 def download_error(name: str, failure: Mapping[str, Any] | None) -> str | None:
@@ -437,6 +449,27 @@ def read_tables(store: Store) -> dict[str, pd.DataFrame | None]:
     return tables
 
 
+def own_causes(name: str, adapter: object, store: Store) -> list[str]:
+    """The causes that a context source checks itself, none for another source.
+
+    A fault of the check gives one cause, with the error in the log.
+
+    Args:
+        name: Key of `SOURCES`.
+        adapter: The adapter of the source.
+        store: The raw store.
+    """
+    if not isinstance(adapter, ContextSource):
+        return []
+    try:
+        return adapter.extra_causes(store)
+    except Exception as error:
+        # An extra check is a bonus: a fault in it must not stop the daily run
+        # or hide the other causes of the source.
+        logger.exception("the own check of %s failed", name)
+        return [f"the source's own check failed: {type(error).__name__}"]
+
+
 def source_rows(
     store: Store,
     tables: Mapping[str, pd.DataFrame | None],
@@ -477,7 +510,8 @@ def source_rows(
             else None
         )
         failure = read_failure(name, store)
-        found = causes(name, events, fetched, failure, now, new_day)
+        extra = own_causes(name, adapter, store)
+        found = causes(name, events, fetched, failure, now, new_day, extra)
         if found:
             alerts[name] = found
         if found or download_error(name, failure):
