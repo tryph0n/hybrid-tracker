@@ -7,6 +7,7 @@ import struct
 import subprocess
 import sys
 import tomllib
+from operator import attrgetter
 from pathlib import PurePosixPath
 from types import SimpleNamespace
 
@@ -15,13 +16,16 @@ import pytest
 from colour_helpers import config_colours
 from conftest import ROOT, build_from, read_all_events
 from figure_helpers import decoded
+from PIL import Image
 
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, PRIVACY_CONTACT, SITE_URL
 from tracker.display import charts, i18n, site
+from tracker.display.design import theme_colours
 from tracker.display.pages import INCIDENTS_PATH, PROJECT_SENTENCE, WARNING
 from tracker.display.site_charts import THEME_CONTROL_ID, table_html
 from tracker.display.texts import (
+    SITE_NAME,
     latest_caption,
     latest_heading,
     map_notes,
@@ -187,6 +191,21 @@ def test_the_preview_image_is_a_1200_by_630_png_under_300_kb(built):
     assert data[:8] == b"\x89PNG\r\n\x1a\n"
     assert (width, height) == (1200, 630)
     assert len(data) < 300_000
+
+
+def test_the_preview_image_holds_the_page_text_and_primary_colours_of_both_themes_and_the_dark_link():
+    with Image.open(site.PREVIEW_SOURCE) as image:
+        palette = {
+            "#{:02x}{:02x}{:02x}".format(*colour)
+            for _, colour in image.convert("RGB").getcolors(maxcolors=1_000_000)
+        }
+
+    wanted = {
+        colour.lower()
+        for dark in (False, True)
+        for colour in attrgetter("page", "text", "primary")(theme_colours(dark))
+    } | {theme_colours(True).link.lower()}
+    assert wanted <= palette
 
 
 def test_the_preview_address_has_a_query_string_that_changes_with_the_image(
@@ -484,6 +503,15 @@ PAGES = [
     ("en", "privacy/"),
     ("fr", "privacy/"),
 ]
+
+
+@pytest.mark.parametrize(("code", "folder"), PAGES)
+def test_each_page_gives_the_site_name_as_the_alternative_text_of_its_preview_image(
+    built, code, folder
+):
+    text = (built / code / folder / "index.html").read_text(encoding="utf-8")
+
+    assert f'<meta property="og:image:alt" content="{html.escape(SITE_NAME)}">' in text
 
 
 def control_of(text):

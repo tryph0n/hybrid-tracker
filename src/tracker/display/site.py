@@ -336,6 +336,7 @@ def head_tags(code: str, title: str, description: str, folder: str = "") -> str:
         "og:description": description,
         "og:url": page_url(code, folder),
         "og:image": preview_url(),
+        "og:image:alt": SITE_NAME,
         "og:type": "website",
         "og:locale": OG_LOCALES[code],
     }
