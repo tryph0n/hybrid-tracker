@@ -4,8 +4,15 @@ Method (#781, #865): the app image runs in a fresh container with the limits of
 the free plan of the host (512 MB, no swap, 0.1 CPU). A headless browser loads the
 Geography page with the GNSS layer on for each combination of period, theme,
 language and filters, which fills the cache of the map (`FIGURE_CACHE_ENTRIES`
-entries). Then `SESSIONS` sessions are open at once with the layer on. The result
-of a run is, in MB of 1024 x 1024 bytes (the unit of the Docker limit):
+entries), and goes on for 180 loads (two passes and a half of the 80 steps of the
+plan), so that the maps of a later pass push out those of the first. Then
+`SESSIONS` sessions are open at once with the layer on. A step of the plan is not
+a full page load of the ticket: a session opens the page once and then changes one
+widget (the period or the language) for each next step, which makes the same map
+for the same cost of memory, and keeps the layer on, which a new page load would
+turn off. The memory is read from the host (not with `docker exec`, which adds its
+own pages to the cgroup) every 20 steps and before the sessions, to show if it
+still rises when the cache is full. The result of a run is, in MB of 1024 x 1024 bytes (the unit of the Docker limit):
 
     memory.peak of the cgroup + RssFile of the app process - file_mapped of memory.stat
 
@@ -19,7 +26,7 @@ the measure):
 
     docker build -t hybrid-tracker-memory:local .
 
-Then run (one command, three runs, about 1 hour: see `docs/checks.md`):
+Then run (one command, three runs, about 2 hours: see `docs/checks.md`):
 
     uv run --group browser python scripts/measure_memory.py --image hybrid-tracker-memory:local
 
@@ -39,22 +46,21 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
 from measure_load import POLL_SECONDS, PROBE, RUN_TIMEOUT_SECONDS
 from memory_core import (
-    REPORT_COMMAND,
     Combination,
     Result,
-    first_steps,
+    load_plan,
     parse_report,
+    progress,
     report,
     result_of,
     session_picks,
-    sessions,
 )
 from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
 from playwright.sync_api import Error as PlaywrightError
@@ -78,6 +84,9 @@ MOUNT_TIMEOUT_MS = 60_000
 RERUN_START_SECONDS = 20
 LABEL = "hybrid-tracker-memory-measure"
 APP_PORT = 8501
+CGROUP_ROOT = Path("/sys/fs/cgroup/system.slice")
+PROGRESS_EVERY = 20
+LOADS = 180
 WARM_UP_DONE = "Warm-up done"
 SHOWN = """() => {
     for (const gd of document.querySelectorAll('.js-plotly-plot')) {
@@ -180,23 +189,31 @@ def stopped_state(ident: str) -> str:
 
 
 def read_container(ident: str) -> Result:
-    """Read the cgroup and the app process of a running container.
+    """Read the cgroup and the app process of a running container from the host.
+
+    The files are read on the host, not with `docker exec`: a process that
+    `docker exec` starts joins the cgroup of the container and would add its own
+    pages to the figure.
 
     Raises:
         SystemExit: The container is not running (it may have been stopped for
-            lack of memory): the state that Docker gives is in the message.
+            lack of memory) or its files are not where Docker with the systemd
+            cgroup driver puts them; the state that Docker gives is in the message.
     """
-    done = subprocess.run(
-        ["docker", "exec", ident, "sh", "-c", REPORT_COMMAND],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if done.returncode != 0:
+    state = docker("inspect", "-f", "{{.Id}} {{.State.Pid}}", ident, check=False)
+    full_id, _, pid = state.strip().partition(" ")
+    cgroup = CGROUP_ROOT / f"docker-{full_id}.scope"
+    process = Path("/proc") / pid
+    names = ["memory.current", "memory.peak", "memory.stat", "memory.events"]
+    try:
+        text = "".join(f"=={name}\n{(cgroup / name).read_text()}" for name in names)
+        text += f"==status\n{(process / 'status').read_text()}"
+        text += f"==cmdline\n{(process / 'cmdline').read_text().replace(chr(0), ' ')}\n"
+    except OSError as error:
         raise SystemExit(
-            f"Cannot read the container ({stopped_state(ident)}): {done.stderr}"
-        )
-    reading = parse_report(done.stdout)
+            f"Cannot read the container ({stopped_state(ident)}): {error}"
+        ) from error
+    reading = parse_report(text)
     if "streamlit" not in reading.command:
         raise SystemExit(f"Process 1 is not the app: {reading.command!r}")
     return result_of(reading)
@@ -317,7 +334,12 @@ def change_to(page: Page, before: Combination, step: Combination) -> None:
 
 
 def fill_session(
-    browser: Browser, base: str, steps: list[Combination], done: int, total: int
+    browser: Browser,
+    base: str,
+    steps: list[Combination],
+    done: int,
+    total: int,
+    after_step: Callable[[int], None],
 ) -> int:
     """Run one session of the fill, with the layer on from its first step.
 
@@ -335,6 +357,7 @@ def fill_session(
         logger.info(
             "fill %d of %d: %.1f s, %s", done, total, time.monotonic() - started, first
         )
+        after_step(done)
         for before, step in itertools.pairwise(steps):
             started = time.monotonic()
             change_to(page, before, step)
@@ -349,6 +372,7 @@ def fill_session(
                 time.monotonic() - started,
                 step,
             )
+            after_step(done)
         return done
     finally:
         context.close()
@@ -379,15 +403,44 @@ def sessions_open(
             context.close()
 
 
-def one_run(browser: Browser, image: str, plan: list[list[Combination]]) -> Result:
-    """One run: a new container, the cache fill, the sessions, the read."""
+def store(path: Path | None, record: dict[str, object]) -> None:
+    """Append one record to the results file as a line of JSON, when there is one."""
+    if path:
+        with path.open("a") as sink:
+            sink.write(json.dumps(record) + "\n")
+
+
+def one_run(
+    browser: Browser,
+    image: str,
+    plan: list[list[Combination]],
+    number: int,
+    results: Path | None,
+) -> Result:
+    """One run: a new container, the cache fill, the sessions, the read.
+
+    Every `PROGRESS_EVERY` steps and before the sessions, the memory is read,
+    printed and stored, to show if it still rises when the cache is full.
+    """
+
+    def note(when: str, ident: str) -> None:
+        result = read_container(ident)
+        print(progress(when, result), flush=True)
+        store(results, {"run": number, "when": when, **asdict(result)})
+
     with container(image, CPUS) as (ident, base):
         try:
             wait_ready(ident, base)
             total = sum(len(steps) for steps in plan)
             done = 0
+
+            def after_step(done: int) -> None:
+                if done % PROGRESS_EVERY == 0:
+                    note(f"run {number}, after step {done}", ident)
+
             for steps in plan:
-                done = fill_session(browser, base, steps, done, total)
+                done = fill_session(browser, base, steps, done, total, after_step)
+            note(f"run {number}, before the sessions", ident)
             with sessions_open(
                 browser,
                 base,
@@ -407,8 +460,9 @@ def main() -> None:
     parser.add_argument(
         "--loads",
         type=int,
-        help="Fill the cache with only the first N steps (a short proof; "
-        "the default is all of them)",
+        default=LOADS,
+        help="The number of page loads of the fill (a short proof is not a measure "
+        f"under {FIGURE_CACHE_ENTRIES}; the default is {LOADS})",
     )
     parser.add_argument(
         "--results", type=Path, help="Append each result here as a line of JSON"
@@ -416,7 +470,7 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
-    plan = first_steps(sessions(), args.loads)
+    plan = load_plan(args.loads)
     steps = sum(len(session) for session in plan)
     if steps < FIGURE_CACHE_ENTRIES:
         logger.warning(
@@ -428,12 +482,10 @@ def main() -> None:
         browser = playwright.chromium.launch()
         try:
             for number in range(1, args.runs + 1):
-                result = one_run(browser, args.image, plan)
+                result = one_run(browser, args.image, plan, number, args.results)
                 results.append(result)
                 print(report(number, result), flush=True)
-                if args.results:
-                    with args.results.open("a") as sink:
-                        sink.write(json.dumps({"run": number, **asdict(result)}) + "\n")
+                store(args.results, {"run": number, "when": "final", **asdict(result)})
         finally:
             browser.close()
     highest = max(results, key=lambda result: result.total_mb)

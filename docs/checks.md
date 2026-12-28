@@ -129,13 +129,18 @@ uv run --group browser python scripts/measure_memory.py --image hybrid-tracker-m
 ```
 
 Each run starts a new container, loads the Geography page with the GNSS layer on
-for 80 steps (each period, both themes, both languages, five filter variants), which
-fills the 64 entries of the map cache, and then holds five sessions open with the
-layer on. A run takes about 15 minutes (the start and warm-up of the app take
-about 1 minute, a first load about 20 seconds and a change of period or language
-5 to 9 seconds), so the three runs take about 1 hour. The script prints its
-progress, and each result as soon as its run ends. `--results <file>` appends each
-result to a file as a line of JSON.
+for 180 steps, and then holds five sessions open with the layer on. The 80 steps of
+the plan (each period, both themes, both languages, five filter variants) fill the
+64 entries of the map cache; the next 100 steps play the plan again, and each of
+them misses the cache and pushes out another map, so the memory after a full cache
+shows. A step is a change of the period or of the language in an open session, not
+a new page load: the layer stays on, and the map is the same. Every 20 steps and
+before the sessions, the script prints and stores `memory.current`, `memory.peak`
+and the sum, read from the host. A run takes about 37 minutes (the start and
+warm-up of the app take about 1 minute, a first load about 20 seconds and a change
+of period or language 4 to 10 seconds), so the three runs take about 2 hours. The
+script prints its progress, and each result as soon as its run ends. `--results
+<file>` appends each read and each result to a file as a line of JSON.
 
 The result is `memory.peak` of the cgroup of the container, plus `RssFile` of the
 app process, minus `file_mapped` of `memory.stat`. The unit is MB of
@@ -144,8 +149,7 @@ the container was stopped for lack of memory. The threshold is 410 of 512 MB. Th
 script removes its container at the end, also after an error, and touches no
 other container, network or image. The loads fill the cache with as many layer-on
 maps as it holds, except for a few maps with the layer off that each new session
-adds. A run of `--loads N` loads only the first N steps and does not give the
-measure.
+adds. A run of `--loads N` with N under 64 does not give the measure.
 
 ## Fix a failed check
 

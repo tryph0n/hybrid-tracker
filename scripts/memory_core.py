@@ -30,14 +30,6 @@ DROPPED: tuple[tuple[str, ...], ...] = (
 of the map, so each one is another entry of the cache. EODI is not one: on the
 published data, a map without it is the same map (a count of the entries showed it)."""
 
-REPORT_COMMAND = (
-    "for f in memory.peak memory.stat memory.events; do "
-    'echo "==$f"; cat /sys/fs/cgroup/$f; done; '
-    'echo "==status"; cat /proc/1/status; '
-    'echo "==cmdline"; tr "\\0" " " < /proc/1/cmdline; echo'
-)
-"""Run in the container: the files of its own cgroup and of its process 1, the app."""
-
 
 @dataclass(frozen=True)
 class Combination:
@@ -86,6 +78,18 @@ def combinations() -> list[Combination]:
     return list(itertools.chain.from_iterable(sessions()))
 
 
+def load_plan(count: int) -> list[list[Combination]]:
+    """The sessions, played again from the first until `count` steps are made.
+
+    After one pass the cache is full, and each map that a later pass makes
+    pushes out another one: the cache holds the 64 last used, the plan has more
+    entries than that and plays them in the same order, so a map is pushed out
+    before its turn comes again and each step of a later pass misses the cache.
+    """
+    passes = -(-count // len(combinations()))
+    return first_steps(sessions() * passes, count)
+
+
 def first_steps(
     plan: list[list[Combination]], count: int | None
 ) -> list[list[Combination]]:
@@ -110,6 +114,7 @@ def session_picks(loads: list[Combination], count: int) -> list[Combination]:
 class Reading:
     """What one read of the container gives, in the units of the files."""
 
+    current_bytes: int
     peak_bytes: int
     file_mapped_bytes: int
     rss_file_kb: int
@@ -121,6 +126,7 @@ class Reading:
 class Result:
     """The three terms and their sum, in MB (1024 x 1024 bytes)."""
 
+    current_mb: float
     peak_mb: float
     rss_file_mb: float
     file_mapped_mb: float
@@ -129,10 +135,11 @@ class Result:
 
 
 def parse_report(text: str) -> Reading:
-    """Parse the output of `REPORT_COMMAND`.
+    """Parse the files of the cgroup of the container and of its app process.
 
     Args:
-        text: The output: each file after a line `==<name>`.
+        text: Each file after a line `==<name>`: memory.current, memory.peak,
+            memory.stat, memory.events, status (of process 1) and cmdline.
 
     Raises:
         ValueError: A file or a field is missing.
@@ -147,6 +154,7 @@ def parse_report(text: str) -> Reading:
         return int(match.group(1))
 
     return Reading(
+        current_bytes=field("memory.current", r"^(\d+)$"),
         peak_bytes=field("memory.peak", r"^(\d+)$"),
         file_mapped_bytes=field("memory.stat", r"^file_mapped (\d+)$"),
         rss_file_kb=field("status", r"^RssFile:\s+(\d+) kB$"),
@@ -161,11 +169,20 @@ def result_of(reading: Reading) -> Result:
     rss_file = reading.rss_file_kb * 1024 / MB
     file_mapped = reading.file_mapped_bytes / MB
     return Result(
+        current_mb=reading.current_bytes / MB,
         peak_mb=peak,
         rss_file_mb=rss_file,
         file_mapped_mb=file_mapped,
         total_mb=peak + rss_file - file_mapped,
         oom_kill=reading.oom_kill,
+    )
+
+
+def progress(when: str, result: Result) -> str:
+    """The line of a read during a run: it shows if the memory still rises."""
+    return (
+        f"{when}: memory.current {result.current_mb:.1f}, "
+        f"memory.peak {result.peak_mb:.1f}, sum {result.total_mb:.1f} MB"
     )
 
 
