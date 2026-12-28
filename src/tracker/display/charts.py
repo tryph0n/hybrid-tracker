@@ -507,9 +507,10 @@ def timeline_chart(
     )
     fig.update_xaxes(**axis)
     date_range = axis.get("range")
-    if marks and date_range:
+    if marks:
         # The count axis ends below the texts, so they hide no bar and the axis
-        # still fits the bars that a click in the legend leaves.
+        # still fits the bars that a click in the legend leaves. Also above 14
+        # months, where the date axis has no fixed range.
         fig.update_yaxes(domain=[0, 1 - STOP_LABEL_STEP * len(marks)])
     for place, (name, day) in enumerate(marks):
         fig.add_shape(
