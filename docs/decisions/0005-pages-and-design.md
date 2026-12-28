@@ -1072,3 +1072,21 @@ square stands out from the card in both themes. A layout property of a key class
 cannot set either. The fills and the colour of the outline come from
 `tracker.display.gnss_look`, the same values as the map, and the text of each
 entry is escaped. The decision does not change.
+
+Note, 2026-12-28 (#872): a layer of the points map has a name, and the address and
+the front page use it. The dashboard reads the repeatable parameter `layer` of the
+address (`layer=gnss`): a name that is not in `LAYERS` of
+`src/tracker/display/layers.py` is ignored, and a name given twice counts once. The
+parameter only sets the start of the toggle: after that, the address follows the
+toggle, so a copied address opens the map as the reader sees it. The parameter is
+written only when it differs from the address, because Streamlit drops the anchor of
+the address when a parameter is written. A page that does not draw the toggle (no
+layer data for the period) leaves the address as it is, so the layer comes back with
+the data. "Reset filters" does not touch the layer: it is a view of the map, not a
+filter. The card of the map has the anchor `points-map`, so a link opens the map and
+not the top of the page. The front page has one line in the Where section, just
+above the map and after the count sentence, with one link for each layer of the
+list, opening the dashboard map with that layer on. The line is in the Where section
+and not in the summary at the top, because it speaks of the map that is below it.
+The front page builds the line from the same list, and a page with no point on the
+map has no line.

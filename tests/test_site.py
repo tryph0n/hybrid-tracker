@@ -20,9 +20,9 @@ from PIL import Image
 
 from tracker import clock
 from tracker.addresses import DASHBOARD_URL, PRIVACY_CONTACT, SITE_URL
-from tracker.display import charts, i18n, site
+from tracker.display import charts, i18n, layers, site
 from tracker.display.design import theme_colours
-from tracker.display.pages import INCIDENTS_PATH, PROJECT_SENTENCE, WARNING
+from tracker.display.pages import INCIDENTS_PATH, MAP_PATH, PROJECT_SENTENCE, WARNING
 from tracker.display.site_charts import THEME_CONTROL_ID, table_html
 from tracker.display.texts import (
     SITE_NAME,
@@ -126,6 +126,26 @@ def test_the_map_has_under_it_the_help_on_approximate_dates_and_the_notes_of_the
     )
 
 
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_the_line_above_the_map_links_the_dashboard_map_with_each_layer_on_in_the_language_of_the_page(
+    built, code
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+    where = text[text.index("<h2>Where</h2>") :]
+
+    with i18n.language_of(code):
+        sentence = i18n.gettext("Also on the dashboard map: %(links)s", links="")
+        label = str(layers.LAYERS[0].link_text)
+    link = (
+        f'<a href="{DASHBOARD_URL}/{MAP_PATH}?lang={code}&amp;layer=gnss'
+        f'#points-map">{label}</a>'
+    )
+    assert f"<p>{sentence}{link}</p>" in where
+    assert (
+        where.index("have a point") < where.index(link) < where.index('id="points-map"')
+    )
+
+
 def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
     sample_data_dir, tmp_path
 ):
@@ -140,6 +160,7 @@ def test_a_page_with_no_point_on_the_map_says_so_where_the_map_would_be(
     assert 'id="points-map"' not in text
     assert "have a point on the map" not in text
     assert "where=located" not in text
+    assert "layer=" not in text
 
 
 def test_the_map_reads_its_style_from_the_site(built):
@@ -602,7 +623,7 @@ def test_each_link_to_the_dashboard_holds_the_language_of_the_page_and_the_wake_
     text = (built / code / folder / "index.html").read_text(encoding="utf-8")
     links = re.findall(r'href="(https://hybrid-tracker\.onrender\.com[^"]*)"', text)
 
-    assert len(links) == (3 if folder else 7)
+    assert len(links) == (3 if folder else 8)
     assert all(f"?lang={code}" in link for link in links)
     assert "lang" not in site.wake_script()
 

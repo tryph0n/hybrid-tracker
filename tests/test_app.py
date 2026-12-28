@@ -6234,6 +6234,97 @@ def test_the_french_key_and_text_word_the_outline_with_the_real_catalogue(
     assert not [m for m in at.markdown if "Faible\u00a0:" in m.value]
 
 
+def open_map_at(query: str) -> AppTest:
+    """The Geography page opened by a link with this query string, in a session that has run."""
+    return open_address(run_app(), calc_hash("map"), query)
+
+
+@pytest.mark.parametrize(
+    ("query", "on"),
+    [
+        pytest.param("layer=gnss", True, id="known"),
+        pytest.param("layer=gnss&layer=gnss", True, id="repeated"),
+        pytest.param("layer=nothing", False, id="unknown"),
+        pytest.param("layer=nothing&layer=gnss", True, id="unknown-next-to-known"),
+        pytest.param("lang=en", False, id="absent"),
+    ],
+)
+def test_the_address_turns_the_layer_on_with_the_names_of_the_list_only(
+    sample_data_dir, monkeypatch, query, on
+):
+    serve_layer(monkeypatch, "all")
+
+    at = open_map_at(query)
+
+    assert layer_toggles(at)[0].value is on
+    assert bool(key_bodies(at)) is on
+
+
+def test_the_card_of_the_map_has_the_anchor_that_the_link_ends_with(
+    sample_data_dir, monkeypatch
+):
+    serve_layer(monkeypatch, "all")
+
+    at = open_map_at("layer=gnss")
+
+    assert [h.proto.anchor for h in at.subheader if h.value.endswith("at a place")] == [
+        "points-map"
+    ]
+
+
+def test_the_toggle_writes_and_removes_the_layer_in_the_address_and_keeps_the_other_parameters(
+    sample_data_dir, monkeypatch
+):
+    serve_layer(monkeypatch, "all", "12m")
+    at = open_map_at("lang=en&go=1&period=12m")
+    keep = {k: at.query_params[k] for k in ("lang", "go", "period")}
+
+    layer_toggles(at)[0].set_value(True).run()
+
+    assert at.query_params["layer"] == "gnss"
+    assert {k: at.query_params[k] for k in keep} == keep
+
+    layer_toggles(at)[0].set_value(False).run()
+
+    assert "layer" not in at.query_params
+    assert {k: at.query_params[k] for k in keep} == keep
+
+
+def test_the_address_with_an_unknown_layer_loses_it_when_the_toggle_is_drawn(
+    sample_data_dir, monkeypatch
+):
+    serve_layer(monkeypatch, "all")
+
+    at = open_map_at("layer=nothing")
+
+    assert "layer" not in at.query_params
+
+
+def test_the_address_keeps_the_layer_and_the_page_shows_no_error_when_it_has_no_toggle(
+    sample_data_dir, monkeypatch
+):
+    at = open_map_at("layer=gnss")
+
+    assert not layer_toggles(at)
+    assert not at.exception
+    assert at.query_params["layer"] == "gnss"
+
+
+def test_reset_filters_keeps_the_layer_on_and_in_the_address(
+    sample_data_dir, monkeypatch
+):
+    serve_layer(monkeypatch, "all", "12m")
+    at = open_map_at("lang=en&go=1&period=12m&layer=gnss")
+    assert layer_toggles(at)[0].value is True
+
+    at.sidebar.button(key="reset_filters").click().run()
+
+    assert at.selectbox(key="period").value == "all"
+    assert layer_toggles(at)[0].value is True
+    assert bool(key_bodies(at))
+    assert at.query_params["layer"] == "gnss"
+
+
 def test_the_legend_and_the_warning_come_after_the_map_and_the_map_keeps_its_place(
     sample_data_dir, monkeypatch
 ):

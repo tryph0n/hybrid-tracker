@@ -101,6 +101,7 @@ DASHBOARD_MODULES = (
     "tracker.display.gnss_view",
     "tracker.display.hub",
     "tracker.display.i18n",
+    "tracker.display.layers",
     "tracker.display.labels",
     "tracker.display.pages",
     "tracker.display.privacy",

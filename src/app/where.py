@@ -20,10 +20,12 @@ from app.blocks import (
     where_parts,
 )
 from app.language import session_language
-from tracker.display import charts, formats, gnss_view
+from tracker.addresses import LAYER_PARAM
+from tracker.display import charts, formats, gnss_view, layers
 from tracker.display.basemap import read_style
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext
+from tracker.display.pages import MAP_ANCHOR
 from tracker.display.steps import map_inputs
 from tracker.display.texts import (
     count_title,
@@ -91,7 +93,7 @@ def render_where(
     st.markdown(split_line(split, with_bars=not bars.counts.empty))
     count_tiles(incidents_page, incidents_params, where_parts(split))
 
-    with chart_card(count_title(split.located, "located"), level=3):
+    with chart_card(count_title(split.located, "located"), level=3, anchor=MAP_ANCHOR):
         if inputs.none_note is not None:
             st.info(inputs.none_note)
         else:
@@ -171,8 +173,25 @@ def map_layer(
 
 
 def layer_toggle() -> bool:
-    """Draw the toggle of the GNSS layer and return its state."""
-    return st.toggle(gettext("Show GNSS interference"), key=LAYER_KEY)
+    """Draw the toggle of the GNSS layer and return its state.
+
+    A session with no value for the toggle starts it from the address: a link
+    opens the map with the layer on when `layer` names it. The address then
+    follows the toggle, and it is written only when it differs, because a write
+    drops the anchor of the address.
+    """
+    if LAYER_KEY not in st.session_state:
+        st.session_state[LAYER_KEY] = layers.GNSS in layers.requested(
+            st.query_params.get_all(LAYER_PARAM)
+        )
+    on = st.toggle(gettext("Show GNSS interference"), key=LAYER_KEY)
+    wanted = [layers.GNSS] if on else []
+    if st.query_params.get_all(LAYER_PARAM) != wanted:
+        if wanted:
+            st.query_params[LAYER_PARAM] = wanted
+        else:
+            del st.query_params[LAYER_PARAM]
+    return on
 
 
 def key_entry_html(entry: gnss_view.KeyEntry) -> str:

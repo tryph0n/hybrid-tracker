@@ -34,6 +34,7 @@ from tracker import clock
 from tracker.addresses import (
     DASHBOARD_URL,
     LANGUAGE_PARAM,
+    LAYER_PARAM,
     SITE_URL,
     WAKE_PATH,
     WHERE_PARAM,
@@ -54,6 +55,7 @@ from tracker.display.design import (
 )
 from tracker.display.hub import Published
 from tracker.display.labels import FIELD_LABELS, SOURCE_NAMES
+from tracker.display.layers import LAYERS
 from tracker.display.pages import (
     ABOUT_PATH,
     ABOUT_TITLE,
@@ -67,6 +69,8 @@ from tracker.display.pages import (
     ERROR_LABEL,
     INCIDENTS_PATH,
     LIST_ALL_LABEL,
+    MAP_ANCHOR,
+    MAP_PATH,
     PRIVACY_DESCRIPTION,
     PRIVACY_PATH,
     PRIVACY_TITLE,
@@ -367,7 +371,7 @@ def wake_script() -> str:
     )
 
 
-def dashboard_url(path: str, **params: str) -> str:
+def dashboard_url(path: str, *, anchor: str | None = None, **params: str) -> str:
     """The address of a page of the dashboard, in the language of the page.
 
     The dashboard takes its language from the address first, so a reader of the
@@ -375,17 +379,38 @@ def dashboard_url(path: str, **params: str) -> str:
 
     Args:
         path: The path of the page.
-        **params: Parameters to add to the address. Only the link under the
-            points map uses them, for the place (`WHERE_PARAM`).
+        anchor: The anchor of a card of the page that the link ends on, or None.
+        **params: Parameters to add to the address. Only the links to the map
+            use them: the place (`WHERE_PARAM`) and the layer (`LAYER_PARAM`).
     """
     query = urlencode({LANGUAGE_PARAM: i18n.current_language(), **params})
-    return f"{DASHBOARD_URL}/{path}?{query}"
+    end = f"#{anchor}" if anchor else ""
+    return f"{DASHBOARD_URL}/{path}?{query}{end}"
 
 
-def dashboard_link(path: str, label: str, **params: str) -> str:
+def dashboard_link(
+    path: str, label: str, *, anchor: str | None = None, **params: str
+) -> str:
     """A link to a page of the dashboard, in the language of the page; see `dashboard_url`."""
-    url = dashboard_url(path, **params)
+    url = dashboard_url(path, anchor=anchor, **params)
     return f'<a href="{html.escape(url)}">{html.escape(label)}</a>'
+
+
+def layers_line() -> str:
+    """The line above the map: one link for each layer of the dashboard map, each opening the map with its layer on."""
+    links = ", ".join(
+        dashboard_link(
+            MAP_PATH,
+            str(layer.link_text),
+            anchor=MAP_ANCHOR,
+            **{LAYER_PARAM: layer.name},
+        )
+        for layer in LAYERS
+    )
+    before, _, after = html.escape(
+        i18n.gettext("Also on the dashboard map: %(links)s", links="\0")
+    ).partition("\0")
+    return f"{before}{links}{after}"
 
 
 def tile_lines(shown: Shown) -> dict[str, str]:
@@ -703,6 +728,7 @@ def page(
             map_section = (
                 f"<section><h2>{where}</h2>\n"
                 f"<p>{html.escape(count_line)}</p>\n"
+                f"<p>{layers_line()}</p>\n"
                 f"{chart_html(points, config, 'points-map', points_map_alt())}\n"
                 f"<p>{map_link}</p>\n"
                 f"<p>{credit}</p>\n"

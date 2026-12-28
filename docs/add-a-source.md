@@ -122,6 +122,10 @@ published rows. They do not check what a text says.
 - [ ] For a context source, describe the table in the
   [data dictionary](data-dictionary.md) and in the `CONTEXT_` constants and
   `context_section` of `card.py`.
+- [ ] If the source gives a layer of the points map, add it to `LAYERS` in
+  `src/tracker/display/layers.py`: the front page then names it, and its link opens
+  the dashboard map with the layer on (`layer=<name>`). Check both in the pull
+  request.
 - [ ] If the project covers more than before, for example an earlier year, correct the
   sentence that describes it: `PROJECT_SENTENCE` in `src/tracker/display/pages.py`,
   `INTRO` in `card.py`, `pyproject.toml`, `README.md` and the data dictionary.
