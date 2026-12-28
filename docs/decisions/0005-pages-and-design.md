@@ -350,6 +350,48 @@ project.
 These notes stood before "Context" until 27 December 2026, so "below" can point
 to a section that is now above.
 
+2026-12-28: issue #865 gives the GNSS layer of the points map two sizes of cell. At the
+opening view (zoom 2.7) a cell of about 45 km (H3 resolution 4) is 6 px wide, so the
+levels are hard to read and a cell is hard to aim at. Under zoom 3.5 the map now
+draws cells of about 120 km (resolution 3), 16 px wide at zoom 2.7; from zoom 3.5 it
+draws the present cells. At each zoom it draws one size only. The limit is 3.5
+because at zoom 3 a small cell is still only 8 px wide. There is no third size: it
+would show under zoom 2 only, and cells of about 320 km hide 21% of the high cells.
+A larger cell has the sum of the counts of its small cells, its share comes from
+the sums (never an average of shares, which would give a cell with 3 aircraft-hours
+the weight of a cell with 100,000), and its level and its outline for 10
+aircraft-hours or fewer follow the same rules as a small cell.
+
+- What the larger cells hide: for all time, 369 of the 2,497 high small cells (about
+  15%) lie in a larger cell that is not high, and 4% to 5% for the other periods.
+  The opening view does not show them as high. In the Ionian Sea, for example, a
+  zone goes from 12% to 8.8%. The large zones stay. A larger cell can also cover a
+  place with no data, which has no hover. The legend says both, and the hover gives
+  the small cell, then the larger cell around it, at every zoom. The larger cell gives
+  no "Days with data", because the published file does not hold what is needed to
+  count them. About 7% of the area of the small cells is outside the hexagon of
+  their larger cell, so near an edge the hover can name the neighbour of the
+  hexagon under the pointer.
+- Why the switch is in the map style: Streamlit 1.68.0 sends no zoom event to the
+  app, and a new figure puts the map back at its opening view, so the app cannot
+  switch. A trace of plotly.js 4.3.0 has no zoom limit, and a script on the page
+  needs private parts of Plotly (it left the small cells on the first display in a
+  trial). The layers of the map style have `minzoom` and `maxzoom`, which are public
+  options of MapLibre. The app gives the style of the theme as an object, with one
+  source for each size, so the browser switches with no call to the app. The shapes
+  stay in files of `src/static/`, not in the figure: a trial with `layout.map.layers`,
+  which has no hover and holds the shapes in the figure, gave 2.30 MB for each cached
+  map (with two larger sizes), against 1.02 MB for the style with one. The small cells
+  are in the map from zoom 3 at opacity 0, because MapLibre prepares the cells of a
+  source only when a layer is inside its zoom limits, and the first zoom past 3.5
+  then shows no empty map.
+- The published `gnss_layer.parquet` and the data version do not change, and the app
+  still imports no `h3`: a table in `src/tracker/reference/gnss_cells.json` gives the
+  larger cell of each small cell.
+
+The colours and the outlines of the dark theme do not change (M6-56). The decision
+does not change.
+
 2026-12-28: issue #851 makes a link to a section of a page end on the section.
 Streamlit 1.68.0 scrolls to the heading one time, when it draws it. The tables above
 do not have their height yet, so the heading then moves down, out of the window. No

@@ -153,7 +153,7 @@ browser fetches in `src/static/`, and their names in a JSON table in
 | `display/basemap_files.py` | `scripts/make_basemap_styles.py` | The style of the basemap, for each theme and language |
 | `display/country_map.py` | `scripts/cut_country_map.py` | The shapes of the countries |
 | `display/country_map.py` | `scripts/make_country_outline.py` | The empty outline that Plotly fetches for the countries map |
-| `gnss_cells.py` | `scripts/make_gnss_cells.py` | The shapes of the cells of the GNSS interference layer |
+| `gnss_cells.py` | `scripts/make_gnss_cells.py` | The shapes of the GNSS interference cells of both sizes, and the table from each small cell to its larger cell |
 
 `gnss_cells.py` is in the kernel, because the data run and the display both read
 its table. See when to run each script in
