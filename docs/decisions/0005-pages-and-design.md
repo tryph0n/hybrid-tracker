@@ -987,3 +987,15 @@ the toggle before the map (WCAG 2.2, 2.4.3). The legend and the warning of the
 layer stay under the credit of the map, so the map does not move when the layer
 is turned on. The rule "Every chart sits in a card" names the toggle between
 the heading and the chart. The decision does not change.
+
+2026-12-28: issue #827 gives the timelines the same room for the texts of the
+stop lines above 14 months as up to 14 months. Before, the texts of a line that
+shows where a source ends could lie over the top of a high bar on a timeline of
+more than 14 months, also with the default period "All", and the reader saw a
+bar that was too low. The count axis now ends below the texts for each text that
+shows, so the axis also fits the bars that stay after a click in the legend. The
+owner chose this approach among four: it is the smallest change, one condition.
+The cost is lower bars, by 8% of the plot for each text, so 24% with three. The
+other approaches were a taller figure (a longer page), no name in the chart
+above 14 months (the reader must match each line with a date), and no change.
+The decision does not change.
