@@ -214,7 +214,7 @@ def key_entry_html(entry: gnss_view.KeyEntry) -> str:
     else:
         sign = f'<span aria-hidden="true" style="color:{entry.outline}">\u2b21</span>'
     return (
-        '<span style="display:inline-flex;align-items:center;gap:0.5em">'
+        '<span style="display:inline-flex;align-items:center;gap:0.35em;font-size:0.875rem;padding-right:0.25rem">'
         f"{sign}<span>{html.escape(entry.text)}</span></span>"
     )
 
@@ -231,7 +231,7 @@ def layer_controls(dark: bool) -> bool:
     Args:
         dark: True for the dark theme, which has its own fills.
     """
-    with st.container(horizontal=True, vertical_alignment="center"):
+    with st.container(horizontal=True, vertical_alignment="center", gap="xsmall"):
         on = layer_toggle()
         if on:
             for entry in gnss_view.key_entries(dark):

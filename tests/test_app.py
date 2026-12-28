@@ -6223,7 +6223,11 @@ def test_the_french_key_and_text_word_the_outline_with_the_real_catalogue(
     serve_layer(monkeypatch, "all")
     at = run_map("fr")
 
-    layer_toggles(at)[0].set_value(True).run()
+    toggle = layer_toggles(at)[0].set_value(True)
+    # The first run left the provider of the app, which reads the session of the
+    # script: AppTest formats the options of the select box outside it.
+    i18n.set_language_provider(lambda: "fr")
+    toggle.run()
 
     assert "Contour marqué\u00a0: 10 heures-aéronef ou moins" in key_bodies(at)[3]
     legend = next(m.value for m in at.markdown if "contour marqué" in m.value)

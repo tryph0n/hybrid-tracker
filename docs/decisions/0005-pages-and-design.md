@@ -1055,8 +1055,9 @@ starts just below, so the levels no longer wait under a map of 526 px. The
 levels and the definition of the outline leave the text under the map, which
 keeps the signal, the two sizes of cell, the sentence on the strong outline, the
 citation and the warning. This changes the note of #855: the map now moves down
-when the reader turns the layer on, by 35 px at 1280 px and by 101 to 134 px at
-390 px, because the key takes room above it. The owner accepted this because the
+when the reader turns the layer on, by 34 px (English) or 35 px (French) at 1280 px
+and by 102 px (English) or 135 px (French) at 390 px (measured in a browser, with
+the key in the size of the toggle label, 14 px), because the key takes room above it. The owner accepted this because the
 reader causes it with their own click, the toggle does not move, and the start
 of the map stays on the screen of a phone. The app draws the key, not the Plotly
 figure: a second Plotly legend gave short bars and not squares, or added two
