@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 16:50+0100\n"
+"POT-Creation-Date: 2026-12-28 19:30+0100\n"
 "PO-Revision-Date: 2026-12-23 00:28+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -1039,7 +1039,7 @@ msgstr ""
 msgid "Who maintains the project, the licences and how to contribute."
 msgstr "Qui maintient le projet, les licences et comment contribuer."
 
-#: src/app/page_about.py:33 src/tracker/display/pages.py:51
+#: src/app/page_about.py:33 src/tracker/display/pages.py:54
 msgid "About"
 msgstr "À propos"
 
@@ -1368,7 +1368,7 @@ msgstr "Qui produit chaque jeu de données, d’où il vient et comment le citer
 msgid "Citation"
 msgstr "Citation"
 
-#: src/app/page_credits.py:41 src/tracker/display/pages.py:45
+#: src/app/page_credits.py:41 src/tracker/display/pages.py:48
 msgid "Credits"
 msgstr "Crédits"
 
@@ -1388,7 +1388,7 @@ msgstr ""
 "D’où viennent les données, leur fraîcheur, ce qui est compté et ce qui ne"
 " l’est pas."
 
-#: src/app/page_data.py:76 src/tracker/display/pages.py:33
+#: src/app/page_data.py:76 src/tracker/display/pages.py:36
 msgid "Data and method"
 msgstr "Données et méthode"
 
@@ -1854,11 +1854,11 @@ msgstr ""
 "événement sous « %(none)s » : ses parts ne se comparent donc pas à celles"
 " d’une source qui liste aussi les autres incidents."
 
-#: src/app/where.py:84 src/tracker/display/site.py:669
+#: src/app/where.py:88 src/tracker/display/site.py:694
 msgid "Where"
 msgstr "Où"
 
-#: src/app/where.py:137
+#: src/app/where.py:141
 msgid ""
 "Bar chart of the incidents per country, by domain, for the incidents in a"
 " country only"
@@ -1866,40 +1866,40 @@ msgstr ""
 "Diagramme à barres des incidents par pays, par domaine, pour les "
 "incidents avec le pays seulement"
 
-#: src/app/where.py:177
+#: src/app/where.py:187
 msgid "Show GNSS interference"
 msgstr "Afficher les interférences GNSS"
 
-#: src/app/where.py:203
+#: src/app/where.py:264
 #, python-format
 msgid "Show all %(count)s countries"
 msgstr "Afficher les %(count)s pays"
 
-#: src/app/where.py:220
+#: src/app/where.py:281
 msgid "Incidents in a country only, per country and domain"
 msgstr "Incidents avec le pays seulement, par pays et par domaine"
 
-#: src/app/where.py:262
+#: src/app/where.py:323
 msgid "List the incidents of a place with several incidents"
 msgstr "Lister les incidents d’un lieu qui compte plusieurs incidents"
 
-#: src/app/where.py:266
+#: src/app/where.py:327
 msgid "Choose a place"
 msgstr "Choisir un lieu"
 
-#: src/app/where.py:272
+#: src/app/where.py:333
 msgid "Incidents at the chosen place"
 msgstr "Incidents du lieu choisi"
 
-#: src/app/where.py:291
+#: src/app/where.py:352
 msgid "Incidents per country"
 msgstr "Incidents par pays"
 
-#: src/app/where.py:301
+#: src/app/where.py:362
 msgid "Map of the incidents per country, states of the European list only"
 msgstr "Carte des incidents par pays, États de la liste européenne seulement"
 
-#: src/app/where.py:306
+#: src/app/where.py:367
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
@@ -3012,22 +3012,27 @@ msgstr "Heures-aéronef : %(total)s"
 msgid "Hatched: also names other countries"
 msgstr "Hachuré : nomme aussi d’autres pays"
 
-#: src/tracker/display/gnss_view.py:116
+#: src/tracker/display/gnss_view.py:129
 #, python-format
 msgid "Low: under %(medium)s"
 msgstr "Faible : moins de %(medium)s"
 
-#: src/tracker/display/gnss_view.py:118
+#: src/tracker/display/gnss_view.py:131
 #, python-format
 msgid "Medium: %(medium)s to under %(high)s"
 msgstr "Moyen : de %(medium)s à moins de %(high)s"
 
-#: src/tracker/display/gnss_view.py:122
+#: src/tracker/display/gnss_view.py:135
 #, python-format
 msgid "High: %(high)s or more"
 msgstr "Élevé : %(high)s ou plus"
 
-#: src/tracker/display/gnss_view.py:144
+#: src/tracker/display/gnss_view.py:150
+#, python-format
+msgid "Strong outline: %(count)d aircraft-hours or fewer"
+msgstr "Contour marqué : %(count)d heures-aéronef ou moins"
+
+#: src/tracker/display/gnss_view.py:165
 #, python-format
 msgid ""
 "Share of aircraft-hours with low navigation quality in each cell, from "
@@ -3041,7 +3046,7 @@ msgstr ""
 "panne des équipements d’un aéronef. Une zone vide signifie une absence de"
 " données, pas une absence d’interférences."
 
-#: src/tracker/display/gnss_view.py:152
+#: src/tracker/display/gnss_view.py:173
 msgid ""
 "Zoomed out, the map groups the cells of about 45 km into cells of about "
 "120 km. The share of a larger cell comes from the sum of its aircraft-"
@@ -3055,18 +3060,15 @@ msgstr ""
 "navigation peut donc disparaître, et une cellule plus grande peut couvrir"
 " des lieux sans données. Zoomez pour voir les cellules plus petites."
 
-#: src/tracker/display/gnss_view.py:159
-#, python-format
+#: src/tracker/display/gnss_view.py:180
 msgid ""
-"Strong outline: %(count)d aircraft-hours or fewer in this period. One "
-"aircraft-hour with low navigation quality is enough to make such a cell "
-"high."
+"In a cell with a strong outline, one aircraft-hour with low navigation "
+"quality is enough to make the cell high."
 msgstr ""
-"Contour marqué : %(count)d heures-aéronef ou moins sur cette période. Une seule "
-"heure-aéronef avec une faible qualité de navigation suffit à placer une "
-"telle cellule au niveau élevé."
+"Dans une cellule au contour marqué, une seule heure-aéronef avec une "
+"faible qualité de navigation suffit à la placer au niveau élevé."
 
-#: src/tracker/display/gnss_view.py:179
+#: src/tracker/display/gnss_view.py:196
 #, python-format
 msgid ""
 "The data of the last %(count)d days, from %(first)s to %(last)s, may be "
@@ -3402,55 +3404,59 @@ msgstr "Actualisation quotidienne"
 msgid "Frozen snapshot"
 msgstr "Instantané figé"
 
+#: src/tracker/display/layers.py:27
+msgid "GNSS interference (low navigation quality)"
+msgstr "interférences GNSS (faible qualité de navigation)"
+
 #: src/tracker/display/pages.py:15
 msgid "Place given by the sources"
 msgstr "Lieu donné par les sources"
 
-#: src/tracker/display/pages.py:24
+#: src/tracker/display/pages.py:27
 msgid "Sources with and without coordinates"
 msgstr "Sources avec et sans coordonnées"
 
-#: src/tracker/display/pages.py:36
+#: src/tracker/display/pages.py:39
 msgid "What the data includes"
 msgstr "Ce que les données incluent"
 
-#: src/tracker/display/pages.py:39
+#: src/tracker/display/pages.py:42
 msgid "Published datasets"
 msgstr "Jeux de données publiés"
 
-#: src/tracker/display/pages.py:54
+#: src/tracker/display/pages.py:57
 msgid "All incidents"
 msgstr "Tous les incidents"
 
-#: src/tracker/display/pages.py:57
+#: src/tracker/display/pages.py:60
 msgid "By an authority"
 msgstr "Par une autorité"
 
-#: src/tracker/display/pages.py:60
+#: src/tracker/display/pages.py:63
 msgid "Rank countries"
 msgstr "Classer les pays"
 
-#: src/tracker/display/pages.py:63
+#: src/tracker/display/pages.py:66
 msgid "vs. prior 30 days"
 msgstr "vs 30 jours précédents"
 
-#: src/tracker/display/pages.py:66
+#: src/tracker/display/pages.py:69
 msgid "Report an error"
 msgstr "Signaler une erreur"
 
-#: src/tracker/display/pages.py:69
+#: src/tracker/display/pages.py:72
 msgid "Source code"
 msgstr "Code source"
 
-#: src/tracker/display/pages.py:72
+#: src/tracker/display/pages.py:75
 msgid "Documentation"
 msgstr "Documentation"
 
-#: src/tracker/display/pages.py:78
+#: src/tracker/display/pages.py:81
 msgid "Data and privacy"
 msgstr "Données et confidentialité"
 
-#: src/tracker/display/pages.py:82
+#: src/tracker/display/pages.py:85
 msgid ""
 "Who receives which data of a visitor, why, for how long, and what the "
 "visitor can do."
@@ -3458,7 +3464,7 @@ msgstr ""
 "Qui reçoit quelles données d’un visiteur, pourquoi, pour combien de "
 "temps, et ce que le visiteur peut faire."
 
-#: src/tracker/display/pages.py:87
+#: src/tracker/display/pages.py:90
 msgid ""
 "Maps and charts of drone incidents, sabotage, cyber incidents and other "
 "events in Europe since 2022, as open and NonCommercial datasets record "
@@ -3468,7 +3474,7 @@ msgstr ""
 "cyber et d’autres événements en Europe depuis 2022, tels que les "
 "enregistrent des jeux de données ouverts et non commerciaux."
 
-#: src/tracker/display/pages.py:94
+#: src/tracker/display/pages.py:97
 msgid ""
 "A reported incident is not a confirmed one, and a confirmed one is not an"
 " attribution. An attribution is a statement of the source named in each "
@@ -3755,35 +3761,40 @@ msgstr ""
 "Les politiques citées ici ont été lues le {date}. Chaque politique peut "
 "changer ensuite, et ce texte ne suit pas ces changements."
 
-#: src/tracker/display/site.py:542
+#: src/tracker/display/site.py:411
+#, python-format
+msgid "Also on the dashboard map: %(links)s"
+msgstr "Aussi sur la carte du tableau de bord : %(links)s"
+
+#: src/tracker/display/site.py:567
 msgid "System"
 msgstr "Système"
 
-#: src/tracker/display/site.py:543
+#: src/tracker/display/site.py:568
 msgid "Light"
 msgstr "Clair"
 
-#: src/tracker/display/site.py:544
+#: src/tracker/display/site.py:569
 msgid "Dark"
 msgstr "Sombre"
 
-#: src/tracker/display/site.py:549
+#: src/tracker/display/site.py:574
 msgid "Theme"
 msgstr "Thème"
 
-#: src/tracker/display/site.py:700
+#: src/tracker/display/site.py:725
 msgid "List the incidents on the map"
 msgstr "Lister les incidents de la carte"
 
-#: src/tracker/display/site.py:727
+#: src/tracker/display/site.py:753
 msgid "Open the dashboard"
 msgstr "Ouvrir le tableau de bord"
 
-#: src/tracker/display/site.py:728
+#: src/tracker/display/site.py:754
 msgid "The dashboard can take about one minute to open."
 msgstr "Le tableau de bord peut mettre environ une minute à s’ouvrir."
 
-#: src/tracker/display/site.py:729
+#: src/tracker/display/site.py:755
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "
