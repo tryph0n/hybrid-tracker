@@ -120,6 +120,16 @@ CI runs `check_translations.py app` with no option. It fails when the template d
 follow the code, when a French text is missing or out of date, and when a French text
 breaks a rule of placeholders or typography. The docstring of the script gives each rule.
 
+The French pages of the dashboard also show English texts: the quotes of sources, and the
+fields of an incident that stay as the source writes them (for example the title and the
+subcategory). These texts have no mark of their language, which WCAG 2.2, criterion 3.1.2
+(Language of Parts, level AA), asks for: a screen reader can read them with French
+pronunciation. This is a known gap. Streamlit 1.68.0, the pinned version, has no
+parameter for the language of a text, and the app sends no HTML for its texts
+(`tests/test_css.py` refuses `unsafe_allow_html`). `st.html` is not used for it, because
+record 0005 ("Custom CSS") keeps each use of it as a reviewed exception. The titles on
+the front page of the site are marked, because the site builds its own HTML.
+
 ## Dashboard data
 
 The app always reads the NonCommercial dataset, `sam-bot/europe-hybrid-incidents-nc`, which
