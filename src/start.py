@@ -54,6 +54,7 @@ DASHBOARD_MODULES = (
     "app.page_map",
     "app.page_overview",
     "app.page_privacy",
+    "app.section_links",
     "app.sidebar",
     "app.source_records",
     "app.source_shares",

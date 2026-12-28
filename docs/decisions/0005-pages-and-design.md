@@ -225,9 +225,10 @@ its ticket states them.
 
 This rule covers the CSS that the app sends to the page. It does not cover a
 script that `st.html` runs and that sets no style (today only the script that
-sets the language of the page, in `src/app/language.py`, and the script that moves
-the Incidents page to the detail of a chosen incident, in `src/app/page_incidents.py`,
-sent in an `st.iframe`). It does not cover the
+sets the language of the page, in `src/app/language.py`, the script that keeps the
+page on the section of its address, in `src/app/section_links.py`, and the script
+that moves the Incidents page to the detail of a chosen incident, in
+`src/app/page_incidents.py`, sent in an `st.iframe`). It does not cover the
 markup inside a chart figure either: Plotly draws it inside the chart, with the
 colours that the chart functions take for the current theme.
 
@@ -348,6 +349,14 @@ project.
 
 These notes stood before "Context" until 27 December 2026, so "below" can point
 to a section that is now above.
+
+2026-12-28: issue #851 makes a link to a section of a page end on the section.
+Streamlit 1.68.0 scrolls to the heading one time, when it draws it. The tables above
+have not their height yet, so the heading then moves down, out of the window. No
+option of Streamlit changes this. A script of `st.html` in
+`src/app/section_links.py`, for all the pages, scrolls to the heading again each time
+the page changes its height. It stops at the first click, key or scroll of the
+reader, and it sets no style. The decision does not change.
 
 2026-12-26: issue #820 (Part 2) shows the whole text of each tile and each page
 link in a window of 390, 430 and 1280 px. Streamlit 1.68.0 cuts a label, a link
