@@ -2991,7 +2991,7 @@ msgstr "Jours avec données : %(days)s"
 
 #: src/tracker/display/charts.py:958
 msgid "Larger cell around it, about 120 km"
-msgstr "Cellule plus grande autour, d’environ 120 km"
+msgstr "Cellule plus grande qui l’entoure, environ 120 km"
 
 #: src/tracker/display/charts.py:993
 #, python-format
@@ -3001,7 +3001,7 @@ msgstr "%(share)s des heures-aéronef à faible qualité de navigation"
 #: src/tracker/display/charts.py:996
 #, python-format
 msgid "Aircraft-hours with low navigation quality: %(low)s"
-msgstr "Heures-aéronef avec une faible qualité de navigation : %(low)s"
+msgstr "Heures-aéronef à faible qualité de navigation : %(low)s"
 
 #: src/tracker/display/charts.py:997
 #, python-format
@@ -3049,8 +3049,8 @@ msgid ""
 "larger cell can cover places with no data. Zoom in to see the smaller "
 "cells."
 msgstr ""
-"En zoom arrière, la carte regroupe les cellules d’environ 45 km en "
-"cellules d’environ 120 km. La part d’une cellule plus grande vient de la "
+"Vue de loin, la carte regroupe les cellules d’environ 45 km en cellules "
+"d’environ 120 km. La part d’une cellule plus grande est calculée sur la "
 "somme de ses heures-aéronef : une petite zone de faible qualité de "
 "navigation peut donc disparaître, et une cellule plus grande peut couvrir "
 "des lieux sans données. Zoomez pour voir les cellules plus petites."
