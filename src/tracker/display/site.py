@@ -461,7 +461,7 @@ def latest_item_html(line: pd.Series, date: str, sources: list[str]) -> str:
     source_label = html.escape(str(FIELD_LABELS["source"]))
     return (
         f'<li><time datetime="{stamp}">{html.escape(date)}</time> '
-        f'<span class="title">{html.escape(field_text(line["title"]))}</span><br>'
+        f'<span class="title" lang="en">{html.escape(field_text(line["title"]))}</span><br>'
         f"{where}"
         f'<span class="caption">{status_label}</span> '
         f'<span class="status">{html.escape(line["status_label"])}</span> '
