@@ -81,7 +81,6 @@ DASHBOARD_MODULES = (
     "tracker.reference.geonames",
     "tracker.schema",
     "tracker.sources",
-    "tracker.sources.base",
     "tracker.sources.cedb",
     "tracker.sources.eodi",
     "tracker.sources.eurepoc",

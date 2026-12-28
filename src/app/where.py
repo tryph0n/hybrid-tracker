@@ -38,7 +38,7 @@ from tracker.display.views import (
     country_bars,
     with_no_point,
 )
-from tracker.sources import stanford
+from tracker.sources import gnss_recheck_days
 
 BARS_ALL_KEY = "country_only_all"
 LAYER_KEY = "gnss_layer"
@@ -172,7 +172,7 @@ def layer_notes(layer: gnss_view.LayerPeriod, theme: Theme) -> None:
         theme: The theme of the charts.
     """
     st.markdown(gnss_view.legend(layer, theme.dark))
-    st.warning(gnss_view.warning(layer, stanford.RECHECK_DAYS))
+    st.warning(gnss_view.warning(layer, gnss_recheck_days()))
 
 
 def bars_shown(countries: int) -> int:

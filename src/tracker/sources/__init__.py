@@ -75,6 +75,15 @@ class Source:
         """
         return "context" if isinstance(self.adapter, ContextSource) else "events"
 
+    @property
+    def holds(self) -> str:
+        """What the clean table of a context source holds, as its adapter words it.
+
+        Empty for an event source. The text is the source of a translation: the
+        caller translates it.
+        """
+        return self.adapter.holds if isinstance(self.adapter, ContextSource) else ""
+
 
 @dataclass(frozen=True)
 class Reference:
@@ -268,6 +277,15 @@ CONTEXT_TABLES = {
 """Folder of the month files of each context source in a published dataset."""
 
 
+def gnss_recheck_days() -> int:
+    """The number of newest days of the GNSS table that the data run reads again.
+
+    The page that warns about these days reads the value here, not from the
+    adapter, so the dashboard imports no adapter (`stanford.RECHECK_DAYS`).
+    """
+    return stanford.RECHECK_DAYS
+
+
 def family_sources(family: str, names: Iterable[str] | None = None) -> list[str]:
     """Keys of the sources whose rows the public dataset of `family` holds.
 
@@ -317,6 +335,9 @@ REFERENCES = {
 }
 """Reference datasets by key. Each one is a raw store source with payloads and
 no clean table."""
+
+THREAT_GROUPS_REFERENCE = actors.SOURCE
+"""The key in `REFERENCES` of the threat-group reference."""
 
 
 def homepage_tail(citation: str, homepage: str) -> str:

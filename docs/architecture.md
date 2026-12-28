@@ -9,18 +9,22 @@ package.
 
 ## Layers
 
-Each module of the package belongs to one of six layers. Which layer may import
-which?
+Each module of the package belongs to one of six layers, and the dashboard is a
+seventh. Which layer may import which?
 
 ```mermaid
 flowchart TB
   accTitle: Layers of the tracker package, and which may import which
+  dashboard["Dashboard"]
   cli["Command line"]
   display["Display"]
   run["Data run"]
   registry["Registry"]
   adapters["Adapters"]
   kernel["Kernel"]
+  dashboard --> kernel
+  dashboard --> registry
+  dashboard --> display
   cli --> kernel
   cli --> adapters
   cli --> registry
@@ -40,10 +44,11 @@ An arrow means: may import. The modules of one layer may also import each other.
 
 The display and the data run never import each other: the data run publishes the
 tables, and the display reads the published tables. This table gives the files
-of each layer, as paths in `src/tracker/`:
+of each layer, as paths in `src/tracker/` except for the dashboard:
 
 | Layer | What it holds | May import |
 | --- | --- | --- |
+| Dashboard | `src/app/`, `src/streamlit_app.py` and `src/start.py` | Display, Registry, Kernel |
 | Command line | `cli.py` | Display, Data run, Registry, Adapters, Kernel |
 | Display | `display/` | Registry, Kernel |
 | Data run | `pipeline/` | Registry, Adapters, Kernel |
@@ -55,10 +60,12 @@ of each layer, as paths in `src/tracker/`:
 fails on an import that the table does not allow. A new folder, or a new module
 directly in `src/tracker/`, also fails until that file gives it a layer.
 
-The app is outside this rule: `src/app/`, `src/streamlit_app.py` and
-`src/start.py`. The same tests refuse an import of the app or of Streamlit in the
-package, because the front page is built where Streamlit is not installed. No
-test limits what the app imports.
+The dashboard reaches the adapters only through the registry, and it does not
+import the data run or the command line, because the app image must not load
+DuckDB. One exception: a module of `src/app/source_texts/` may import the adapter
+of the source that it describes, to read a value that the code sets, for example a
+file address. The same tests refuse an import of the dashboard or of Streamlit in
+the package, because the front page is built where Streamlit is not installed.
 
 ## Codemap
 
