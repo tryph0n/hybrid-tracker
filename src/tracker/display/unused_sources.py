@@ -209,48 +209,28 @@ SOURCE_GROUPS = (
                 date(2026, 12, 11),
             ),
             UnusedSource(
-                "Kaggle, datasets of incidents",
-                "A site that hosts the datasets of others; only the one of DroneLedger fits",
+                "Kaggle",
+                "A site that hosts the datasets of others; no reliable new table of incidents found",
                 date(2026, 12, 28),
             ),
             UnusedSource(
-                "[DroneLedger](https://droneincidents.com/), drone incidents",
-                "Not added yet; most of its incidents in Europe are also in EODI",
+                "[DroneLedger](https://droneincidents.com/about/), drone incidents",
+                "No person checks each incident; most of its incidents in Europe are also in EODI",
                 date(2026, 12, 28),
             ),
             UnusedSource(
-                "MERICS, reports and trackers on China",
-                "Reports with no table of incidents",
+                "MERICS, CEIAS and Sinopsis, on China",
+                "Reports, articles and trackers with no table of incidents",
                 date(2026, 12, 28),
             ),
             UnusedSource(
-                "CEIAS, trackers on China and Taiwan",
-                "They record relations and opinions, not incidents",
+                "HCSS, CLARIS dashboard of Chinese hybrid activity",
+                "No download; no request sent",
                 date(2026, 12, 28),
             ),
             UnusedSource(
-                "Sinopsis, articles on China",
-                "Articles with no data file",
-                date(2026, 12, 28),
-            ),
-            UnusedSource(
-                "Border guard of Poland, statistics",
-                "Counts people, not incidents",
-                date(2026, 12, 28),
-            ),
-            UnusedSource(
-                "Border guard of Lithuania, crossings from Belarus",
-                "Counts people, not incidents, with no download",
-                date(2026, 12, 28),
-            ),
-            UnusedSource(
-                "Border guard of Latvia, statistics",
-                "Only links to yearly totals of Eurostat",
-                date(2026, 12, 28),
-            ),
-            UnusedSource(
-                "Frontex, detections of illegal border crossings",
-                "Monthly counts for each route, not incidents",
+                "Border statistics of Poland, Lithuania, Latvia and Frontex",
+                "Counts of people or crossings, not incidents",
                 date(2026, 12, 28),
             ),
             UnusedSource(
@@ -281,6 +261,11 @@ SOURCE_GROUPS = (
             UnusedSource(
                 "SubcableIncidents, submarine cable incidents",
                 "Three incidents in Europe since 2022, and no licence",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "Wikipedia, [Baltic Sea underwater infrastructure incidents](https://en.wikipedia.org/wiki/Baltic_Sea_underwater_infrastructure_incidents)",
+                "ShareAlike terms do not fit the licences of the datasets",
                 date(2026, 12, 28),
             ),
         ),
