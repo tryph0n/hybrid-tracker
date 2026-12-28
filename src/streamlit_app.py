@@ -7,7 +7,7 @@ and the filters), then runs the page that the visitor chose.
 
 import streamlit as st
 
-from app import cache, footer, language, navigation, sidebar
+from app import cache, footer, language, navigation, section_links, sidebar
 from app.state import view_state
 from tracker.display.design import CONTENT_WIDTH
 from tracker.display.labels import SHOWN_NAMES
@@ -25,7 +25,10 @@ column = st.container(horizontal_alignment="center").container(
     width=CONTENT_WIDTH, key="page"
 )
 with column:
-    language.render()
+    # The script has no height: beside the switch, it adds no empty row to the page.
+    with st.container(horizontal=True):
+        language.render()
+        section_links.render()
     loaded = cache.load()
 
 page = st.navigation(navigation.pages(loaded), position="top")

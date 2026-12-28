@@ -57,6 +57,11 @@ class Paragraph:
 class Section:
     """A titled run of paragraphs."""
 
+    anchor: str
+    """The fixed address of the section, the slug of its English title in each language.
+
+    A shared link holds it, so it stays when the title changes.
+    """
     title: str
     paragraphs: tuple[Paragraph, ...]
 
@@ -72,6 +77,7 @@ def privacy_sections() -> tuple[Section, ...]:
     art_6 = Link(gettext("Art. 6(1)(f) GDPR"), GDPR_ART_6)
     return (
         Section(
+            "who-is-responsible",
             gettext("Who is responsible"),
             (
                 paragraph(
@@ -100,6 +106,7 @@ def privacy_sections() -> tuple[Section, ...]:
             ),
         ),
         Section(
+            "who-receives-data-when-you-visit",
             gettext("Who receives data when you visit"),
             (
                 paragraph(
@@ -186,6 +193,7 @@ def privacy_sections() -> tuple[Section, ...]:
             ),
         ),
         Section(
+            "cookies-and-stored-values",
             gettext("Cookies and stored values"),
             (
                 paragraph(
@@ -231,6 +239,7 @@ def privacy_sections() -> tuple[Section, ...]:
             ),
         ),
         Section(
+            "your-rights",
             gettext("Your rights"),
             (
                 paragraph(
@@ -255,6 +264,7 @@ def privacy_sections() -> tuple[Section, ...]:
             ),
         ),
         Section(
+            "date-of-this-text",
             gettext("Date of this text"),
             (
                 paragraph(

@@ -6032,6 +6032,26 @@ def test_the_privacy_page_gives_the_controller_the_contact_and_the_sections_of_t
     assert f"[{PRIVACY_CONTACT}](mailto:{PRIVACY_CONTACT})" in text
 
 
+@pytest.mark.parametrize("lang", ["en", "fr"])
+def test_each_section_of_the_privacy_page_has_the_same_anchor_in_each_language(
+    sample_data_dir, marked_french_catalogue, language, lang
+):
+    at = run_app(lang)
+    i18n.set_language_provider(lambda: lang)
+    at = open_page(at, "privacy")
+    i18n.set_language_provider(lambda: "en")
+
+    headings, anchors = zip(*section_anchors(at), strict=True)
+    assert ("[fr] " in headings[0]) == (lang == "fr")
+    assert list(anchors) == [
+        "who-is-responsible",
+        "who-receives-data-when-you-visit",
+        "cookies-and-stored-values",
+        "your-rights",
+        "date-of-this-text",
+    ]
+
+
 def serve_layer(monkeypatch, *periods):
     """Serve a GNSS layer file with one cell of the shapes file in each period."""
     cells = gnss_cells.cell_ids()

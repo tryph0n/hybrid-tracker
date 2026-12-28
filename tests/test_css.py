@@ -52,7 +52,11 @@ LAYOUT_PROPERTIES = {
 }
 CSS_FUNCTIONS: set[str] = set()
 MARKUP_USES = Counter(
-    {"src/app/language.py::render": 1, "src/app/page_incidents.py::draw_panel": 1}
+    {
+        "src/app/language.py::render": 1,
+        "src/app/page_incidents.py::draw_panel": 1,
+        "src/app/section_links.py::render": 1,
+    }
 )
 
 
