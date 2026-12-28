@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 06:19+0100\n"
+"POT-Creation-Date: 2026-12-28 07:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1464,50 +1464,50 @@ msgid ""
 " with those of a source that also lists the others."
 msgstr ""
 
-#: src/app/where.py:82 src/tracker/display/site.py:668
+#: src/app/where.py:83 src/tracker/display/site.py:669
 msgid "Where"
 msgstr ""
 
-#: src/app/where.py:135
+#: src/app/where.py:136
 msgid ""
 "Bar chart of the incidents per country, by domain, for the incidents in a"
 " country only"
 msgstr ""
 
-#: src/app/where.py:167
+#: src/app/where.py:164
 msgid "Show GNSS interference"
 msgstr ""
 
-#: src/app/where.py:184
+#: src/app/where.py:190
 #, python-format
 msgid "Show all %(count)s countries"
 msgstr ""
 
-#: src/app/where.py:201
+#: src/app/where.py:207
 msgid "Incidents in a country only, per country and domain"
 msgstr ""
 
-#: src/app/where.py:243
+#: src/app/where.py:249
 msgid "List the incidents of a place with several incidents"
 msgstr ""
 
-#: src/app/where.py:247
+#: src/app/where.py:253
 msgid "Choose a place"
 msgstr ""
 
-#: src/app/where.py:253
+#: src/app/where.py:259
 msgid "Incidents at the chosen place"
 msgstr ""
 
-#: src/app/where.py:272
+#: src/app/where.py:278
 msgid "Incidents per country"
 msgstr ""
 
-#: src/app/where.py:282
+#: src/app/where.py:288
 msgid "Map of the incidents per country, states of the European list only"
 msgstr ""
 
-#: src/app/where.py:287
+#: src/app/where.py:293
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
@@ -2286,30 +2286,32 @@ msgstr ""
 msgid "Hatched: also names other countries"
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:106
+#: src/tracker/display/gnss_view.py:103
 #, python-format
 msgid "Low: under %(medium)s"
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:108
+#: src/tracker/display/gnss_view.py:105
 #, python-format
 msgid "Medium: %(medium)s to under %(high)s"
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:112
+#: src/tracker/display/gnss_view.py:109
 #, python-format
 msgid "High: %(high)s or more"
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:134
+#: src/tracker/display/gnss_view.py:131
 #, python-format
 msgid ""
 "Share of aircraft-hours with low navigation quality in each H3 cell of "
-"resolution 4, from %(first)s to %(last)s. The layer shows interference, "
-"not its cause. An empty area means no data, not no interference."
+"resolution 4, from %(first)s to %(last)s. The layer shows low navigation "
+"quality, not its cause: it may reflect interference or a fault in the "
+"equipment of an aircraft. An empty area means no data, not no "
+"interference."
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:141
+#: src/tracker/display/gnss_view.py:139
 #, python-format
 msgid ""
 "Thick outline: %(count)d aircraft-hours or fewer in this period. One "
@@ -2317,7 +2319,7 @@ msgid ""
 "high."
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:153
+#: src/tracker/display/gnss_view.py:157
 #, python-format
 msgid ""
 "The data of the last %(count)d days, from %(first)s to %(last)s, may be "
@@ -2912,35 +2914,35 @@ msgid ""
 "later, and this text does not follow it."
 msgstr ""
 
-#: src/tracker/display/site.py:541
+#: src/tracker/display/site.py:542
 msgid "System"
 msgstr ""
 
-#: src/tracker/display/site.py:542
+#: src/tracker/display/site.py:543
 msgid "Light"
 msgstr ""
 
-#: src/tracker/display/site.py:543
+#: src/tracker/display/site.py:544
 msgid "Dark"
 msgstr ""
 
-#: src/tracker/display/site.py:548
+#: src/tracker/display/site.py:549
 msgid "Theme"
 msgstr ""
 
-#: src/tracker/display/site.py:699
+#: src/tracker/display/site.py:700
 msgid "List the incidents on the map"
 msgstr ""
 
-#: src/tracker/display/site.py:726
+#: src/tracker/display/site.py:727
 msgid "Open the dashboard"
 msgstr ""
 
-#: src/tracker/display/site.py:727
+#: src/tracker/display/site.py:728
 msgid "The dashboard can take about one minute to open."
 msgstr ""
 
-#: src/tracker/display/site.py:728
+#: src/tracker/display/site.py:729
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "

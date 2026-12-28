@@ -38,6 +38,7 @@ from tracker.display.views import (
     country_bars,
     with_no_point,
 )
+from tracker.sources import stanford
 
 BARS_ALL_KEY = "country_only_all"
 LAYER_KEY = "gnss_layer"
@@ -91,7 +92,7 @@ def render_where(
         if inputs.none_note is not None:
             st.info(inputs.none_note)
         else:
-            on = layer if st.session_state.get(LAYER_KEY, False) else None
+            on = layer if layer is not None and layer_toggle() else None
             st.plotly_chart(
                 cache.points_map(
                     located,
@@ -107,8 +108,8 @@ def render_where(
                 alt=points_map_alt(on is not None),
             )
             map_credit(inputs.base.credit)
-            if layer is not None:
-                layer_controls(layer, theme)
+            if on is not None:
+                layer_notes(on, theme)
             st.caption(inputs.approximate)
             draw_link(
                 place_link(
@@ -154,19 +155,24 @@ def map_layer(layer: gnss_view.LayerPeriod | None) -> charts.GnssLayer | None:
     return charts.GnssLayer(layer.rows, static_file_url(layer.shapes_name))
 
 
-def layer_controls(layer: gnss_view.LayerPeriod, theme: Theme) -> None:
-    """Draw the toggle of the GNSS layer under the map, and its legend and warning when it is on.
+def layer_toggle() -> bool:
+    """Draw the toggle of the GNSS layer and return its state.
 
-    The map reads the state of the toggle (`LAYER_KEY`) before this draws it, so the
-    toggle stays under the map and the figure still has the layer or not.
+    It is the first block of the card of the map, under the heading, so the reader
+    sees it before the map and the focus reaches it first.
+    """
+    return st.toggle(gettext("Show GNSS interference"), key=LAYER_KEY)
+
+
+def layer_notes(layer: gnss_view.LayerPeriod, theme: Theme) -> None:
+    """Draw the legend and the warning of the GNSS layer, under the credit of the map.
 
     Args:
         layer: The layer of the selected period.
         theme: The theme of the charts.
     """
-    if st.toggle(gettext("Show GNSS interference"), key=LAYER_KEY):
-        st.markdown(gnss_view.legend(layer, theme.dark))
-        st.warning(gnss_view.warning(layer))
+    st.markdown(gnss_view.legend(layer, theme.dark))
+    st.warning(gnss_view.warning(layer, stanford.RECHECK_DAYS))
 
 
 def bars_shown(countries: int) -> int:

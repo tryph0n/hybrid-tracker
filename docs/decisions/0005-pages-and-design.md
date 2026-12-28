@@ -160,8 +160,8 @@ its ticket states them.
 - Every chart has a caption that states its limit. A count follows source
   coverage, and a reader must not take a chart for more than it shows.
 - Every chart sits in a card: one bordered block that holds its heading, its
-  chart, its credit, its note, its captions, its link and its help blocks, in
-  this order. Reason: a frame says "this is one unit", so the reader sees what
+  toggle (when it has one, between the heading and the chart), its chart, its
+  credit, its note, its captions, its link and its help blocks, in this order. Reason: a frame says "this is one unit", so the reader sees what
   belongs to the chart. The note in a card is body text with no frame, because
   a frame in a frame draws two borders. A note with no chart keeps its own
   bordered block. A section with several charts keeps its heading, its split
@@ -965,3 +965,11 @@ note is now body text in the card of its chart, with no frame of its own. A
 note with no chart keeps its bordered block. The design rules gain the rules of
 the cards, of the tables, of the help blocks and of the dividers. The decision
 does not change.
+
+2026-12-28: issue #855 moves the toggle "Show GNSS interference" of the points
+map from under the map to the first place in its card, under the heading. A
+reader who looks at the map now sees that a layer exists, and the focus reaches
+the toggle before the map (WCAG 2.2, 2.4.3). The legend and the warning of the
+layer stay under the credit of the map, so the map does not move when the layer
+is turned on. The rule "Every chart sits in a card" names the toggle between
+the heading and the chart. The decision does not change.
