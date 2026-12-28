@@ -116,6 +116,43 @@ A test file that looks for a free port and then starts a server on it needs the
 mark `xdist_group("checks")`, the same group as `browser_tests/test_checks.py`. With
 no mark, or with another group, two workers can take the same port.
 
+## Measure the memory
+
+The free plan of the host gives 512 MB of memory and 0.1 CPU. The measure runs the
+image in a container with these limits and without its `HEALTHCHECK`, which would
+start a second Python process in the measured cgroup.
+Build the image first, from the root of the repository, then run the script. It
+does three runs and prints the highest sum. A run takes about 30 minutes, so the
+command takes about an hour and a half:
+
+```bash
+uv run --group browser playwright install --only-shell chromium
+docker build -t hybrid-tracker-memory:local .
+uv run --group browser python scripts/measure_memory.py --image hybrid-tracker-memory:local
+```
+
+Each run starts a new container, loads the Geography page with the GNSS layer on
+for 180 steps, and then holds five sessions open with the layer on. The 80 steps of
+the plan (each period, both themes, both languages, five filter variants) fill the
+64 entries of the map cache; the next 100 play the plan again, and each of them
+misses the cache and pushes out another map, so the memory after a full cache
+shows. A step is a change of the period or of the language in an open session, not
+a new page load: the layer stays on, and the map is the same. The script prints the
+memory after each session of the fill and with the five sessions open. It reads the
+files on the host, not with `docker exec`, which would add its own pages to the
+cgroup; this needs Docker with the systemd cgroup driver.
+
+The result is `memory.peak` of the cgroup of the container, plus `RssFile` of the
+app process, minus `file_mapped` of `memory.stat`. The unit is MB of
+1024 x 1024 bytes, as the Docker limit, and the threshold is 410 of 512 MB. A
+container that the kernel stops for lack of memory ends the run, and the message
+gives its state. `--loads N` with N under 64 does not give the measure.
+
+The script removes its container, named `measure-memory-<hex>`, at the end, also
+after an error, and touches no other container, network or image. Only a `kill -9`
+of the script leaves a container behind: then remove the `measure-memory-*`
+container by hand.
+
 ## Fix a failed check
 
 Read the log of the failed job first. This table gives the usual failures of each
