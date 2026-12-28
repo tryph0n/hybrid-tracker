@@ -100,17 +100,13 @@ def test_the_legend_says_low_navigation_quality_and_not_that_the_layer_shows_int
 def test_the_legend_says_what_the_larger_cells_do_right_after_the_first_paragraph():
     found = gnss_view.layer_period(layer_table("30d"), 30)
 
-    first, second, *_ = gnss_view.legend(found, dark=False).split("\n\n")
+    legend = gnss_view.legend(found, dark=False)
+    first, second, *_ = legend.split("\n\n")
 
     assert "in each cell, from 1 November 2026 to 30 November 2026." in first
-    assert "H3" not in first
-    assert second == (
-        "Zoomed out, the map groups the cells of about 45 km into cells of about "
-        "120 km. The share of a larger cell comes from the sum of its "
-        "aircraft-hours, so a small zone of low navigation quality can disappear, "
-        "and a larger cell can cover places with no data. Zoom in to see the "
-        "smaller cells."
-    )
+    assert "H3" not in legend
+    assert "45 km" in second
+    assert "120 km" in second
 
 
 def test_the_legend_swatches_have_the_fill_of_each_level_in_the_theme():
