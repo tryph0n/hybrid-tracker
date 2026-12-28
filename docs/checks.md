@@ -170,24 +170,22 @@ version and try each one, at the width given. Use only Tab, Shift+Tab, Enter, Sp
 arrows and Escape. When a fault has a link, read the issue first.
 
 Take out of the table each fault that no longer happens. Before you send a report, search
-the tracker again. After you send it, put its link in the table. The texts of the reports
-"not sent" are in the comments of
-[#821](https://github.com/tryph0n/hybrid-tracker/issues/821).
+the tracker again. After you send it, put its link in the table.
 
 | Where | Fault | Report |
 |---|---|---|
-| Overview, 1280 px | "Collapse sidebar" shows only under the mouse, and Tab does not reach it. | not sent |
-| Data and method, 1280 px | Go down with Tab to the last tables, then back with Shift+Tab: some links get the focus under the top bar, out of sight. | not sent |
+| Overview, 1280 px | "Collapse sidebar" shows only under the mouse, and Tab does not reach it. | [streamlit#18636](https://github.com/streamlit/streamlit/issues/18636) |
+| Data and method, 1280 px | Go down with Tab to the last tables, then back with Shift+Tab: some links get the focus under the top bar, out of sight. | [streamlit#18634](https://github.com/streamlit/streamlit/issues/18634) |
 | Overview, 1280 px | The focus ring is under 3:1, the contrast that WCAG 2.2 asks for. A link of the menu shows only a light background. | no report: Streamlit lists it in its [accessibility inventory](https://github.com/streamlit/streamlit/blob/develop/wiki/accessibility-theme.md) |
 | Overview, a filter with chips | A chip has an `aria-label` and no role. See it in the HTML, not with the keys. | no report: axe asks for a check and gives no fault, and the "Remove" button of the chip has a name |
 | Overview, a table, 1280 px | The buttons of the toolbar are invisible while they have the focus. | [streamlit#17337](https://github.com/streamlit/streamlit/issues/17337) |
 | Overview, a table | The menu of a column header (sort, pin, hide) opens with the mouse only. | [streamlit#13332](https://github.com/streamlit/streamlit/issues/13332) |
 | Overview, a table in full screen | Escape does not close it while the focus is in the grid, and Tab goes to controls behind it. | no report: Shift+Tab to "Close fullscreen", then Enter, closes it |
-| Overview, a chart, dark theme | The focus ring of a chart button is a black line that does not show on the page. | not sent (plotly.js) |
-| Data and method, table "Sources" | A link in a cell does not open. Enter and Space only show its text in a box, and Tab closes the box. | not sent |
+| Overview, a chart, dark theme | The focus ring of a chart button is a black line that does not show on the page. | [plotly.js#8280](https://github.com/plotly/plotly.js/issues/8280) |
+| Data and method, table "Sources" | A link in a cell does not open. Enter and Space only show its text in a box, and Tab closes the box. | [streamlit#18635](https://github.com/streamlit/streamlit/issues/18635) |
 | Geography, countries map | The button "Pan" has no `aria-pressed`, so a screen reader does not say that it is on. See it in the HTML. | no report: the button changes only what a drag with the mouse does |
-| Overview, 390 px | The controls of the closed sidebar take the focus out of sight. | not sent |
-| Overview, 390 px | Open the sidebar with Enter: the focus goes to the page under it, and Escape does not close it. | not sent |
+| Overview, 390 px | The controls of the closed sidebar take the focus out of sight. | [streamlit#18637](https://github.com/streamlit/streamlit/issues/18637) |
+| Overview, 390 px | Open the sidebar with Enter: the focus goes to the page under it, and Escape does not close it. | [streamlit#18638](https://github.com/streamlit/streamlit/issues/18638) |
 
 Two parts of the app also wait for a change in Streamlit:
 
