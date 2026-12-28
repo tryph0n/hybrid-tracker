@@ -3,14 +3,15 @@
 import re
 from datetime import date
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import pytest
 from colour_helpers import config_colours, config_theme, contrast, land_colour
 from conftest import ROOT
 
-from tracker.display import charts, gnss_look
-from tracker.display.basemap import NUMBER_FONT, basemap
+from tracker.display import charts, gnss_coarse, gnss_look
+from tracker.display.basemap import NUMBER_FONT, basemap, read_style
 from tracker.display.charts import (
     COUNTRY_BOXES,
     countries_map,
@@ -1339,58 +1340,54 @@ def test_the_streamlit_template_follows_the_pinned_streamlit_version():
     )
 
 
-def layer_of(shapes_url="/app/static/cells.geojson"):
-    """A layer of three cells: low, high and marked, medium."""
+def layer_of(counts, dark=False):
+    """A layer of cells: the two counts and the days with data of each id."""
     rows = pd.DataFrame(
-        {
-            "cell_id": [5, 7, 9],
-            "low_quality_percent": [0.0, 10.0, 3.04],
-            "low_quality_count": [0, 1, 3],
-            "total_aircraft_count": [40, 10, 100],
-            "days_with_data": [30, 2, 28],
-        }
+        [(cell, *values) for cell, values in counts.items()],
+        columns=[
+            "cell_id",
+            "low_quality_count",
+            "total_aircraft_count",
+            "days_with_data",
+        ],
     )
-    return charts.GnssLayer(rows, shapes_url)
+    style = read_style(basemap(dark, "en").style_file)
+    return charts.GnssLayer(rows, "/small.geojson", "/larger.geojson", style)
 
 
-@pytest.mark.parametrize(
-    ("dark", "below", "plain", "mark"),
-    [
-        (False, "boundary_3", ("#5B6578", 0.5), ("#151513", 1.5)),
-        (True, "boundary_state", ("#0C0C0C", 0), ("#6E7687", 1.5)),
-    ],
-    ids=["light", "dark"],
-)
-def test_the_layer_trace_comes_first_with_the_look_of_the_theme(
-    dark, below, plain, mark
+def hover_trace(counts):
+    theme = config_theme(False)
+    return points_map(
+        *every_colour_frames(theme), theme, STYLE_URL, NUMBER_FONT, layer_of(counts)
+    ).data[0]
+
+
+def share_and_counts(trace, cell):
+    """What the hover of a cell reads: the two shares and the row of counts."""
+    row = trace.locations.tolist().index(cell)
+    shares = [round(float(values[row]), 3) for values in (trace.text, trace.hovertext)]
+    return shares, trace.customdata[row].tolist()
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_with_the_layer_the_style_holds_both_shapes_files_and_the_first_trace_is_not_visible(
+    dark,
 ):
     theme = config_theme(dark)
+    layer = layer_of({5: (0, 40, 30), 7: (1, 10, 2)}, dark)
 
-    fig = points_map(
-        *every_colour_frames(theme),
-        theme,
-        STYLE_URL,
-        NUMBER_FONT,
-        layer_of(),
+    fig = points_map(*every_colour_frames(theme), theme, STYLE_URL, NUMBER_FONT, layer)
+
+    sources = fig.layout.map.style["sources"]
+    assert (sources["gnss-larger"]["data"], sources["gnss-small"]["data"]) == (
+        "/larger.geojson",
+        "/small.geojson",
     )
-
-    layers = [t for t in fig.data if t.type == "choroplethmap"]
-    assert layers == [fig.data[0]]
-    layer = fig.data[0]
-    assert layer.below == below
-    assert [step[0] for step in layer.colorscale] == [0, 0.5, 1]
-    assert [step[1] for step in layer.colorscale] == [
-        gnss_look.fill_rgba(level, dark) for level in gnss_look.LEVELS
-    ]
-    assert layer.marker.opacity == 1
-    assert layer.locations.tolist() == [5, 7, 9]
-    assert layer.z.tolist() == [0, 2, 1]
-    assert layer.geojson == "/app/static/cells.geojson"
-    assert layer.marker.line.color.tolist() == [plain[0], mark[0], plain[0]]
-    assert layer.marker.line.width.tolist() == [plain[1], mark[1], plain[1]]
-    events = fig.data[1:]
+    hover, *events = fig.data
+    assert (hover.type, hover.geojson) == ("choroplethmap", "/small.geojson")
+    assert (hover.marker.opacity, hover.below) == (0, gnss_look.look(dark).below)
     assert len(events) == 9
-    assert {t.below for t in events} == {""}
+    assert {(t.type, t.below) for t in events} == {("scattermap", "")}
 
 
 def test_a_map_with_no_layer_has_no_layer_trace():
@@ -1401,21 +1398,27 @@ def test_a_map_with_no_layer_has_no_layer_trace():
     assert {t.type for t in fig.data} == {"scattermap"}
 
 
-def test_the_hover_of_a_layer_cell_names_the_cell_and_gives_its_share_counts_and_days():
-    layer = charts.gnss_trace(layer_of(), False)
+def test_the_hover_gives_the_counts_and_days_of_a_cell_then_the_sums_of_its_larger_cell():
+    parents = gnss_coarse.coarse_of()
+    first, second = np.flatnonzero(parents == parents[0])[:2].tolist()
+    other = int(np.flatnonzero(parents != parents[0])[0])
 
-    lines = layer.hovertemplate.split("<br>")
-    row = layer.locations.tolist().index(9)
+    trace = hover_trace({first: (3, 100, 28), other: (9, 10, 5), second: (20, 900, 30)})
 
-    assert lines[0] == "<b>GNSS cell</b>"
-    assert lines[1].startswith("%{text:.1f}% of aircraft-hours")
-    assert lines[2] == "Aircraft-hours with low navigation quality: %{customdata[0]:,d}"
-    assert lines[3] == "Aircraft-hours: %{customdata[1]:,d}"
-    assert lines[4] == "Days with data: %{customdata[2]:,d}<extra></extra>"
-    assert (layer.text[row], layer.customdata[row].tolist()) == (
-        pytest.approx(3.0),
-        [3, 100, 28],
-    )
+    assert trace.hovertemplate.removesuffix("<extra></extra>").split("<br>") == [
+        "<b>GNSS cell of about 45 km</b>",
+        "%{text:.1f}% of aircraft-hours with low navigation quality",
+        "Aircraft-hours with low navigation quality: %{customdata[0]:,d}",
+        "Aircraft-hours: %{customdata[1]:,d}",
+        "Days with data: %{customdata[2]:,d}",
+        "<b>Larger cell around it, about 120 km</b>",
+        "%{hovertext:.1f}% of aircraft-hours with low navigation quality",
+        "Aircraft-hours with low navigation quality: %{customdata[3]:,d}",
+        "Aircraft-hours: %{customdata[4]:,d}",
+    ]
+    assert share_and_counts(trace, first) == ([3.0, 2.3], [3, 100, 28, 23, 1000])
+    assert share_and_counts(trace, second) == ([2.2, 2.3], [20, 900, 30, 23, 1000])
+    assert share_and_counts(trace, other) == ([90.0, 90.0], [9, 10, 5, 9, 10])
 
 
 @pytest.mark.parametrize(
@@ -1426,16 +1429,7 @@ def test_the_hover_of_a_layer_cell_names_the_cell_and_gives_its_share_counts_and
 def test_the_hover_share_is_cut_down_so_a_cell_under_a_bound_never_shows_it(
     low, total, shown
 ):
-    rows = pd.DataFrame(
-        {
-            "cell_id": [1],
-            "low_quality_count": [low],
-            "total_aircraft_count": [total],
-            "days_with_data": [3],
-        }
-    )
-
-    trace = charts.gnss_trace(charts.GnssLayer(rows, "/cells.geojson"), False)
+    trace = hover_trace({1: (low, total, 3)})
 
     assert trace.text.tolist() == [pytest.approx(shown)]
 

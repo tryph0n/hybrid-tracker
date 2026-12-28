@@ -5,9 +5,12 @@ import re
 import pandas as pd
 import pytest
 
-from tracker.display import charts, gnss_view
+from tracker.display import gnss_look, gnss_view
+from tracker.gnss_cells import read_table
 
-SHAPES = "gnss-cells-86035b69044a.geojson"
+SHAPES = gnss_view.ShapesNames(
+    small="gnss-cells-86035b69044a.geojson", larger=read_table()["coarse_file"]
+)
 
 
 def layer_table(*periods):
@@ -41,7 +44,7 @@ def test_the_layer_of_a_period_keeps_its_rows_and_its_days():
 
     found = gnss_view.layer_period(layer, 30)
 
-    assert (found.period, found.shapes_name) == ("30d", SHAPES)
+    assert (found.period, found.shapes) == ("30d", SHAPES)
     assert found.rows["period"].tolist() == ["30d"]
     assert (found.first_day, found.last_day) == (
         datetime.date(2026, 11, 1),
@@ -49,9 +52,13 @@ def test_the_layer_of_a_period_keeps_its_rows_and_its_days():
     )
 
 
-def test_the_page_has_no_layer_when_the_shapes_file_is_missing_and_logs_it_once(
-    monkeypatch, tmp_path, caplog
+@pytest.mark.parametrize(
+    ("present", "missing"), [SHAPES, SHAPES[::-1]], ids=["no-larger", "no-small"]
+)
+def test_the_page_has_no_layer_when_a_shapes_file_is_missing_and_logs_it_once(
+    monkeypatch, tmp_path, caplog, present, missing
 ):
+    (tmp_path / present).touch()
     monkeypatch.setattr(gnss_view, "STATIC_DIR", tmp_path)
 
     with caplog.at_level(logging.WARNING):
@@ -60,7 +67,9 @@ def test_the_page_has_no_layer_when_the_shapes_file_is_missing_and_logs_it_once(
 
     assert first is None
     assert second is None
-    assert caplog.text.count(f"The shapes file {SHAPES} is not in") == 1
+    assert [r.getMessage().split(" is not in")[0] for r in caplog.records] == [
+        f"The shapes file {missing}"
+    ]
 
 
 def test_the_legend_gives_the_levels_with_their_bounds_the_mark_with_the_threshold_and_the_days():
@@ -95,10 +104,9 @@ def test_the_legend_swatches_have_the_fill_of_each_level_in_the_theme():
 
     for dark, text in legends.items():
         swatches = re.findall(r'background="([^"]+)"', text)
-        scale = charts.gnss_trace(
-            charts.GnssLayer(found.rows, "/shapes.geojson"), dark
-        ).colorscale
-        assert swatches == [step[1] for step in scale]
+        assert swatches == [
+            gnss_look.fill_rgba(level, dark) for level in gnss_look.LEVELS
+        ]
     assert legends[False] != legends[True]
 
 

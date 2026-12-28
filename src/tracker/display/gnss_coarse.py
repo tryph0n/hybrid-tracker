@@ -28,6 +28,11 @@ def coarse_of() -> npt.NDArray[np.int32]:
     return np.asarray(gnss_cells.read_table()["coarse_of"], dtype=np.int32)
 
 
+def coarse_count() -> int:
+    """The number of larger cells: each has a small cell, so the highest id gives it."""
+    return int(coarse_of().max()) + 1
+
+
 def coarse_rows(
     rows: pd.DataFrame, parents: npt.NDArray[np.int32] | None = None
 ) -> pd.DataFrame:
@@ -60,3 +65,25 @@ def coarse_rows(
             for column, values in sums.items()
         }
     )
+
+
+def larger_around(
+    rows: pd.DataFrame,
+    larger: pd.DataFrame,
+    parents: npt.NDArray[np.int32] | None = None,
+) -> pd.DataFrame:
+    """The two counts of the larger cell around each small cell.
+
+    Args:
+        rows: The rows of the small cells with data, as for `coarse_rows`.
+        larger: The result of `coarse_rows` for these rows.
+        parents: The id of the larger cell of each small cell; the table of the
+            shapes by default.
+
+    Returns:
+        The two counts (`COLUMNS`) of the larger cell, one row for each row of
+        `rows`, in the same order.
+    """
+    parents = coarse_of() if parents is None else parents
+    around = parents[rows["cell_id"].to_numpy()]
+    return larger.set_index("cell_id").loc[around, COLUMNS].reset_index(drop=True)

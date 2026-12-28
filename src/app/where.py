@@ -19,6 +19,7 @@ from app.blocks import (
 )
 from app.language import session_language
 from tracker.display import charts, formats, gnss_view
+from tracker.display.basemap import read_style
 from tracker.display.charts import Theme
 from tracker.display.i18n import gettext
 from tracker.display.steps import map_inputs
@@ -102,7 +103,7 @@ def render_where(
                     inputs.base.number_font,
                     session_language(),
                     (key.revision, on.period) if on else None,
-                    map_layer(on),
+                    map_layer(on, inputs.base.style_file),
                 ),
                 config=chart_config(),
                 alt=points_map_alt(on is not None),
@@ -148,11 +149,23 @@ def render_where(
         )
 
 
-def map_layer(layer: gnss_view.LayerPeriod | None) -> charts.GnssLayer | None:
-    """The layer for the figure of the map, or None when there is no layer to draw."""
+def map_layer(
+    layer: gnss_view.LayerPeriod | None, style_file: str
+) -> charts.GnssLayer | None:
+    """The layer for the figure of the map, or None when there is no layer to draw.
+
+    Args:
+        layer: The layer of the selected period, or None.
+        style_file: The name of the style file of the basemap.
+    """
     if layer is None:
         return None
-    return charts.GnssLayer(layer.rows, static_file_url(layer.shapes_name))
+    return charts.GnssLayer(
+        layer.rows,
+        static_file_url(layer.shapes.small),
+        static_file_url(layer.shapes.larger),
+        read_style(style_file),
+    )
 
 
 def layer_toggle() -> bool:

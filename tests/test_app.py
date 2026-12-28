@@ -72,6 +72,7 @@ from tracker import clock, gnss_cells
 from tracker.addresses import PRIVACY_CONTACT
 from tracker.clock import utc_today
 from tracker.display import charts, formats, gnss_view, hub, i18n, privacy, site
+from tracker.display.basemap import basemap, read_style
 from tracker.display.basemap_files import read_files
 from tracker.display.hub import Published
 from tracker.display.i18n import lazy_gettext
@@ -6101,7 +6102,17 @@ def test_turning_the_layer_on_shows_the_trace_the_legend_and_the_warning_and_off
     assert not at.exception
     first = chart(at, 0).data[0]
     assert first.type == "choroplethmap"
-    assert first.geojson == charts.static_url(gnss_cells.read_table()["file"], "")
+    table = gnss_cells.read_table()
+    small, larger = (
+        charts.static_url(table[key], "") for key in ("file", "coarse_file")
+    )
+    assert first.geojson == small
+    style = chart(at, 0).layout.map.style
+    assert style["sources"]["gnss-small"]["data"] == small
+    assert style["sources"]["gnss-larger"]["data"] == larger
+    assert (
+        style["layers"][0] == read_style(basemap(False, "en").style_file)["layers"][0]
+    )
     legend = next(m.value for m in at.markdown if "Thick outline" in m.value)
     assert "Low: under 2%" in legend
     assert len(at.warning) == 1

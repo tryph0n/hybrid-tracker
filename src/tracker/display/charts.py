@@ -8,17 +8,18 @@ Streamlit.
 import html
 import math
 import textwrap
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
 
-from tracker.display import formats, gnss_look, i18n
+from tracker.display import formats, gnss_coarse, gnss_look, gnss_style, i18n
 from tracker.display.chart_tables import (
     country_order,
     domain_counts,
@@ -819,8 +820,9 @@ def points_map(
         number_font: The glyph font of the group numbers, one that the glyph server
             of the style serves.
         layer: The GNSS interference layer of the period, or None for a map with
-            no layer. Its trace comes first, so the hover of an event marker over
-            a cell shows the event.
+            no layer. Its cells are in the style, which is then the object of the
+            layer and not the URL. Its trace comes first, so the hover of an event
+            marker over a cell shows the event.
     """
     several = gettext("Several domains")
     colors = theme.colors | {several: theme.ink}
@@ -833,8 +835,16 @@ def points_map(
         )
         by_color[label].append(place)
     fig = go.Figure()
+    style: str | dict[str, Any] = style_url
     if layer is not None:
-        fig.add_trace(gnss_trace(layer, theme.dark))
+        larger = gnss_coarse.coarse_rows(layer.rows)
+        style = gnss_style.with_cells(
+            layer.basemap,
+            gnss_style.Cells(larger, layer.larger_url, gnss_coarse.coarse_count()),
+            gnss_style.Cells(layer.rows, layer.small_url, len(gnss_coarse.coarse_of())),
+            theme.dark,
+        )
+        fig.add_trace(gnss_hover(layer, larger, theme.dark))
     for label, group in by_color.items():
         if not group:
             continue
@@ -878,7 +888,7 @@ def points_map(
         )
     fig.update_layout(
         map={
-            "style": style_url,
+            "style": style,
             "zoom": 2.7,
             "center": EUROPE_CENTER,
         },
@@ -895,75 +905,96 @@ class GnssLayer:
     """The rows of the period: `cell_id`, `low_quality_count`, `total_aircraft_count`
     and `days_with_data`, one row for each cell."""
 
-    shapes_url: str
-    """The URL of the shapes file, from `static_url`."""
+    small_url: str
+    """The URL of the shapes file of the cells, from `static_url`."""
+
+    larger_url: str
+    """The URL of the shapes file of the larger cells, from `static_url`."""
+
+    basemap: Mapping[str, Any]
+    """The style of the basemap as an object, from `basemap.read_style`."""
 
 
-def gnss_trace(layer: GnssLayer, dark: bool) -> go.Choroplethmap:
-    """The trace of the GNSS layer: the cells by their id, coloured by level.
+def gnss_hover(layer: GnssLayer, larger: pd.DataFrame, dark: bool) -> go.Choroplethmap:
+    """The trace that gives the hover of the GNSS layer: the small cells, not visible.
 
-    The trace holds only what the colours and the hover use, in small number
-    types; the shapes stay in the file of the URL, which the browser fetches. The
-    hover share is the share cut down to 0.1, not rounded, so a cell under a bound
-    never shows the bound.
+    The style of the map draws the cells (`gnss_style`), because a trace has no zoom
+    limit, and a layer of the style has no hover. The hover therefore comes from the
+    small cells at every zoom, and gives the larger cell around them too: the share
+    matches the colour under the pointer at both sizes. The larger cell has no "Days
+    with data", because the days of its small cells do not give its own.
 
     Args:
         layer: The layer of the period.
+        larger: The rows of the larger cells, from `gnss_coarse.coarse_rows`.
         dark: True for the dark theme.
     """
-    look = gnss_look.look(dark)
     rows = layer.rows
-    codes, marked = gnss_look.cell_levels(
-        rows["low_quality_count"], rows["total_aircraft_count"]
-    )
-    low = rows["low_quality_count"].to_numpy(dtype="int64")
-    total = rows["total_aircraft_count"].to_numpy(dtype="int64")
-    share = (low * 1000 // total / 10).astype("float32")
-    scale = [
-        [position, gnss_look.fill_rgba(level, dark)]
-        for position, level in zip((0, 0.5, 1), gnss_look.LEVELS, strict=True)
-    ]
+    around = gnss_coarse.larger_around(rows, larger)
+    counts = gnss_coarse.COLUMNS
     return go.Choroplethmap(
-        geojson=layer.shapes_url,
+        geojson=layer.small_url,
         locations=rows["cell_id"].to_numpy(),
-        z=codes,
+        z=np.zeros(len(rows), dtype="int8"),
         zmin=0,
-        zmax=len(gnss_look.LEVELS) - 1,
-        colorscale=scale,
+        zmax=1,
         showscale=False,
         showlegend=False,
-        below=look.below,
-        marker={
-            "opacity": 1,
-            "line": {
-                "color": np.where(marked, look.mark.color, look.plain.color),
-                "width": np.where(marked, look.mark.width, look.plain.width),
-            },
-        },
-        text=share,
-        customdata=rows[
-            ["low_quality_count", "total_aircraft_count", "days_with_data"]
-        ].to_numpy(dtype="int32"),
+        below=gnss_look.look(dark).below,
+        marker={"opacity": 0, "line": {"width": 0}},
+        text=hover_share(rows),
+        hovertext=hover_share(around),
+        customdata=np.column_stack(
+            [rows[[*counts, "days_with_data"]], around[counts]]
+        ).astype("int32"),
         hovertemplate="<br>".join(
             [
-                f"<b>{gettext('GNSS cell')}</b>",
-                gettext(
-                    "%(share)s of aircraft-hours with low navigation quality",
-                    share=formats.percent_text("%{text:.1f}"),
-                ),
-                gettext(
-                    "Aircraft-hours with low navigation quality: %(low)s",
-                    low="%{customdata[0]:,d}",
-                ),
-                gettext(
-                    "Aircraft-hours: %(total)s",
-                    total="%{customdata[1]:,d}",
+                f"<b>{gettext('GNSS cell of about 45 km')}</b>",
+                *share_lines(
+                    "%{text:.1f}", "%{customdata[0]:,d}", "%{customdata[1]:,d}"
                 ),
                 gettext("Days with data: %(days)s", days="%{customdata[2]:,d}"),
+                f"<b>{gettext('Larger cell around it, about 120 km')}</b>",
+                *share_lines(
+                    "%{hovertext:.1f}", "%{customdata[3]:,d}", "%{customdata[4]:,d}"
+                ),
             ]
         )
         + "<extra></extra>",
     )
+
+
+def hover_share(rows: pd.DataFrame) -> npt.NDArray[np.float32]:
+    """The share of each cell for the hover, as a percentage.
+
+    It is cut down to 0.1, not rounded, so a cell under a bound never shows the
+    bound.
+
+    Args:
+        rows: The cells, with their two counts.
+    """
+    low = rows["low_quality_count"].to_numpy(dtype="int64")
+    total = rows["total_aircraft_count"].to_numpy(dtype="int64")
+    share: npt.NDArray[np.float32] = (low * 1000 // total / 10).astype("float32")
+    return share
+
+
+def share_lines(share: str, low: str, total: str) -> list[str]:
+    """The lines of the hover for the share and the two counts of a cell.
+
+    Args:
+        share: The variable of the hover template for the share, in percent.
+        low: The variable for the aircraft-hours with low navigation quality.
+        total: The variable for all the aircraft-hours.
+    """
+    return [
+        gettext(
+            "%(share)s of aircraft-hours with low navigation quality",
+            share=formats.percent_text(share),
+        ),
+        gettext("Aircraft-hours with low navigation quality: %(low)s", low=low),
+        gettext("Aircraft-hours: %(total)s", total=total),
+    ]
 
 
 def marker_size(count: int) -> int:
