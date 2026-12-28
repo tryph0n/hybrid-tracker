@@ -59,6 +59,7 @@ from app import (
     cache,
     data_limits,
     data_method_limits,
+    data_places,
     data_sources,
     filter_query,
     language,
@@ -840,7 +841,7 @@ def test_the_section_places_says_what_each_source_gives_and_links_the_two_place_
         'For an event outside the domain "Air", no source of incidents in use gives a town',
         "the project does not take the place of an event from its title",
         "checked other datasets of incidents and uses none of them",
-        "its latest check is of 11 December 2026",
+        f"its latest check is of {formats.day_month_year(data_places.LATEST_CHECK)}",
         'On the Overview page, the part "Place given by the sources"',
         'On the Geography page, the part "Sources with and without coordinates"',
     ):

@@ -208,6 +208,81 @@ SOURCE_GROUPS = (
                 "The app shows no rate per million people",
                 date(2026, 12, 11),
             ),
+            UnusedSource(
+                "Kaggle, datasets of incidents",
+                "A site that hosts the datasets of others; only the one of DroneLedger fits",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "[DroneLedger](https://droneincidents.com/), drone incidents",
+                "Not added yet; most of its incidents in Europe are also in EODI",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "MERICS, reports and trackers on China",
+                "Reports with no table of incidents",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "CEIAS, trackers on China and Taiwan",
+                "They record relations and opinions, not incidents",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "Sinopsis, articles on China",
+                "Articles with no data file",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "Border guard of Poland, statistics",
+                "Counts people, not incidents",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "Border guard of Lithuania, crossings from Belarus",
+                "Counts people, not incidents, with no download",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "Border guard of Latvia, statistics",
+                "Only links to yearly totals of Eurostat",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "Frontex, detections of illegal border crossings",
+                "Monthly counts for each route, not incidents",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "FOI, study of people convicted of espionage in Europe",
+                "PDF with totals and no list of cases",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "Leiden, Russia's Low-Level Agents in Europe",
+                "Its rows are people, not incidents",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "RU-Europe Espionage, online spreadsheet",
+                "Ends in 2022 and names no author",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "Northwestern University, submarine cable incidents: [Sentinel](https://aqualab.cs.northwestern.edu/sentinel-events), [CableIncidentsDB](https://github.com/ashkaranha/SubmarineCablesNU)",
+                "No licence; no request sent",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "SubCableTrack, submarine cable incidents",
+                "Two incidents in Europe since 2022, both already in the data",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "SubcableIncidents, submarine cable incidents",
+                "Three incidents in Europe since 2022, and no licence",
+                date(2026, 12, 28),
+            ),
         ),
     ),
 )
