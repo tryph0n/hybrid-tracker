@@ -116,6 +116,37 @@ A test file that looks for a free port and then starts a server on it needs the
 mark `xdist_group("checks")`, the same group as `browser_tests/test_checks.py`. With
 no mark, or with another group, two workers can take the same port.
 
+## Measure the memory
+
+The free plan of the host gives 512 MB of memory and 0.1 CPU. The measure runs the
+image in a container with these limits (`--memory=512m --memory-swap=512m
+--cpus=0.1`) and gives the highest memory of three runs. Build the image first,
+from the root of the repository, then run the script with its name:
+
+```bash
+docker build -t hybrid-tracker-memory:local .
+uv run --group browser python scripts/measure_memory.py --image hybrid-tracker-memory:local
+```
+
+Each run starts a new container, loads the Geography page with the GNSS layer on
+for 80 steps (each period, both themes, both languages, five filter variants), which
+fills the 64 entries of the map cache, and then holds five sessions open with the
+layer on. A run takes about 15 minutes (the start and warm-up of the app take
+about 1 minute, a first load about 20 seconds and a change of period or language
+5 to 9 seconds), so the three runs take about 1 hour. The script prints its
+progress, and each result as soon as its run ends. `--results <file>` appends each
+result to a file as a line of JSON.
+
+The result is `memory.peak` of the cgroup of the container, plus `RssFile` of the
+app process, minus `file_mapped` of `memory.stat`. The unit is MB of
+1024 x 1024 bytes, as the Docker limit. The line of each run also says whether
+the container was stopped for lack of memory. The threshold is 410 of 512 MB. The
+script removes its container at the end, also after an error, and touches no
+other container, network or image. The loads fill the cache with as many layer-on
+maps as it holds, except for a few maps with the layer off that each new session
+adds. A run of `--loads N` loads only the first N steps and does not give the
+measure.
+
 ## Fix a failed check
 
 Read the log of the failed job first. This table gives the usual failures of each
