@@ -1024,3 +1024,23 @@ The cost is lower bars, by 8% of the plot for each text, so 24% with three. The
 other approaches were a taller figure (a longer page), no name in the chart
 above 14 months (the reader must match each line with a date), and no change.
 The decision does not change.
+
+2026-12-28: issue #867 changes the dark map and the dark look of the GNSS layer.
+Before, the layer hid the map in the dark theme: the country borders were dark
+lines on dark cells, the coast was missing, and the high cells were a near-white
+mass that pulled the eye away from the incidents. The rule is now the one of the
+night display of nautical charts (IHO S-52, section 2.1.1): areas are dark and
+only fine lines are bright. The borders, the coast and the place names are bright
+lines over dark cells, and the cells are three dark stone greys, the dark version
+of the light theme, so the layer has one identity in both themes. The cells
+go just under the coast. Only the cells with few aircraft have an outline. The
+disputed borders are dashed, as in the light style, so the map does not draw a
+solid border inside Ukraine. Some tiles of zoom 6 hold false coast lines in the
+open sea, so between zoom 6 and 7 the coast comes from the tiles of zoom 5. The
+owner chose the look among eight. Darkened viridis and cividis palettes
+separate the levels better, but they do not match the light theme, and their
+yellow makes the country borders fade. The cells stay opaque, because a lower
+opacity shows a light grid between them. A second dark style for the layer only
+was refused: it adds two files to maintain, and the map would change its
+background when the reader turns the layer on. So the dark map also changes
+with the layer off. The decision does not change.
