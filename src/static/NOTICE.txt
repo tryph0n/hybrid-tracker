@@ -45,11 +45,11 @@ Source: made for this project from fonts/AtkinsonHyperlegibleNext-wght.woff2.
 Licence: Apache 2.0, the licence of the code. The OFL of the font does not cover a document made with it (fonts/OFL-AtkinsonHyperlegibleNext.txt, clause 5).
 Made again with: uv run --with fonttools==4.62.1 --with brotli==1.2.1 python scripts/make_logo.py
 
-preview.png: the image of a shared link (og:image), 1200 x 630 pixels, with the name of the site, the first sentence of the description of the NonCommercial dataset card and the address of the site, drawn with the letters of Atkinson Hyperlegible Next (weight 700 and 400) in 128 colours. A straight line from the bottom left corner to the top right corner cuts it: the light theme is at the top left and the dark theme at the bottom right, with the page, text, primary and (for the address) link colours of each theme from .streamlit/config.toml.
+preview.png: the image of a shared link (og:image), 1200 x 630 pixels, with the name of the site, the first sentence of the description of the NonCommercial dataset card and the address of the site, drawn with the letters of Atkinson Hyperlegible Next (weight 700 and 400) in 16 colours, in the light theme: the page, text, primary and link colours of the light theme from .streamlit/config.toml.
 Source: made for this project from fonts/AtkinsonHyperlegibleNext-wght.woff2.
 Licence: Apache 2.0, the licence of the code. The OFL of the font does not cover a document made with it (fonts/OFL-AtkinsonHyperlegibleNext.txt, clause 5).
 Made again with: uv run --with pillow==13.0.0 --with fonttools==4.62.1 --with brotli==1.2.1 python scripts/make_preview.py
-Draw it again when SITE_NAME, SITE_URL, the first sentence of INTRO["nc"] or a colour of the themes (page, text, primary, and link of the dark theme) changes. A test fails when a colour of the themes is not in the image; no check catches a changed text.
+Draw it again when SITE_NAME, SITE_URL, the first sentence of INTRO["nc"] or one of the four light colours (page, text, primary, link) changes. A test fails when one of these colours is not in the image; no check catches a changed text.
 
 favicon.svg: the initials "EH" in white letter paths on a #606AD6 square with round corners and a thin white inset outline, drawn by hand for this project.
 Source: made for this project.
