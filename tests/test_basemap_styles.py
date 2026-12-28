@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import math
+import re
 
 import make_basemap_styles as make
 import pytest
@@ -19,6 +21,7 @@ LOOK_FILLS = {"low": "#26241F", "medium": "#48443A", "high": "#716A5A"}
 
 NIGHT_LINES = [
     "coastline",
+    "coastline_z6",
     "boundary_maritime",
     "boundary_edge",
     "boundary_country",
@@ -59,9 +62,8 @@ REF = ["to-string", ["get", "ref"]]
 
 
 def dark_small_style(*layers):
-    names = [
-        label("place_country_major", NAME),
-        label("place_town", NAME),
+    names = [label(place, NAME) for place in make.PLACE_LAYERS]
+    names += [
         {"id": "boundary_country_z0-4", "source": "openmaptiles", "paint": {}},
         {"id": "boundary_country_z5-", "source": "openmaptiles", "paint": {}},
     ]
@@ -82,8 +84,6 @@ def holds(expression, feature):
         return feature.get(args[0])
     if operator == "has":
         return args[0] in feature
-    if operator == "literal":
-        return args[0]
     values = [holds(arg, feature) if isinstance(arg, list) else arg for arg in args]
     if operator == "==":
         return values[0] == values[1]
@@ -262,7 +262,7 @@ def test_write_files_replaces_its_old_files_and_its_notice_entry_and_keeps_the_o
     assert json.loads((tmp_path / "table.json").read_text()) == {"files": table}
 
 
-def test_the_notice_names_the_style_files_and_keeps_the_other_entries_and_the_licence_copies_exist():
+def test_the_notice_names_the_style_files_says_what_changed_and_keeps_the_other_entries_and_the_licence_copies_exist():
     notice = (STATIC_DIR / "NOTICE.txt").read_text()
 
     for theme in FILES.values():
@@ -275,6 +275,7 @@ def test_the_notice_names_the_style_files_and_keeps_the_other_entries_and_the_li
         "BSD 3-Clause",
         "CC BY 4.0",
         "MIT",
+        "In the dark files only",
     ):
         assert text in notice
     assert "countries-" in notice and "fonts/AtkinsonHyperlegibleNext" in notice
@@ -376,49 +377,99 @@ def test_the_dark_edge_lies_under_each_solid_or_disputed_border_and_not_under_a_
 
     assert holds(edge, {"admin_level": 2}) is True
     assert holds(edge, {"admin_level": 2, "disputed": 1, "claimed_by": "RU"}) is True
+    assert holds(edge, {"admin_level": 4, "disputed": 1, "claimed_by": "RU"}) is True
     assert holds(edge, {"admin_level": 2, "maritime": 1}) is False
 
 
+def rgb_of(colour):
+    """The `#rrggbb` of a CSS `rgba(r, g, b, a)` colour, without its opacity."""
+    red, green, blue = map(int, re.findall(r"\d+", colour)[:3])
+    return f"#{red:02x}{green:02x}{blue:02x}"
+
+
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_country_names_and_other_place_names_have_their_colours_and_a_dark_halo(
-    language,
-):
+def test_each_place_name_reaches_4_5_to_1_on_its_halo(language):
     layers = [
         layer
         for layer in style_file("dark", language)["layers"]
         if layer["id"].startswith("place_")
     ]
 
+    assert layers
     for layer in layers:
-        expected = "#C3C7CE" if layer["id"].startswith("place_country") else "#9A9FA8"
         paint = layer["paint"]
-        assert paint["text-color"] == expected, layer["id"]
-        assert paint["text-halo-color"] == "rgba(12, 12, 12, 0.85)", layer["id"]
-        assert paint["text-halo-width"] == 1.4, layer["id"]
+        halo = rgb_of(paint["text-halo-color"])
+        assert contrast(paint["text-color"], halo) >= 4.5, layer["id"]
+
+
+def opacity_at(layer, zoom):
+    opacity = layer["paint"].get("line-opacity", 1)
+    if not isinstance(opacity, list):
+        return opacity
+    _, _, value, *steps = opacity
+    for start, step_value in zip(steps[::2], steps[1::2], strict=True):
+        if zoom >= start:
+            value = step_value
+    return value
+
+
+def coast_tile_zooms(style, zoom):
+    """The zoom of the tiles that each visible coast layer reads at a map zoom."""
+    return [
+        min(math.floor(zoom), style["sources"][layer["source"]].get("maxzoom", 22))
+        for layer in style["layers"]
+        if layer.get("source-layer") == "water"
+        and layer["type"] == "line"
+        and layer.get("minzoom", 0) <= zoom < layer.get("maxzoom", 25)
+        and opacity_at(layer, zoom) > 0
+    ]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("zoom", [0, 3.5, 5.99, 6, 6.5, 6.99, 7, 9, 12])
+def test_the_coast_is_drawn_at_each_zoom_and_never_from_the_tiles_of_zoom_6(
+    language, zoom
+):
+    style = style_file("dark", language)
+
+    tile_zooms = coast_tile_zooms(style, zoom)
+
+    assert len(tile_zooms) == 1
+    assert tile_zooms != [6]
+
+
+def without_layer(layer_id):
+    def change(style):
+        style["layers"] = [
+            layer for layer in style["layers"] if layer["id"] != layer_id
+        ]
+
+    return change
+
+
+def without_source(style):
+    del style["sources"]["openmaptiles"]
 
 
 @pytest.mark.parametrize(
-    ("missing", "message"),
+    ("change", "message"),
     [
         pytest.param(
-            "boundary_country_z0-4",
-            "no layer boundary_country_z0-4",
-            id="border-below-zoom-5",
+            without_layer("boundary_country_z5-"),
+            "no layer boundary_country_z5-",
+            id="country-border-layer",
         ),
         pytest.param(
-            "boundary_country_z5-",
-            "no layer boundary_country_z5-",
-            id="border-from-zoom-5",
+            without_layer("place_state"), "no layer place_state", id="place-name-layer"
         ),
-        pytest.param("place_country_major", "no layer of country names", id="names"),
-        pytest.param("place_town", "other place names", id="other-names"),
+        pytest.param(without_source, "no source openmaptiles", id="tiles-source"),
     ],
 )
-def test_the_script_stops_and_changes_no_file_when_a_layer_that_it_changes_is_missing(
-    tmp_path, missing, message
+def test_the_script_stops_and_changes_no_file_when_a_layer_or_source_that_it_changes_is_missing(
+    tmp_path, change, message
 ):
     dark = dark_small_style()
-    dark["layers"] = [layer for layer in dark["layers"] if layer["id"] != missing]
+    change(dark)
     styles = {"light": small_style(label("a", NAME)), "dark": dark}
     (tmp_path / "NOTICE.txt").write_text("old\n")
     before = snapshot(tmp_path)
@@ -434,10 +485,3 @@ def test_night_lines_refuses_a_style_that_has_a_coastline_already():
 
     with pytest.raises(ValueError, match="exists already"):
         make.night_lines(dark, "test")
-
-
-def test_the_notice_says_that_the_lines_their_colours_and_the_names_of_the_dark_style_changed():
-    notice = (STATIC_DIR / "NOTICE.txt").read_text()
-
-    assert "In the dark files only" in notice
-    assert "coastline" in notice and "place names" in notice

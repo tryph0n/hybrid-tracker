@@ -33,7 +33,9 @@ S-52, section 2.1.1):
   become five layers, from bottom to top: the sea border (dashed), a dark edge
   under the land borders, the country border, the disputed border (dashed), and,
   under all of them, the new `coastline` layer, drawn from the edge of the areas
-  `water` of class `ocean`. The filters of the country border and of the disputed
+  `water` of class `ocean`; from zoom 6 to zoom 7 a copy of it, `coastline_z6`,
+  reads a second source of the same tiles that stops at zoom 5 (see
+  `night_lines`). The filters of the country border and of the disputed
   border are those of the layers `boundary_2` and `boundary_disputed` of the light
   style, so that the map draws no solid border where a country is claimed or
   disputed. The region borders (`boundary_state`) stay under them;
@@ -43,8 +45,8 @@ S-52, section 2.1.1):
 The script stops with an error and changes no file when a download fails, when a
 style has no name label, when a text field reads neither a name nor `ref`, when a
 layer uses `ne2_shaded`, or when the dark style lacks a layer that it changes (the
-two country border layers, a country name layer, another place name layer, or the
-source `openmaptiles`) or already has the layer `coastline`.
+two country border layers, a place name layer, or the source `openmaptiles`) or
+already has the layer `coastline`.
 
 A person runs the script and reviews what it writes: a new style can break the
 contrast of the group numbers, or change the addresses of the fonts and the icons.
@@ -98,8 +100,33 @@ BAD_ICON = "circle-11"
 COUNTRY_BORDER_LAYERS = ("boundary_country_z0-4", "boundary_country_z5-")
 """The layers of the dark style that the lines of the dark map replace."""
 
+PLACE_LAYERS = (
+    "place_other",
+    "place_suburb",
+    "place_village",
+    "place_town",
+    "place_city",
+    "place_city_large",
+    "place_state",
+    "place_country_other",
+    "place_country_minor",
+    "place_country_major",
+)
+"""The layers of the place names of the dark style. Those that start with
+`place_country` are the country names."""
+
 COAST_ID = "coastline"
 """The id of the new coastline layer."""
+
+COAST_COPY_ID = "coastline_z6"
+"""The id of the copy of the coastline that draws it from zoom 6 to zoom 7."""
+
+COAST_SOURCE = "openmaptiles_coast"
+"""The id of the tiles source of the copy: the same tiles, read up to zoom 5."""
+
+COAST_COPY_MINZOOM = 6
+COAST_COPY_MAXZOOM = 7
+COAST_SOURCE_MAXZOOM = 5
 
 TILE_SOURCE = "openmaptiles"
 
@@ -116,6 +143,7 @@ COAST_WIDTH = ["interpolate", ["linear"], ["zoom"], 2, 0.6, 5, 0.8, 8, 1.2]
 EDGE_WIDTH = ["interpolate", ["linear"], ["zoom"], 2, 2, 5, 2.8, 8, 3.8]
 BORDER_WIDTH = ["interpolate", ["linear"], ["zoom"], 2, 0.9, 5, 1.3, 8, 2]
 
+OCEAN = ["==", ["get", "class"], "ocean"]
 COUNTRY_LEVEL = ["==", ["get", "admin_level"], 2]
 AT_SEA = ["==", ["get", "maritime"], 1]
 NOT_AT_SEA = ["!=", ["get", "maritime"], 1]
@@ -220,11 +248,24 @@ def night_lines(style: dict[str, Any], what: str) -> dict[str, Any]:
     Raises:
         ValueError: When the style lacks a layer that is changed or the source of
             the tiles, or already has the layer `coastline`.
+
+    The tiles of zoom 6 hold, in some places, an edge of the `ocean` areas that is
+    no coast: it cuts the open sea in a straight line (Black Sea off Odesa at lon
+    30.94, lat 45.09 to 46.58; Bay of Biscay at lon -2.81, lat 43.43 to 45.09;
+    Atlantic off Morocco at lat 34.31, lon -8.44 to -6.65; near the North Cape at
+    lon 25.31, lat 70.3 to 70.6), and a reader can take it for a sea border. The
+    tiles of zoom 7 and of zoom 5 and under have no such edge. So from zoom 6 to
+    zoom 7 a copy of the coastline, `coastline_z6`, reads a second source of the
+    same tiles that stops at zoom 5, where the map then enlarges the zoom 5 tiles
+    (a coast a little coarser), and `coastline` is hidden in that range. Remove
+    both when the tiles of zoom 6 no longer have the edges.
     """
     result = copy.deepcopy(style)
     layers = result["layers"]
     ids = [layer["id"] for layer in layers]
-    missing = [name for name in COUNTRY_BORDER_LAYERS if name not in ids]
+    missing = [
+        name for name in (*COUNTRY_BORDER_LAYERS, *PLACE_LAYERS) if name not in ids
+    ]
     if missing:
         raise ValueError(f"{what}: no layer {', '.join(missing)}")
     if COAST_ID in ids:
@@ -235,19 +276,43 @@ def night_lines(style: dict[str, Any], what: str) -> dict[str, Any]:
     others = [
         layer
         for layer in layers
-        if layer["id"].startswith("place_")
-        and not layer["id"].startswith("place_country")
+        if layer["id"] in PLACE_LAYERS and layer not in countries
     ]
-    if not countries or not others:
-        raise ValueError(f"{what}: no layer of country names or of other place names")
+    result["sources"][COAST_SOURCE] = {
+        **result["sources"][TILE_SOURCE],
+        "maxzoom": COAST_SOURCE_MAXZOOM,
+    }
 
     lines = [
         line_layer(
             COAST_ID,
             "water",
-            ["==", ["get", "class"], "ocean"],
-            {"line-color": COAST_COLOUR, "line-width": COAST_WIDTH},
+            OCEAN,
+            {
+                "line-color": COAST_COLOUR,
+                "line-width": COAST_WIDTH,
+                "line-opacity": [
+                    "step",
+                    ["zoom"],
+                    1,
+                    COAST_COPY_MINZOOM,
+                    0,
+                    COAST_COPY_MAXZOOM,
+                    1,
+                ],
+            },
         ),
+        {
+            **line_layer(
+                COAST_COPY_ID,
+                "water",
+                OCEAN,
+                {"line-color": COAST_COLOUR, "line-width": COAST_WIDTH},
+            ),
+            "source": COAST_SOURCE,
+            "minzoom": COAST_COPY_MINZOOM,
+            "maxzoom": COAST_COPY_MAXZOOM,
+        },
         line_layer(
             "boundary_maritime",
             "boundary",
@@ -262,12 +327,7 @@ def night_lines(style: dict[str, Any], what: str) -> dict[str, Any]:
         line_layer(
             "boundary_edge",
             "boundary",
-            [
-                "all",
-                COUNTRY_LEVEL,
-                NOT_AT_SEA,
-                ["any", DISPUTED, NOT_CLAIMED],
-            ],
+            ["any", COUNTRY_FILTER, DISPUTED_FILTER],
             {
                 "line-color": EDGE_COLOUR,
                 "line-opacity": 0.85,
@@ -328,7 +388,7 @@ def notice_entry(names: list[str], copied: str) -> str:
         "unused source ne2_shaded is removed. In the dark files only: the country "
         "borders are bright lines (a sea border, a dark edge, a country border and "
         "a disputed border, with the filters of the light style), a coastline "
-        "layer is added, and the place names have new colours and a dark halo.\n"
+        "layer is added with a copy of it for zoom 6 to 7, and the place names have new colours and a dark halo.\n"
         "Licence: the code of the styles is BSD 3-Clause (copies: "
         f"{LICENCE_DIR}/bright.txt, {LICENCE_DIR}/dark.txt); their design is "
         "CC BY 4.0, modified as described above; the changes of OpenFreeMap to "
