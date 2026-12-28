@@ -609,6 +609,39 @@ def test_a_second_context_source_has_a_quality_row_with_its_own_days_and_stale_a
     )
 
 
+def test_a_context_source_adds_the_causes_that_its_adapter_checks_itself(
+    store, out, monkeypatch
+):
+    adapter = register_second(monkeypatch, extra=["its own check found a fault"])
+    put_month(store, adapter, [1, 2])
+
+    quality.run(store, out)
+
+    row = master(store).set_index("source").loc[adapter.key]
+    assert row["cause"].endswith("; its own check found a fault")
+    assert "its own check" not in str(
+        master(store).set_index("source").loc["stanford", "cause"]
+    )
+
+
+def test_a_fault_of_the_own_check_of_a_context_source_gives_one_cause_and_keeps_the_others(
+    store, out, monkeypatch
+):
+    adapter = register_second(monkeypatch)
+    put_month(store, adapter, [1, 2])
+
+    def fail(store):
+        raise TypeError("a text column")
+
+    monkeypatch.setattr(adapter, "extra_causes", fail)
+
+    quality.run(store, out)
+
+    row = master(store).set_index("source").loc[adapter.key]
+    assert "no new day stored since" in row["cause"]
+    assert row["cause"].endswith("; the source's own check failed: TypeError")
+
+
 def test_an_event_row_and_a_context_row_give_the_same_shared_fields():
     fetched = pd.Timestamp("2026-03-05 09:00:00", tz="UTC")
     lineage = {"downloaded_at": "2026-03-05T08:00:00+00:00"}
