@@ -263,7 +263,7 @@ def points_map(
     """Cache `charts.points_map` for each theme, style URL, language and layer.
 
     The layer is not hashed: `layer_key`, the revision and the period of its
-    rows, stands for it.
+    rows, stands for its rows, and `style_url` for its basemap.
     """
     return charts.points_map(located, in_domain, theme, style_url, number_font, _layer)
 

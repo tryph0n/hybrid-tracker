@@ -15,7 +15,7 @@ import numpy.typing as npt
 Level = Literal["low", "medium", "high"]
 
 LEVELS: tuple[Level, ...] = ("low", "medium", "high")
-"""The levels from the lowest share, in the order of the `z` values and the colour scale."""
+"""The levels from the lowest share, in the order of the codes of `cell_levels`."""
 
 
 @dataclass(frozen=True)
@@ -96,7 +96,7 @@ class Look:
     """The `#rrggbb` fill of each level."""
 
     alpha: float
-    """The alpha of the fills, given in the `rgba` colours of the colour scale."""
+    """The alpha of the fills, given in the `rgba` colours of `fill_rgba`."""
 
     plain: Outline
     """The outline of a cell with no mark."""
@@ -143,8 +143,8 @@ def rgba(colour: str, opacity: float) -> str:
 def fill_rgba(level: Level, dark: bool) -> str:
     """The `rgba()` fill of a level in the light or the dark theme.
 
-    The one place that the colour scale of the map and the swatches of the legend
-    take their fill from.
+    The one place that the cells of the map and the swatches of the legend take
+    their fill from.
     """
     shown = look(dark)
     return rgba(shown.fills[level], shown.alpha)

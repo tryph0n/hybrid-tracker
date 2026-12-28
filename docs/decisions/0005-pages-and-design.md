@@ -350,6 +350,31 @@ project.
 These notes stood before "Context" until 27 December 2026, so "below" can point
 to a section that is now above.
 
+2026-12-28: issue #865 gives the GNSS layer of the points map two sizes of cell. At the
+opening view (zoom 2.7) a cell of about 45 km (H3 resolution 4) is 6 px wide, so the
+levels are hard to read and a cell is hard to aim at. Under zoom 3.5 the map now
+draws cells of about 120 km (resolution 3), 16 px wide at zoom 2.7; from zoom 3.5 it
+draws the small cells. The limit is 3.5 because at zoom 3 a small cell is still only
+8 px wide. There is no third size: it would show under zoom 2 only, and cells of
+about 320 km hide 21% of the high cells. A larger cell takes its share from the sums
+of the counts of its small cells, not from an average of shares, and follows the same
+rules for its level and its outline.
+
+- What the larger cells hide: for all time, about 15% of the high small cells lie in a
+  larger cell that is not high, and 4% to 5% for the other periods. A larger cell can
+  also cover a place with no data. The legend says both, and the hover gives the small
+  cell, then the larger cell around it, at every zoom. Near an edge, the hover can name
+  the neighbour of the larger cell under the pointer, because about 7% of the area of
+  the small cells is outside the hexagon of their larger cell.
+- Why the switch is in the map style: Streamlit 1.68.0 sends no zoom event to the app,
+  and a new figure puts the map back at its opening view. A trace of plotly.js 4.3.0 has
+  no zoom limit, and a script on the page needs private parts of Plotly. The layers of
+  the map style have `minzoom` and `maxzoom`, which are public options of MapLibre.
+  `layout.map.layers` was tried: it has no hover, and it holds the shapes in the figure,
+  so a cached map takes 2.30 MB (with two larger sizes) against 1.02 MB.
+
+The decision does not change.
+
 2026-12-28: issue #851 makes a link to a section of a page end on the section.
 Streamlit 1.68.0 scrolls to the heading one time, when it draws it. The tables above
 do not have their height yet, so the heading then moves down, out of the window. No

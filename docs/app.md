@@ -166,8 +166,11 @@ when you run the script that makes it:
   Earth. Change `VERSION` in the script first.
 - `scripts/make_basemap_styles.py`, the styles of the points map: for a newer style of
   OpenFreeMap, or a new language of the app.
-- `scripts/make_gnss_cells.py`, the cells of the GNSS interference layer: for a new version
-  of `h3`, or a change of the area in `src/tracker/sources/stanford.py`.
+- `scripts/make_gnss_cells.py`, the cells of the GNSS interference layer: the shapes of
+  both sizes (about 45 km and about 120 km) and the table that gives the larger cell of
+  each small cell. Run it for a new version of `h3`, or a change of the area in
+  `src/tracker/sources/stanford.py`. The three files come from one run, because an id is a
+  position in a list of cells.
 - `scripts/make_country_outline.py`, an empty file that Plotly asks for: for an
   upgrade of Streamlit that leaves the countries map empty. Change the script first,
   because a new run alone gives the same file.
@@ -178,10 +181,11 @@ For each of them:
    says what it writes and when it stops.
 2. Run `uv run pytest`. The tests compare the files with the tables that name them.
 3. [Start the app](index.md#run-locally) and look at both maps, in the light and the dark
-   theme, also with the GNSS interference layer on. When a file is missing, the map is
-   empty and only the console of the browser gives the error.
-4. Commit together all that the script wrote: the files, `src/static/NOTICE.txt` and the
-   table in `src/tracker/reference/`.
+   theme, also with the GNSS interference layer on, at a zoom under 3.5 (the larger cells) and
+   from 3.5 (the small cells). When a file does not load, the map
+   or the layer is empty and only the console of the browser gives the error.
+4. Commit together all that the script wrote: the files (both shapes files of the GNSS
+   cells), `src/static/NOTICE.txt` and the table in `src/tracker/reference/`.
 
 ## Record the dashboard again
 

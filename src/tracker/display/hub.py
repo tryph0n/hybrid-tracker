@@ -98,7 +98,7 @@ class Published:
 
     layer: pd.DataFrame | None = None
     """The GNSS interference layer at the same revision (`gnss_layer.parquet`),
-    with `cell_id` (the id of the cell in the shapes file, see
+    with `cell_id` (the id of the cell in the shapes file of the small cells, see
     `tracker.gnss_cells`) in place of `h3_index`, in the smallest integer types.
     None when it cannot be read (the snapshot, a revision before 2.13.0)."""
 

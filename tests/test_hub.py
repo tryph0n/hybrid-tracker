@@ -13,7 +13,7 @@ import pytest
 from conftest import ROOT
 
 from tracker import gnss_cells
-from tracker.display import charts, hub
+from tracker.display import charts, gnss_coarse, hub
 from tracker.errors import UserError
 from tracker.layout import EVENTS_FILE
 
@@ -498,7 +498,11 @@ def test_two_layer_traces_of_one_loaded_revision_read_the_layer_file_once(
     published = hub.load_published("main", snapshot)
 
     traces = [
-        charts.gnss_trace(charts.GnssLayer(published.layer, "/cells.geojson"), dark)
+        charts.gnss_hover(
+            charts.GnssLayer(published.layer, "/small.geojson", "/larger.geojson", {}),
+            gnss_coarse.coarse_rows(published.layer),
+            dark,
+        )
         for dark in (False, True)
     ]
 

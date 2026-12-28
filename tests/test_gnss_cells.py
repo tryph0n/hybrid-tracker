@@ -1,5 +1,6 @@
 """The script that makes the shapes of the GNSS layer cells, and the file that it wrote."""
 
+import hashlib
 import json
 
 import h3
@@ -37,6 +38,16 @@ def test_a_known_cell_has_its_known_shape_and_each_feature_has_the_id_of_its_pla
     assert paris["geometry"]["coordinates"] == [PARIS_RING]
 
 
+def test_each_larger_shape_is_the_hexagon_of_its_cell():
+    shapes = json.loads((STATIC_DIR / TABLE["coarse_file"]).read_text())["features"]
+    rings = [shape["geometry"]["coordinates"][0] for shape in shapes]
+
+    for cell, ring in zip(TABLE["coarse_cells"], rings, strict=True):
+        corners = [(lon, lat) for lat, lon in h3.cell_to_boundary(cell)]
+        assert ring[0] == ring[-1]
+        assert ring[:-1] == [pytest.approx(corner, abs=1e-4) for corner in corners]
+
+
 @pytest.mark.parametrize(
     ("lat_edge", "lon_edge", "expected"),
     [
@@ -54,15 +65,28 @@ def test_a_cell_whose_centre_is_on_a_bound_of_the_box_is_kept_and_one_just_outsi
     assert make_cells.cells_in_box() == expected
 
 
-def test_running_the_script_again_writes_the_same_file_with_the_same_name(tmp_path):
+def test_running_the_script_again_writes_the_same_files_with_the_same_names(tmp_path):
     cells = make_cells.cells_in_box()
     table_path = tmp_path / "gnss_cells.json"
     first = make_cells.write_cells(cells, tmp_path, table_path)
-    content = (tmp_path / first).read_bytes()
+    contents = {name: (tmp_path / name).read_bytes() for name in files(first)}
     table = table_path.read_bytes()
     second = make_cells.write_cells(cells, tmp_path, table_path)
     assert second == first
-    assert (tmp_path / second).read_bytes() == content
+    assert {name: (tmp_path / name).read_bytes() for name in files(second)} == contents
     assert table_path.read_bytes() == table
-    assert first == TABLE["file"]
-    assert cells == TABLE["cells"]
+    assert first == TABLE
+    assert sorted(path.name for path in tmp_path.glob("gnss-cells-*")) == sorted(
+        files(first)
+    )
+
+
+def test_the_two_shapes_files_have_different_names_that_hold_a_hash_of_their_content():
+    assert TABLE["file"] != TABLE["coarse_file"]
+    for name in files(TABLE):
+        digest = hashlib.sha256((STATIC_DIR / name).read_bytes()).hexdigest()
+        assert digest[:12] in name
+
+
+def files(table):
+    return [table["file"], table["coarse_file"]]

@@ -5,9 +5,11 @@ Source: made for this project.
 Licence: Apache 2.0, the licence of the code.
 Made again with: uv run python scripts/make_country_outline.py
 
-gnss-cells-86035b69044a.geojson: the shapes of the 11663 H3 cells of resolution 4
-whose centre is in the box of the data. It holds the H3 grid of the box
-and no data of the source.
+gnss-cells-86035b69044a.geojson,
+gnss-cells-r3-11f31e0f92bb.geojson:
+the shapes of the 11663 H3 cells of resolution 4 whose centre is
+in the box of the data, and of the 1728 cells of resolution 3 that hold them.
+They hold the H3 grid of the box and no data of the source.
 Source: made for this project with h3 4.5.1.
 Licence: Apache 2.0, the licence of the code. The file is computed with h3 4.5.1 (Apache 2.0, https://h3geo.org/) from the grid alone.
 Made again with: uv run python scripts/make_gnss_cells.py
@@ -48,7 +50,7 @@ Made again with: uv run --with fonttools==4.62.1 --with brotli==1.2.1 python scr
 preview.png: the image of a shared link (og:image), 1200 x 630 pixels, with the name of the site, the first sentence of the description of the NonCommercial dataset card and the address of the site, drawn with the letters of Atkinson Hyperlegible Next (weight 700 and 400) in 16 colours, in the light theme: the page, text, primary and link colours of the light theme from .streamlit/config.toml.
 Source: made for this project from fonts/AtkinsonHyperlegibleNext-wght.woff2.
 Licence: Apache 2.0, the licence of the code. The OFL of the font does not cover a document made with it (fonts/OFL-AtkinsonHyperlegibleNext.txt, clause 5).
-Made again with: uv run --with pillow==13.0.0 --with fonttools==4.62.1 --with brotli==1.2.1 python scripts/make_preview.py
+Made again with: uv run --with fonttools==4.62.1 python scripts/make_preview.py
 Draw it again when SITE_NAME, SITE_URL, the first sentence of INTRO["nc"] or one of the four light colours (page, text, primary, link) changes. A test fails when one of these colours is not in the image; no check catches a changed text.
 
 favicon.svg: the initials "EH" in white letter paths on a #606AD6 square with round corners and a thin white inset outline, drawn by hand for this project.

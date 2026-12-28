@@ -9,6 +9,7 @@ import functools
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 import pandas as pd
 
@@ -20,6 +21,16 @@ from tracker.periods import period_code
 from tracker.sources import SOURCES
 
 logger = logging.getLogger(__name__)
+
+
+class ShapesNames(NamedTuple):
+    """The names of the two shapes files, one for each size of cell."""
+
+    small: str
+    """The file of the cells of about 45 km."""
+
+    larger: str
+    """The file of the cells of about 120 km."""
 
 
 @dataclass(frozen=True)
@@ -38,36 +49,38 @@ class LayerPeriod:
     last_day: datetime.date
     """The last day that the layer covers."""
 
-    shapes_name: str
-    """The name of the shapes file in `src/static/`."""
+    shapes: ShapesNames
+    """The names of the shapes files in `src/static/`."""
 
 
 @functools.cache
-def shapes_name(static_dir: Path) -> str | None:
-    """The name of the shapes file, or None when it is not in the static folder.
+def shapes_names(static_dir: Path) -> ShapesNames | None:
+    """The names of the shapes files, or None when one is not in the static folder.
 
-    A URL that gives 404 blanks the whole map, so the page offers no layer without
-    the file. The check runs once for each folder: a missing file is logged once.
+    Without the small shapes the map loses its incidents, and without the larger
+    ones the opening view has no cell, so the page offers the layer only with both.
+    The check runs once for each folder: a missing file is logged once.
 
     Args:
         static_dir: The folder of the static files of the app.
     """
-    name: str = gnss_cells.read_table()["file"]
-    if (static_dir / name).is_file():
-        return name
-    logger.warning(
-        "The shapes file %s is not in %s, the GNSS layer is not offered",
-        name,
-        static_dir,
-    )
-    return None
+    table = gnss_cells.read_table()
+    names = ShapesNames(small=table["file"], larger=table["coarse_file"])
+    missing = [name for name in names if not (static_dir / name).is_file()]
+    for name in missing:
+        logger.warning(
+            "The shapes file %s is not in %s, the GNSS layer is not offered",
+            name,
+            static_dir,
+        )
+    return None if missing else names
 
 
 def layer_period(layer: pd.DataFrame | None, days: int | None) -> LayerPeriod | None:
     """The layer of a period, or None when the page has no layer to offer.
 
     There is none when the layer file could not be read, when it has no row for
-    the period, or when the shapes file is missing from the static folder.
+    the period, or when a shapes file is missing from the static folder.
 
     Args:
         layer: `Published.layer`, or None.
@@ -79,15 +92,15 @@ def layer_period(layer: pd.DataFrame | None, days: int | None) -> LayerPeriod | 
     rows = layer.loc[layer["period"] == code]
     if rows.empty:
         return None
-    name = shapes_name(STATIC_DIR)
-    if name is None:
+    shapes = shapes_names(STATIC_DIR)
+    if shapes is None:
         return None
     return LayerPeriod(
         code,
         rows.reset_index(drop=True),
         pd.Timestamp(rows["first_day"].iloc[0]).date(),
         pd.Timestamp(rows["last_day"].iloc[0]).date(),
-        name,
+        shapes,
     )
 
 
@@ -117,7 +130,7 @@ def swatch(level: gnss_look.Level, dark: bool) -> str:
 
 
 def legend(period: LayerPeriod, dark: bool) -> str:
-    """The legend of the layer as Markdown: the signal, the levels, the mark and the source.
+    """The legend of the layer as Markdown: the signal, the sizes, the levels, the mark and the source.
 
     Args:
         period: The layer of the selected period.
@@ -128,12 +141,19 @@ def legend(period: LayerPeriod, dark: bool) -> str:
         for level, text in zip(gnss_look.LEVELS, level_lines(), strict=True)
     )
     signal = gettext(
-        "Share of aircraft-hours with low navigation quality in each H3 cell of "
-        "resolution 4, from %(first)s to %(last)s. The layer shows low navigation "
+        "Share of aircraft-hours with low navigation quality in each cell, "
+        "from %(first)s to %(last)s. The layer shows low navigation "
         "quality, not its cause: it may reflect interference or a fault in the "
         "equipment of an aircraft. An empty area means no data, not no interference.",
         first=formats.day_month_year(period.first_day),
         last=formats.day_month_year(period.last_day),
+    )
+    sizes = gettext(
+        "Zoomed out, the map groups the cells of about 45 km into cells of about "
+        "120 km. The share of a larger cell comes from the sum of its "
+        "aircraft-hours, so a small zone of low navigation quality can disappear, "
+        "and a larger cell can cover places with no data. Zoom in to see the "
+        "smaller cells."
     )
     mark = gettext(
         "Thick outline: %(count)d aircraft-hours or fewer in this period. One "
@@ -141,7 +161,9 @@ def legend(period: LayerPeriod, dark: bool) -> str:
         "high.",
         count=gnss_look.THRESHOLD,
     )
-    return f"{signal}\n\n{levels}\n- {mark}\n\n{SOURCES['stanford'].citation}"
+    return (
+        f"{signal}\n\n{sizes}\n\n{levels}\n- {mark}\n\n{SOURCES['stanford'].citation}"
+    )
 
 
 def warning(period: LayerPeriod, days: int) -> str:
