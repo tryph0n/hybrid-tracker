@@ -1023,13 +1023,17 @@ def test_the_range_holds_the_line_of_a_source_that_stops_in_the_bin_of_the_last_
     assert low < line < high
 
 
-def test_the_count_axis_ends_below_the_stop_texts_and_fits_the_bars_as_with_no_text():
-    busy = pd.concat([weekly_bars(6)] * 6)
+@pytest.mark.parametrize("weeks", [6, 80], ids=["short", "long"])
+def test_the_count_axis_ends_below_the_stop_texts_and_fits_the_bars_as_with_no_text(
+    weeks,
+):
+    busy = pd.concat([weekly_bars(weeks)] * 6)
     line = stop_mark(pd.Timestamp("2026-09-30"), True)
+    names = ("CEDB", "Leiden", "Other")
 
     marked, plain = (
         timeline_chart(busy, config_theme(False), True, marks).layout
-        for marks in ((("CEDB", line), ("Leiden", line)), ())
+        for marks in (tuple((name, line) for name in names), ())
     )
 
     assert marked.yaxis.domain[1] < min(note.y for note in marked.annotations)
@@ -1037,7 +1041,22 @@ def test_the_count_axis_ends_below_the_stop_texts_and_fits_the_bars_as_with_no_t
     assert marked.yaxis.autorangeoptions == plain.yaxis.autorangeoptions
 
 
-def test_a_long_monthly_timeline_keeps_its_height_and_the_stop_text_on_the_right_of_the_line():
+def test_the_room_for_stop_texts_grows_with_their_number():
+    busy = pd.concat([monthly_bars(30)] * 6)
+    line = stop_mark(pd.Timestamp("2026-06-04"), False)
+
+    tops = [
+        timeline_chart(
+            busy, config_theme(False), False, (("CEDB", line),) * texts
+        ).layout.yaxis.domain[1]
+        for texts in (0, 1, 2, 3)
+    ]
+
+    assert tops[0] == 1
+    assert tops[0] > tops[1] > tops[2] > tops[3]
+
+
+def test_a_long_monthly_timeline_puts_the_stop_text_on_the_right_of_the_line():
     line = stop_mark(pd.Timestamp("2026-06-04"), False)
 
     fig = timeline_chart(
@@ -1046,7 +1065,6 @@ def test_a_long_monthly_timeline_keeps_its_height_and_the_stop_text_on_the_right
 
     note = fig.layout.annotations[0]
     assert (note.xanchor, note.xshift) == ("left", 4)
-    assert fig.layout.yaxis.domain[1] == 1
 
 
 def incidents_in(domain, count):
