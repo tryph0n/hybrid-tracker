@@ -1,15 +1,16 @@
-"""The logic of `scripts/measure_memory.py` that needs no container and no browser.
+"""The part of `scripts/measure_memory.py` that needs no container and no browser.
 
-It holds the plan of the page loads that fill the cache of the map, and the read of
-the memory of a container: the parse of its cgroup files and the sum of the ticket.
+It holds the plan of the loads that fill the cache of the map and the read of the
+memory of a container, so that tests can import it without Playwright.
 """
 
 import itertools
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urlencode
 
-from app.filter_query import PERIOD_KEY, SOURCES_KEY
+from app.filter_query import PERIOD_KEY, SOURCES_KEY, share_query
 from tracker.addresses import LANGUAGE_PARAM
 from tracker.display.i18n import LANGUAGES
 from tracker.periods import PERIODS
@@ -26,9 +27,9 @@ DROPPED: tuple[tuple[str, ...], ...] = (
     ("cedb",),
     ("leiden", "eurepoc"),
 )
-"""The sources that each filter variant leaves out. Each variant changes the points
-of the map, so each one is another entry of the cache. EODI is not one: on the
-published data, a map without it is the same map (a count of the entries showed it)."""
+"""The sources that each filter variant leaves out. Each one changes the points of
+the map, so it is another entry of the cache. EODI is not one: on the published
+data, a map without it is the same map."""
 
 
 @dataclass(frozen=True)
@@ -42,158 +43,91 @@ class Combination:
 
     def query(self) -> str:
         """The query string of the address that opens the page on this entry."""
-        pairs = [(PERIOD_KEY, self.period), (LANGUAGE_PARAM, self.language)]
-        if self.dropped:
-            kept = [code for code in SOURCES if code not in self.dropped]
-            pairs.extend((SOURCES_KEY, code) for code in kept)
-        return urlencode(pairs)
+        kept = [code for code in SOURCES if code not in self.dropped]
+        filters = share_query(
+            {PERIOD_KEY: self.period, SOURCES_KEY: kept},
+            {PERIOD_KEY: "all", SOURCES_KEY: list(SOURCES)},
+        )
+        return "&".join(
+            part
+            for part in (filters, urlencode({LANGUAGE_PARAM: self.language}))
+            if part
+        )
 
 
-def session_steps(dark: bool, dropped: tuple[str, ...]) -> list[Combination]:
-    """The entries that one session makes, one widget changed from step to step.
+def plan(count: int) -> list[Combination]:
+    """The entries to load, `count` of them: the 80 of the plan, played again.
 
-    The session opens on the first one, the others follow by the Period selector
-    and the language switch. The layer stays on, so the session adds no map with
-    the layer off after its first. A theme and a filter variant start a session,
-    because a change of either has no simple widget.
+    A session of the plan holds one theme and one filter variant, with each
+    period in English and then in French, so that one widget changes from one
+    step to the next. The plan has more entries than the cache holds and is played
+    in the same order, so after the first pass each step misses the cache.
     """
     periods = list(PERIODS)
-    steps = []
-    for index, language in enumerate(LANGUAGES):
-        order = periods if index % 2 == 0 else periods[::-1]
-        steps.extend(Combination(period, dark, language, dropped) for period in order)
-    return steps
-
-
-def sessions() -> list[list[Combination]]:
-    """The sessions of the fill: each theme with each filter variant."""
-    return [
-        session_steps(dark, dropped)
-        for dropped, dark in itertools.product(DROPPED, (False, True))
+    entries = [
+        Combination(period, dark, language, dropped)
+        for dropped in DROPPED
+        for dark in (False, True)
+        for index, language in enumerate(LANGUAGES)
+        for period in (periods if index % 2 == 0 else periods[::-1])
     ]
+    return list(itertools.islice(itertools.cycle(entries), count))
 
 
-def combinations() -> list[Combination]:
-    """Every entry of the fill, in the order of the sessions."""
-    return list(itertools.chain.from_iterable(sessions()))
-
-
-def load_plan(count: int) -> list[list[Combination]]:
-    """The sessions, played again from the first until `count` steps are made.
-
-    After one pass the cache is full, and each map that a later pass makes
-    pushes out another one: the cache holds the 64 last used, the plan has more
-    entries than that and plays them in the same order, so a map is pushed out
-    before its turn comes again and each step of a later pass misses the cache.
-    """
-    passes = -(-count // len(combinations()))
-    return first_steps(sessions() * passes, count)
-
-
-def first_steps(
-    plan: list[list[Combination]], count: int | None
-) -> list[list[Combination]]:
-    """Cut the sessions after `count` steps in all, all of them when `count` is None."""
-    if count is None:
-        return plan
-    cut = []
-    for steps in plan:
-        if count <= 0:
-            break
-        cut.append(steps[:count])
-        count -= len(steps)
-    return cut
-
-
-def session_picks(loads: list[Combination], count: int) -> list[Combination]:
-    """Pick `count` loads spread over the list, for the sessions open at once."""
-    return [loads[i * len(loads) // count] for i in range(count)]
+def sessions(loads: list[Combination]) -> list[list[Combination]]:
+    """Cut the loads into the sessions that make them: one theme, one filter variant."""
+    return [
+        list(group)
+        for _, group in itertools.groupby(loads, key=lambda c: (c.dark, c.dropped))
+    ]
 
 
 @dataclass(frozen=True)
 class Reading:
-    """What one read of the container gives, in the units of the files."""
+    """The memory of a container in MB of 1024 x 1024 bytes, the unit of its limit."""
 
-    current_bytes: int
-    peak_bytes: int
-    file_mapped_bytes: int
-    rss_file_kb: int
-    oom_kill: int
-    command: str
+    current: float
+    peak: float
+    rss_file: float
+    file_mapped: float
+
+    @property
+    def total(self) -> float:
+        """The sum of the ticket: peak plus RssFile, less file_mapped."""
+        return self.peak + self.rss_file - self.file_mapped
+
+    def describe(self) -> str:
+        """One line with each term, the sum and the side of the threshold."""
+        verdict = "OVER" if self.total > THRESHOLD_MB else "under"
+        return (
+            f"memory.current {self.current:.1f}, memory.peak {self.peak:.1f} + "
+            f"RssFile {self.rss_file:.1f} - file_mapped {self.file_mapped:.1f} = "
+            f"{self.total:.1f} MB (MB = 1024 x 1024 bytes, the unit of the limit of "
+            f"{LIMIT_MB}; threshold {THRESHOLD_MB}: {verdict})"
+        )
 
 
-@dataclass(frozen=True)
-class Result:
-    """The three terms and their sum, in MB (1024 x 1024 bytes)."""
-
-    current_mb: float
-    peak_mb: float
-    rss_file_mb: float
-    file_mapped_mb: float
-    total_mb: float
-    oom_kill: int
-
-
-def parse_report(text: str) -> Reading:
-    """Parse the files of the cgroup of the container and of its app process.
+def read_memory(cgroup: Path, process: Path) -> Reading:
+    """Read the memory of a container from the files of its cgroup and of its process 1.
 
     Args:
-        text: Each file after a line `==<name>`: memory.current, memory.peak,
-            memory.stat, memory.events, status (of process 1) and cmdline.
+        cgroup: The directory of the cgroup of the container.
+        process: The `/proc` directory of the app process.
 
     Raises:
-        ValueError: A file or a field is missing.
+        OSError: A file is missing.
+        ValueError: A field is missing in `memory.stat` or `status`.
     """
-    parts = re.split(r"^==(\S+)\n", text, flags=re.MULTILINE)
-    files = dict(zip(parts[1::2], parts[2::2], strict=True))
 
-    def field(name: str, pattern: str) -> int:
-        match = re.search(pattern, files.get(name, ""), flags=re.MULTILINE)
+    def field(path: Path, pattern: str) -> int:
+        match = re.search(pattern, path.read_text(), flags=re.MULTILINE)
         if match is None:
-            raise ValueError(f"{name}: no {pattern!r} in the report")
+            raise ValueError(f"no {pattern!r} in {path}")
         return int(match.group(1))
 
     return Reading(
-        current_bytes=field("memory.current", r"^(\d+)$"),
-        peak_bytes=field("memory.peak", r"^(\d+)$"),
-        file_mapped_bytes=field("memory.stat", r"^file_mapped (\d+)$"),
-        rss_file_kb=field("status", r"^RssFile:\s+(\d+) kB$"),
-        oom_kill=field("memory.events", r"^oom_kill (\d+)$"),
-        command=files["cmdline"].strip(),
-    )
-
-
-def result_of(reading: Reading) -> Result:
-    """The sum of the ticket: peak plus RssFile, less file_mapped, in MB."""
-    peak = reading.peak_bytes / MB
-    rss_file = reading.rss_file_kb * 1024 / MB
-    file_mapped = reading.file_mapped_bytes / MB
-    return Result(
-        current_mb=reading.current_bytes / MB,
-        peak_mb=peak,
-        rss_file_mb=rss_file,
-        file_mapped_mb=file_mapped,
-        total_mb=peak + rss_file - file_mapped,
-        oom_kill=reading.oom_kill,
-    )
-
-
-def progress(when: str, result: Result) -> str:
-    """The line of a read during a run: it shows if the memory still rises."""
-    return (
-        f"{when}: memory.current {result.current_mb:.1f}, "
-        f"memory.peak {result.peak_mb:.1f}, sum {result.total_mb:.1f} MB"
-    )
-
-
-def report(number: int, result: Result) -> str:
-    """The lines of one run: each term, the sum, the threshold and the stop."""
-    verdict = "OVER" if result.total_mb > THRESHOLD_MB else "under"
-    return (
-        f"run {number}: memory.peak {result.peak_mb:.1f} + RssFile "
-        f"{result.rss_file_mb:.1f} - file_mapped {result.file_mapped_mb:.1f} = "
-        f"{result.total_mb:.1f} MB (MB = 1024 x 1024 bytes, the unit of the "
-        f"limit of {LIMIT_MB}; threshold {THRESHOLD_MB}: {verdict}); "
-        f"oom_kill {result.oom_kill}, "
-        f"{'STOPPED for lack of memory' if result.oom_kill else 'not stopped'}"
+        current=int((cgroup / "memory.current").read_text()) / MB,
+        peak=int((cgroup / "memory.peak").read_text()) / MB,
+        rss_file=field(process / "status", r"^RssFile:\s+(\d+) kB$") * 1024 / MB,
+        file_mapped=field(cgroup / "memory.stat", r"^file_mapped (\d+)$") / MB,
     )

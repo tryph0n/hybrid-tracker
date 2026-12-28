@@ -119,9 +119,10 @@ no mark, or with another group, two workers can take the same port.
 ## Measure the memory
 
 The free plan of the host gives 512 MB of memory and 0.1 CPU. The measure runs the
-image in a container with these limits (`--memory=512m --memory-swap=512m
---cpus=0.1`) and gives the highest memory of three runs. Build the image first,
-from the root of the repository, then run the script with its name:
+image in a container with these limits and without its `HEALTHCHECK` (the host
+ignores it, and it would start a second Python process in the measured cgroup).
+Build the image first, from the root of the repository, then run the script. It
+does three runs and prints the highest sum:
 
 ```bash
 docker build -t hybrid-tracker-memory:local .
@@ -131,25 +132,23 @@ uv run --group browser python scripts/measure_memory.py --image hybrid-tracker-m
 Each run starts a new container, loads the Geography page with the GNSS layer on
 for 180 steps, and then holds five sessions open with the layer on. The 80 steps of
 the plan (each period, both themes, both languages, five filter variants) fill the
-64 entries of the map cache; the next 100 steps play the plan again, and each of
-them misses the cache and pushes out another map, so the memory after a full cache
+64 entries of the map cache; the next 100 play the plan again, and each of them
+misses the cache and pushes out another map, so the memory after a full cache
 shows. A step is a change of the period or of the language in an open session, not
-a new page load: the layer stays on, and the map is the same. Every 20 steps and
-before the sessions, the script prints and stores `memory.current`, `memory.peak`
-and the sum, read from the host. A run takes about 37 minutes (the start and
-warm-up of the app take about 1 minute, a first load about 20 seconds and a change
-of period or language 4 to 10 seconds), so the three runs take about 2 hours. The
-script prints its progress, and each result as soon as its run ends. `--results
-<file>` appends each read and each result to a file as a line of JSON.
+a new page load: the layer stays on, and the map is the same. The script prints the
+memory after each session of the fill and with the five sessions open. It reads the
+files on the host, not with `docker exec`, which would add its own pages to the
+cgroup; this needs Docker with the systemd cgroup driver.
 
 The result is `memory.peak` of the cgroup of the container, plus `RssFile` of the
 app process, minus `file_mapped` of `memory.stat`. The unit is MB of
-1024 x 1024 bytes, as the Docker limit. The line of each run also says whether
-the container was stopped for lack of memory. The threshold is 410 of 512 MB. The
-script removes its container at the end, also after an error, and touches no
-other container, network or image. The loads fill the cache with as many layer-on
-maps as it holds, except for a few maps with the layer off that each new session
-adds. A run of `--loads N` with N under 64 does not give the measure.
+1024 x 1024 bytes, as the Docker limit, and the threshold is 410 of 512 MB. A
+container that the kernel stops for lack of memory ends the run, and the message
+gives its state. `--loads N` with N under 64 does not give the measure.
+
+The script removes its container, named `measure-memory-<hex>`, at the end, also
+after an error, and touches no other container, network or image. After a kill of
+the script, remove the `measure-memory-*` container by hand.
 
 ## Fix a failed check
 

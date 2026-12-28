@@ -1,43 +1,21 @@
 """Measure the memory of the app with the limits of the free host, in a container.
 
-Method (#781, #865): the app image runs in a fresh container with the limits of
-the free plan of the host (512 MB, no swap, 0.1 CPU). A headless browser loads the
-Geography page with the GNSS layer on for each combination of period, theme,
-language and filters, which fills the cache of the map (`FIGURE_CACHE_ENTRIES`
-entries), and goes on for 180 loads (two passes and a half of the 80 steps of the
-plan), so that the maps of a later pass push out those of the first. Then
-`SESSIONS` sessions are open at once with the layer on. A step of the plan is not
-a full page load of the ticket: a session opens the page once and then changes one
-widget (the period or the language) for each next step, which makes the same map
-for the same cost of memory, and keeps the layer on, which a new page load would
-turn off. The memory is read from the host (not with `docker exec`, which adds its
-own pages to the cgroup) every 20 steps and before the sessions, to show if it
-still rises when the cache is full. The result of a run is, in MB of 1024 x 1024 bytes (the unit of the Docker limit):
-
-    memory.peak of the cgroup + RssFile of the app process - file_mapped of memory.stat
-
-The last two terms are the library pages that the host may also count. The result
-of the command is the highest of `--runs` runs. Each run starts a new container and
-removes it at the end, also after an error. The command touches no other container,
-network or image.
-
-Build the image first, from the root of the repository (the build is not part of
-the measure):
+Build the image from the root of the repository (the build is not part of the
+measure), then run the script, which does 3 runs and prints the highest sum:
 
     docker build -t hybrid-tracker-memory:local .
-
-Then run (one command, three runs, about 2 hours: see `docs/checks.md`):
-
     uv run --group browser python scripts/measure_memory.py --image hybrid-tracker-memory:local
 
-The script reuses the page probe and the wait of `scripts/measure_load.py`, which
-measures times of a local process: a container with its cgroup is another way to
-start the app and another figure, so it is a second script and not an option.
+The method, the sum, the duration and the cleanup are in `docs/checks.md`. A step
+of the plan is one change of period or language in an open session, not a new page
+load of the ticket: it makes the same map and keeps the layer on, which a new load
+turns off. This is a second script and not an option of `scripts/measure_load.py`,
+which times a local process: a container with its cgroup is another way to start
+the app and another figure.
 """
 
 import argparse
 import itertools
-import json
 import logging
 import signal
 import subprocess
@@ -46,22 +24,12 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import asdict
 from pathlib import Path
 
 from measure_load import POLL_SECONDS, PROBE, RUN_TIMEOUT_SECONDS
-from memory_core import (
-    Combination,
-    Result,
-    load_plan,
-    parse_report,
-    progress,
-    report,
-    result_of,
-    session_picks,
-)
+from memory_core import Combination, Reading, plan, read_memory, sessions
 from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
 from playwright.sync_api import Error as PlaywrightError
 
@@ -75,17 +43,14 @@ from tracker.periods import PERIODS
 
 logger = logging.getLogger(__name__)
 
-LIMITS = ["--memory=512m", "--memory-swap=512m"]
+LIMITS = ["--memory=512m", "--memory-swap=512m", "--cpus=0.1"]
 SESSIONS = 5
-CPUS = "0.1"
 START_TIMEOUT_SECONDS = 900
 LOAD_ATTEMPTS = 3
 MOUNT_TIMEOUT_MS = 60_000
 RERUN_START_SECONDS = 20
-LABEL = "hybrid-tracker-memory-measure"
 APP_PORT = 8501
 CGROUP_ROOT = Path("/sys/fs/cgroup/system.slice")
-PROGRESS_EVERY = 20
 LOADS = 180
 WARM_UP_DONE = "Warm-up done"
 SHOWN = """() => {
@@ -104,59 +69,46 @@ SHOWN = """() => {
 """True when the map of the page has the fill layers of both sizes of cell."""
 
 
-def docker(*args: str, check: bool = True) -> str:
-    """Run `docker` with these arguments and return its output."""
-    done = subprocess.run(
-        ["docker", *args], capture_output=True, text=True, check=check
-    )
-    return done.stdout
+def docker(*args: str) -> str:
+    """Run `docker` with these arguments and return its output, errors included.
 
-
-@contextmanager
-def container(image: str, cpus: str) -> Iterator[tuple[str, str]]:
-    """Start one container of the image with the limits, remove it at the end.
-
-    The container gets a free port of 127.0.0.1 from Docker and a label, and is
-    removed by its id, so no other container is touched.
-
-    Yields:
-        The id of the container and the address of the app.
+    The app writes its log lines to stderr, so `docker logs` needs both.
     """
-    name = f"measure-memory-{uuid.uuid4().hex[:8]}"
-    ident = docker(
-        "run",
-        "-d",
-        "--name",
-        name,
-        "--label",
-        LABEL,
-        *LIMITS,
-        f"--cpus={cpus}",
-        "-p",
-        f"127.0.0.1::{APP_PORT}",
-        image,
-    ).strip()
-    try:
-        port = docker("port", ident, f"{APP_PORT}/tcp").split(":")[-1].strip()
-        logger.info("container %s (%s) on 127.0.0.1:%s", name, ident[:12], port)
-        yield ident, f"http://127.0.0.1:{port}"
-    finally:
-        docker("rm", "-f", ident, check=False)
-        logger.info("container %s removed", name)
-
-
-def logs(ident: str, *options: str) -> str:
-    """The log of the container: the app writes its lines to stderr."""
     done = subprocess.run(
-        ["docker", "logs", *options, ident],
-        capture_output=True,
-        text=True,
-        check=False,
+        ["docker", *args], capture_output=True, text=True, check=False
     )
     return done.stdout + done.stderr
 
 
-def wait_ready(ident: str, base: str) -> None:
+@contextmanager
+def container(image: str) -> Iterator[tuple[str, str]]:
+    """Start one container of the image with the limits, remove it at the end.
+
+    The name is known before the start, so the container is removed by it also
+    when `docker run` fails or the script is interrupted, and no other container
+    is touched.
+
+    Yields:
+        The name of the container and the address of the app.
+    """
+    name = f"measure-memory-{uuid.uuid4().hex[:8]}"
+    try:
+        # The HEALTHCHECK of the Dockerfile starts a second Python process in the
+        # cgroup (6 to 10 MB), which the free host does not run: it ignores the
+        # HEALTHCHECK, and the first measure (#781) used this flag too.
+        docker(
+            "run", "-d", "--name", name, "--no-healthcheck", *LIMITS,
+            "-p", f"127.0.0.1::{APP_PORT}", image,
+        )  # fmt: skip
+        port = docker("port", name, f"{APP_PORT}/tcp").splitlines()[0].split(":")[-1]
+        logger.info("container %s on 127.0.0.1:%s", name, port)
+        yield name, f"http://127.0.0.1:{port}"
+    finally:
+        docker("rm", "-f", name)
+        logger.info("container %s removed", name)
+
+
+def wait_ready(name: str, base: str) -> None:
     """Wait until the app answers and its warm-up has ended."""
     deadline = time.monotonic() + START_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
@@ -165,58 +117,43 @@ def wait_ready(ident: str, base: str) -> None:
         except (urllib.error.URLError, OSError):
             time.sleep(2)
             continue
-        if WARM_UP_DONE in logs(ident):
+        if WARM_UP_DONE in docker("logs", name):
             return
         time.sleep(2)
-    raise SystemExit(f"The app did not finish its warm-up in time:\n{logs_tail(ident)}")
+    raise SystemExit(
+        f"The app did not finish its warm-up in time:\n{docker('logs', '--tail', '20', name)}"
+    )
 
 
-def logs_tail(ident: str) -> str:
-    """The last lines of the log of the container."""
-    return "\n".join(logs(ident, "--tail", "20").splitlines())
-
-
-def stopped_state(ident: str) -> str:
-    """What Docker says about the stop of the container, for the report."""
+def state(name: str) -> str:
+    """What Docker says about the stop of the container (a memory kill ends it)."""
     return docker(
         "inspect",
         "-f",
-        "running={{.State.Running}} OOMKilled={{.State.OOMKilled}} "
-        "exit={{.State.ExitCode}}",
-        ident,
-        check=False,
+        "running={{.State.Running}} OOMKilled={{.State.OOMKilled}} exit={{.State.ExitCode}}",
+        name,
     ).strip()
 
 
-def read_container(ident: str) -> Result:
-    """Read the cgroup and the app process of a running container from the host.
+def read_container(name: str) -> Reading:
+    """Read the memory of a running container from the host.
 
     The files are read on the host, not with `docker exec`: a process that
     `docker exec` starts joins the cgroup of the container and would add its own
-    pages to the figure.
+    pages to the figure. The cgroup of the container is the one that Docker makes
+    with the systemd cgroup driver.
 
     Raises:
-        SystemExit: The container is not running (it may have been stopped for
-            lack of memory) or its files are not where Docker with the systemd
-            cgroup driver puts them; the state that Docker gives is in the message.
+        SystemExit: The container is stopped (a kill for lack of memory ends it) or
+            its files are not where that driver puts them; the state is in the message.
     """
-    state = docker("inspect", "-f", "{{.Id}} {{.State.Pid}}", ident, check=False)
-    full_id, _, pid = state.strip().partition(" ")
-    cgroup = CGROUP_ROOT / f"docker-{full_id}.scope"
-    process = Path("/proc") / pid
-    names = ["memory.current", "memory.peak", "memory.stat", "memory.events"]
+    ident, pid = docker("inspect", "-f", "{{.Id}} {{.State.Pid}}", name).split()
     try:
-        text = "".join(f"=={name}\n{(cgroup / name).read_text()}" for name in names)
-        text += f"==status\n{(process / 'status').read_text()}"
-        text += f"==cmdline\n{(process / 'cmdline').read_text().replace(chr(0), ' ')}\n"
-    except OSError as error:
+        return read_memory(CGROUP_ROOT / f"docker-{ident}.scope", Path("/proc") / pid)
+    except (OSError, ValueError) as error:
         raise SystemExit(
-            f"Cannot read the container ({stopped_state(ident)}): {error}"
+            f"Cannot read the container ({state(name)}): {error}"
         ) from error
-    reading = parse_report(text)
-    if "streamlit" not in reading.command:
-        raise SystemExit(f"Process 1 is not the app: {reading.command!r}")
-    return result_of(reading)
 
 
 def open_page(
@@ -333,19 +270,8 @@ def change_to(page: Page, before: Combination, step: Combination) -> None:
     wait_rerun(page, f"change to {step}")
 
 
-def fill_session(
-    browser: Browser,
-    base: str,
-    steps: list[Combination],
-    done: int,
-    total: int,
-    after_step: Callable[[int], None],
-) -> int:
-    """Run one session of the fill, with the layer on from its first step.
-
-    Returns:
-        The number of steps done in all, after this session.
-    """
+def fill_session(browser: Browser, base: str, steps: list[Combination]) -> None:
+    """Run one session of the fill, with the layer on from its first step."""
     first = steps[0]
     started = time.monotonic()
     context, page = open_page(browser, f"{base}/{MAP_PATH}?{first.query()}", first.dark)
@@ -353,27 +279,14 @@ def fill_session(
         wait_idle([page], f"load {first}")
         switch_layer_on(page)
         require_layer([page], f"load {first}")
-        done += 1
-        logger.info(
-            "fill %d of %d: %.1f s, %s", done, total, time.monotonic() - started, first
-        )
-        after_step(done)
+        logger.info("%.1f s, %s", time.monotonic() - started, first)
         for before, step in itertools.pairwise(steps):
             started = time.monotonic()
             change_to(page, before, step)
             if not layer_is_on(page):
                 raise SystemExit(f"{step}: the layer went off after the change")
             require_layer([page], f"step {step}")
-            done += 1
-            logger.info(
-                "fill %d of %d: %.1f s, %s",
-                done,
-                total,
-                time.monotonic() - started,
-                step,
-            )
-            after_step(done)
-        return done
+            logger.info("%.1f s, %s", time.monotonic() - started, step)
     finally:
         context.close()
 
@@ -403,52 +316,35 @@ def sessions_open(
             context.close()
 
 
-def store(path: Path | None, record: dict[str, object]) -> None:
-    """Append one record to the results file as a line of JSON, when there is one."""
-    if path:
-        with path.open("a") as sink:
-            sink.write(json.dumps(record) + "\n")
-
-
-def one_run(
-    browser: Browser,
-    image: str,
-    plan: list[list[Combination]],
-    number: int,
-    results: Path | None,
-) -> Result:
+def one_run(browser: Browser, image: str, number: int, loads: int) -> Reading:
     """One run: a new container, the cache fill, the sessions, the read.
 
-    Every `PROGRESS_EVERY` steps and before the sessions, the memory is read,
-    printed and stored, to show if it still rises when the cache is full.
+    The memory is printed after each session of the fill, to show if it still
+    rises when the cache is full.
     """
-
-    def note(when: str, ident: str) -> None:
-        result = read_container(ident)
-        print(progress(when, result), flush=True)
-        store(results, {"run": number, "when": when, **asdict(result)})
-
-    with container(image, CPUS) as (ident, base):
+    steps = plan(loads)
+    with container(image) as (name, base):
         try:
-            wait_ready(ident, base)
-            total = sum(len(steps) for steps in plan)
+            wait_ready(name, base)
             done = 0
-
-            def after_step(done: int) -> None:
-                if done % PROGRESS_EVERY == 0:
-                    note(f"run {number}, after step {done}", ident)
-
-            for steps in plan:
-                done = fill_session(browser, base, steps, done, total, after_step)
-            note(f"run {number}, before the sessions", ident)
-            with sessions_open(
-                browser,
-                base,
-                session_picks([c for steps in plan for c in steps], SESSIONS),
-            ):
-                return read_container(ident)
+            for session in sessions(steps):
+                fill_session(browser, base, session)
+                done += len(session)
+                reading = read_container(name)
+                print(
+                    f"run {number}, after {done} steps: {reading.describe()}",
+                    flush=True,
+                )
+            picks = [steps[i * len(steps) // SESSIONS] for i in range(SESSIONS)]
+            with sessions_open(browser, base, picks):
+                reading = read_container(name)
+            print(
+                f"run {number}, with {SESSIONS} sessions open: {reading.describe()}",
+                flush=True,
+            )
+            return reading
         except BaseException:
-            logger.error("the run failed; the container: %s", stopped_state(ident))
+            logger.error("the run failed; the container: %s", state(name))
             raise
 
 
@@ -461,35 +357,24 @@ def main() -> None:
         "--loads",
         type=int,
         default=LOADS,
-        help="The number of page loads of the fill (a short proof is not a measure "
-        f"under {FIGURE_CACHE_ENTRIES}; the default is {LOADS})",
-    )
-    parser.add_argument(
-        "--results", type=Path, help="Append each result here as a line of JSON"
+        help=f"The number of steps of the fill (under {FIGURE_CACHE_ENTRIES} the "
+        f"cache is not full and the figure is not the measure; default {LOADS})",
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
-    plan = load_plan(args.loads)
-    steps = sum(len(session) for session in plan)
-    if steps < FIGURE_CACHE_ENTRIES:
-        logger.warning(
-            "only %d steps: the cache is not full, the figure is not the measure",
-            steps,
-        )
-    results = []
+    if args.loads < FIGURE_CACHE_ENTRIES:
+        logger.warning("only %d steps: the figure is not the measure", args.loads)
+    readings = []
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         try:
             for number in range(1, args.runs + 1):
-                result = one_run(browser, args.image, plan, number, args.results)
-                results.append(result)
-                print(report(number, result), flush=True)
-                store(args.results, {"run": number, "when": "final", **asdict(result)})
+                readings.append(one_run(browser, args.image, number, args.loads))
         finally:
             browser.close()
-    highest = max(results, key=lambda result: result.total_mb)
-    print(f"highest of {len(results)} runs: {highest.total_mb:.1f} MB", flush=True)
+    highest = max(readings, key=lambda reading: reading.total)
+    print(f"highest of {len(readings)} runs: {highest.describe()}", flush=True)
 
 
 if __name__ == "__main__":
