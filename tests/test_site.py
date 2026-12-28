@@ -992,3 +992,16 @@ def test_a_table_with_no_row_gives_no_element():
         table_html(pd.DataFrame({"Month": pd.Series(dtype=str)}), "L", "N", "T", "H")
         == ""
     )
+
+
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_each_title_of_the_newest_incidents_is_in_an_element_marked_english(
+    built, code
+):
+    text = (built / code / "index.html").read_text(encoding="utf-8")
+    items = LATEST_SECTION.search(text).group(2)
+
+    titles = re.findall(r'<span class="title" lang="en">([^<]*)</span>', items)
+
+    assert [html.unescape(title) for title in titles] == LATEST_TITLES
+    assert items.count('class="title"') == len(LATEST_TITLES)

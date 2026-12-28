@@ -299,19 +299,19 @@ def steps_table(listed_sources: list[str]) -> pd.DataFrame:
         listed_sources: The sources of the Sources table.
 
     Returns:
-        A table with the columns Source, Step and Rows left.
+        A table with the columns Short name, Step and Rows left.
     """
     return pd.DataFrame(
         [
             {
-                "Source": SOURCE_NAMES[step.source],
+                "Short name": SOURCE_NAMES[step.source],
                 "Step": str(step.step),
                 "Rows left": step.rows_left,
             }
             for step in STEPS
             if all_listed((step.source,), listed_sources)
         ],
-        columns=["Source", "Step", "Rows left"],
+        columns=["Short name", "Step", "Rows left"],
     )
 
 
@@ -367,7 +367,7 @@ def measured_section(listed_sources: list[str]) -> None:
                 ),
                 hide_index=True,
                 column_config={
-                    "Source": gettext("Source"),
+                    "Short name": gettext("Short name"),
                     "Step": gettext("Step"),
                     "Rows left": st.column_config.NumberColumn(
                         gettext("Rows left"), format=formats.count_format()

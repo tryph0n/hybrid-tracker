@@ -9,8 +9,8 @@ import streamlit as st
 
 from app.blocks import TEXT_WIDTH
 from app.data_sections import MATCH_RECORD_URL, Item, section_link, shown
-from app.sidebar import PERIOD_LABELS
 from tracker.display.i18n import lazy_gettext
+from tracker.display.labels import PERIOD_LABELS
 from tracker.sources import DOCS_URL
 
 

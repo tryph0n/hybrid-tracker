@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 14:25+0100\n"
+"POT-Creation-Date: 2026-12-28 06:19+0100\n"
 "PO-Revision-Date: 2026-12-23 00:28+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -61,7 +61,7 @@ msgstr ""
 msgid "No incident matches these filters."
 msgstr "Aucun incident ne correspond à ces filtres."
 
-#: src/app/blocks.py:632 src/app/sidebar.py:294
+#: src/app/blocks.py:632 src/app/sidebar.py:288
 msgid "Reset filters"
 msgstr "Réinitialiser les filtres"
 
@@ -415,11 +415,11 @@ msgstr ""
 "Filtres des sources d’événements, avec les lignes restantes après chaque "
 "étape"
 
-#: src/app/data_limits.py:370 src/tracker/display/labels.py:88
-#: src/tracker/display/unused_sources.py:251 src/tracker/display/views.py:1552
-#: src/tracker/display/views.py:1707
-msgid "Source"
-msgstr "Source"
+#: src/app/data_limits.py:370 src/app/source_shares.py:67
+#: src/tracker/display/views.py:1569 src/tracker/display/views.py:1725
+#: src/tracker/display/views.py:1730 src/tracker/display/views.py:1778
+msgid "Short name"
+msgstr "Nom court"
 
 #: src/app/data_limits.py:371
 msgid "Step"
@@ -701,7 +701,7 @@ msgstr ""
 "dans la liste GeoNames. Il garde son niveau, parce que sa source ne donne"
 " que le nom."
 
-#: src/app/data_sections.py:24 src/app/sidebar.py:203
+#: src/app/data_sections.py:24 src/app/sidebar.py:197
 msgid "Sources"
 msgstr "Sources"
 
@@ -745,12 +745,12 @@ msgstr "Sources non utilisées"
 msgid "Homepage"
 msgstr "Page web"
 
-#: src/app/data_sources.py:61 src/tracker/display/views.py:1553
+#: src/app/data_sources.py:61 src/tracker/display/views.py:1571
 msgid "Update"
 msgstr "Mise à jour"
 
 #: src/app/data_sources.py:63 src/app/page_credits.py:30
-#: src/tracker/display/views.py:1559
+#: src/tracker/display/views.py:1577
 msgid "Licence"
 msgstr "Licence"
 
@@ -1009,8 +1009,8 @@ msgstr "Pays touchés, avec les incidents de chacun"
 
 #: src/app/overview.py:434 src/app/page_countries.py:146
 #: src/app/page_countries.py:280 src/tracker/display/chart_tables.py:157
-#: src/tracker/display/labels.py:79 src/tracker/display/labels.py:92
-#: src/tracker/display/views.py:1176
+#: src/tracker/display/labels.py:79 src/tracker/display/labels.py:100
+#: src/tracker/display/views.py:1194
 msgid "Country"
 msgstr "Pays"
 
@@ -1089,7 +1089,7 @@ msgid "To report a vulnerability, read the [security policy]({url})."
 msgstr "Pour signaler une vulnérabilité, lisez la [politique de sécurité]({url})."
 
 #: src/app/page_actors.py:47 src/app/page_actors.py:93
-#: src/tracker/display/labels.py:103
+#: src/tracker/display/labels.py:111
 msgid "Actors"
 msgstr "Acteurs"
 
@@ -1546,14 +1546,13 @@ msgstr ""
 "fois."
 
 #: src/app/page_data.py:377
-msgid ""
-"Counts over time follow the coverage of each source, shown in the chart "
-"above."
+#, python-format
+msgid "Counts over time follow the coverage of each source: see %(coverage)s."
 msgstr ""
-"Les décomptes dans le temps suivent la couverture de chaque source, "
-"montrée dans le graphique ci-dessus."
+"Les décomptes dans le temps suivent la couverture de chaque source : "
+"voir la section %(coverage)s."
 
-#: src/app/page_data.py:384
+#: src/app/page_data.py:385
 msgid ""
 "Some dates are to the month or the year only: the event is dated the 1st "
 "of the month that the source gives, or 1 January when the source gives "
@@ -1563,7 +1562,7 @@ msgstr ""
 " est daté du 1er du mois que donne la source, ou du 1er janvier quand la "
 "source donne l’année seule."
 
-#: src/app/page_data.py:411
+#: src/app/page_data.py:412
 #, python-format
 msgid ""
 "To report an error in the data, [open a Data error issue](%(url)s): the "
@@ -1573,7 +1572,7 @@ msgstr ""
 "error](%(url)s) : le formulaire demande les champs qu’une correction "
 "exige."
 
-#: src/app/page_data.py:419
+#: src/app/page_data.py:420
 msgid ""
 "Report an error in the source data to that source. For a daily source, "
 "the next refresh brings the fix. A frozen snapshot changes only with a "
@@ -1584,12 +1583,12 @@ msgstr ""
 "correction. Un instantané figé ne change qu’avec une nouvelle version de "
 "la source."
 
-#: src/app/page_data.py:431
+#: src/app/page_data.py:432
 #, python-brace-format
 msgid "Open dataset: CC BY 4.0, on the Hub as {dataset}"
 msgstr "Jeu de données ouvert : CC BY 4.0, sur le Hub sous le nom {dataset}"
 
-#: src/app/page_data.py:437
+#: src/app/page_data.py:438
 #, python-brace-format
 msgid "NonCommercial dataset: CC BY-NC 4.0, on the Hub as {dataset}"
 msgstr ""
@@ -1730,35 +1729,19 @@ msgstr ""
 msgid "Use the filters."
 msgstr "Utilisez les filtres."
 
-#: src/app/sidebar.py:41
-msgid "All time"
-msgstr "Toute la période"
-
-#: src/app/sidebar.py:42
-msgid "Last 12 months"
-msgstr "12 derniers mois"
-
-#: src/app/sidebar.py:43
-msgid "Last 90 days"
-msgstr "90 derniers jours"
-
-#: src/app/sidebar.py:44 src/tracker/display/texts.py:49
-msgid "Last 30 days"
-msgstr "30 derniers jours"
-
-#: src/app/sidebar.py:190
+#: src/app/sidebar.py:184
 msgid "Filters"
 msgstr "Filtres"
 
-#: src/app/sidebar.py:192
+#: src/app/sidebar.py:186
 msgid "This page does not use the filters"
 msgstr "Cette page n’utilise pas les filtres"
 
-#: src/app/sidebar.py:195
+#: src/app/sidebar.py:189
 msgid "Period"
 msgstr "Période"
 
-#: src/app/sidebar.py:207
+#: src/app/sidebar.py:201
 msgid ""
 "The full names are in the column Short name of the Sources table on the "
 "Data and method page."
@@ -1766,15 +1749,15 @@ msgstr ""
 "Les noms complets sont dans la colonne Nom court du tableau Sources de la"
 " page Données et méthode."
 
-#: src/app/sidebar.py:229
+#: src/app/sidebar.py:223
 msgid "Actor"
 msgstr "Acteur"
 
-#: src/app/sidebar.py:232
+#: src/app/sidebar.py:226
 msgid "All events"
 msgstr "Tous les événements"
 
-#: src/app/sidebar.py:234
+#: src/app/sidebar.py:228
 msgid ""
 "A state that a source links to the event. Empty keeps every event, also "
 "those with no state named."
@@ -1782,15 +1765,15 @@ msgstr ""
 "Un État qu’une source relie à l’événement. Vide, le filtre garde chaque "
 "événement, aussi ceux sans État nommé."
 
-#: src/app/sidebar.py:245
+#: src/app/sidebar.py:239
 msgid "Who links the event to the actor. Every level is shown by default."
 msgstr "Qui relie l’événement à l’acteur. Chaque niveau est affiché par défaut."
 
-#: src/app/sidebar.py:251 src/tracker/display/views.py:1874
+#: src/app/sidebar.py:245 src/tracker/display/views.py:1892
 msgid "Event status"
 msgstr "Statut de l’événement"
 
-#: src/app/sidebar.py:255
+#: src/app/sidebar.py:249
 msgid ""
 "Dismissed events (a source or an authority denies that the incident "
 "happened) are hidden by default."
@@ -1798,11 +1781,11 @@ msgstr ""
 "Les événements rejetés (une source ou une autorité nie que l’incident ait"
 " eu lieu) sont masqués par défaut."
 
-#: src/app/sidebar.py:262
+#: src/app/sidebar.py:256
 msgid "Countries"
 msgstr "Pays"
 
-#: src/app/sidebar.py:265
+#: src/app/sidebar.py:259
 msgid "All countries"
 msgstr "Tous les pays"
 
@@ -1821,11 +1804,6 @@ msgstr ""
 "Chaque cellule donne le nombre de lignes d’une source dans un domaine. Un"
 " incident qui a des lignes de deux sources compte dans la cellule de "
 "chaque source. Vide : la source ne contient aucune ligne dans ce domaine."
-
-#: src/app/source_shares.py:67 src/tracker/display/views.py:1551
-#: src/tracker/display/views.py:1712 src/tracker/display/views.py:1760
-msgid "Short name"
-msgstr "Nom court"
 
 #: src/app/source_shares.py:97
 msgid "Share of events by date precision"
@@ -2913,7 +2891,7 @@ msgstr "Semaine du"
 msgid "Month"
 msgstr "Mois"
 
-#: src/tracker/display/chart_tables.py:124 src/tracker/display/labels.py:97
+#: src/tracker/display/chart_tables.py:124 src/tracker/display/labels.py:105
 msgid "Domain"
 msgstr "Domaine"
 
@@ -3249,7 +3227,7 @@ msgstr "Année"
 msgid "Exact"
 msgstr "Exact"
 
-#: src/tracker/display/labels.py:78 src/tracker/display/labels.py:93
+#: src/tracker/display/labels.py:78 src/tracker/display/labels.py:101
 msgid "Place"
 msgstr "Lieu"
 
@@ -3262,100 +3240,121 @@ msgid "Region"
 msgstr "Région"
 
 #: src/tracker/display/labels.py:87
+msgid "All time"
+msgstr "Toute la période"
+
+#: src/tracker/display/labels.py:88
+msgid "Last 12 months"
+msgstr "12 derniers mois"
+
+#: src/tracker/display/labels.py:89
+msgid "Last 90 days"
+msgstr "90 derniers jours"
+
+#: src/tracker/display/labels.py:90 src/tracker/display/texts.py:49
+msgid "Last 30 days"
+msgstr "30 derniers jours"
+
+#: src/tracker/display/labels.py:95
 msgid "Event id"
 msgstr "Identifiant de l’événement"
 
-#: src/tracker/display/labels.py:89
+#: src/tracker/display/labels.py:96 src/tracker/display/unused_sources.py:251
+#: src/tracker/display/views.py:1570
+msgid "Source"
+msgstr "Source"
+
+#: src/tracker/display/labels.py:97
 msgid "Date"
 msgstr "Date"
 
-#: src/tracker/display/labels.py:90
+#: src/tracker/display/labels.py:98
 msgid "End date"
 msgstr "Date de fin"
 
-#: src/tracker/display/labels.py:91
+#: src/tracker/display/labels.py:99
 msgid "Date precision"
 msgstr "Précision de la date"
 
-#: src/tracker/display/labels.py:94
+#: src/tracker/display/labels.py:102
 msgid "Latitude"
 msgstr "Latitude"
 
-#: src/tracker/display/labels.py:95
+#: src/tracker/display/labels.py:103
 msgid "Longitude"
 msgstr "Longitude"
 
-#: src/tracker/display/labels.py:96
+#: src/tracker/display/labels.py:104
 msgid "Place precision"
 msgstr "Précision du lieu"
 
-#: src/tracker/display/labels.py:98
+#: src/tracker/display/labels.py:106
 msgid "Category"
 msgstr "Catégorie"
 
-#: src/tracker/display/labels.py:99
+#: src/tracker/display/labels.py:107
 msgid "Subcategory"
 msgstr "Sous-catégorie"
 
-#: src/tracker/display/labels.py:100
+#: src/tracker/display/labels.py:108
 msgid "What"
 msgstr "Titre"
 
-#: src/tracker/display/labels.py:101
+#: src/tracker/display/labels.py:109
 msgid "Status"
 msgstr "Statut"
 
-#: src/tracker/display/labels.py:102
+#: src/tracker/display/labels.py:110
 msgid "Drone presence"
 msgstr "Présence de drones"
 
-#: src/tracker/display/labels.py:104
+#: src/tracker/display/labels.py:112
 msgid "Threat actor"
 msgstr "Acteur de la menace"
 
-#: src/tracker/display/labels.py:105
+#: src/tracker/display/labels.py:113
 msgid "Attribution"
 msgstr "Attribution"
 
-#: src/tracker/display/labels.py:106
+#: src/tracker/display/labels.py:114
 msgid "Attributed by"
 msgstr "Attribué par"
 
-#: src/tracker/display/labels.py:107 src/tracker/display/views.py:1560
+#: src/tracker/display/labels.py:115 src/tracker/display/views.py:1578
 msgid "Link"
 msgstr "Lien"
 
-#: src/tracker/display/labels.py:108
+#: src/tracker/display/labels.py:116
 msgid "Incident id"
 msgstr "Identifiant de l’incident"
 
-#: src/tracker/display/labels.py:109
+#: src/tracker/display/labels.py:117
 msgid "Sources in this cluster"
 msgstr "Sources de ce regroupement"
 
-#: src/tracker/display/labels.py:110
+#: src/tracker/display/labels.py:118
 msgid "First source of the cluster"
 msgstr "Première source du regroupement"
 
-#: src/tracker/display/labels.py:117
+#: src/tracker/display/labels.py:125
 msgid "The event itself is established."
 msgstr "L’événement lui-même est établi."
 
-#: src/tracker/display/labels.py:119
+#: src/tracker/display/labels.py:127
 msgid "The source records the event as reported, not as confirmed."
 msgstr "La source enregistre l’événement comme signalé, non comme confirmé."
 
-#: src/tracker/display/labels.py:122
+#: src/tracker/display/labels.py:130
 msgid "The source or an authority denies that the incident happened."
 msgstr "La source ou une autorité nie que l’incident ait eu lieu."
 
-#: src/tracker/display/labels.py:127
+#: src/tracker/display/labels.py:135
 msgid "A government, prosecutor, court or intelligence service named the state."
 msgstr ""
 "Un gouvernement, un parquet, un tribunal ou un service de renseignement a"
 " nommé l’État."
 
-#: src/tracker/display/labels.py:130
+#: src/tracker/display/labels.py:138
 msgid ""
 "Analysts, security researchers, the media, the target or a third party "
 "name the state, or the source does not say who does."
@@ -3363,11 +3362,11 @@ msgstr ""
 "Des analystes, des chercheurs en sécurité, les médias, la cible ou un "
 "tiers nomment l’État, ou la source ne dit pas qui le nomme."
 
-#: src/tracker/display/labels.py:133
+#: src/tracker/display/labels.py:141
 msgid "A group claimed the act and declares its allegiance."
 msgstr "Un groupe a revendiqué l’acte et déclare son allégeance."
 
-#: src/tracker/display/labels.py:135
+#: src/tracker/display/labels.py:143
 msgid ""
 "No source attributes the event to a state: no state named, or suspicion "
 "only."
@@ -3375,11 +3374,11 @@ msgstr ""
 "Aucune source n’attribue l’événement à un État : aucun État nommé, ou "
 "simple soupçon."
 
-#: src/tracker/display/labels.py:223
+#: src/tracker/display/labels.py:231
 msgid "Daily refresh"
 msgstr "Actualisation quotidienne"
 
-#: src/tracker/display/labels.py:224
+#: src/tracker/display/labels.py:232
 msgid "Frozen snapshot"
 msgstr "Instantané figé"
 
@@ -4651,7 +4650,7 @@ msgstr "Raison"
 msgid "not checked"
 msgstr "non vérifié"
 
-#: src/tracker/display/views.py:1017
+#: src/tracker/display/views.py:1035
 #, python-format
 msgid ""
 "%(domain)s<br>%(total)s incident: %(solid)s name only %(country)s, "
@@ -4669,12 +4668,12 @@ msgstr[2] ""
 "%(domain)s<br>%(total)s incidents : %(solid)s ne nommant que ce pays "
 "(%(country)s), %(hatched)s nommant aussi d’autres pays"
 
-#: src/tracker/display/views.py:1039
+#: src/tracker/display/views.py:1057
 #, python-format
 msgid "%(country)s<br>%(incidents)s, %(no_point)s"
 msgstr "%(country)s<br>%(incidents)s, %(no_point)s"
 
-#: src/tracker/display/views.py:1042
+#: src/tracker/display/views.py:1060
 #, python-format
 msgid "%(total)s incident"
 msgid_plural "%(total)s incidents"
@@ -4682,68 +4681,68 @@ msgstr[0] "%(total)s incident"
 msgstr[1] "%(total)s incidents"
 msgstr[2] "%(total)s incidents"
 
-#: src/tracker/display/views.py:1048
+#: src/tracker/display/views.py:1066
 #, python-format
 msgid "%(count)s with no point on the map"
 msgstr "%(count)s sans point sur la carte"
 
-#: src/tracker/display/views.py:1177
+#: src/tracker/display/views.py:1195
 msgid "All incidents of the country"
 msgstr "Tous les incidents du pays"
 
-#: src/tracker/display/views.py:1178
+#: src/tracker/display/views.py:1196
 msgid "No point, all domains"
 msgstr "Sans point, tous domaines"
 
-#: src/tracker/display/views.py:1554 src/tracker/display/views.py:1761
+#: src/tracker/display/views.py:1572 src/tracker/display/views.py:1779
 msgid "Rows"
 msgstr "Lignes"
 
-#: src/tracker/display/views.py:1555
+#: src/tracker/display/views.py:1573
 msgid "Downloaded"
 msgstr "Téléchargement"
 
-#: src/tracker/display/views.py:1556
+#: src/tracker/display/views.py:1574
 msgid "Updated by source"
 msgstr "Mise à jour par la source"
 
-#: src/tracker/display/views.py:1557 src/tracker/display/views.py:1713
+#: src/tracker/display/views.py:1575 src/tracker/display/views.py:1731
 msgid "From"
 msgstr "Début"
 
-#: src/tracker/display/views.py:1558 src/tracker/display/views.py:1714
+#: src/tracker/display/views.py:1576 src/tracker/display/views.py:1732
 msgid "To"
 msgstr "Fin"
 
-#: src/tracker/display/views.py:1762
+#: src/tracker/display/views.py:1780
 msgid "Added"
 msgstr "Ajoutées"
 
-#: src/tracker/display/views.py:1763
+#: src/tracker/display/views.py:1781
 msgid "Removed"
 msgstr "Retirées"
 
-#: src/tracker/display/views.py:1764
+#: src/tracker/display/views.py:1782
 msgid "Newest event"
 msgstr "Événement le plus récent"
 
-#: src/tracker/display/views.py:1765
+#: src/tracker/display/views.py:1783
 msgid "Last fetch"
 msgstr "Dernière récupération"
 
-#: src/tracker/display/views.py:1770
+#: src/tracker/display/views.py:1788
 msgid "Code"
 msgstr "Code"
 
-#: src/tracker/display/views.py:1771
+#: src/tracker/display/views.py:1789
 msgid "Label"
 msgstr "Libellé"
 
-#: src/tracker/display/views.py:1772
+#: src/tracker/display/views.py:1790
 msgid "Meaning"
 msgstr "Signification"
 
-#: src/tracker/display/views.py:1850
+#: src/tracker/display/views.py:1868
 #, python-format
 msgid "Categories: %(names)s."
 msgstr "Catégories : %(names)s."
@@ -4782,6 +4781,8 @@ msgstr ""
 msgid "cases that EUvsDisinfo records as disinformation, by day"
 msgstr "des cas qu’EUvsDisinfo enregistre comme de la désinformation, par jour"
 
-#: src/tracker/sources/stanford.py:922
-msgid "GNSS interference by day"
-msgstr "des mesures d’interférences GNSS par jour"
+#: src/tracker/sources/stanford.py:923
+msgid "daily measures of interference with satellite navigation (GNSS)"
+msgstr ""
+"des mesures quotidiennes d’interférences avec la navigation par satellite "
+"(GNSS)"

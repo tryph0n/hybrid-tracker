@@ -286,9 +286,11 @@ def disinformation_section() -> list[str]:
         "",
         (
             "- `countries_discussed` holds the countries that the claim is "
-            "about, not the place of an attack. A region (for example `EU` or "
-            "`Europe`) or a former state (for example `USSR`) gives no country "
-            "code, so a case that names only these has an empty cell."
+            "about, not the place of an attack. `Baltic states` gives three codes, "
+            "and a part of Georgia (`Georgian region of Abkhazia`) gives the "
+            "code of Georgia. Any other region (for example `EU`) and a former "
+            "state (for example `USSR`) give no code, so a case that names only "
+            "these has an empty cell."
         ),
         (
             "- `title` is the headline of the case as EUvsDisinfo writes it. It "

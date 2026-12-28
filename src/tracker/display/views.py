@@ -22,11 +22,12 @@ import pandas as pd
 
 from tracker import periods
 from tracker.display import formats
-from tracker.display.i18n import gettext, lazy_gettext, ngettext
+from tracker.display.i18n import LazyString, gettext, lazy_gettext, ngettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     ATTRIBUTION_MEANINGS,
     CATEGORY_LABELS,
+    DATE_PRECISION_LABELS,
     DOMAIN_LABELS,
     DRONE_PRESENCE_LABELS,
     EVENT_STATUS_LABELS,
@@ -449,7 +450,8 @@ class Panel:
     words (a key of `PANEL_WORDS`), the words of the table, and for the
     latitude and longitude (`PANEL_COORDINATES`), their text with the decimal mark
     of the page language, and for `date` and `end_date` (`PANEL_DATES`), their text
-    at the precision of the row.
+    at the precision of the row, and for `geo_precision` and `date_precision`
+    (`PANEL_PRECISIONS`), the word of the value, empty when the value is empty.
     """
 
     n_sources: int
@@ -471,6 +473,18 @@ PANEL_WORDS = {
 PANEL_COORDINATES = ("lat", "lon")
 
 PANEL_DATES = ("date", "end_date")
+
+PANEL_PRECISIONS = {
+    "geo_precision": PLACE_PRECISION_LABELS,
+    "date_precision": DATE_PRECISION_LABELS,
+}
+"""The label map of each precision that the panel shows as a word. They are not in
+`PANEL_WORDS`: the Incidents table has no column for them."""
+
+
+def precision_word(labels: dict[str, LazyString], value: str) -> str:
+    """The word of a precision in the language of the page; an empty value stays empty."""
+    return str(labels[value]) if value else ""
 
 
 def field_text(value: Any) -> str:
@@ -547,6 +561,10 @@ def incident_panel(
             | {
                 column: date_text(row[column], row["date_precision"])
                 for column in PANEL_DATES
+            }
+            | {
+                column: precision_word(labels, field_text(row[column]))
+                for column, labels in PANEL_PRECISIONS.items()
             }
             for _, row in rows.iterrows()
         ],
@@ -1704,7 +1722,7 @@ def place_precision_table(events: pd.DataFrame, sources: Sequence[str]) -> pd.Da
     counts = source_counts(events, sources, "geo_precision", GEO_PRECISIONS)
     labels = translated(PLACE_PRECISION_LABELS)
     return by_short_name(counts).rename(
-        columns={"Short name": gettext("Source"), **labels}
+        columns={"Short name": gettext("Short name"), **labels}
     )
 
 

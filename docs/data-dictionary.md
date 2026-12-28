@@ -162,7 +162,7 @@ one incident can have two ids.
 ## GNSS interference
 
 GNSS is satellite navigation, such as GPS. The Stanford GPS Lab counts the aircraft
-that report a poor position from it, which can be a sign of interference. The table
+with low navigation quality, which can be a sign of interference. The table
 `gnss_interference` gives these counts by day and by cell of the H3 grid
 (resolution 4, 1,770 km2 on average), for the cells whose centre is in latitude
 {{ lat_range }} and longitude {{ lon_range }}.
@@ -214,7 +214,7 @@ Force of the European External Action Service. The table holds its cases dated f
 | --- | --- |
 | `case_id` | The identifier of the case at EUvsDisinfo, as text. |
 | `day` | The date of the case, as EUvsDisinfo gives it. |
-| `countries_discussed` | The countries that the claim is about, not the place of an attack: alpha-2 codes (ISO 3166-1, plus `XK` for Kosovo) joined by `;`. A region (for example `EU`) or a former state (for example `USSR`) gives no code, so a case that names only these has an empty cell. |
+| `countries_discussed` | The countries that the claim is about, not the place of an attack: alpha-2 codes (ISO 3166-1, plus `XK` for Kosovo) joined by `;`. `Baltic states` gives three codes (`EE`, `LV`, `LT`), and a part of Georgia (`Georgian region of Abkhazia`) gives the code of Georgia (`GE`). Any other region (for example `EU`) and a former state (for example `USSR`) give no code, so a case that names only these has an empty cell. |
 | `title` | The headline of the case as EUvsDisinfo writes it. It sums up the claim, and it is not a statement of fact. |
 | `url` | The page of the case on `euvsdisinfo.eu`. |
 

@@ -374,8 +374,9 @@ def count_limits(listed_sources: list[str]) -> list[str]:
         Item(
             (),
             lazy_gettext(
-                "Counts over time follow the coverage of each source, shown in the "
-                "chart above."
+                "Counts over time follow the coverage of each source: see "
+                "%(coverage)s.",
+                coverage=section_link("period-covered-by-each-source"),
             ),
         ),
         Item(

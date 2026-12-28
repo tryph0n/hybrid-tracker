@@ -919,7 +919,9 @@ class Stanford(ContextSource):
     key = SOURCE
     table = TABLE
     columns = COLUMNS
-    holds = translatable("GNSS interference by day")
+    holds = translatable(
+        "daily measures of interference with satellite navigation (GNSS)"
+    )
 
     @override
     def ingest(self, store: Store) -> None:
