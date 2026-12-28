@@ -238,17 +238,6 @@ def line_layer(
 def night_lines(style: dict[str, Any], what: str) -> dict[str, Any]:
     """The dark style with bright fine lines and clear place names.
 
-    Args:
-        style: The dark style, after `localize`. It is not changed.
-        what: The name of the style, for the error messages.
-
-    Returns:
-        The changed copy of the style.
-
-    Raises:
-        ValueError: When the style lacks a layer that is changed or the source of
-            the tiles, or already has the layer `coastline`.
-
     The tiles of zoom 6 hold, in some places, an edge of the `ocean` areas that is
     no coast: it cuts the open sea in a straight line (Black Sea off Odesa at lon
     30.94, lat 45.09 to 46.58; Bay of Biscay at lon -2.81, lat 43.43 to 45.09;
@@ -259,6 +248,17 @@ def night_lines(style: dict[str, Any], what: str) -> dict[str, Any]:
     same tiles that stops at zoom 5, where the map then enlarges the zoom 5 tiles
     (a coast a little coarser), and `coastline` is hidden in that range. Remove
     both when the tiles of zoom 6 no longer have the edges.
+
+    Args:
+        style: The dark style, after `localize`. It is not changed.
+        what: The name of the style, for the error messages.
+
+    Returns:
+        The changed copy of the style.
+
+    Raises:
+        ValueError: When the style lacks a layer that is changed or the source of
+            the tiles, or already has the layer `coastline`.
     """
     result = copy.deepcopy(style)
     layers = result["layers"]
@@ -388,7 +388,8 @@ def notice_entry(names: list[str], copied: str) -> str:
         "unused source ne2_shaded is removed. In the dark files only: the country "
         "borders are bright lines (a sea border, a dark edge, a country border and "
         "a disputed border, with the filters of the light style), a coastline "
-        "layer is added with a copy of it for zoom 6 to 7, and the place names have new colours and a dark halo.\n"
+        "layer is added with a copy of it for zoom 6 to 7, and the place names "
+        "have new colours and a dark halo.\n"
         "Licence: the code of the styles is BSD 3-Clause (copies: "
         f"{LICENCE_DIR}/bright.txt, {LICENCE_DIR}/dark.txt); their design is "
         "CC BY 4.0, modified as described above; the changes of OpenFreeMap to "
