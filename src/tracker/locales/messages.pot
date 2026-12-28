@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 14:56+0100\n"
+"POT-Creation-Date: 2026-12-28 15:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -23,8 +23,8 @@ msgstr ""
 #: src/app/page_incidents.py:43 src/app/page_incidents.py:126
 #: src/tracker/display/chart_tables.py:125
 #: src/tracker/display/chart_tables.py:158 src/tracker/display/charts.py:489
-#: src/tracker/display/charts.py:625 src/tracker/display/charts.py:679
-#: src/tracker/display/charts.py:1156 src/tracker/display/charts.py:1274
+#: src/tracker/display/charts.py:626 src/tracker/display/charts.py:680
+#: src/tracker/display/charts.py:1157 src/tracker/display/charts.py:1275
 #: src/tracker/display/texts.py:48
 msgid "Incidents"
 msgstr ""
@@ -2225,68 +2225,68 @@ msgstr ""
 msgid "Sorry, there was a problem downloading your image!"
 msgstr ""
 
-#: src/tracker/display/charts.py:531
+#: src/tracker/display/charts.py:532
 #, python-format
 msgid "%(name)s ends"
 msgstr ""
 
-#: src/tracker/display/charts.py:560
+#: src/tracker/display/charts.py:561
 #, python-format
 msgid "Counts up to %(date)s; the period is not over."
 msgstr ""
 
-#: src/tracker/display/charts.py:569
+#: src/tracker/display/charts.py:570
 #, python-format
 msgid "Counts from %(date)s; the period starts inside this bin."
 msgstr ""
 
-#: src/tracker/display/charts.py:754 src/tracker/display/charts.py:783
+#: src/tracker/display/charts.py:755 src/tracker/display/charts.py:784
 msgid "Point"
 msgstr ""
 
-#: src/tracker/display/charts.py:771
+#: src/tracker/display/charts.py:772
 #, python-format
 msgid "%(count)s incidents here"
 msgstr ""
 
-#: src/tracker/display/charts.py:787
+#: src/tracker/display/charts.py:788
 #, python-format
 msgid "+%(count)s more"
 msgstr ""
 
-#: src/tracker/display/charts.py:827
+#: src/tracker/display/charts.py:828
 msgid "Several domains"
 msgstr ""
 
-#: src/tracker/display/charts.py:952
+#: src/tracker/display/charts.py:953
 msgid "GNSS cell of about 45 km"
 msgstr ""
 
-#: src/tracker/display/charts.py:956
+#: src/tracker/display/charts.py:957
 #, python-format
 msgid "Days with data: %(days)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:957
+#: src/tracker/display/charts.py:958
 msgid "Larger cell around it, about 120 km"
 msgstr ""
 
-#: src/tracker/display/charts.py:992
+#: src/tracker/display/charts.py:993
 #, python-format
 msgid "%(share)s of aircraft-hours with low navigation quality"
 msgstr ""
 
-#: src/tracker/display/charts.py:995
+#: src/tracker/display/charts.py:996
 #, python-format
 msgid "Aircraft-hours with low navigation quality: %(low)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:996
+#: src/tracker/display/charts.py:997
 #, python-format
 msgid "Aircraft-hours: %(total)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:1252
+#: src/tracker/display/charts.py:1253
 msgid "Hatched: also names other countries"
 msgstr ""
 
@@ -2308,14 +2308,22 @@ msgstr ""
 #: src/tracker/display/gnss_view.py:144
 #, python-format
 msgid ""
-"Share of aircraft-hours with low navigation quality in each H3 cell of "
-"resolution 4, from %(first)s to %(last)s. The layer shows low navigation "
-"quality, not its cause: it may reflect interference or a fault in the "
-"equipment of an aircraft. An empty area means no data, not no "
-"interference."
+"Share of aircraft-hours with low navigation quality in each cell, from "
+"%(first)s to %(last)s. The layer shows low navigation quality, not its "
+"cause: it may reflect interference or a fault in the equipment of an "
+"aircraft. An empty area means no data, not no interference."
 msgstr ""
 
 #: src/tracker/display/gnss_view.py:152
+msgid ""
+"Zoomed out, the map groups the cells of about 45 km into cells of about "
+"120 km. The share of a larger cell comes from the sum of its aircraft-"
+"hours, so a small zone of low navigation quality can disappear, and a "
+"larger cell can cover places with no data. Zoom in to see the smaller "
+"cells."
+msgstr ""
+
+#: src/tracker/display/gnss_view.py:159
 #, python-format
 msgid ""
 "Thick outline: %(count)d aircraft-hours or fewer in this period. One "
@@ -2323,7 +2331,7 @@ msgid ""
 "high."
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:170
+#: src/tracker/display/gnss_view.py:177
 #, python-format
 msgid ""
 "The data of the last %(count)d days, from %(first)s to %(last)s, may be "

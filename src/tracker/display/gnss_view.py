@@ -130,7 +130,7 @@ def swatch(level: gnss_look.Level, dark: bool) -> str:
 
 
 def legend(period: LayerPeriod, dark: bool) -> str:
-    """The legend of the layer as Markdown: the signal, the levels, the mark and the source.
+    """The legend of the layer as Markdown: the signal, the sizes, the levels, the mark and the source.
 
     Args:
         period: The layer of the selected period.
@@ -141,12 +141,19 @@ def legend(period: LayerPeriod, dark: bool) -> str:
         for level, text in zip(gnss_look.LEVELS, level_lines(), strict=True)
     )
     signal = gettext(
-        "Share of aircraft-hours with low navigation quality in each H3 cell of "
-        "resolution 4, from %(first)s to %(last)s. The layer shows low navigation "
+        "Share of aircraft-hours with low navigation quality in each cell, "
+        "from %(first)s to %(last)s. The layer shows low navigation "
         "quality, not its cause: it may reflect interference or a fault in the "
         "equipment of an aircraft. An empty area means no data, not no interference.",
         first=formats.day_month_year(period.first_day),
         last=formats.day_month_year(period.last_day),
+    )
+    sizes = gettext(
+        "Zoomed out, the map groups the cells of about 45 km into cells of about "
+        "120 km. The share of a larger cell comes from the sum of its "
+        "aircraft-hours, so a small zone of low navigation quality can disappear, "
+        "and a larger cell can cover places with no data. Zoom in to see the "
+        "smaller cells."
     )
     mark = gettext(
         "Thick outline: %(count)d aircraft-hours or fewer in this period. One "
@@ -154,7 +161,9 @@ def legend(period: LayerPeriod, dark: bool) -> str:
         "high.",
         count=gnss_look.THRESHOLD,
     )
-    return f"{signal}\n\n{levels}\n- {mark}\n\n{SOURCES['stanford'].citation}"
+    return (
+        f"{signal}\n\n{sizes}\n\n{levels}\n- {mark}\n\n{SOURCES['stanford'].citation}"
+    )
 
 
 def warning(period: LayerPeriod, days: int) -> str:
