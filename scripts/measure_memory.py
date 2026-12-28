@@ -121,7 +121,13 @@ def container(image: str) -> Iterator[tuple[str, str]]:
         logger.info("container %s on 127.0.0.1:%s", name, port)
         yield name, f"http://127.0.0.1:{port}"
     finally:
+        # A Ctrl-C can reach this process twice, from the terminal and from `uv run`:
+        # the second one must not stop the removal.
+        stops = (signal.SIGINT, signal.SIGTERM)
+        previous = [signal.signal(stop, signal.SIG_IGN) for stop in stops]
         logger.info("docker rm: %s", docker("rm", "-f", name, check=False).strip())
+        for stop, handler in zip(stops, previous, strict=True):
+            signal.signal(stop, handler)
 
 
 def wait_ready(name: str, base: str) -> None:
