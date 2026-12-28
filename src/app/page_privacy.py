@@ -15,6 +15,6 @@ def render() -> None:
     """Draw the text of `privacy_sections`: a header for each section and its paragraphs."""
     st.title(str(TITLE))
     for section in privacy_sections():
-        st.header(section.title)
+        st.header(section.title, anchor=section.anchor)
         for item in section.paragraphs:
             st.markdown(paragraph_markdown(item), width=TEXT_WIDTH)
