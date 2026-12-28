@@ -6093,6 +6093,55 @@ def test_turning_the_layer_on_shows_the_trace_the_legend_and_the_warning_and_off
     assert not at.warning
 
 
+def layer_card_types(at: AppTest) -> list[str]:
+    """The types of the blocks of the card of the points map, in the order drawn."""
+    (card,) = [
+        block
+        for block in bordered_blocks(page_column(at))
+        if any(child.type == "plotly_chart" for child in block.children.values())
+        and any(
+            getattr(c, "key", None) == where.LAYER_KEY for c in block.children.values()
+        )
+    ]
+    return [child.type for child in card.children.values()]
+
+
+def test_the_toggle_of_the_layer_is_between_the_heading_of_the_card_and_the_map(
+    sample_data_dir, monkeypatch
+):
+    serve_layer(monkeypatch, "all")
+
+    types = layer_card_types(run_map())
+
+    assert types[:3] == ["subheader", "toggle", "plotly_chart"]
+
+
+def test_the_legend_and_the_warning_come_after_the_map_and_the_map_keeps_its_place(
+    sample_data_dir, monkeypatch
+):
+    serve_layer(monkeypatch, "all")
+    at = run_map()
+    off = layer_card_types(at)
+
+    layer_toggles(at)[0].set_value(True).run()
+
+    assert layer_card_types(at) == off[:4] + ["markdown", "warning"] + off[4:]
+
+
+def test_the_warning_gives_the_days_that_the_data_run_reads_again(
+    sample_data_dir, monkeypatch
+):
+    serve_layer(monkeypatch, "all")
+    monkeypatch.setattr(stanford, "RECHECK_DAYS", 5)
+    at = run_map()
+
+    layer_toggles(at)[0].set_value(True).run()
+
+    assert at.warning[0].value.startswith(
+        "The data of the last 5 days, from 26 November"
+    )
+
+
 def test_the_page_has_no_toggle_and_the_same_map_when_the_shapes_file_is_missing(
     sample_data_dir, monkeypatch, tmp_path, caplog
 ):

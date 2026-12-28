@@ -21,9 +21,6 @@ from tracker.sources import SOURCES
 
 logger = logging.getLogger(__name__)
 
-WARNING_DAYS = 7
-"""The newest days of the layer that the warning names: the source can still change them."""
-
 
 @dataclass(frozen=True)
 class LayerPeriod:
@@ -132,8 +129,9 @@ def legend(period: LayerPeriod, dark: bool) -> str:
     )
     signal = gettext(
         "Share of aircraft-hours with low navigation quality in each H3 cell of "
-        "resolution 4, from %(first)s to %(last)s. The layer shows interference, "
-        "not its cause. An empty area means no data, not no interference.",
+        "resolution 4, from %(first)s to %(last)s. The layer shows low navigation "
+        "quality, not its cause: it may reflect interference or a fault in the "
+        "equipment of an aircraft. An empty area means no data, not no interference.",
         first=formats.day_month_year(period.first_day),
         last=formats.day_month_year(period.last_day),
     )
@@ -146,13 +144,19 @@ def legend(period: LayerPeriod, dark: bool) -> str:
     return f"{signal}\n\n{levels}\n- {mark}\n\n{SOURCES['stanford'].citation}"
 
 
-def warning(period: LayerPeriod) -> str:
-    """The warning that the newest days of the layer may be incomplete, with their dates."""
-    first = period.last_day - datetime.timedelta(days=WARNING_DAYS - 1)
+def warning(period: LayerPeriod, days: int) -> str:
+    """The warning that the newest days of the layer may be incomplete, with their dates.
+
+    Args:
+        period: The layer of the selected period.
+        days: The number of newest days that the source can still change, which the
+            data run reads again (`tracker.sources.stanford.RECHECK_DAYS`).
+    """
+    first = period.last_day - datetime.timedelta(days=days - 1)
     return gettext(
         "The data of the last %(count)d days, from %(first)s to %(last)s, may be "
         "incomplete: the source can still change them.",
-        count=WARNING_DAYS,
+        count=days,
         first=formats.day_month_year(first),
         last=formats.day_month_year(period.last_day),
     )

@@ -76,6 +76,18 @@ def test_the_legend_gives_the_levels_with_their_bounds_the_mark_with_the_thresho
     assert "Source: Stanford GPS Lab, rfi.stanford.edu." in text
 
 
+def test_the_legend_says_low_navigation_quality_and_not_that_the_layer_shows_interference():
+    found = gnss_view.layer_period(layer_table("30d"), 30)
+
+    text = gnss_view.legend(found, dark=False)
+
+    assert (
+        "The layer shows low navigation quality, not its cause: it may reflect "
+        "interference or a fault in the equipment of an aircraft." in text
+    )
+    assert "shows interference" not in text
+
+
 def test_the_legend_swatches_have_the_fill_of_each_level_in_the_theme():
     found = gnss_view.layer_period(layer_table("30d"), 30)
 
@@ -90,11 +102,11 @@ def test_the_legend_swatches_have_the_fill_of_each_level_in_the_theme():
     assert legends[False] != legends[True]
 
 
-def test_the_warning_names_the_seven_newest_days_of_the_layer():
+def test_the_warning_names_the_newest_days_that_it_is_given():
     found = gnss_view.layer_period(layer_table("30d"), 30)
 
-    assert gnss_view.warning(found) == (
-        "The data of the last 7 days, from 24 November 2026 to 30 November 2026, "
+    assert gnss_view.warning(found, 3) == (
+        "The data of the last 3 days, from 28 November 2026 to 30 November 2026, "
         "may be incomplete: the source can still change them."
     )
 
