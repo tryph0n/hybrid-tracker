@@ -119,12 +119,14 @@ no mark, or with another group, two workers can take the same port.
 ## Measure the memory
 
 The free plan of the host gives 512 MB of memory and 0.1 CPU. The measure runs the
-image in a container with these limits and without its `HEALTHCHECK` (the host
-ignores it, and it would start a second Python process in the measured cgroup).
+image in a container with these limits and without its `HEALTHCHECK`, which would
+start a second Python process in the measured cgroup.
 Build the image first, from the root of the repository, then run the script. It
-does three runs and prints the highest sum:
+does three runs and prints the highest sum. A run takes about 30 minutes, so the
+command takes about an hour and a half:
 
 ```bash
+uv run --group browser playwright install --only-shell chromium
 docker build -t hybrid-tracker-memory:local .
 uv run --group browser python scripts/measure_memory.py --image hybrid-tracker-memory:local
 ```
@@ -147,8 +149,9 @@ container that the kernel stops for lack of memory ends the run, and the message
 gives its state. `--loads N` with N under 64 does not give the measure.
 
 The script removes its container, named `measure-memory-<hex>`, at the end, also
-after an error, and touches no other container, network or image. After a kill of
-the script, remove the `measure-memory-*` container by hand.
+after an error, and touches no other container, network or image. Only a `kill -9`
+of the script leaves a container behind: then remove the `measure-memory-*`
+container by hand.
 
 ## Fix a failed check
 

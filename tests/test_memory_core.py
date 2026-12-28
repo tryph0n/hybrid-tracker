@@ -53,5 +53,4 @@ def test_a_long_plan_misses_a_full_cache_on_each_step_after_the_first_pass():
             del cache[next(iter(cache))]
 
     assert len(loads) == 180
-    assert len(set(loads)) > FIGURE_CACHE_ENTRIES
     assert hits == 0

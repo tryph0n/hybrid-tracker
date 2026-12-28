@@ -8,7 +8,6 @@ import itertools
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlencode
 
 from app.filter_query import PERIOD_KEY, SOURCES_KEY, share_query
 from tracker.addresses import LANGUAGE_PARAM
@@ -16,7 +15,6 @@ from tracker.display.i18n import LANGUAGES
 from tracker.periods import PERIODS
 from tracker.sources import SOURCES
 
-LIMIT_MB = 512
 THRESHOLD_MB = 410
 MB = 1024 * 1024
 
@@ -44,14 +42,9 @@ class Combination:
     def query(self) -> str:
         """The query string of the address that opens the page on this entry."""
         kept = [code for code in SOURCES if code not in self.dropped]
-        filters = share_query(
-            {PERIOD_KEY: self.period, SOURCES_KEY: kept},
-            {PERIOD_KEY: "all", SOURCES_KEY: list(SOURCES)},
-        )
-        return "&".join(
-            part
-            for part in (filters, urlencode({LANGUAGE_PARAM: self.language}))
-            if part
+        return share_query(
+            {PERIOD_KEY: self.period, SOURCES_KEY: kept, LANGUAGE_PARAM: self.language},
+            {PERIOD_KEY: "all", SOURCES_KEY: list(SOURCES), LANGUAGE_PARAM: ""},
         )
 
 
@@ -93,7 +86,7 @@ class Reading:
 
     @property
     def total(self) -> float:
-        """The sum of the ticket: peak plus RssFile, less file_mapped."""
+        """The measured sum: peak plus RssFile, less file_mapped."""
         return self.peak + self.rss_file - self.file_mapped
 
     def describe(self) -> str:
@@ -102,8 +95,7 @@ class Reading:
         return (
             f"memory.current {self.current:.1f}, memory.peak {self.peak:.1f} + "
             f"RssFile {self.rss_file:.1f} - file_mapped {self.file_mapped:.1f} = "
-            f"{self.total:.1f} MB (MB = 1024 x 1024 bytes, the unit of the limit of "
-            f"{LIMIT_MB}; threshold {THRESHOLD_MB}: {verdict})"
+            f"{self.total:.1f} MB (threshold {THRESHOLD_MB}: {verdict})"
         )
 
 

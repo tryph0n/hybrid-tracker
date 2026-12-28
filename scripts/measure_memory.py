@@ -8,7 +8,7 @@ measure), then run the script, which does 3 runs and prints the highest sum:
 
 The method, the sum, the duration and the cleanup are in `docs/checks.md`. A step
 of the plan is one change of period or language in an open session, not a new page
-load of the ticket: it makes the same map and keeps the layer on, which a new load
+load: it makes the same map and keeps the layer on, which a new load
 turns off. This is a second script and not an option of `scripts/measure_load.py`,
 which times a local process: a container with its cgroup is another way to start
 the app and another figure.
@@ -69,15 +69,33 @@ SHOWN = """() => {
 """True when the map of the page has the fill layers of both sizes of cell."""
 
 
-def docker(*args: str) -> str:
+def docker(*args: str, check: bool = True) -> str:
     """Run `docker` with these arguments and return its output, errors included.
 
     The app writes its log lines to stderr, so `docker logs` needs both.
+
+    Args:
+        *args: The arguments of the `docker` command.
+        check: Stop when the command fails. Pass False in a cleanup or while
+            another error is handled.
+
+    Returns:
+        The output of the command, standard error included.
+
+    Raises:
+        SystemExit: `check` is true and the command failed; its output is in the
+            message.
     """
     done = subprocess.run(
-        ["docker", *args], capture_output=True, text=True, check=False
+        ["docker", *args],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        check=False,
     )
-    return done.stdout + done.stderr
+    if check and done.returncode:
+        raise SystemExit(f"docker {args[0]} failed: {done.stdout.strip()}")
+    return done.stdout
 
 
 @contextmanager
@@ -93,9 +111,8 @@ def container(image: str) -> Iterator[tuple[str, str]]:
     """
     name = f"measure-memory-{uuid.uuid4().hex[:8]}"
     try:
-        # The HEALTHCHECK of the Dockerfile starts a second Python process in the
-        # cgroup (6 to 10 MB), which the free host does not run: it ignores the
-        # HEALTHCHECK, and the first measure (#781) used this flag too.
+        # The HEALTHCHECK of the Dockerfile would start a second Python process in
+        # the measured cgroup (6 to 10 MB); the first measure (#781) used this flag too.
         docker(
             "run", "-d", "--name", name, "--no-healthcheck", *LIMITS,
             "-p", f"127.0.0.1::{APP_PORT}", image,
@@ -104,8 +121,7 @@ def container(image: str) -> Iterator[tuple[str, str]]:
         logger.info("container %s on 127.0.0.1:%s", name, port)
         yield name, f"http://127.0.0.1:{port}"
     finally:
-        docker("rm", "-f", name)
-        logger.info("container %s removed", name)
+        logger.info("docker rm: %s", docker("rm", "-f", name, check=False).strip())
 
 
 def wait_ready(name: str, base: str) -> None:
@@ -132,6 +148,7 @@ def state(name: str) -> str:
         "-f",
         "running={{.State.Running}} OOMKilled={{.State.OOMKilled}} exit={{.State.ExitCode}}",
         name,
+        check=False,
     ).strip()
 
 
@@ -186,11 +203,6 @@ def open_page(
     raise SystemExit(f"The page did not load in {LOAD_ATTEMPTS} attempts: {address}")
 
 
-def layer_shown(page: Page) -> bool:
-    """Whether the map of the page has the layer of both sizes of cell."""
-    return bool(page.evaluate(SHOWN))
-
-
 def switch_layer_on(page: Page) -> None:
     """Click the toggle of the layer: it is missing when the page offers no layer."""
     toggle = page.locator(f".st-key-{LAYER_KEY} label")
@@ -230,7 +242,7 @@ def require_layer(pages: list[Page], what: str) -> None:
     deadline = time.monotonic() + RUN_TIMEOUT_SECONDS
     waiting = list(pages)
     while waiting and time.monotonic() < deadline:
-        waiting = [page for page in waiting if not layer_shown(page)]
+        waiting = [page for page in waiting if not page.evaluate(SHOWN)]
         time.sleep(0.5)
     if waiting:
         raise SystemExit(f"{what}: {len(waiting)} page(s) did not show the layer")
