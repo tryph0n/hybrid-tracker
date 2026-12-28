@@ -2776,7 +2776,7 @@ def test_the_place_table_counts_each_source_at_each_level_and_leaves_out_one_wit
     table = place_precision_table(events, ["eodi", "leiden", "stanford", "cedb"])
 
     assert list(table.columns) == [
-        "Source",
+        "Short name",
         "Exact",
         "Place",
         "Country",

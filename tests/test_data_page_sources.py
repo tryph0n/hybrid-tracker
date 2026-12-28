@@ -52,7 +52,7 @@ def texts_by_part(listed: list[str]) -> dict[str, list[str]]:
         "data_method_limits.limits": data_method_limits.limits(listed),
         "data_limits.steps_table": [
             f"{source}: {step}"
-            for source, step in zip(table["Source"], table["Step"], strict=True)
+            for source, step in zip(table["Short name"], table["Step"], strict=True)
         ],
         "the items of data_limits": shown(items, listed),
         "data_limits.source_parts": [

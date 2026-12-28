@@ -1722,7 +1722,7 @@ def place_precision_table(events: pd.DataFrame, sources: Sequence[str]) -> pd.Da
     counts = source_counts(events, sources, "geo_precision", GEO_PRECISIONS)
     labels = translated(PLACE_PRECISION_LABELS)
     return by_short_name(counts).rename(
-        columns={"Short name": gettext("Source"), **labels}
+        columns={"Short name": gettext("Short name"), **labels}
     )
 
 

@@ -501,7 +501,7 @@ def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
     at = open_page(run_app(), "data")
 
     steps = table_with(at, "Filters", {"Step", "Rows left"}).value
-    assert sorted(steps["Source"].unique()) == ["EODI", "Leiden"]
+    assert sorted(steps["Short name"].unique()) == ["EODI", "Leiden"]
     text = " ".join(md.value for md in at.markdown)
     assert "measured on 14 December 2026" in text
     assert "A CEDB row and the EuRepoC row" not in text
@@ -529,7 +529,7 @@ def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_o
     at = open_page(run_app(), "data")
 
     steps = table_with(at, "Filters", {"Step", "Rows left"}).value
-    assert "CEDB" in set(steps["Source"])
+    assert "CEDB" in set(steps["Short name"])
     text = " ".join(md.value for md in at.markdown)
     limit = "A CEDB row and the EuRepoC row of one incident count twice."
     assert text.count(limit) == 1
@@ -3255,7 +3255,7 @@ def test_the_sources_section_lists_a_context_source_with_a_blank_rows_cell(
     assert "no incidents" in columns["Rows"]["help"]
     assert "To column" in columns["Updated by source"]["help"]
     name = SOURCES[stanford.SOURCE].short_name
-    assert f"{name} holds GNSS interference by day" in captions(at)
+    assert f"{name} holds {stanford.Stanford.holds}" in captions(at)
     assert "no incidents" in captions(at)
     assert CONTEXT_CITATION in credits_page_text(at)
     assert link_columns(at) == {"link_eodi": "EODI", "link_leiden": "Leiden"}
@@ -3270,7 +3270,7 @@ def test_the_context_note_names_what_the_table_holds_in_the_language_of_the_sess
     open_page(at, "data")
 
     name = SOURCES[stanford.SOURCE].short_name
-    assert f"{name} holds [fr] GNSS interference by day, no incidents" in captions(at)
+    assert f"{name} holds [fr] {stanford.Stanford.holds}, no incidents" in captions(at)
 
 
 def refuse(*args):
@@ -6246,3 +6246,20 @@ def test_the_period_control_shows_the_four_labels_of_the_periods(sample_data_dir
         "Last 90 days",
         "Last 30 days",
     ]
+
+
+@pytest.mark.parametrize(("lang", "mark"), [("en", ""), ("fr", "[fr] ")])
+def test_the_limit_on_the_counts_over_time_links_the_coverage_section(
+    marked_french_catalogue, language, lang, mark
+):
+    from app import page_data
+
+    language(lang)
+
+    texts = page_data.count_limits(["eodi", "leiden"])
+
+    assert (
+        f"{mark}Counts over time follow the coverage of each source: see "
+        f"[{mark}Period covered by each source](#period-covered-by-each-source)."
+    ) in texts
+    assert not [text for text in texts if "above" in text]
