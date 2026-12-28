@@ -409,9 +409,11 @@ def test_each_card_has_the_disinformation_section_with_its_words_and_two_limits(
     ):
         assert column in section
     assert "a published claim, not an incident" in section
-    assert "A region (for example `EU` or `Europe`) or a former state" in section
+    assert "`Baltic states` gives three codes" in section
+    assert "(`Georgian region of Abkhazia`) gives the code of Georgia" in section
     assert (
-        "gives no country code, so a case that names only these has an empty cell"
+        "Any other region (for example `EU`) and a former state (for example "
+        "`USSR`) give no code, so a case that names only these has an empty cell"
         in section
     )
     assert "dated from 1 January 2022" in section
