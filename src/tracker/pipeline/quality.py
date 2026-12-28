@@ -47,7 +47,7 @@ recent. A context source can also give causes of its own check
 change from under 1% of its cells to at least 1%, or back, compared with the
 previous day with rows. The cause names the day and the counts of both days. It
 stays while the change day is among the 7 newest stored days (the days that
-each run fetches again), so the alert closes by itself about a week later when
+each run fetches again), so the cause ends by itself about a week later when
 the source publishes each day. A fault of an extra check gives one cause, `the
 source's own check failed`, and the other causes stay. A month file that cannot
 be read still stops the run, as before.
