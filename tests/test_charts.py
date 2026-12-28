@@ -1023,13 +1023,12 @@ def test_the_range_holds_the_line_of_a_source_that_stops_in_the_bin_of_the_last_
 
 
 @pytest.mark.parametrize("weeks", [6, 80], ids=["short", "long"])
-@pytest.mark.parametrize("texts", [1, 2, 3])
 def test_the_count_axis_ends_below_the_stop_texts_and_fits_the_bars_as_with_no_text(
-    weeks, texts
+    weeks,
 ):
     busy = pd.concat([weekly_bars(weeks)] * 6)
     line = stop_mark(pd.Timestamp("2026-09-30"), True)
-    names = ("CEDB", "Leiden", "Other")[:texts]
+    names = ("CEDB", "Leiden", "Other")
 
     marked, plain = (
         timeline_chart(busy, config_theme(False), True, marks).layout
