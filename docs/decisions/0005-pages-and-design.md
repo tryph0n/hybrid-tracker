@@ -352,11 +352,15 @@ to a section that is now above.
 
 2026-12-28: issue #851 makes a link to a section of a page end on the section.
 Streamlit 1.68.0 scrolls to the heading one time, when it draws it. The tables above
-have not their height yet, so the heading then moves down, out of the window. No
+do not have their height yet, so the heading then moves down, out of the window. No
 option of Streamlit changes this. A script of `st.html` in
 `src/app/section_links.py`, for all the pages, scrolls to the heading again each time
 the page changes its height. It stops at the first click, key or scroll of the
-reader, and it sets no style. The decision does not change.
+reader, and it sets no style. Limit: the browser keeps no record of a turn of the
+wheel from before the script starts, so a reader who turns the wheel in that short
+time can go back to the section once. The
+[upgrade step](../checks.md#upgrade-mermaid-or-streamlit) says when to remove the
+script. The decision does not change.
 
 2026-12-26: issue #820 (Part 2) shows the whole text of each tile and each page
 link in a window of 390, 430 and 1280 px. Streamlit 1.68.0 cuts a label, a link

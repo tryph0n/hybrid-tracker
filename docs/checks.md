@@ -161,6 +161,12 @@ each version after the old one, up to the new one. Look for a change to `st.html
 the `st-key-<key>` class, or to an element that the app styles
 ([Custom CSS](decisions/0005-pages-and-design.md#custom-css), record 0005).
 
+At the same upgrade, try the app without the script of `src/app/section_links.py`: take
+its call out of `src/streamlit_app.py` and run
+`test_a_link_to_a_section_ends_on_it_when_the_tables_above_come_late` of
+`browser_tests/test_section_links.py`. If the test passes, Streamlit keeps the page on
+the section by itself: remove the script and the tests of its stop.
+
 ## Protect main
 
 The repository ruleset "Protect main" guards the default branch. It refuses a

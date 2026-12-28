@@ -1,8 +1,8 @@
 """The link to a section of a page: the page stays on the section while it loads.
 
 Streamlit scrolls once to the section that the address names, when it draws the
-heading. At that time the tables above have not their height yet and the text below
-is not there, so the page ends above the section (issue #851).
+heading. At that time the tables above do not have their height yet and the text
+below is not there, so the page ends above the section (issue #851).
 """
 
 import streamlit as st
@@ -41,7 +41,8 @@ SECTION_SCRIPT = """<script>(() => {
         if (box.scrollHeight === height && Math.abs(box.scrollTop - top) > 1) leave();
     }, options);
 
-    // The acts from before this script. The browser counts them, but not the wheel.
+    // The acts from before this script. The browser counts them, but not the wheel
+    // (Safari counts none before version 26.2).
     const drawn = heading();
     if (
         names.some((name) => performance.eventCounts?.get(name)) ||
@@ -59,6 +60,7 @@ for each load of the document, not again when the page runs again.
 Limit: the script starts after the first texts of the page. When the section is
 already drawn and is not above the window, it cannot tell a reader who turned the
 wheel before its start from the scroll of Streamlit, and goes to the section once more.
+In Safari before version 26.2, the same holds for a click and a key.
 """
 
 
