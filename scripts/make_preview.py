@@ -8,15 +8,12 @@ and the letters from the font of the app (Atkinson Hyperlegible Next), kept in
 `src/static/fonts/`.
 
 A link shows one fixed image, which cannot follow the theme of the reader, so
-the card is drawn twice, once in each theme, and a straight line from the bottom
-left corner to the top right corner joins them: the light theme at the top left,
-the dark theme at the bottom right. A letter on the line changes colour at the
-line. Every colour comes from `theme_colours` (`.streamlit/config.toml`): `page`,
-`text` and `primary` of each theme, and the `link` of the dark theme for the
-address, which lies wholly on the dark side. The text starts at `MARGIN`, so the
-line passes the address at 8 pixels or more. The image has `COLOURS` colours, so
-the file stays small and the colours of both themes stay exact (16 colours
-changed some of them).
+the card is drawn in the light theme only. Every colour comes from
+`theme_colours` (`src/tracker/display/design.py`): `page` for the background,
+`text` for the name and the sentence, `link` for the address and `primary` for
+the band at the top. The text starts at `MARGIN`, so the longest line ends well
+inside the image. The image has `COLOURS` colours, so the file stays small and
+the four colours stay exact.
 
 Run it from the root of the repository with
 `uv run --with pillow==13.0.0 --with fonttools==4.62.1 --with brotli==1.2.1
@@ -44,8 +41,7 @@ PREVIEW = STATIC_DIR / "preview.png"
 SIZE = (1200, 630)
 MARGIN = 120
 BAND_HEIGHT = 16
-COLOURS = 128
-SMOOTHING = 4
+COLOURS = 16
 BOLD = 700
 REGULAR = 400
 DESCRIPTION_WIDTH = 52
@@ -61,9 +57,9 @@ def load_font(weight: int, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(data, size)
 
 
-def draw_card(dark: bool) -> Image.Image:
-    """The whole card in one theme: the band, the name, the sentence and the address."""
-    colours = theme_colours(dark)
+def draw_card() -> Image.Image:
+    """The card: the band, the name, the sentence and the address."""
+    colours = theme_colours(False)
     image = Image.new("RGB", SIZE, colours.page)
     draw = ImageDraw.Draw(image)
     draw.rectangle((0, 0, SIZE[0], BAND_HEIGHT - 1), fill=colours.primary)
@@ -82,21 +78,11 @@ def draw_card(dark: bool) -> Image.Image:
     return image
 
 
-def dark_side_mask() -> Image.Image:
-    """The mask of the triangle under the line from the bottom left to the top right corner.
-
-    It is drawn larger and reduced, so that the edge is smooth.
-    """
-    width, height = (side * SMOOTHING for side in SIZE)
-    mask = Image.new("L", (width, height), 0)
-    ImageDraw.Draw(mask).polygon([(0, height), (width, height), (width, 0)], fill=255)
-    return mask.resize(SIZE, Image.Resampling.LANCZOS)
-
-
 def main() -> None:
     """Write the preview image."""
-    card = Image.composite(draw_card(True), draw_card(False), dark_side_mask())
-    card.quantize(colors=COLOURS, dither=Image.Dither.NONE).save(PREVIEW, optimize=True)
+    draw_card().quantize(colors=COLOURS, dither=Image.Dither.NONE).save(
+        PREVIEW, optimize=True
+    )
 
 
 if __name__ == "__main__":

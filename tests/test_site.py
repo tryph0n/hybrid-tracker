@@ -193,7 +193,7 @@ def test_the_preview_image_is_a_1200_by_630_png_under_300_kb(built):
     assert len(data) < 300_000
 
 
-def test_the_preview_image_holds_the_page_text_and_primary_colours_of_both_themes_and_the_dark_link():
+def test_the_preview_image_holds_the_light_page_text_primary_and_link_colours():
     with Image.open(site.PREVIEW_SOURCE) as image:
         palette = {
             "#{:02x}{:02x}{:02x}".format(*colour)
@@ -202,9 +202,10 @@ def test_the_preview_image_holds_the_page_text_and_primary_colours_of_both_theme
 
     wanted = {
         colour.lower()
-        for dark in (False, True)
-        for colour in attrgetter("page", "text", "primary")(theme_colours(dark))
-    } | {theme_colours(True).link.lower()}
+        for colour in attrgetter("page", "text", "primary", "link")(
+            theme_colours(False)
+        )
+    }
     assert wanted <= palette
 
 
