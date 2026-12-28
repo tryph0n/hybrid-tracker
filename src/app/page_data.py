@@ -47,7 +47,6 @@ from tracker.display.views import (
 )
 from tracker.schema import ORIGIN_NOTE, SCOPE_START
 from tracker.sources import ERROR_FORM_URL, SOURCE_ALERTS_URL, SOURCES
-from tracker.sources.base import ContextSource
 
 URL_PATH = DATA_PATH
 TITLE = DATA_TITLE
@@ -185,10 +184,10 @@ def context_notes(listed_sources: list[str]) -> list[str]:
         gettext(
             "%(name)s holds %(holds)s, no incidents: its Rows cell is blank.",
             name=SOURCE_NAMES[name],
-            holds=gettext(adapter.holds),
+            holds=gettext(SOURCES[name].holds),
         )
         for name in listed_sources
-        if isinstance(adapter := SOURCES[name].adapter, ContextSource)
+        if SOURCES[name].table == "context"
     ]
 
 
