@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 06:19+0100\n"
+"POT-Creation-Date: 2026-12-28 07:17+0100\n"
 "PO-Revision-Date: 2026-12-23 00:28+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -1549,8 +1549,8 @@ msgstr ""
 #, python-format
 msgid "Counts over time follow the coverage of each source: see %(coverage)s."
 msgstr ""
-"Les décomptes dans le temps suivent la couverture de chaque source : "
-"voir la section %(coverage)s."
+"Les décomptes dans le temps suivent la couverture de chaque source : voir"
+" la section %(coverage)s."
 
 #: src/app/page_data.py:385
 msgid ""
@@ -1854,11 +1854,11 @@ msgstr ""
 "événement sous « %(none)s » : ses parts ne se comparent donc pas à celles"
 " d’une source qui liste aussi les autres incidents."
 
-#: src/app/where.py:82 src/tracker/display/site.py:668
+#: src/app/where.py:83 src/tracker/display/site.py:669
 msgid "Where"
 msgstr "Où"
 
-#: src/app/where.py:135
+#: src/app/where.py:136
 msgid ""
 "Bar chart of the incidents per country, by domain, for the incidents in a"
 " country only"
@@ -1866,40 +1866,40 @@ msgstr ""
 "Diagramme à barres des incidents par pays, par domaine, pour les "
 "incidents avec le pays seulement"
 
-#: src/app/where.py:167
+#: src/app/where.py:164
 msgid "Show GNSS interference"
 msgstr "Afficher les interférences GNSS"
 
-#: src/app/where.py:184
+#: src/app/where.py:190
 #, python-format
 msgid "Show all %(count)s countries"
 msgstr "Afficher les %(count)s pays"
 
-#: src/app/where.py:201
+#: src/app/where.py:207
 msgid "Incidents in a country only, per country and domain"
 msgstr "Incidents avec le pays seulement, par pays et par domaine"
 
-#: src/app/where.py:243
+#: src/app/where.py:249
 msgid "List the incidents of a place with several incidents"
 msgstr "Lister les incidents d’un lieu qui compte plusieurs incidents"
 
-#: src/app/where.py:247
+#: src/app/where.py:253
 msgid "Choose a place"
 msgstr "Choisir un lieu"
 
-#: src/app/where.py:253
+#: src/app/where.py:259
 msgid "Incidents at the chosen place"
 msgstr "Incidents du lieu choisi"
 
-#: src/app/where.py:272
+#: src/app/where.py:278
 msgid "Incidents per country"
 msgstr "Incidents par pays"
 
-#: src/app/where.py:282
+#: src/app/where.py:288
 msgid "Map of the incidents per country, states of the European list only"
 msgstr "Carte des incidents par pays, États de la liste européenne seulement"
 
-#: src/app/where.py:287
+#: src/app/where.py:293
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
@@ -3008,34 +3008,37 @@ msgstr "Jours avec données : %(days)s"
 msgid "Hatched: also names other countries"
 msgstr "Hachuré : nomme aussi d’autres pays"
 
-#: src/tracker/display/gnss_view.py:106
+#: src/tracker/display/gnss_view.py:103
 #, python-format
 msgid "Low: under %(medium)s"
 msgstr "Faible : moins de %(medium)s"
 
-#: src/tracker/display/gnss_view.py:108
+#: src/tracker/display/gnss_view.py:105
 #, python-format
 msgid "Medium: %(medium)s to under %(high)s"
 msgstr "Moyen : de %(medium)s à moins de %(high)s"
 
-#: src/tracker/display/gnss_view.py:112
+#: src/tracker/display/gnss_view.py:109
 #, python-format
 msgid "High: %(high)s or more"
 msgstr "Élevé : %(high)s ou plus"
 
-#: src/tracker/display/gnss_view.py:134
+#: src/tracker/display/gnss_view.py:131
 #, python-format
 msgid ""
 "Share of aircraft-hours with low navigation quality in each H3 cell of "
-"resolution 4, from %(first)s to %(last)s. The layer shows interference, "
-"not its cause. An empty area means no data, not no interference."
+"resolution 4, from %(first)s to %(last)s. The layer shows low navigation "
+"quality, not its cause: it may reflect interference or a fault in the "
+"equipment of an aircraft. An empty area means no data, not no "
+"interference."
 msgstr ""
 "Part des heures-aéronef avec une faible qualité de navigation dans chaque"
 " cellule H3 de résolution 4, du %(first)s au %(last)s. La couche montre "
-"les interférences, pas leur cause. Une zone vide signifie une absence de "
-"données, pas une absence d’interférences."
+"une faible qualité de navigation, pas sa cause : elle peut refléter une "
+"interférence ou une panne des équipements d’un aéronef. Une zone vide "
+"signifie une absence de données, pas une absence d’interférences."
 
-#: src/tracker/display/gnss_view.py:141
+#: src/tracker/display/gnss_view.py:139
 #, python-format
 msgid ""
 "Thick outline: %(count)d aircraft-hours or fewer in this period. One "
@@ -3046,7 +3049,7 @@ msgstr ""
 "seule heure-aéronef avec une faible qualité de navigation suffit à placer"
 " une telle cellule au niveau élevé."
 
-#: src/tracker/display/gnss_view.py:153
+#: src/tracker/display/gnss_view.py:157
 #, python-format
 msgid ""
 "The data of the last %(count)d days, from %(first)s to %(last)s, may be "
@@ -3735,35 +3738,35 @@ msgstr ""
 "Les politiques citées ici ont été lues le {date}. Chaque politique peut "
 "changer ensuite, et ce texte ne suit pas ces changements."
 
-#: src/tracker/display/site.py:541
+#: src/tracker/display/site.py:542
 msgid "System"
 msgstr "Système"
 
-#: src/tracker/display/site.py:542
+#: src/tracker/display/site.py:543
 msgid "Light"
 msgstr "Clair"
 
-#: src/tracker/display/site.py:543
+#: src/tracker/display/site.py:544
 msgid "Dark"
 msgstr "Sombre"
 
-#: src/tracker/display/site.py:548
+#: src/tracker/display/site.py:549
 msgid "Theme"
 msgstr "Thème"
 
-#: src/tracker/display/site.py:699
+#: src/tracker/display/site.py:700
 msgid "List the incidents on the map"
 msgstr "Lister les incidents de la carte"
 
-#: src/tracker/display/site.py:726
+#: src/tracker/display/site.py:727
 msgid "Open the dashboard"
 msgstr "Ouvrir le tableau de bord"
 
-#: src/tracker/display/site.py:727
+#: src/tracker/display/site.py:728
 msgid "The dashboard can take about one minute to open."
 msgstr "Le tableau de bord peut mettre environ une minute à s’ouvrir."
 
-#: src/tracker/display/site.py:728
+#: src/tracker/display/site.py:729
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "
@@ -4784,5 +4787,5 @@ msgstr "des cas qu’EUvsDisinfo enregistre comme de la désinformation, par jou
 #: src/tracker/sources/stanford.py:923
 msgid "daily measures of interference with satellite navigation (GNSS)"
 msgstr ""
-"des mesures quotidiennes d’interférences avec la navigation par satellite "
-"(GNSS)"
+"des mesures quotidiennes d’interférences avec la navigation par satellite"
+" (GNSS)"
