@@ -108,8 +108,8 @@ Then update the French catalogue from the template:
 uv run pybabel update -i src/tracker/locales/messages.pot -d src/tracker/locales -l fr
 ```
 
-It marks as fuzzy each French text whose English changed. Correct the text, then remove
-the mark.
+It adds each new text with an empty French text, and marks as fuzzy each French text whose
+English changed. Write or correct the French, then remove the mark.
 
 The French goes in the catalogue, `src/tracker/locales/fr/LC_MESSAGES/messages.po`, in
 the same pull request. It uses the words of the glossary,
