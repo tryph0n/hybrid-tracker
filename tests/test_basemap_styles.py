@@ -1,21 +1,14 @@
 """The script that makes the basemap style files, and the files and table that it wrote."""
 
 import hashlib
-import importlib.util
 import json
 
+import make_basemap_styles as make
 import pytest
-from conftest import ROOT
 
 from tracker.display.basemap_files import THEMES, read_files
 from tracker.display.i18n import LANGUAGES
 from tracker.paths import STATIC_DIR
-
-spec = importlib.util.spec_from_file_location(
-    "make_basemap_styles", ROOT / "scripts" / "make_basemap_styles.py"
-)
-make = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(make)
 
 FILES = read_files()
 

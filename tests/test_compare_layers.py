@@ -1,16 +1,10 @@
 """scripts/compare_layers.py: the pushed image must hold the layers of the scanned image."""
 
-import importlib.util
 import json
 
+import compare_layers
 import pytest
 from conftest import ROOT
-
-spec = importlib.util.spec_from_file_location(
-    "compare_layers", ROOT / "scripts" / "compare_layers.py"
-)
-compare_layers = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(compare_layers)
 
 # Output of `docker buildx imagetools inspect <image>@<digest> --format '{{json .Image}}'`
 # on the published image (provenance: mode=max), cut to the fields that the script reads.

@@ -15,12 +15,9 @@ from conftest import APP, REVISION, ROOT
 from streamlit.testing.v1 import AppTest
 from test_app import built_figures, table_runs  # noqa: F401 (fixtures)
 
+import start
 from app import cache
 from tracker.display import hub
-
-spec = importlib.util.spec_from_file_location("start", ROOT / "src" / "start.py")
-start = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(start)
 
 
 @pytest.fixture(autouse=True)

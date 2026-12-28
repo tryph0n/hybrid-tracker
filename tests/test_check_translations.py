@@ -1,16 +1,9 @@
 """Tests of scripts/check_translations.py, the app catalogue check."""
 
-import importlib.util
-
+import check_translations as check
 import pytest
 from babel.messages import Message
 from conftest import ROOT
-
-spec = importlib.util.spec_from_file_location(
-    "check_translations", ROOT / "scripts" / "check_translations.py"
-)
-check = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(check)
 
 HEADER = 'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n\n'
 

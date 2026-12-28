@@ -1,16 +1,8 @@
 """The rules of scripts/check_changelog.py, on fixed texts (no git history needed)."""
 
-import importlib.util
-
+import check_changelog
 import pytest
-from conftest import ROOT
 from scratch_repo import PYPROJECT, commit_file, new_repo, run_git
-
-spec = importlib.util.spec_from_file_location(
-    "check_changelog", ROOT / "scripts" / "check_changelog.py"
-)
-check_changelog = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(check_changelog)
 
 FULL = "a" * 40
 LINK = f"([`aaaaaaa`](https://github.com/tryph0n/hybrid-tracker/commit/{FULL}))"

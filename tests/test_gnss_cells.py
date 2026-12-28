@@ -1,21 +1,14 @@
 """The script that makes the shapes of the GNSS layer cells, and the file that it wrote."""
 
-import importlib.util
 import json
 
 import h3
+import make_gnss_cells as make_cells
 import pytest
-from conftest import ROOT
 
 from tracker.gnss_cells import read_table
 from tracker.paths import STATIC_DIR
 from tracker.sources import stanford
-
-spec = importlib.util.spec_from_file_location(
-    "make_gnss_cells", ROOT / "scripts" / "make_gnss_cells.py"
-)
-make_cells = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(make_cells)
 
 TABLE = read_table()
 PARIS_CELL = "841fb47ffffffff"

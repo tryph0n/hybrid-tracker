@@ -4,22 +4,15 @@ The Python examples run here with no network. The `curl` examples run only in
 scripts/check_examples.py, on the real service, because a fake of it proves nothing.
 """
 
-import importlib.util
 import re
 
+import check_examples
 import pandas as pd
 import pytest
-from conftest import ROOT
 
 from tracker.pipeline.card import render_card, versions_path
 from tracker.schema import PUBLISHED_COLUMNS
 from tracker.sources import DATASETS, REFERENCES, SOURCES, dataset_url
-
-spec = importlib.util.spec_from_file_location(
-    "check_examples", ROOT / "scripts" / "check_examples.py"
-)
-check_examples = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(check_examples)
 
 PAGE = check_examples.PAGE.read_text(encoding="utf-8")
 PYTHON = [
