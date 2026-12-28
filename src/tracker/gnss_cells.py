@@ -31,5 +31,5 @@ def read_table(path: Path = TABLE_PATH) -> dict[str, Any]:
 
 
 def cell_ids(path: Path = TABLE_PATH) -> dict[str, int]:
-    """The id of each cell of the shapes file, by its H3 index."""
+    """The id of each small cell in its shapes file, by its H3 index."""
     return {cell: i for i, cell in enumerate(read_table(path)["cells"])}

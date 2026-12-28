@@ -182,8 +182,8 @@ For each of them:
 2. Run `uv run pytest`. The tests compare the files with the tables that name them.
 3. [Start the app](index.md#run-locally) and look at both maps, in the light and the dark
    theme, also with the GNSS interference layer on, at a zoom under 3.5 (the larger cells) and
-   from 3.5 (the small cells). When a file is missing, the map is
-   empty and only the console of the browser gives the error.
+   from 3.5 (the small cells). When a file does not load, the map
+   or the layer is empty and only the console of the browser gives the error.
 4. Commit together all that the script wrote: the files (both shapes files of the GNSS
    cells), `src/static/NOTICE.txt` and the table in `src/tracker/reference/`.
 
