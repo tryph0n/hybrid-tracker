@@ -69,7 +69,8 @@ catalogue with the `pybabel compile` command above: the `.mo` files are not
 committed. Then give the address of the app to `--base-url`.
 
 `browser_tests/test_front_page.py` needs no running app: it builds the front page
-from sample events and serves it.
+from sample events and serves it. `browser_tests/test_gnss_map.py` needs none either: it
+draws the points map with the GNSS layer on a plain land.
 
 ### Correct a contrast fault
 
