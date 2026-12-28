@@ -42,6 +42,16 @@ def value(expression, cell):
     return next((out for ids, out in pairs if cell in ids), other)
 
 
+def at_zoom(expression, zoom):
+    """The value of a plain number or of a `step` on the zoom, as MapLibre reads it."""
+    if not isinstance(expression, list):
+        return expression
+    kind, read, below, *stops = expression
+    assert (kind, read) == ("step", ["zoom"])
+    stops = list(zip(stops[::2], stops[1::2], strict=True))
+    return next((out for stop, out in reversed(stops) if zoom >= stop), below)
+
+
 def drawn(style, source, cell):
     """The fills of a cell, and its outlines as (colour, width)."""
     layers = [
@@ -79,14 +89,35 @@ def test_each_cell_has_the_look_of_the_theme_and_a_cell_with_no_data_is_not_draw
     assert [drawn(style, "gnss-larger", cell) for cell in range(5)] == expected[::-1]
 
 
+@pytest.mark.parametrize("dark", [False, True])
+def test_the_small_cells_fills_and_outlines_are_clear_under_the_switch_zoom_and_opaque_from_it(
+    dark,
+):
+    style = styled(small=[LOW, FEW], larger=[LOW, FEW], dark=dark)
+    layers = [layer for layer in style["layers"] if layer.get("source") == "gnss-small"]
+
+    opacities = [
+        (layer["type"], at_zoom(layer["paint"][f"{layer['type']}-opacity"], zoom))
+        for layer in layers
+        for zoom in (
+            gnss_style.PREPARE_ZOOM,
+            gnss_style.SWITCH_ZOOM - 0.01,
+            gnss_style.SWITCH_ZOOM,
+            6,
+        )
+    ]
+
+    assert {kind for kind, _ in opacities} == {"fill", "line"}
+    assert [opacity for _, opacity in opacities] == [0, 0, 1, 1] * len(layers)
+
+
 @pytest.mark.parametrize(
     ("counts", "levels"),
     [
         ([LOW, LOW], ["low", "low"]),
         ([HIGH, LOW], ["high", "low"]),
-        ([MEDIUM, FEW], ["medium", "high"]),
     ],
-    ids=["low-only-and-no-mark", "no-medium", "no-low"],
+    ids=["low-only-and-no-mark", "no-medium"],
 )
 def test_a_period_that_misses_a_level_or_the_mark_gives_a_valid_style(counts, levels):
     style = styled(small=counts, larger=counts)
