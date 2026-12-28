@@ -1,16 +1,9 @@
 """The coverage badge file of scripts/write_coverage_badge.py."""
 
-import importlib.util
 import json
 
 import pytest
-from conftest import ROOT
-
-spec = importlib.util.spec_from_file_location(
-    "write_coverage_badge", ROOT / "scripts" / "write_coverage_badge.py"
-)
-write_coverage_badge = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(write_coverage_badge)
+import write_coverage_badge
 
 
 def run(tmp_path, text):

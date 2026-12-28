@@ -1,9 +1,10 @@
 """The cut script of the country map, and the cut file and table that it wrote."""
 
 import hashlib
-import importlib.util
 import json
 
+import cut_country_map as cut_map
+import make_country_outline as make_outline
 import pytest
 from conftest import ROOT
 
@@ -15,12 +16,6 @@ from tracker.display.country_map import (
 )
 from tracker.paths import STATIC_DIR
 from tracker.schema import EUROPEAN_STATES
-
-spec = importlib.util.spec_from_file_location(
-    "cut_country_map", ROOT / "scripts" / "cut_country_map.py"
-)
-cut_map = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(cut_map)
 
 TABLE = json.loads(
     (ROOT / "src" / "tracker" / "reference" / "country_map.json").read_text()
@@ -274,13 +269,6 @@ def test_write_cut_with_two_map_entries_changes_no_file(tmp_path):
 )
 def test_union_gives_the_box_that_holds_all_the_boxes(boxes, expected):
     assert union(boxes) == expected
-
-
-outline_spec = importlib.util.spec_from_file_location(
-    "make_country_outline", ROOT / "scripts" / "make_country_outline.py"
-)
-make_outline = importlib.util.module_from_spec(outline_spec)
-outline_spec.loader.exec_module(make_outline)
 
 
 def test_the_outline_folder_is_the_hash_of_the_file_and_the_table_gives_it():

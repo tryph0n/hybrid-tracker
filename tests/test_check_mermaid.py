@@ -1,18 +1,11 @@
 """The diagram finder and the version read of scripts/check_mermaid.py."""
 
-import importlib.util
 import json
 import subprocess
 from pathlib import Path
 
+import check_mermaid
 import pytest
-from conftest import ROOT
-
-spec = importlib.util.spec_from_file_location(
-    "check_mermaid", ROOT / "scripts" / "check_mermaid.py"
-)
-check_mermaid = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(check_mermaid)
 
 
 def test_diagrams_of_takes_only_mermaid_blocks_and_unescapes_them():

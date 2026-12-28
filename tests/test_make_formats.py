@@ -1,21 +1,15 @@
 """Tests of scripts/make_formats.py and of the language files that it writes."""
 
 import ast
-import importlib.util
 import json
 
+import make_formats as formats
 import pycountry
 import pytest
 from conftest import ROOT
 
 from app.language import LANGUAGES
 from tracker.countries import UNREGISTERED_CODES
-
-spec = importlib.util.spec_from_file_location(
-    "make_formats", ROOT / "scripts" / "make_formats.py"
-)
-formats = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(formats)
 
 
 def committed(language):
