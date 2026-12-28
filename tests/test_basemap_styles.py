@@ -9,6 +9,7 @@ import make_basemap_styles as make
 import pytest
 from colour_helpers import contrast, land_colour, sea_colour
 
+from tracker.display import gnss_look
 from tracker.display.basemap_files import THEMES, read_files
 from tracker.display.design import blend
 from tracker.display.i18n import LANGUAGES
@@ -16,8 +17,6 @@ from tracker.paths import STATIC_DIR
 
 FILES = read_files()
 
-LOOK_FILLS = {"low": "#26241F", "medium": "#48443A", "high": "#716A5A"}
-"""The dark fills of the table "Look values" of #867."""
 
 NIGHT_LINES = [
     "coastline",
@@ -104,7 +103,7 @@ def effective_edge(edge, ground):
 
 def night_grounds(style_file):
     land, sea = land_colour(style_file), sea_colour(style_file)
-    return [land, sea, *LOOK_FILLS.values()]
+    return [land, sea, *gnss_look.DARK.fills.values()]
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -304,7 +303,7 @@ def test_the_coastline_reaches_3_to_1_on_the_low_fill_the_land_and_the_sea(langu
     coast = layer_of(style, "coastline")["paint"]["line-color"]
     file = FILES["dark"][language]
 
-    for ground in (LOOK_FILLS["low"], land_colour(file), sea_colour(file)):
+    for ground in (gnss_look.DARK.fills["low"], land_colour(file), sea_colour(file)):
         assert contrast(coast, ground) >= 3, ground
 
 

@@ -116,11 +116,11 @@ LIGHT = Look(
     below="boundary_3",
 )
 DARK = Look(
-    fills={"low": "#1E2530", "medium": "#3B4A63", "high": "#D8DEE9"},
+    fills={"low": "#26241F", "medium": "#48443A", "high": "#716A5A"},
     alpha=1.0,
     plain=Outline("#0C0C0C", 0),
-    mark=Outline("#6E7687", 1.5),
-    below="boundary_state",
+    mark=Outline("#CDC5B2", 1),
+    below="coastline",
 )
 
 

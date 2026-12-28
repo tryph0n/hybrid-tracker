@@ -80,7 +80,7 @@ def test_the_legend_gives_the_levels_with_their_bounds_the_mark_with_the_thresho
     assert "Low: under 2%" in text
     assert "Medium: 2% to under 10%" in text
     assert "High: 10% or more" in text
-    assert "Thick outline: 10 aircraft-hours or fewer in this period." in text
+    assert "Outline: 10 aircraft-hours or fewer in this period." in text
     assert "from 1 November 2026 to 30 November 2026" in text
     assert "Source: Stanford GPS Lab, rfi.stanford.edu." in text
 

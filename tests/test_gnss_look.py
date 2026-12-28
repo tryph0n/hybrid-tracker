@@ -9,6 +9,7 @@ from tracker.display.basemap import basemap
 from tracker.display.design import blend
 from tracker.display.gnss_look import (
     BOUNDS,
+    DARK,
     LIGHT,
     THRESHOLD,
     Bounds,
@@ -95,6 +96,13 @@ def test_the_light_outline_of_a_cell_with_no_mark_keeps_3_to_1_against_the_land_
     ]
 
     assert min(ratios) >= 3
+
+
+def test_the_dark_look_is_the_one_that_the_owner_chose():
+    assert DARK.fills == {"low": "#26241F", "medium": "#48443A", "high": "#716A5A"}
+    assert DARK.alpha == 1
+    assert (DARK.mark.color, DARK.mark.width) == ("#CDC5B2", 1)
+    assert DARK.plain.width == 0
 
 
 def test_a_colour_is_written_as_rgba_with_its_opacity():
