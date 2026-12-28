@@ -5,10 +5,14 @@ touches. The style files themselves are the copies of `src/static/`, named by
 `reference/basemap.json`.
 """
 
+import functools
+import json
 from dataclasses import dataclass
+from typing import Any
 
 from tracker.display.basemap_files import THEMES, read_files
 from tracker.display.i18n import gettext
+from tracker.paths import STATIC_DIR
 
 NUMBER_FONT = "Noto Sans Bold"
 """The glyph font of the group numbers: one that the font server of both styles serves.
@@ -67,3 +71,17 @@ def basemap(dark: bool, language: str) -> Basemap:
             CreditLink(gettext("© OpenStreetMap contributors"), OSM_COPYRIGHT_URL),
         ),
     )
+
+
+@functools.cache
+def read_style(style_file: str) -> dict[str, Any]:
+    """The style of a style file, as an object, for a map that adds its own layers.
+
+    The figures share the object, so that each one does not hold its own copy of
+    the basemap: do not change it.
+
+    Args:
+        style_file: The name of the file in `src/static/`, as `Basemap.style_file`.
+    """
+    style: dict[str, Any] = json.loads((STATIC_DIR / style_file).read_text())
+    return style
