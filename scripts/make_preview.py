@@ -16,9 +16,9 @@ inside the image. The image has `COLOURS` colours, so the file stays small and
 the four colours stay exact.
 
 Run it from the root of the repository with
-`uv run --with pillow==13.0.0 --with fonttools==4.62.1 --with brotli==1.2.1
-python scripts/make_preview.py`. The pins of pillow and brotli are the versions of
-`uv.lock`; the lock has no fonttools. Pillow is not a dependency of the project.
+`uv run --with fonttools==4.62.1 python scripts/make_preview.py`. Pillow is in
+the `dev` group and brotli in the `pipeline` group of `pyproject.toml`; the lock
+has no fonttools.
 The script writes only the image.
 The address of the image in the pages has a hash of the file, so a new image
 gets a new address by itself.
