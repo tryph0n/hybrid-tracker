@@ -25,9 +25,26 @@ The changes, in each style:
   `circle_11`, so the browser asked a CDN for the icon and got a 404;
 - the source `ne2_shaded`, which no layer uses, is removed.
 
+The dark style has more changes, so that the lines stay readable under the cells
+of the GNSS layer (at night, areas are dark and only fine lines are bright; IHO
+S-52, section 2.1.1):
+
+- the two layers of the country borders, which are dark lines at `hsl(0,0%,23%)`,
+  become five layers, from bottom to top: the sea border (dashed), a dark edge
+  under the land borders, the country border, the disputed border (dashed), and,
+  under all of them, the new `coastline` layer, drawn from the edge of the areas
+  `water` of class `ocean`. The filters of the country border and of the disputed
+  border are those of the layers `boundary_2` and `boundary_disputed` of the light
+  style, so that the map draws no solid border where a country is claimed or
+  disputed. The region borders (`boundary_state`) stay under them;
+- the text colour of the country names is `#C3C7CE`, that of the other place names
+  `#9A9FA8`, and each has a dark halo of 1.4 px.
+
 The script stops with an error and changes no file when a download fails, when a
-style has no name label, when a text field reads neither a name nor `ref`, or when
-a layer uses `ne2_shaded`.
+style has no name label, when a text field reads neither a name nor `ref`, when a
+layer uses `ne2_shaded`, or when the dark style lacks a layer that it changes (the
+two country border layers, a country name layer, another place name layer, or the
+source `openmaptiles`) or already has the layer `coastline`.
 
 A person runs the script and reviews what it writes: a new style can break the
 contrast of the group numbers, or change the addresses of the fonts and the icons.
@@ -77,6 +94,37 @@ LICENCE_PATHS = {
 
 UNUSED_SOURCE = "ne2_shaded"
 BAD_ICON = "circle-11"
+
+COUNTRY_BORDER_LAYERS = ("boundary_country_z0-4", "boundary_country_z5-")
+"""The layers of the dark style that the lines of the dark map replace."""
+
+COAST_ID = "coastline"
+"""The id of the new coastline layer."""
+
+TILE_SOURCE = "openmaptiles"
+
+COAST_COLOUR = "#8A9099"
+SEA_BORDER_COLOUR = "#4A4E56"
+EDGE_COLOUR = "#0C0C0C"
+BORDER_COLOUR = "#CDD1D8"
+COUNTRY_NAME_COLOUR = "#C3C7CE"
+PLACE_NAME_COLOUR = "#9A9FA8"
+HALO_COLOUR = "rgba(12, 12, 12, 0.85)"
+HALO_WIDTH = 1.4
+
+COAST_WIDTH = ["interpolate", ["linear"], ["zoom"], 2, 0.6, 5, 0.8, 8, 1.2]
+EDGE_WIDTH = ["interpolate", ["linear"], ["zoom"], 2, 2, 5, 2.8, 8, 3.8]
+BORDER_WIDTH = ["interpolate", ["linear"], ["zoom"], 2, 0.9, 5, 1.3, 8, 2]
+
+COUNTRY_LEVEL = ["==", ["get", "admin_level"], 2]
+AT_SEA = ["==", ["get", "maritime"], 1]
+NOT_AT_SEA = ["!=", ["get", "maritime"], 1]
+DISPUTED = ["==", ["get", "disputed"], 1]
+NOT_DISPUTED = ["!=", ["get", "disputed"], 1]
+NOT_CLAIMED = ["!", ["has", "claimed_by"]]
+COUNTRY_FILTER = ["all", COUNTRY_LEVEL, NOT_AT_SEA, NOT_DISPUTED, NOT_CLAIMED]
+DISPUTED_FILTER = ["all", NOT_AT_SEA, DISPUTED]
+"""The filters of `boundary_2` and `boundary_disputed` of the light style."""
 
 
 def name_expression(language: str) -> list[Any]:
@@ -138,6 +186,132 @@ def localize(style: dict[str, Any], language: str, what: str) -> dict[str, Any]:
     return result
 
 
+def line_layer(
+    layer_id: str,
+    source_layer: str,
+    filter_: list[Any],
+    paint: dict[str, Any],
+    rounded: bool = True,
+) -> dict[str, Any]:
+    """A line layer of the tiles source."""
+    layer: dict[str, Any] = {
+        "id": layer_id,
+        "type": "line",
+        "source": TILE_SOURCE,
+        "source-layer": source_layer,
+        "filter": filter_,
+        "paint": paint,
+    }
+    if rounded:
+        layer["layout"] = {"line-cap": "round", "line-join": "round"}
+    return layer
+
+
+def night_lines(style: dict[str, Any], what: str) -> dict[str, Any]:
+    """The dark style with bright fine lines and clear place names.
+
+    Args:
+        style: The dark style, after `localize`. It is not changed.
+        what: The name of the style, for the error messages.
+
+    Returns:
+        The changed copy of the style.
+
+    Raises:
+        ValueError: When the style lacks a layer that is changed or the source of
+            the tiles, or already has the layer `coastline`.
+    """
+    result = copy.deepcopy(style)
+    layers = result["layers"]
+    ids = [layer["id"] for layer in layers]
+    missing = [name for name in COUNTRY_BORDER_LAYERS if name not in ids]
+    if missing:
+        raise ValueError(f"{what}: no layer {', '.join(missing)}")
+    if COAST_ID in ids:
+        raise ValueError(f"{what}: the layer {COAST_ID} exists already")
+    if TILE_SOURCE not in result["sources"]:
+        raise ValueError(f"{what}: no source {TILE_SOURCE}")
+    countries = [layer for layer in layers if layer["id"].startswith("place_country")]
+    others = [
+        layer
+        for layer in layers
+        if layer["id"].startswith("place_")
+        and not layer["id"].startswith("place_country")
+    ]
+    if not countries or not others:
+        raise ValueError(f"{what}: no layer of country names or of other place names")
+
+    lines = [
+        line_layer(
+            COAST_ID,
+            "water",
+            ["==", ["get", "class"], "ocean"],
+            {"line-color": COAST_COLOUR, "line-width": COAST_WIDTH},
+        ),
+        line_layer(
+            "boundary_maritime",
+            "boundary",
+            ["all", COUNTRY_LEVEL, AT_SEA],
+            {
+                "line-color": SEA_BORDER_COLOUR,
+                "line-width": 0.8,
+                "line-dasharray": [3, 3],
+            },
+            rounded=False,
+        ),
+        line_layer(
+            "boundary_edge",
+            "boundary",
+            [
+                "all",
+                COUNTRY_LEVEL,
+                NOT_AT_SEA,
+                ["any", DISPUTED, NOT_CLAIMED],
+            ],
+            {
+                "line-color": EDGE_COLOUR,
+                "line-opacity": 0.85,
+                "line-width": EDGE_WIDTH,
+            },
+        ),
+        line_layer(
+            "boundary_country",
+            "boundary",
+            COUNTRY_FILTER,
+            {"line-color": BORDER_COLOUR, "line-width": BORDER_WIDTH},
+        ),
+        line_layer(
+            "boundary_disputed",
+            "boundary",
+            DISPUTED_FILTER,
+            {
+                "line-color": BORDER_COLOUR,
+                "line-width": BORDER_WIDTH,
+                "line-dasharray": [1, 2],
+            },
+            rounded=False,
+        ),
+    ]
+    first = ids.index(COUNTRY_BORDER_LAYERS[0])
+    layers[:] = [layer for layer in layers if layer["id"] not in COUNTRY_BORDER_LAYERS]
+    layers[first:first] = lines
+
+    for group, colour in (
+        (countries, COUNTRY_NAME_COLOUR),
+        (others, PLACE_NAME_COLOUR),
+    ):
+        for layer in group:
+            layer.setdefault("paint", {}).update(
+                {
+                    "text-color": colour,
+                    "text-halo-color": HALO_COLOUR,
+                    "text-halo-width": HALO_WIDTH,
+                    "text-halo-blur": 0,
+                }
+            )
+    return result
+
+
 def notice_entry(names: list[str], copied: str) -> str:
     """The entry of the style files in `NOTICE.txt`."""
     files = ",\n".join(names)
@@ -151,7 +325,10 @@ def notice_entry(names: list[str], copied: str) -> str:
         "Change: each name label reads the name in the language of the file, then "
         "the Latin name, then the local name; the icon circle-11, which the icon "
         "file does not hold, is removed from the layers that ask for it; the "
-        "unused source ne2_shaded is removed.\n"
+        "unused source ne2_shaded is removed. In the dark files only: the country "
+        "borders are bright lines (a sea border, a dark edge, a country border and "
+        "a disputed border, with the filters of the light style), a coastline "
+        "layer is added, and the place names have new colours and a dark halo.\n"
         "Licence: the code of the styles is BSD 3-Clause (copies: "
         f"{LICENCE_DIR}/bright.txt, {LICENCE_DIR}/dark.txt); their design is "
         "CC BY 4.0, modified as described above; the changes of OpenFreeMap to "
@@ -191,6 +368,8 @@ def write_files(
         table[theme] = {}
         for language in LANGUAGES:
             style = localize(styles[theme], language, f"{theme} style")
+            if theme == "dark":
+                style = night_lines(style, f"{theme} style")
             content = serialize(style) + b"\n"
             name = hashed_name(content, f"{FILE_PREFIX}{theme}-{language}-", ".json")
             contents[name] = content
