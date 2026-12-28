@@ -2218,6 +2218,7 @@ def panel_frames():
                 "date": pd.Timestamp("2025-03-01"),
                 "end_date": pd.Timestamp("2025-05-01"),
                 "date_precision": "month",
+                "geo_precision": "exact",
             },
             {c: f"{c}-a2" for c in columns}
             | {
@@ -2227,6 +2228,7 @@ def panel_frames():
                 "date": pd.Timestamp("2025-03-04"),
                 "end_date": pd.Timestamp("2025-03-06"),
                 "date_precision": "approximate",
+                "geo_precision": "region",
             },
             {c: f"{c}-b1" for c in columns}
             | {
@@ -2236,6 +2238,7 @@ def panel_frames():
                 "date": pd.Timestamp("2025-10-04"),
                 "end_date": pd.NaT,
                 "date_precision": "day",
+                "geo_precision": "",
                 "lat": float("nan"),
                 "actor_name": None,
                 "is_canonical": True,
@@ -2275,6 +2278,8 @@ def test_the_panel_gives_the_words_of_the_table_beside_the_stored_codes():
         "lon": "lon-a2",
         "date": "2025-03-04~",
         "end_date": "2025-03-06~",
+        "geo_precision": "Region",
+        "date_precision": "Approximate",
     }
     assert panel.rows[1]["event_status"] == "event_status-a2"
 

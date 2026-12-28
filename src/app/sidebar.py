@@ -22,13 +22,14 @@ from app.filter_query import (
     view_query,
 )
 from app.state import use_link_token, view_state
-from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.i18n import gettext
 from tracker.display.labels import (
     ATTRIBUTION_LABELS,
     CATEGORY_LABELS,
     DOMAIN_LABELS,
     EVENT_STATUS_LABELS,
     FIELD_LABELS,
+    PERIOD_LABELS,
     SOURCE_NAMES,
     country_name,
     country_sort_key,
@@ -36,13 +37,6 @@ from tracker.display.labels import (
 from tracker.display.views import Filters
 from tracker.periods import PERIODS
 from tracker.schema import ATTRIBUTIONS, DOMAINS, EVENT_STATUSES
-
-PERIOD_LABELS = {
-    "all": lazy_gettext("All time"),
-    "12m": lazy_gettext("Last 12 months"),
-    "90d": lazy_gettext("Last 90 days"),
-    "30d": lazy_gettext("Last 30 days"),
-}
 
 RESET_KEY = "reset_filters"
 

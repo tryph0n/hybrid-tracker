@@ -4911,6 +4911,7 @@ def draw_one_panel() -> None:
         "date": pd.Timestamp("2025-10-04"),
         "end_date": pd.NaT,
         "date_precision": "day",
+        "geo_precision": "exact",
         "lat": 50.45,
         "lon": 4.5,
         "actor_name": None,
@@ -4939,6 +4940,24 @@ def test_the_panel_writes_the_coordinates_in_the_page_language_and_all_fields_as
         r"50\.45",
         r"4\.5",
     )
+
+
+@pytest.mark.parametrize("lang, mark", [("en", ""), ("fr", "[fr] ")])
+def test_the_panel_shows_the_word_of_each_precision_and_all_fields_the_stored_value(
+    sample_data_dir, marked_french_catalogue, language, lang, mark
+):
+    language(lang)
+    at = AppTest.from_function(draw_one_panel, default_timeout=30).run()
+
+    assert not at.exception, [error.value for error in at.exception]
+    block, stored = (t.value for t in at.table)
+    words = dict(zip(block.index, block["value"], strict=True))
+    assert words[f"{mark}Place precision"].replace("\\", "") == f"{mark}Exact"
+    assert words[f"{mark}Date precision"].replace("\\", "") == f"{mark}Day"
+    assert (
+        stored.loc["`geo_precision`"].iloc[0],
+        stored.loc["`date_precision`"].iloc[0],
+    ) == ("exact", "day")
 
 
 SHARED_FIELDS = (
@@ -6216,3 +6235,14 @@ def test_the_countries_page_domain_card_has_no_note(
     at = open_page(run_app(), "countries")
 
     assert "markdown" not in domain_card_types(at, "Domains")
+
+
+def test_the_period_control_shows_the_four_labels_of_the_periods(sample_data_dir):
+    at = open_page(run_app(), "events")
+
+    assert at.selectbox(key="period").options == [
+        "All time",
+        "Last 12 months",
+        "Last 90 days",
+        "Last 30 days",
+    ]

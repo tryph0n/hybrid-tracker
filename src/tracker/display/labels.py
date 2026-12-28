@@ -83,6 +83,14 @@ PLACE_PRECISION_LABELS = {
 """The header of the column of each value of `geo_precision`: one short word, so that
 the six columns of the table show whole on a phone."""
 
+PERIOD_LABELS = {
+    "all": lazy_gettext("All time"),
+    "12m": lazy_gettext("Last 12 months"),
+    "90d": lazy_gettext("Last 90 days"),
+    "30d": lazy_gettext("Last 30 days"),
+}
+"""The label of each period of the period control, by key of `tracker.periods.PERIODS`."""
+
 FIELD_LABELS = {
     "event_id": lazy_gettext("Event id"),
     "source": lazy_gettext("Source"),
