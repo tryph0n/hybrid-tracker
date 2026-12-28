@@ -1,4 +1,4 @@
-"""The import rules: the layers of `src/tracker` (parent issue #374) and the files of `src/` that may import Streamlit."""
+"""The import rules: the layers of `src/tracker` (parent issue #374), the dashboard, and the files of `src/` that may import Streamlit."""
 
 import ast
 from pathlib import Path
@@ -10,7 +10,11 @@ from streamlit.string_util import validate_material_icon
 
 from app import blocks
 
-PACKAGE = ROOT / "src" / "tracker"
+SRC = ROOT / "src"
+PACKAGE = SRC / "tracker"
+APP_PACKAGE = "app"
+FRONT_END_FILES = {"streamlit_app.py", "start.py"}
+SOURCE_TEXTS = "app.source_texts."
 KERNEL = {
     "addresses",
     "errors",
@@ -43,22 +47,35 @@ ALLOWED = {
         "display",
         "command line",
     },
+    "dashboard": {"kernel", "registry", "display", "dashboard"},
 }
+SOURCE_TEXTS_MAY_IMPORT = {"adapters"}
+"""The layers that a module of `app/source_texts/` may import besides the
+dashboard rule: each text reads a value from the adapter that sets it."""
+
+
+def module_name(path: Path) -> str:
+    """The dotted name of a file under `src/`."""
+    return ".".join(path.relative_to(SRC).with_suffix("").parts).removesuffix(
+        ".__init__"
+    )
 
 
 def module_names() -> set[str]:
-    names = set()
-    for path in PACKAGE.rglob("*.py"):
-        parts = path.relative_to(PACKAGE.parent).with_suffix("").parts
-        names.add(".".join(parts[:-1] if parts[-1] == "__init__" else parts))
-    return names
+    return {module_name(path) for path in PACKAGE.rglob("*.py")}
 
 
-APP_PACKAGE = "app"
+def dashboard_files() -> list[Path]:
+    """The files of the dashboard: `src/app/` and the two entry points."""
+    return sorted(
+        [*(SRC / APP_PACKAGE).rglob("*.py"), *(SRC / name for name in FRONT_END_FILES)]
+    )
 
 
 def layer_of(module: str) -> str | None:
     parts = module.split(".")
+    if parts[0] == APP_PACKAGE or f"{parts[0]}.py" in FRONT_END_FILES:
+        return "dashboard"
     if parts[0] != "tracker":
         return None
     if parts == ["tracker"] or (len(parts) == 2 and parts[1] in KERNEL):
@@ -90,7 +107,7 @@ def imported_modules(tree: ast.AST, known: set[str]) -> list[str]:
     return [
         name
         for name in found
-        if name == "relative" or name.split(".")[0] in {"tracker", APP_PACKAGE}
+        if name == "relative" or layer_of(name) or name.split(".")[0] == "tracker"
     ]
 
 
@@ -99,15 +116,16 @@ def violations(module: str, source: str, known: set[str]) -> list[str]:
     layer = layer_of(module)
     if layer is None:
         return [f"{module} has no layer: give it one in tests/test_layers.py"]
+    allowed = ALLOWED[layer] | (
+        SOURCE_TEXTS_MAY_IMPORT if module.startswith(SOURCE_TEXTS) else set()
+    )
     problems = []
     for target in imported_modules(ast.parse(source), known):
         if target == "relative":
             problems.append(f"{module} uses a relative import")
-        elif target.split(".")[0] == APP_PACKAGE:
-            problems.append(f"{module} ({layer}) imports {target} (app)")
         elif (target_layer := layer_of(target)) is None:
             problems.append(f"{module} imports {target}, which has no layer")
-        elif target_layer not in ALLOWED[layer]:
+        elif target_layer not in allowed:
             problems.append(f"{module} ({layer}) imports {target} ({target_layer})")
     return problems
 
@@ -116,10 +134,19 @@ def test_each_module_of_the_package_follows_the_layer_rule():
     known = module_names()
     problems = []
     for path in sorted(PACKAGE.rglob("*.py")):
-        name = ".".join(
-            path.relative_to(PACKAGE.parent).with_suffix("").parts
-        ).removesuffix(".__init__")
-        problems += violations(name, path.read_text(encoding="utf-8"), known)
+        problems += violations(
+            module_name(path), path.read_text(encoding="utf-8"), known
+        )
+    assert problems == []
+
+
+def test_each_file_of_the_dashboard_follows_the_dashboard_rule():
+    known = module_names()
+    problems = []
+    for path in dashboard_files():
+        problems += violations(
+            module_name(path), path.read_text(encoding="utf-8"), known
+        )
     assert problems == []
 
 
@@ -131,6 +158,9 @@ KNOWN = {
     "tracker.sources.leiden",
     "tracker.pipeline.ingest",
     "tracker.display.hub",
+    "tracker.display.i18n",
+    "tracker.cli",
+    "tracker.reference.actors",
 }
 
 
@@ -176,26 +206,80 @@ KNOWN = {
         pytest.param(
             "tracker.display.credits",
             "import app.cache",
-            "tracker.display.credits (display) imports app.cache (app)",
+            "tracker.display.credits (display) imports app.cache (dashboard)",
             id="display-imports-app-module",
         ),
         pytest.param(
             "tracker.display.credits",
             "from app import cache",
-            "tracker.display.credits (display) imports app.cache (app)",
+            "tracker.display.credits (display) imports app.cache (dashboard)",
             id="display-imports-app-package-member",
         ),
         pytest.param(
             "tracker.display.credits",
             "from app.cache import SOURCE_NAMES",
-            "tracker.display.credits (display) imports app.cache (app)",
+            "tracker.display.credits (display) imports app.cache (dashboard)",
             id="display-imports-name-of-app-module",
         ),
         pytest.param(
             "tracker.clock",
             "def f():\n    import app.text",
-            "tracker.clock (kernel) imports app.text (app)",
+            "tracker.clock (kernel) imports app.text (dashboard)",
             id="kernel-imports-app-module-named-like-a-kernel-one",
+        ),
+        pytest.param(
+            "app.page_data",
+            "from tracker.sources.base import ContextSource",
+            "app.page_data (dashboard) imports tracker.sources.base (adapters)",
+            id="dashboard-imports-adapter",
+        ),
+        pytest.param(
+            "app.page_actors",
+            "from tracker.reference.actors import SOURCE",
+            "app.page_actors (dashboard) imports tracker.reference.actors (adapters)",
+            id="dashboard-imports-reference-adapter",
+        ),
+        pytest.param(
+            "app.source_texts",
+            "from tracker.reference import actors",
+            "app.source_texts (dashboard) imports tracker.reference.actors (adapters)",
+            id="the-source-texts-package-itself-has-no-exception",
+        ),
+        pytest.param(
+            "app.page_data",
+            "from tracker.pipeline import ingest",
+            "app.page_data (dashboard) imports tracker.pipeline.ingest (data run)",
+            id="dashboard-imports-data-run",
+        ),
+        pytest.param(
+            "app.page_data",
+            "def f():\n    from tracker import cli",
+            "app.page_data (dashboard) imports tracker.cli (command line)",
+            id="dashboard-imports-command-line-inside-a-function",
+        ),
+        pytest.param(
+            "streamlit_app",
+            "import tracker.pipeline.ingest",
+            "streamlit_app (dashboard) imports tracker.pipeline.ingest (data run)",
+            id="entry-point-imports-data-run",
+        ),
+        pytest.param(
+            "start",
+            "from tracker.reference import actors",
+            "start (dashboard) imports tracker.reference.actors (adapters)",
+            id="image-entry-imports-adapter",
+        ),
+        pytest.param(
+            "app.source_texts.eodi",
+            "from tracker.pipeline import ingest",
+            "app.source_texts.eodi (dashboard) imports tracker.pipeline.ingest (data run)",
+            id="source-text-imports-data-run",
+        ),
+        pytest.param(
+            "tracker.cli",
+            "import start",
+            "tracker.cli (command line) imports start (dashboard)",
+            id="package-imports-entry-point",
         ),
     ],
 )
@@ -234,6 +318,25 @@ def test_an_import_that_the_layer_forbids_fails_with_both_layers(
             "from tracker.display import hub\nfrom tracker.pipeline import ingest",
             id="command-line",
         ),
+        pytest.param(
+            "app.page_data",
+            "from tracker.display.i18n import gettext\n"
+            "from tracker.sources import SOURCES\n"
+            "from tracker import clock\n"
+            "from app import blocks\n"
+            "def f():\n    from app.cache import load",
+            id="dashboard-page",
+        ),
+        pytest.param(
+            "streamlit_app",
+            "from app import blocks\nfrom tracker.display import hub",
+            id="entry-point",
+        ),
+        pytest.param(
+            "app.source_texts.geonames",
+            "from tracker.reference import geonames\nfrom app.data_sections import Item",
+            id="source-text-reads-its-adapter",
+        ),
     ],
 )
 def test_an_import_that_the_layer_allows_passes(module, source):
@@ -267,10 +370,6 @@ def test_an_unplaced_module_and_a_relative_import_fail_with_the_module_name(
     module, source, message
 ):
     assert violations(module, source, KNOWN) == [message]
-
-
-SRC = ROOT / "src"
-FRONT_END_FILES = {"streamlit_app.py", "start.py"}
 
 
 def imports_streamlit(source: str) -> bool:

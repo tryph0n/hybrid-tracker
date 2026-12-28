@@ -40,8 +40,7 @@ from tracker.display.pages import (
     INCLUSION_HEADING,
 )
 from tracker.display.views import is_weekly, search_groups
-from tracker.reference.actors import SOURCE as GALAXY_SOURCE
-from tracker.sources import REFERENCES
+from tracker.sources import REFERENCES, THREAT_GROUPS_REFERENCE
 
 URL_PATH = "actors"
 TITLE = lazy_gettext("Actors")
@@ -57,7 +56,7 @@ NONE_KEY = "actor_none"
 GROUP_SEARCH_KEY = "actor_group_search"
 """The key of the field that searches the groups: not the search of the Incidents page."""
 
-GALAXY_TEXT = REFERENCES[GALAXY_SOURCE].title.split(",")[0]
+GALAXY_TEXT = REFERENCES[THREAT_GROUPS_REFERENCE].title.split(",")[0]
 """The first words of the title of the MISP galaxy reference, as the Credits give it."""
 
 TOP_COUNTRIES = 10
