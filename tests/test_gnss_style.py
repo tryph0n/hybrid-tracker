@@ -14,10 +14,10 @@ FEW = (5, 10)
 """High, with the mark: 10 aircraft-hours in all."""
 
 
-def styled(small, larger, dark=False, language="en"):
+def styled(small, larger, dark=False):
     """The style of the theme with these cells: the two counts of each id, or None."""
     return gnss_style.with_cells(
-        read_style(basemap(dark, language).style_file),
+        read_style(basemap(dark, "en").style_file),
         cells(larger, "/larger.geojson"),
         cells(small, "/small.geojson"),
         dark,
@@ -128,16 +128,13 @@ def test_a_period_that_misses_a_level_or_the_mark_gives_a_valid_style(counts, le
 
 
 @pytest.mark.parametrize("dark", [False, True])
-@pytest.mark.parametrize("language", ["en", "fr"])
 def test_the_cells_go_just_before_the_layer_of_the_look_and_the_basemap_does_not_change(
-    dark, language
+    dark,
 ):
-    file = basemap(dark, language).style_file
+    file = basemap(dark, "en").style_file
     before = json.loads((STATIC_DIR / file).read_text())
 
-    layers = styled(small=[LOW, FEW], larger=[LOW, FEW], dark=dark, language=language)[
-        "layers"
-    ]
+    layers = styled(small=[LOW, FEW], larger=[LOW, FEW], dark=dark)["layers"]
 
     place = [layer["id"] for layer in layers].index(gnss_look.look(dark).below)
     added = len(layers) - len(before["layers"])

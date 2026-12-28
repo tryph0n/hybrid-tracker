@@ -6113,7 +6113,7 @@ def test_turning_the_layer_on_shows_the_trace_the_legend_and_the_warning_and_off
     assert (
         style["layers"][0] == read_style(basemap(False, "en").style_file)["layers"][0]
     )
-    legend = next(m.value for m in at.markdown if "Outline" in m.value)
+    legend = next(m.value for m in at.markdown if "Strong outline" in m.value)
     assert "Low: under 2%" in legend
     assert len(at.warning) == 1
     assert [t.to_plotly_json() for t in chart(at, 0).data[1:]] == off_traces
