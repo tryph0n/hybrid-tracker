@@ -24,7 +24,7 @@ from tracker.display.pages import (
 from tracker.display.views import place_precision_table
 from tracker.sources import DOCS_URL, REPOSITORY_URL
 
-LATEST_CHECK = datetime.date(2026, 12, 11)
+LATEST_CHECK = datetime.date(2026, 12, 28)
 """The latest date of the "Checked" columns of `docs/sources.md`. The image of the
 app holds no docs, so the date is written here and a test compares it with the page."""
 

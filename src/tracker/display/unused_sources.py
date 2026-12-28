@@ -208,6 +208,66 @@ SOURCE_GROUPS = (
                 "The app shows no rate per million people",
                 date(2026, 12, 11),
             ),
+            UnusedSource(
+                "Kaggle",
+                "A site that hosts the datasets of others; no reliable new table of incidents found",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "[DroneLedger](https://droneincidents.com/about/), drone incidents",
+                "Its editors do not check each incident in person; most of its incidents in Europe are also in EODI",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "MERICS, CEIAS and Sinopsis, on China",
+                "Reports, articles and trackers with no table of incidents",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "HCSS, CLARIS dashboard of Chinese hybrid activity",
+                "No download; no request sent",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "Border statistics of Poland, Lithuania, Latvia and Frontex",
+                "Counts of people or crossings, not incidents",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "FOI, study of people convicted of espionage in Europe",
+                "PDF with totals and no list of cases",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "Leiden, Russia's Low-Level Agents in Europe",
+                "Its rows are people, not incidents",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "RU-Europe Espionage, online spreadsheet",
+                "Ends in 2022 and names no author",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "Northwestern University, submarine cable incidents: [Sentinel](https://aqualab.cs.northwestern.edu/sentinel-events), [CableIncidentsDB](https://github.com/ashkaranha/SubmarineCablesNU)",
+                "No licence; no request sent",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "SubCableTrack, submarine cable incidents",
+                "Two incidents in Europe since 2022, both already in the data",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "SubcableIncidents, submarine cable incidents",
+                "Three incidents in Europe since 2022, and no licence",
+                date(2026, 12, 28),
+            ),
+            UnusedSource(
+                "Wikipedia, [Baltic Sea underwater infrastructure incidents](https://en.wikipedia.org/wiki/Baltic_Sea_underwater_infrastructure_incidents)",
+                "ShareAlike terms do not fit the licences of the datasets",
+                date(2026, 12, 28),
+            ),
         ),
     ),
 )
