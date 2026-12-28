@@ -160,8 +160,9 @@ its ticket states them.
 - Every chart has a caption that states its limit. A count follows source
   coverage, and a reader must not take a chart for more than it shows.
 - Every chart sits in a card: one bordered block that holds its heading, its
-  toggle (when it has one, between the heading and the chart), its chart, its
-  credit, its note, its captions, its link and its help blocks, in this order.
+  toggle and its key (when it has them, between the heading and the chart),
+  its chart, its credit, its note, its captions, its link and its help blocks,
+  in this order.
   Reason: a frame says "this is one unit", so the reader sees what belongs to
   the chart. The note in a card is body text with no frame, because a frame in
   a frame draws two borders. A note with no chart keeps its own bordered
@@ -1045,3 +1046,29 @@ a light grid between them. A second dark style for the layer only was refused:
 it adds two files to maintain, and the map would change its background when the
 reader turns the layer on. So the dark map also changes with the layer off. The
 decision does not change.
+
+2026-12-28: issue #872 puts a key of the GNSS layer above the points map, in the
+row of the toggle "Show GNSS interference": the three levels, each with a square
+in the fill of the map for the theme and a thin edge, and the strong outline.
+The reader has just turned the layer on there, and the legend of the incidents
+starts just below, so the levels no longer wait under a map of 526 px. The
+levels and the definition of the outline leave the text under the map, which
+keeps the signal, the two sizes of cell, the sentence on the strong outline, the
+citation and the warning. This changes the note of #855: the map now moves down
+when the reader turns the layer on, by 35 px at 1280 px and by 101 to 134 px at
+390 px, because the key takes room above it. The owner accepted this because the
+reader causes it with their own click, the toggle does not move, and the start
+of the map stays on the screen of a phone. The app draws the key, not the Plotly
+figure: a second Plotly legend gave short bars and not squares, or added two
+buttons to the map, and its place is fixed before the number of lines is known.
+The rule "Every chart sits in a card" names the key after the toggle. The key
+is not in the full-screen view of the map or in its downloaded image, as the
+legend before it. The squares and the sign of the outline are one small `st.html`
+block for each entry, with a `style` attribute, so the key is a listed use of
+`st.html` that does not follow the rule "no `style` attribute" of the custom
+CSS section. The reason: the fill of a square must be the fill of the map in the
+theme of the session, and its edge must follow the colour of the text, so the
+square stands out from the card in both themes. A layout property of a key class
+cannot set either. The fills and the colour of the outline come from
+`tracker.display.gnss_look`, the same values as the map, and the text of each
+entry is escaped. The decision does not change.

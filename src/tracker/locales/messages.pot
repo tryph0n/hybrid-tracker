@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 16:50+0100\n"
+"POT-Creation-Date: 2026-12-28 19:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1464,50 +1464,50 @@ msgid ""
 " with those of a source that also lists the others."
 msgstr ""
 
-#: src/app/where.py:84 src/tracker/display/site.py:669
+#: src/app/where.py:86 src/tracker/display/site.py:669
 msgid "Where"
 msgstr ""
 
-#: src/app/where.py:137
+#: src/app/where.py:139
 msgid ""
 "Bar chart of the incidents per country, by domain, for the incidents in a"
 " country only"
 msgstr ""
 
-#: src/app/where.py:177
+#: src/app/where.py:175
 msgid "Show GNSS interference"
 msgstr ""
 
-#: src/app/where.py:203
+#: src/app/where.py:245
 #, python-format
 msgid "Show all %(count)s countries"
 msgstr ""
 
-#: src/app/where.py:220
+#: src/app/where.py:262
 msgid "Incidents in a country only, per country and domain"
 msgstr ""
 
-#: src/app/where.py:262
+#: src/app/where.py:304
 msgid "List the incidents of a place with several incidents"
 msgstr ""
 
-#: src/app/where.py:266
+#: src/app/where.py:308
 msgid "Choose a place"
 msgstr ""
 
-#: src/app/where.py:272
+#: src/app/where.py:314
 msgid "Incidents at the chosen place"
 msgstr ""
 
-#: src/app/where.py:291
+#: src/app/where.py:333
 msgid "Incidents per country"
 msgstr ""
 
-#: src/app/where.py:301
+#: src/app/where.py:343
 msgid "Map of the incidents per country, states of the European list only"
 msgstr ""
 
-#: src/app/where.py:306
+#: src/app/where.py:348
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
@@ -2290,22 +2290,27 @@ msgstr ""
 msgid "Hatched: also names other countries"
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:116
+#: src/tracker/display/gnss_view.py:129
 #, python-format
 msgid "Low: under %(medium)s"
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:118
+#: src/tracker/display/gnss_view.py:131
 #, python-format
 msgid "Medium: %(medium)s to under %(high)s"
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:122
+#: src/tracker/display/gnss_view.py:135
 #, python-format
 msgid "High: %(high)s or more"
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:144
+#: src/tracker/display/gnss_view.py:150
+#, python-format
+msgid "Strong outline: %(count)d aircraft-hours or fewer"
+msgstr ""
+
+#: src/tracker/display/gnss_view.py:165
 #, python-format
 msgid ""
 "Share of aircraft-hours with low navigation quality in each cell, from "
@@ -2314,7 +2319,7 @@ msgid ""
 "aircraft. An empty area means no data, not no interference."
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:152
+#: src/tracker/display/gnss_view.py:173
 msgid ""
 "Zoomed out, the map groups the cells of about 45 km into cells of about "
 "120 km. The share of a larger cell comes from the sum of its aircraft-"
@@ -2323,15 +2328,13 @@ msgid ""
 "cells."
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:159
-#, python-format
+#: src/tracker/display/gnss_view.py:180
 msgid ""
-"Strong outline: %(count)d aircraft-hours or fewer in this period. One "
-"aircraft-hour with low navigation quality is enough to make such a cell "
-"high."
+"In a cell with a strong outline, one aircraft-hour with low navigation "
+"quality is enough to make the cell high."
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:179
+#: src/tracker/display/gnss_view.py:196
 #, python-format
 msgid ""
 "The data of the last %(count)d days, from %(first)s to %(last)s, may be "

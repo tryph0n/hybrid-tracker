@@ -1,5 +1,7 @@
 """The Where section and the countries section of the page."""
 
+import html
+
 import pandas as pd
 import streamlit as st
 
@@ -93,7 +95,7 @@ def render_where(
         if inputs.none_note is not None:
             st.info(inputs.none_note)
         else:
-            on = layer if layer is not None and layer_toggle() else None
+            on = layer if layer is not None and layer_controls(theme.dark) else None
             st.plotly_chart(
                 cache.points_map(
                     located,
@@ -110,7 +112,7 @@ def render_where(
             )
             map_credit(inputs.base.credit)
             if on is not None:
-                layer_notes(on, theme)
+                layer_notes(on)
             st.caption(inputs.approximate)
             draw_link(
                 place_link(
@@ -169,22 +171,62 @@ def map_layer(
 
 
 def layer_toggle() -> bool:
-    """Draw the toggle of the GNSS layer and return its state.
-
-    It is the first block of the card of the map, under the heading, so the reader
-    sees it before the map and the focus reaches it first.
-    """
+    """Draw the toggle of the GNSS layer and return its state."""
     return st.toggle(gettext("Show GNSS interference"), key=LAYER_KEY)
 
 
-def layer_notes(layer: gnss_view.LayerPeriod, theme: Theme) -> None:
-    """Draw the legend and the warning of the GNSS layer, under the credit of the map.
+def key_entry_html(entry: gnss_view.KeyEntry) -> str:
+    """One entry of the key as HTML: its sign and its text, which never part.
+
+    The square has a thin edge in the colour of the text, so it stands out from
+    the card in both themes, also the lowest level, whose fill is close to the
+    background of the card. The sign of the outline is a hexagon in the colour of
+    the outline of the map. The text does not rest on the colour alone.
+
+    Args:
+        entry: An entry of `gnss_view.key_entries`.
+    """
+    if entry.fill is not None:
+        sign = (
+            '<span style="width:1em;height:1em;box-sizing:border-box;'
+            f"background:{entry.fill};border:1px solid currentColor;"
+            'flex:none"></span>'
+        )
+    else:
+        sign = f'<span aria-hidden="true" style="color:{entry.outline}">\u2b21</span>'
+    return (
+        '<span style="display:inline-flex;align-items:center;gap:0.5em">'
+        f"{sign}<span>{html.escape(entry.text)}</span></span>"
+    )
+
+
+def layer_controls(dark: bool) -> bool:
+    """Draw the toggle of the GNSS layer and, when it is on, the key; return its state.
+
+    The toggle is the first block of the card of the map, under the heading, so
+    the reader sees it before the map and the focus reaches it first. It sits in
+    a row that holds the key, so the toggle keeps its place in the page when the
+    key comes. Each entry of the key is one block, so a row that is too narrow
+    wraps between entries and never between a square and its text.
+
+    Args:
+        dark: True for the dark theme, which has its own fills.
+    """
+    with st.container(horizontal=True, vertical_alignment="center"):
+        on = layer_toggle()
+        if on:
+            for entry in gnss_view.key_entries(dark):
+                st.html(key_entry_html(entry), width="content")
+    return on
+
+
+def layer_notes(layer: gnss_view.LayerPeriod) -> None:
+    """Draw the text and the warning of the GNSS layer, under the credit of the map.
 
     Args:
         layer: The layer of the selected period.
-        theme: The theme of the charts.
     """
-    st.markdown(gnss_view.legend(layer, theme.dark))
+    st.markdown(gnss_view.legend(layer))
     st.warning(gnss_view.warning(layer, gnss_recheck_days()))
 
 

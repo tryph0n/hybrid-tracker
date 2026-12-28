@@ -143,7 +143,7 @@ def rgba(colour: str, opacity: float) -> str:
 def fill_rgba(level: Level, dark: bool) -> str:
     """The `rgba()` fill of a level in the light or the dark theme.
 
-    The one place that the cells of the map and the swatches of the legend take
+    The one place that the cells of the map and the squares of the key take
     their fill from.
     """
     shown = look(dark)

@@ -71,7 +71,16 @@ from app.data_sections import Item
 from tracker import clock, gnss_cells
 from tracker.addresses import PRIVACY_CONTACT
 from tracker.clock import utc_today
-from tracker.display import charts, formats, gnss_view, hub, i18n, privacy, site
+from tracker.display import (
+    charts,
+    formats,
+    gnss_look,
+    gnss_view,
+    hub,
+    i18n,
+    privacy,
+    site,
+)
 from tracker.display.basemap import basemap, read_style
 from tracker.display.basemap_files import read_files
 from tracker.display.hub import Published
@@ -6113,8 +6122,9 @@ def test_turning_the_layer_on_shows_the_trace_the_legend_and_the_warning_and_off
     assert (
         style["layers"][0] == read_style(basemap(False, "en").style_file)["layers"][0]
     )
-    legend = next(m.value for m in at.markdown if "Strong outline" in m.value)
-    assert "Low: under 2%" in legend
+    legend = next(m.value for m in at.markdown if "strong outline" in m.value)
+    assert "one aircraft-hour with low navigation quality" in legend
+    assert not [m for m in at.markdown if "Low: under" in m.value]
     assert len(at.warning) == 1
     assert [t.to_plotly_json() for t in chart(at, 0).data[1:]] == off_traces
     assert (metrics(at), [h.value for h in at.subheader]) == off_page
@@ -6125,17 +6135,38 @@ def test_turning_the_layer_on_shows_the_trace_the_legend_and_the_warning_and_off
     assert not at.warning
 
 
-def layer_card_types(at: AppTest) -> list[str]:
-    """The types of the blocks of the card of the points map, in the order drawn."""
+def layer_row(block) -> bool:
+    """Tell whether a block is the row that holds the toggle of the layer."""
+    return block.type == "flex_container" and any(
+        getattr(c, "key", None) == where.LAYER_KEY for c in block.children.values()
+    )
+
+
+def layer_card(at: AppTest):
+    """The card of the points map when the page offers the layer."""
     (card,) = [
         block
         for block in bordered_blocks(page_column(at))
         if any(child.type == "plotly_chart" for child in block.children.values())
-        and any(
-            getattr(c, "key", None) == where.LAYER_KEY for c in block.children.values()
-        )
+        and any(layer_row(child) for child in block.children.values())
     ]
-    return [child.type for child in card.children.values()]
+    return card
+
+
+def layer_card_types(at: AppTest) -> list[str]:
+    """The types of the blocks of the card of the points map, in the order drawn."""
+    return [child.type for child in layer_card(at).children.values()]
+
+
+def layer_row_types(at: AppTest) -> list[str]:
+    """The types of the blocks of the row of the toggle, in the order drawn."""
+    (row,) = [c for c in layer_card(at).children.values() if layer_row(c)]
+    return [child.type for child in row.children.values()]
+
+
+def key_bodies(at: AppTest) -> list[str]:
+    """The HTML of the entries of the key above the map."""
+    return [h.proto.body for h in at.get("html") if "inline-flex" in h.proto.body]
 
 
 def test_the_toggle_of_the_layer_is_between_the_heading_of_the_card_and_the_map(
@@ -6143,9 +6174,64 @@ def test_the_toggle_of_the_layer_is_between_the_heading_of_the_card_and_the_map(
 ):
     serve_layer(monkeypatch, "all")
 
-    types = layer_card_types(run_map())
+    at = run_map()
 
-    assert types[:3] == ["subheader", "toggle", "plotly_chart"]
+    assert layer_card_types(at)[:3] == ["subheader", "flex_container", "plotly_chart"]
+    assert layer_row_types(at) == ["toggle"]
+    assert not key_bodies(at)
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_key_follows_the_toggle_with_the_fills_of_the_theme_and_goes_when_it_is_off(
+    sample_data_dir, monkeypatch, theme
+):
+    serve_layer(monkeypatch, "all")
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.context["theme"] = theme
+    at.run()
+    open_page(at, "map")
+    before = (at.get("plotly_chart")[0].proto.spec, layer_card_types(at))
+
+    layer_toggles(at)[0].set_value(True).run()
+
+    assert not at.exception
+    assert layer_row_types(at) == ["toggle", "html", "html", "html", "html"]
+    levels, outline = key_bodies(at)[:3], key_bodies(at)[3]
+    dark = theme == "dark"
+    for body, level, text in zip(
+        levels,
+        gnss_look.LEVELS,
+        ["Low: under 2%", "Medium: 2% to under 10%", "High: 10% or more"],
+        strict=True,
+    ):
+        assert f"background:{gnss_look.fill_rgba(level, dark)};" in body
+        assert "border:1px solid currentColor" in body
+        assert text in body
+    assert "Strong outline: 10 aircraft-hours or fewer" in outline
+    assert f"color:{gnss_look.look(dark).mark.color}" in outline
+    assert "border:" not in outline
+
+    layer_toggles(at)[0].set_value(False).run()
+
+    assert not key_bodies(at)
+    assert (at.get("plotly_chart")[0].proto.spec, layer_card_types(at)) == before
+
+
+def test_the_french_key_and_text_word_the_outline_with_the_real_catalogue(
+    sample_data_dir, real_french_catalogue, monkeypatch
+):
+    serve_layer(monkeypatch, "all")
+    at = run_map("fr")
+
+    layer_toggles(at)[0].set_value(True).run()
+
+    assert "Contour marqué\u00a0: 10 heures-aéronef ou moins" in key_bodies(at)[3]
+    legend = next(m.value for m in at.markdown if "contour marqué" in m.value)
+    assert (
+        "Dans une cellule au contour marqué, une seule heure-aéronef avec une "
+        "faible qualité de navigation suffit à la placer au niveau élevé." in legend
+    )
+    assert not [m for m in at.markdown if "Faible\u00a0:" in m.value]
 
 
 def test_the_legend_and_the_warning_come_after_the_map_and_the_map_keeps_its_place(
