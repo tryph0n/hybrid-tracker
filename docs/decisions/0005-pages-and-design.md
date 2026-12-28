@@ -161,13 +161,14 @@ its ticket states them.
   coverage, and a reader must not take a chart for more than it shows.
 - Every chart sits in a card: one bordered block that holds its heading, its
   toggle (when it has one, between the heading and the chart), its chart, its
-  credit, its note, its captions, its link and its help blocks, in this order. Reason: a frame says "this is one unit", so the reader sees what
-  belongs to the chart. The note in a card is body text with no frame, because
-  a frame in a frame draws two borders. A note with no chart keeps its own
-  bordered block. A section with several charts keeps its heading, its split
-  line and its count tiles outside the cards, because they count all the
-  charts of the section. A chart in an expander has no card, because the
-  expander is already its frame.
+  credit, its note, its captions, its link and its help blocks, in this order.
+  Reason: a frame says "this is one unit", so the reader sees what belongs to
+  the chart. The note in a card is body text with no frame, because a frame in
+  a frame draws two borders. A note with no chart keeps its own bordered
+  block. A section with several charts keeps its heading, its split line and
+  its count tiles outside the cards, because they count all the charts of the
+  section. A chart in an expander has no card, because the expander is already
+  its frame.
 - The heading levels follow the structure of the page: one h1, the title of the
   page; each section is h2 (`st.header`); each sub-section of a section is h3
   (`st.subheader`). No heading is more than one level below the one before it,

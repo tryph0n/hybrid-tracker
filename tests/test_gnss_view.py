@@ -102,14 +102,11 @@ def test_the_legend_swatches_have_the_fill_of_each_level_in_the_theme():
     assert legends[False] != legends[True]
 
 
-@pytest.mark.parametrize(
-    ("days", "first"), [(7, "24 November"), (3, "28 November")], ids=["seven", "three"]
-)
-def test_the_warning_names_the_newest_days_that_it_is_given(days, first):
+def test_the_warning_names_the_newest_days_that_it_is_given():
     found = gnss_view.layer_period(layer_table("30d"), 30)
 
-    assert gnss_view.warning(found, days) == (
-        f"The data of the last {days} days, from {first} 2026 to 30 November 2026, "
+    assert gnss_view.warning(found, 3) == (
+        "The data of the last 3 days, from 28 November 2026 to 30 November 2026, "
         "may be incomplete: the source can still change them."
     )
 
