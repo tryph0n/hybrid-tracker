@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 15:19+0100\n"
+"POT-Creation-Date: 2026-12-28 16:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2326,12 +2326,12 @@ msgstr ""
 #: src/tracker/display/gnss_view.py:159
 #, python-format
 msgid ""
-"Thick outline: %(count)d aircraft-hours or fewer in this period. One "
+"Strong outline: %(count)d aircraft-hours or fewer in this period. One "
 "aircraft-hour with low navigation quality is enough to make such a cell "
 "high."
 msgstr ""
 
-#: src/tracker/display/gnss_view.py:177
+#: src/tracker/display/gnss_view.py:179
 #, python-format
 msgid ""
 "The data of the last %(count)d days, from %(first)s to %(last)s, may be "

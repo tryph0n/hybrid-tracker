@@ -14,14 +14,14 @@ Source: made for this project with h3 4.5.1.
 Licence: Apache 2.0, the licence of the code. The file is computed with h3 4.5.1 (Apache 2.0, https://h3geo.org/) from the grid alone.
 Made again with: uv run python scripts/make_gnss_cells.py
 
-basemap-dark-en-277d6338fda7.json,
-basemap-dark-fr-7f38bb4c2423.json,
+basemap-dark-en-9256970f1830.json,
+basemap-dark-fr-ab56cfbe8c3e.json,
 basemap-light-en-76d7c771b423.json,
 basemap-light-fr-8de8fcab8732.json:
 the bright (light theme) and dark (dark theme) vector map styles of OpenFreeMap, changed.
 Source: https://tiles.openfreemap.org/styles/bright and https://tiles.openfreemap.org/styles/dark
-Copied: 2026-12-22
-Change: each name label reads the name in the language of the file, then the Latin name, then the local name; the icon circle-11, which the icon file does not hold, is removed from the layers that ask for it; the unused source ne2_shaded is removed.
+Copied: 2026-12-28
+Change: each name label reads the name in the language of the file, then the Latin name, then the local name; the icon circle-11, which the icon file does not hold, is removed from the layers that ask for it; the unused source ne2_shaded is removed. In the dark files only: the country borders are bright lines (a sea border, a dark edge, a country border and a disputed border, with the filters of the light style), a coastline layer is added with a copy of it for zoom 6 to 7, and the place names have new colours and a dark halo.
 Licence: the code of the styles is BSD 3-Clause (copies: licences/bright.txt, licences/dark.txt); their design is CC BY 4.0, modified as described above; the changes of OpenFreeMap to them are MIT (licences/openfreemap-changes.txt).
 Made again with: uv run python scripts/make_basemap_styles.py
 

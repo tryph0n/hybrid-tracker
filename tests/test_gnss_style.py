@@ -146,6 +146,13 @@ def test_the_cells_go_just_before_the_layer_of_the_look_and_the_basemap_does_not
     assert read_style(file) == before
 
 
+def test_the_dark_cells_go_under_both_coast_layers():
+    ids = [layer["id"] for layer in styled([LOW], [LOW], dark=True)["layers"]]
+    last_cell = max(i for i, layer in enumerate(ids) if layer.startswith("gnss"))
+
+    assert last_cell < ids.index("coastline") < ids.index("coastline_z6")
+
+
 def test_the_style_does_not_grow_with_the_cells_of_the_lowest_level():
     few, many = [LOW] * 2, [LOW] * 5000
 

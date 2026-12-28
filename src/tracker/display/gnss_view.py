@@ -156,7 +156,7 @@ def legend(period: LayerPeriod, dark: bool) -> str:
         "smaller cells."
     )
     mark = gettext(
-        "Thick outline: %(count)d aircraft-hours or fewer in this period. One "
+        "Strong outline: %(count)d aircraft-hours or fewer in this period. One "
         "aircraft-hour with low navigation quality is enough to make such a cell "
         "high.",
         count=gnss_look.THRESHOLD,
