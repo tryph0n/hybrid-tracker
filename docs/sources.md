@@ -77,6 +77,18 @@ such review.
 | Actor lists of ETDA and Malpedia | ShareAlike terms do not fit the licences of the datasets | NonCommercial-ShareAlike | 24 November 2026 |
 | MITRE ATT&CK groups | MISP galaxy already gives the threat groups | none recorded | 24 November 2026 |
 | World Bank, population | The app shows no rate per million people | [CC BY 4.0](https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators) | 11 December 2026 |
+| Kaggle | A site that hosts the datasets of others; no reliable new table of incidents found | Set by each dataset | 28 December 2026 |
+| [DroneLedger](https://droneincidents.com/about/), drone incidents | Its editors do not check each incident in person; most of its incidents in Europe are also in EODI | [CC BY 4.0](https://doi.org/10.5281/zenodo.23345422) | 28 December 2026 |
+| MERICS, CEIAS and Sinopsis, on China | Reports, articles and trackers with no table of incidents | MERICS: [all rights reserved](https://merics.org/en/legal-notice); CEIAS: [all rights reserved](https://ceias.eu/trackers/); Sinopsis: [none stated](https://sinopsis.cz/en/) | 28 December 2026 |
+| HCSS, CLARIS dashboard of Chinese hybrid activity | No download; no request sent | [Written permission needed for any reuse](https://claris.app.hcss.nl) | 28 December 2026 |
+| Border statistics of Poland, Lithuania, Latvia and Frontex | Counts of people or crossings, not incidents | Poland: [CC0 1.0](https://dane.gov.pl/pl/dataset/673); Lithuania: [none stated](https://vsat.lrv.lt/lt/naujienos/neileistu-neteisetu-migrantu-statistika/); Latvia: [all rights reserved](https://www.rs.gov.lv/lv/statistika); Frontex: [permission needed for any use that is not private](https://www.frontex.europa.eu/legal-disclaimer/) | 28 December 2026 |
+| FOI, study of people convicted of espionage in Europe | PDF with totals and no list of cases | [Written permission needed beyond citation](https://www.foi.se/rest-api/report/FOI-R--5866--SE) | 28 December 2026 |
+| Leiden, Russia's Low-Level Agents in Europe | Its rows are people, not incidents | [CC BY 4.0](https://doi.org/10.7910/DVN/1X4DHN) | 28 December 2026 |
+| RU-Europe Espionage, online spreadsheet | Ends in 2022 and names no author | none stated | 28 December 2026 |
+| Northwestern University, submarine cable incidents: [Sentinel](https://aqualab.cs.northwestern.edu/sentinel-events), [CableIncidentsDB](https://github.com/ashkaranha/SubmarineCablesNU) | No licence; no request sent | none stated | 28 December 2026 |
+| SubCableTrack, submarine cable incidents | Two incidents in Europe since 2022, both already in the data | [CC BY 4.0](https://github.com/akramsakib/subcablestrack/blob/main/LICENSE) | 28 December 2026 |
+| SubcableIncidents, submarine cable incidents | Three incidents in Europe since 2022, and no licence | [none stated](https://github.com/technoid99/SubcableIncidents) | 28 December 2026 |
+| Wikipedia, [Baltic Sea underwater infrastructure incidents](https://en.wikipedia.org/wiki/Baltic_Sea_underwater_infrastructure_incidents) | ShareAlike terms do not fit the licences of the datasets | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 28 December 2026 |
 
 ```{toctree}
 :hidden:
