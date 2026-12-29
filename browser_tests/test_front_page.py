@@ -159,6 +159,7 @@ def open_site(
     scheme: str,
     *,
     block_theme_script: bool = False,
+    held: list[Route] | None = None,
     stored: str | None = None,
     init_scripts: tuple[str, ...] = (),
     errors: list[str] | None = None,
@@ -176,6 +177,7 @@ def open_site(
         site_url: The address of the local site.
         scheme: The colour scheme of the browser, `light` or `dark`.
         block_theme_script: Refuse the request for the theme script.
+        held: A list that receives the request for the chart library, which is then neither answered nor refused until the test calls `continue_` on it. The call returns when the page starts, not when it has loaded.
         stored: A value to put in the theme key of the local storage before the page loads.
         init_scripts: Scripts that run in the page before its own scripts.
         errors: A list that receives the script errors of the page.
@@ -197,7 +199,9 @@ def open_site(
     serve_static_locally(page, site_url)
     if block_theme_script:
         page.route("**/theme.js", lambda route: route.abort())
-    page.goto(f"{site_url}/{path}")
+    if held is not None:
+        page.route("**/plotly.min.js", held.append)
+    page.goto(f"{site_url}/{path}", wait_until="commit" if held is not None else "load")
     return page
 
 
@@ -314,6 +318,75 @@ CHOOSE_AT_SECOND_CHART = """new MutationObserver((records, observer) => {
     }
 }).observe(document, {childList: true, subtree: true})"""
 """An init script that makes the choice NAME when the element of the second chart is added, between the scripts of the two charts."""
+
+
+LIBRARY_HELD_TEXT = """() => {
+    const visible = (selector) => [...document.querySelectorAll(selector)]
+        .filter((element) => element.getBoundingClientRect().height > 0).length;
+    return {
+        library: typeof Plotly,
+        lead: visible('main > p'),
+        figures: visible('.figures li'),
+        latest: visible('.latest li'),
+    };
+}"""
+"""Count what the visitor can see of the text, the figures and the latest incidents, and say whether the chart library is there."""
+
+
+def hold_the_library(browser, site_url, scheme, held, errors):
+    """Open the front page with the request for the chart library held, and wait until the latest incidents are in the page."""
+    page = open_site(browser, site_url, scheme, held=held, errors=errors)
+    page.wait_for_selector(".latest li:nth-child(5)", timeout=SETTLE_MS)
+    page.wait_for_function("() => document.querySelector('#points-map') === null")
+    assert len(held) == 1
+    return page
+
+
+def test_the_text_the_figures_and_the_latest_incidents_show_while_the_chart_library_is_held_and_both_charts_are_drawn_when_it_arrives(
+    browser, site_url
+):
+    errors: list[str] = []
+    held: list[Route] = []
+    page = hold_the_library(browser, site_url, "light", held, errors)
+
+    seen = page.evaluate(LIBRARY_HELD_TEXT)
+
+    assert seen["library"] == "undefined"
+    assert seen["lead"] >= 1
+    assert (seen["figures"], seen["latest"]) == (4, 5)
+    held[0].continue_()
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    assert errors == []
+    page.context.close()
+
+
+def test_a_choice_made_with_the_control_while_the_chart_library_is_held_applies_at_once_and_both_charts_the_control_and_the_stored_choice_follow(
+    browser, site_url
+):
+    errors: list[str] = []
+    held: list[Route] = []
+    page = hold_the_library(browser, site_url, "light", held, errors)
+    dark = theme_colours(True).page
+
+    page.select_option(CONTROL, "dark")
+
+    page.wait_for_function(
+        "(colour) => getComputedStyle(document.body).backgroundColor === colour",
+        arg=css_rgb(dark),
+    )
+    assert page.evaluate(STORED_CHOICE) == "dark"
+    held[0].continue_()
+    charts = wait_for_charts(page, dark, "basemap-dark-en-")
+    assert page_background(page) == css_rgb(dark)
+    assert page.evaluate(CONTROL_VALUE) == "dark"
+    assert page.evaluate(
+        "() => getComputedStyle(document.querySelector('.theme-control label')).color"
+    ) == css_rgb(theme_colours(True).text)
+    assert page.evaluate(STORED_CHOICE) == "dark"
+    assert charts["timeline"]["paper"] == dark
+    assert charts["points-map"]["maps"] == 1
+    assert errors == []
+    page.context.close()
 
 
 @pytest.mark.parametrize(

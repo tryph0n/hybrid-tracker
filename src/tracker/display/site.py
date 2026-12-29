@@ -741,7 +741,6 @@ def page(
 <html lang="{code}">
 <head>
 {head_tags(code, title, description)}
-<script src="../{PLOTLY_FILE}" charset="utf-8"></script>
 <script src="../{THEME_FILE}"></script>
 <script>{wake_script()}</script>
 </head>
@@ -756,6 +755,7 @@ def page(
 {figures_list(shown)}
 <p>{html.escape(refresh_of(quality, len(listed)))}</p>
 {latest_html(shown)}
+<script src="../{PLOTLY_FILE}" charset="utf-8"></script>
 <section><h2>{html.escape(timeline_title(weekly))}</h2>
 {chart_html(timelines, config, "timeline", timeline_alt(weekly))}
 {timeline_details}

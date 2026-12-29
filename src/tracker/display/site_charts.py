@@ -34,11 +34,22 @@ back/forward cache still shows the theme that it had when it was left. When the
 local storage cannot be read or written, the page follows the system setting
 and a choice applies to the open page only.
 
+The chart library (`plotly.min.js`) is not in the head. The page loads it
+after the text, the figures and the latest incidents, and before the first
+chart, so that the visitor reads while its 4.8 MB arrive: a script with no
+`async` or `defer` stops the reading of the page (MDN, script, notes). It takes
+neither attribute, because the script of each chart calls `Plotly.newPlot` at
+once. A choice made in that time, with the control or with `chooseTheme`, sets
+`data-theme` and the stored choice at once, and `DOMContentLoaded`, which waits
+for the library, draws the charts in the chosen theme.
+
 The script also runs on the Data and privacy pages, which have no chart, so it
 draws nothing there. It keeps the control of the theme in the band
 (`THEME_CONTROL_ID`) in step with the choice: it sets the value of the control
 at load and on each choice or restored page, and calls `chooseTheme` when the
-visitor changes the control. It sets `data-theme-script` on `<html>` when it has
+visitor changes the control. The script listens to the control on `document`,
+from the head, so that a choice made while the chart library loads applies at
+once. It sets `data-theme-script` on `<html>` when it has
 run to its end, and the style sheet shows the control only then, because the
 control cannot work without the script.
 
@@ -74,7 +85,6 @@ THEME_SCRIPT = Template("""(function () {
   var query = window.matchMedia("(prefers-color-scheme: dark)");
   var choice = "system";
   var ready = false;
-  var control = null;
   function read() {
     try {
       var value = window.localStorage.getItem(key);
@@ -111,6 +121,7 @@ THEME_SCRIPT = Template("""(function () {
     });
   }
   function show() {
+    var control = document.getElementById($control_id);
     if (control) {
       control.value = choice;
     }
@@ -137,6 +148,11 @@ THEME_SCRIPT = Template("""(function () {
       apply();
     }
   });
+  document.addEventListener("change", function (event) {
+    if (event.target.id === $control_id) {
+      window.chooseTheme(event.target.value);
+    }
+  });
   window.addEventListener("pageshow", function (event) {
     if (event.persisted) {
       read();
@@ -145,12 +161,6 @@ THEME_SCRIPT = Template("""(function () {
   });
   document.addEventListener("DOMContentLoaded", function () {
     ready = true;
-    control = document.getElementById($control_id);
-    if (control) {
-      control.addEventListener("change", function () {
-        window.chooseTheme(control.value);
-      });
-    }
     show();
     window.pageTheme = theme();
     draw();
