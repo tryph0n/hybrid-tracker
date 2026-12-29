@@ -51,6 +51,8 @@ LAYOUT_PROPERTIES = {
     "place-self",
 }
 CSS_FUNCTIONS: set[str] = set()
+COMPONENT_EXCEPTION = "src/app/points_map.py"
+"""The one module that may use a custom component: the exception of record 0005."""
 MARKUP_USES = Counter(
     {
         "src/app/language.py::render": 1,
@@ -215,6 +217,11 @@ def components_users(root: Path) -> set[str]:
             ):
                 found.add(path.relative_to(root.parent).as_posix())
     return found
+
+
+def components_outside_exception(root: Path) -> set[str]:
+    """List each file that uses a custom component, except the module of the exception."""
+    return components_users(root) - {COMPONENT_EXCEPTION}
 
 
 def stray_css_problems(src: Path, streamlit_dir: Path) -> list[str]:
@@ -417,7 +424,7 @@ def test_the_markup_scan_finds_each_use_of_html_or_iframe_under_any_name(
 
 
 def test_no_file_of_the_app_uses_a_custom_component_of_streamlit():
-    users = components_users(SRC)
+    users = components_outside_exception(SRC)
     assert not users, (
         f"{sorted(users)} use streamlit.components or an attribute named "
         "components. A custom component takes raw CSS: change point 2 of "
@@ -453,3 +460,13 @@ def test_the_components_scan_ignores_other_streamlit_use(tmp_path):
         "import streamlit as st\nfrom streamlit import cache_data\nst.write('a')"
     )
     assert components_users(tmp_path / "src") == set()
+
+
+def test_only_the_module_of_the_exception_may_use_a_custom_component(tmp_path):
+    app = tmp_path / "src" / "app"
+    app.mkdir(parents=True)
+    source = "from streamlit import components\n"
+    (app / "points_map.py").write_text(source)
+    assert components_outside_exception(tmp_path / "src") == set()
+    (app / "where.py").write_text(source)
+    assert components_outside_exception(tmp_path / "src") == {"src/app/where.py"}

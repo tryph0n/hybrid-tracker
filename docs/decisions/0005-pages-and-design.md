@@ -308,6 +308,19 @@ inside a listed use is found only by review. The scans find the usual forms of a
 mistake, not a call hidden on purpose: the code of the app has only trusted
 authors, and a static scan cannot find each form of a call.
 
+#### Accepted exception: the points map
+
+The points map is the one accepted exception to the rule on custom components in
+point 2. The module is `src/app/points_map.py`; `tests/test_css.py` accepts that
+module and no other file. Reason: no parameter of `st.plotly_chart` keeps the map
+when a filter changes (Streamlit builds the chart again, [streamlit#8882](https://github.com/streamlit/streamlit/issues/8882)),
+and the component keeps its zoom and its place. The component gets no CSS and no
+HTML from Python, and its script sets styles only on its own elements, so it does
+not use the freedom that point 2 withholds. It stands in place of the change that
+point 2 asks for before a first component ships. It ends when Streamlit keeps the
+map by itself: the component, this exception and the exception in the test go,
+and the page returns to `st.plotly_chart`.
+
 ### Wording rules for attribution
 
 The interface never states that a state did something. It states who
@@ -350,6 +363,14 @@ project.
 
 These notes stood before "Context" until 27 December 2026, so "below" can point
 to a section that is now above.
+
+2026-12-29: issue #842 accepts one exception to the rule on custom components in
+"Custom CSS": the module `src/app/points_map.py`, which draws the points map with a
+component of Streamlit so that the zoom and the place stay when a filter changes.
+Point 2 does not change; the exception is written apart, after the six points. The
+component gets no CSS and no HTML, and it ends when Streamlit keeps the map by itself.
+The app also serves the plotly.js file of the installed `plotly` package from
+`src/static/`, for this component.
 
 2026-12-28: issue #865 gives the GNSS layer of the points map two sizes of cell. At the
 opening view (zoom 2.7) a cell of about 45 km (H3 resolution 4) is 6 px wide, so the
