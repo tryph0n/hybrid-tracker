@@ -726,6 +726,145 @@ def has_the_look_of(page: Page, theme: str) -> None:
     expect(band).to_have_css("background-color", background_of(theme))
 
 
+def canvas_box(page: Page) -> FloatRect:
+    """The place and the size of the basemap in the window."""
+    box = page.locator(".maplibregl-canvas").bounding_box()
+    assert box
+    return box
+
+
+def fills_the_window(page: Page) -> None:
+    """Wait until the map goes to the edges of the window, with its margin."""
+    page.wait_for_function(
+        f"""() => {{
+            const box = {MAP}.getCanvas().getBoundingClientRect();
+            const near = (gap) => gap >= 0 && gap < 20;
+            return near(box.left) && near(innerWidth - box.right)
+                && near(innerHeight - box.bottom) && box.top < 120;
+        }}""",
+        timeout=WAIT_MS,
+    )
+
+
+def is_back_in_the_page(
+    page: Page, before: FloatRect, name: str = "Full screen"
+) -> None:
+    """Wait until the map has its former place and size, and its button the focus."""
+    page.wait_for_function(
+        f"""(before) => {{
+            const box = {MAP}.getCanvas().getBoundingClientRect();
+            return ["x", "y", "width", "height"].every((side) => box[side] === before[side]);
+        }}""",
+        arg=before,
+        timeout=WAIT_MS,
+    )
+    expect(page.locator("dialog[open]")).to_have_count(0)
+    expect(button(page, name)).to_be_focused()
+
+
+@pytest.mark.parametrize("key", ["Escape", "Enter"])
+def test_the_keyboard_opens_the_map_on_the_whole_window_and_closes_it(
+    page, address, key
+):
+    events = watch(page)
+    page.emulate_media(color_scheme="dark")
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE | {"basemap": "land-dark-en"})
+    page.evaluate(KEEP)
+    view = move_the_map(page)
+    before = canvas_box(page)
+    button(page, "Reset view").focus()
+
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+
+    fills_the_window(page)
+    close = button(page, "Close full screen")
+    expect(close).to_be_focused()
+    expect(close).to_have_css("outline", f"1px solid {colour_of('dark', 'textColor')}")
+    names = names_in_the_map(page)
+    assert names["figure"] == ["Map of the incidents"]
+    assert names["button"][-1] == "Close full screen"
+    assert page.evaluate(VIEW) == view
+
+    page.keyboard.press(key)
+
+    is_back_in_the_page(page, before)
+    assert (page.evaluate(SAME), page.evaluate(VIEW)) == (True, view)
+    assert events == []
+
+
+def test_the_map_fills_the_window_after_each_change_and_goes_back_to_its_size(
+    page, address
+):
+    events = watch(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    view = move_the_map(page)
+    before = canvas_box(page)
+    button(page, "Full screen").click()
+    fills_the_window(page)
+
+    # The page behind gets no mouse: these are changes of a run that was not at its end.
+    filter_with_no_mouse(page)
+    shows(page, AIR)
+    fills_the_window(page)
+    page.set_viewport_size({"width": 700, "height": 500})
+    fills_the_window(page)
+    page.emulate_media(color_scheme="dark")
+    has_the_look_of(page, "dark")
+    expect(page.locator("dialog")).to_have_css(
+        "background-color", background_of("dark")
+    )
+    page.get_by_role("radio", name="fr", exact=True).evaluate("(node) => node.click()")
+    shows(page, AIR | {"basemap": "land-dark-fr"})
+    fills_the_window(page)
+    assert page.evaluate(VIEW) == view
+
+    page.set_viewport_size({"width": 1280, "height": 900})
+    button(page, "Fermer le plein écran").click()
+
+    is_back_in_the_page(page, before, "Plein écran")
+    assert page.evaluate(VIEW) == view
+    assert events == []
+
+
+def test_the_old_picture_and_the_text_of_a_failure_are_right_on_the_whole_window(
+    page, address
+):
+    tiles = Tiles(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    before = canvas_box(page)
+    tiles.keep_the_map_busy()
+    button(page, "Full screen").click()
+
+    filter_with_no_mouse(page)
+    expect(sign(page)).to_have_text("Loading the map")
+    cover = page.locator(COVERED).locator("xpath=preceding-sibling::*[1]")
+    assert cover.bounding_box() == page.locator(COVERED).bounding_box()
+    over_the_map = sign(page).bounding_box()
+    assert over_the_map
+    middle = over_the_map["x"] + over_the_map["width"] / 2
+    assert middle == pytest.approx(1280 / 2, abs=1)
+
+    page.keyboard.press("Escape")
+    expect(page.locator(COVERED)).to_have_count(0, timeout=2000)
+    tiles.release()
+    shows(page, AIR)
+    is_back_in_the_page(page, before)
+
+    button(page, "Full screen").click()
+    page.route(BASEMAPS, lambda route: route.abort())
+    page.get_by_role("radio", name="fr", exact=True).evaluate("(node) => node.click()")
+    expect(page.get_by_text("The map cannot be shown.")).to_be_visible()
+    expect(page.locator("dialog")).to_be_hidden()
+    choose(page, "en")
+    expect(page.locator(".maplibregl-canvas")).to_be_visible()
+    shows(page, AIR)
+    assert canvas_box(page) == before
+
+
 def test_the_language_and_the_theme_change_the_basemap_and_keep_the_view(page, address):
     events = watch(page)
     page.goto(address)

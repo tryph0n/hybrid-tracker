@@ -38,6 +38,12 @@ FRENCH = {
 }
 """The part of the French config that the tests read, with no compiled catalogue."""
 
+FRENCH_TEXTS = {
+    "Full screen": "Plein écran",
+    "Close full screen": "Fermer le plein écran",
+}
+"""The French texts of the component that the tests read."""
+
 
 def cells(basemap: str) -> charts.GnssLayer:
     """A layer with one cell that has data."""
@@ -79,7 +85,11 @@ else:
         layer,
     )
     config = charts.chart_config() | (FRENCH if language == "fr" else {})
-    with mock.patch.object(points_map, "static_file_url", url_of):
+    texts = FRENCH_TEXTS if language == "fr" else {}
+    with (
+        mock.patch.object(points_map, "static_file_url", url_of),
+        mock.patch.object(points_map, "gettext", lambda text: texts.get(text, text)),
+    ):
         points_map.draw_points_map(figure, config=config, alt="Map of the incidents")
 with st.container(key="footer-links"):
     st.page_link("https://example.org", label="Source")

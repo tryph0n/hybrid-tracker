@@ -15,6 +15,12 @@ const SIGN_WAIT_MS = 1000;
 /** The parts of the view that a reader changes, as plotly.js names them. */
 const VIEW = ["center", "zoom", "bearing", "pitch"];
 
+/** The drawings of the button for the whole window: four corners, out and in. */
+const CORNERS = {
+  open: "M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM18 14h2v6h-6v-2h4zM4 14h2v4h4v2H4z",
+  close: "M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM14 14h6v2h-4v4h-2zM4 14h6v6H8v-4H4z",
+};
+
 /** The libraries of the page by the URL of their file: a new release has a new one. */
 const libraries = new Map();
 const styles = new Map();
@@ -70,7 +76,8 @@ function noteMapError(error) {
 }
 
 /**
- * The elements of the map, all in one cell of a grid:
+ * The elements of the map. `place` is in the page, or in `dialog` when the map fills the
+ * window. It has all the others in one cell of a grid:
  *
  * - `status`: the sign of loading over the map, or the text in the place of the map.
  * - `figure`: what a screen reader finds, once. It holds `plot`, the element of plotly.js,
@@ -92,7 +99,29 @@ class PointsMap {
     this.plot = document.createElement("div");
     this.figure.append(this.plot);
     this.place.append(this.status, this.figure);
-    parent.append(this.place);
+    this.dialog = document.createElement("dialog");
+    Object.assign(this.dialog.style, {
+      boxSizing: "border-box",
+      width: "100%",
+      maxWidth: "none",
+      height: "100%",
+      maxHeight: "none",
+      padding: "0.75rem",
+      border: "none",
+      overflow: "hidden",
+    });
+    // Not `requestFullscreen`: an iPhone has it for videos only.
+    this.dialog.addEventListener("close", () => this.shrink());
+    this.box = document.createElement("div");
+    this.box.append(this.place, this.dialog);
+    parent.append(this.box);
+    this.button = {
+      name: "full-screen",
+      attr: "full-screen",
+      title: () => this.buttonName,
+      icon: { width: 24, height: 24, path: CORNERS.open },
+      click: () => (this.dialog.open ? this.shrink() : this.enlarge()),
+    };
     this.say("");
     this.resizes = new ResizeObserver(() => this.fit());
     this.resizes.observe(this.plot);
@@ -100,11 +129,15 @@ class PointsMap {
 
   /** Show new data. During a draw they wait, and only the last ones are drawn. */
   show(data) {
-    this.figure.setAttribute("aria-label", data.alt);
+    for (const element of [this.figure, this.dialog]) {
+      element.setAttribute("aria-label", data.alt);
+    }
+    this.names = data.full_screen;
     this.loading = data.loading;
     this.looks = data.looks;
     this.theme = data.theme;
     this.next = data;
+    this.dress();
     // The language or the theme can change while the sign shows.
     if (this.drawing && this.status.textContent) this.sign();
     this.figure.setAttribute("aria-busy", "true");
@@ -131,6 +164,8 @@ class PointsMap {
       }
     }
     clearTimeout(this.late);
+    // The text says to use the page, and the button is not there with it.
+    if (failure) this.shrink();
     this.say(failure);
     // After a failure, the next draw gives the map its size, but the text stays alone in
     // view until the end of that draw.
@@ -160,6 +195,62 @@ class PointsMap {
     });
   }
 
+  /** Fill the window with the map, over the page, which gets no mouse and no focus. */
+  enlarge() {
+    // The page behind keeps its height, so also its place.
+    this.box.style.height = `${this.box.offsetHeight}px`;
+    this.dialog.append(this.place);
+    this.dialog.showModal();
+    this.resize();
+  }
+
+  /** Put the map back in the page: the Escape key has already closed the dialog. */
+  shrink() {
+    this.dialog.close();
+    if (!this.dialog.contains(this.place)) return;
+    this.box.prepend(this.place);
+    this.box.style.height = "";
+    this.resize();
+  }
+
+  /** Give the map the size of the window or of the page, and the focus to its button. */
+  resize() {
+    this.arrange();
+    this.dress();
+    this.fit();
+    this.fullButton?.focus({ preventScroll: true });
+  }
+
+  /** Give the elements the height of the window, or the one of the figure. */
+  arrange() {
+    const full = this.dialog.open;
+    Object.assign(this.place.style, {
+      height: full ? "100%" : "",
+      gridTemplateRows: full ? "minmax(0, 1fr)" : "",
+    });
+    this.plot.style.height = full ? "100%" : `${this.height}px`;
+  }
+
+  /** The button for the whole window, or nothing before the first draw. */
+  get fullButton() {
+    return this.plot.querySelector(`[data-attr="${this.button.attr}"]`);
+  }
+
+  /** Give the dialog and the button the look and the texts of now. */
+  dress() {
+    const { paper_bgcolor: background, legend } = this.look().layout;
+    this.dialog.style.background = background;
+    const state = this.dialog.open ? "close" : "open";
+    this.buttonName = this.names[state];
+    const { fullButton } = this;
+    if (!fullButton) return;
+    fullButton.dataset.title = this.buttonName;
+    fullButton.setAttribute("aria-label", this.buttonName);
+    fullButton.querySelector("path").setAttribute("d", CORNERS[state]);
+    // The ring of plotly.js is black, also on the dark page.
+    fullButton.style.outlineColor = legend.font.color;
+  }
+
   /**
    * The template of the figure in the theme that the page has now.
    *
@@ -176,7 +267,8 @@ class PointsMap {
     const { data, layout } = JSON.parse(figure);
     const style = JSON.stringify(layout.map.style);
     // Before the files, so that the page keeps the place of the first map.
-    this.plot.style.height = `${layout.height}px`;
+    this.height = layout.height;
+    this.arrange();
     const [library, map] = await Promise.all([
       loadPlotly(plotly),
       loadStyle(layout.map.style),
@@ -190,11 +282,12 @@ class PointsMap {
     try {
       this.hide();
       this.figure.style.display = "";
-      layout.width = this.plot.clientWidth || undefined;
+      Object.assign(layout, this.size());
       const view = this.view();
       const hidden = this.hiddenEntries();
       if (library !== this.plotly || JSON.stringify(config) !== this.config) {
         await this.make(library, layout, config);
+        this.dress();
       }
       Object.assign(layout.map, view);
 
@@ -203,13 +296,13 @@ class PointsMap {
         // one point that has no place, so the reader does not see its points.
         const empty = { lat: [null], lon: [null] };
         const seen = data.map((t) => (hidden.has(t.uid) ? { ...t, ...empty } : t));
-        await this.change(seen, layout, config, wait);
+        await this.change(seen, layout, wait);
       }
       this.style = style;
       for (const trace of data) {
         if (hidden.has(trace.uid)) trace.visible = "legendonly";
       }
-      await this.change(data, layout, config, wait);
+      await this.change(data, layout, wait);
     } finally {
       this.reveal();
     }
@@ -236,8 +329,8 @@ class PointsMap {
     if (!this.map) return;
     // The label of a point stays when the mouse leaves the map in one jump.
     this.plotly.Fx.unhover(this.plot, {});
-    const width = this.plot.clientWidth;
-    if (!width) return;
+    const size = this.size();
+    if (!size.width) return;
     const { activeElement } = document;
     if (this.plot.contains(activeElement)) this.focused = activeElement;
     this.cover = this.plot.cloneNode(true);
@@ -250,7 +343,7 @@ class PointsMap {
     picture.getContext("2d").drawImage(canvas, 0, 0);
     // Before the map: the two legends have the same ids, and the first one counts.
     this.plot.before(this.cover);
-    this.coverWidth = width;
+    this.coverSize = size;
   }
 
   /** Show the map again, and give the focus back to its element. */
@@ -281,7 +374,8 @@ class PointsMap {
    *
    * plotly.js makes a new map for each new config, and a library cannot change the map of
    * another one. "Reset view" goes to the view that the map has now. With a basemap, the
-   * points would wait until all its tiles answer.
+   * points would wait until all its tiles answer. A copy of our button is a new config
+   * too, so the next draws use the same `options`.
    */
   async make(library, layout, config) {
     this.config = undefined;
@@ -290,8 +384,10 @@ class PointsMap {
     // the map again, at the view of the reader and with the basemap.
     this.plotly?.purge(this.plot);
     this.plotly = library;
+    this.options = { ...config, modeBarButtonsToAdd: [this.button] };
     const map = { ...layout.map, style: { version: 8, sources: {}, layers: [] } };
-    await this.plotly.newPlot(this.plot, [{ type: "scattermap" }], { ...layout, map }, config);
+    const empty = [{ type: "scattermap" }];
+    await this.plotly.newPlot(this.plot, empty, { ...layout, map }, this.options);
     this.config = JSON.stringify(config);
   }
 
@@ -301,7 +397,7 @@ class PointsMap {
    * The map is drawn at its `idle` event. `Plotly.react` ends before it, while the names
    * of the places still appear, or with an error at the first tile that is refused.
    */
-  async change(data, layout, config, wait) {
+  async change(data, layout, wait) {
     if (this.removed) return; // A map made now would stay in the memory of the page.
     const idle = async () => {
       if (this.removed) return; // The reader left the page during `react`.
@@ -312,20 +408,27 @@ class PointsMap {
       });
     };
     const drawn = this.plotly
-      .react(this.plot, data, layout, config)
+      .react(this.plot, data, layout, this.options)
       .catch(noteMapError)
       .then(idle);
     await Promise.race([drawn, wait]);
   }
 
-  /** Give the drawn map the width of its place in the page. */
+  /** The size that the map has in the page or in the window: no width when it is hidden. */
+  size() {
+    const { clientWidth, clientHeight } = this.plot;
+    return { width: clientWidth || undefined, height: clientHeight || this.height };
+  }
+
+  /** Give the drawn map the size of its place. */
   fit() {
     const drawn = this.plot._fullLayout;
-    const width = this.plot.clientWidth;
-    // A picture of another width does not fit over the map.
-    if (this.cover && width !== this.coverWidth) this.reveal();
-    if (this.drawing || !drawn || !width || width === drawn.width) return;
-    this.plotly.relayout(this.plot, { width }).catch(noteMapError);
+    const size = this.size();
+    const isSize = (one) => size.width === one.width && size.height === one.height;
+    // A picture of another size does not fit over the map.
+    if (this.cover && !isSize(this.coverSize)) this.reveal();
+    if (this.drawing || !drawn || !size.width || isSize(drawn)) return;
+    this.plotly.relayout(this.plot, size).catch(noteMapError);
   }
 
   remove() {
@@ -334,7 +437,7 @@ class PointsMap {
     clearTimeout(this.late);
     this.resizes.disconnect();
     this.plotly?.purge(this.plot);
-    this.place.remove();
+    this.box.remove();
   }
 }
 

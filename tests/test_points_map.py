@@ -72,6 +72,10 @@ def test_the_texts_of_the_script_are_in_the_language_of_the_page(
     data = points_map_data(at)
     assert data["failure"].startswith("[fr] The map cannot be shown.")
     assert data["loading"] == "[fr] Loading the map"
+    assert data["full_screen"] == {
+        "open": "[fr] Full screen",
+        "close": "[fr] Close full screen",
+    }
 
 
 def test_the_data_of_2000_incidents_stay_under_2_mb():

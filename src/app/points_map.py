@@ -20,6 +20,8 @@ theme that the page has. It gets one object:
 - `plotly`: the URL of the plotly.js file, and its version, by which the script knows
   its library from the one of another chart.
 - `alt`: the accessible name.
+- `full_screen`: the two names of the button that opens the map on the whole window
+  (`open`) and closes it (`close`).
 - `loading`: the text that the script shows over the map when a draw is slow.
 - `failure`: the text that the script shows when it cannot draw the map.
 """
@@ -90,6 +92,10 @@ def draw_points_map(fig: go.Figure, *, config: dict[str, Any], alt: str) -> None
                 "version": PLOTLY_JS_VERSION,
             },
             "alt": alt,
+            "full_screen": {
+                "open": gettext("Full screen"),
+                "close": gettext("Close full screen"),
+            },
             "loading": gettext("Loading the map"),
             "failure": gettext(
                 "The map cannot be shown. To try again, change a filter or reload "

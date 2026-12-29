@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 18:22+0100\n"
+"POT-Creation-Date: 2026-12-29 19:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1362,11 +1362,19 @@ msgstr ""
 msgid "Use the filters."
 msgstr ""
 
-#: src/app/points_map.py:91
+#: src/app/points_map.py:96
+msgid "Full screen"
+msgstr ""
+
+#: src/app/points_map.py:97
+msgid "Close full screen"
+msgstr ""
+
+#: src/app/points_map.py:99
 msgid "Loading the map"
 msgstr ""
 
-#: src/app/points_map.py:93
+#: src/app/points_map.py:101
 msgid "The map cannot be shown. To try again, change a filter or reload the page."
 msgstr ""
 
