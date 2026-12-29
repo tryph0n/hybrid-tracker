@@ -75,7 +75,8 @@ draws the points map with the GNSS layer on a plain land. The tests of
 that the map stays in the page when a filter changes, that it keeps the zoom, the place
 and the hidden entries of the legend in another language and theme, that the old map
 stays in view until the new one is drawn, that it fills the window and goes back to its
-size, and what a reader sees when a file of the map does not come. Only its last test opens the Geography page of the running app.
+size, that a printed page has the map, and what a reader sees when a file of the map does
+not come. Only its last test opens the Geography page of the running app.
 
 ### Correct a contrast fault
 
@@ -237,9 +238,28 @@ Two parts of the app also wait for a change in Streamlit:
   `test_a_link_to_a_section_ends_on_it_when_the_tables_above_come_late` of
   `browser_tests/test_section_links.py`. If the test passes, Streamlit keeps the page on
   the section by itself: remove the script and the tests of its stop.
-- The map of Geography, which goes empty at each change of a filter. When a release has
-  [streamlit#16052](https://github.com/streamlit/streamlit/pull/16052), build
-  [#842](https://github.com/tryph0n/hybrid-tracker/issues/842).
+- The component of the points map of Geography. `st.plotly_chart` makes a new map at each
+  change of a filter ([streamlit#8882](https://github.com/streamlit/streamlit/issues/8882)),
+  so the reader loses the zoom and the place. When a release has
+  [streamlit#16052](https://github.com/streamlit/streamlit/pull/16052) or another fix, call
+  `st.plotly_chart` in `draw_points_map` of `src/app/points_map.py`, with a `key`, and with
+  `uirevision` in the layout of the figure. Compare the map with the boxes of
+  [#842](https://github.com/tryph0n/hybrid-tracker/issues/842). If they pass, remove the
+  component, its exception in
+  [record 0005](decisions/0005-pages-and-design.md#accepted-exception-the-points-map) and
+  the one in `tests/test_css.py`.
+
+### Look at the points map in other browsers
+
+The browser tests use Chromium only. For each pull request that changes the version of
+`plotly` or `streamlit` in `uv.lock`, open the page Geography in Safari or Firefox, and on
+a phone:
+
+1. Zoom in, move the map, then change a filter. The map keeps its zoom and its place, and
+   shows the new points.
+2. Open the map with "Full screen" and close it with the same button. It fills the screen,
+   then has its former size, zoom and place.
+3. Touch or point at a point: its label shows.
 
 ## Protect main
 
