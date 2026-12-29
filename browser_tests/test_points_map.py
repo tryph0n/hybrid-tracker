@@ -909,7 +909,7 @@ def test_a_map_that_cannot_follow_gives_way_to_the_text_and_comes_back(page, add
     assert page.evaluate(VIEW) == view
 
 
-def test_a_title_that_holds_html_is_text_in_the_hover_and_does_not_run(page, address):
+def test_the_label_of_a_point_shows_html_as_text_and_goes_at_a_redraw(page, address):
     page.goto(address)
     shows(page, AIR_AND_SABOTAGE)
 
@@ -918,6 +918,11 @@ def test_a_title_that_holds_html_is_text_in_the_hover_and_does_not_run(page, add
     assert "<img src=x" in hover
     assert page.locator(".st-key-points_map img").count() == 0
     assert page.title() != "ran"
+
+    page.mouse.move(0, 0)  # in one jump, after which the label stays
+    choose(page, "Air")
+    shows(page, AIR)
+    expect(page.locator(".st-key-points_map .hovertext")).to_have_count(0)
 
 
 def shown_with(page: Page, name: str) -> int:

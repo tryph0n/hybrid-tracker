@@ -230,8 +230,11 @@ class PointsMap {
    * to them. A first map, or one that the text replaced, has nothing to show.
    */
   hide() {
+    if (!this.map) return;
+    // The label of a point stays when the mouse leaves the map in one jump.
+    this.plotly.Fx.unhover(this.plot, {});
     const width = this.plot.clientWidth;
-    if (!this.map || !width) return;
+    if (!width) return;
     const { activeElement } = document;
     if (this.plot.contains(activeElement)) this.focused = activeElement;
     this.cover = this.plot.cloneNode(true);
