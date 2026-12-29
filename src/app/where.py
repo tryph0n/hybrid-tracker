@@ -7,6 +7,7 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
+    base_path,
     chart_blocks,
     chart_card,
     chart_config,
@@ -17,6 +18,7 @@ from app.blocks import (
     map_credit,
     place_link,
     rank_countries_link,
+    static_file_url,
     where_parts,
 )
 from app.language import session_language
@@ -47,20 +49,6 @@ from tracker.sources import gnss_recheck_days
 
 BARS_ALL_KEY = "country_only_all"
 LAYER_KEY = "gnss_layer"
-
-
-def base_path() -> str:
-    """The `server.baseUrlPath` option of the server."""
-    return str(st.get_option("server.baseUrlPath") or "")
-
-
-def static_file_url(name: str) -> str:
-    """The URL of a file of `src/static/`, with the base path of the server.
-
-    Args:
-        name: The name of the file.
-    """
-    return charts.static_url(name, base_path())
 
 
 def render_where(

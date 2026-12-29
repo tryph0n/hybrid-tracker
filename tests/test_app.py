@@ -67,6 +67,7 @@ from app import (
     sidebar,
     where,
 )
+from app.blocks import static_file_url
 from app.data_sections import Item
 from tracker import clock, gnss_cells
 from tracker.addresses import PRIVACY_CONTACT
@@ -3049,7 +3050,7 @@ def test_a_static_file_url_takes_the_base_path_of_the_server(monkeypatch):
         st, "get_option", {"server.baseUrlPath": "/tracker/"}.__getitem__
     )
 
-    assert where.static_file_url("f.json") == "/tracker/app/static/f.json"
+    assert static_file_url("f.json") == "/tracker/app/static/f.json"
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])

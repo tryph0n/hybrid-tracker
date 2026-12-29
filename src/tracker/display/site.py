@@ -27,7 +27,6 @@ from string import Template
 from urllib.parse import urlencode
 
 import pandas as pd
-import plotly.graph_objects as go
 from plotly.offline import get_plotlyjs
 
 from tracker import clock
@@ -50,6 +49,7 @@ from tracker.display.design import (
     VEIL_OPACITY,
     WHITE,
     FontFace,
+    chart_template,
     page_theme,
     shared_design,
     theme_colours,
@@ -145,15 +145,6 @@ STYLE_FILE = "site.css"
 
 PLOTLY_FILE = "plotly.min.js"
 """The name of the plotly.js file at the root of the site, read by each page."""
-
-CHART_BUTTONS_REMOVED = ["sendChartToCloud", "select2d", "lasso2d"]
-"""The buttons of the chart bars that the front page does not show, by their plotly.js names.
-
-`sendChartToCloud` uploads the chart to Plotly Cloud, a service that the Data and
-privacy page does not name. `select2d` and `lasso2d` draw a selection, which the page
-does not use and which has no keyboard form. The dashboard needs no such list:
-Streamlit does not show these buttons on its charts.
-"""
 
 STATIC_FOLDER = "static"
 """The folder of the site that holds the style file of the basemap."""
@@ -562,15 +553,6 @@ def note_blocks_html(notes: ChartNotes) -> str:
     )
 
 
-def chart_template(dark: bool) -> go.layout.Template:
-    """The Plotly template of the page charts: the look of the dashboard charts, in one theme."""
-    colours = theme_colours(dark)
-    shared = shared_design()
-    return charts.streamlit_template(
-        colours.page, colours.text, colours.border, shared.font, shared.heading_font
-    )
-
-
 def language_switch(code: str, folder: str = "") -> str:
     """The language switch: the current language as marked text, the others as links to the same page, relative to the page."""
     items = [
@@ -691,7 +673,7 @@ def page(
         weekly = inputs.weekly
         config = {
             **charts.chart_config(),
-            "modeBarButtonsToRemove": CHART_BUTTONS_REMOVED,
+            "modeBarButtonsToRemove": charts.CHART_BUTTONS_REMOVED,
         }
         timelines = {}
         for name, dark in MODES.items():
