@@ -14,6 +14,7 @@ theme that the page has. It gets one object:
   draw, so plotly.js never changes the data that Streamlit keeps.
 - `looks`: the template of the figure in each theme, by the CSS `color-scheme` of the
   page. Python does not run when a reader only changes the theme.
+- `theme`: the theme of the run, for a page whose `color-scheme` names neither.
 - `config`: the config of plotly.js, equal at each call in one language, because
   plotly.js builds the map again when it changes.
 - `plotly`: the URL of the plotly.js file, and its version, by which the script knows
@@ -30,7 +31,7 @@ import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 
-from app.blocks import static_file_url
+from app.blocks import session_theme, static_file_url
 from tracker.display.charts import CHART_BUTTONS_REMOVED
 from tracker.display.design import chart_template
 from tracker.display.i18n import gettext
@@ -78,6 +79,7 @@ def draw_points_map(fig: go.Figure, *, config: dict[str, Any], alt: str) -> None
                 "light": chart_template(False).to_plotly_json(),
                 "dark": chart_template(True).to_plotly_json(),
             },
+            "theme": "dark" if session_theme().dark else "light",
             "config": {
                 **config,
                 "displaylogo": False,

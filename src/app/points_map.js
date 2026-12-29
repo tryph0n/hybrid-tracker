@@ -103,6 +103,7 @@ class PointsMap {
     this.figure.setAttribute("aria-label", data.alt);
     this.loading = data.loading;
     this.looks = data.looks;
+    this.theme = data.theme;
     this.next = data;
     // The language or the theme can change while the sign shows.
     if (this.drawing && this.status.textContent) this.sign();
@@ -163,10 +164,12 @@ class PointsMap {
    * The template of the figure in the theme that the page has now.
    *
    * Streamlit runs no Python at a change of the theme: it calls the script again with the
-   * same data. The points and the basemap keep the former theme until the next run.
+   * same data. The points and the basemap keep the former theme until the next run. A
+   * page that names no single theme, for example `normal`, has the one of the run.
    */
   look() {
-    return structuredClone(this.looks[getComputedStyle(this.place).colorScheme]);
+    const { colorScheme } = getComputedStyle(this.place);
+    return structuredClone(this.looks[colorScheme] ?? this.looks[this.theme]);
   }
 
   async draw({ plotly, figure, config }) {

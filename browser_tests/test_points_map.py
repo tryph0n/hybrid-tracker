@@ -746,6 +746,20 @@ def test_the_language_and_the_theme_change_the_basemap_and_keep_the_view(page, a
     assert events == []
 
 
+def test_a_page_that_names_no_color_scheme_has_the_theme_of_the_run(page, address):
+    events = watch(page)
+    page.emulate_media(color_scheme="dark")
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE | {"basemap": "land-dark-en"})
+
+    page.add_style_tag(content="* { color-scheme: normal !important }")
+    choose(page, "Air")
+
+    shows(page, AIR | {"basemap": "land-dark-en"})
+    has_the_look_of(page, "dark")
+    assert events == []
+
+
 def test_the_reset_button_goes_to_the_start_view_after_a_change_of_language(
     page, address
 ):
