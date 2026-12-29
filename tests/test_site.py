@@ -533,7 +533,7 @@ def band_of(text):
 
 
 @pytest.mark.parametrize("code", ["en", "fr"])
-def test_each_language_has_a_privacy_page_with_its_links_its_contact_and_only_the_theme_script(
+def test_each_language_has_a_privacy_page_with_its_links_its_contact_and_loads_only_the_theme_script(
     built, code
 ):
     other = "fr" if code == "en" else "en"
@@ -545,8 +545,7 @@ def test_each_language_has_a_privacy_page_with_its_links_its_contact_and_only_th
     assert f'<a href="../../{code}/"><img src="../../{site.LOGO_FILE}"' in text
     assert f'<meta property="og:url" content="{SITE_URL}{code}/privacy/">' in text
     assert f'<a href="mailto:{PRIVACY_CONTACT}">{PRIVACY_CONTACT}</a>' in text
-    assert text.count("<script") == 1
-    assert '<script src="../../theme.js"></script>' in text
+    assert re.findall(r'<script[^>]* src="([^"]*)"', text) == ["../../theme.js"]
     assert "fetch(" not in text
 
 

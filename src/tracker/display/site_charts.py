@@ -46,15 +46,16 @@ for the library, draws the charts in the chosen theme.
 The script also runs on the Data and privacy pages, which have no chart, so it
 draws nothing there. It keeps the control of the theme in the band
 (`THEME_CONTROL_ID`) in step with the choice: it sets the value of the control
-at load and on each choice or restored page, and calls `chooseTheme` when the
-visitor changes the control. The script listens to the control on `document`,
-from the head, so that a choice made while the chart library loads applies at
-once. It also sets the value of the control as soon as the parser adds it to
-the page, with a `MutationObserver`, and again at `DOMContentLoaded`: while the
-library loads, the control shows the stored choice, so that choosing System
-there changes the control and sends the event. It sets `data-theme-script` on `<html>` when it has
-run to its end, and the style sheet shows the control only then, because the
-control cannot work without the script.
+on each choice or restored page, and calls `chooseTheme` when the visitor
+changes the control. The script listens to the control on `document`, from the
+head, so that a choice made while the chart library loads applies at once. The
+control gets its first value from a script just after its list, which calls
+`showTheme` (see `site.theme_control`). The parser runs it when all the options
+are there, and long before the library arrives. The control then shows the
+stored choice while the library loads, so that choosing System there changes the
+control and sends the event. The theme script sets `data-theme-script` on
+`<html>` when it has run to its end, and the style sheet shows the control only
+then, because the control cannot work without the script.
 
 The map has a script of its own (`map_gestures_html`), not a part of the theme
 script, so that the page scrolls on a phone also when the theme script is
@@ -131,12 +132,12 @@ THEME_SCRIPT = Template("""(function () {
       div.drawing = Promise.resolve(div.drawing).then(next, next);
     });
   }
-  function show() {
+  window.showTheme = function () {
     var control = document.getElementById($control_id);
     if (control) {
       control.value = choice;
     }
-  }
+  };
   function apply() {
     if (choice === "system") {
       root.removeAttribute("data-theme");
@@ -146,7 +147,7 @@ THEME_SCRIPT = Template("""(function () {
     if (ready || window.pageTheme === undefined) {
       window.pageTheme = theme();
     }
-    show();
+    window.showTheme();
     draw();
   }
   window.chooseTheme = function (name) {
@@ -172,16 +173,9 @@ THEME_SCRIPT = Template("""(function () {
   });
   document.addEventListener("DOMContentLoaded", function () {
     ready = true;
-    show();
     window.pageTheme = theme();
     draw();
   });
-  new MutationObserver(function (records, observer) {
-    if (document.getElementById($control_id)) {
-      show();
-      observer.disconnect();
-    }
-  }).observe(document, {childList: true, subtree: true});
   read();
   apply();
   root.setAttribute("data-theme-script", "");

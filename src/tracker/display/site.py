@@ -587,9 +587,11 @@ def theme_control() -> str:
 
     The style sheet shows it only when the theme script has run, because the
     control cannot work without the script. The script keeps it in step with the
-    choice and calls `chooseTheme` on a change. `autocomplete="off"` stops the
-    browser from restoring an old value of the control after a back or forward
-    navigation, which would show a choice that is no longer the stored one.
+    choice and calls `chooseTheme` on a change. The line after the list shows the
+    stored choice as soon as all the options are there; it does nothing when the
+    theme script did not run. `autocomplete="off"` stops the browser from restoring
+    an old value of the control after a back or forward navigation, which would show
+    a choice that is no longer the stored one.
     """
     options = "".join(
         f'<option value="{value}">{html.escape(label)}</option>'
@@ -602,7 +604,8 @@ def theme_control() -> str:
     return (
         '<div class="theme-control">'
         f'<label for="{THEME_CONTROL_ID}">{html.escape(i18n.gettext("Theme"))}</label>'
-        f'<select id="{THEME_CONTROL_ID}" autocomplete="off">{options}</select></div>'
+        f'<select id="{THEME_CONTROL_ID}" autocomplete="off">{options}</select>'
+        "<script>if (window.showTheme) showTheme();</script></div>"
     )
 
 

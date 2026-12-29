@@ -72,7 +72,28 @@ LOG_DRAWS = """() => {
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    """A file handler that writes no line to the log for each request."""
+    """A file handler that writes no line to the log for each request.
+
+    With the query `cut`, it sends a page up to the end of its first `<option>`, and the
+    rest only when a test sets `send_rest`, as a slow network can do.
+    """
+
+    send_rest = threading.Event()
+
+    def do_GET(self) -> None:
+        """Send the file, in two parts with the query `cut`."""
+        address = urlsplit(self.path)
+        if address.query != "cut":
+            super().do_GET()
+            return
+        page = Path(self.translate_path(address.path), "index.html").read_bytes()
+        first, mark, rest = page.partition(b"</option>")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(first + mark)
+        self.send_rest.wait(SETTLE_MS / 1000)
+        self.wfile.write(rest)
 
     def log_message(self, format: str, *args: object) -> None:
         """Write nothing."""
@@ -388,6 +409,25 @@ def test_the_control_shows_the_stored_choice_while_the_chart_library_is_held_and
     assert page.evaluate(CONTROL_VALUE) == "system"
     assert page.evaluate(STORED_CHOICE) is None
     assert errors == []
+    page.context.close()
+
+
+def test_the_control_shows_the_stored_choice_when_the_page_arrives_in_two_parts_cut_inside_its_list(
+    browser, site_url
+):
+    held: list[Route] = []
+    page = open_site(
+        browser, site_url, "light", held=held, stored="dark", path="en/?cut"
+    )
+    page.wait_for_function(
+        f"() => document.querySelectorAll('{CONTROL} option').length === 1"
+    )
+
+    QuietHandler.send_rest.set()
+
+    page.wait_for_selector(".latest li:nth-child(5)", timeout=SETTLE_MS)
+    assert len(held) == 1
+    assert page.evaluate(CONTROL_VALUE) == "dark"
     page.context.close()
 
 

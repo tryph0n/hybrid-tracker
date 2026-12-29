@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 12:10+0100\n"
+"POT-Creation-Date: 2026-12-29 12:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1464,7 +1464,7 @@ msgid ""
 " with those of a source that also lists the others."
 msgstr ""
 
-#: src/app/where.py:88 src/tracker/display/site.py:722
+#: src/app/where.py:88 src/tracker/display/site.py:727
 msgid "Where"
 msgstr ""
 
@@ -2933,44 +2933,44 @@ msgid ""
 "later, and this text does not follow it."
 msgstr ""
 
-#: src/tracker/display/site.py:428
+#: src/tracker/display/site.py:430
 #, python-format
 msgid "Also on the dashboard map: %(links)s"
 msgstr ""
 
-#: src/tracker/display/site.py:595
+#: src/tracker/display/site.py:599
 msgid "System"
 msgstr ""
 
-#: src/tracker/display/site.py:596
+#: src/tracker/display/site.py:600
 msgid "Light"
 msgstr ""
 
-#: src/tracker/display/site.py:597
+#: src/tracker/display/site.py:601
 msgid "Dark"
 msgstr ""
 
-#: src/tracker/display/site.py:602
+#: src/tracker/display/site.py:606
 msgid "Theme"
 msgstr ""
 
-#: src/tracker/display/site.py:753
+#: src/tracker/display/site.py:758
 msgid "List the incidents on the map"
 msgstr ""
 
-#: src/tracker/display/site.py:762
+#: src/tracker/display/site.py:767
 msgid "Use two fingers to move the map"
 msgstr ""
 
-#: src/tracker/display/site.py:782
+#: src/tracker/display/site.py:787
 msgid "Open the dashboard"
 msgstr ""
 
-#: src/tracker/display/site.py:783
+#: src/tracker/display/site.py:788
 msgid "The dashboard can take about one minute to open."
 msgstr ""
 
-#: src/tracker/display/site.py:784
+#: src/tracker/display/site.py:789
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "
