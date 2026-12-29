@@ -476,7 +476,7 @@ def test_each_chart_holds_its_light_and_dark_figure_with_the_colours_and_the_bas
             template = timeline[name]["layout"]["template"]["layout"]
             assert template["plot_bgcolor"] == colours["backgroundColor"]
             assert template["paper_bgcolor"] == colours["backgroundColor"]
-            traces = points[name]["data"]
+            traces = [t for t in points[name]["data"] if t["showlegend"]]
             used = {trace["marker"]["color"] for trace in traces}
             assert used
             assert used <= set(palette.values())

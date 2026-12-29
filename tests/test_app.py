@@ -42,7 +42,7 @@ from conftest import (
     recorded_payloads,
     set_hub_fakes,
 )
-from figure_helpers import decoded
+from figure_helpers import decoded, marker_count
 from streamlit.dataframe_util import convert_arrow_bytes_to_pandas_df
 from streamlit.elements.lib import policies
 from streamlit.proto.Block_pb2 import Block
@@ -347,7 +347,7 @@ def test_every_chart_is_coloured_by_domain(sample_data_dir):
     names = {trace.name for trace in chart(at, 0).data}
     assert names == {"Air", "Espionage", "Information", "Sabotage", "Violence"}
     open_page(at, "map")
-    assert {trace.name for trace in chart(at, 0).data} == {"Air"}
+    assert legend_names(chart(at, 0)) == ["Air"]
 
 
 NONE_LABEL = "No attribution in the source"
@@ -384,9 +384,9 @@ def single_hovers(at: AppTest) -> list[dict[str, str]]:
     return found
 
 
-def marker_counts(fig) -> list[int]:
-    """The points of the points map, one for each incident."""
-    return [1 for trace in fig.data for _ in decoded(trace.lat)]
+def legend_names(fig) -> list[str]:
+    """The traces that the legend of a chart shows."""
+    return [trace.name for trace in fig.data if trace.showlegend]
 
 
 def hover_rows(at: AppTest) -> list[tuple]:
@@ -1090,7 +1090,7 @@ def test_a_place_of_three_incidents_and_four_singles_draw_seven_points(
     sample_data_dir,
 ):
     share_places(3)
-    assert len(marker_counts(chart(run_map(), 0))) == 7
+    assert marker_count(chart(run_map(), 0)) == 7
 
 
 def place_selector(at: AppTest):
@@ -1204,7 +1204,7 @@ def test_the_marker_counts_add_up_to_the_located_incidents_after_a_domain_filter
     at.multiselect(key="domains").set_value(["espionage"]).run()
     located = int(re.search(r"(\d+) at a place", captions(at))[1])
     assert located == 2
-    assert sum(marker_counts(chart(at, 0))) == located
+    assert marker_count(chart(at, 0)) == located
 
 
 def hover_values(at: AppTest, label: str) -> list:
@@ -1312,7 +1312,7 @@ def test_adding_a_domain_back_selects_its_categories_again(
     assert incident_count(at) == before
     open_page(at, "map")
     assert not any("has coordinates" in text for text in info_texts(at))
-    assert {trace.name for trace in chart(at, 0).data} == {"Air"}
+    assert legend_names(chart(at, 0)) == ["Air"]
     assert "also had its value set via the Session State API" not in caplog.text
 
 
@@ -2656,7 +2656,7 @@ def test_the_split_line_and_the_line_under_the_map(map_page):
     assert split_line_of(at) == (
         "18 incidents: 8 at a place (map), 9 in a country only (bars), 1 at sea only"
     )
-    assert sum(marker_counts(chart(at, 0))) == 8
+    assert marker_count(chart(at, 0)) == 8
 
 
 def hover_text(at):
@@ -3811,12 +3811,6 @@ def bar_heights(fig) -> list[tuple[str, pd.Timestamp, int]]:
     )
 
 
-def marker_count(at: AppTest) -> int:
-    return sum(
-        len(decoded(trace.lat)) for trace in chart(at, 0).data if trace.lat is not None
-    )
-
-
 def year_dated_reading(at: AppTest) -> dict:
     """What the year-dated incident changes: the count, the bars, the note, the markers."""
     reading = {
@@ -3825,7 +3819,7 @@ def year_dated_reading(at: AppTest) -> dict:
         "notes": [text for text in body_notes(at) if "left out of the bars" in text],
     }
     open_page(at, "map")
-    return reading | {"markers": marker_count(at)}
+    return reading | {"markers": marker_count(chart(at, 0))}
 
 
 def test_a_year_dated_incident_counts_and_shows_on_the_map_but_in_no_bar(

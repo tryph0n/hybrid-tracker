@@ -454,16 +454,20 @@ def map_frames(extra_titles=(), single_title="c"):
     return located, in_domain
 
 
+def with_points(fig):
+    """The traces of a points map that hold an incident: it has one for each colour."""
+    return [trace for trace in fig.data if trace.lat != (None,)]
+
+
 def test_the_markers_take_the_domain_colour_or_the_ink():
     theme = config_theme(False)
 
     fig = points_map(*map_frames(), theme, STYLE_URL, NUMBER_FONT)
 
-    traces = {trace.name: trace for trace in fig.data}
+    traces = {trace.name: trace for trace in fig.data if trace.showlegend}
     assert list(traces) == ["Air", "Several domains"]
     assert traces["Air"].marker.color == theme.colors["Air"]
     assert traces["Several domains"].marker.color == theme.ink
-    assert [t.showlegend for t in fig.data] == [True, True]
 
 
 def test_a_place_of_three_incidents_draws_three_points_and_a_place_of_one_draws_one():
@@ -472,9 +476,9 @@ def test_a_place_of_three_incidents_draws_three_points_and_a_place_of_one_draws_
     located["lon"] = 8.0
     in_domain = pd.DataFrame({"cluster_id": ["a", "b", "c", "d"], "value": ["Air"] * 4})
 
-    (trace,) = points_map(
-        located, in_domain, config_theme(False), STYLE_URL, NUMBER_FONT
-    ).data
+    (trace,) = with_points(
+        points_map(located, in_domain, config_theme(False), STYLE_URL, NUMBER_FONT)
+    )
 
     assert list(trace.lat) == [50.0, 50.0, 50.0, 50.0045]
     assert list(trace.marker.size) == [20, 20, 20, 9]
@@ -553,7 +557,7 @@ def test_a_map_of_one_colour_still_has_its_legend_entry():
 
     fig = points_map(located, in_domain, config_theme(False), STYLE_URL, NUMBER_FONT)
 
-    assert [(t.name, t.showlegend) for t in fig.data] == [("Air", True)]
+    assert [t.name for t in fig.data if t.showlegend] == ["Air"]
 
 
 def test_the_title_of_a_place_with_one_incident_wraps_at_forty_characters():
@@ -683,7 +687,7 @@ def test_the_hover_of_a_place_gives_the_count_of_each_domain_five_incidents_and_
 def test_the_hover_of_the_place_with_two_domains_counts_an_incident_in_both():
     fig = points_map(*map_frames(), config_theme(False), STYLE_URL, NUMBER_FONT)
 
-    several = fig.data[1].hovertext[0]
+    several = with_points(fig)[1].hovertext[0]
     assert several.split("<br>")[:3] == [
         "<b>2 incidents here</b>",
         "Air: 2",
@@ -1172,9 +1176,9 @@ def test_the_hover_is_built_once_for_each_place_not_for_each_point(monkeypatch):
     real = charts.place_hover
     monkeypatch.setattr(charts, "place_hover", lambda p: built.append(p) or real(p))
 
-    (trace,) = points_map(
-        located, in_domain, config_theme(False), STYLE_URL, NUMBER_FONT
-    ).data
+    (trace,) = with_points(
+        points_map(located, in_domain, config_theme(False), STYLE_URL, NUMBER_FONT)
+    )
 
     assert len(trace.hovertext) == 4
     assert len(built) == 2

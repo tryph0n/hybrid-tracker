@@ -817,11 +817,17 @@ def points_map(
 
     A place whose incidents are all in one domain has the colour of that domain; a
     place with several domains has the text colour of the theme and the legend entry
-    "Several domains". One trace holds the points of each colour, so the legend has
-    one entry for each colour on the map. Each incident is one point with the hover
-    and the marker size of its place; the browser joins the close points of one
-    trace into a disc with their number up to zoom `CLUSTER_MAX_ZOOM`, and a group
-    has no hover.
+    "Several domains". One trace holds the points of each colour. Each incident is
+    one point with the hover and the marker size of its place; the browser joins the
+    close points of one trace into a disc with their number up to zoom
+    `CLUSTER_MAX_ZOOM`, and a group has no hover.
+
+    The figure has the same traces for every filter, each with a `uid` that is the
+    same in every language: `Plotly.react` can then change a drawn map in place. It
+    fails when a trace goes away, and it pairs traces with no `uid` by position. A
+    colour with no incident has one point with no place, and no legend entry. With no
+    point at all, plotly.js 4.1 hides the trace, and when its first incidents come it
+    draws them without their groups.
 
     Args:
         located: The incidents with a point.
@@ -837,6 +843,7 @@ def points_map(
     """
     several = gettext("Several domains")
     colors = theme.colors | {several: theme.ink}
+    codes = [*DOMAIN_LABELS, "several"]
     by_color: dict[str, list[Place]] = {label: [] for label in colors}
     for place in places(located, in_domain, list(theme.colors)):
         label = (
@@ -856,17 +863,18 @@ def points_map(
             theme.dark,
         )
         fig.add_trace(gnss_hover(layer, larger, theme.dark))
-    for label, group in by_color.items():
-        if not group:
-            continue
+    for code, (label, group) in zip(codes, by_color.items(), strict=True):
         points = [place for place in group for _ in range(place.count)]
+        lats: list[float | None] = [place.lat for place in points]
+        lons: list[float | None] = [place.lon for place in points]
         hovers = [place_hover(place) for place in group]
         fig.add_trace(
             go.Scattermap(
+                uid=f"domain-{code}",
                 name=label,
-                showlegend=True,
-                lat=[place.lat for place in points],
-                lon=[place.lon for place in points],
+                showlegend=bool(group),
+                lat=lats or [None],
+                lon=lons or [None],
                 mode="markers",
                 below="",
                 textfont={"family": number_font},
@@ -944,6 +952,7 @@ def gnss_hover(layer: GnssLayer, larger: pd.DataFrame, dark: bool) -> go.Choropl
     around = gnss_coarse.larger_around(rows, larger)
     counts = gnss_coarse.COLUMNS
     return go.Choroplethmap(
+        uid="gnss-cells",
         geojson=layer.small_url,
         locations=rows["cell_id"].to_numpy(),
         z=np.zeros(len(rows), dtype="int8"),
