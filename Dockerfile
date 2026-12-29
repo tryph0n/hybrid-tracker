@@ -88,8 +88,6 @@ RUN printf '{"revision": "%s", "date": "%s"}\n' "$SNAPSHOT_REVISION" "$SNAPSHOT_
 ARG IMAGE_TAG=dev
 RUN mkdir -p src/static && echo "$IMAGE_TAG" > src/static/version.txt && chown -R app:app src/static
 
-USER app
-
 EXPOSE 8501
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
