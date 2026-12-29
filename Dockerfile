@@ -71,9 +71,8 @@ RUN --mount=type=cache,target=/home/app/.cache/uv,uid=1000,gid=1000 \
 # The plotly.js file of the points map: a copy of the script of the installed plotly
 # package, so the figure and the script have the same version. It is written here, as
 # `app`, so that a start of the container writes nothing (a read-only root works) and
-# two containers never write it together. PYTHONPATH makes the module the one of src/.
-RUN PYTHONPATH=src python -m tracker.display.plotly_file
-USER root
+# two containers never write it together.
+RUN python -m tracker.display.plotly_file
 
 # Snapshot of the published events, read when the Hub cannot be reached. It is not
 # a file of the repository: the pipeline gives its revision and date, and hashes

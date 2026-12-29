@@ -311,15 +311,21 @@ authors, and a static scan cannot find each form of a call.
 #### Accepted exception: the points map
 
 The points map is the one accepted exception to the rule on custom components in
-point 2. The module is `src/app/points_map.py`; `tests/test_css.py` accepts that
-module and no other file. Reason: no parameter of `st.plotly_chart` keeps the map
-when a filter changes (Streamlit builds the chart again, [streamlit#8882](https://github.com/streamlit/streamlit/issues/8882)),
-and the component keeps its zoom and its place. The component gets no CSS and no
-HTML from Python, and its script sets styles only on its own elements, so it does
-not use the freedom that point 2 withholds. It stands in place of the change that
-point 2 asks for before a first component ships. It ends when Streamlit keeps the
-map by itself: the component, this exception and the exception in the test go,
-and the page returns to `st.plotly_chart`.
+point 2. Its module is `src/app/points_map.py`, and `tests/test_css.py` accepts no
+other file.
+
+Reason: when a filter changes, Streamlit builds the chart again and the reader
+loses the zoom and the place of the map
+([streamlit#8882](https://github.com/streamlit/streamlit/issues/8882)). No
+parameter of `st.plotly_chart` prevents this; a component does.
+
+Point 2 forbids components because they take raw CSS. This one gets no CSS and no
+HTML from Python, and its script sets styles only on its own elements.
+
+Point 2 also says that a first component must change the rule. This exception takes
+the place of that change, so point 2 stays as it is for every other file. When
+Streamlit keeps the zoom and the place by itself, the component, this exception and
+the one in the test are removed, and the page uses `st.plotly_chart` again.
 
 ### Wording rules for attribution
 

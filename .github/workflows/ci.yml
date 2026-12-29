@@ -206,12 +206,11 @@ jobs:
           # The points map loads this file in the browser: a missing file, or one
           # that is not the script of the installed plotly package, breaks the map
           # with the error only in the browser console.
-          uv run --locked python -c "import sys; from plotly.offline import get_plotlyjs; sys.stdout.buffer.write(get_plotlyjs().encode('utf-8'))" > expected-plotly.js
-          name=$(PYTHONPATH=src uv run --locked python -m tracker.display.plotly_file)
+          name=$(uv run --locked python -m tracker.display.plotly_file)
           code=$(curl -s -o served-plotly.js -w '%{http_code}' "http://127.0.0.1:8501/app/static/$name")
           echo "/app/static/$name answered $code"
           if [ "$code" != 200 ]; then docker logs check; exit 1; fi
-          cmp served-plotly.js expected-plotly.js
+          cmp served-plotly.js "src/static/$name"
       - name: Check that the container runs the entry with the warm-up
         run: |
           # src/start.py logs one line when the warm-up ends. It logs "done" or

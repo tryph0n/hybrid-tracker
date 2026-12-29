@@ -12,11 +12,9 @@ name and draws the map with the file (see record 0005, "Custom CSS").
 """
 
 import logging
-import os
-import tempfile
-import time
 from functools import cache
 from pathlib import Path
+from uuid import uuid4
 
 from plotly.offline import get_plotlyjs
 
@@ -31,26 +29,21 @@ FILE_PREFIX = "plotly-"
 FILE_SUFFIX = ".min.js"
 """The end of the name of the file."""
 
-TEMP_SUFFIX = ".tmp"
-"""The end of the name of a file that is being written."""
 
-TEMP_MAX_AGE = 3600.0
-"""Seconds after which a temporary file of a stopped write is removed."""
-
-
-@cache
-def plotly_js() -> bytes:
-    """The script of the installed `plotly` package, as bytes."""
+def _plotly_js() -> bytes:
+    """The script of the installed `plotly` package, as bytes (about 4.8 MB, not kept)."""
     return str(get_plotlyjs()).encode("utf-8")
 
 
+@cache
 def plotly_js_name() -> str:
     """The name of the file, for example `plotly-0123456789ab.min.js`.
 
     The name comes from the installed package alone: it reads no file, so a
-    process that serves a read-only folder finds the same name as the build.
+    process that serves a read-only folder finds the same name as the build. The
+    name is kept, not the 4.8 MB of the script.
     """
-    return hashed_name(plotly_js(), FILE_PREFIX, FILE_SUFFIX)
+    return hashed_name(_plotly_js(), FILE_PREFIX, FILE_SUFFIX)
 
 
 def ensure_plotly_js(static_dir: Path = STATIC_DIR) -> str:
@@ -58,10 +51,10 @@ def ensure_plotly_js(static_dir: Path = STATIC_DIR) -> str:
 
     A file that has the name of the current script is the current script, so the
     call writes nothing when it exists (a read-only folder then works). Else the
-    script goes into a temporary file of the same folder, which `os.replace` puts
-    in place in one step: a reader and a second process that starts at the same
-    time never see half a file, and both write the same bytes. Then the files of
-    an earlier version and the temporary files of a stopped write are removed.
+    script goes into a temporary file of the same folder, which `Path.replace`
+    puts in place in one step: a reader, a second thread or a second process
+    never sees half a file, and all write the same bytes. Then the files of an
+    earlier version are removed.
 
     Args:
         static_dir: The folder that Streamlit serves.
@@ -76,35 +69,17 @@ def ensure_plotly_js(static_dir: Path = STATIC_DIR) -> str:
     path = static_dir / name
     if path.is_file():
         return name
-    static_dir.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary = tempfile.mkstemp(
-        prefix=name + ".", suffix=TEMP_SUFFIX, dir=static_dir
-    )
+    temporary = static_dir / f"{name}.{uuid4().hex}.tmp"
     try:
-        with os.fdopen(descriptor, "wb") as stream:
-            stream.write(plotly_js())
-        os.chmod(temporary, 0o644)
-        os.replace(temporary, path)
-    except BaseException:
-        Path(temporary).unlink(missing_ok=True)
-        raise
-    _remove_old(static_dir, name)
+        temporary.write_bytes(_plotly_js())
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    for old in static_dir.glob(f"{FILE_PREFIX}*{FILE_SUFFIX}"):
+        if old.name != name:
+            old.unlink(missing_ok=True)
     logger.info("Wrote %s", path)
     return name
-
-
-def _remove_old(static_dir: Path, name: str) -> None:
-    """Remove the files of an earlier version and the old temporary files."""
-    now = time.time()
-    for old in static_dir.glob(f"{FILE_PREFIX}*"):
-        if old.name == name:
-            continue
-        if old.name.endswith(TEMP_SUFFIX):
-            if now - old.stat().st_mtime < TEMP_MAX_AGE:
-                continue
-        elif not old.name.endswith(FILE_SUFFIX):
-            continue
-        old.unlink(missing_ok=True)
 
 
 def main() -> None:
