@@ -886,7 +886,7 @@ FIGURE_FAULTS = """() => {
         scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
 }"""
-"""Read how the four figures stand: the number of rows, the words that break or leave their box, and the sideways scroll."""
+"""Read how the four figures stand: the number of rows and of columns, the words that break or leave their box, and the sideways scroll."""
 
 
 @pytest.mark.parametrize("path", ["en/", "fr/"])
