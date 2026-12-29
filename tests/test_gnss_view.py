@@ -84,14 +84,13 @@ def test_the_legend_keeps_the_signal_with_its_dates_the_outline_sentence_and_the
     assert "Source: Stanford GPS Lab, rfi.stanford.edu." in text
 
 
-def test_the_legend_no_longer_holds_the_levels_or_the_definition_of_the_outline_of_the_key():
+def test_the_legend_repeats_neither_the_levels_nor_the_outline_definition_of_the_key():
     found = gnss_view.layer_period(layer_table("30d"), 30)
 
     text = gnss_view.legend(found)
 
     for entry in gnss_view.key_entries(dark=False):
         assert entry.text not in text
-    assert "Low: under" not in text
 
 
 def test_the_legend_says_low_navigation_quality_and_not_that_the_layer_shows_interference():

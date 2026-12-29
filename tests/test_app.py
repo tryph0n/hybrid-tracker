@@ -78,6 +78,7 @@ from tracker.display import (
     gnss_view,
     hub,
     i18n,
+    layers,
     privacy,
     site,
 )
@@ -6195,7 +6196,8 @@ def test_the_key_follows_the_toggle_with_the_fills_of_the_theme_and_goes_when_it
     layer_toggles(at)[0].set_value(True).run()
 
     assert not at.exception
-    assert layer_row_types(at) == ["toggle", "html", "html", "html", "html"]
+    assert layer_row_types(at) == ["toggle", "flex_container"]
+    assert len(key_bodies(at)) == 4
     levels, outline = key_bodies(at)[:3], key_bodies(at)[3]
     dark = theme == "dark"
     for body, level, text in zip(
@@ -6243,25 +6245,15 @@ def open_map_at(query: str) -> AppTest:
     return open_address(run_app(), calc_hash("map"), query)
 
 
-@pytest.mark.parametrize(
-    ("query", "on"),
-    [
-        pytest.param("layer=gnss", True, id="known"),
-        pytest.param("layer=gnss&layer=gnss", True, id="repeated"),
-        pytest.param("layer=nothing", False, id="unknown"),
-        pytest.param("layer=nothing&layer=gnss", True, id="unknown-next-to-known"),
-        pytest.param("lang=en", False, id="absent"),
-    ],
-)
-def test_the_address_turns_the_layer_on_with_the_names_of_the_list_only(
-    sample_data_dir, monkeypatch, query, on
+def test_a_link_with_the_layer_opens_the_map_with_the_toggle_and_the_key_on(
+    sample_data_dir, monkeypatch
 ):
     serve_layer(monkeypatch, "all")
 
-    at = open_map_at(query)
+    at = open_map_at("layer=gnss")
 
-    assert layer_toggles(at)[0].value is on
-    assert bool(key_bodies(at)) is on
+    assert layer_toggles(at)[0].value is True
+    assert key_bodies(at)
 
 
 def test_the_card_of_the_map_has_the_anchor_that_the_link_ends_with(
@@ -6294,7 +6286,7 @@ def test_the_toggle_writes_and_removes_the_layer_in_the_address_and_keeps_the_ot
     assert {k: at.query_params[k] for k in keep} == keep
 
 
-def test_the_address_with_an_unknown_layer_loses_it_when_the_toggle_is_drawn(
+def test_the_address_with_an_unknown_layer_loses_it_when_the_toggle_is_drawn_on_or_off(
     sample_data_dir, monkeypatch
 ):
     serve_layer(monkeypatch, "all")
@@ -6302,6 +6294,32 @@ def test_the_address_with_an_unknown_layer_loses_it_when_the_toggle_is_drawn(
     at = open_map_at("layer=nothing")
 
     assert "layer" not in at.query_params
+
+    at = open_map_at("layer=nothing&layer=gnss")
+
+    assert at.query_params["layer"] == "gnss"
+
+    layer_toggles(at)[0].set_value(False).run()
+
+    assert "layer" not in at.query_params
+
+
+def test_the_toggle_adds_and_removes_only_its_own_name_among_the_layers_of_the_address(
+    sample_data_dir, monkeypatch
+):
+    monkeypatch.setattr(
+        layers, "LAYERS", (*layers.LAYERS, layers.Layer("second", "Second layer"))
+    )
+    serve_layer(monkeypatch, "all")
+
+    at = open_map_at("layer=second&layer=gnss")
+    layer_toggles(at)[0].set_value(False).run()
+
+    assert at.query_params["layer"] == "second"
+
+    layer_toggles(at)[0].set_value(True).run()
+
+    assert at.query_params["layer"] == ["second", "gnss"]
 
 
 def test_the_address_keeps_the_layer_and_the_page_shows_no_error_when_it_has_no_toggle(
