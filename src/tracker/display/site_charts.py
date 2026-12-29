@@ -49,7 +49,10 @@ draws nothing there. It keeps the control of the theme in the band
 at load and on each choice or restored page, and calls `chooseTheme` when the
 visitor changes the control. The script listens to the control on `document`,
 from the head, so that a choice made while the chart library loads applies at
-once. It sets `data-theme-script` on `<html>` when it has
+once. It also sets the value of the control as soon as the parser adds it to
+the page, with a `MutationObserver`, and again at `DOMContentLoaded`: while the
+library loads, the control shows the stored choice, so that choosing System
+there changes the control and sends the event. It sets `data-theme-script` on `<html>` when it has
 run to its end, and the style sheet shows the control only then, because the
 control cannot work without the script.
 
@@ -165,6 +168,12 @@ THEME_SCRIPT = Template("""(function () {
     window.pageTheme = theme();
     draw();
   });
+  new MutationObserver(function (records, observer) {
+    if (document.getElementById($control_id)) {
+      show();
+      observer.disconnect();
+    }
+  }).observe(document, {childList: true, subtree: true});
   read();
   apply();
   root.setAttribute("data-theme-script", "");

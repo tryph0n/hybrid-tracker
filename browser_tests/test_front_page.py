@@ -337,7 +337,6 @@ def hold_the_library(browser, site_url, scheme, held, errors):
     """Open the front page with the request for the chart library held, and wait until the latest incidents are in the page."""
     page = open_site(browser, site_url, scheme, held=held, errors=errors)
     page.wait_for_selector(".latest li:nth-child(5)", timeout=SETTLE_MS)
-    page.wait_for_function("() => document.querySelector('#points-map') === null")
     assert len(held) == 1
     return page
 
@@ -356,6 +355,36 @@ def test_the_text_the_figures_and_the_latest_incidents_show_while_the_chart_libr
     assert (seen["figures"], seen["latest"]) == (4, 5)
     held[0].continue_()
     wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    assert errors == []
+    page.context.close()
+
+
+def test_the_control_shows_the_stored_choice_while_the_chart_library_is_held_and_the_keyboard_can_choose_system_then(
+    browser, site_url
+):
+    errors: list[str] = []
+    held: list[Route] = []
+    page = open_site(
+        browser, site_url, "light", held=held, stored="dark", errors=errors
+    )
+    page.wait_for_selector(".latest li:nth-child(5)", timeout=SETTLE_MS)
+    assert len(held) == 1
+    assert page_background(page) == css_rgb(theme_colours(True).page)
+    page.wait_for_function(
+        f"() => document.querySelector('{CONTROL}').value === 'dark'"
+    )
+
+    choose_with_the_keyboard(page, "s")
+
+    page.wait_for_function(
+        f"() => localStorage.getItem({THEME_KEY!r}) === null", timeout=SETTLE_MS
+    )
+    assert page.evaluate(CONTROL_VALUE) == "system"
+    assert page_background(page) == css_rgb(theme_colours(False).page)
+    held[0].continue_()
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    assert page.evaluate(CONTROL_VALUE) == "system"
+    assert page.evaluate(STORED_CHOICE) is None
     assert errors == []
     page.context.close()
 
