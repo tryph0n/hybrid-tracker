@@ -39,7 +39,7 @@ from tracker.addresses import (
     WAKE_PATH,
     WHERE_PARAM,
 )
-from tracker.display import charts, i18n
+from tracker.display import charts, i18n, layers
 from tracker.display.chart_tables import timeline_table
 from tracker.display.design import (
     CAPTION_OPACITY,
@@ -57,7 +57,6 @@ from tracker.display.design import (
 from tracker.display.gnss_look import rgba
 from tracker.display.hub import Published
 from tracker.display.labels import FIELD_LABELS, SOURCE_NAMES
-from tracker.display.layers import LAYERS
 from tracker.display.pages import (
     ABOUT_PATH,
     ABOUT_TITLE,
@@ -424,7 +423,7 @@ def layers_line() -> str:
             anchor=MAP_ANCHOR,
             **{LAYER_PARAM: layer.name},
         )
-        for layer in LAYERS
+        for layer in layers.LAYERS
     )
     before, _, after = html.escape(
         i18n.gettext("Also on the dashboard map: %(links)s", links="\0")

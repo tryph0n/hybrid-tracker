@@ -177,15 +177,20 @@ def layer_toggle() -> bool:
 
     A session with no value for the toggle starts it from the address: a link
     opens the map with the layer on when `layer` names it. The address then
-    follows the toggle, and it is written only when it differs, because a write
-    drops the anchor of the address.
+    follows the toggle: the toggle adds or removes only its own name among the
+    names of the address, so the other layers keep theirs. The address is written
+    only when it differs, because a write drops the anchor of the address.
     """
     if LAYER_KEY not in st.session_state:
         st.session_state[LAYER_KEY] = layers.GNSS in layers.requested(
             st.query_params.get_all(LAYER_PARAM)
         )
     on = st.toggle(gettext("Show GNSS interference"), key=LAYER_KEY)
-    wanted = [layers.GNSS] if on else []
+    wanted = layers.requested(st.query_params.get_all(LAYER_PARAM))
+    if on and layers.GNSS not in wanted:
+        wanted.append(layers.GNSS)
+    elif not on and layers.GNSS in wanted:
+        wanted.remove(layers.GNSS)
     if st.query_params.get_all(LAYER_PARAM) != wanted:
         if wanted:
             st.query_params[LAYER_PARAM] = wanted
@@ -200,7 +205,8 @@ def key_entry_html(entry: gnss_view.KeyEntry) -> str:
     The square has a thin edge in the colour of the text, so it stands out from
     the card in both themes, also the lowest level, whose fill is close to the
     background of the card. The sign of the outline is a hexagon in the colour of
-    the outline of the map. The text does not rest on the colour alone.
+    the outline of the map. The text does not rest on the colour alone. When the
+    text wraps, the sign stays on its first line.
 
     Args:
         entry: An entry of `gnss_view.key_entries`.
@@ -209,12 +215,15 @@ def key_entry_html(entry: gnss_view.KeyEntry) -> str:
         sign = (
             '<span style="width:1em;height:1em;box-sizing:border-box;'
             f"background:{entry.fill};border:1px solid currentColor;"
-            'flex:none"></span>'
+            'flex:none;margin-top:calc((1lh - 1em) / 2)"></span>'
         )
     else:
-        sign = f'<span aria-hidden="true" style="color:{entry.outline}">\u2b21</span>'
+        sign = (
+            f'<span aria-hidden="true" style="color:{entry.outline};flex:none;'
+            f'-webkit-text-stroke:0.12em {entry.outline}">\u2b21</span>'
+        )
     return (
-        '<span style="display:inline-flex;align-items:center;gap:0.35em;font-size:0.875rem;padding-right:0.25rem">'
+        '<span style="display:inline-flex;align-items:flex-start;gap:0.35em;font-size:0.875rem;padding-right:0.25rem">'
         f"{sign}<span>{html.escape(entry.text)}</span></span>"
     )
 
@@ -223,19 +232,23 @@ def layer_controls(dark: bool) -> bool:
     """Draw the toggle of the GNSS layer and, when it is on, the key; return its state.
 
     The toggle is the first block of the card of the map, under the heading, so
-    the reader sees it before the map and the focus reaches it first. It sits in
-    a row that holds the key, so the toggle keeps its place in the page when the
-    key comes. Each entry of the key is one block, so a row that is too narrow
-    wraps between entries and never between a square and its text.
+    the reader sees it before the map and the focus reaches it first. The key has
+    its own row just under the toggle, so its squares are not read as boxes of the
+    toggle and the toggle keeps its place when the key comes. Each entry of the
+    key is one block, so a row that is too narrow wraps between entries and never
+    between a square and its text.
 
     Args:
         dark: True for the dark theme, which has its own fills.
     """
-    with st.container(horizontal=True, vertical_alignment="center", gap="xsmall"):
+    with st.container(gap="xsmall"):
         on = layer_toggle()
         if on:
-            for entry in gnss_view.key_entries(dark):
-                st.html(key_entry_html(entry), width="content")
+            with st.container(
+                horizontal=True, vertical_alignment="center", gap="xsmall"
+            ):
+                for entry in gnss_view.key_entries(dark):
+                    st.html(key_entry_html(entry), width="content")
     return on
 
 

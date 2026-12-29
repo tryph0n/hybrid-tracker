@@ -24,7 +24,6 @@ def test_a_layer_added_to_the_list_is_accepted_and_gets_a_link_on_the_front_page
 ):
     second = layers.Layer("second", "Second layer")
     monkeypatch.setattr(layers, "LAYERS", (*layers.LAYERS, second))
-    monkeypatch.setattr(site, "LAYERS", layers.LAYERS)
 
     line = site.layers_line()
 
