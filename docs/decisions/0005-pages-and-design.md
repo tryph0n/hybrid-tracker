@@ -1103,3 +1103,28 @@ the level 1 heading of the page for a screen reader (a clipped box of 1 px, not
 "Data and privacy" page stays visible at each width, because the logo does not say
 it. The latest incidents have no box, because the lines between them already make
 the block.
+
+Note, 2026-12-29 (#874): on a touch screen, one finger on the map of the front page
+scrolls the page, and two fingers move the map. Before, the map took each swipe that
+started on it, so a reader on a phone was held at the map. The page turns on the
+cooperative gestures of MapLibre, with no gesture code of its own, where the main
+pointer is a finger (`(hover: none), (pointer: coarse)`, read once, after the first
+draw of the map). A computer with a touch screen and a mouse keeps the old behaviour,
+and the dashboard map does not change. A swipe with one finger shows a hint in the
+language of the page, in white on a dark veil in both themes.
+
+Plotly has no setting for these gestures, so the page uses a private object of
+plotly.js, `_fullLayout.map._subplot`, in one script (`MAP_GESTURES_SCRIPT` of
+`src/tracker/display/site_charts.py`). If a new plotly.js moves it, the map works as
+before, with no error on the page, and the browser tests fail. The same script ends
+the drag that Plotly leaves open after a move by touch, because its zoom and reset
+buttons do nothing during a drag.
+
+The limit: no control moves the map with one finger or with single clicks. WCAG 2.2
+asks for one for a gesture with two fingers (2.5.1, level A) and for a drag (2.5.7,
+level AA). The gap for the drag was there before, on each screen; the gap for the two
+fingers is new, on a touch screen. It is accepted, because a map that stops the scroll
+affects each reader on a phone, and the link under the map, "List the incidents on the
+map", gives the same incidents with no gesture. Four arrow buttons on the map would
+close both gaps and worked in a trial. They were not taken, because they add a control
+to the map.

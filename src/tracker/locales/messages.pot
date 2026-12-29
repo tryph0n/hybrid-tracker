@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 11:40+0100\n"
+"POT-Creation-Date: 2026-12-29 12:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1464,7 +1464,7 @@ msgid ""
 " with those of a source that also lists the others."
 msgstr ""
 
-#: src/app/where.py:88 src/tracker/display/site.py:707
+#: src/app/where.py:88 src/tracker/display/site.py:722
 msgid "Where"
 msgstr ""
 
@@ -2933,40 +2933,44 @@ msgid ""
 "later, and this text does not follow it."
 msgstr ""
 
-#: src/tracker/display/site.py:412
+#: src/tracker/display/site.py:428
 #, python-format
 msgid "Also on the dashboard map: %(links)s"
 msgstr ""
 
-#: src/tracker/display/site.py:580
+#: src/tracker/display/site.py:595
 msgid "System"
 msgstr ""
 
-#: src/tracker/display/site.py:581
+#: src/tracker/display/site.py:596
 msgid "Light"
 msgstr ""
 
-#: src/tracker/display/site.py:582
+#: src/tracker/display/site.py:597
 msgid "Dark"
 msgstr ""
 
-#: src/tracker/display/site.py:587
+#: src/tracker/display/site.py:602
 msgid "Theme"
 msgstr ""
 
-#: src/tracker/display/site.py:738
+#: src/tracker/display/site.py:753
 msgid "List the incidents on the map"
 msgstr ""
 
-#: src/tracker/display/site.py:765
+#: src/tracker/display/site.py:762
+msgid "Use two fingers to move the map"
+msgstr ""
+
+#: src/tracker/display/site.py:782
 msgid "Open the dashboard"
 msgstr ""
 
-#: src/tracker/display/site.py:766
+#: src/tracker/display/site.py:783
 msgid "The dashboard can take about one minute to open."
 msgstr ""
 
-#: src/tracker/display/site.py:767
+#: src/tracker/display/site.py:784
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "
@@ -3611,35 +3615,35 @@ msgid ""
 "inside it."
 msgstr ""
 
-#: src/tracker/display/texts.py:1284
+#: src/tracker/display/texts.py:1277
 #, python-format
 msgid "Refresh time unknown. Data from %(sources)d source."
 msgid_plural "Refresh time unknown. Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:1291
+#: src/tracker/display/texts.py:1284
 #, python-format
 msgid "Refresh time unknown (no quality table). Data from %(sources)d source."
 msgid_plural "Refresh time unknown (no quality table). Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:1297
+#: src/tracker/display/texts.py:1290
 #, python-format
 msgid "Last refreshed %(time)s. Data from %(sources)d source."
 msgid_plural "Last refreshed %(time)s. Data from %(sources)d sources."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:1316
+#: src/tracker/display/texts.py:1309
 #, python-format
 msgid "Refresh time unknown. Data from %(sources)d source: %(names)s."
 msgid_plural "Refresh time unknown. Data from %(sources)d sources: %(names)s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:1324
+#: src/tracker/display/texts.py:1317
 #, python-format
 msgid ""
 "Refresh time unknown (no quality table). Data from %(sources)d source: "
@@ -3650,7 +3654,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tracker/display/texts.py:1331
+#: src/tracker/display/texts.py:1324
 #, python-format
 msgid "Last refreshed %(time)s. Data from %(sources)d source: %(names)s."
 msgid_plural "Last refreshed %(time)s. Data from %(sources)d sources: %(names)s."
@@ -3762,39 +3766,39 @@ msgstr ""
 msgid "Categories: %(names)s."
 msgstr ""
 
-#: src/tracker/sources/__init__.py:190
+#: src/tracker/sources/__init__.py:195
 msgid "drones"
 msgstr ""
 
-#: src/tracker/sources/__init__.py:205
+#: src/tracker/sources/__init__.py:210
 msgid "Russian operations"
 msgstr ""
 
-#: src/tracker/sources/__init__.py:206
+#: src/tracker/sources/__init__.py:211
 msgid "The dataset covers 2022 to 2025."
 msgstr ""
 
-#: src/tracker/sources/__init__.py:224 src/tracker/sources/__init__.py:251
+#: src/tracker/sources/__init__.py:229 src/tracker/sources/__init__.py:256
 msgid "cyber"
 msgstr ""
 
-#: src/tracker/sources/__init__.py:226
+#: src/tracker/sources/__init__.py:231
 msgid "Its newer data are not yet fully reviewed by EuRepoC."
 msgstr ""
 
-#: src/tracker/sources/__init__.py:239
+#: src/tracker/sources/__init__.py:244
 msgid "Non-commercial use, by written permission of 2 December 2026"
 msgstr ""
 
-#: src/tracker/sources/__init__.py:253
+#: src/tracker/sources/__init__.py:258
 msgid "It publishes the events of a month about two weeks after the month ends."
 msgstr ""
 
-#: src/tracker/sources/__init__.py:255
+#: src/tracker/sources/__init__.py:260
 msgid "Monthly refresh"
 msgstr ""
 
-#: src/tracker/sources/__init__.py:274
+#: src/tracker/sources/__init__.py:279
 msgid "Reuse authorised with acknowledgement of the source (EEAS legal notice)"
 msgstr ""
 

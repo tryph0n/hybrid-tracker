@@ -46,6 +46,7 @@ from tracker.display.design import (
     CHIP_TINT,
     CONTENT_WIDTH,
     PRIMARY_TINT,
+    VEIL_OPACITY,
     WHITE,
     FontFace,
     blend,
@@ -53,6 +54,7 @@ from tracker.display.design import (
     shared_design,
     theme_colours,
 )
+from tracker.display.gnss_look import rgba
 from tracker.display.hub import Published
 from tracker.display.labels import FIELD_LABELS, SOURCE_NAMES
 from tracker.display.layers import LAYERS
@@ -86,6 +88,7 @@ from tracker.display.site_charts import (
     THEME_FILE,
     THEME_SCRIPT,
     chart_html,
+    map_gestures_html,
     table_html,
 )
 from tracker.display.steps import map_inputs, timeline_inputs
@@ -222,6 +225,8 @@ section.latest-block{border:0;padding:0}
 .latest li{padding:.5rem 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
 .latest li:first-child{border-top:0}
 .latest .title{font-weight:600}
+div.js-plotly-plot .plotly .maplibregl-cooperative-gesture-screen{background:var(--veil)}
+div.js-plotly-plot .plotly .maplibregl-mobile-message{font-family:$font}
 .button{display:inline-block;margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;\
 background:var(--primary);color:var(--button-text);text-decoration:none}
 summary{cursor:pointer}
@@ -237,16 +242,23 @@ thead th:first-child{left:0;z-index:3;text-align:left}
 footer{margin-top:2rem;font-size:.875rem}
 """
 )
-"""The style sheet of the site, with the design values of `.streamlit/config.toml` filled in by `style_sheet`."""
+"""The style sheet of the site, with the design values of `.streamlit/config.toml` filled in by `style_sheet`.
+
+The rules of the hint of the map (`maplibregl-...`) name the classes of Plotly too,
+because plotly.js adds its rules after this sheet. With one class, the veil of MapLibre
+would win, which is too light for 4.5:1 over the light land, and so would the font that
+Plotly gives to each `div` of a chart.
+"""
 
 
 def colour_variables(dark: bool) -> str:
     """The custom properties of one theme.
 
-    They are the colours of the config, the white of the button text, and four
+    They are the colours of the config, the white of the button text, and five
     colours that the config has no key for: the accent text (the primary colour
     in light, the link colour in dark, because the dark primary is under 4.5:1
-    as text), and the solid mixes of the tint, the caption and the chip.
+    as text), the solid mixes of the tint, the caption and the chip, and the
+    veil behind the hint of the map, which is dark in both themes.
     """
     colours = theme_colours(dark)
     values = {
@@ -261,6 +273,7 @@ def colour_variables(dark: bool) -> str:
         "tint": blend(colours.primary, colours.sidebar, PRIMARY_TINT),
         "caption": blend(colours.text, colours.page, CAPTION_OPACITY),
         "chip": blend(colours.text, colours.page, CHIP_TINT),
+        "veil": rgba(colours.page if dark else colours.text, VEIL_OPACITY),
     }
     return ";".join(f"--{name}:{value}" for name, value in values.items())
 
@@ -742,11 +755,13 @@ def page(
                 i18n.gettext("List the incidents on the map"),
                 **{WHERE_PARAM: "located"},
             )
+            map_id = "points-map"
             map_section = (
                 f"<section><h2>{where}</h2>\n"
                 f"<p>{html.escape(count_line)}</p>\n"
                 f"<p>{layers_line()}</p>\n"
-                f"{chart_html(points, config, 'points-map', points_map_alt())}\n"
+                f"{chart_html(points, config, map_id, points_map_alt())}\n"
+                f"{map_gestures_html(map_id, i18n.gettext('Use two fingers to move the map'))}\n"
                 f"<p>{map_link}</p>\n"
                 f"<p>{credit}</p>\n"
                 f"<p>{html.escape(where_map.approximate)}</p>\n"

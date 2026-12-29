@@ -11,11 +11,13 @@ from tracker.display.design import (
     CHIP_TINT,
     CONTENT_WIDTH,
     PRIMARY_TINT,
+    VEIL_OPACITY,
     WHITE,
     blend,
     shared_design,
     theme_colours,
 )
+from tracker.display.gnss_look import rgba
 
 DARK_BLOCK = re.compile(
     r'@media \(prefers-color-scheme: dark\)\{:root:not\(\[data-theme="light"\]\)\{([^{}]*)\}\}'
@@ -88,6 +90,7 @@ def test_each_theme_set_holds_the_colours_of_the_config_the_white_of_the_button_
         "--tint": blend(colours.primary, colours.sidebar, PRIMARY_TINT),
         "--caption": blend(colours.text, colours.page, CAPTION_OPACITY),
         "--chip": blend(colours.text, colours.page, CHIP_TINT),
+        "--veil": rgba(colours.page if dark else colours.text, VEIL_OPACITY),
     }
 
 

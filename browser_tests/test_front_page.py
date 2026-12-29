@@ -12,10 +12,12 @@ from urllib.parse import urlsplit
 
 import pandas as pd
 import pytest
+from axe_playwright_python.sync_playwright import Axe
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
 from checks import axe_faults, button_bar_faults
 from playwright.sync_api import Browser, Page, Playwright, Route, expect
+from touch import swipe_up
 
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import hub, i18n, site
@@ -1070,4 +1072,228 @@ def test_the_notice_after_the_first_click_in_a_legend_is_in_the_language_of_the_
     page.locator("#timeline .legend .traces").first.click()
 
     expect(page.locator(".plotly-notifier")).to_contain_text(notice)
+    page.context.close()
+
+
+MAP_VIEW = """() => {
+    const map = document.getElementById('points-map')._fullLayout.map._subplot.map;
+    return {...map.getCenter(), zoom: map.getZoom()};
+}"""
+"""Read the centre and the zoom of the map."""
+
+MAP_AT_REST = """() => {
+    const map = document.getElementById('points-map')._fullLayout.map._subplot.map;
+    return !map.isMoving();
+}"""
+"""True when no gesture, no glide after a gesture and no zoom moves the map."""
+
+MAP_ZOOM_IN = "#points-map .modebar-btn[data-val=in]"
+"""The selector of the zoom button of the map."""
+
+MAP_RESET = "#points-map .modebar-btn[data-attr=reset]"
+"""The selector of the button that brings back the first view of the map."""
+
+SCROLL_TOP = "() => window.scrollY"
+"""Read the scroll of the page."""
+
+PAGE_AT_REST = """() => new Promise((done) => {
+    let last = scrollY;
+    let still = 0;
+    const look = () => {
+        still = scrollY === last ? still + 1 : 0;
+        last = scrollY;
+        if (still === 10) done(); else requestAnimationFrame(look);
+    };
+    look();
+})"""
+"""Wait until the page no longer glides after a swipe: the same scroll in ten frames."""
+
+GESTURES_ON = """() => document.getElementById('points-map')._fullLayout.map._subplot
+    .map.cooperativeGestures.isEnabled()"""
+"""Say whether one finger scrolls the page over the map."""
+
+WATCH_HINT = """() => {
+    window.hint = null;
+    const look = () => {
+        const screen = document.querySelector('.maplibregl-cooperative-gesture-screen');
+        const style = screen && getComputedStyle(screen);
+        if (style && style.opacity === '1') {
+            window.hint = {
+                text: screen.innerText.trim(),
+                colour: style.color,
+                veil: style.backgroundColor,
+            };
+        } else {
+            requestAnimationFrame(look);
+        }
+    };
+    look();
+}"""
+"""A script for the open page that keeps the hint of the map from the first frame that shows it whole.
+
+It reads the computed opacity: MapLibre removes the class of the hint 100 ms after each
+blocked move, and the hint fades one second later."""
+
+HINT_CONTRAST = """({colour, veil}) => {
+    const {Color, flattenColors, getContrast} = axe.commons.color;
+    const read = (text) => { const made = new Color(); made.parseString(text); return made; };
+    return getContrast(flattenColors(read(veil), read('#ffffff')), read(colour));
+}"""
+"""The contrast of the hint with its veil over white, with the colour maths of axe.
+
+No colour of the map is lighter than white, so the hint has at least this contrast on
+each part of the map in both themes."""
+
+REMOVE_ENABLE = """document.addEventListener('DOMContentLoaded', () => {
+    const div = document.getElementById('points-map');
+    div.drawing.then(() => {
+        div._fullLayout.map._subplot.map.cooperativeGestures.enable = undefined;
+    });
+})"""
+"""An init script that takes the `enable` function from the gestures of the map after its first draw in the light theme, before the page calls it."""
+
+
+def open_on_a_phone(
+    browser: Browser, playwright: Playwright, site_url: str, scheme: str, **options: Any
+) -> Page:
+    """Open the front page on a phone and wait until its charts are drawn."""
+    phone = {**playwright.devices["iPhone 13"], "device_scale_factor": 1}
+    page = open_site(browser, site_url, scheme, context_args=phone, **options)
+    code = options.get("path", "en/")[:2]
+    wait_for_charts(
+        page, theme_colours(scheme == "dark").page, f"basemap-{scheme}-{code}-"
+    )
+    return page
+
+
+def middle_of_the_map(page: Page) -> tuple[float, float]:
+    """Put the map in the middle of the window and return its middle, in the window."""
+    x, y = page.evaluate(
+        """() => {
+            const map = document.getElementById('points-map');
+            map.scrollIntoView({block: 'center', behavior: 'instant'});
+            const box = map.getBoundingClientRect();
+            return [box.left + box.width / 2, box.top + box.height / 2];
+        }"""
+    )
+    return x, y
+
+
+def wait_for_a_new_view(page: Page, before: dict[str, float]) -> dict[str, float]:
+    """Wait until the map has another centre or zoom than this one and rests, and return its view."""
+    page.wait_for_function(
+        f"""(before) => ({MAP_AT_REST})()
+            && JSON.stringify(({MAP_VIEW})()) !== JSON.stringify(before)""",
+        arg=before,
+        timeout=SETTLE_MS,
+    )
+    return page.evaluate(MAP_VIEW)
+
+
+def one_finger_scrolls_the_page(page: Page) -> None:
+    """Swipe up on the map with one finger, wait until the page has scrolled and rests, and check that the map kept its view."""
+    finger = middle_of_the_map(page)
+    top, view = page.evaluate(SCROLL_TOP), page.evaluate(MAP_VIEW)
+
+    swipe_up(page, finger)
+
+    page.wait_for_function(f"(top) => ({SCROLL_TOP})() > top + 50", arg=top)
+    page.evaluate(PAGE_AT_REST)
+    assert page.evaluate(MAP_VIEW) == view
+
+
+@pytest.mark.parametrize(
+    ("scheme", "path", "hint"),
+    [
+        ("light", "en/", "Use two fingers to move the map"),
+        pytest.param(
+            "dark",
+            "fr/",
+            "Utilisez deux doigts pour déplacer la carte",
+            marks=pytest.mark.real_french,
+        ),
+    ],
+    ids=["en-light", "fr-dark"],
+)
+def test_on_a_phone_one_finger_on_the_map_scrolls_the_page_with_a_hint_and_two_fingers_move_the_map_and_its_buttons_then_work(
+    browser, playwright: Playwright, site_url, scheme, path, hint
+):
+    page = open_on_a_phone(browser, playwright, site_url, scheme, path=path)
+    first = page.evaluate(MAP_VIEW)
+    page.evaluate(WATCH_HINT)
+
+    one_finger_scrolls_the_page(page)
+
+    shown = page.wait_for_function("() => window.hint").json_value()
+    assert shown["text"] == hint
+    page.evaluate(Axe().axe_script)
+    assert page.evaluate(HINT_CONTRAST, shown) >= 4.5
+
+    x, y = middle_of_the_map(page)
+    top = page.evaluate(SCROLL_TOP)
+    swipe_up(page, (x - 40, y), (x + 40, y))
+    moved = wait_for_a_new_view(page, first)
+    assert moved["lat"] != first["lat"]
+    assert page.evaluate(SCROLL_TOP) == top
+
+    page.locator(MAP_ZOOM_IN).click()
+    zoomed = wait_for_a_new_view(page, moved)
+    assert zoomed["zoom"] > moved["zoom"]
+    page.locator(MAP_RESET).click()
+    assert wait_for_a_new_view(page, zoomed) == pytest.approx(first)
+    page.context.close()
+
+
+def test_after_a_change_of_theme_one_finger_on_the_map_still_scrolls_the_page_on_a_phone(
+    browser, playwright: Playwright, site_url
+):
+    page = open_on_a_phone(browser, playwright, site_url, "light")
+
+    page.evaluate("() => chooseTheme('dark')")
+    wait_for_charts(page, theme_colours(True).page, "basemap-dark-en-")
+
+    one_finger_scrolls_the_page(page)
+    page.context.close()
+
+
+def test_where_the_gestures_cannot_be_turned_on_the_map_has_its_points_one_finger_moves_it_and_the_page_has_no_error(
+    browser, playwright: Playwright, site_url
+):
+    errors: list[str] = []
+    page = open_on_a_phone(
+        browser,
+        playwright,
+        site_url,
+        "light",
+        init_scripts=(REMOVE_ENABLE,),
+        errors=errors,
+    )
+    finger = middle_of_the_map(page)
+    first = page.evaluate(MAP_VIEW)
+
+    swipe_up(page, finger)
+
+    moved = wait_for_a_new_view(page, first)
+    assert moved["lat"] != first["lat"]
+    page.locator(MAP_ZOOM_IN).click()
+    assert wait_for_a_new_view(page, moved)["zoom"] > moved["zoom"]
+    assert errors == []
+    page.context.close()
+
+
+def test_in_a_desktop_window_the_mouse_drags_the_map_and_the_gestures_are_off(
+    browser, site_url
+):
+    page = open_site(browser, site_url, "light")
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    x, y = middle_of_the_map(page)
+    first = page.evaluate(MAP_VIEW)
+
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y - 100, steps=5)
+    page.mouse.up()
+
+    assert wait_for_a_new_view(page, first)["lat"] != first["lat"]
+    assert page.evaluate(GESTURES_ON) is False
     page.context.close()

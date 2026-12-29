@@ -1,4 +1,4 @@
-"""The charts of the front page in both themes, the table under a chart, and the script that applies the theme of the page.
+"""The charts of the front page in both themes, the gestures of its map, the table under a chart, and the script that applies the theme of the page.
 
 CSS cannot change the colours that plotly.js draws inside a chart, so the page
 holds the figure of each chart in the light and in the dark theme, as data. The
@@ -55,6 +55,14 @@ library loads, the control shows the stored choice, so that choosing System
 there changes the control and sends the event. It sets `data-theme-script` on `<html>` when it has
 run to its end, and the style sheet shows the control only then, because the
 control cannot work without the script.
+
+The map has a script of its own (`map_gestures_html`), not a part of the theme
+script, so that the page scrolls on a phone also when the theme script is
+blocked. It acts after the first draw of the map, which the script of the chart
+makes in the light theme and the theme script in the dark one. Its
+`DOMContentLoaded` listener comes after the one of the theme script, which is in
+the head, so `drawing` holds that draw in both themes. A change of theme keeps
+the same map, so the gestures stay.
 
 If the theme script fails or is blocked, it has not set `pageTheme` or
 `data-theme`, so the style sheet gives the colours of the system setting and the
@@ -181,6 +189,34 @@ THEME_SCRIPT = Template("""(function () {
 """).substitute(key=json.dumps(THEME_KEY), control_id=json.dumps(THEME_CONTROL_ID))
 """The theme script. At load it sets `pageTheme`, then `data-theme-script` last, so that a failure leaves the charts light and the control hidden."""
 
+MAP_GESTURES_SCRIPT = Template("""document.addEventListener("DOMContentLoaded", function () {
+  var div = document.getElementById($div_id);
+  Promise.resolve(div.drawing).finally(function () {
+    try {
+      var subplot = div._fullLayout.map._subplot;
+      var map = subplot.map;
+      map.on("moveend", function () {
+        subplot.dragging = false;
+      });
+      if (window.matchMedia("(hover: none), (pointer: coarse)").matches) {
+        map.cooperativeGestures.enable();
+        div.querySelector(".maplibregl-mobile-message").textContent = $hint;
+      }
+    } catch (error) {}
+  });
+});""")
+"""The script of the gestures of the map; see `map_gestures_html`.
+
+`_fullLayout.map._subplot` is a private object of plotly.js, and this script is the one
+place of the package that uses it. Plotly has no setting for the gestures of MapLibre and
+gives no public access to its map, so a new plotly.js may move the object. The `try` then
+leaves the map as Plotly draws it, with no error on the page, and the browser tests of the
+gestures fail.
+
+The order of the steps counts, because a step that fails skips the next ones: the text of
+the hint comes last, so the gestures work also when MapLibre moves the element of the hint.
+"""
+
 
 def chart_html(
     figures: Mapping[str, go.Figure],
@@ -214,6 +250,29 @@ def chart_html(
         "div.drawing = Plotly.newPlot(div, data.light.data, data.light.layout, data.config);"
         "}</script>"
     )
+
+
+def map_gestures_html(div_id: str, hint: str) -> str:
+    """The script that lets one finger scroll the page over the map, and two fingers move the map.
+
+    Where the main pointer is a finger, it turns on the cooperative gestures of
+    MapLibre, which show a hint when one finger moves on the map. MapLibre uses the same
+    media condition to choose the text of the hint for a phone. With a mouse or a
+    trackpad, they stay off.
+
+    On each screen, it also ends the drag of Plotly when the map stops. Plotly ends it
+    only on a `mouseup`, so after a move by touch it would ignore its own zoom and reset
+    buttons.
+
+    Args:
+        div_id: The id of the element of the map, from `chart_html`.
+        hint: The text of the hint, in the language of the page. MapLibre writes it in
+            English, and Plotly gives no way to set it.
+    """
+    script = MAP_GESTURES_SCRIPT.substitute(
+        div_id=json.dumps(div_id), hint=json.dumps(hint).replace("<", "\\u003c")
+    )
+    return f"<script>{script}</script>"
 
 
 def table_html(

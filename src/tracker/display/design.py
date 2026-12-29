@@ -31,6 +31,10 @@ CHIP_TINT = 0.08
 CAPTION_OPACITY = 0.6
 """The share of the text colour in the caption colour, as the caption of the dashboard."""
 
+VEIL_OPACITY = 0.7
+"""The share of the darkest colour of a theme in the veil behind the hint of the map. The
+map shows through the veil, and the white hint keeps 4.5:1 also where the map is white."""
+
 
 @dataclass(frozen=True)
 class ThemeColours:
