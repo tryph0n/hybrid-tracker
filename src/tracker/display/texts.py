@@ -40,6 +40,7 @@ from tracker.display.views import (
     sort_by_name,
 )
 from tracker.schema import COARSE_PRECISIONS, EUROPEAN_STATES
+from tracker.sources import SOURCES
 
 SITE_NAME = "Europe Hybrid Incidents Tracker"
 """The name of the site, a proper name that stays English on a French page: the heading of the Overview and the end of each document title."""
@@ -194,12 +195,22 @@ def latest_heading() -> str:
     return gettext("Latest incidents")
 
 
-def latest_caption(count: int) -> str:
+def latest_caption(count: int, rough_dates: bool = True) -> str:
     """The caption under the latest incidents: their order and the dates known to the month or the year.
 
     Args:
         count: The number of incidents listed.
+        rough_dates: True when a listed date is known to the month or the year.
+            The second sentence explains these dates, so the caption has it only
+            then. The dashboard always has it.
     """
+    if not rough_dates:
+        return ngettext(
+            "The incident with the newest date.",
+            "The %(count)d incidents with the newest dates, newest first, one "
+            "line for each incident.",
+            count,
+        )
     return ngettext(
         "The incident with the newest date. An incident with a date known to the "
         "month or year only shows the month or the year, and stands at the 1st "
@@ -1235,16 +1246,39 @@ def last_30_note() -> str:
     )
 
 
-def refresh_of(quality: pd.DataFrame | None, sources: int) -> str:
+def covered_sources(names: Sequence[str]) -> str:
+    """The short name of each source with what it covers, in brackets, as "EODI (drones), Leiden (Russian operations)".
+
+    Args:
+        names: The keys of the sources, in the order to show.
+
+    Raises:
+        TypeError: A source has no `covers` text.
+    """
+    parts = []
+    for name in names:
+        covers = SOURCES[name].covers
+        if not covers.strip():
+            raise TypeError(f"The source {name} has no covers text")
+        parts.append(f"{SOURCE_NAMES[name]} ({gettext(covers)})")
+    return ", ".join(parts)
+
+
+def refresh_of(quality: pd.DataFrame | None, sources: int, names: str = "") -> str:
     """The line on when the data was last refreshed and from how many sources.
 
     Args:
         quality: The quality table of the data, or None when it could not be
             read. It tells a missing table from a table that holds no fetch time.
         sources: The number of sources that have rows in the data.
+        names: The sources with what they cover, from `covered_sources`. The
+            front page gives them, and the line then ends with them. The
+            dashboard gives none.
     """
     fetched = last_fetch(quality)
     has_table = quality is not None
+    if names:
+        return refresh_with_names(fetched, has_table, sources, names)
     if not fetched and has_table:
         return ngettext(
             "Refresh time unknown. Data from %(sources)d source.",
@@ -1265,4 +1299,39 @@ def refresh_of(quality: pd.DataFrame | None, sources: int) -> str:
         sources,
         time=fetched,
         sources=sources,
+    )
+
+
+def refresh_with_names(fetched: str, has_table: bool, sources: int, names: str) -> str:
+    """The refresh line of `refresh_of` with the names of the sources after the count.
+
+    Args:
+        fetched: The time of the last fetch, or an empty text.
+        has_table: True when the quality table could be read.
+        sources: The number of sources that have rows in the data.
+        names: The sources with what they cover.
+    """
+    if not fetched and has_table:
+        return ngettext(
+            "Refresh time unknown. Data from %(sources)d source: %(names)s.",
+            "Refresh time unknown. Data from %(sources)d sources: %(names)s.",
+            sources,
+            sources=sources,
+            names=names,
+        )
+    if not fetched:
+        return ngettext(
+            "Refresh time unknown (no quality table). Data from %(sources)d source: %(names)s.",
+            "Refresh time unknown (no quality table). Data from %(sources)d sources: %(names)s.",
+            sources,
+            sources=sources,
+            names=names,
+        )
+    return ngettext(
+        "Last refreshed %(time)s. Data from %(sources)d source: %(names)s.",
+        "Last refreshed %(time)s. Data from %(sources)d sources: %(names)s.",
+        sources,
+        time=fetched,
+        sources=sources,
+        names=names,
     )

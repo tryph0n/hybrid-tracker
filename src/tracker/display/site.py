@@ -94,6 +94,7 @@ from tracker.display.texts import (
     SITE_NAME,
     TILE_LABELS,
     ChartNotes,
+    covered_sources,
     figure_values,
     last_30_change,
     last_30_sources,
@@ -424,8 +425,11 @@ def tile_lines(shown: Shown) -> dict[str, str]:
     change = last_30_change(shown)
     sign = "+" if shown.last_30 > shown.previous_30 else ""
     counted = last_30_sources(shown.no_delay_sources, shown.delayed_names)
+    joiner = "," if shown.no_delay_sources else "."
     counted_html = (
-        f' <span class="caption">{html.escape(counted)}</span>' if counted else ""
+        f'{joiner} <span class="caption">{html.escape(counted)}</span>'
+        if counted
+        else ""
     )
     return {
         "Incidents": dashboard_link(INCIDENTS_PATH, str(LIST_ALL_LABEL)),
@@ -466,6 +470,10 @@ def source_link_html(name: str, url: object) -> str:
     return text
 
 
+LINE_SEPARATOR = " · "
+"""The text between two parts of the line of an incident, so that the words of two parts do not run together."""
+
+
 def latest_item_html(line: pd.Series, date: str, sources: list[str]) -> str:
     """One item of the newest incidents, in the order of the Overview block, then the status and the sources.
 
@@ -474,25 +482,29 @@ def latest_item_html(line: pd.Series, date: str, sources: list[str]) -> str:
         date: The text of its date, from `date_texts`.
         sources: The HTML of each source of the incident, from `source_link_html`.
     """
-    where = "".join(
-        f'<span class="{css}">{html.escape(field_text(line[column]))}</span> '
+    parts = [
+        f'<span class="{css}">{html.escape(field_text(line[column]))}</span>'
         for css, column in (
             ("countries", "country_names"),
             ("domain", "domain_label"),
         )
         if field_text(line[column])
-    )
+    ]
     stamp = html.escape(date.removesuffix(APPROXIMATE_MARK))
     status_label = html.escape(str(FIELD_LABELS["event_status"]))
     source_label = html.escape(str(FIELD_LABELS["source"]))
+    parts.append(
+        f'<span class="caption">{status_label}</span> '
+        f'<span class="status">{html.escape(line["status_label"])}</span>'
+    )
+    parts.append(
+        f'<span class="caption">{source_label}</span> '
+        f'<span class="sources">{", ".join(sources)}</span>'
+    )
     return (
         f'<li><time datetime="{stamp}">{html.escape(date)}</time> '
         f'<span class="title" lang="en">{html.escape(field_text(line["title"]))}</span><br>'
-        f"{where}"
-        f'<span class="caption">{status_label}</span> '
-        f'<span class="status">{html.escape(line["status_label"])}</span> '
-        f'<span class="caption">{source_label}</span> '
-        f'<span class="sources">{", ".join(sources)}</span></li>'
+        f"{LINE_SEPARATOR.join(parts)}</li>"
     )
 
 
@@ -515,10 +527,11 @@ def latest_html(shown: Shown) -> str:
         ]
         items.append(latest_item_html(line, date, sources))
     listing = "\n".join(items)
+    rough_dates = any(date.endswith(APPROXIMATE_MARK) for date in dates)
     return (
         f"<section><h2>{html.escape(latest_heading())}</h2>\n"
         f'<ol class="latest">\n{listing}\n</ol>\n'
-        f'<p class="caption">{html.escape(latest_caption(len(latest)))}</p></section>'
+        f'<p class="caption">{html.escape(latest_caption(len(latest), rough_dates))}</p></section>'
     )
 
 
@@ -753,7 +766,7 @@ def page(
 <p>{html.escape(i18n.gettext("The dashboard can take about one minute to open."))}</p>
 <p>{html.escape(i18n.gettext("This page is a summary. Only the dashboard has the filters, the table of incidents with its search and its detail panel, the pages by country and by actor, and the CSV downloads."))}</p>
 {figures_list(shown)}
-<p>{html.escape(refresh_of(quality, len(listed)))}</p>
+<p>{html.escape(refresh_of(quality, len(listed), covered_sources(listed)))}</p>
 {latest_html(shown)}
 <script src="../{PLOTLY_FILE}" charset="utf-8"></script>
 <section><h2>{html.escape(timeline_title(weekly))}</h2>
