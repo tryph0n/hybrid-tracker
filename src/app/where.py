@@ -186,13 +186,11 @@ def layer_toggle() -> bool:
             st.query_params.get_all(LAYER_PARAM)
         )
     on = st.toggle(gettext("Show GNSS interference"), key=LAYER_KEY)
-    wanted = [
-        name
-        for name in layers.requested(st.query_params.get_all(LAYER_PARAM))
-        if name != layers.GNSS
-    ]
-    if on:
+    wanted = layers.requested(st.query_params.get_all(LAYER_PARAM))
+    if on and layers.GNSS not in wanted:
         wanted.append(layers.GNSS)
+    elif not on and layers.GNSS in wanted:
+        wanted.remove(layers.GNSS)
     if st.query_params.get_all(LAYER_PARAM) != wanted:
         if wanted:
             st.query_params[LAYER_PARAM] = wanted

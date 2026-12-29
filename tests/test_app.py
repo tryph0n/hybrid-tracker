@@ -6312,7 +6312,10 @@ def test_the_toggle_adds_and_removes_only_its_own_name_among_the_layers_of_the_a
     )
     serve_layer(monkeypatch, "all")
 
-    at = open_map_at("layer=second&layer=gnss")
+    at = open_map_at("layer=gnss&layer=second")
+
+    assert at.query_params["layer"] == ["gnss", "second"]
+
     layer_toggles(at)[0].set_value(False).run()
 
     assert at.query_params["layer"] == "second"
