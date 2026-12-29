@@ -176,6 +176,17 @@ STORED_CHOICE = f"() => localStorage.getItem({THEME_KEY!r})"
 """Read the stored theme choice."""
 
 
+TILES = "https://tiles.openfreemap.org/**"
+"""The address of the tiles, the glyphs and the sprites of the map."""
+
+
+def release_tiles(page: Page, held_tiles: list[Route]) -> None:
+    """Answer the held requests for the tiles, and hold no other one."""
+    page.unroute(TILES)
+    for route in held_tiles:
+        route.continue_()
+
+
 def open_site(
     browser: Browser,
     site_url: str,
@@ -183,6 +194,7 @@ def open_site(
     *,
     block_theme_script: bool = False,
     held: list[Route] | None = None,
+    held_tiles: list[Route] | None = None,
     stored: str | None = None,
     init_scripts: tuple[str, ...] = (),
     errors: list[str] | None = None,
@@ -201,6 +213,7 @@ def open_site(
         scheme: The colour scheme of the browser, `light` or `dark`.
         block_theme_script: Refuse the request for the theme script.
         held: A list that receives the request for the chart library, which is then neither answered nor refused until the test calls `continue_` on it. The call returns when the page starts, not when it has loaded.
+        held_tiles: A list that receives the requests for the tiles of the map, which wait until the test calls `release_tiles`.
         stored: A value to put in the theme key of the local storage before the page loads.
         init_scripts: Scripts that run in the page before its own scripts.
         errors: A list that receives the script errors of the page.
@@ -224,6 +237,8 @@ def open_site(
         page.route("**/theme.js", lambda route: route.abort())
     if held is not None:
         page.route("**/plotly.min.js", held.append)
+    if held_tiles is not None:
+        page.route(TILES, held_tiles.append)
     page.goto(f"{site_url}/{path}", wait_until="commit" if held is not None else "load")
     return page
 
@@ -1121,6 +1136,12 @@ MAP_VIEW = """() => {
 }"""
 """Read the centre and the zoom of the map."""
 
+MAP_EXISTS = """() => {
+    const layout = document.getElementById('points-map')._fullLayout;
+    return Boolean(layout && layout.map._subplot && layout.map._subplot.map);
+}"""
+"""True when Plotly has made the map, which can still wait for its tiles."""
+
 MAP_AT_REST = """() => {
     const map = document.getElementById('points-map')._fullLayout.map._subplot.map;
     return !map.isMoving();
@@ -1186,19 +1207,20 @@ each part of the map in both themes."""
 
 REMOVE_ENABLE = """document.addEventListener('DOMContentLoaded', () => {
     const div = document.getElementById('points-map');
-    div.drawing.then(() => {
-        div._fullLayout.map._subplot.map.cooperativeGestures.enable = undefined;
-    });
+    div._fullLayout.map._subplot.map.cooperativeGestures.enable = undefined;
 })"""
-"""An init script that takes the `enable` function from the gestures of the map after its first draw in the light theme, before the page calls it."""
+"""An init script that takes the `enable` function from the gestures of the map in the light theme, before the page calls it."""
 
 
 def open_on_a_phone(
     browser: Browser, playwright: Playwright, site_url: str, scheme: str, **options: Any
 ) -> Page:
-    """Open the front page on a phone and wait until its charts are drawn."""
+    """Open the front page on a phone and wait until its charts are drawn, or until its map exists when the tiles are held."""
     phone = {**playwright.devices["iPhone 13"], "device_scale_factor": 1}
     page = open_site(browser, site_url, scheme, context_args=phone, **options)
+    if options.get("held_tiles") is not None:
+        page.wait_for_function(MAP_EXISTS, timeout=SETTLE_MS)
+        return page
     code = options.get("path", "en/")[:2]
     wait_for_charts(
         page, theme_colours(scheme == "dark").page, f"basemap-{scheme}-{code}-"
@@ -1293,6 +1315,25 @@ def test_after_a_change_of_theme_one_finger_on_the_map_still_scrolls_the_page_on
     wait_for_charts(page, theme_colours(True).page, "basemap-dark-en-")
 
     one_finger_scrolls_the_page(page)
+    page.context.close()
+
+
+def test_on_a_phone_one_finger_scrolls_the_page_also_before_the_tiles_of_the_map_arrive_and_the_reset_then_gives_the_first_view(
+    browser, playwright: Playwright, site_url
+):
+    held_tiles: list[Route] = []
+    page = open_on_a_phone(browser, playwright, site_url, "dark", held_tiles=held_tiles)
+    first = page.evaluate(MAP_VIEW)
+
+    one_finger_scrolls_the_page(page)
+
+    assert held_tiles
+    release_tiles(page, held_tiles)
+    wait_for_charts(page, theme_colours(True).page, "basemap-dark-en-")
+    page.locator(MAP_ZOOM_IN).click()
+    zoomed = wait_for_a_new_view(page, first)
+    page.locator(MAP_RESET).click()
+    assert wait_for_a_new_view(page, zoomed) == pytest.approx(first)
     page.context.close()
 
 

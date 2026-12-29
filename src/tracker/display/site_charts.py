@@ -59,11 +59,14 @@ then, because the control cannot work without the script.
 
 The map has a script of its own (`map_gestures_html`), not a part of the theme
 script, so that the page scrolls on a phone also when the theme script is
-blocked. It acts after the first draw of the map, which the script of the chart
-makes in the light theme and the theme script in the dark one. Its
-`DOMContentLoaded` listener comes after the one of the theme script, which is in
-the head, so `drawing` holds that draw in both themes. A change of theme keeps
-the same map, so the gestures stay.
+blocked. It acts as soon as the map exists, not at the end of the first draw,
+which waits for the tiles: until it acts, one finger moves the map and stops the
+page. In the light theme, the script of the chart has made the map before
+`DOMContentLoaded`. In the dark one, the theme script starts the draw in its own
+listener, which comes first because that script is in the head, and the map
+exists when a timer of 0 ms fires. If the map is not there yet, the script acts
+at the end of the draw. A change of theme keeps the same map, so the gestures
+stay.
 
 If the theme script fails or is blocked, it has not set `pageTheme` or
 `data-theme`, so the style sheet gives the colours of the system setting and the
@@ -185,19 +188,27 @@ THEME_SCRIPT = Template("""(function () {
 
 MAP_GESTURES_SCRIPT = Template("""document.addEventListener("DOMContentLoaded", function () {
   var div = document.getElementById($div_id);
-  Promise.resolve(div.drawing).finally(function () {
+  var done = false;
+  function act() {
+    if (done) {
+      return;
+    }
     try {
       var subplot = div._fullLayout.map._subplot;
       var map = subplot.map;
       map.on("moveend", function () {
         subplot.dragging = false;
       });
+      done = true;
       if (window.matchMedia("(hover: none), (pointer: coarse)").matches) {
         map.cooperativeGestures.enable();
         div.querySelector(".maplibregl-mobile-message").textContent = $hint;
       }
     } catch (error) {}
-  });
+  }
+  // Not at the end of the draw: the map takes a finger before its tiles arrive.
+  setTimeout(act, 0);
+  Promise.resolve(div.drawing).finally(act);
 });""")
 """The script of the gestures of the map; see `map_gestures_html`.
 
@@ -209,6 +220,8 @@ gestures fail.
 
 The order of the steps counts, because a step that fails skips the next ones: the text of
 the hint comes last, so the gestures work also when MapLibre moves the element of the hint.
+`done` stops a second listener. A step that fails after it is not tried again: a missing
+function of MapLibre is still missing at the end of the draw.
 """
 
 

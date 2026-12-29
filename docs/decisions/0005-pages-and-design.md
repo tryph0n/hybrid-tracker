@@ -1112,9 +1112,9 @@ Note, 2026-12-29 (#874): on a touch screen, one finger on the map of the front p
 scrolls the page, and two fingers move the map. Before, the map took each swipe that
 started on it, so a reader on a phone was held at the map. The page turns on the
 cooperative gestures of MapLibre, with no gesture code of its own, where the main
-pointer is a finger (`(hover: none), (pointer: coarse)`, read once, after the first
-draw of the map). A computer with a touch screen and a mouse keeps the old behaviour,
-and the dashboard map does not change. A swipe with one finger shows a hint in the
+pointer is a finger (`(hover: none), (pointer: coarse)`, read once, as soon as the map
+exists and before its tiles arrive). A computer with a touch screen and a mouse keeps
+the old behaviour, and the dashboard map does not change. A swipe with one finger shows a hint in the
 language of the page, in white on a dark veil in both themes.
 
 Plotly has no setting for these gestures, so the page uses a private object of
