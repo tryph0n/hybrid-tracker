@@ -1114,8 +1114,8 @@ started on it, so a reader on a phone was held at the map. The page turns on the
 cooperative gestures of MapLibre, with no gesture code of its own, where the main
 pointer is a finger (`(hover: none), (pointer: coarse)`, read once, as soon as the map
 exists and before its tiles arrive). A computer with a touch screen and a mouse keeps
-the old behaviour, and the dashboard map does not change. A swipe with one finger shows a hint in the
-language of the page, in white on a dark veil in both themes.
+the old behaviour, and the dashboard map does not change. A swipe with one finger shows
+a hint in the language of the page, in white on a dark veil in both themes.
 
 Plotly has no setting for these gestures, so the page uses a private object of
 plotly.js, `_fullLayout.map._subplot`, in one script (`MAP_GESTURES_SCRIPT` of
