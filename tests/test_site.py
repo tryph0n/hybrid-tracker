@@ -349,7 +349,7 @@ def test_the_band_has_the_logo_the_current_language_as_marked_text_and_a_link_to
         f'<a href="../{other}/" hreflang="{other}" lang="{other}">'
         f"{other.upper()}</a>" in band
     )
-    assert text.index("</header>") < text.index("<h1>")
+    assert text.index("</header>") < text.index("<h1 ")
 
 
 def test_the_four_tiles_have_a_label_a_value_and_the_line_of_the_overview(built):
@@ -623,7 +623,8 @@ def test_the_english_lead_is_the_project_sentence_and_the_warning_and_the_previe
     head = text[: text.index("</head>")]
 
     assert (
-        f"<h1>Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>" in text
+        f'<h1 class="front-title">Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>'
+        in text
     )
     assert f'<meta name="description" content="{sentence}">' in head
     assert f'<meta property="og:description" content="{sentence}">' in head
@@ -640,7 +641,8 @@ def test_the_french_lead_is_the_french_project_sentence_and_the_warning_and_the_
 
     assert sentence != english
     assert (
-        f"<h1>Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>" in text
+        f'<h1 class="front-title">Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>'
+        in text
     )
     assert f'<meta name="description" content="{sentence}">' in head
     assert f'<meta property="og:description" content="{sentence}">' in head
@@ -748,7 +750,7 @@ LATEST_TITLES = [
 """The titles of the first five lines of the default filters, in their order."""
 
 LATEST_SECTION = re.compile(
-    r'<section><h2>([^<]*)</h2>\n<ol class="latest">\n(.*?)\n</ol>\n'
+    r'<section class="latest-block"><h2>([^<]*)</h2>\n<ol class="latest">\n(.*?)\n</ol>\n'
     r'<p class="caption">([^<]*)</p></section>',
     re.DOTALL,
 )

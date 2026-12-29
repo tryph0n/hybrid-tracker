@@ -1091,3 +1091,15 @@ list, opening the dashboard map with that layer on. The line is in the Where sec
 and not in the summary at the top, because it speaks of the map that is below it.
 The front page builds the line from the same list, and a page with no point on the
 map has no line.
+
+Note, 2026-12-29 (#873): on a phone (a window up to 48rem wide), the front page
+has two figures per row, while the dashboard has one at 390 px. The reason: the
+front page wraps the texts of its figures, so four short numbers do not need a
+row each, and Streamlit cuts the text of a tile that is too narrow, so the
+dashboard cannot do the same. The large title of the front page is hidden from
+view in that width, because the logo above it holds the same words, but it stays
+the level 1 heading of the page for a screen reader (a clipped box of 1 px, not
+`display: none`, which removes it from the accessibility tree). The title of the
+"Data and privacy" page stays visible at each width, because the logo does not say
+it. The latest incidents have no box, because the lines between them already make
+the block.

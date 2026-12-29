@@ -211,6 +211,10 @@ section,.figures li{border:1px solid var(--border);border-radius:.5rem;\
 padding:.75rem;margin:1rem 0}
 .figures{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0;padding:0;list-style:none}
 .figures li{flex:1 1 10rem;margin:0}
+@media (max-width:48rem){.figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}\
+h1.front-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;\
+overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+section.latest-block{border:0;padding:0}
 .figures .label,.figures .value,.figures .line{display:block}
 .figures .value{font-size:$metric_size;font-weight:600}
 .latest{margin:0;padding:0;list-style:none}
@@ -529,7 +533,7 @@ def latest_html(shown: Shown) -> str:
     listing = "\n".join(items)
     rough_dates = any(date.endswith(APPROXIMATE_MARK) for date in dates)
     return (
-        f"<section><h2>{html.escape(latest_heading())}</h2>\n"
+        f'<section class="latest-block"><h2>{html.escape(latest_heading())}</h2>\n'
         f'<ol class="latest">\n{listing}\n</ol>\n'
         f'<p class="caption">{html.escape(latest_caption(len(latest), rough_dates))}</p></section>'
     )
@@ -760,7 +764,7 @@ def page(
 <body>
 {band_html(code, title)}
 <main>
-<h1>{html.escape(title)}</h1>
+<h1 class="front-title">{html.escape(title)}</h1>
 <p>{html.escape(f"{description} {WARNING}")}</p>
 <a class="button" href="{html.escape(dashboard_url(""))}">{html.escape(i18n.gettext("Open the dashboard"))}</a>
 <p>{html.escape(i18n.gettext("The dashboard can take about one minute to open."))}</p>

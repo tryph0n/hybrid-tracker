@@ -787,6 +787,95 @@ def test_the_newest_incidents_are_in_view_with_wrapped_titles_and_no_horizontal_
     page.context.close()
 
 
+FIGURE_FAULTS = """() => {
+    const faults = [];
+    const items = [...document.querySelectorAll('.figures li')];
+    const tops = new Set(items.map((item) => Math.round(item.getBoundingClientRect().top)));
+    items.forEach((item) => {
+        const box = item.getBoundingClientRect();
+        const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            for (const match of node.textContent.matchAll(/\\S+/g)) {
+                const range = document.createRange();
+                range.setStart(node, match.index);
+                range.setEnd(node, match.index + match[0].length);
+                const rects = [...range.getClientRects()];
+                if (rects.length > 1) faults.push('broken: ' + match[0]);
+                if (rects.some((rect) => rect.right > box.right || rect.left < box.left)) {
+                    faults.push('outside: ' + match[0]);
+                }
+            }
+        }
+    });
+    return {
+        rows: tops.size,
+        perRow: items.length / tops.size,
+        faults,
+        scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+}"""
+"""Read how the four figures stand: the number of rows, the words that break or leave their box, and the sideways scroll."""
+
+
+@pytest.mark.parametrize("path", ["en/", "fr/"])
+@pytest.mark.parametrize("width", [320, 360, 390, 430])
+def test_the_four_figures_stand_two_by_two_on_a_phone_with_no_word_cut_and_no_sideways_scroll(
+    browser, site_url, width, path
+):
+    page = open_site(
+        browser,
+        site_url,
+        "light",
+        path=path,
+        context_args={"viewport": {"width": width, "height": 800}},
+    )
+
+    seen = page.evaluate(FIGURE_FAULTS)
+
+    assert seen == {"rows": 2, "perRow": 2, "faults": [], "scroll": 0}
+    page.context.close()
+
+
+TITLE_BOX = """() => {
+    const box = document.querySelector('h1').getBoundingClientRect();
+    return {width: box.width, height: box.height};
+}"""
+"""Read the size of the box of the level 1 heading."""
+
+
+def test_the_front_page_has_one_level_1_heading_with_the_site_name_that_takes_no_room_on_a_phone_and_shows_on_a_wide_window(
+    browser, site_url
+):
+    phone = open_site(
+        browser,
+        site_url,
+        "light",
+        context_args={"viewport": {"width": 390, "height": 800}},
+    )
+    headings = phone.get_by_role("heading", level=1)
+    expect(headings).to_have_count(1)
+    expect(headings).to_have_text(site.SITE_NAME)
+    assert phone.evaluate(TITLE_BOX) == {"width": 1, "height": 1}
+    phone.context.close()
+
+    wide = open_site(browser, site_url, "light")
+    assert wide.evaluate(TITLE_BOX)["height"] > 20
+    wide.context.close()
+
+
+def test_the_title_of_the_privacy_page_is_visible_on_a_phone(browser, site_url):
+    page = open_site(
+        browser,
+        site_url,
+        "light",
+        path="en/privacy/",
+        context_args={"viewport": {"width": 390, "height": 800}},
+    )
+
+    assert page.evaluate(TITLE_BOX)["height"] > 20
+    page.context.close()
+
+
 OPEN_TABLES = (
     "() => document.querySelectorAll('details').forEach((box) => { box.open = true; })"
 )
