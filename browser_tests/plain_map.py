@@ -5,6 +5,7 @@ tile service. The apps of `apps/` read this module too.
 """
 
 from collections.abc import Iterable
+from typing import Any
 
 import pandas as pd
 from playwright.sync_api import Page, Route
@@ -31,7 +32,13 @@ def land_style(dark: bool) -> dict[str, object]:
     """The style of a basemap that is one colour, with the layer that the cells need."""
     return {
         "version": 8,
-        "sources": {},
+        # plotly.js drops an empty object, and MapLibre refuses a style with no `sources`.
+        "sources": {
+            "unused": {
+                "type": "geojson",
+                "data": {"type": "Point", "coordinates": [0, 0]},
+            }
+        },
         "glyphs": HOST + "/{fontstack}/{range}.pbf",
         "layers": [
             {"id": "land", "type": "background", "paint": {"background-color": LAND}},
@@ -42,6 +49,18 @@ def land_style(dark: bool) -> dict[str, object]:
             },
         ],
     }
+
+
+def basemap_name(dark: bool, language: str) -> str:
+    """The name of the plain basemap of a theme and a language."""
+    return f"land-{'dark' if dark else 'light'}-{language}"
+
+
+def named_style(name: str) -> dict[str, Any]:
+    """The style of a basemap whose first layer has the name of `basemap_name`."""
+    style: dict[str, Any] = land_style(dark="dark" in name)
+    style["layers"][0]["id"] = name
+    return style
 
 
 def incidents(

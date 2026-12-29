@@ -6,34 +6,60 @@
  * as HTML, and sends nothing to Python.
  */
 
+/** The longest wait for the tiles of a draw, because a tile may never answer. */
+const TILES_WAIT_MS = 5000;
+
 let library;
+const styles = new Map();
 
 /**
  * Load the plotly.js file of the app, once for the page.
  *
  * The file puts its library in `window.Plotly`, where the other charts of the page put
  * theirs, of another version. The map keeps its own reference, because another chart
- * can replace the name later.
+ * can replace the name later. After a failure, the next call loads the file again.
  */
 function loadPlotly(url) {
   library ??= new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = url;
-    script.onload = () => resolve(window.Plotly);
-    script.onerror = () => {
+    const fail = () => {
       library = undefined;
       script.remove();
       reject(new Error(`${url} did not load`));
     };
+    script.src = url;
+    // A file that is not plotly.js, for example the page of a proxy, loads too.
+    script.onload = () => (window.Plotly ? resolve(window.Plotly) : fail());
+    script.onerror = fail;
     document.head.append(script);
   });
   return library;
 }
 
+/**
+ * Load the style of the basemap: an object, or the URL of its file.
+ *
+ * MapLibre could load the file by itself. After a failure it would then show no point
+ * until the style changes, and an error of a tile could end a draw before its style.
+ */
+async function loadStyle(style) {
+  if (typeof style !== "string") return style;
+  if (!styles.has(style)) {
+    const answer = await fetch(style);
+    if (!answer.ok) throw new Error(`${style} answered ${answer.status}`);
+    styles.set(style, await answer.text());
+  }
+  return JSON.parse(styles.get(style));
+}
+
 class PointsMap {
   constructor(parent) {
+    this.failure = document.createElement("p");
+    this.failure.setAttribute("role", "status");
+    // The empty text must not push the map down.
+    this.failure.style.margin = "0";
     this.plot = document.createElement("div");
-    parent.append(this.plot);
+    parent.append(this.failure, this.plot);
     this.resizes = new ResizeObserver(() => this.fit());
     this.resizes.observe(this.plot);
   }
@@ -49,6 +75,7 @@ class PointsMap {
     });
   }
 
+  /** Draw until no data wait. An error ends one draw only: the next data try again. */
   async drawAll() {
     while (this.next) {
       const data = this.next;
@@ -57,18 +84,66 @@ class PointsMap {
         await this.draw(data);
       } catch (error) {
         // A page left during a draw has no map to show.
-        if (!this.removed) console.error("The points map was not drawn", error);
+        if (this.removed) return;
+        console.error("The points map was not drawn", error);
+        this.tell(data.failure);
       }
     }
   }
 
+  /** Show a text in the place of the map, or the map when there is no text. */
+  tell(text) {
+    this.failure.textContent = text;
+    this.plot.style.display = text ? "none" : "";
+  }
+
   async draw({ plotly, figure, config }) {
     const { data, layout } = JSON.parse(figure);
-    this.plot.style.height = `${layout.height}px`;
-    this.plotly = await loadPlotly(plotly);
+    [this.plotly, layout.map.style] = await Promise.all([
+      loadPlotly(plotly),
+      loadStyle(layout.map.style),
+    ]);
     if (this.removed) return;
+    this.tell("");
+    this.plot.style.height = `${layout.height}px`;
     layout.width = this.plot.clientWidth || undefined;
-    await this.plotly.react(this.plot, data, layout, config);
+
+    if (JSON.stringify(config) !== this.config) await this.make(layout, config);
+    const wait = new Promise((resolve) => setTimeout(resolve, TILES_WAIT_MS));
+    await this.change(data, layout, config, wait);
+  }
+
+  /**
+   * Make a map at the start view, with no basemap and no point.
+   *
+   * plotly.js makes a new map for each new config. "Reset view" goes to the view that
+   * the map has now. With a basemap, the points would wait until all its tiles answer.
+   */
+  async make(layout, config) {
+    this.config = undefined;
+    const map = { ...layout.map, style: { version: 8, sources: {}, layers: [] } };
+    await this.plotly.newPlot(this.plot, [{ type: "scattermap" }], { ...layout, map }, config);
+    this.config = JSON.stringify(config);
+  }
+
+  /**
+   * Change the map in place, and wait until it is drawn, or until the end of `wait`.
+   *
+   * `Plotly.react` ends with an error at the first tile that is refused, but the map
+   * goes on: it is drawn at its next `idle` event.
+   */
+  async change(data, layout, config, wait) {
+    if (this.removed) return;
+    const drawn = this.plotly.react(this.plot, data, layout, config).catch((error) => {
+      console.warn("The points map goes on after an error", error);
+      return new Promise((resolve) => {
+        const map = this.plot._fullLayout.map._subplot.map;
+        // After the work that plotly.js does at the same event.
+        map.once("idle", () => setTimeout(resolve));
+        map.triggerRepaint();
+      });
+    });
+    await Promise.race([drawn, wait]);
   }
 
   /** Give the drawn map the width of its place in the page. */
@@ -84,6 +159,7 @@ class PointsMap {
     this.next = undefined;
     this.resizes.disconnect();
     this.plotly?.purge(this.plot);
+    this.failure.remove();
     this.plot.remove();
   }
 }

@@ -7,12 +7,12 @@ network. One test reads the real Geography page, for its wiring.
 
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 from checks import watch
-from plain_map import HOST, MAP, WAIT_MS, answer_map_file, hover_at, land_style
-from playwright.sync_api import Browser, Page, Request, Route
+from plain_map import HOST, MAP, WAIT_MS, answer_map_file, hover_at, named_style
+from playwright.sync_api import Browser, Page, Request, Route, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from tracker.display.plotly_file import ensure_plotly_js
@@ -23,11 +23,14 @@ pytestmark = pytest.mark.xdist_group("checks")  # one worker: see `free_port`
 STATIC_ROUTE = "/app/static/"
 """The address of `src/static/`, which only the real app serves."""
 
+PLOTLY_FILE = re.compile(f"{STATIC_ROUTE}plotly-")
+
 DRAWN = f"""() => {{
     const plot = document.querySelector('.st-key-points_map .js-plotly-plot');
     const map = plot && plot._fullLayout && plot._fullLayout.map._subplot
         && {MAP};
-    if (!map || !map.isStyleLoaded() || !map.areTilesLoaded()) return null;
+    const style = map && map.getStyle();
+    if (!style || !style.layers.length) return null;
     const points = {{}};
     for (const point of map.queryRenderedFeatures()) {{
         if (point.layer.type !== 'circle') continue;
@@ -35,15 +38,20 @@ DRAWN = f"""() => {{
         (points[uid] ??= []).push(point.properties.point_count ?? 1);
     }}
     Object.values(points).forEach((sizes) => sizes.sort());
+    const entries = [...plot.querySelectorAll('.legend .traces')];
+    const names = (some) => some.map((n) => n.querySelector('.legendtext').textContent);
     return {{
         points: Object.fromEntries(Object.entries(points).sort()),
-        legend: [...plot.querySelectorAll('.legendtext')].map((n) => n.textContent),
-        cells: 'gnss-small' in map.getStyle().sources,
+        legend: names(entries),
+        cells: 'gnss-small' in style.sources,
+        hidden: names(entries.filter((n) => getComputedStyle(n).opacity < 1)),
+        basemap: style.layers[0].id,
     }};
 }}"""
 """Read what the reader sees: the size of each disc of each trace, and the legend.
 
-The points come from MapLibre, after its draw, not from the figure."""
+The points come from MapLibre, after its draw, not from the figure. `hidden` holds the
+entries that the legend shows as hidden, and `basemap` the first layer of the style."""
 
 KEEP = f"""() => {{
     window.kept = [document.querySelector('.js-plotly-plot'), {MAP}.getCanvas()];
@@ -57,17 +65,19 @@ SAME = f"""() => window.kept[0] === document.querySelector('.js-plotly-plot')
 
 VIEW = f"() => [{MAP}.getZoom(), {MAP}.getCenter().lng, {MAP}.getCenter().lat]"
 
+PLAIN = {"cells": False, "hidden": [], "basemap": "land-light-en"}
 AIR_AND_SABOTAGE = {
     "points": {"domain-air": [1, 3], "domain-sabotage": [1]},
     "legend": ["Air", "Sabotage"],
-    "cells": False,
-}
-AIR = {"points": {"domain-air": [1, 3]}, "legend": ["Air"], "cells": False}
-ESPIONAGE = {
-    "points": {"domain-espionage": [1]},
-    "legend": ["Espionage"],
-    "cells": False,
-}
+} | PLAIN
+AIR = {"points": {"domain-air": [1, 3]}, "legend": ["Air"]} | PLAIN
+ESPIONAGE = {"points": {"domain-espionage": [1]}, "legend": ["Espionage"]} | PLAIN
+BASEMAPS = re.compile(f"^{HOST}/land-")
+
+
+def basemap_of(url: str) -> str:
+    """The name of the basemap of a style file."""
+    return url.removeprefix(f"{HOST}/").removesuffix(".json")
 
 
 @pytest.fixture(scope="module")
@@ -84,8 +94,8 @@ def page(browser: Browser, address: str) -> Iterator[Page]:
 
     def answer(route: Route) -> None:
         url = route.request.url
-        if url == f"{HOST}/land.json":
-            route.fulfill(json=land_style(dark=False))
+        if BASEMAPS.match(url):
+            route.fulfill(json=named_style(basemap_of(url)))
         elif STATIC_ROUTE in url:
             route.fulfill(path=STATIC_DIR / url.partition(STATIC_ROUTE)[2])
         else:
@@ -135,7 +145,7 @@ def move_the_map(page: Page) -> list[float]:
 
 
 def choose(page: Page, name: str) -> None:
-    """Choose a filter of the small app."""
+    """Choose a filter or a language of the small app."""
     page.get_by_test_id("stRadio").get_by_text(name, exact=True).click()
 
 
@@ -156,11 +166,11 @@ def test_the_map_stays_with_its_view_and_shows_the_points_of_each_filter(page, a
     shows(page, ESPIONAGE)
     assert (page.evaluate(SAME), page.evaluate(VIEW)) == (True, view)
 
-    page.get_by_test_id("stCheckbox").get_by_text("Cells").click()
+    toggle_cells(page)
     shows(page, ESPIONAGE | {"cells": True})
     assert (page.evaluate(SAME), page.evaluate(VIEW)) == (True, view)
 
-    page.get_by_test_id("stCheckbox").get_by_text("Cells").click()
+    toggle_cells(page)
     shows(page, ESPIONAGE)
     assert (page.evaluate(SAME), page.evaluate(VIEW)) == (True, view)
 
@@ -177,16 +187,15 @@ def test_the_last_of_two_quick_changes_is_shown_when_the_first_draw_is_slow(
     page, address
 ):
     held: list[Route] = []
-    page.route(f"{HOST}/land.json", held.append)
-    page.goto(address)
-    with page.expect_request(f"{HOST}/land.json"):
-        pass
+    page.route(BASEMAPS, held.append)
+    with page.expect_request(BASEMAPS):
+        page.goto(address)
 
     choose(page, "Air")
     page.locator("[data-test-script-state='notRunning']").wait_for()
     choose(page, "Espionage")
     page.locator("[data-test-script-state='notRunning']").wait_for()
-    held[0].fulfill(json=land_style(dark=False))
+    held[0].fulfill(json=named_style("land-light-en"))
 
     shows(page, ESPIONAGE)
 
@@ -221,6 +230,85 @@ def test_the_map_takes_the_width_of_a_smaller_window(page, address):
         }""",
         timeout=WAIT_MS,
     )
+
+
+def toggle_cells(page: Page) -> None:
+    page.get_by_test_id("stCheckbox").get_by_text("Cells").click()
+
+
+@pytest.mark.parametrize(
+    "answer_tile",
+    [
+        pytest.param(lambda route: route.abort(), id="refused"),
+        pytest.param(lambda route: None, id="no-answer"),
+    ],
+)
+def test_the_points_show_and_follow_each_change_when_no_tile_comes(
+    page, address, answer_tile: Callable[[Route], None]
+):
+    def with_tiles(route: Route) -> None:
+        style = named_style(basemap_of(route.request.url))
+        tiles = [HOST + "/tile/{z}/{x}/{y}.png"]
+        style["sources"]["sea"] = {"type": "raster", "tiles": tiles}
+        style["layers"].append({"id": "sea", "type": "raster", "source": "sea"})
+        route.fulfill(json=style)
+
+    page.route(BASEMAPS, with_tiles)
+    page.route(f"{HOST}/tile/**", answer_tile)
+    with page.expect_request(f"{HOST}/tile/**"):
+        page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+
+    choose(page, "fr")
+    shows(page, AIR_AND_SABOTAGE | {"basemap": "land-light-fr"})
+    choose(page, "Air")
+    shows(page, AIR | {"basemap": "land-light-fr"})
+
+
+@pytest.mark.parametrize(
+    ("file", "answer"),
+    [
+        pytest.param(PLOTLY_FILE, lambda route: route.abort(), id="plotly-refused"),
+        pytest.param(
+            PLOTLY_FILE,
+            lambda route: route.fulfill(body="<html>", content_type="text/javascript"),
+            id="plotly-another-file",
+        ),
+        pytest.param(
+            BASEMAPS, lambda route: route.fulfill(status=404), id="no-basemap-file"
+        ),
+    ],
+)
+def test_a_text_takes_the_place_of_the_map_until_its_files_load(
+    page, address, file: re.Pattern[str], answer: Callable[[Route], None]
+):
+    failure = page.locator(".st-key-points_map").get_by_role("status")
+    page.route(file, answer)
+    page.goto(address)
+    expect(failure).to_contain_text("The map cannot be shown.", timeout=WAIT_MS)
+    expect(page.get_by_role("figure")).to_have_count(0)
+    page.unroute(file)
+
+    choose(page, "Air")
+
+    shows(page, AIR)
+    expect(failure).to_be_empty()
+    expect(page.get_by_role("figure", name="Map of the incidents")).to_be_visible()
+
+
+def test_a_map_that_cannot_follow_gives_way_to_the_text_and_comes_back(page, address):
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    page.route(BASEMAPS, lambda route: route.abort())
+
+    choose(page, "fr")
+    expect(page.get_by_text("The map cannot be shown.")).to_be_visible()
+    expect(page.locator(".maplibregl-canvas")).to_be_hidden()
+    page.unroute(BASEMAPS)
+    choose(page, "Air")
+
+    shows(page, AIR | {"basemap": "land-light-fr"})
+    expect(page.locator(".maplibregl-canvas")).to_be_visible()
 
 
 def test_a_title_that_holds_html_is_text_in_the_hover_and_does_not_run(page, address):

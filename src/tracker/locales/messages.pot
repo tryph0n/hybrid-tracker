@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 12:55+0100\n"
+"POT-Creation-Date: 2026-12-29 15:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,52 +18,52 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: src/app/blocks.py:272 src/app/page_actors.py:229 src/app/page_actors.py:355
+#: src/app/blocks.py:286 src/app/page_actors.py:229 src/app/page_actors.py:355
 #: src/app/page_countries.py:237 src/app/page_countries.py:282
 #: src/app/page_incidents.py:43 src/app/page_incidents.py:126
 #: src/tracker/display/chart_tables.py:125
-#: src/tracker/display/chart_tables.py:158 src/tracker/display/charts.py:490
-#: src/tracker/display/charts.py:627 src/tracker/display/charts.py:681
-#: src/tracker/display/charts.py:1158 src/tracker/display/charts.py:1276
+#: src/tracker/display/chart_tables.py:158 src/tracker/display/charts.py:500
+#: src/tracker/display/charts.py:637 src/tracker/display/charts.py:691
+#: src/tracker/display/charts.py:1177 src/tracker/display/charts.py:1295
 #: src/tracker/display/texts.py:49
 msgid "Incidents"
 msgstr ""
 
-#: src/app/blocks.py:299 src/app/page_actors.py:284
+#: src/app/blocks.py:313 src/app/page_actors.py:284
 msgid "No state named"
 msgstr ""
 
-#: src/app/blocks.py:317
+#: src/app/blocks.py:331
 msgid "States named by the sources, with the incidents at each level"
 msgstr ""
 
-#: src/app/blocks.py:322
+#: src/app/blocks.py:336
 msgid "State"
 msgstr ""
 
-#: src/app/blocks.py:334
+#: src/app/blocks.py:348
 msgid "Origin of the group only"
 msgstr ""
 
-#: src/app/blocks.py:336
+#: src/app/blocks.py:350
 msgid ""
 "The incidents in which every row that names the state names it only as "
 "the country of origin of the group."
 msgstr ""
 
-#: src/app/blocks.py:590
+#: src/app/blocks.py:604
 msgid "No incident matches these filters."
 msgstr ""
 
-#: src/app/blocks.py:632 src/app/sidebar.py:288
+#: src/app/blocks.py:646 src/app/sidebar.py:288
 msgid "Reset filters"
 msgstr ""
 
-#: src/app/blocks.py:733
+#: src/app/blocks.py:747
 msgid "Open"
 msgstr ""
 
-#: src/app/blocks.py:903
+#: src/app/blocks.py:917
 msgid ""
 "An incident in two domains counts in both, so the bars can add up to more"
 " than the incidents."
@@ -1362,6 +1362,10 @@ msgstr ""
 msgid "Use the filters."
 msgstr ""
 
+#: src/app/points_map.py:81
+msgid "The map cannot be shown. To try again, change a filter or reload the page."
+msgstr ""
+
 #: src/app/sidebar.py:184
 msgid "Filters"
 msgstr ""
@@ -1464,50 +1468,50 @@ msgid ""
 " with those of a source that also lists the others."
 msgstr ""
 
-#: src/app/where.py:88 src/tracker/display/site.py:727
+#: src/app/where.py:77 src/tracker/display/site.py:709
 msgid "Where"
 msgstr ""
 
-#: src/app/where.py:141
+#: src/app/where.py:130
 msgid ""
 "Bar chart of the incidents per country, by domain, for the incidents in a"
 " country only"
 msgstr ""
 
-#: src/app/where.py:188
+#: src/app/where.py:177
 msgid "Show GNSS interference"
 msgstr ""
 
-#: src/app/where.py:277
+#: src/app/where.py:266
 #, python-format
 msgid "Show all %(count)s countries"
 msgstr ""
 
-#: src/app/where.py:294
+#: src/app/where.py:283
 msgid "Incidents in a country only, per country and domain"
 msgstr ""
 
-#: src/app/where.py:336
+#: src/app/where.py:325
 msgid "List the incidents of a place with several incidents"
 msgstr ""
 
-#: src/app/where.py:340
+#: src/app/where.py:329
 msgid "Choose a place"
 msgstr ""
 
-#: src/app/where.py:346
+#: src/app/where.py:335
 msgid "Incidents at the chosen place"
 msgstr ""
 
-#: src/app/where.py:365
+#: src/app/where.py:354
 msgid "Incidents per country"
 msgstr ""
 
-#: src/app/where.py:375
+#: src/app/where.py:364
 msgid "Map of the incidents per country, states of the European list only"
 msgstr ""
 
-#: src/app/where.py:380
+#: src/app/where.py:369
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
@@ -2225,68 +2229,68 @@ msgstr ""
 msgid "Sorry, there was a problem downloading your image!"
 msgstr ""
 
-#: src/tracker/display/charts.py:533
+#: src/tracker/display/charts.py:543
 #, python-format
 msgid "%(name)s ends"
 msgstr ""
 
-#: src/tracker/display/charts.py:562
+#: src/tracker/display/charts.py:572
 #, python-format
 msgid "Counts up to %(date)s; the period is not over."
 msgstr ""
 
-#: src/tracker/display/charts.py:571
+#: src/tracker/display/charts.py:581
 #, python-format
 msgid "Counts from %(date)s; the period starts inside this bin."
 msgstr ""
 
-#: src/tracker/display/charts.py:756 src/tracker/display/charts.py:785
+#: src/tracker/display/charts.py:766 src/tracker/display/charts.py:795
 msgid "Point"
 msgstr ""
 
-#: src/tracker/display/charts.py:773
+#: src/tracker/display/charts.py:783
 #, python-format
 msgid "%(count)s incidents here"
 msgstr ""
 
-#: src/tracker/display/charts.py:789
+#: src/tracker/display/charts.py:799
 #, python-format
 msgid "+%(count)s more"
 msgstr ""
 
-#: src/tracker/display/charts.py:829
+#: src/tracker/display/charts.py:845
 msgid "Several domains"
 msgstr ""
 
-#: src/tracker/display/charts.py:954
+#: src/tracker/display/charts.py:973
 msgid "GNSS cell of about 45 km"
 msgstr ""
 
-#: src/tracker/display/charts.py:958
+#: src/tracker/display/charts.py:977
 #, python-format
 msgid "Days with data: %(days)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:959
+#: src/tracker/display/charts.py:978
 msgid "Larger cell around it, about 120 km"
 msgstr ""
 
-#: src/tracker/display/charts.py:994
+#: src/tracker/display/charts.py:1013
 #, python-format
 msgid "%(share)s of aircraft-hours with low navigation quality"
 msgstr ""
 
-#: src/tracker/display/charts.py:997
+#: src/tracker/display/charts.py:1016
 #, python-format
 msgid "Aircraft-hours with low navigation quality: %(low)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:998
+#: src/tracker/display/charts.py:1017
 #, python-format
 msgid "Aircraft-hours: %(total)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:1254
+#: src/tracker/display/charts.py:1273
 msgid "Hatched: also names other countries"
 msgstr ""
 
@@ -2933,44 +2937,44 @@ msgid ""
 "later, and this text does not follow it."
 msgstr ""
 
-#: src/tracker/display/site.py:430
+#: src/tracker/display/site.py:421
 #, python-format
 msgid "Also on the dashboard map: %(links)s"
 msgstr ""
 
-#: src/tracker/display/site.py:599
+#: src/tracker/display/site.py:581
 msgid "System"
 msgstr ""
 
-#: src/tracker/display/site.py:600
+#: src/tracker/display/site.py:582
 msgid "Light"
 msgstr ""
 
-#: src/tracker/display/site.py:601
+#: src/tracker/display/site.py:583
 msgid "Dark"
 msgstr ""
 
-#: src/tracker/display/site.py:606
+#: src/tracker/display/site.py:588
 msgid "Theme"
 msgstr ""
 
-#: src/tracker/display/site.py:758
+#: src/tracker/display/site.py:740
 msgid "List the incidents on the map"
 msgstr ""
 
-#: src/tracker/display/site.py:767
+#: src/tracker/display/site.py:749
 msgid "Use two fingers to move the map"
 msgstr ""
 
-#: src/tracker/display/site.py:787
+#: src/tracker/display/site.py:769
 msgid "Open the dashboard"
 msgstr ""
 
-#: src/tracker/display/site.py:788
+#: src/tracker/display/site.py:770
 msgid "The dashboard can take about one minute to open."
 msgstr ""
 
-#: src/tracker/display/site.py:789
+#: src/tracker/display/site.py:771
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "

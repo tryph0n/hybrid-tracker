@@ -72,8 +72,9 @@ committed. Then give the address of the app to `--base-url`.
 from sample events and serves it. `browser_tests/test_gnss_map.py` needs none either: it
 draws the points map with the GNSS layer on a plain land. The tests of
 `browser_tests/test_points_map.py` start a small app with invented incidents, and check
-that the map stays in the page when a filter changes. Only its last test opens the
-Geography page of the running app.
+that the map stays in the page when a filter changes, and what a reader sees
+when a file of the map does not come. Only its last test opens the Geography page
+of the running app.
 
 ### Correct a contrast fault
 

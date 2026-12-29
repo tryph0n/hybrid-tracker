@@ -15,6 +15,7 @@ texts. The script (`points_map.js`) only draws them. It gets one object:
   plotly.js builds the map again when it changes.
 - `plotly`: the URL of the plotly.js file.
 - `alt`: the accessible name.
+- `failure`: the text that the script shows when it cannot draw the map.
 """
 
 from pathlib import Path
@@ -27,6 +28,7 @@ import streamlit as st
 from app.blocks import session_theme, static_file_url
 from tracker.display.charts import CHART_BUTTONS_REMOVED
 from tracker.display.design import chart_template
+from tracker.display.i18n import gettext
 from tracker.display.plotly_file import ensure_plotly_js
 
 COMPONENT = st.components.v2.component(
@@ -79,5 +81,9 @@ def draw_points_map(fig: go.Figure, *, config: dict[str, Any], alt: str) -> None
             },
             "plotly": static_file_url(ensure_plotly_js()),
             "alt": alt,
+            "failure": gettext(
+                "The map cannot be shown. To try again, change a filter or reload "
+                "the page."
+            ),
         },
     )

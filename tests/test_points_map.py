@@ -55,6 +55,23 @@ def draw_map(fig):
     draw_points_map(fig, config=chart_config(), alt="Map")
 
 
+def test_the_text_of_a_map_that_fails_is_in_the_language_of_the_page(
+    marked_french_catalogue, language
+):
+    language("fr")
+    fig = points_map(
+        *every_colour_frames(config_theme(False)),
+        config_theme(False),
+        STYLE_URL,
+        "Font",
+    )
+
+    at = AppTest.from_function(draw_map, args=(fig,)).run()
+
+    assert not at.exception
+    assert points_map_data(at)["failure"].startswith("[fr] The map cannot be shown.")
+
+
 def test_the_data_of_2000_incidents_stay_under_2_mb():
     count = 2_000
     per_place = [n if n < count // 2 else n // 5 * 5 for n in range(count)]
