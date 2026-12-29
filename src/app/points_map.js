@@ -12,18 +12,14 @@ let library;
  * Load the plotly.js file of the app, once for the page.
  *
  * The file puts its library in `window.Plotly`, where the other charts of the page put
- * theirs, of another version. The map keeps its own reference and gives the name back.
+ * theirs, of another version. The map keeps its own reference, because another chart
+ * can replace the name later.
  */
 function loadPlotly(url) {
   library ??= new Promise((resolve, reject) => {
-    const former = window.Plotly;
     const script = document.createElement("script");
     script.src = url;
-    script.onload = () => {
-      const own = window.Plotly;
-      window.Plotly = former;
-      resolve(own);
-    };
+    script.onload = () => resolve(window.Plotly);
     script.onerror = () => {
       library = undefined;
       script.remove();
@@ -60,7 +56,8 @@ class PointsMap {
       try {
         await this.draw(data);
       } catch (error) {
-        console.error("The points map was not drawn", error);
+        // A page left during a draw has no map to show.
+        if (!this.removed) console.error("The points map was not drawn", error);
       }
     }
   }

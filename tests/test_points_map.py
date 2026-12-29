@@ -106,3 +106,4 @@ def test_the_map_has_no_button_that_uploads_it_or_selects_points(sample_data_dir
     assert {"sendChartToCloud", "select2d", "lasso2d"} <= set(
         config["modeBarButtonsToRemove"]
     )
+    assert config["displaylogo"] is False
