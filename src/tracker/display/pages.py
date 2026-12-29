@@ -21,6 +21,9 @@ INCIDENTS_PATH = "events"
 MAP_PATH = "map"
 """The address path of the Geography page."""
 
+MAP_ANCHOR = "points-map"
+"""The anchor of the card of the points map on the Geography page: a link that opens the map ends with it, so the map is on the screen of a phone."""
+
 COORDINATE_SOURCES_HEADING = lazy_gettext("Sources with and without coordinates")
 """The heading of the block under the points map that names the sources of each kind."""
 

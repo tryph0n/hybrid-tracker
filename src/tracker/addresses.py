@@ -20,3 +20,6 @@ PRIVACY_CONTROLLER = "tryph0n"
 
 PRIVACY_CONTACT = "tryph0n-privacy.establish921@aleeas.com"
 """The address for requests on the data of a visitor: an alias that forwards to the controller."""
+
+LAYER_PARAM = "layer"
+"""The name of the address parameter that turns a layer of the points map on: the dashboard reads it and the front page writes it in its link to the map. It can repeat, one value for each layer."""

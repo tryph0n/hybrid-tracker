@@ -1,4 +1,4 @@
-"""What the Geography page shows about the GNSS layer: the period, the legend and the warning.
+"""What the Geography page shows about the GNSS layer: the period, the key, the legend and the warning.
 
 This module decides whether the page can offer the layer and writes its texts. It
 has no Streamlit code: `src/app/where.py` draws the toggle and calls it.
@@ -109,8 +109,21 @@ def percent(value: float) -> str:
     return formats.percent_text(formats.decimal_text(f"{value:g}"))
 
 
+class KeyEntry(NamedTuple):
+    """One entry of the key above the map: a sign and its text."""
+
+    text: str
+    """What the sign means."""
+
+    fill: str | None = None
+    """The `rgba()` fill of the square of a level, or None for the outline."""
+
+    outline: str | None = None
+    """The `#rrggbb` colour of the outline of a marked cell, or None for a level."""
+
+
 def level_lines() -> list[str]:
-    """The three levels of the legend with their bounds, from the lowest."""
+    """The three levels of the key with their bounds, from the lowest."""
     bounds = gnss_look.BOUNDS
     return [
         gettext("Low: under %(medium)s", medium=percent(bounds.medium)),
@@ -123,23 +136,31 @@ def level_lines() -> list[str]:
     ]
 
 
-def swatch(level: gnss_look.Level, dark: bool) -> str:
-    """A small square in the fill of a level, as Markdown."""
-    colour = gnss_look.fill_rgba(level, dark)
-    return f':color[\u2003]{{background="{colour}"}}'
+def key_entries(dark: bool) -> list[KeyEntry]:
+    """The entries of the key above the map: the three levels, then the strong outline.
+
+    Args:
+        dark: True for the dark theme, which has its own fills and outline.
+    """
+    entries = [
+        KeyEntry(text, fill=gnss_look.fill_rgba(level, dark))
+        for level, text in zip(gnss_look.LEVELS, level_lines(), strict=True)
+    ]
+    mark = gettext(
+        "Strong outline: %(count)d aircraft-hours or fewer",
+        count=gnss_look.THRESHOLD,
+    )
+    return [*entries, KeyEntry(mark, outline=gnss_look.look(dark).mark.color)]
 
 
-def legend(period: LayerPeriod, dark: bool) -> str:
-    """The legend of the layer as Markdown: the signal, the sizes, the levels, the mark and the source.
+def legend(period: LayerPeriod) -> str:
+    """The text under the map as Markdown: the signal, the sizes, the mark and the source.
+
+    The levels and the outline are in the key above the map (`key_entries`).
 
     Args:
         period: The layer of the selected period.
-        dark: True for the dark theme, which has its own fills.
     """
-    levels = "\n".join(
-        f"- {swatch(level, dark)} {text}"
-        for level, text in zip(gnss_look.LEVELS, level_lines(), strict=True)
-    )
     signal = gettext(
         "Share of aircraft-hours with low navigation quality in each cell, "
         "from %(first)s to %(last)s. The layer shows low navigation "
@@ -156,14 +177,10 @@ def legend(period: LayerPeriod, dark: bool) -> str:
         "smaller cells."
     )
     mark = gettext(
-        "Strong outline: %(count)d aircraft-hours or fewer in this period. One "
-        "aircraft-hour with low navigation quality is enough to make such a cell "
-        "high.",
-        count=gnss_look.THRESHOLD,
+        "In a cell with a strong outline, one aircraft-hour with low navigation "
+        "quality is enough to make the cell high."
     )
-    return (
-        f"{signal}\n\n{sizes}\n\n{levels}\n- {mark}\n\n{SOURCES['stanford'].citation}"
-    )
+    return f"{signal}\n\n{sizes}\n\n{mark}\n\n{SOURCES['stanford'].citation}"
 
 
 def warning(period: LayerPeriod, days: int) -> str:

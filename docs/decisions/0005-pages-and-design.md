@@ -160,8 +160,9 @@ its ticket states them.
 - Every chart has a caption that states its limit. A count follows source
   coverage, and a reader must not take a chart for more than it shows.
 - Every chart sits in a card: one bordered block that holds its heading, its
-  toggle (when it has one, between the heading and the chart), its chart, its
-  credit, its note, its captions, its link and its help blocks, in this order.
+  toggle and its key (when it has them, between the heading and the chart),
+  its chart, its credit, its note, its captions, its link and its help blocks,
+  in this order.
   Reason: a frame says "this is one unit", so the reader sees what belongs to
   the chart. The note in a card is body text with no frame, because a frame in
   a frame draws two borders. A note with no chart keeps its own bordered
@@ -1045,3 +1046,52 @@ a light grid between them. A second dark style for the layer only was refused:
 it adds two files to maintain, and the map would change its background when the
 reader turns the layer on. So the dark map also changes with the layer off. The
 decision does not change.
+
+2026-12-28: issue #872 puts a key of the GNSS layer above the points map, on its
+own row just under the toggle "Show GNSS interference": the three levels, each
+with a square in the fill of the map for the theme and a thin edge, and the strong
+outline. The reader has just turned the layer on there, and the legend of the
+incidents starts just below, so the levels no longer wait under a map of 526 px.
+The key has its own row, and not the row of the toggle, because a bordered square
+8 px after the label of a toggle reads as an unchecked box of that toggle. The
+four entries wrap together: at 1280 px they fit on one row in English and wrap to
+two in French. The levels and the definition of the outline leave the text under
+the map, which keeps the signal, the two sizes of cell, the sentence on the strong
+outline, the citation and the warning. This changes the note of #855: the map now
+moves down when the reader turns the layer on, by 34 px (English) or 67 px
+(French) at 1280 px and by 101 px (English) or 135 px (French) at 390 px (measured
+in a browser, with the key in the size of the toggle label, 14 px), because the
+key takes room above it. The owner accepted this because the reader causes it with
+their own click, the toggle does not move, and the start of the map stays on the
+screen of a phone. The app draws the key, not the Plotly figure: a second Plotly
+legend gave short bars and not squares, or added two buttons to the map, and its
+place is fixed before the number of lines is known. The rule "Every chart sits in
+a card" names the key after the toggle. The key is not in the full-screen view of
+the map or in its downloaded image, as the legend before it. The squares and the
+sign of the outline are one small `st.html` block for each entry, with a `style`
+attribute, so the key is a listed use of `st.html` that does not follow the rule
+"no `style` attribute" of the custom CSS section. The reason: the fill of a square
+must be the fill of the map in the theme of the session, and its edge must follow
+the colour of the text, so the square stands out from the card in both themes. A
+layout property of a key class cannot set either. The fills and the colour of the
+outline come from `tracker.display.gnss_look`, the same values as the map, and the
+text of each entry is escaped. The decision does not change.
+
+2026-12-28: issue #872 gives a layer of the points map a name, and the address and
+the front page use it. The dashboard reads the repeatable parameter `layer` of the
+address (`layer=gnss`): a name that is not in `LAYERS` of
+`src/tracker/display/layers.py` is ignored, and a name given twice counts once.
+The parameter only sets the start of the toggle: after that, the address follows
+the toggle (which adds or removes only its own name), so a copied address opens
+the map as the reader sees it. The parameter is written only when it differs from
+the address, because Streamlit drops the anchor of the address when a parameter is
+written. A page that does not draw the toggle (no layer data for the period)
+leaves the address as it is, so the layer comes back with the data. "Reset
+filters" does not touch the layer: it is a view of the map, not a filter. The card
+of the map has the anchor `points-map`, so a link opens the map and not the top of
+the page. The front page has one line in the Where section, just above the map and
+after the count sentence, with one link for each layer of the list, opening the
+dashboard map with that layer on. The line is in the Where section and not in the
+summary at the top, because it speaks of the map that is below it. The front page
+builds the line from the same list, and a page with no point on the map has no
+line.

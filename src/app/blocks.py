@@ -529,8 +529,8 @@ def chart_card(
 ) -> Iterator[None]:
     """Open the card of a chart: one bordered block that holds the heading first.
 
-    Draw inside it, in this order: the toggle, the chart, its credit, its note,
-    its captions, its link and its help blocks. The note is body text
+    Draw inside it, in this order: the toggle and its key, the chart, its credit,
+    its note, its captions, its link and its help blocks. The note is body text
     (`st.markdown`) with no frame, because a frame in a frame draws two borders.
     A table is never drawn inside a card, because a table draws its own frame.
 
