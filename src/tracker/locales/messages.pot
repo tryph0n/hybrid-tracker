@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 12:27+0100\n"
+"POT-Creation-Date: 2026-12-29 12:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1464,7 +1464,7 @@ msgid ""
 " with those of a source that also lists the others."
 msgstr ""
 
-#: src/app/where.py:88 src/tracker/display/site.py:727
+#: src/app/where.py:88 src/tracker/display/site.py:726
 msgid "Where"
 msgstr ""
 
@@ -1474,40 +1474,40 @@ msgid ""
 " country only"
 msgstr ""
 
-#: src/app/where.py:187
+#: src/app/where.py:188
 msgid "Show GNSS interference"
 msgstr ""
 
-#: src/app/where.py:264
+#: src/app/where.py:277
 #, python-format
 msgid "Show all %(count)s countries"
 msgstr ""
 
-#: src/app/where.py:281
+#: src/app/where.py:294
 msgid "Incidents in a country only, per country and domain"
 msgstr ""
 
-#: src/app/where.py:323
+#: src/app/where.py:336
 msgid "List the incidents of a place with several incidents"
 msgstr ""
 
-#: src/app/where.py:327
+#: src/app/where.py:340
 msgid "Choose a place"
 msgstr ""
 
-#: src/app/where.py:333
+#: src/app/where.py:346
 msgid "Incidents at the chosen place"
 msgstr ""
 
-#: src/app/where.py:352
+#: src/app/where.py:365
 msgid "Incidents per country"
 msgstr ""
 
-#: src/app/where.py:362
+#: src/app/where.py:375
 msgid "Map of the incidents per country, states of the European list only"
 msgstr ""
 
-#: src/app/where.py:367
+#: src/app/where.py:380
 msgid ""
 "Incidents per country, states of the European list only. An incident "
 "counts once in each country that one of its sources gives it."
@@ -2933,44 +2933,44 @@ msgid ""
 "later, and this text does not follow it."
 msgstr ""
 
-#: src/tracker/display/site.py:430
+#: src/tracker/display/site.py:429
 #, python-format
 msgid "Also on the dashboard map: %(links)s"
 msgstr ""
 
-#: src/tracker/display/site.py:599
+#: src/tracker/display/site.py:598
 msgid "System"
 msgstr ""
 
-#: src/tracker/display/site.py:600
+#: src/tracker/display/site.py:599
 msgid "Light"
 msgstr ""
 
-#: src/tracker/display/site.py:601
+#: src/tracker/display/site.py:600
 msgid "Dark"
 msgstr ""
 
-#: src/tracker/display/site.py:606
+#: src/tracker/display/site.py:605
 msgid "Theme"
 msgstr ""
 
-#: src/tracker/display/site.py:758
+#: src/tracker/display/site.py:757
 msgid "List the incidents on the map"
 msgstr ""
 
-#: src/tracker/display/site.py:767
+#: src/tracker/display/site.py:766
 msgid "Use two fingers to move the map"
 msgstr ""
 
-#: src/tracker/display/site.py:787
+#: src/tracker/display/site.py:786
 msgid "Open the dashboard"
 msgstr ""
 
-#: src/tracker/display/site.py:788
+#: src/tracker/display/site.py:787
 msgid "The dashboard can take about one minute to open."
 msgstr ""
 
-#: src/tracker/display/site.py:789
+#: src/tracker/display/site.py:788
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "
