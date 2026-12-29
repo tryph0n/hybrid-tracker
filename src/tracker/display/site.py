@@ -432,15 +432,14 @@ def tile_lines(shown: Shown) -> dict[str, str]:
     counted = last_30_sources(shown.no_delay_sources, shown.delayed_names)
     joiner = "," if shown.no_delay_sources else "."
     counted_html = (
-        f'{joiner} <span class="caption">{html.escape(counted)}</span>'
-        if counted
-        else ""
+        f' <span class="caption">{html.escape(counted)}</span>' if counted else ""
     )
     return {
         "Incidents": dashboard_link(INCIDENTS_PATH, str(LIST_ALL_LABEL)),
         "Last 30 days": (
             f'<span class="chip">{html.escape(sign + change)}</span> '
-            f'<span class="caption">{html.escape(str(VS_PRIOR_LABEL))}</span>'
+            f'<span class="caption">{html.escape(str(VS_PRIOR_LABEL))}'
+            f"{joiner if counted else ''}</span>"
             f"{counted_html}"
         ),
         "Countries": dashboard_link(COUNTRIES_PATH, str(RANK_COUNTRIES_LABEL)),

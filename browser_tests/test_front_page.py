@@ -820,6 +820,7 @@ FIGURE_FAULTS = """() => {
     const faults = [];
     const items = [...document.querySelectorAll('.figures li')];
     const tops = new Set(items.map((item) => Math.round(item.getBoundingClientRect().top)));
+    const lefts = new Set(items.map((item) => Math.round(item.getBoundingClientRect().left)));
     items.forEach((item) => {
         const box = item.getBoundingClientRect();
         const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
@@ -838,7 +839,7 @@ FIGURE_FAULTS = """() => {
     });
     return {
         rows: tops.size,
-        perRow: items.length / tops.size,
+        columns: lefts.size,
         faults,
         scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
@@ -861,7 +862,7 @@ def test_the_four_figures_stand_two_by_two_on_a_phone_with_no_word_cut_and_no_si
 
     seen = page.evaluate(FIGURE_FAULTS)
 
-    assert seen == {"rows": 2, "perRow": 2, "faults": [], "scroll": 0}
+    assert seen == {"rows": 2, "columns": 2, "faults": [], "scroll": 0}
     page.context.close()
 
 

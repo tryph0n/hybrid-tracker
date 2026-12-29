@@ -1251,17 +1251,10 @@ def covered_sources(names: Sequence[str]) -> str:
 
     Args:
         names: The keys of the sources, in the order to show.
-
-    Raises:
-        TypeError: A source has no `covers` text.
     """
-    parts = []
-    for name in names:
-        covers = SOURCES[name].covers
-        if not covers.strip():
-            raise TypeError(f"The source {name} has no covers text")
-        parts.append(f"{SOURCE_NAMES[name]} ({gettext(covers)})")
-    return ", ".join(parts)
+    return ", ".join(
+        f"{SOURCE_NAMES[name]} ({gettext(SOURCES[name].covers)})" for name in names
+    )
 
 
 def refresh_of(quality: pd.DataFrame | None, sources: int, names: str = "") -> str:

@@ -71,7 +71,12 @@ class Source:
     source that has rows; a context source has no rows of incidents and needs none."""
 
     def __post_init__(self) -> None:
-        """Refuse (with a TypeError, as a missing argument) a source of events with no `covers`, so that no line shows an empty bracket."""
+        """Refuse a source of events with no `covers`, so that no line shows an empty bracket.
+
+        It raises `TypeError` and not `ValueError`, because `tests/test_cli.py`
+        (`test_only_the_internal_checks_raise_a_bare_value_error`) allows a bare
+        `ValueError` in `tracker` only for the two internal checks that it lists.
+        """
         if self.table == "events" and not self.covers.strip():
             raise TypeError(f"The source {self.short_name} has no covers text")
 

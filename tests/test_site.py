@@ -377,9 +377,8 @@ def test_the_four_tiles_have_a_label_a_value_and_the_line_of_the_overview(built)
     )
     last_30 = by_label["Last 30 days"]
     assert '<span class="chip">0</span> ' in last_30
-    assert '<span class="caption">vs. prior 30 days</span>' in last_30
     assert last_30.endswith(
-        '<span class="caption">vs. prior 30 days</span>, <span class="caption">EODI only</span></span>'
+        '<span class="caption">vs. prior 30 days,</span> <span class="caption">EODI only</span></span>'
     )
     assert "<a " not in by_label["Last 30 days"]
     assert "By an authority" in by_label["Officially attributed"]
@@ -428,14 +427,14 @@ def test_the_change_of_the_last_30_days_has_a_plus_when_it_is_positive_and_the_m
         pytest.param(
             ["eodi"],
             ["Leiden"],
-            ', <span class="caption">EODI only</span>',
+            ',</span> <span class="caption">EODI only</span>',
             id="a-source-note-after-a-comma",
         ),
-        pytest.param([], [], "", id="no-note-no-separator"),
+        pytest.param([], [], "</span>", id="no-note-no-separator"),
         pytest.param(
             [],
             ["EODI"],
-            '. <span class="caption">No selected source is counted: each one publishes with a delay or has stopped.</span>',
+            '.</span> <span class="caption">No selected source is counted: each one publishes with a delay or has stopped.</span>',
             id="a-whole-sentence-after-a-full-stop",
         ),
     ],
@@ -449,7 +448,7 @@ def test_the_last_30_days_joins_the_source_note_with_a_comma_and_the_sentence_wi
 
     line = site.tile_lines(shown)["Last 30 days"]
 
-    assert line.endswith(f'<span class="caption">vs. prior 30 days</span>{tail}')
+    assert line.endswith(f'<span class="caption">vs. prior 30 days{tail}')
 
 
 def figures_of(text, div_id):
