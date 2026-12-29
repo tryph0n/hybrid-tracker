@@ -13,3 +13,4 @@ tests
 scripts
 browser_tests
 browser-screenshots
+src/static/plotly-*.min.js*

@@ -196,6 +196,14 @@ For each of them:
 4. Commit together all that the script wrote: the files (both shapes files of the GNSS
    cells), `src/static/NOTICE.txt` and the table in `src/tracker/reference/`.
 
+The points map also draws a plotly.js file that no script writes in the repository. It is a
+copy of the script of the installed `plotly` package, `src/static/plotly-<hash>.min.js`,
+and git ignores it. The image build writes it, and a local start writes it at the first call
+of `ensure_plotly_js` in `tracker.display.plotly_file`. A new version of `plotly` needs no
+action: the name changes with the content, the old file goes, and the CI check of the
+container compares the served file with the package. To write it by hand, run
+`PYTHONPATH=src uv run python -m tracker.display.plotly_file`.
+
 ## Record the dashboard again
 
 Two files show the dashboard in use: `docs/img/dashboard.gif`, the picture of the README,

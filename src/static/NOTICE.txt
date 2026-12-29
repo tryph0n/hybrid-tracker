@@ -1,3 +1,8 @@
+plotly-*.min.js: plotly.js, unchanged. The file is not in the repository: it is a copy of the script of the installed plotly package, written by the image build and by the first local start.
+Source: the `plotly` package of PyPI (https://github.com/plotly/plotly.py); the version of plotly.js is in the header of the file.
+Licence: MIT (https://github.com/plotly/plotly.js/blob/master/LICENSE), Copyright Plotly, Inc.; the header of the file keeps the notice.
+Made again with: PYTHONPATH=src uv run python -m tracker.display.plotly_file
+
 topojson-5475e184ca1e/europe_110m.json: an empty topology for plotly.js, which fetches it
 for the countries map and reads no shape from it. It holds the object of
 each base layer, with no geometry, and no geodata.

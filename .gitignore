@@ -13,3 +13,4 @@ src/tracker/locales/**/*.mo
 browser-screenshots/
 site/
 coverage.json
+src/static/plotly-*.min.js*

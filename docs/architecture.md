@@ -155,6 +155,10 @@ browser fetches in `src/static/`, and their names in a JSON table in
 | `display/country_map.py` | `scripts/make_country_outline.py` | The empty outline that Plotly fetches for the countries map |
 | `gnss_cells.py` | `scripts/make_gnss_cells.py` | The shapes of the GNSS interference cells of both sizes, and the table from each small cell to its larger cell |
 
+The plotly.js file of the points map has a module and no script:
+`display/plotly_file.py` gives its name and writes it in `src/static/` from the
+installed `plotly` package. It is not in the repository.
+
 `gnss_cells.py` is in the kernel, because the data run and the display both read
 its table. See when to run each script in
 [Refresh the map files](app.md#refresh-the-map-files).
