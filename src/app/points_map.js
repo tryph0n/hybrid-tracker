@@ -9,6 +9,9 @@
 /** The longest wait for the tiles of a draw, because a tile may never answer. */
 const TILES_WAIT_MS = 5000;
 
+/** The parts of the view that a reader changes, as plotly.js names them. */
+const VIEW = ["center", "zoom", "bearing", "pitch"];
+
 let library;
 const styles = new Map();
 
@@ -99,6 +102,7 @@ class PointsMap {
 
   async draw({ plotly, figure, config }) {
     const { data, layout } = JSON.parse(figure);
+    const style = JSON.stringify(layout.map.style);
     [this.plotly, layout.map.style] = await Promise.all([
       loadPlotly(plotly),
       loadStyle(layout.map.style),
@@ -108,9 +112,36 @@ class PointsMap {
     this.plot.style.height = `${layout.height}px`;
     layout.width = this.plot.clientWidth || undefined;
 
+    const view = this.view();
+    const hidden = this.hiddenEntries();
     if (JSON.stringify(config) !== this.config) await this.make(layout, config);
+    Object.assign(layout.map, view);
+
     const wait = new Promise((resolve) => setTimeout(resolve, TILES_WAIT_MS));
+    if (style !== this.style && hidden.size) {
+      // plotly.js 4.1 fails on a new style when a trace is hidden: draw it first, with
+      // one point that has no place, so the reader does not see its points.
+      const empty = { lat: [null], lon: [null] };
+      const seen = data.map((t) => (hidden.has(t.uid) ? { ...t, ...empty } : t));
+      await this.change(seen, layout, config, wait);
+    }
+    this.style = style;
+    for (const trace of data) {
+      if (hidden.has(trace.uid)) trace.visible = "legendonly";
+    }
     await this.change(data, layout, config, wait);
+  }
+
+  /** The view to draw: the one that the reader sees, or none for the start view. */
+  view() {
+    const shown = this.plot.layout?.map;
+    return shown && Object.fromEntries(VIEW.map((part) => [part, shown[part]]));
+  }
+
+  /** The `uid` of each trace that the reader hid in the legend. */
+  hiddenEntries() {
+    const traces = this.plot.data ?? [];
+    return new Set(traces.filter((t) => t.visible === "legendonly").map((t) => t.uid));
   }
 
   /**
@@ -121,6 +152,7 @@ class PointsMap {
    */
   async make(layout, config) {
     this.config = undefined;
+    this.style = undefined;
     const map = { ...layout.map, style: { version: 8, sources: {}, layers: [] } };
     await this.plotly.newPlot(this.plot, [{ type: "scattermap" }], { ...layout, map }, config);
     this.config = JSON.stringify(config);

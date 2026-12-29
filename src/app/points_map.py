@@ -54,11 +54,7 @@ def figure_text(fig: go.Figure, dark: bool) -> str:
         dark: True for the dark theme.
     """
     figure = fig.to_plotly_json()
-    figure["layout"] |= {
-        "template": chart_template(dark).to_plotly_json(),
-        # The same value for each figure: plotly.js then keeps what the reader changed.
-        "uirevision": "points-map",
-    }
+    figure["layout"]["template"] = chart_template(dark).to_plotly_json()
     return str(pio.to_json(figure, validate=False, remove_uids=False))
 
 

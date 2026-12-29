@@ -134,8 +134,9 @@ languages (`i18n.py`), the colours (`design.py`, with the helpers of `colours.py
 and the charts (`charts.py`), so check both when you change one of these. `src/app/` adds what needs Streamlit:
 the pages, the widgets and the caches. It draws each chart with `st.plotly_chart`, except
 the points map: `points_map.py` sends the figure to a script, `points_map.js`, which
-changes the same map in the page when a filter changes. Python decides all that the map
-shows, and the script only draws it. `site.py` writes the front page, and
+changes the same map in the page when a filter changes. Python decides the points, the
+basemap and the texts. The script draws them, and gives back what the reader changed on
+the map: the zoom, the place and the hidden entries of the legend. `site.py` writes the front page, and
 `site_charts.py` draws its charts in the light and the dark theme.
 
 `hub.py` reads the published dataset. `FAMILY = "nc"` selects the NonCommercial

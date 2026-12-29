@@ -72,6 +72,11 @@ AIR_AND_SABOTAGE = {
 } | PLAIN
 AIR = {"points": {"domain-air": [1, 3]}, "legend": ["Air"]} | PLAIN
 ESPIONAGE = {"points": {"domain-espionage": [1]}, "legend": ["Espionage"]} | PLAIN
+SABOTAGE_HIDDEN = AIR_AND_SABOTAGE | {
+    "points": {"domain-air": [1, 3]},
+    "hidden": ["Sabotage"],
+}
+
 BASEMAPS = re.compile(f"^{HOST}/land-")
 
 
@@ -232,8 +237,90 @@ def test_the_map_takes_the_width_of_a_smaller_window(page, address):
     )
 
 
+def button(page: Page, name: str):
+    """A button of the map, by the name that the reader gets."""
+    return page.locator(f".st-key-points_map [data-title='{name}']")
+
+
 def toggle_cells(page: Page) -> None:
     page.get_by_test_id("stCheckbox").get_by_text("Cells").click()
+
+
+def click_entry(page: Page, name: str) -> None:
+    """Click an entry of the legend: it hides the points, or shows them again."""
+    page.locator(".legend .traces", has_text=name).locator(".legendtoggle").click()
+
+
+def test_the_language_and_the_theme_change_the_basemap_and_keep_the_view(page, address):
+    events = watch(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    view = move_the_map(page)
+
+    choose(page, "fr")
+    shows(page, AIR_AND_SABOTAGE | {"basemap": "land-light-fr"})
+    assert page.evaluate(VIEW) == view
+    expect(button(page, "Vue de départ")).to_have_count(1)
+    expect(button(page, "Reset view")).to_have_count(0)
+
+    page.emulate_media(color_scheme="dark")
+    choose(page, "Air")
+    shows(page, AIR | {"basemap": "land-dark-fr"})
+    assert page.evaluate(VIEW) == view
+
+    page.emulate_media(color_scheme="light")
+    choose(page, "en")
+    shows(page, AIR)
+    assert page.evaluate(VIEW) == view
+    expect(button(page, "Reset view")).to_have_count(1)
+    assert events == []
+
+
+def test_the_reset_button_goes_to_the_start_view_after_a_change_of_language(
+    page, address
+):
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    start = page.evaluate(VIEW)
+    move_the_map(page)
+    choose(page, "fr")
+    shows(page, AIR_AND_SABOTAGE | {"basemap": "land-light-fr"})
+
+    page.locator(".maplibregl-canvas").hover()
+    button(page, "Vue de départ").click()
+
+    page.wait_for_function(
+        f"(start) => JSON.stringify(({VIEW})()) === JSON.stringify(start)", arg=start
+    )
+
+
+def test_a_hidden_legend_entry_stays_hidden_until_the_reader_shows_it(page, address):
+    events = watch(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    click_entry(page, "Sabotage")
+    shows(page, SABOTAGE_HIDDEN)
+
+    choose(page, "Air")
+    shows(page, AIR)
+    choose(page, "Air and sabotage")
+    shows(page, SABOTAGE_HIDDEN)
+
+    toggle_cells(page)
+    shows(page, SABOTAGE_HIDDEN | {"cells": True})
+    toggle_cells(page)
+    shows(page, SABOTAGE_HIDDEN)
+
+    page.emulate_media(color_scheme="dark")
+    toggle_cells(page)
+    shows(page, SABOTAGE_HIDDEN | {"cells": True, "basemap": "land-dark-en"})
+
+    choose(page, "fr")
+    shows(page, SABOTAGE_HIDDEN | {"cells": True, "basemap": "land-dark-fr"})
+
+    click_entry(page, "Sabotage")
+    shows(page, AIR_AND_SABOTAGE | {"cells": True, "basemap": "land-dark-fr"})
+    assert events == []
 
 
 @pytest.mark.parametrize(
@@ -259,8 +346,10 @@ def test_the_points_show_and_follow_each_change_when_no_tile_comes(
         page.goto(address)
     shows(page, AIR_AND_SABOTAGE)
 
+    click_entry(page, "Sabotage")
+    shows(page, SABOTAGE_HIDDEN)
     choose(page, "fr")
-    shows(page, AIR_AND_SABOTAGE | {"basemap": "land-light-fr"})
+    shows(page, SABOTAGE_HIDDEN | {"basemap": "land-light-fr"})
     choose(page, "Air")
     shows(page, AIR | {"basemap": "land-light-fr"})
 
@@ -299,6 +388,7 @@ def test_a_text_takes_the_place_of_the_map_until_its_files_load(
 def test_a_map_that_cannot_follow_gives_way_to_the_text_and_comes_back(page, address):
     page.goto(address)
     shows(page, AIR_AND_SABOTAGE)
+    view = move_the_map(page)
     page.route(BASEMAPS, lambda route: route.abort())
 
     choose(page, "fr")
@@ -309,6 +399,7 @@ def test_a_map_that_cannot_follow_gives_way_to_the_text_and_comes_back(page, add
 
     shows(page, AIR | {"basemap": "land-light-fr"})
     expect(page.locator(".maplibregl-canvas")).to_be_visible()
+    assert page.evaluate(VIEW) == view
 
 
 def test_a_title_that_holds_html_is_text_in_the_hover_and_does_not_run(page, address):
