@@ -225,7 +225,8 @@ section.latest-block{border:0;padding:0}
 .latest li:first-child{border-top:0}
 .latest .title{font-weight:600}
 div.js-plotly-plot .plotly .maplibregl-cooperative-gesture-screen{background:var(--veil)}
-div.js-plotly-plot .plotly .maplibregl-mobile-message{font-family:$font}
+div.js-plotly-plot .plotly .maplibregl-mobile-message{\
+font-family:$font;padding:0 .5rem;text-align:center;text-wrap:balance}
 .button{display:inline-block;margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;\
 background:var(--primary);color:var(--button-text);text-decoration:none}
 summary{cursor:pointer}
@@ -245,8 +246,9 @@ footer{margin-top:2rem;font-size:.875rem}
 
 The rules of the hint of the map (`maplibregl-...`) name the classes of Plotly too,
 because plotly.js adds its rules after this sheet. With one class, the veil of MapLibre
-would win, which is too light for 4.5:1 over the light land, and so would the font that
-Plotly gives to each `div` of a chart.
+would win, which is too light for 4.5:1 over the light land, and so would the font and
+the zero padding that Plotly gives to each `div` of a chart. The hint is centred, because
+the French one takes two lines on a narrow phone, of about the same length (`balance`).
 """
 
 
