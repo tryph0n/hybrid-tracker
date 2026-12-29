@@ -22,7 +22,7 @@ const styles = new Map();
  * theirs, of another version. The map keeps its own reference, because another chart
  * can replace the name later. After a failure, the next call loads the file again.
  */
-function loadPlotly(url) {
+function loadPlotly({ url, version }) {
   library ??= new Promise((resolve, reject) => {
     const script = document.createElement("script");
     const fail = () => {
@@ -31,8 +31,10 @@ function loadPlotly(url) {
       reject(new Error(`${url} did not load`));
     };
     script.src = url;
-    // A file that is not plotly.js, for example the page of a proxy, loads too.
-    script.onload = () => (window.Plotly ? resolve(window.Plotly) : fail());
+    // A file that is not plotly.js, for example the page of a proxy, loads too. The name
+    // can then hold the library of another chart.
+    script.onload = () =>
+      window.Plotly?.version === version ? resolve(window.Plotly) : fail();
     script.onerror = fail;
     document.head.append(script);
   });
@@ -47,12 +49,13 @@ function loadPlotly(url) {
  */
 async function loadStyle(style) {
   if (typeof style !== "string") return style;
-  if (!styles.has(style)) {
-    const answer = await fetch(style);
-    if (!answer.ok) throw new Error(`${style} answered ${answer.status}`);
-    styles.set(style, await answer.text());
-  }
-  return JSON.parse(styles.get(style));
+  if (styles.has(style)) return JSON.parse(styles.get(style));
+  const answer = await fetch(style);
+  if (!answer.ok) throw new Error(`${style} answered ${answer.status}`);
+  const text = await answer.text();
+  const parsed = JSON.parse(text);
+  styles.set(style, text); // Only now: a file that is not JSON must load again.
+  return parsed;
 }
 
 class PointsMap {

@@ -13,7 +13,8 @@ texts. The script (`points_map.js`) only draws them. It gets one object:
   plotly.js never changes the data that Streamlit keeps.
 - `config`: the config of plotly.js, equal at each call in one language, because
   plotly.js builds the map again when it changes.
-- `plotly`: the URL of the plotly.js file.
+- `plotly`: the URL of the plotly.js file, and its version, by which the script knows
+  its library from the one of another chart.
 - `alt`: the accessible name.
 - `failure`: the text that the script shows when it cannot draw the map.
 """
@@ -24,6 +25,7 @@ from typing import Any
 import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
+from plotly.offline import get_plotlyjs_version
 
 from app.blocks import session_theme, static_file_url
 from tracker.display.charts import CHART_BUTTONS_REMOVED
@@ -75,7 +77,10 @@ def draw_points_map(fig: go.Figure, *, config: dict[str, Any], alt: str) -> None
                 "displaylogo": False,
                 "modeBarButtonsToRemove": CHART_BUTTONS_REMOVED,
             },
-            "plotly": static_file_url(ensure_plotly_js()),
+            "plotly": {
+                "url": static_file_url(ensure_plotly_js()),
+                "version": get_plotlyjs_version(),
+            },
             "alt": alt,
             "failure": gettext(
                 "The map cannot be shown. To try again, change a filter or reload "

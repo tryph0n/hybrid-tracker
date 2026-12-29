@@ -1362,7 +1362,7 @@ msgstr ""
 msgid "Use the filters."
 msgstr ""
 
-#: src/app/points_map.py:81
+#: src/app/points_map.py:86
 msgid "The map cannot be shown. To try again, change a filter or reload the page."
 msgstr ""
 

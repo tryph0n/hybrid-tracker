@@ -377,7 +377,20 @@ def test_the_points_show_and_follow_each_change_when_no_tile_comes(
             id="plotly-another-file",
         ),
         pytest.param(
+            PLOTLY_FILE,
+            lambda route: route.fulfill(
+                body="window.Plotly = {version: '4.3.0'}",
+                content_type="text/javascript",
+            ),
+            id="plotly-another-version",
+        ),
+        pytest.param(
             BASEMAPS, lambda route: route.fulfill(status=404), id="no-basemap-file"
+        ),
+        pytest.param(
+            BASEMAPS,
+            lambda route: route.fulfill(body="<html>"),
+            id="basemap-another-file",
         ),
     ],
 )
