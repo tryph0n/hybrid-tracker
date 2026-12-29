@@ -81,7 +81,7 @@ function noteMapError(error) {
  *
  * - `status`: the sign of loading over the map, or the text in the place of the map.
  * - `figure`: what a screen reader finds, once. It holds `plot`, the element of plotly.js,
- *   and during a draw `cover`, a picture of the former map.
+ *   and a picture over it: `cover` during a draw, `paper` during a print.
  */
 class PointsMap {
   constructor(parent) {
@@ -89,6 +89,7 @@ class PointsMap {
     Object.assign(this.place.style, {
       display: "grid",
       gridTemplateColumns: "minmax(0, 1fr)",
+      breakInside: "avoid", // A map cut between two printed pages is hard to read.
     });
     this.status = document.createElement("p");
     this.status.setAttribute("role", "status");
@@ -125,6 +126,10 @@ class PointsMap {
     this.say("");
     this.resizes = new ResizeObserver(() => this.fit());
     this.resizes.observe(this.plot);
+    this.listening = new AbortController();
+    const { signal } = this.listening;
+    window.addEventListener("beforeprint", () => this.print(), { signal });
+    window.addEventListener("afterprint", () => this.paper?.remove(), { signal });
   }
 
   /** Show new data. During a draw they wait, and only the last ones are drawn. */
@@ -319,11 +324,32 @@ class PointsMap {
     await new Promise((resolve) => this.map.once("moveend", resolve));
   }
 
+  /** Put a picture of the map over it, which no mouse, keyboard or screen reader finds. */
+  picture() {
+    const picture = this.plot.cloneNode(true);
+    picture.inert = true;
+    Object.assign(picture.style, { position: "absolute", inset: "0", zIndex: 1 });
+    // A canvas of WebGL can be read only in the task that draws it.
+    this.map.redraw();
+    const canvas = this.map.getCanvas();
+    const copy = picture.querySelector(`.${canvas.classList[0]}`);
+    copy.getContext("2d").drawImage(canvas, 0, 0);
+    // Before the map: the two legends have the same ids, and the first one counts.
+    this.plot.before(picture);
+    return picture;
+  }
+
+  /** Give a print its map: the browser prints a canvas of WebGL empty. */
+  print() {
+    // During a draw, the cover is there. With the text of a failure, there is no map.
+    if (this.map && this.size().width && !this.cover) this.paper = this.picture();
+  }
+
   /**
-   * Put a picture of the map over it, so that the reader sees no half-drawn map.
+   * Cover the map with its picture, so that the reader sees no half-drawn map.
    *
-   * The picture and the map are inert: no mouse, finger, keyboard or screen reader gets
-   * to them. A first map, or one that the text replaced, has nothing to show.
+   * The map under it is inert too. A first map, or one that the text replaced, has
+   * nothing to show.
    */
   hide() {
     if (!this.map) return;
@@ -333,17 +359,9 @@ class PointsMap {
     if (!size.width) return;
     const { activeElement } = document;
     if (this.plot.contains(activeElement)) this.focused = activeElement;
-    this.cover = this.plot.cloneNode(true);
-    this.cover.inert = this.plot.inert = true;
-    Object.assign(this.cover.style, { position: "absolute", inset: "0", zIndex: 1 });
-    // A canvas of WebGL can be read only in the task that draws it.
-    this.map.redraw();
-    const canvas = this.map.getCanvas();
-    const picture = this.cover.querySelector(`.${canvas.classList[0]}`);
-    picture.getContext("2d").drawImage(canvas, 0, 0);
-    // Before the map: the two legends have the same ids, and the first one counts.
-    this.plot.before(this.cover);
+    this.cover = this.picture();
     this.coverSize = size;
+    this.plot.inert = true;
   }
 
   /** Show the map again, and give the focus back to its element. */
@@ -436,6 +454,7 @@ class PointsMap {
     this.next = undefined;
     clearTimeout(this.late);
     this.resizes.disconnect();
+    this.listening.abort();
     this.plotly?.purge(this.plot);
     this.box.remove();
   }

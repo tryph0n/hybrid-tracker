@@ -11,10 +11,12 @@ import json
 import math
 import re
 import time
+import zlib
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from itertools import groupby
 from pathlib import Path
+from typing import Any
 
 import pytest
 from checks import background_of, colour_of, watch
@@ -533,6 +535,39 @@ def note_times(page: Page) -> None:
         note("figure", "data", {attributeFilter: ["aria-label"]});
         note("status", "sign", {childList: true});
     }""")
+
+
+def printed_images(paper: bytes, width: int, height: int) -> list[Image.Image]:
+    """The images of this size in a PDF of Chromium."""
+    head = rb"/Width %d\s/Height %d\s/ColorSpace \[[^]]*\][^>]*>>\s*stream\r?\n"
+    starts = [found.end() for found in re.finditer(head % (width, height), paper)]
+    return [
+        Image.frombytes(
+            "RGB", (width, height), zlib.decompressobj().decompress(paper[start:])
+        )
+        for start in starts
+    ]
+
+
+def colours_in_the_middle(picture: Image.Image) -> list[tuple[int, Any]]:
+    """The number of pixels of each colour, with no button and no text over the map."""
+    middle = picture.crop((0, 100, picture.width, 400))
+    return sorted(middle.getcolors(picture.width * picture.height) or [])
+
+
+def test_a_printed_page_shows_the_map_and_leaves_no_picture_of_it(page, address):
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    canvas = page.locator(".maplibregl-canvas")
+    seen = Image.open(io.BytesIO(canvas.screenshot())).convert("RGB")
+    size = page.evaluate(f"[{MAP}.getCanvas().width, {MAP}.getCanvas().height]")
+
+    paper = page.pdf(print_background=True)
+
+    # The screenshot can start one pixel higher, so the colours are compared.
+    maps = [colours_in_the_middle(one) for one in printed_images(paper, *size)]
+    assert colours_in_the_middle(seen) in maps
+    expect(canvas).to_have_count(1)
 
 
 def filter_with_no_mouse(page: Page) -> None:
