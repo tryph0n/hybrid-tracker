@@ -12,16 +12,23 @@ import numpy as np
 import pandas as pd
 import pytest
 from PIL import Image
+from plain_map import (
+    HOST,
+    LAND,
+    MAP,
+    WAIT_MS,
+    answer_map_file,
+    hover_at,
+    incidents,
+    land_style,
+    position,
+)
 from playwright.sync_api import Browser, Page, Route
 
 from tracker import gnss_cells
 from tracker.display import charts, gnss_coarse, gnss_look
 from tracker.display.colours import blend
-from tracker.paths import STATIC_DIR
 
-HOST = "http://map.test"
-WAIT_MS = 20_000
-LAND = "#808080"
 CENTRE_CELL = "841fb41ffffffff"
 """The small cell at the centre of its larger cell, west of Paris."""
 CENTRE = (2.0025, 49.2005)
@@ -30,7 +37,6 @@ INCIDENT_CELL = "841fabdffffffff"
 INCIDENT = (10.2061, 49.3411)
 NO_DATA = (-6.0, 49.2)
 
-MAP = "document.getElementById('map')._fullLayout.map._subplot.map"
 DRAWN = f"""() => {{
     const plot = document.getElementById('map');
     const map = plot && plot._fullLayout && plot._fullLayout.map._subplot
@@ -39,10 +45,6 @@ DRAWN = f"""() => {{
         && map.getStyle().layers.filter((x) => x.id.startsWith('plotly-trace')).length > 2;
 }}"""
 """True when the map has its cells, its hover trace and its incident."""
-POSITION = (
-    f"([lon, lat]) => {{ const p = {MAP}.project([lon, lat]); return [p.x, p.y]; }}"
-)
-HOVER = "() => [...document.querySelectorAll('.hovertext')].map((n) => n.textContent).join()"
 
 OpenMap = Callable[..., Page]
 
@@ -65,42 +67,17 @@ def map_page(dark: bool, zoom: float) -> str:
             "days_with_data": 30,
         }
     )
-    basemap = {
-        "version": 8,
-        "sources": {},
-        "glyphs": HOST + "/{fontstack}/{range}.pbf",
-        "layers": [
-            {"id": "land", "type": "background", "paint": {"background-color": LAND}},
-            {
-                "id": gnss_look.look(dark).below,
-                "type": "background",
-                "paint": {"background-opacity": 0},
-            },
-        ],
-    }
     table = gnss_cells.read_table()
     layer = charts.GnssLayer(
-        rows, f"{HOST}/{table['file']}", f"{HOST}/{table['coarse_file']}", basemap
+        rows,
+        f"{HOST}/{table['file']}",
+        f"{HOST}/{table['coarse_file']}",
+        land_style(dark),
     )
     theme = charts.theme_of(dark, "#ffffff", "#000000", "#888888")
-    located = pd.DataFrame(
-        {
-            "cluster_id": ["1"],
-            "lon": INCIDENT[0],
-            "lat": INCIDENT[1],
-            "date": pd.Timestamp("2026-01-01"),
-            "title": "A drone over a port",
-            "place": "Somewhere",
-            "date_precision": "day",
-            "geo_precision": "exact",
-            "category_label": "Drone",
-            "drone_presence_label": "",
-            "attribution_label": "",
-            "attributed_by_label": "",
-            "actor_names": "",
-        }
+    located, in_domain = incidents(
+        [("A drone over a port", next(iter(theme.colors)), *INCIDENT)]
     )
-    in_domain = pd.DataFrame({"cluster_id": ["1"], "value": [next(iter(theme.colors))]})
     fig = charts.points_map(located, in_domain, theme, "", "Font", layer)
     fig.update_layout(
         map={"zoom": zoom, "center": {"lon": CENTRE[0], "lat": CENTRE[1]}},
@@ -120,12 +97,10 @@ def open_map(browser: Browser) -> Iterator[OpenMap]:
             name = route.request.url.rsplit("/", 1)[-1]
             if name == "":
                 route.fulfill(body=map_page(dark, zoom), content_type="text/html")
-            elif name.endswith(".geojson") and name != missing:
-                route.fulfill(path=STATIC_DIR / name)
-            elif name.endswith(".pbf"):
-                route.fulfill(body=b"")
-            else:
+            elif name == missing:
                 route.fulfill(status=404)
+            else:
+                answer_map_file(route)
 
         page = context.new_page()
         page.route(re.compile(".*"), answer)
@@ -135,14 +110,6 @@ def open_map(browser: Browser) -> Iterator[OpenMap]:
 
     yield open_one
     context.close()
-
-
-def position(page: Page, place: tuple[float, float]) -> tuple[float, float]:
-    """The pixel of a place on the page."""
-    box = page.locator(".maplibregl-canvas").bounding_box()
-    assert box
-    x, y = page.evaluate(POSITION, place)
-    return box["x"] + x, box["y"] + y
 
 
 def colour_at(page: Page, place: tuple[float, float]) -> tuple[int, ...]:
@@ -157,15 +124,6 @@ def fill_on_land(level: gnss_look.Level, dark: bool) -> object:
     look = gnss_look.look(dark)
     mixed = blend(look.fills[level], LAND, look.alpha)
     return pytest.approx([int(mixed[i : i + 2], 16) for i in (1, 3, 5)], abs=2)
-
-
-def hover_at(page: Page, place: tuple[float, float]) -> str:
-    """The text of the hover at a place."""
-    x, y = position(page, place)
-    page.mouse.move(x - 5, y - 5)
-    page.mouse.move(x, y, steps=3)
-    page.wait_for_selector(".hovertext", timeout=WAIT_MS)
-    return str(page.evaluate(HOVER))
 
 
 @pytest.mark.parametrize("dark", [False, True])
