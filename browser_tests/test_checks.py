@@ -61,6 +61,11 @@ def test_a_whole_app_passes(browser, serve):
             "1 of 1 chart elements hold no drawn chart",
         ),
         (
+            "points_map_app.py",
+            "light",
+            "1 of 1 chart elements hold no drawn chart",
+        ),
+        (
             "ok_app.py",
             "dark",
             f"background rgb(255, 255, 255) is not the dark theme ({background_of('dark')})",

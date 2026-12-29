@@ -432,6 +432,13 @@ def test_no_file_of_the_app_uses_a_custom_component_of_streamlit():
     )
 
 
+def test_the_module_of_the_exception_still_uses_a_custom_component():
+    assert COMPONENT_EXCEPTION in components_users(SRC), (
+        f"{COMPONENT_EXCEPTION} no longer uses a component: remove the exception from "
+        "record 0005 and from this file."
+    )
+
+
 @pytest.mark.parametrize(
     "source",
     [

@@ -1,0 +1,83 @@
+"""The points map, drawn by a component that keeps it in the page.
+
+`st.plotly_chart` makes a new map at each change of a filter, so the reader loses the
+zoom, the place and the hidden legend entries. This component updates the map in place.
+It is the one exception of record 0005 ("Custom CSS"): the page calls `draw_points_map`,
+and only this module knows how the map gets to the browser, so `st.plotly_chart` can
+take its place when Streamlit keeps the map by itself.
+
+This module decides all that the map shows: the traces, the look, the buttons and the
+texts. The script (`points_map.js`) only draws them. It gets one object:
+
+- `figure`: the figure as a JSON text. A text is parsed again for each draw, so
+  plotly.js never changes the data that Streamlit keeps.
+- `config`: the config of plotly.js, equal at each call in one language, because
+  plotly.js builds the map again when it changes.
+- `plotly`: the URL of the plotly.js file.
+- `alt`: the accessible name.
+"""
+
+from pathlib import Path
+from typing import Any
+
+import plotly.graph_objects as go
+import plotly.io as pio
+import streamlit as st
+
+from app.blocks import session_theme, static_file_url
+from tracker.display.charts import CHART_BUTTONS_REMOVED
+from tracker.display.design import chart_template
+from tracker.display.plotly_file import ensure_plotly_js
+
+COMPONENT = st.components.v2.component(
+    "points_map",
+    js=Path(__file__).with_suffix(".js").read_text(encoding="utf-8"),
+    isolate_styles=False,
+)
+"""The component, registered once, when the module is imported.
+
+It is in the page itself, not in a shadow root, so that the browser checks and
+`scripts/measure_memory.py` see the map as they see the other charts.
+"""
+
+
+def figure_text(fig: go.Figure, dark: bool) -> str:
+    """The figure as the JSON text that the script draws, in the look of the other charts.
+
+    The figure comes from a cache that the sessions share, so it is not changed.
+
+    Args:
+        fig: The figure. Each trace has a `uid`, which the text keeps: plotly.js pairs
+            the traces of two figures by it.
+        dark: True for the dark theme.
+    """
+    figure = fig.to_plotly_json()
+    figure["layout"] |= {
+        "template": chart_template(dark).to_plotly_json(),
+        # The same value for each figure: plotly.js then keeps what the reader changed.
+        "uirevision": "points-map",
+    }
+    return str(pio.to_json(figure, validate=False, remove_uids=False))
+
+
+def draw_points_map(fig: go.Figure, *, config: dict[str, Any], alt: str) -> None:
+    """Draw the points map; the next call of the page updates the same map.
+
+    Args:
+        fig: The figure of `charts.points_map`.
+        config: The config of the charts, from `charts.chart_config`.
+        alt: The accessible name of the map.
+    """
+    COMPONENT(
+        key="points_map",
+        data={
+            "figure": figure_text(fig, session_theme().dark),
+            "config": {
+                **config,
+                "displaylogo": False,
+                "modeBarButtonsToRemove": CHART_BUTTONS_REMOVED,
+            },
+            "plotly": static_file_url(ensure_plotly_js()),
+            "alt": alt,
+        },
+    )

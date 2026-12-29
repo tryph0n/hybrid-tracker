@@ -37,6 +37,7 @@ Tests check each of these rules:
 | On the pages of text, pass `width=TEXT_WIDTH` to each `st.markdown` and `st.caption`. | A line stays near 80 characters, the limit of WCAG 2.2, 1.4.8. | `tests/test_layers.py`, for the pages in its list `TEXT_PAGES` |
 | Give each chart and each table a name with `alt`. | A screen reader says the name. | `tests/test_accessible_names.py` |
 | Send CSS only as [record 0005](decisions/0005-pages-and-design.md#custom-css) allows. | A colour set in CSS fits one theme only, and a selector on the inside of Streamlit can break at an upgrade. | `tests/test_css.py` |
+| Draw the points map with `draw_points_map` of `src/app/points_map.py`. Call no component elsewhere. | It is the one component that [record 0005](decisions/0005-pages-and-design.md#custom-css) accepts, and one call to change when Streamlit keeps the map by itself. | `tests/test_css.py` |
 | End a page with `return`, never with `st.stop`. | The footer is drawn after the page. | `tests/test_app.py` |
 
 ## Add a page

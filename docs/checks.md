@@ -70,7 +70,10 @@ committed. Then give the address of the app to `--base-url`.
 
 `browser_tests/test_front_page.py` needs no running app: it builds the front page
 from sample events and serves it. `browser_tests/test_gnss_map.py` needs none either: it
-draws the points map with the GNSS layer on a plain land.
+draws the points map with the GNSS layer on a plain land. The tests of
+`browser_tests/test_points_map.py` start a small app with invented incidents, and check
+that the map stays in the page when a filter changes. Only its last test opens the
+Geography page of the running app.
 
 ### Correct a contrast fault
 

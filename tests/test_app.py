@@ -24,7 +24,7 @@ import pyarrow as pa
 import pytest
 import streamlit as st
 from babel.messages.pofile import read_po
-from colour_helpers import config_theme
+from colour_helpers import config_colours, config_theme
 from conftest import (
     APP,
     EVENT_SOURCES,
@@ -42,7 +42,14 @@ from conftest import (
     recorded_payloads,
     set_hub_fakes,
 )
-from figure_helpers import decoded, marker_count
+from figure_helpers import (
+    POINTS_MAP,
+    decoded,
+    drawn_charts,
+    marker_count,
+    points_map_data,
+    points_map_figure,
+)
 from streamlit.dataframe_util import convert_arrow_bytes_to_pandas_df
 from streamlit.elements.lib import policies
 from streamlit.proto.Block_pb2 import Block
@@ -347,7 +354,7 @@ def test_every_chart_is_coloured_by_domain(sample_data_dir):
     names = {trace.name for trace in chart(at, 0).data}
     assert names == {"Air", "Espionage", "Information", "Sabotage", "Violence"}
     open_page(at, "map")
-    assert legend_names(chart(at, 0)) == ["Air"]
+    assert legend_names(points_map_figure(at)) == ["Air"]
 
 
 NONE_LABEL = "No attribution in the source"
@@ -356,7 +363,7 @@ HOVER_LABELS = ("Date", "Place", "Category", "Attribution", "Attributed by", "Ac
 
 def hovers(at: AppTest) -> list[str]:
     """The hover text of every marker of the points map."""
-    return [text for trace in chart(at, 0).data for text in trace.hovertext]
+    return [text for trace in points_map_figure(at).data for text in trace.hovertext]
 
 
 def single_hovers(at: AppTest) -> list[dict[str, str]]:
@@ -1090,7 +1097,7 @@ def test_a_place_of_three_incidents_and_four_singles_draw_seven_points(
     sample_data_dir,
 ):
     share_places(3)
-    assert marker_count(chart(run_map(), 0)) == 7
+    assert marker_count(points_map_figure(run_map())) == 7
 
 
 def place_selector(at: AppTest):
@@ -1151,7 +1158,7 @@ def test_the_place_selector_and_its_table_sit_under_the_card_of_the_points_map(
         for block in bordered_blocks(at.main)
         if block.children[0].value.endswith("incidents at a place")
     )
-    assert any(item.type == "plotly_chart" for item in card.children.values())
+    assert any(item.type == POINTS_MAP for item in card.children.values())
     for kind in ("selectbox", "dataframe"):
         found = ancestors_of(at, kind)
         assert found
@@ -1204,7 +1211,7 @@ def test_the_marker_counts_add_up_to_the_located_incidents_after_a_domain_filter
     at.multiselect(key="domains").set_value(["espionage"]).run()
     located = int(re.search(r"(\d+) at a place", captions(at))[1])
     assert located == 2
-    assert marker_count(chart(at, 0)) == located
+    assert marker_count(points_map_figure(at)) == located
 
 
 def hover_values(at: AppTest, label: str) -> list:
@@ -1312,7 +1319,7 @@ def test_adding_a_domain_back_selects_its_categories_again(
     assert incident_count(at) == before
     open_page(at, "map")
     assert not any("has coordinates" in text for text in info_texts(at))
-    assert legend_names(chart(at, 0)) == ["Air"]
+    assert legend_names(points_map_figure(at)) == ["Air"]
     assert "also had its value set via the Session State API" not in caplog.text
 
 
@@ -1356,6 +1363,7 @@ def test_where_text_follows_the_sources_and_domain_filters(sample_data_dir):
         "8 incidents: 0 at a place, 7 in a country only (bars), "
         "1 at sea only" in captions(at)
     )
+    assert not at.get(POINTS_MAP)
     assert len(at.get("plotly_chart")) == 2
     assert not any("OpenStreetMap" in text for text in captions(at))
     at.multiselect(key="sources").set_value(["eodi", "leiden"]).run()
@@ -1664,12 +1672,12 @@ def app_state(at: AppTest, downloads: list | None = None) -> dict:
     state = {
         "figures": metrics(at),
         "incidents": incident_count(at),
-        "charts": [item.proto.spec for item in at.get("plotly_chart")],
+        "charts": drawn_charts(at),
         "texts": captions(at) + " ".join(info_texts(at)),
     }
     open_page(at, "map")
     state |= {
-        "map_charts": [item.proto.spec for item in at.get("plotly_chart")],
+        "map_charts": drawn_charts(at),
         "map_texts": captions(at) + " ".join(info_texts(at)),
     }
     open_page(at, "events")
@@ -2273,7 +2281,7 @@ def test_an_incident_in_two_domains_has_one_marker_with_the_colour_of_several_do
     place = (eodi.loc[BROGEL_EODI, "lat"], eodi.loc[BROGEL_EODI, "lon"])
     markers = {
         trace.name: point
-        for trace in chart(at, 0).data
+        for trace in points_map_figure(at).data
         for point in zip(decoded(trace.lat), decoded(trace.lon), strict=True)
         if point == place
     }
@@ -2656,7 +2664,7 @@ def test_the_split_line_and_the_line_under_the_map(map_page):
     assert split_line_of(at) == (
         "18 incidents: 8 at a place (map), 9 in a country only (bars), 1 at sea only"
     )
-    assert marker_count(chart(at, 0)) == 8
+    assert marker_count(points_map_figure(at)) == 8
 
 
 def hover_text(at):
@@ -2790,7 +2798,7 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
         *WHERE_TILE_KINDS,
         "flex_container",
         "subheader",
-        "plotly_chart",
+        POINTS_MAP,
         "markdown",
         "caption",
         "page_link",
@@ -2821,11 +2829,10 @@ def test_the_points_map_comes_before_the_bars_and_the_next_header(map_page):
     assert section[39].value.startswith(BARS_LIMIT)
     assert section[44].value == "Incidents per country"
     assert [s.key for s in at.segmented_control if s.key != "language"] == []
-    assert len(at.get("plotly_chart")) == 3
     assert section[25].value.startswith(
         ":small[[OpenFreeMap](https://openfreemap.org) "
     )
-    map_figure = pio.from_json(section[24].proto.spec)
+    map_figure = points_map_figure(at)
     assert pio.from_json(section[38].proto.spec) == bars_chart(at)
     assert any(trace.type == "scattermap" for trace in map_figure.data)
     assert all(trace.type != "bar" for trace in map_figure.data)
@@ -2993,16 +3000,8 @@ def test_each_segment_has_the_colour_of_its_domain_in_each_theme(sample_data_dir
 def map_and_credit(at: AppTest):
     """The points map figure and the element right after it."""
     elements = list(at.main)
-    (n,) = [
-        n
-        for n, element in enumerate(elements)
-        if element.type == "plotly_chart"
-        and any(
-            trace.type == "scattermap"
-            for trace in pio.from_json(element.proto.spec).data
-        )
-    ]
-    return pio.from_json(elements[n].proto.spec), elements[n + 1]
+    (n,) = [n for n, element in enumerate(elements) if element.type == POINTS_MAP]
+    return points_map_figure(at), elements[n + 1]
 
 
 def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
@@ -3019,6 +3018,10 @@ def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
         map_figure, caption = map_and_credit(at)
         colours = config_theme(theme == "dark").colors
         assert map_figure.data
+        template = map_figure.layout.template.layout
+        assert (
+            template.paper_bgcolor == config_colours(theme == "dark")["backgroundColor"]
+        )
         colours["Several domains"] = config_theme(theme == "dark").ink
         for trace in map_figure.data:
             assert trace.marker.color == colours[trace.name]
@@ -3349,9 +3352,9 @@ def test_a_second_session_with_the_same_filters_builds_no_figure(
     sample_data_dir, built_figures
 ):
     first = run_app()
-    first_specs = [item.proto.spec for item in first.get("plotly_chart")]
+    first_charts = drawn_charts(first)
     open_page(first, "map")
-    first_specs += [item.proto.spec for item in first.get("plotly_chart")]
+    first_charts += drawn_charts(first)
     assert set(built_figures) == {
         "timeline",
         "domain_mix",
@@ -3361,11 +3364,11 @@ def test_a_second_session_with_the_same_filters_builds_no_figure(
     }
     built_figures.clear()
     second = run_app()
-    second_specs = [item.proto.spec for item in second.get("plotly_chart")]
+    second_charts = drawn_charts(second)
     open_page(second, "map")
-    second_specs += [item.proto.spec for item in second.get("plotly_chart")]
+    second_charts += drawn_charts(second)
     assert not built_figures
-    assert second_specs == first_specs
+    assert second_charts == first_charts
 
 
 def test_a_domain_change_builds_the_three_figures_again(sample_data_dir, built_figures):
@@ -3681,7 +3684,7 @@ def test_each_chart_sits_in_a_card_and_no_table_does(
     at = open_page(run_app(), path)
     assert not at.exception
     assert not any(bordered_blocks(card) for card in bordered_blocks(at.main))
-    drawn = ancestors_of(at, "plotly_chart")
+    drawn = ancestors_of(at, "plotly_chart") + ancestors_of(at, POINTS_MAP)
     assert len(drawn) >= charts
     assert all(frame in parents for parents in drawn)
     tables = ancestors_of(at, "dataframe")
@@ -3693,10 +3696,7 @@ def test_each_chart_sits_in_a_card_and_no_table_does(
     ("page", "charts"), [("default_page", 2), ("map_page", 3)], ids=["overview", "map"]
 )
 def test_every_chart_turns_scroll_zoom_off(request, page, charts):
-    configs = [
-        json.loads(item.proto.config)
-        for item in request.getfixturevalue(page).get("plotly_chart")
-    ]
+    configs = [config for _, config in drawn_charts(request.getfixturevalue(page))]
     assert len(configs) == charts
     assert all(config["scrollZoom"] is False for config in configs)
 
@@ -3819,7 +3819,7 @@ def year_dated_reading(at: AppTest) -> dict:
         "notes": [text for text in body_notes(at) if "left out of the bars" in text],
     }
     open_page(at, "map")
-    return reading | {"markers": marker_count(chart(at, 0))}
+    return reading | {"markers": marker_count(points_map_figure(at))}
 
 
 def test_a_year_dated_incident_counts_and_shows_on_the_map_but_in_no_bar(
@@ -4187,8 +4187,8 @@ def chart_and_option_texts(at: AppTest) -> list[str]:
     for kind in ("selectbox", "multiselect", "radio", "segmented_control"):
         for widget in at.get(kind):
             found += [str(option) for option in widget.options]
-    for index in range(len(at.get("plotly_chart"))):
-        fig = chart(at, index)
+    for text, _ in drawn_charts(at):
+        fig = pio.from_json(text)
         found.append(fig.layout.title.text)
         for name, axis in fig.layout.to_plotly_json().items():
             if name.startswith(("xaxis", "yaxis")):
@@ -6089,7 +6089,7 @@ def test_the_layer_is_off_by_default_and_the_map_has_no_layer_trace(
 
     (toggle,) = layer_toggles(at)
     assert toggle.value is False
-    assert not [t for t in chart(at, 0).data if t.type == "choroplethmap"]
+    assert not [t for t in points_map_figure(at).data if t.type == "choroplethmap"]
     assert not at.warning
 
 
@@ -6098,21 +6098,21 @@ def test_turning_the_layer_on_shows_the_trace_the_legend_and_the_warning_and_off
 ):
     serve_layer(monkeypatch, "all")
     at = run_map()
-    before = at.get("plotly_chart")[0].proto.spec
-    off_traces = [t.to_plotly_json() for t in chart(at, 0).data]
+    before = points_map_data(at)
+    off_traces = [t.to_plotly_json() for t in points_map_figure(at).data]
     off_page = (metrics(at), [h.value for h in at.subheader])
 
     layer_toggles(at)[0].set_value(True).run()
 
     assert not at.exception
-    first = chart(at, 0).data[0]
+    first = points_map_figure(at).data[0]
     assert first.type == "choroplethmap"
     table = gnss_cells.read_table()
     small, larger = (
         charts.static_url(table[key], "") for key in ("file", "coarse_file")
     )
     assert first.geojson == small
-    style = chart(at, 0).layout.map.style
+    style = points_map_figure(at).layout.map.style
     assert style["sources"]["gnss-small"]["data"] == small
     assert style["sources"]["gnss-larger"]["data"] == larger
     assert (
@@ -6122,12 +6122,12 @@ def test_turning_the_layer_on_shows_the_trace_the_legend_and_the_warning_and_off
     assert "one aircraft-hour with low navigation quality" in legend
     assert not [m for m in at.markdown if "Low: under" in m.value]
     assert len(at.warning) == 1
-    assert [t.to_plotly_json() for t in chart(at, 0).data[1:]] == off_traces
+    assert [t.to_plotly_json() for t in points_map_figure(at).data[1:]] == off_traces
     assert (metrics(at), [h.value for h in at.subheader]) == off_page
 
     layer_toggles(at)[0].set_value(False).run()
 
-    assert at.get("plotly_chart")[0].proto.spec == before
+    assert points_map_data(at) == before
     assert not at.warning
 
 
@@ -6143,7 +6143,7 @@ def layer_card(at: AppTest):
     (card,) = [
         block
         for block in bordered_blocks(page_column(at))
-        if any(child.type == "plotly_chart" for child in block.children.values())
+        if any(child.type == POINTS_MAP for child in block.children.values())
         and any(layer_row(child) for child in block.children.values())
     ]
     return card
@@ -6172,7 +6172,7 @@ def test_the_toggle_of_the_layer_is_between_the_heading_of_the_card_and_the_map(
 
     at = run_map()
 
-    assert layer_card_types(at)[:3] == ["subheader", "flex_container", "plotly_chart"]
+    assert layer_card_types(at)[:3] == ["subheader", "flex_container", POINTS_MAP]
     assert layer_row_types(at) == ["toggle"]
     assert not key_bodies(at)
 
@@ -6186,7 +6186,7 @@ def test_the_key_follows_the_toggle_with_the_fills_of_the_theme_and_goes_when_it
     at.context["theme"] = theme
     at.run()
     open_page(at, "map")
-    before = (at.get("plotly_chart")[0].proto.spec, layer_card_types(at))
+    before = (points_map_data(at), layer_card_types(at))
 
     layer_toggles(at)[0].set_value(True).run()
 
@@ -6211,7 +6211,7 @@ def test_the_key_follows_the_toggle_with_the_fills_of_the_theme_and_goes_when_it
     layer_toggles(at)[0].set_value(False).run()
 
     assert not key_bodies(at)
-    assert (at.get("plotly_chart")[0].proto.spec, layer_card_types(at)) == before
+    assert (points_map_data(at), layer_card_types(at)) == before
 
 
 def test_the_french_key_and_text_word_the_outline_with_the_real_catalogue(
@@ -6374,7 +6374,7 @@ def test_the_warning_gives_the_days_that_the_data_run_reads_again(
 def test_the_page_has_no_toggle_and_the_same_map_when_the_shapes_file_is_missing(
     sample_data_dir, monkeypatch, tmp_path, caplog
 ):
-    plain = run_map().get("plotly_chart")[0].proto.spec
+    plain = points_map_data(run_map())
     serve_layer(monkeypatch, "all")
     monkeypatch.setattr(gnss_view, "STATIC_DIR", tmp_path)
     st.cache_resource.clear()
@@ -6383,7 +6383,7 @@ def test_the_page_has_no_toggle_and_the_same_map_when_the_shapes_file_is_missing
         at = run_map()
 
     assert not layer_toggles(at)
-    assert at.get("plotly_chart")[0].proto.spec == plain
+    assert points_map_data(at) == plain
     assert "is not in" in caplog.text
 
 

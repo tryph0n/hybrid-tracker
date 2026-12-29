@@ -132,7 +132,10 @@ The dashboard and the front page are two front ends on `src/tracker/display/`.
 They share the filtered tables (`views.py`), the texts (`texts.py`), the
 languages (`i18n.py`), the colours (`design.py`, with the helpers of `colours.py`)
 and the charts (`charts.py`), so check both when you change one of these. `src/app/` adds what needs Streamlit:
-the pages, the widgets and the caches. `site.py` writes the front page, and
+the pages, the widgets and the caches. It draws each chart with `st.plotly_chart`, except
+the points map: `points_map.py` sends the figure to a script, `points_map.js`, which
+changes the same map in the page when a filter changes. Python decides all that the map
+shows, and the script only draws it. `site.py` writes the front page, and
 `site_charts.py` draws its charts in the light and the dark theme.
 
 `hub.py` reads the published dataset. `FAMILY = "nc"` selects the NonCommercial

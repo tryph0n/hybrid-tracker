@@ -21,6 +21,7 @@ from pathlib import Path
 
 from checks import SETTLED
 from playwright.sync_api import Locator, Page, sync_playwright
+from probe import CHART_SELECTOR
 
 from tracker.paths import ROOT
 
@@ -64,7 +65,7 @@ def bring(target: Locator, block: str) -> None:
 
 def points_map(page: Page) -> Locator:
     """Return the map of the page Geography that shows the incidents at a place."""
-    return page.get_by_test_id("stPlotlyChart").first
+    return page.locator(CHART_SELECTOR).first
 
 
 def choose_90_days(page: Page) -> None:

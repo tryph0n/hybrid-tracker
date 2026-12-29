@@ -294,6 +294,7 @@ word for word the one in the plotly.js file (`tests/test_chart_config.py` checks
 CHART_BUTTONS_REMOVED = ["sendChartToCloud", "select2d", "lasso2d"]
 """The buttons that a chart drawn without `st.plotly_chart` does not show, by their plotly.js names.
 
+They are the charts of the front page and the points map of the dashboard.
 `sendChartToCloud` uploads the chart to Plotly Cloud, a service that the Data and
 privacy page does not name. `select2d` and `lasso2d` draw a selection, which no page
 uses and which has no keyboard form. `st.plotly_chart` hides these buttons by itself.

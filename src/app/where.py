@@ -22,6 +22,7 @@ from app.blocks import (
     where_parts,
 )
 from app.language import session_language
+from app.points_map import draw_points_map
 from tracker.addresses import LAYER_PARAM
 from tracker.display import charts, formats, gnss_view, layers
 from tracker.display.basemap import read_style
@@ -86,7 +87,7 @@ def render_where(
             st.info(inputs.none_note)
         else:
             on = layer if layer is not None and layer_controls(theme.dark) else None
-            st.plotly_chart(
+            draw_points_map(
                 cache.points_map(
                     located,
                     shown.in_domain,
