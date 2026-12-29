@@ -6,12 +6,7 @@ from pages import page_paths
 from playwright.sync_api import Page
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from probe import CHART_SELECTOR
-
-SWIPE_PX = 200
-"""The length of a swipe, in CSS pixels."""
-
-STEPS = 10
-"""The `touchMove` events of one swipe."""
+from touch import swipe_up
 
 MIN_ROOM_PX = 100
 """The least page height under a chart, so that a swipe up has room to scroll."""
@@ -84,27 +79,6 @@ MAP_READY = (
 SCROLL_TOP = f"() => document.querySelector('{SCROLL_SELECTOR}').scrollTop"
 
 
-def swipe_up(page: Page, x: float, y: float) -> None:
-    """Send a touch swipe up from a point, through the DevTools Protocol."""
-    session = page.context.new_cdp_session(page)
-    try:
-        session.send(
-            "Input.dispatchTouchEvent",
-            {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]},
-        )
-        for step in range(1, STEPS + 1):
-            moved = y - SWIPE_PX * step / STEPS
-            session.send(
-                "Input.dispatchTouchEvent",
-                {"type": "touchMove", "touchPoints": [{"x": x, "y": moved}]},
-            )
-        session.send(
-            "Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}
-        )
-    finally:
-        session.detach()
-
-
 def happens(page: Page, script: str, arg: object) -> bool:
     """Say whether a script becomes true within the wait."""
     try:
@@ -134,7 +108,7 @@ def test_a_swipe_over_a_chart_scrolls_the_page_and_keeps_the_chart(open_page, pa
                 f"{where}: no filled axis, geo or map view to compare"
             )
 
-            swipe_up(page, start["x"], start["y"])
+            swipe_up(page, (start["x"], start["y"]))
             assert charts.count() == count, f"{where}: the charts of the page changed"
 
             if panning:

@@ -64,6 +64,22 @@ class Source:
     kind ("Daily refresh" for a live source, "Frozen snapshot" for a static one)
     is wrong, for example "Monthly refresh" (mark it with `translatable`)."""
 
+    covers: str = ""
+    """A few words that say what the source records, after its short name in the
+    refresh line of the front page, for example "drones" (mark it with
+    `translatable`). Required for a source of events, because the line names each
+    source that has rows; a context source has no rows of incidents and needs none."""
+
+    def __post_init__(self) -> None:
+        """Refuse a source of events with no `covers`, so that no line shows an empty bracket.
+
+        It raises `TypeError` and not `ValueError`, because `tests/test_cli.py`
+        (`test_only_the_internal_checks_raise_a_bare_value_error`) allows a bare
+        `ValueError` in `tracker` only for the two internal checks that it lists.
+        """
+        if self.table == "events" and not self.covers.strip():
+            raise TypeError(f"The source {self.short_name} has no covers text")
+
     @property
     def table(self) -> str:
         """The kind of clean table: "events" or "context".
@@ -176,6 +192,7 @@ SOURCES = {
             "(EODI): drone incidents in Europe."
         ),
         adapter=eodi.ADAPTER,
+        covers=translatable("drones"),
     ),
     "leiden": Source(
         title="Russian Operations Against Europe Dataset, 2022-2025",
@@ -190,6 +207,7 @@ SOURCES = {
             f"2022-2025, Harvard Dataverse, V{leiden.PINNED_VERSION.removesuffix('.0')}."
         ),
         adapter=leiden.ADAPTER,
+        covers=translatable("Russian operations"),
         gap_reason=translatable("The dataset covers 2022 to 2025."),
     ),
     "eurepoc": Source(
@@ -208,6 +226,7 @@ SOURCES = {
             f"Incidents. {eurepoc.DOI_URL}"
         ),
         adapter=eurepoc.ADAPTER,
+        covers=translatable("cyber"),
         gap_reason=translatable(
             "Its newer data are not yet fully reviewed by EuRepoC."
         ),
@@ -234,6 +253,7 @@ SOURCES = {
             "17(3), 17-31."
         ),
         adapter=cedb.ADAPTER,
+        covers=translatable("cyber"),
         gap_reason=translatable(
             "It publishes the events of a month about two weeks after the month ends."
         ),

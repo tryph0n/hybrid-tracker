@@ -41,14 +41,15 @@ from tracker.addresses import (
 )
 from tracker.display import charts, i18n, layers
 from tracker.display.chart_tables import timeline_table
+from tracker.display.colours import blend, rgba
 from tracker.display.design import (
     CAPTION_OPACITY,
     CHIP_TINT,
     CONTENT_WIDTH,
     PRIMARY_TINT,
+    VEIL_OPACITY,
     WHITE,
     FontFace,
-    blend,
     page_theme,
     shared_design,
     theme_colours,
@@ -85,6 +86,7 @@ from tracker.display.site_charts import (
     THEME_FILE,
     THEME_SCRIPT,
     chart_html,
+    map_gestures_html,
     table_html,
 )
 from tracker.display.steps import map_inputs, timeline_inputs
@@ -93,6 +95,7 @@ from tracker.display.texts import (
     SITE_NAME,
     TILE_LABELS,
     ChartNotes,
+    covered_sources,
     figure_values,
     last_30_change,
     last_30_sources,
@@ -124,6 +127,7 @@ from tracker.display.views import (
 )
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
+from tracker.schema import COARSE_PRECISIONS
 from tracker.sources import (
     DOCUMENTATION_URL,
     ERROR_FORM_URL,
@@ -209,12 +213,19 @@ section,.figures li{border:1px solid var(--border);border-radius:.5rem;\
 padding:.75rem;margin:1rem 0}
 .figures{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0;padding:0;list-style:none}
 .figures li{flex:1 1 10rem;margin:0}
+@media (max-width:48rem){.figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}\
+h1.front-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;\
+overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+section.latest-block{border:0;padding:0}
 .figures .label,.figures .value,.figures .line{display:block}
 .figures .value{font-size:$metric_size;font-weight:600}
 .latest{margin:0;padding:0;list-style:none}
 .latest li{padding:.5rem 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
 .latest li:first-child{border-top:0}
 .latest .title{font-weight:600}
+div.js-plotly-plot .plotly .maplibregl-cooperative-gesture-screen{background:var(--veil)}
+div.js-plotly-plot .plotly .maplibregl-mobile-message{\
+font-family:$font;padding:0 .5rem;text-align:center;text-wrap:balance}
 .button{display:inline-block;margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;\
 background:var(--primary);color:var(--button-text);text-decoration:none}
 summary{cursor:pointer}
@@ -230,16 +241,24 @@ thead th:first-child{left:0;z-index:3;text-align:left}
 footer{margin-top:2rem;font-size:.875rem}
 """
 )
-"""The style sheet of the site, with the design values of `.streamlit/config.toml` filled in by `style_sheet`."""
+"""The style sheet of the site, with the design values of `.streamlit/config.toml` filled in by `style_sheet`.
+
+The rules of the hint of the map (`maplibregl-...`) name the classes of Plotly too,
+because plotly.js adds its rules after this sheet. With one class, the veil of MapLibre
+would win, which is too light for 4.5:1 over the light land, and so would the font and
+the zero padding that Plotly gives to each `div` of a chart. The hint is centred, because
+the French one takes two lines on a narrow phone, of about the same length (`balance`).
+"""
 
 
 def colour_variables(dark: bool) -> str:
     """The custom properties of one theme.
 
-    They are the colours of the config, the white of the button text, and four
+    They are the colours of the config, the white of the button text, and five
     colours that the config has no key for: the accent text (the primary colour
     in light, the link colour in dark, because the dark primary is under 4.5:1
-    as text), and the solid mixes of the tint, the caption and the chip.
+    as text), the solid mixes of the tint, the caption and the chip, and the
+    veil behind the hint of the map, which is dark in both themes.
     """
     colours = theme_colours(dark)
     values = {
@@ -254,6 +273,7 @@ def colour_variables(dark: bool) -> str:
         "tint": blend(colours.primary, colours.sidebar, PRIMARY_TINT),
         "caption": blend(colours.text, colours.page, CAPTION_OPACITY),
         "chip": blend(colours.text, colours.page, CHIP_TINT),
+        "veil": rgba(colours.page if dark else colours.text, VEIL_OPACITY),
     }
     return ";".join(f"--{name}:{value}" for name, value in values.items())
 
@@ -423,6 +443,7 @@ def tile_lines(shown: Shown) -> dict[str, str]:
     change = last_30_change(shown)
     sign = "+" if shown.last_30 > shown.previous_30 else ""
     counted = last_30_sources(shown.no_delay_sources, shown.delayed_names)
+    joiner = "," if shown.no_delay_sources else "."
     counted_html = (
         f' <span class="caption">{html.escape(counted)}</span>' if counted else ""
     )
@@ -430,7 +451,8 @@ def tile_lines(shown: Shown) -> dict[str, str]:
         "Incidents": dashboard_link(INCIDENTS_PATH, str(LIST_ALL_LABEL)),
         "Last 30 days": (
             f'<span class="chip">{html.escape(sign + change)}</span> '
-            f'<span class="caption">{html.escape(str(VS_PRIOR_LABEL))}</span>'
+            f'<span class="caption">{html.escape(str(VS_PRIOR_LABEL))}'
+            f"{joiner if counted else ''}</span>"
             f"{counted_html}"
         ),
         "Countries": dashboard_link(COUNTRIES_PATH, str(RANK_COUNTRIES_LABEL)),
@@ -465,6 +487,10 @@ def source_link_html(name: str, url: object) -> str:
     return text
 
 
+LINE_SEPARATOR = " · "
+"""The text between two parts of the line of an incident, so that the words of two parts do not run together."""
+
+
 def latest_item_html(line: pd.Series, date: str, sources: list[str]) -> str:
     """One item of the newest incidents, in the order of the Overview block, then the status and the sources.
 
@@ -473,25 +499,29 @@ def latest_item_html(line: pd.Series, date: str, sources: list[str]) -> str:
         date: The text of its date, from `date_texts`.
         sources: The HTML of each source of the incident, from `source_link_html`.
     """
-    where = "".join(
-        f'<span class="{css}">{html.escape(field_text(line[column]))}</span> '
+    parts = [
+        f'<span class="{css}">{html.escape(field_text(line[column]))}</span>'
         for css, column in (
             ("countries", "country_names"),
             ("domain", "domain_label"),
         )
         if field_text(line[column])
-    )
+    ]
     stamp = html.escape(date.removesuffix(APPROXIMATE_MARK))
     status_label = html.escape(str(FIELD_LABELS["event_status"]))
     source_label = html.escape(str(FIELD_LABELS["source"]))
+    parts.append(
+        f'<span class="caption">{status_label}</span> '
+        f'<span class="status">{html.escape(line["status_label"])}</span>'
+    )
+    parts.append(
+        f'<span class="caption">{source_label}</span> '
+        f'<span class="sources">{", ".join(sources)}</span>'
+    )
     return (
         f'<li><time datetime="{stamp}">{html.escape(date)}</time> '
         f'<span class="title" lang="en">{html.escape(field_text(line["title"]))}</span><br>'
-        f"{where}"
-        f'<span class="caption">{status_label}</span> '
-        f'<span class="status">{html.escape(line["status_label"])}</span> '
-        f'<span class="caption">{source_label}</span> '
-        f'<span class="sources">{", ".join(sources)}</span></li>'
+        f"{LINE_SEPARATOR.join(parts)}</li>"
     )
 
 
@@ -514,10 +544,11 @@ def latest_html(shown: Shown) -> str:
         ]
         items.append(latest_item_html(line, date, sources))
     listing = "\n".join(items)
+    rough_dates = bool(latest["date_precision"].isin(COARSE_PRECISIONS).any())
     return (
-        f"<section><h2>{html.escape(latest_heading())}</h2>\n"
+        f'<section class="latest-block"><h2>{html.escape(latest_heading())}</h2>\n'
         f'<ol class="latest">\n{listing}\n</ol>\n'
-        f'<p class="caption">{html.escape(latest_caption(len(latest)))}</p></section>'
+        f'<p class="caption">{html.escape(latest_caption(len(latest), rough_dates))}</p></section>'
     )
 
 
@@ -556,9 +587,11 @@ def theme_control() -> str:
 
     The style sheet shows it only when the theme script has run, because the
     control cannot work without the script. The script keeps it in step with the
-    choice and calls `chooseTheme` on a change. `autocomplete="off"` stops the
-    browser from restoring an old value of the control after a back or forward
-    navigation, which would show a choice that is no longer the stored one.
+    choice and calls `chooseTheme` on a change. The line after the list shows the
+    stored choice as soon as all the options are there; it does nothing when the
+    theme script did not run. `autocomplete="off"` stops the browser from restoring
+    an old value of the control after a back or forward navigation, which would show
+    a choice that is no longer the stored one.
     """
     options = "".join(
         f'<option value="{value}">{html.escape(label)}</option>'
@@ -571,7 +604,8 @@ def theme_control() -> str:
     return (
         '<div class="theme-control">'
         f'<label for="{THEME_CONTROL_ID}">{html.escape(i18n.gettext("Theme"))}</label>'
-        f'<select id="{THEME_CONTROL_ID}" autocomplete="off">{options}</select></div>'
+        f'<select id="{THEME_CONTROL_ID}" autocomplete="off">{options}</select>'
+        "<script>if (window.showTheme) showTheme();</script></div>"
     )
 
 
@@ -724,11 +758,13 @@ def page(
                 i18n.gettext("List the incidents on the map"),
                 **{WHERE_PARAM: "located"},
             )
+            map_id = "points-map"
             map_section = (
                 f"<section><h2>{where}</h2>\n"
                 f"<p>{html.escape(count_line)}</p>\n"
                 f"<p>{layers_line()}</p>\n"
-                f"{chart_html(points, config, 'points-map', points_map_alt())}\n"
+                f"{chart_html(points, config, map_id, points_map_alt())}\n"
+                f"{map_gestures_html(map_id, i18n.gettext('Use two fingers to move the map'))}\n"
                 f"<p>{map_link}</p>\n"
                 f"<p>{credit}</p>\n"
                 f"<p>{html.escape(where_map.approximate)}</p>\n"
@@ -740,21 +776,21 @@ def page(
 <html lang="{code}">
 <head>
 {head_tags(code, title, description)}
-<script src="../{PLOTLY_FILE}" charset="utf-8"></script>
 <script src="../{THEME_FILE}"></script>
 <script>{wake_script()}</script>
 </head>
 <body>
 {band_html(code, title)}
 <main>
-<h1>{html.escape(title)}</h1>
+<h1 class="front-title">{html.escape(title)}</h1>
 <p>{html.escape(f"{description} {WARNING}")}</p>
 <a class="button" href="{html.escape(dashboard_url(""))}">{html.escape(i18n.gettext("Open the dashboard"))}</a>
 <p>{html.escape(i18n.gettext("The dashboard can take about one minute to open."))}</p>
 <p>{html.escape(i18n.gettext("This page is a summary. Only the dashboard has the filters, the table of incidents with its search and its detail panel, the pages by country and by actor, and the CSV downloads."))}</p>
 {figures_list(shown)}
-<p>{html.escape(refresh_of(quality, len(listed)))}</p>
+<p>{html.escape(refresh_of(quality, len(listed), covered_sources(listed)))}</p>
 {latest_html(shown)}
+<script src="../{PLOTLY_FILE}" charset="utf-8"></script>
 <section><h2>{html.escape(timeline_title(weekly))}</h2>
 {chart_html(timelines, config, "timeline", timeline_alt(weekly))}
 {timeline_details}

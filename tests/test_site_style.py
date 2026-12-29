@@ -6,13 +6,14 @@ import pytest
 from colour_helpers import contrast
 
 from tracker.display import site
+from tracker.display.colours import blend, rgba
 from tracker.display.design import (
     CAPTION_OPACITY,
     CHIP_TINT,
     CONTENT_WIDTH,
     PRIMARY_TINT,
+    VEIL_OPACITY,
     WHITE,
-    blend,
     shared_design,
     theme_colours,
 )
@@ -88,6 +89,7 @@ def test_each_theme_set_holds_the_colours_of_the_config_the_white_of_the_button_
         "--tint": blend(colours.primary, colours.sidebar, PRIMARY_TINT),
         "--caption": blend(colours.text, colours.page, CAPTION_OPACITY),
         "--chip": blend(colours.text, colours.page, CHIP_TINT),
+        "--veil": rgba(colours.page if dark else colours.text, VEIL_OPACITY),
     }
 
 
@@ -201,11 +203,6 @@ def test_the_control_of_the_theme_reaches_the_ratios_on_the_band_and_has_the_foc
     )
     assert contrast(border, band) >= OUTLINE_RATIO
     assert rules[FOCUS_RULE]["outline"] == "2px solid var(--link)"
-
-
-def test_the_mix_of_two_colours_at_an_opacity_is_rounded_per_channel():
-    assert blend("#000000", "#ffffff", 0.5) == "#808080"
-    assert blend("#ff0000", "#0000ff", 0.25) == "#4000bf"
 
 
 def test_the_sheet_holds_the_heading_sizes_the_figure_size_the_width_and_the_fonts_of_the_config(

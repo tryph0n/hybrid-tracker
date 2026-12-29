@@ -349,7 +349,7 @@ def test_the_band_has_the_logo_the_current_language_as_marked_text_and_a_link_to
         f'<a href="../{other}/" hreflang="{other}" lang="{other}">'
         f"{other.upper()}</a>" in band
     )
-    assert text.index("</header>") < text.index("<h1>")
+    assert text.index("</header>") < text.index("<h1 ")
 
 
 def test_the_four_tiles_have_a_label_a_value_and_the_line_of_the_overview(built):
@@ -377,8 +377,9 @@ def test_the_four_tiles_have_a_label_a_value_and_the_line_of_the_overview(built)
     )
     last_30 = by_label["Last 30 days"]
     assert '<span class="chip">0</span> ' in last_30
-    assert '<span class="caption">vs. prior 30 days</span>' in last_30
-    assert last_30.endswith('<span class="caption">EODI only</span></span>')
+    assert last_30.endswith(
+        '<span class="caption">vs. prior 30 days,</span> <span class="caption">EODI only</span></span>'
+    )
     assert "<a " not in by_label["Last 30 days"]
     assert "By an authority" in by_label["Officially attributed"]
     assert "<a " not in by_label["Officially attributed"]
@@ -418,6 +419,36 @@ def test_the_change_of_the_last_30_days_has_a_plus_when_it_is_positive_and_the_m
     line = site.tile_lines(shown)["Last 30 days"]
 
     assert f'<span class="chip">{chip}</span>' in line
+
+
+@pytest.mark.parametrize(
+    ("counted", "left_out", "tail"),
+    [
+        pytest.param(
+            ["eodi"],
+            ["Leiden"],
+            ',</span> <span class="caption">EODI only</span>',
+            id="a-source-note-after-a-comma",
+        ),
+        pytest.param([], [], "</span>", id="no-note-no-separator"),
+        pytest.param(
+            [],
+            ["EODI"],
+            '.</span> <span class="caption">No selected source is counted: each one publishes with a delay or has stopped.</span>',
+            id="a-whole-sentence-after-a-full-stop",
+        ),
+    ],
+)
+def test_the_last_30_days_joins_the_source_note_with_a_comma_and_the_sentence_with_a_full_stop(
+    counted, left_out, tail
+):
+    shown = SimpleNamespace(
+        last_30=5, previous_30=2, no_delay_sources=counted, delayed_names=left_out
+    )
+
+    line = site.tile_lines(shown)["Last 30 days"]
+
+    assert line.endswith(f'<span class="caption">vs. prior 30 days{tail}')
 
 
 def figures_of(text, div_id):
@@ -502,7 +533,7 @@ def band_of(text):
 
 
 @pytest.mark.parametrize("code", ["en", "fr"])
-def test_each_language_has_a_privacy_page_with_its_links_its_contact_and_only_the_theme_script(
+def test_each_language_has_a_privacy_page_with_its_links_its_contact_and_loads_only_the_theme_script(
     built, code
 ):
     other = "fr" if code == "en" else "en"
@@ -514,8 +545,7 @@ def test_each_language_has_a_privacy_page_with_its_links_its_contact_and_only_th
     assert f'<a href="../../{code}/"><img src="../../{site.LOGO_FILE}"' in text
     assert f'<meta property="og:url" content="{SITE_URL}{code}/privacy/">' in text
     assert f'<a href="mailto:{PRIVACY_CONTACT}">{PRIVACY_CONTACT}</a>' in text
-    assert text.count("<script") == 1
-    assert '<script src="../../theme.js"></script>' in text
+    assert re.findall(r'<script[^>]* src="([^"]*)"', text) == ["../../theme.js"]
     assert "fetch(" not in text
 
 
@@ -591,7 +621,8 @@ def test_the_english_lead_is_the_project_sentence_and_the_warning_and_the_previe
     head = text[: text.index("</head>")]
 
     assert (
-        f"<h1>Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>" in text
+        f'<h1 class="front-title">Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>'
+        in text
     )
     assert f'<meta name="description" content="{sentence}">' in head
     assert f'<meta property="og:description" content="{sentence}">' in head
@@ -608,7 +639,8 @@ def test_the_french_lead_is_the_french_project_sentence_and_the_warning_and_the_
 
     assert sentence != english
     assert (
-        f"<h1>Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>" in text
+        f'<h1 class="front-title">Europe Hybrid Incidents Tracker</h1>\n<p>{sentence} {warning}</p>'
+        in text
     )
     assert f'<meta name="description" content="{sentence}">' in head
     assert f'<meta property="og:description" content="{sentence}">' in head
@@ -716,7 +748,7 @@ LATEST_TITLES = [
 """The titles of the first five lines of the default filters, in their order."""
 
 LATEST_SECTION = re.compile(
-    r'<section><h2>([^<]*)</h2>\n<ol class="latest">\n(.*?)\n</ol>\n'
+    r'<section class="latest-block"><h2>([^<]*)</h2>\n<ol class="latest">\n(.*?)\n</ol>\n'
     r'<p class="caption">([^<]*)</p></section>',
     re.DOTALL,
 )
@@ -768,8 +800,10 @@ def test_the_five_newest_incidents_come_after_the_refresh_line_and_before_the_ti
 
     with i18n.language_of(code):
         assert heading == latest_heading()
-        assert caption == latest_caption(5)
-    assert text.index("Data from 2 sources.") < text.index('<ol class="latest">')
+        assert caption == latest_caption(5, rough_dates=False)
+    assert text.index(
+        "Data from 2 sources: EODI (drones), Leiden (Russian operations)."
+    ) < text.index('<ol class="latest">')
     assert text.index("</ol>") < text.index('id="timeline"')
     starts = [
         f"{date} {title}"
@@ -792,11 +826,11 @@ def test_each_item_gives_the_countries_the_domain_the_status_and_the_linked_sour
     assert items[0] == (
         (
             "2026-09-26 Possible drone flies over Moldovan airspace after massive attacks "
-            "on Ukraine Moldova Air Status Reported, not confirmed Source EODI"
+            "on Ukraine Moldova · Air · Status Reported, not confirmed · Source EODI"
         ),
         ["https://droneobservatory.eu/EODI-2026-00148"],
     )
-    assert items[1][0].endswith("Germany Air Status Confirmed Source EODI")
+    assert items[1][0].endswith("Germany · Air · Status Confirmed · Source EODI")
     assert items[1][1] == ["https://droneobservatory.eu/EODI-2025-00001"]
 
 
@@ -805,9 +839,9 @@ def test_the_french_page_lists_the_newest_incidents_with_the_french_heading_capt
 ):
     text = (built / "fr" / "index.html").read_text(encoding="utf-8")
     with i18n.language_of("fr"):
-        caption = html.escape(latest_caption(5))
+        caption = html.escape(latest_caption(5, rough_dates=False))
     with i18n.language_of("en"):
-        english = html.escape(latest_caption(5))
+        english = html.escape(latest_caption(5, rough_dates=False))
 
     heading, items, _ = latest_of(text)
 
@@ -816,7 +850,7 @@ def test_the_french_page_lists_the_newest_incidents_with_the_french_heading_capt
     assert heading == "Derniers incidents"
     assert items[0][0] == (
         "2026-09-26 Possible drone flies over Moldovan airspace after massive attacks "
-        "on Ukraine Moldavie Aérien Statut Signalé, non confirmé Source EODI"
+        "on Ukraine Moldavie · Aérien · Statut Signalé, non confirmé · Source EODI"
     )
 
 
@@ -833,6 +867,23 @@ def test_an_approximate_date_and_a_month_date_show_as_the_tables_of_the_dashboar
 
     assert items[0][0].startswith("2026-09-26~ Possible drone")
     assert items[1][0].startswith("2025-12 Drones over Hanover")
+
+
+@pytest.mark.parametrize(
+    ("precision", "whole"),
+    [("approximate", False), ("month", True), ("year", True)],
+    ids=["approximate-day", "month", "year"],
+)
+def test_the_caption_of_the_latest_incidents_explains_the_dates_known_to_the_month_or_the_year_and_not_an_approximate_day(
+    sample_data_dir, tmp_path, precision, whole
+):
+    events = read_all_events()
+    events.loc[events["event_id"] == NEWEST, "date_precision"] = precision
+
+    _, _, caption = latest_in(events, tmp_path)
+
+    assert caption.startswith("The 5 incidents with the newest dates")
+    assert caption.endswith("1 January in the order.") is whole
 
 
 def test_an_incident_from_two_sources_names_each_source_once_in_the_source_order_with_its_link_and_the_other_incidents_name_one(
@@ -865,7 +916,7 @@ def test_an_incident_with_no_country_has_no_country_text_and_no_empty_mark(
 
     assert items[0][0] == (
         "2026-09-26 Possible drone flies over Moldovan airspace after massive attacks "
-        "on Ukraine Air Status Reported, not confirmed Source EODI"
+        "on Ukraine Air · Status Reported, not confirmed · Source EODI"
     )
 
 
@@ -885,7 +936,7 @@ def test_a_source_url_that_is_not_a_web_address_gives_the_name_as_text_and_a_tit
     _, items, _ = latest_of(text)
 
     assert items[0] == (
-        "2026-09-26 <script>alert(2)</script> Moldova Air Status Reported, not confirmed Source EODI",
+        "2026-09-26 <script>alert(2)</script> Moldova · Air · Status Reported, not confirmed · Source EODI",
         [],
     )
     assert "<script>alert(2)" not in text

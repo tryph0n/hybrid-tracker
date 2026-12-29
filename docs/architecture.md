@@ -130,8 +130,8 @@ from the files of the raw store.
 
 The dashboard and the front page are two front ends on `src/tracker/display/`.
 They share the filtered tables (`views.py`), the texts (`texts.py`), the
-languages (`i18n.py`), the colours (`design.py`) and the charts (`charts.py`), so
-check both when you change one of these. `src/app/` adds what needs Streamlit:
+languages (`i18n.py`), the colours (`design.py`, with the helpers of `colours.py`)
+and the charts (`charts.py`), so check both when you change one of these. `src/app/` adds what needs Streamlit:
 the pages, the widgets and the caches. `site.py` writes the front page, and
 `site_charts.py` draws its charts in the light and the dark theme.
 

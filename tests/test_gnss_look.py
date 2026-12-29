@@ -6,7 +6,7 @@ import pytest
 from colour_helpers import contrast, land_colour, sea_colour
 
 from tracker.display.basemap import basemap
-from tracker.display.design import blend
+from tracker.display.colours import blend
 from tracker.display.gnss_look import (
     BOUNDS,
     LIGHT,
@@ -14,7 +14,6 @@ from tracker.display.gnss_look import (
     Bounds,
     cell_class,
     look,
-    rgba,
 )
 from tracker.paths import STATIC_DIR
 
@@ -95,10 +94,6 @@ def test_the_light_outline_of_a_cell_with_no_mark_keeps_3_to_1_against_the_land_
     ]
 
     assert min(ratios) >= 3
-
-
-def test_a_colour_is_written_as_rgba_with_its_opacity():
-    assert rgba("#0a141e", 0.5) == "rgba(10, 20, 30, 0.5)"
 
 
 @pytest.mark.parametrize("dark", [False, True])

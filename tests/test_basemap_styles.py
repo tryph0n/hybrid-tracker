@@ -11,7 +11,7 @@ from colour_helpers import contrast, land_colour, sea_colour
 
 from tracker.display import gnss_look
 from tracker.display.basemap_files import THEMES, read_files
-from tracker.display.design import blend
+from tracker.display.colours import blend
 from tracker.display.i18n import LANGUAGES
 from tracker.paths import STATIC_DIR
 

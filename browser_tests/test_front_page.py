@@ -12,10 +12,12 @@ from urllib.parse import urlsplit
 
 import pandas as pd
 import pytest
+from axe_playwright_python.sync_playwright import Axe
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
 from checks import axe_faults, button_bar_faults
 from playwright.sync_api import Browser, Page, Playwright, Route, expect
+from touch import swipe_up
 
 from tracker.addresses import DASHBOARD_URL, SITE_URL
 from tracker.display import hub, i18n, site
@@ -70,7 +72,28 @@ LOG_DRAWS = """() => {
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    """A file handler that writes no line to the log for each request."""
+    """A file handler that writes no line to the log for each request.
+
+    With the query `cut`, it sends a page up to the end of its first `<option>`, and the
+    rest only when a test sets `send_rest`, as a slow network can do.
+    """
+
+    send_rest = threading.Event()
+
+    def do_GET(self) -> None:
+        """Send the file, in two parts with the query `cut`."""
+        address = urlsplit(self.path)
+        if address.query != "cut":
+            super().do_GET()
+            return
+        page = Path(self.translate_path(address.path), "index.html").read_bytes()
+        first, mark, rest = page.partition(b"</option>")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(first + mark)
+        self.send_rest.wait(SETTLE_MS / 1000)
+        self.wfile.write(rest)
 
     def log_message(self, format: str, *args: object) -> None:
         """Write nothing."""
@@ -153,12 +176,25 @@ STORED_CHOICE = f"() => localStorage.getItem({THEME_KEY!r})"
 """Read the stored theme choice."""
 
 
+TILES = "https://tiles.openfreemap.org/**"
+"""The address of the tiles, the glyphs and the sprites of the map."""
+
+
+def release_tiles(page: Page, held_tiles: list[Route]) -> None:
+    """Answer the held requests for the tiles, and hold no other one."""
+    page.unroute(TILES)
+    for route in held_tiles:
+        route.continue_()
+
+
 def open_site(
     browser: Browser,
     site_url: str,
     scheme: str,
     *,
     block_theme_script: bool = False,
+    held: list[Route] | None = None,
+    held_tiles: list[Route] | None = None,
     stored: str | None = None,
     init_scripts: tuple[str, ...] = (),
     errors: list[str] | None = None,
@@ -176,6 +212,8 @@ def open_site(
         site_url: The address of the local site.
         scheme: The colour scheme of the browser, `light` or `dark`.
         block_theme_script: Refuse the request for the theme script.
+        held: A list that receives the request for the chart library, which is then neither answered nor refused until the test calls `continue_` on it. The call returns when the page starts, not when it has loaded.
+        held_tiles: A list that receives the requests for the tiles of the map, which wait until the test calls `release_tiles`.
         stored: A value to put in the theme key of the local storage before the page loads.
         init_scripts: Scripts that run in the page before its own scripts.
         errors: A list that receives the script errors of the page.
@@ -197,7 +235,11 @@ def open_site(
     serve_static_locally(page, site_url)
     if block_theme_script:
         page.route("**/theme.js", lambda route: route.abort())
-    page.goto(f"{site_url}/{path}")
+    if held is not None:
+        page.route("**/plotly.min.js", held.append)
+    if held_tiles is not None:
+        page.route(TILES, held_tiles.append)
+    page.goto(f"{site_url}/{path}", wait_until="commit" if held is not None else "load")
     return page
 
 
@@ -314,6 +356,123 @@ CHOOSE_AT_SECOND_CHART = """new MutationObserver((records, observer) => {
     }
 }).observe(document, {childList: true, subtree: true})"""
 """An init script that makes the choice NAME when the element of the second chart is added, between the scripts of the two charts."""
+
+
+LIBRARY_HELD_TEXT = """() => {
+    const visible = (selector) => [...document.querySelectorAll(selector)]
+        .filter((element) => element.getBoundingClientRect().height > 0).length;
+    return {
+        library: typeof Plotly,
+        lead: visible('main > p'),
+        figures: visible('.figures li'),
+        latest: visible('.latest li'),
+    };
+}"""
+"""Count what the visitor can see of the text, the figures and the latest incidents, and say whether the chart library is there."""
+
+
+def hold_the_library(browser, site_url, scheme, held, errors):
+    """Open the front page with the request for the chart library held, and wait until the latest incidents are in the page."""
+    page = open_site(browser, site_url, scheme, held=held, errors=errors)
+    page.wait_for_selector(".latest li:nth-child(5)", timeout=SETTLE_MS)
+    assert len(held) == 1
+    return page
+
+
+def test_the_text_the_figures_and_the_latest_incidents_show_while_the_chart_library_is_held_and_both_charts_are_drawn_when_it_arrives(
+    browser, site_url
+):
+    errors: list[str] = []
+    held: list[Route] = []
+    page = hold_the_library(browser, site_url, "light", held, errors)
+
+    seen = page.evaluate(LIBRARY_HELD_TEXT)
+
+    assert seen["library"] == "undefined"
+    assert seen["lead"] >= 1
+    assert (seen["figures"], seen["latest"]) == (4, 5)
+    held[0].continue_()
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    assert errors == []
+    page.context.close()
+
+
+def test_the_control_shows_the_stored_choice_while_the_chart_library_is_held_and_the_keyboard_can_choose_system_then(
+    browser, site_url
+):
+    errors: list[str] = []
+    held: list[Route] = []
+    page = open_site(
+        browser, site_url, "light", held=held, stored="dark", errors=errors
+    )
+    page.wait_for_selector(".latest li:nth-child(5)", timeout=SETTLE_MS)
+    assert len(held) == 1
+    assert page_background(page) == css_rgb(theme_colours(True).page)
+    page.wait_for_function(
+        f"() => document.querySelector('{CONTROL}').value === 'dark'"
+    )
+
+    choose_with_the_keyboard(page, "s")
+
+    page.wait_for_function(
+        f"() => localStorage.getItem({THEME_KEY!r}) === null", timeout=SETTLE_MS
+    )
+    assert page.evaluate(CONTROL_VALUE) == "system"
+    assert page_background(page) == css_rgb(theme_colours(False).page)
+    held[0].continue_()
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    assert page.evaluate(CONTROL_VALUE) == "system"
+    assert page.evaluate(STORED_CHOICE) is None
+    assert errors == []
+    page.context.close()
+
+
+def test_the_control_shows_the_stored_choice_when_the_page_arrives_in_two_parts_cut_inside_its_list(
+    browser, site_url
+):
+    held: list[Route] = []
+    page = open_site(
+        browser, site_url, "light", held=held, stored="dark", path="en/?cut"
+    )
+    page.wait_for_function(
+        f"() => document.querySelectorAll('{CONTROL} option').length === 1"
+    )
+
+    QuietHandler.send_rest.set()
+
+    page.wait_for_selector(".latest li:nth-child(5)", timeout=SETTLE_MS)
+    assert len(held) == 1
+    assert page.evaluate(CONTROL_VALUE) == "dark"
+    page.context.close()
+
+
+def test_a_choice_made_with_the_control_while_the_chart_library_is_held_applies_at_once_and_both_charts_the_control_and_the_stored_choice_follow(
+    browser, site_url
+):
+    errors: list[str] = []
+    held: list[Route] = []
+    page = hold_the_library(browser, site_url, "light", held, errors)
+    dark = theme_colours(True).page
+
+    page.select_option(CONTROL, "dark")
+
+    page.wait_for_function(
+        "(colour) => getComputedStyle(document.body).backgroundColor === colour",
+        arg=css_rgb(dark),
+    )
+    assert page.evaluate(STORED_CHOICE) == "dark"
+    held[0].continue_()
+    charts = wait_for_charts(page, dark, "basemap-dark-en-")
+    assert page_background(page) == css_rgb(dark)
+    assert page.evaluate(CONTROL_VALUE) == "dark"
+    assert page.evaluate(
+        "() => getComputedStyle(document.querySelector('.theme-control label')).color"
+    ) == css_rgb(theme_colours(True).text)
+    assert page.evaluate(STORED_CHOICE) == "dark"
+    assert charts["timeline"]["paper"] == dark
+    assert charts["points-map"]["maps"] == 1
+    assert errors == []
+    page.context.close()
 
 
 @pytest.mark.parametrize(
@@ -714,6 +873,96 @@ def test_the_newest_incidents_are_in_view_with_wrapped_titles_and_no_horizontal_
     page.context.close()
 
 
+FIGURE_FAULTS = """() => {
+    const faults = [];
+    const items = [...document.querySelectorAll('.figures li')];
+    const tops = new Set(items.map((item) => Math.round(item.getBoundingClientRect().top)));
+    const lefts = new Set(items.map((item) => Math.round(item.getBoundingClientRect().left)));
+    items.forEach((item) => {
+        const box = item.getBoundingClientRect();
+        const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            for (const match of node.textContent.matchAll(/\\S+/g)) {
+                const range = document.createRange();
+                range.setStart(node, match.index);
+                range.setEnd(node, match.index + match[0].length);
+                const rects = [...range.getClientRects()];
+                if (rects.length > 1) faults.push('broken: ' + match[0]);
+                if (rects.some((rect) => rect.right > box.right || rect.left < box.left)) {
+                    faults.push('outside: ' + match[0]);
+                }
+            }
+        }
+    });
+    return {
+        rows: tops.size,
+        columns: lefts.size,
+        faults,
+        scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+}"""
+"""Read how the four figures stand: the number of rows and of columns, the words that break or leave their box, and the sideways scroll."""
+
+
+@pytest.mark.parametrize("path", ["en/", "fr/"])
+@pytest.mark.parametrize("width", [320, 360, 390, 430])
+def test_the_four_figures_stand_two_by_two_on_a_phone_with_no_word_cut_and_no_sideways_scroll(
+    browser, site_url, width, path
+):
+    page = open_site(
+        browser,
+        site_url,
+        "light",
+        path=path,
+        context_args={"viewport": {"width": width, "height": 800}},
+    )
+
+    seen = page.evaluate(FIGURE_FAULTS)
+
+    assert seen == {"rows": 2, "columns": 2, "faults": [], "scroll": 0}
+    page.context.close()
+
+
+TITLE_BOX = """() => {
+    const box = document.querySelector('h1').getBoundingClientRect();
+    return {width: box.width, height: box.height};
+}"""
+"""Read the size of the box of the level 1 heading."""
+
+
+def test_the_front_page_has_one_level_1_heading_with_the_site_name_that_takes_no_room_on_a_phone_and_shows_on_a_wide_window(
+    browser, site_url
+):
+    phone = open_site(
+        browser,
+        site_url,
+        "light",
+        context_args={"viewport": {"width": 390, "height": 800}},
+    )
+    headings = phone.get_by_role("heading", level=1)
+    expect(headings).to_have_count(1)
+    expect(headings).to_have_text(site.SITE_NAME)
+    assert phone.evaluate(TITLE_BOX) == {"width": 1, "height": 1}
+    phone.context.close()
+
+    wide = open_site(browser, site_url, "light")
+    assert wide.evaluate(TITLE_BOX)["height"] > 20
+    wide.context.close()
+
+
+def test_the_title_of_the_privacy_page_is_visible_on_a_phone(browser, site_url):
+    page = open_site(
+        browser,
+        site_url,
+        "light",
+        path="en/privacy/",
+        context_args={"viewport": {"width": 390, "height": 800}},
+    )
+
+    assert page.evaluate(TITLE_BOX)["height"] > 20
+    page.context.close()
+
+
 OPEN_TABLES = (
     "() => document.querySelectorAll('details').forEach((box) => { box.open = true; })"
 )
@@ -878,4 +1127,254 @@ def test_the_notice_after_the_first_click_in_a_legend_is_in_the_language_of_the_
     page.locator("#timeline .legend .traces").first.click()
 
     expect(page.locator(".plotly-notifier")).to_contain_text(notice)
+    page.context.close()
+
+
+MAP_VIEW = """() => {
+    const map = document.getElementById('points-map')._fullLayout.map._subplot.map;
+    return {...map.getCenter(), zoom: map.getZoom()};
+}"""
+"""Read the centre and the zoom of the map."""
+
+MAP_EXISTS = """() => {
+    const layout = document.getElementById('points-map')._fullLayout;
+    return Boolean(layout && layout.map._subplot && layout.map._subplot.map);
+}"""
+"""True when Plotly has made the map, which can still wait for its tiles."""
+
+MAP_AT_REST = """() => {
+    const map = document.getElementById('points-map')._fullLayout.map._subplot.map;
+    return !map.isMoving();
+}"""
+"""True when no gesture, no glide after a gesture and no zoom moves the map."""
+
+MAP_ZOOM_IN = "#points-map .modebar-btn[data-val=in]"
+"""The selector of the zoom button of the map."""
+
+MAP_RESET = "#points-map .modebar-btn[data-attr=reset]"
+"""The selector of the button that brings back the first view of the map."""
+
+SCROLL_TOP = "() => window.scrollY"
+"""Read the scroll of the page."""
+
+PAGE_AT_REST = """() => new Promise((done) => {
+    let last = scrollY;
+    let still = 0;
+    const look = () => {
+        still = scrollY === last ? still + 1 : 0;
+        last = scrollY;
+        if (still === 10) done(); else requestAnimationFrame(look);
+    };
+    look();
+})"""
+"""Wait until the page no longer glides after a swipe: the same scroll in ten frames."""
+
+GESTURES_ON = """() => document.getElementById('points-map')._fullLayout.map._subplot
+    .map.cooperativeGestures.isEnabled()"""
+"""Say whether one finger scrolls the page over the map."""
+
+WATCH_HINT = """() => {
+    window.hint = null;
+    const look = () => {
+        const screen = document.querySelector('.maplibregl-cooperative-gesture-screen');
+        const style = screen && getComputedStyle(screen);
+        if (style && style.opacity === '1') {
+            window.hint = {
+                text: screen.innerText.trim(),
+                colour: style.color,
+                veil: style.backgroundColor,
+            };
+        } else {
+            requestAnimationFrame(look);
+        }
+    };
+    look();
+}"""
+"""A script for the open page that keeps the hint of the map from the first frame that shows it whole.
+
+It reads the computed opacity: MapLibre removes the class of the hint 100 ms after each
+blocked move, and the hint fades one second later."""
+
+HINT_CONTRAST = """({colour, veil}) => {
+    const {Color, flattenColors, getContrast} = axe.commons.color;
+    const read = (text) => { const made = new Color(); made.parseString(text); return made; };
+    return getContrast(flattenColors(read(veil), read('#ffffff')), read(colour));
+}"""
+"""The contrast of the hint with its veil over white, with the colour maths of axe.
+
+No colour of the map is lighter than white, so the hint has at least this contrast on
+each part of the map in both themes."""
+
+REMOVE_ENABLE = """document.addEventListener('DOMContentLoaded', () => {
+    const div = document.getElementById('points-map');
+    div._fullLayout.map._subplot.map.cooperativeGestures.enable = undefined;
+})"""
+"""An init script that takes the `enable` function from the gestures of the map in the light theme, before the page calls it."""
+
+
+def open_on_a_phone(
+    browser: Browser, playwright: Playwright, site_url: str, scheme: str, **options: Any
+) -> Page:
+    """Open the front page on a phone and wait until its charts are drawn, or until its map exists when the tiles are held."""
+    phone = {**playwright.devices["iPhone 13"], "device_scale_factor": 1}
+    page = open_site(browser, site_url, scheme, context_args=phone, **options)
+    if options.get("held_tiles") is not None:
+        page.wait_for_function(MAP_EXISTS, timeout=SETTLE_MS)
+        return page
+    code = options.get("path", "en/")[:2]
+    wait_for_charts(
+        page, theme_colours(scheme == "dark").page, f"basemap-{scheme}-{code}-"
+    )
+    return page
+
+
+def middle_of_the_map(page: Page) -> tuple[float, float]:
+    """Put the map in the middle of the window and return its middle, in the window."""
+    x, y = page.evaluate(
+        """() => {
+            const map = document.getElementById('points-map');
+            map.scrollIntoView({block: 'center', behavior: 'instant'});
+            const box = map.getBoundingClientRect();
+            return [box.left + box.width / 2, box.top + box.height / 2];
+        }"""
+    )
+    return x, y
+
+
+def wait_for_a_new_view(page: Page, before: dict[str, float]) -> dict[str, float]:
+    """Wait until the map has another centre or zoom than this one and rests, and return its view."""
+    page.wait_for_function(
+        f"""(before) => ({MAP_AT_REST})()
+            && JSON.stringify(({MAP_VIEW})()) !== JSON.stringify(before)""",
+        arg=before,
+        timeout=SETTLE_MS,
+    )
+    return page.evaluate(MAP_VIEW)
+
+
+def one_finger_scrolls_the_page(page: Page) -> None:
+    """Swipe up on the map with one finger, wait until the page has scrolled and rests, and check that the map kept its view."""
+    finger = middle_of_the_map(page)
+    top, view = page.evaluate(SCROLL_TOP), page.evaluate(MAP_VIEW)
+
+    swipe_up(page, finger)
+
+    page.wait_for_function(f"(top) => ({SCROLL_TOP})() > top + 50", arg=top)
+    page.evaluate(PAGE_AT_REST)
+    assert page.evaluate(MAP_VIEW) == view
+
+
+@pytest.mark.parametrize(
+    ("scheme", "path", "hint"),
+    [
+        ("light", "en/", "Use two fingers to move the map"),
+        pytest.param(
+            "dark",
+            "fr/",
+            "Utilisez deux doigts pour déplacer la carte",
+            marks=pytest.mark.real_french,
+        ),
+    ],
+    ids=["en-light", "fr-dark"],
+)
+def test_on_a_phone_one_finger_on_the_map_scrolls_the_page_with_a_hint_and_two_fingers_move_the_map_and_its_buttons_then_work(
+    browser, playwright: Playwright, site_url, scheme, path, hint
+):
+    page = open_on_a_phone(browser, playwright, site_url, scheme, path=path)
+    first = page.evaluate(MAP_VIEW)
+    page.evaluate(WATCH_HINT)
+
+    one_finger_scrolls_the_page(page)
+
+    shown = page.wait_for_function("() => window.hint").json_value()
+    assert shown["text"] == hint
+    page.evaluate(Axe().axe_script)
+    assert page.evaluate(HINT_CONTRAST, shown) >= 4.5
+
+    x, y = middle_of_the_map(page)
+    top = page.evaluate(SCROLL_TOP)
+    swipe_up(page, (x - 40, y), (x + 40, y))
+    moved = wait_for_a_new_view(page, first)
+    assert moved["lat"] != first["lat"]
+    assert page.evaluate(SCROLL_TOP) == top
+
+    page.locator(MAP_ZOOM_IN).click()
+    zoomed = wait_for_a_new_view(page, moved)
+    assert zoomed["zoom"] > moved["zoom"]
+    page.locator(MAP_RESET).click()
+    assert wait_for_a_new_view(page, zoomed) == pytest.approx(first)
+    page.context.close()
+
+
+def test_after_a_change_of_theme_one_finger_on_the_map_still_scrolls_the_page_on_a_phone(
+    browser, playwright: Playwright, site_url
+):
+    page = open_on_a_phone(browser, playwright, site_url, "light")
+
+    page.evaluate("() => chooseTheme('dark')")
+    wait_for_charts(page, theme_colours(True).page, "basemap-dark-en-")
+
+    one_finger_scrolls_the_page(page)
+    page.context.close()
+
+
+def test_on_a_phone_one_finger_scrolls_the_page_also_before_the_tiles_of_the_map_arrive_and_the_reset_then_gives_the_first_view(
+    browser, playwright: Playwright, site_url
+):
+    held_tiles: list[Route] = []
+    page = open_on_a_phone(browser, playwright, site_url, "dark", held_tiles=held_tiles)
+    first = page.evaluate(MAP_VIEW)
+
+    one_finger_scrolls_the_page(page)
+
+    assert held_tiles
+    release_tiles(page, held_tiles)
+    wait_for_charts(page, theme_colours(True).page, "basemap-dark-en-")
+    page.locator(MAP_ZOOM_IN).click()
+    zoomed = wait_for_a_new_view(page, first)
+    page.locator(MAP_RESET).click()
+    assert wait_for_a_new_view(page, zoomed) == pytest.approx(first)
+    page.context.close()
+
+
+def test_where_the_gestures_cannot_be_turned_on_the_map_has_its_points_one_finger_moves_it_and_the_page_has_no_error(
+    browser, playwright: Playwright, site_url
+):
+    errors: list[str] = []
+    page = open_on_a_phone(
+        browser,
+        playwright,
+        site_url,
+        "light",
+        init_scripts=(REMOVE_ENABLE,),
+        errors=errors,
+    )
+    finger = middle_of_the_map(page)
+    first = page.evaluate(MAP_VIEW)
+
+    swipe_up(page, finger)
+
+    moved = wait_for_a_new_view(page, first)
+    assert moved["lat"] != first["lat"]
+    page.locator(MAP_ZOOM_IN).click()
+    assert wait_for_a_new_view(page, moved)["zoom"] > moved["zoom"]
+    assert errors == []
+    page.context.close()
+
+
+def test_in_a_desktop_window_the_mouse_drags_the_map_and_the_gestures_are_off(
+    browser, site_url
+):
+    page = open_site(browser, site_url, "light")
+    wait_for_charts(page, theme_colours(False).page, "basemap-light-en-")
+    x, y = middle_of_the_map(page)
+    first = page.evaluate(MAP_VIEW)
+
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y - 100, steps=5)
+    page.mouse.up()
+
+    assert wait_for_a_new_view(page, first)["lat"] != first["lat"]
+    assert page.evaluate(GESTURES_ON) is False
     page.context.close()

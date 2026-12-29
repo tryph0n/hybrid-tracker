@@ -16,7 +16,7 @@ from playwright.sync_api import Browser, Page, Route
 
 from tracker import gnss_cells
 from tracker.display import charts, gnss_coarse, gnss_look
-from tracker.display.design import blend
+from tracker.display.colours import blend
 from tracker.paths import STATIC_DIR
 
 HOST = "http://map.test"

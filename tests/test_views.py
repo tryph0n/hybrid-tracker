@@ -1,5 +1,6 @@
 """Scope, passing rows, lines and counts of the dashboard, on frames built by hand."""
 
+import dataclasses
 import re
 from datetime import date
 
@@ -14,8 +15,10 @@ from tracker.display.texts import (
     as_written,
     count_title,
     country_only_caption,
+    covered_sources,
     domain_note_text,
     last_30_sources,
+    latest_caption,
     left_out_note,
     map_notes,
     month_note,
@@ -1936,6 +1939,63 @@ def test_the_refresh_line_gives_the_time_or_says_it_is_unknown(
     quality, sources, expected
 ):
     assert refresh_of(quality(), sources) == expected
+
+
+@pytest.mark.parametrize(
+    ("quality", "expected"),
+    [
+        pytest.param(
+            lambda: quality_runs(),
+            "Last refreshed 2026-11-26 02:30 UTC. Data from 2 sources: EODI (drones), Leiden (Russian operations).",
+            id="known-time",
+        ),
+        pytest.param(
+            lambda: quality_runs().assign(last_fetch_at=None),
+            "Refresh time unknown. Data from 2 sources: EODI (drones), Leiden (Russian operations).",
+            id="table-without-a-time",
+        ),
+        pytest.param(
+            lambda: None,
+            "Refresh time unknown (no quality table). Data from 2 sources: EODI (drones), Leiden (Russian operations).",
+            id="no-quality-table",
+        ),
+    ],
+)
+def test_the_refresh_line_with_names_ends_with_the_sources_in_the_order_given_with_what_they_cover(
+    quality, expected
+):
+    names = covered_sources(["eodi", "leiden"])
+
+    assert refresh_of(quality(), 2, names) == expected
+
+
+def test_a_source_of_events_with_no_covers_text_fails_and_never_gives_an_empty_bracket():
+    with pytest.raises(TypeError, match="no covers text"):
+        dataclasses.replace(SOURCES["eodi"], covers="")
+
+
+@pytest.mark.parametrize(
+    ("count", "rough", "expected"),
+    [
+        pytest.param(
+            5,
+            False,
+            "The 5 incidents with the newest dates, newest first, one line for each incident.",
+            id="days-only",
+        ),
+        pytest.param(1, False, "The incident with the newest date.", id="one-day"),
+        pytest.param(
+            5,
+            True,
+            "The 5 incidents with the newest dates, newest first, one line for each incident. An incident with a date known to the month or year only shows the month or the year, and stands at the 1st of the month or 1 January in the order.",
+            id="month-or-year",
+        ),
+    ],
+)
+def test_the_caption_of_the_latest_incidents_explains_the_rough_dates_only_when_one_is_listed(
+    count, rough, expected
+):
+    assert latest_caption(count, rough) == expected
 
 
 def fixture_events():
