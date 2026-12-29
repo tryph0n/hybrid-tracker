@@ -37,7 +37,12 @@ records what each source states, and it holds to these rules:
   ([record 0003](https://hybrid-tracker.readthedocs.io/en/latest/decisions/0003-storage.html)).
 - **One incident, counted once across sources.** Rows of different sources that
   record one incident are joined, and rows of one source are not. The rule was
-  measured on a labelled sample of 130 pairs
+  measured on a labelled sample of 130 pairs of EODI and Leiden rows from late
+  2025. Alone, it joins 30 pairs, 19 of them right, and finds 19 of the 22 true
+  matches. With the corrections by hand, it finds all 11 Leiden rows that have a
+  match, with no wrong join. These figures are a best case, because the same
+  sample set the thresholds and the corrections, and they do not cover the
+  other sources
   ([record 0004](https://hybrid-tracker.readthedocs.io/en/latest/decisions/0004-deduplication.html)).
 - **Versions and traces.** A schema change gets a version tag that is never
   moved. Each file that a source serves is kept in a private store, with its
