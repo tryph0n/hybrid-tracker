@@ -73,9 +73,9 @@ from sample events and serves it. `browser_tests/test_gnss_map.py` needs none ei
 draws the points map with the GNSS layer on a plain land. The tests of
 `browser_tests/test_points_map.py` start a small app with invented incidents, and check
 that the map stays in the page when a filter changes, that it keeps the zoom, the place
-and the hidden entries of the legend in another language and theme, and what a reader
-sees when a file of the map does not come. Only its last test opens the Geography page
-of the running app.
+and the hidden entries of the legend in another language and theme, that the old map
+stays in view until the new one is drawn, and what a reader sees when a file of the map
+does not come. Only its last test opens the Geography page of the running app.
 
 ### Correct a contrast fault
 

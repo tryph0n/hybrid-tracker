@@ -5,14 +5,21 @@ tests read what the map draws from them, on a small app with invented incidents 
 network. One test reads the real Geography page, for its wiring.
 """
 
+import base64
+import io
 import json
+import math
 import re
+import time
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from itertools import groupby
 
 import pytest
-from checks import watch
+from checks import background_of, colour_of, watch
+from PIL import Image, ImageChops
 from plain_map import HOST, MAP, WAIT_MS, answer_map_file, hover_at, named_style
-from playwright.sync_api import Browser, Page, Request, Route, expect
+from playwright.sync_api import Browser, FloatRect, Page, Request, Route, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from tracker.display.plotly_file import ensure_plotly_js
@@ -26,9 +33,10 @@ STATIC_ROUTE = "/app/static/"
 PLOTLY_FILE = re.compile(f"{STATIC_ROUTE}plotly-")
 
 DRAWN = f"""() => {{
-    const plot = document.querySelector('.st-key-points_map .js-plotly-plot');
-    const map = plot && plot._fullLayout && plot._fullLayout.map._subplot
-        && {MAP};
+    const pictures = document.querySelectorAll('.st-key-points_map .js-plotly-plot');
+    const plot = pictures[0];
+    if (pictures.length !== 1 || plot.closest('[aria-busy=true]')) return null;
+    const map = plot._fullLayout && plot._fullLayout.map._subplot && {MAP};
     const style = map && map.getStyle();
     if (!style || !style.layers.length) return null;
     const points = {{}};
@@ -48,7 +56,8 @@ DRAWN = f"""() => {{
         basemap: style.layers[0].id,
     }};
 }}"""
-"""Read what the reader sees: the size of each disc of each trace, and the legend.
+"""Read what the reader sees when no draw runs: the size of each disc of each trace, and
+the legend. Nothing while a draw runs, or with a picture of a former map.
 
 The points come from MapLibre, after its draw, not from the figure. `hidden` holds the
 entries that the legend shows as hidden, and `basemap` the first layer of the style."""
@@ -83,9 +92,167 @@ SABOTAGE_HIDDEN = AIR_AND_SABOTAGE | {
 BASEMAPS = re.compile(f"^{HOST}/land-")
 
 
+COVERED = ".st-key-points_map [inert] + .js-plotly-plot[inert]"
+"""The map under the picture of its former state."""
+
+
 def basemap_of(url: str) -> str:
     """The name of the basemap of a style file."""
     return url.removeprefix(f"{HOST}/").removesuffix(".json")
+
+
+def style_with_tiles(route: Route) -> None:
+    """Answer a style file with a basemap that also has tiles and the sign of a town.
+
+    MapLibre fades a sign in, as it does with a name, after the end of `Plotly.react`.
+    """
+    name = basemap_of(route.request.url)
+    style = named_style(name)
+    tiles = [f"{HOST}/tile/{name}/{{z}}/{{x}}/{{y}}.png"]
+    style["sources"]["sea"] = {"type": "raster", "tiles": tiles}
+    town = f"{HOST}/tile/town.json"
+    style["sources"]["town"] = {"type": "geojson", "data": town}
+    style["sprite"] = f"{HOST}/sprite"
+    style["layers"] += [
+        {"id": "sea", "type": "raster", "source": "sea"},
+        {
+            "id": "town",
+            "type": "symbol",
+            "source": "town",
+            "layout": {"icon-image": "town"},
+        },
+    ]
+    route.fulfill(json=style)
+
+
+def answer_square(route: Route, side: int, colour: str) -> None:
+    """Answer an image file with a square of one colour."""
+    square = io.BytesIO()
+    Image.new("RGB", (side, side), colour).save(square, "png")
+    route.fulfill(body=square.getvalue(), content_type="image/png")
+
+
+NO_LIMIT = """
+    const { setTimeout: wait } = window;
+    window.setTimeout = (work, ms, ...rest) => wait(work, ms === 5000 ? 60000 : ms, ...rest);
+"""
+"""Make the longest time of a draw longer: on a slow machine, it would end a draw before
+`Tiles.release`."""
+
+
+class Tiles:
+    """The files of a map with tiles, with a wait on demand.
+
+    The tiles have one colour for each language.
+    """
+
+    SLOW = re.compile("/tile/|/gnss-")
+
+    def __init__(self, page: Page) -> None:
+        self.page = page
+        self.waiting: list[Route] = []
+        self.held: re.Pattern[str] | None = None
+        page.add_init_script(NO_LIMIT)
+        page.route(f"{HOST}/**", self.answer)
+
+    def answer(self, route: Route) -> None:
+        """Answer a request, or keep it for `release`."""
+        url = route.request.url
+        if self.held and self.held.search(url):
+            self.waiting.append(route)
+        elif BASEMAPS.match(url):
+            style_with_tiles(route)
+        elif url.endswith("/town.json"):
+            route.fulfill(json={"type": "Point", "coordinates": [6, 46]})
+        elif "/tile/" in url:
+            answer_square(route, 256, "#b0c4de" if "-en/" in url else "#d8bfd8")
+        elif url.endswith("sprite.json"):
+            town = {"x": 0, "y": 0, "width": 40, "height": 40, "pixelRatio": 1}
+            route.fulfill(json={"town": town})
+        elif url.endswith("sprite.png"):
+            answer_square(route, 40, "#222222")
+        else:
+            answer_map_file(route)
+
+    def keep_the_map_busy(self) -> None:
+        """Drag the map to tiles that do not answer: no draw ends before `release`."""
+        self.held = self.SLOW
+        x, y = press(self.page)
+        with self.page.expect_request(f"{HOST}/tile/**"):
+            self.page.mouse.move(x + 200, y, steps=5)
+        self.page.wait_for_timeout(300)  # a map that rests does not slide on
+        self.page.mouse.up()
+        # The buttons of the map fade out when the mouse and the focus leave it.
+        self.page.mouse.move(0, 0)
+        self.page.evaluate("() => document.activeElement.blur()")
+        expect(self.page.locator(".modebar-group").first).to_have_css("opacity", "0")
+
+    def release(self) -> None:
+        """Answer the requests that wait, and the next ones at once."""
+        self.held = None
+        for route in self.waiting:
+            self.answer(route)
+        self.waiting.clear()
+
+
+MARK = """() => {
+    const mark = document.createElement("div");
+    mark.style = "position: fixed; inset: 0 auto auto 0; width: 8px; height: 8px;"
+        + "background: rgb(255, 0, 0); z-index: 2147483647";
+    document.body.append(mark);
+}"""
+"""Put a red mark in the corner of the page: a frame that has it shows the page of now."""
+
+
+@contextmanager
+def filmed(page: Page) -> Iterator[list[Image.Image]]:
+    """Give the list that gets, at the end, each frame of the page that the browser drew.
+
+    The first frame shows the page at the start, and the last one the page at the end.
+    """
+    frames: list[Image.Image] = []
+    taken: list[tuple[float, Image.Image]] = []
+    session = page.context.new_cdp_session(page)
+
+    def keep(event: dict) -> None:
+        frame = Image.open(io.BytesIO(base64.b64decode(event["data"]))).convert("RGB")
+        taken.append((event["metadata"]["timestamp"], frame))
+        session.send("Page.screencastFrameAck", {"sessionId": event["sessionId"]})
+
+    def wait_for_a_frame(is_it: Callable[[Image.Image], bool]) -> None:
+        deadline = time.monotonic() + WAIT_MS / 1000
+        while not any(is_it(frame) for _, frame in taken):
+            assert time.monotonic() < deadline, "the browser gave no such frame"
+            page.wait_for_timeout(50)
+
+    session.on("Page.screencastFrame", keep)
+    session.send("Page.startScreencast", {"format": "png"})
+    wait_for_a_frame(lambda frame: True)
+    yield frames
+    page.evaluate(MARK)
+    wait_for_a_frame(lambda frame: frame.getpixel((2, 2)) == (255, 0, 0))
+    session.send("Page.stopScreencast")
+    # The browser can give two frames in the wrong order.
+    frames += [frame for _, frame in sorted(taken, key=lambda one: one[0])]
+
+
+def look_alike(one: Image.Image, other: Image.Image) -> bool:
+    """True when a reader sees no difference: the rounding of a colour is not one."""
+    difference = ImageChops.difference(one, other)
+    return difference.point(lambda value: 255 * (value > 16)).getbbox() is None
+
+
+def corners(box: FloatRect) -> tuple[int, int, int, int]:
+    """The left, top, right and bottom pixels that hold a box of the page."""
+    right, bottom = box["x"] + box["width"], box["y"] + box["height"]
+    return int(box["x"]), int(box["y"]), math.ceil(right), math.ceil(bottom)
+
+
+def hide_in(frame: Image.Image, box: FloatRect) -> Image.Image:
+    """A copy of a frame with a black box, for a part that the test does not compare."""
+    copy = frame.copy()
+    copy.paste(0, corners(box))
+    return copy
 
 
 @pytest.fixture(scope="module")
@@ -130,6 +297,33 @@ def shows(page: Page, expected: dict) -> None:
         raise
 
 
+def figure(page: Page):
+    """The place of the map, as a screen reader finds it."""
+    return page.locator(".st-key-points_map [role=figure]")
+
+
+def sign(page: Page):
+    """The text over the map, or in its place."""
+    return page.locator(".st-key-points_map [role=status]")
+
+
+def press(page: Page, mouse_button: str = "left") -> tuple[float, float]:
+    """Press a button of the mouse on the middle of the map, and return the place."""
+    box = figure(page).bounding_box()
+    assert box
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down(button=mouse_button)
+    return x, y
+
+
+def drag(page: Page, right: int, down: int, mouse_button: str = "left") -> None:
+    """Drag from the middle of the map, by a number of pixels."""
+    x, y = press(page, mouse_button)
+    page.mouse.move(x + right, y + down, steps=5)
+    page.mouse.up(button=mouse_button)
+
+
 def move_the_map(page: Page) -> list[float]:
     """Zoom in, drag and turn the map as a reader does, and return its new view."""
     before = page.evaluate(VIEW)
@@ -139,14 +333,8 @@ def move_the_map(page: Page) -> list[float]:
     page.wait_for_function(
         f"(zoom) => {MAP}.getZoom() > zoom && !{MAP}.isMoving()", arg=before[0]
     )
-    box = canvas.bounding_box()
-    assert box
-    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
     for mouse_button in ("left", "right"):  # the right button turns and tilts the map
-        page.mouse.move(x, y)
-        page.mouse.down(button=mouse_button)
-        page.mouse.move(x + 40, y - 30, steps=5)
-        page.mouse.up(button=mouse_button)
+        drag(page, 40, -30, mouse_button)
         page.wait_for_function(f"() => !{MAP}.isMoving()")
     after = page.evaluate(VIEW)
     assert all(new != old for new, old in zip(after, before, strict=True))
@@ -192,7 +380,11 @@ def test_the_map_stays_with_its_view_and_shows_the_points_of_each_filter(page, a
     assert hosts == {address.split("/")[2], HOST.split("/")[2]}
 
 
-def test_the_last_of_two_quick_changes_is_shown_when_the_first_draw_is_slow(
+def wait_for_the_app(page: Page) -> None:
+    page.locator("[data-test-script-state='notRunning']").wait_for()
+
+
+def test_a_slow_first_map_keeps_its_place_and_shows_the_last_of_two_quick_changes(
     page, address
 ):
     held: list[Route] = []
@@ -200,13 +392,275 @@ def test_the_last_of_two_quick_changes_is_shown_when_the_first_draw_is_slow(
     with page.expect_request(BASEMAPS):
         page.goto(address)
 
+    expect(sign(page)).to_have_text("Loading the map")
+    place = figure(page).bounding_box()
     choose(page, "Air")
-    page.locator("[data-test-script-state='notRunning']").wait_for()
+    wait_for_the_app(page)
     choose(page, "Espionage")
-    page.locator("[data-test-script-state='notRunning']").wait_for()
+    wait_for_the_app(page)
     held[0].fulfill(json=named_style("land-light-en"))
 
     shows(page, ESPIONAGE)
+    expect(sign(page)).to_be_empty()
+    assert figure(page).bounding_box() == place
+
+
+@pytest.mark.parametrize(
+    "change, expected",
+    [
+        pytest.param(lambda page: choose(page, "Air"), AIR, id="filter"),
+        pytest.param(
+            lambda page: toggle_cells(page),
+            AIR_AND_SABOTAGE | {"cells": True},
+            id="cells",
+        ),
+        pytest.param(
+            lambda page: choose(page, "fr"),
+            AIR_AND_SABOTAGE | {"basemap": "land-light-fr"},
+            id="language",
+        ),
+    ],
+)
+def test_the_reader_sees_the_old_map_until_the_new_one_is_drawn(
+    page, address, change: Callable[[Page], None], expected: dict
+):
+    tiles = Tiles(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    tiles.keep_the_map_busy()
+    # Streamlit makes the elements of a slow run paler, the old map among them.
+    page.add_style_tag(
+        content="[data-stale] { opacity: 1 !important; transition: none !important }"
+    )
+
+    with filmed(page) as frames:
+        change(page)
+        expect(sign(page)).to_have_text("Loading the map")
+        over_the_map = sign(page).bounding_box()
+        tiles.release()
+        shows(page, expected)
+        expect(sign(page)).to_be_empty()
+
+    box = figure(page).bounding_box()
+    assert box and over_the_map
+    seen = [hide_in(frame, over_the_map).crop(corners(box)) for frame in frames]
+    # Each frame is the first one or the last one, and the change comes once.
+    is_new = [not look_alike(frame, seen[0]) for frame in seen]
+    assert [new for new, _ in groupby(is_new)] == [False, True]
+    others = [frame for frame, new in zip(seen, is_new, strict=True) if new]
+    assert all(look_alike(frame, seen[-1]) for frame in others)
+
+
+def note_what_is_said(page: Page) -> None:
+    """Note each text that comes in the status: a screen reader says each one."""
+    page.evaluate("""() => {
+        window.said = [];
+        new MutationObserver((changes) => {
+            for (const { addedNodes } of changes) {
+                said.push(...[...addedNodes].map((node) => node.textContent));
+            }
+        }).observe(document.querySelector(".st-key-points_map [role=status]"),
+                   {childList: true});
+    }""")
+
+
+def test_quick_changes_during_a_draw_end_on_the_last_with_no_old_picture(page, address):
+    tiles = Tiles(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    page.evaluate(KEEP)
+    tiles.keep_the_map_busy()
+    note_what_is_said(page)
+
+    choose(page, "Air")
+    page.locator(COVERED).wait_for()
+    expect(sign(page)).to_have_text("Loading the map")
+    page.emulate_media(color_scheme="dark")
+    choose(page, "Air and sabotage")
+    choose(page, "Espionage")
+    expect(sign(page)).to_have_css("color", colour_of("dark", "textColor"))
+    wait_for_the_app(page)
+    tiles.release()
+
+    shows(page, ESPIONAGE | {"basemap": "land-dark-en"})
+    expect(sign(page)).to_be_empty()
+    assert page.evaluate("() => window.said") == ["Loading the map"]
+    assert page.evaluate(SAME)
+
+
+def test_a_drag_and_a_click_on_the_old_map_do_nothing_and_the_next_ones_work(
+    page, address
+):
+    events = watch(page)
+    tiles = Tiles(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    tiles.keep_the_map_busy()
+    view = page.evaluate(VIEW)
+
+    choose(page, "Air")
+    page.locator(COVERED).wait_for()
+    drag(page, 80, 60)
+    entry = page.locator(".legend .traces").first.bounding_box()
+    assert entry
+    page.mouse.click(entry["x"] + 5, entry["y"] + 5)
+    tiles.release()
+
+    shows(page, AIR)
+    assert page.evaluate(VIEW) == view
+    move_the_map(page)
+    click_entry(page, "Air")
+    shows(page, AIR | {"points": {}, "hidden": ["Air"]})
+    assert events == []
+
+
+def note_times(page: Page) -> None:
+    """Note in the page when the map gets its next data, and when the sign shows."""
+    page.evaluate("""() => {
+        window.times = {};
+        const note = (role, name, options) => new MutationObserver(
+            () => times[name] ??= performance.now()
+        ).observe(document.querySelector(`.st-key-points_map [role=${role}]`), options);
+        note("figure", "data", {attributeFilter: ["aria-label"]});
+        note("status", "sign", {childList: true});
+    }""")
+
+
+def filter_with_no_mouse(page: Page) -> None:
+    """Choose "Air" while the mouse, or the focus, stays on the map."""
+    page.get_by_role("radio", name="Air", exact=True).evaluate("(node) => node.click()")
+
+
+def test_a_drag_that_goes_on_when_the_data_change_ends_where_the_reader_leaves_it(
+    page, address
+):
+    events = watch(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    x, y = press(page)
+    page.mouse.move(x + 50, y, steps=5)
+
+    note_times(page)
+    filter_with_no_mouse(page)
+    page.wait_for_function("() => times.data")
+    before = page.evaluate(VIEW)
+    page.mouse.move(x + 100, y, steps=5)
+    after = page.evaluate(VIEW)
+    page.wait_for_timeout(300)  # a map that rests does not slide on
+    page.mouse.up()
+
+    shows(page, AIR)
+    assert after != before
+    assert page.evaluate(VIEW) == pytest.approx(after)
+    assert events == []
+
+
+def test_a_smaller_window_during_a_draw_takes_the_old_picture_away(page, address):
+    tiles = Tiles(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    tiles.keep_the_map_busy()
+
+    choose(page, "Air")
+    page.locator(COVERED).wait_for()
+    page.set_viewport_size({"width": 500, "height": 900})
+
+    # Before the end of the longest wait, which takes the picture away too.
+    expect(page.locator(COVERED)).to_have_count(0, timeout=2000)
+    tiles.release()
+    shows(page, AIR)
+
+
+def names_in_the_map(page: Page) -> dict[str, list[str]]:
+    """The names that a screen reader finds in the page: the figures and the buttons."""
+    session = page.context.new_cdp_session(page)
+    nodes = session.send("Accessibility.getFullAXTree")["nodes"]
+    found: dict[str, list[str]] = {"figure": [], "button": []}
+    for node in nodes:
+        role = node.get("role", {}).get("value")
+        if role in found and not node["ignored"]:
+            found[role].append(node.get("name", {}).get("value", ""))
+    return found
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_sign_of_loading_shows_after_a_second_to_each_reader(page, address, theme):
+    page.emulate_media(color_scheme=theme)
+    tiles = Tiles(page)
+    page.goto(address)
+    drawn = AIR_AND_SABOTAGE | {"basemap": f"land-{theme}-en"}
+    shows(page, drawn)
+    tiles.keep_the_map_busy()
+    note_times(page)
+    with_a_map = names_in_the_map(page)
+
+    choose(page, "Air")
+    expect(sign(page)).to_have_text("Loading the map")
+
+    waited = page.evaluate("() => times.sign - times.data")
+    assert 950 < waited < 3000
+    expect(figure(page)).to_have_attribute("aria-busy", "true")
+    expect(sign(page)).to_have_css("color", colour_of(theme, "textColor"))
+    expect(sign(page)).to_have_css("background-color", background_of(theme))
+    assert page.evaluate("() => document.activeElement.type") == "radio"
+    assert with_a_map["figure"] == ["Map of the incidents"]
+    assert "Reset view" in with_a_map["button"]
+    during = names_in_the_map(page)
+    assert during["figure"] == ["Map of the incidents"]
+    assert "Reset view" not in during["button"]
+
+    tiles.release()
+    shows(page, AIR | {"basemap": f"land-{theme}-en"})
+    expect(sign(page)).to_be_empty()
+    assert names_in_the_map(page) == with_a_map
+
+
+def test_the_focus_of_a_button_of_the_map_stays_after_a_draw(page, address):
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    button(page, "Zoom in").focus()
+
+    filter_with_no_mouse(page)
+
+    shows(page, AIR)
+    expect(button(page, "Zoom in")).to_be_focused()
+
+
+NOTE_CONTEXTS = """() => {
+    window.contexts = [];
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (...options) {
+        const context = getContext.apply(this, options);
+        if (options[0].startsWith("webgl") && !contexts.includes(context)) {
+            contexts.push(context);
+        }
+        return context;
+    };
+}"""
+"""Keep each WebGL context of the page: one for each map, live until the map is removed."""
+
+
+@pytest.mark.parametrize(
+    "held", [pytest.param(BASEMAPS, id="style"), pytest.param(Tiles.SLOW, id="tiles")]
+)
+def test_a_map_left_during_its_draw_is_removed_with_no_error(page, address, held):
+    events = watch(page)
+    page.add_init_script(f"({NOTE_CONTEXTS})()")
+    tiles = Tiles(page)
+    tiles.held = held
+    with page.expect_request(held):
+        page.goto(address)
+
+    choose(page, "No incident")
+    page.get_by_text("No incident at a place").wait_for()
+    tiles.release()
+    choose(page, "Air")
+
+    shows(page, AIR)
+    lost = page.evaluate("() => contexts.map((one) => one.isContextLost())")
+    assert lost == [True] * (len(lost) - 1) + [False]
+    # The browser stops the requests of the map that is removed.
+    assert [event for event in events if "/tile/" not in event] == []
 
 
 def test_the_map_comes_back_after_a_filter_with_no_point(page, address):
@@ -216,7 +670,7 @@ def test_the_map_comes_back_after_a_filter_with_no_point(page, address):
 
     choose(page, "No incident")
     page.get_by_text("No incident at a place").wait_for()
-    assert page.locator(".js-plotly-plot").count() == 0
+    expect(page.locator(".js-plotly-plot")).to_have_count(0)
     choose(page, "Air")
 
     shows(page, AIR)
@@ -255,6 +709,14 @@ def click_entry(page: Page, name: str) -> None:
     page.locator(".legend .traces", has_text=name).locator(".legendtoggle").click()
 
 
+def has_the_look_of(page: Page, theme: str) -> None:
+    """Wait until the legend and the band around it have the colours of the theme."""
+    legend = page.locator(".st-key-points_map .legendtext").first
+    expect(legend).to_have_css("fill", colour_of(theme, "textColor"))
+    band = page.locator(".st-key-points_map .main-svg").first
+    expect(band).to_have_css("background-color", background_of(theme))
+
+
 def test_the_language_and_the_theme_change_the_basemap_and_keep_the_view(page, address):
     events = watch(page)
     page.goto(address)
@@ -268,13 +730,17 @@ def test_the_language_and_the_theme_change_the_basemap_and_keep_the_view(page, a
     expect(button(page, "Reset view")).to_have_count(0)
 
     page.emulate_media(color_scheme="dark")
+    has_the_look_of(page, "dark")
     choose(page, "Air")
     shows(page, AIR | {"basemap": "land-dark-fr"})
+    has_the_look_of(page, "dark")
     assert page.evaluate(VIEW) == view
 
     page.emulate_media(color_scheme="light")
+    has_the_look_of(page, "light")
     choose(page, "en")
     shows(page, AIR)
+    has_the_look_of(page, "light")
     assert page.evaluate(VIEW) == view
     expect(button(page, "Reset view")).to_have_count(1)
     assert events == []
@@ -342,14 +808,7 @@ def test_a_hidden_legend_entry_stays_hidden_until_the_reader_shows_it(page, addr
 def test_the_points_show_and_follow_each_change_when_no_tile_comes(
     page, address, answer_tile: Callable[[Route], None]
 ):
-    def with_tiles(route: Route) -> None:
-        style = named_style(basemap_of(route.request.url))
-        tiles = [HOST + "/tile/{z}/{x}/{y}.png"]
-        style["sources"]["sea"] = {"type": "raster", "tiles": tiles}
-        style["layers"].append({"id": "sea", "type": "raster", "source": "sea"})
-        route.fulfill(json=style)
-
-    page.route(BASEMAPS, with_tiles)
+    page.route(BASEMAPS, style_with_tiles)
     page.route(f"{HOST}/tile/**", answer_tile)
     with page.expect_request(f"{HOST}/tile/**"):
         page.goto(address)
@@ -412,6 +871,7 @@ def test_a_text_takes_the_place_of_the_map_until_its_files_load(
 
 
 def test_a_map_that_cannot_follow_gives_way_to_the_text_and_comes_back(page, address):
+    tiles = Tiles(page)
     page.goto(address)
     shows(page, AIR_AND_SABOTAGE)
     view = move_the_map(page)
@@ -421,7 +881,11 @@ def test_a_map_that_cannot_follow_gives_way_to_the_text_and_comes_back(page, add
     expect(page.get_by_text("The map cannot be shown.")).to_be_visible()
     expect(page.locator(".maplibregl-canvas")).to_be_hidden()
     page.unroute(BASEMAPS)
-    choose(page, "Air")
+    tiles.held = Tiles.SLOW
+    with page.expect_request(f"{HOST}/tile/**"):
+        choose(page, "Air")
+    expect(page.locator(".maplibregl-canvas")).to_be_hidden()
+    tiles.release()
 
     shows(page, AIR | {"basemap": "land-light-fr"})
     expect(page.locator(".maplibregl-canvas")).to_be_visible()
@@ -452,7 +916,7 @@ def shown_with(page: Page, name: str) -> int:
             const heading = [...document.querySelectorAll('h3')].find(
                 (node) => node.textContent.includes('at a place'));
             if (!map || map.ariaLabel !== name || !plot || !heading) return false;
-            const points = plot._fullData.reduce(
+            const points = (plot._fullData ?? []).reduce(
                 (sum, trace) => sum + (trace.lat ?? []).filter(Number.isFinite).length, 0);
             return points === Number.parseInt(heading.textContent.replace(',', ''));
         }""",

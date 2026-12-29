@@ -23,7 +23,7 @@ STYLE_URL = "/app/static/basemap-light-en.json"
 def traces_sent(located, in_domain, layer=None):
     """The traces that the browser reads, of a map in the language of the test."""
     fig = points_map(located, in_domain, config_theme(False), STYLE_URL, "Font", layer)
-    return json.loads(figure_text(fig, dark=False))["data"]
+    return json.loads(figure_text(fig))["data"]
 
 
 def test_the_traces_keep_their_uid_in_each_language_and_for_each_filter(
@@ -55,7 +55,7 @@ def draw_map(fig):
     draw_points_map(fig, config=chart_config(), alt="Map")
 
 
-def test_the_text_of_a_map_that_fails_is_in_the_language_of_the_page(
+def test_the_texts_of_the_script_are_in_the_language_of_the_page(
     marked_french_catalogue, language
 ):
     language("fr")
@@ -69,7 +69,9 @@ def test_the_text_of_a_map_that_fails_is_in_the_language_of_the_page(
     at = AppTest.from_function(draw_map, args=(fig,)).run()
 
     assert not at.exception
-    assert points_map_data(at)["failure"].startswith("[fr] The map cannot be shown.")
+    data = points_map_data(at)
+    assert data["failure"].startswith("[fr] The map cannot be shown.")
+    assert data["loading"] == "[fr] Loading the map"
 
 
 def test_the_data_of_2000_incidents_stay_under_2_mb():

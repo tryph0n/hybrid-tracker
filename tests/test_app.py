@@ -3018,9 +3018,9 @@ def test_the_points_map_follows_the_theme_of_the_session(sample_data_dir):
         map_figure, caption = map_and_credit(at)
         colours = config_theme(theme == "dark").colors
         assert map_figure.data
-        template = map_figure.layout.template.layout
+        look = points_map_data(at)["looks"][theme]["layout"]
         assert (
-            template.paper_bgcolor == config_colours(theme == "dark")["backgroundColor"]
+            look["paper_bgcolor"] == config_colours(theme == "dark")["backgroundColor"]
         )
         colours["Several domains"] = config_theme(theme == "dark").ink
         for trace in map_figure.data:

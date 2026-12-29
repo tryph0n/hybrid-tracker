@@ -6,16 +6,20 @@ It is the one exception of record 0005 ("Custom CSS"): the page calls `draw_poin
 and only this module knows how the map gets to the browser, so `st.plotly_chart` can
 take its place when Streamlit keeps the map by itself.
 
-This module decides all that the map shows: the traces, the look, the buttons and the
-texts. The script (`points_map.js`) only draws them. It gets one object:
+This module decides all that the map shows: the traces, the look in each theme, the
+buttons and the texts. The script (`points_map.js`) only draws them, in the look of the
+theme that the page has. It gets one object:
 
-- `figure`: the figure as a JSON text. A text is parsed again for each draw, so
-  plotly.js never changes the data that Streamlit keeps.
+- `figure`: the figure as a JSON text, with no template. A text is parsed again for each
+  draw, so plotly.js never changes the data that Streamlit keeps.
+- `looks`: the template of the figure in each theme, by the CSS `color-scheme` of the
+  page. Python does not run when a reader only changes the theme.
 - `config`: the config of plotly.js, equal at each call in one language, because
   plotly.js builds the map again when it changes.
 - `plotly`: the URL of the plotly.js file, and its version, by which the script knows
   its library from the one of another chart.
 - `alt`: the accessible name.
+- `loading`: the text that the script shows over the map when a draw is slow.
 - `failure`: the text that the script shows when it cannot draw the map.
 """
 
@@ -26,7 +30,7 @@ import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 
-from app.blocks import session_theme, static_file_url
+from app.blocks import static_file_url
 from tracker.display.charts import CHART_BUTTONS_REMOVED
 from tracker.display.design import chart_template
 from tracker.display.i18n import gettext
@@ -44,18 +48,17 @@ It is in the page itself, not in a shadow root, so that the browser checks and
 """
 
 
-def figure_text(fig: go.Figure, dark: bool) -> str:
-    """The figure as the JSON text that the script draws, in the look of the other charts.
+def figure_text(fig: go.Figure) -> str:
+    """The figure as the JSON text that the script draws, with no template.
 
     The figure comes from a cache that the sessions share, so it is not changed.
 
     Args:
         fig: The figure. Each trace has a `uid`, which the text keeps: plotly.js pairs
             the traces of two figures by it.
-        dark: True for the dark theme.
     """
     figure = fig.to_plotly_json()
-    figure["layout"]["template"] = chart_template(dark).to_plotly_json()
+    figure["layout"].pop("template", None)
     return str(pio.to_json(figure, validate=False, remove_uids=False))
 
 
@@ -70,7 +73,11 @@ def draw_points_map(fig: go.Figure, *, config: dict[str, Any], alt: str) -> None
     COMPONENT(
         key="points_map",
         data={
-            "figure": figure_text(fig, session_theme().dark),
+            "figure": figure_text(fig),
+            "looks": {
+                "light": chart_template(False).to_plotly_json(),
+                "dark": chart_template(True).to_plotly_json(),
+            },
             "config": {
                 **config,
                 "displaylogo": False,
@@ -81,6 +88,7 @@ def draw_points_map(fig: go.Figure, *, config: dict[str, Any], alt: str) -> None
                 "version": PLOTLY_JS_VERSION,
             },
             "alt": alt,
+            "loading": gettext("Loading the map"),
             "failure": gettext(
                 "The map cannot be shown. To try again, change a filter or reload "
                 "the page."

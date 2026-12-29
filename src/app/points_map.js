@@ -1,13 +1,16 @@
 /**
  * Draws the points map and keeps it in the page when its data change.
  *
- * Python (`points_map.py`) decides the figure, the config and the texts; this script
- * only draws them. It sets styles on its own elements only, writes no text of the data
- * as HTML, and sends nothing to Python.
+ * Python (`points_map.py`) decides the figure, the look in each theme, the config and the
+ * texts; this script only draws them. It sets styles on its own elements only, writes no
+ * text of the data as HTML, and sends nothing to Python.
  */
 
-/** The longest wait for the tiles of a draw, because a tile may never answer. */
-const TILES_WAIT_MS = 5000;
+/** The longest time of a draw: a tile may never answer. */
+const LONGEST_WAIT_MS = 5000;
+
+/** The wait before the sign of loading: a sign that shows for a moment only distracts. */
+const SIGN_WAIT_MS = 1000;
 
 /** The parts of the view that a reader changes, as plotly.js names them. */
 const VIEW = ["center", "zoom", "bearing", "pitch"];
@@ -63,81 +66,190 @@ function noteMapError(error) {
   console.warn("The points map goes on after an error", error);
 }
 
+/**
+ * The elements of the map, all in one cell of a grid:
+ *
+ * - `status`: the sign of loading over the map, or the text in the place of the map.
+ * - `figure`: what a screen reader finds, once. It holds `plot`, the element of plotly.js,
+ *   and during a draw `cover`, a picture of the former map.
+ */
 class PointsMap {
   constructor(parent) {
-    this.failure = document.createElement("p");
-    this.failure.setAttribute("role", "status");
-    // The empty text must not push the map down.
-    this.failure.style.margin = "0";
+    this.place = document.createElement("div");
+    Object.assign(this.place.style, {
+      display: "grid",
+      gridTemplateColumns: "minmax(0, 1fr)",
+    });
+    this.status = document.createElement("p");
+    this.status.setAttribute("role", "status");
+    this.figure = document.createElement("div");
+    this.figure.setAttribute("role", "figure");
+    for (const element of [this.status, this.figure]) element.style.gridArea = "1 / 1";
+    this.figure.style.position = "relative";
     this.plot = document.createElement("div");
-    parent.append(this.failure, this.plot);
+    this.figure.append(this.plot);
+    this.place.append(this.status, this.figure);
+    parent.append(this.place);
+    this.say("");
     this.resizes = new ResizeObserver(() => this.fit());
     this.resizes.observe(this.plot);
   }
 
   /** Show new data. During a draw they wait, and only the last ones are drawn. */
   show(data) {
-    this.plot.setAttribute("role", "figure");
-    this.plot.setAttribute("aria-label", data.alt);
+    this.figure.setAttribute("aria-label", data.alt);
+    this.loading = data.loading;
+    this.looks = data.looks;
     this.next = data;
+    // The language or the theme can change while the sign shows.
+    if (this.drawing && this.status.textContent) this.sign();
+    this.figure.setAttribute("aria-busy", "true");
     this.drawing ??= this.drawAll().finally(() => {
       this.drawing = undefined;
+      this.figure.setAttribute("aria-busy", "false");
       this.fit();
     });
   }
 
   /** Draw until no data wait. An error ends one draw only: the next data try again. */
   async drawAll() {
+    this.late = setTimeout(() => this.sign(), SIGN_WAIT_MS);
+    let failure;
     while (this.next) {
       const data = this.next;
       this.next = undefined;
+      failure = "";
       try {
         await this.draw(data);
       } catch (error) {
-        // A page left during a draw has no map to show.
-        if (this.removed) return;
         console.error("The points map was not drawn", error);
-        this.tell(data.failure);
+        failure = data.failure;
       }
     }
+    clearTimeout(this.late);
+    this.say(failure);
+    // After a failure, the next draw gives the map its size, but the text stays alone in
+    // view until the end of that draw.
+    this.figure.style.display = failure ? "none" : "";
+    this.figure.style.visibility = failure ? "hidden" : "";
   }
 
-  /** Show a text in the place of the map, or the map when there is no text. */
-  tell(text) {
-    this.failure.textContent = text;
-    this.plot.style.display = text ? "none" : "";
+  /** Say a text, which a screen reader reads with no move of the focus. */
+  say(text, look = {}) {
+    // A text that is written again is read again.
+    if (this.status.textContent !== text) this.status.textContent = text;
+    this.status.style.cssText = "grid-area: 1 / 1; margin: 0";
+    Object.assign(this.status.style, look);
+  }
+
+  /** Show the sign of loading, over the map if there is one. */
+  sign() {
+    const { paper_bgcolor: background, legend } = this.look().layout;
+    this.say(this.loading, {
+      placeSelf: "center",
+      zIndex: 2,
+      padding: "0.25rem 0.75rem",
+      border: "1px solid",
+      background,
+      color: legend.font.color,
+      pointerEvents: "none",
+    });
+  }
+
+  /**
+   * The template of the figure in the theme that the page has now.
+   *
+   * Streamlit runs no Python at a change of the theme: it calls the script again with the
+   * same data. The points and the basemap keep the former theme until the next run.
+   */
+  look() {
+    return structuredClone(this.looks[getComputedStyle(this.place).colorScheme]);
   }
 
   async draw({ plotly, figure, config }) {
     const { data, layout } = JSON.parse(figure);
     const style = JSON.stringify(layout.map.style);
+    // Before the files, so that the page keeps the place of the first map.
+    this.plot.style.height = `${layout.height}px`;
     [this.plotly, layout.map.style] = await Promise.all([
       loadPlotly(plotly),
       loadStyle(layout.map.style),
     ]);
+    await this.rest();
     if (this.removed) return;
-    this.tell("");
-    this.plot.style.height = `${layout.height}px`;
-    layout.width = this.plot.clientWidth || undefined;
 
-    const view = this.view();
-    const hidden = this.hiddenEntries();
-    if (JSON.stringify(config) !== this.config) await this.make(layout, config);
-    Object.assign(layout.map, view);
+    layout.template = this.look();
+    const wait = new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT_MS));
+    try {
+      this.hide();
+      this.figure.style.display = "";
+      layout.width = this.plot.clientWidth || undefined;
+      const view = this.view();
+      const hidden = this.hiddenEntries();
+      if (JSON.stringify(config) !== this.config) await this.make(layout, config);
+      Object.assign(layout.map, view);
 
-    const wait = new Promise((resolve) => setTimeout(resolve, TILES_WAIT_MS));
-    if (style !== this.style && hidden.size) {
-      // plotly.js 4.1 fails on a new style when a trace is hidden: draw it first, with
-      // one point that has no place, so the reader does not see its points.
-      const empty = { lat: [null], lon: [null] };
-      const seen = data.map((t) => (hidden.has(t.uid) ? { ...t, ...empty } : t));
-      await this.change(seen, layout, config, wait);
+      if (style !== this.style && hidden.size) {
+        // plotly.js 4.1 fails on a new style when a trace is hidden: draw it first, with
+        // one point that has no place, so the reader does not see its points.
+        const empty = { lat: [null], lon: [null] };
+        const seen = data.map((t) => (hidden.has(t.uid) ? { ...t, ...empty } : t));
+        await this.change(seen, layout, config, wait);
+      }
+      this.style = style;
+      for (const trace of data) {
+        if (hidden.has(trace.uid)) trace.visible = "legendonly";
+      }
+      await this.change(data, layout, config, wait);
+    } finally {
+      this.reveal();
     }
-    this.style = style;
-    for (const trace of data) {
-      if (hidden.has(trace.uid)) trace.visible = "legendonly";
+  }
+
+  /** The map of MapLibre, or nothing before the first draw. */
+  get map() {
+    return this.plot._fullLayout?.map?._subplot?.map;
+  }
+
+  /** Wait until the reader has moved the map: plotly.js notes the view at the end. */
+  async rest() {
+    if (!this.map?.isMoving()) return;
+    await new Promise((resolve) => this.map.once("moveend", resolve));
+  }
+
+  /**
+   * Put a picture of the map over it, so that the reader sees no half-drawn map.
+   *
+   * The picture and the map are inert: no mouse, finger, keyboard or screen reader gets
+   * to them. A first map, or one that the text replaced, has nothing to show.
+   */
+  hide() {
+    const width = this.plot.clientWidth;
+    if (!this.map || !width) return;
+    const { activeElement } = document;
+    if (this.plot.contains(activeElement)) this.focused = activeElement;
+    this.cover = this.plot.cloneNode(true);
+    this.cover.inert = this.plot.inert = true;
+    Object.assign(this.cover.style, { position: "absolute", inset: "0", zIndex: 1 });
+    // A canvas of WebGL can be read only in the task that draws it.
+    this.map.redraw();
+    const canvas = this.map.getCanvas();
+    const picture = this.cover.querySelector(`.${canvas.classList[0]}`);
+    picture.getContext("2d").drawImage(canvas, 0, 0);
+    // Before the map: the two legends have the same ids, and the first one counts.
+    this.plot.before(this.cover);
+    this.coverWidth = width;
+  }
+
+  /** Show the map again, and give the focus back to its element. */
+  reveal() {
+    this.cover?.remove();
+    this.cover = undefined;
+    this.plot.inert = false;
+    if (document.activeElement === document.body) {
+      this.focused?.focus({ preventScroll: true });
     }
-    await this.change(data, layout, config, wait);
+    this.focused = undefined;
   }
 
   /** The view to draw: the one that the reader sees, or none for the start view. */
@@ -172,20 +284,23 @@ class PointsMap {
   /**
    * Change the map in place, and wait until it is drawn, or until the end of `wait`.
    *
-   * `Plotly.react` ends with an error at the first tile that is refused, but the map
-   * goes on: it is drawn at its next `idle` event.
+   * The map is drawn at its `idle` event. `Plotly.react` ends before it, while the names
+   * of the places still appear, or with an error at the first tile that is refused.
    */
   async change(data, layout, config, wait) {
-    if (this.removed) return;
-    const drawn = this.plotly.react(this.plot, data, layout, config).catch((error) => {
-      noteMapError(error);
-      return new Promise((resolve) => {
-        const map = this.plot._fullLayout.map._subplot.map;
+    if (this.removed) return; // A map made now would stay in the memory of the page.
+    const idle = async () => {
+      if (this.removed) return; // The reader left the page during `react`.
+      await new Promise((resolve) => {
         // After the work that plotly.js does at the same event.
-        map.once("idle", () => setTimeout(resolve));
-        map.triggerRepaint();
+        this.map.once("idle", () => setTimeout(resolve));
+        this.map.triggerRepaint();
       });
-    });
+    };
+    const drawn = this.plotly
+      .react(this.plot, data, layout, config)
+      .catch(noteMapError)
+      .then(idle);
     await Promise.race([drawn, wait]);
   }
 
@@ -193,6 +308,8 @@ class PointsMap {
   fit() {
     const drawn = this.plot._fullLayout;
     const width = this.plot.clientWidth;
+    // A picture of another width does not fit over the map.
+    if (this.cover && width !== this.coverWidth) this.reveal();
     if (this.drawing || !drawn || !width || width === drawn.width) return;
     this.plotly.relayout(this.plot, { width }).catch(noteMapError);
   }
@@ -200,10 +317,10 @@ class PointsMap {
   remove() {
     this.removed = true;
     this.next = undefined;
+    clearTimeout(this.late);
     this.resizes.disconnect();
     this.plotly?.purge(this.plot);
-    this.failure.remove();
-    this.plot.remove();
+    this.place.remove();
   }
 }
 
