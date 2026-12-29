@@ -25,13 +25,12 @@ from typing import Any
 import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
-from plotly.offline import get_plotlyjs_version
 
 from app.blocks import session_theme, static_file_url
 from tracker.display.charts import CHART_BUTTONS_REMOVED
 from tracker.display.design import chart_template
 from tracker.display.i18n import gettext
-from tracker.display.plotly_file import ensure_plotly_js
+from tracker.display.plotly_file import PLOTLY_JS_VERSION, ensure_plotly_js
 
 COMPONENT = st.components.v2.component(
     "points_map",
@@ -79,7 +78,7 @@ def draw_points_map(fig: go.Figure, *, config: dict[str, Any], alt: str) -> None
             },
             "plotly": {
                 "url": static_file_url(ensure_plotly_js()),
-                "version": get_plotlyjs_version(),
+                "version": PLOTLY_JS_VERSION,
             },
             "alt": alt,
             "failure": gettext(

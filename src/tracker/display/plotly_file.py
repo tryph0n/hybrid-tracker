@@ -16,7 +16,7 @@ from functools import cache
 from pathlib import Path
 from uuid import uuid4
 
-from plotly.offline import get_plotlyjs
+from plotly.offline import get_plotlyjs, get_plotlyjs_version
 
 from tracker.display.static_files import hashed_name
 from tracker.paths import STATIC_DIR
@@ -28,6 +28,9 @@ FILE_PREFIX = "plotly-"
 
 FILE_SUFFIX = ".min.js"
 """The end of the name of the file."""
+
+PLOTLY_JS_VERSION: str = get_plotlyjs_version()
+"""The version of plotly.js in the file, by which a script knows the library."""
 
 
 def _plotly_js() -> bytes:
