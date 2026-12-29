@@ -207,7 +207,8 @@ def key_entry_html(entry: gnss_view.KeyEntry) -> str:
     The square has a thin edge in the colour of the text, so it stands out from
     the card in both themes, also the lowest level, whose fill is close to the
     background of the card. The sign of the outline is a hexagon in the colour of
-    the outline of the map. The text does not rest on the colour alone.
+    the outline of the map. The text does not rest on the colour alone. When the
+    text wraps, the sign stays on its first line.
 
     Args:
         entry: An entry of `gnss_view.key_entries`.
@@ -216,15 +217,15 @@ def key_entry_html(entry: gnss_view.KeyEntry) -> str:
         sign = (
             '<span style="width:1em;height:1em;box-sizing:border-box;'
             f"background:{entry.fill};border:1px solid currentColor;"
-            'flex:none"></span>'
+            'flex:none;margin-top:calc((1lh - 1em) / 2)"></span>'
         )
     else:
         sign = (
-            f'<span aria-hidden="true" style="color:{entry.outline};'
+            f'<span aria-hidden="true" style="color:{entry.outline};flex:none;'
             f'-webkit-text-stroke:0.12em {entry.outline}">\u2b21</span>'
         )
     return (
-        '<span style="display:inline-flex;align-items:center;gap:0.35em;font-size:0.875rem;padding-right:0.25rem">'
+        '<span style="display:inline-flex;align-items:flex-start;gap:0.35em;font-size:0.875rem;padding-right:0.25rem">'
         f"{sign}<span>{html.escape(entry.text)}</span></span>"
     )
 
