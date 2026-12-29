@@ -6,7 +6,7 @@
  * text of the data as HTML, and sends nothing to Python.
  */
 
-/** The longest time of a draw: a tile may never answer. */
+/** The longest time of a draw: a tile may never answer. The browser tests read this line. */
 const LONGEST_WAIT_MS = 5000;
 
 /** The wait before the sign of loading: a sign that shows for a moment only distracts. */

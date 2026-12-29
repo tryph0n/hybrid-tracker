@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from itertools import groupby
+from pathlib import Path
 
 import pytest
 from checks import background_of, colour_of, watch
@@ -22,6 +23,7 @@ from plain_map import HOST, MAP, WAIT_MS, answer_map_file, hover_at, named_style
 from playwright.sync_api import Browser, FloatRect, Page, Request, Route, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
+from app import points_map
 from tracker.display.plotly_file import ensure_plotly_js
 from tracker.paths import STATIC_DIR
 
@@ -132,9 +134,16 @@ def answer_square(route: Route, side: int, colour: str) -> None:
     route.fulfill(body=square.getvalue(), content_type="image/png")
 
 
-NO_LIMIT = """
-    const { setTimeout: wait } = window;
-    window.setTimeout = (work, ms, ...rest) => wait(work, ms === 5000 ? 60000 : ms, ...rest);
+SCRIPT = Path(points_map.__file__).with_suffix(".js").read_text(encoding="utf-8")
+[LONGEST_WAIT_MS] = re.findall(
+    r"^const LONGEST_WAIT_MS = (\d+);$", SCRIPT, re.MULTILINE
+)
+"""The longest time of a draw, read from the script: a copy could differ from it."""
+
+NO_LIMIT = f"""
+    const {{ setTimeout: wait }} = window;
+    window.setTimeout = (work, ms, ...rest) =>
+        wait(work, ms === {LONGEST_WAIT_MS} ? 60000 : ms, ...rest);
 """
 """Make the longest time of a draw longer: on a slow machine, it would end a draw before
 `Tiles.release`."""
