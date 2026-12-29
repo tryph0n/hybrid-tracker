@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 12:37+0100\n"
+"POT-Creation-Date: 2026-12-29 12:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,9 +22,9 @@ msgstr ""
 #: src/app/page_countries.py:237 src/app/page_countries.py:282
 #: src/app/page_incidents.py:43 src/app/page_incidents.py:126
 #: src/tracker/display/chart_tables.py:125
-#: src/tracker/display/chart_tables.py:158 src/tracker/display/charts.py:489
-#: src/tracker/display/charts.py:626 src/tracker/display/charts.py:680
-#: src/tracker/display/charts.py:1157 src/tracker/display/charts.py:1275
+#: src/tracker/display/chart_tables.py:158 src/tracker/display/charts.py:490
+#: src/tracker/display/charts.py:627 src/tracker/display/charts.py:681
+#: src/tracker/display/charts.py:1158 src/tracker/display/charts.py:1276
 #: src/tracker/display/texts.py:49
 msgid "Incidents"
 msgstr ""
@@ -1464,7 +1464,7 @@ msgid ""
 " with those of a source that also lists the others."
 msgstr ""
 
-#: src/app/where.py:88 src/tracker/display/site.py:726
+#: src/app/where.py:88 src/tracker/display/site.py:727
 msgid "Where"
 msgstr ""
 
@@ -2173,120 +2173,120 @@ msgstr ""
 msgid "Domain"
 msgstr ""
 
-#: src/tracker/display/charts.py:152
+#: src/tracker/display/charts.py:153
 msgid "Coordinates from the source"
 msgstr ""
 
-#: src/tracker/display/charts.py:153
+#: src/tracker/display/charts.py:154
 msgid "Town centre (GeoNames) of the place that the source names"
 msgstr ""
 
-#: src/tracker/display/charts.py:266
+#: src/tracker/display/charts.py:267
 msgid "Download plot as a PNG"
 msgstr ""
 
-#: src/tracker/display/charts.py:267
+#: src/tracker/display/charts.py:268
 msgid "Pan"
 msgstr ""
 
-#: src/tracker/display/charts.py:268
+#: src/tracker/display/charts.py:269
 msgid "Zoom in"
 msgstr ""
 
-#: src/tracker/display/charts.py:269
+#: src/tracker/display/charts.py:270
 msgid "Zoom out"
 msgstr ""
 
-#: src/tracker/display/charts.py:270
+#: src/tracker/display/charts.py:271
 msgid "Reset view"
 msgstr ""
 
-#: src/tracker/display/charts.py:271
+#: src/tracker/display/charts.py:272
 msgid "Reset"
 msgstr ""
 
-#: src/tracker/display/charts.py:272
+#: src/tracker/display/charts.py:273
 msgid "Produced with Plotly.js"
 msgstr ""
 
-#: src/tracker/display/charts.py:274
+#: src/tracker/display/charts.py:275
 msgid "Double-click on legend to isolate one trace"
 msgstr ""
 
-#: src/tracker/display/charts.py:277
+#: src/tracker/display/charts.py:278
 msgid "Preparing image - this may take a few seconds"
 msgstr ""
 
-#: src/tracker/display/charts.py:279
+#: src/tracker/display/charts.py:280
 msgid "Image download succeeded"
 msgstr ""
 
-#: src/tracker/display/charts.py:281
+#: src/tracker/display/charts.py:282
 msgid "Sorry, there was a problem downloading your image!"
 msgstr ""
 
-#: src/tracker/display/charts.py:532
+#: src/tracker/display/charts.py:533
 #, python-format
 msgid "%(name)s ends"
 msgstr ""
 
-#: src/tracker/display/charts.py:561
+#: src/tracker/display/charts.py:562
 #, python-format
 msgid "Counts up to %(date)s; the period is not over."
 msgstr ""
 
-#: src/tracker/display/charts.py:570
+#: src/tracker/display/charts.py:571
 #, python-format
 msgid "Counts from %(date)s; the period starts inside this bin."
 msgstr ""
 
-#: src/tracker/display/charts.py:755 src/tracker/display/charts.py:784
+#: src/tracker/display/charts.py:756 src/tracker/display/charts.py:785
 msgid "Point"
 msgstr ""
 
-#: src/tracker/display/charts.py:772
+#: src/tracker/display/charts.py:773
 #, python-format
 msgid "%(count)s incidents here"
 msgstr ""
 
-#: src/tracker/display/charts.py:788
+#: src/tracker/display/charts.py:789
 #, python-format
 msgid "+%(count)s more"
 msgstr ""
 
-#: src/tracker/display/charts.py:828
+#: src/tracker/display/charts.py:829
 msgid "Several domains"
 msgstr ""
 
-#: src/tracker/display/charts.py:953
+#: src/tracker/display/charts.py:954
 msgid "GNSS cell of about 45 km"
 msgstr ""
 
-#: src/tracker/display/charts.py:957
+#: src/tracker/display/charts.py:958
 #, python-format
 msgid "Days with data: %(days)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:958
+#: src/tracker/display/charts.py:959
 msgid "Larger cell around it, about 120 km"
 msgstr ""
 
-#: src/tracker/display/charts.py:993
+#: src/tracker/display/charts.py:994
 #, python-format
 msgid "%(share)s of aircraft-hours with low navigation quality"
 msgstr ""
 
-#: src/tracker/display/charts.py:996
+#: src/tracker/display/charts.py:997
 #, python-format
 msgid "Aircraft-hours with low navigation quality: %(low)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:997
+#: src/tracker/display/charts.py:998
 #, python-format
 msgid "Aircraft-hours: %(total)s"
 msgstr ""
 
-#: src/tracker/display/charts.py:1253
+#: src/tracker/display/charts.py:1254
 msgid "Hatched: also names other countries"
 msgstr ""
 
@@ -2933,44 +2933,44 @@ msgid ""
 "later, and this text does not follow it."
 msgstr ""
 
-#: src/tracker/display/site.py:429
+#: src/tracker/display/site.py:430
 #, python-format
 msgid "Also on the dashboard map: %(links)s"
 msgstr ""
 
-#: src/tracker/display/site.py:598
+#: src/tracker/display/site.py:599
 msgid "System"
 msgstr ""
 
-#: src/tracker/display/site.py:599
+#: src/tracker/display/site.py:600
 msgid "Light"
 msgstr ""
 
-#: src/tracker/display/site.py:600
+#: src/tracker/display/site.py:601
 msgid "Dark"
 msgstr ""
 
-#: src/tracker/display/site.py:605
+#: src/tracker/display/site.py:606
 msgid "Theme"
 msgstr ""
 
-#: src/tracker/display/site.py:757
+#: src/tracker/display/site.py:758
 msgid "List the incidents on the map"
 msgstr ""
 
-#: src/tracker/display/site.py:766
+#: src/tracker/display/site.py:767
 msgid "Use two fingers to move the map"
 msgstr ""
 
-#: src/tracker/display/site.py:786
+#: src/tracker/display/site.py:787
 msgid "Open the dashboard"
 msgstr ""
 
-#: src/tracker/display/site.py:787
+#: src/tracker/display/site.py:788
 msgid "The dashboard can take about one minute to open."
 msgstr ""
 
-#: src/tracker/display/site.py:788
+#: src/tracker/display/site.py:789
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "

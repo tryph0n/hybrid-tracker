@@ -22,8 +22,8 @@ from tracker.display.charts import (
     static_url,
     timeline_chart,
 )
+from tracker.display.colours import blend
 from tracker.display.country_map import outline_name
-from tracker.display.design import blend
 from tracker.display.labels import FIELD_LABELS
 from tracker.display.views import Place, stop_mark
 from tracker.paths import STATIC_DIR

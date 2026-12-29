@@ -41,6 +41,7 @@ from tracker.addresses import (
 )
 from tracker.display import charts, i18n, layers
 from tracker.display.chart_tables import timeline_table
+from tracker.display.colours import blend, rgba
 from tracker.display.design import (
     CAPTION_OPACITY,
     CHIP_TINT,
@@ -49,12 +50,10 @@ from tracker.display.design import (
     VEIL_OPACITY,
     WHITE,
     FontFace,
-    blend,
     page_theme,
     shared_design,
     theme_colours,
 )
-from tracker.display.gnss_look import rgba
 from tracker.display.hub import Published
 from tracker.display.labels import FIELD_LABELS, SOURCE_NAMES
 from tracker.display.pages import (

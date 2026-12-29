@@ -25,6 +25,7 @@ from tracker.display.chart_tables import (
     domain_counts,
     timeline_counts,
 )
+from tracker.display.colours import rgba
 from tracker.display.country_map import (
     FEATURE_KEY,
     RESOLUTION,
@@ -1325,7 +1326,7 @@ def faded(colour: str, opacity: float) -> str:
         colour: A `#rrggbb` colour.
         opacity: The share of the colour that stays, 0 to 1.
     """
-    return gnss_look.rgba(colour, opacity)
+    return rgba(colour, opacity)
 
 
 def streamlit_template(
