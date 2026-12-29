@@ -126,6 +126,7 @@ from tracker.display.views import (
 )
 from tracker.errors import UserError
 from tracker.paths import STATIC_DIR
+from tracker.schema import COARSE_PRECISIONS
 from tracker.sources import (
     DOCUMENTATION_URL,
     ERROR_FORM_URL,
@@ -531,7 +532,7 @@ def latest_html(shown: Shown) -> str:
         ]
         items.append(latest_item_html(line, date, sources))
     listing = "\n".join(items)
-    rough_dates = any(date.endswith(APPROXIMATE_MARK) for date in dates)
+    rough_dates = bool(latest["date_precision"].isin(COARSE_PRECISIONS).any())
     return (
         f'<section class="latest-block"><h2>{html.escape(latest_heading())}</h2>\n'
         f'<ol class="latest">\n{listing}\n</ol>\n'

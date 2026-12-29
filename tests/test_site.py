@@ -865,12 +865,27 @@ def test_an_approximate_date_and_a_month_date_show_as_the_tables_of_the_dashboar
     second = events["event_id"] == "eodi:EODI-2025-00001"
     events.loc[second, "date_precision"] = "month"
 
-    _, items, caption = latest_in(events, tmp_path)
+    _, items, _ = latest_in(events, tmp_path)
 
     assert items[0][0].startswith("2026-09-26~ Possible drone")
     assert items[1][0].startswith("2025-12 Drones over Hanover")
+
+
+@pytest.mark.parametrize(
+    ("precision", "whole"),
+    [("approximate", False), ("month", True), ("year", True)],
+    ids=["approximate-day", "month", "year"],
+)
+def test_the_caption_of_the_latest_incidents_explains_the_dates_known_to_the_month_or_the_year_and_not_an_approximate_day(
+    sample_data_dir, tmp_path, precision, whole
+):
+    events = read_all_events()
+    events.loc[events["event_id"] == NEWEST, "date_precision"] = precision
+
+    _, _, caption = latest_in(events, tmp_path)
+
     assert caption.startswith("The 5 incidents with the newest dates")
-    assert caption.endswith("1 January in the order.")
+    assert caption.endswith("1 January in the order.") is whole
 
 
 def test_an_incident_from_two_sources_names_each_source_once_in_the_source_order_with_its_link_and_the_other_incidents_name_one(
