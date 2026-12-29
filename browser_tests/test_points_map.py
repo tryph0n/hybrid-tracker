@@ -63,7 +63,10 @@ SAME = f"""() => window.kept[0] === document.querySelector('.js-plotly-plot')
     && window.kept.every((node) => node.isConnected)
     && document.querySelectorAll('.maplibregl-canvas').length === 1"""
 
-VIEW = f"() => [{MAP}.getZoom(), {MAP}.getCenter().lng, {MAP}.getCenter().lat]"
+VIEW = f"""() => {{
+    const map = {MAP};
+    return [map.getZoom(), ...map.getCenter().toArray(), map.getBearing(), map.getPitch()];
+}}"""
 
 PLAIN = {"cells": False, "hidden": [], "basemap": "land-light-en"}
 AIR_AND_SABOTAGE = {
@@ -128,22 +131,23 @@ def shows(page: Page, expected: dict) -> None:
 
 
 def move_the_map(page: Page) -> list[float]:
-    """Zoom in and drag the map as a reader does, and return its new view."""
+    """Zoom in, drag and turn the map as a reader does, and return its new view."""
     before = page.evaluate(VIEW)
     canvas = page.locator(".maplibregl-canvas")
     canvas.hover()
-    page.locator(".st-key-points_map [data-title='Zoom in']").click()
+    button(page, "Zoom in").click()
     page.wait_for_function(
         f"(zoom) => {MAP}.getZoom() > zoom && !{MAP}.isMoving()", arg=before[0]
     )
     box = canvas.bounding_box()
     assert box
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-    page.mouse.move(x, y)
-    page.mouse.down()
-    page.mouse.move(x + 40, y + 30, steps=5)
-    page.mouse.up()
-    page.wait_for_function(f"() => !{MAP}.isMoving()")
+    for mouse_button in ("left", "right"):  # the right button turns and tilts the map
+        page.mouse.move(x, y)
+        page.mouse.down(button=mouse_button)
+        page.mouse.move(x + 40, y - 30, steps=5)
+        page.mouse.up(button=mouse_button)
+        page.wait_for_function(f"() => !{MAP}.isMoving()")
     after = page.evaluate(VIEW)
     assert all(new != old for new, old in zip(after, before, strict=True))
     return after
@@ -283,15 +287,20 @@ def test_the_reset_button_goes_to_the_start_view_after_a_change_of_language(
     shows(page, AIR_AND_SABOTAGE)
     start = page.evaluate(VIEW)
     move_the_map(page)
+    at_start = f"(start) => JSON.stringify(({VIEW})()) === JSON.stringify(start)"
+
     choose(page, "fr")
     shows(page, AIR_AND_SABOTAGE | {"basemap": "land-light-fr"})
-
     page.locator(".maplibregl-canvas").hover()
     button(page, "Vue de départ").click()
+    page.wait_for_function(at_start, arg=start)
 
-    page.wait_for_function(
-        f"(start) => JSON.stringify(({VIEW})()) === JSON.stringify(start)", arg=start
-    )
+    move_the_map(page)
+    choose(page, "en")
+    shows(page, AIR_AND_SABOTAGE)
+    page.locator(".maplibregl-canvas").hover()
+    button(page, "Reset view").click()
+    page.wait_for_function(at_start, arg=start)
 
 
 def test_a_hidden_legend_entry_stays_hidden_until_the_reader_shows_it(page, address):
@@ -344,6 +353,10 @@ def test_the_points_show_and_follow_each_change_when_no_tile_comes(
     page.route(f"{HOST}/tile/**", answer_tile)
     with page.expect_request(f"{HOST}/tile/**"):
         page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    choose(page, "fr")
+    shows(page, AIR_AND_SABOTAGE | {"basemap": "land-light-fr"})
+    choose(page, "en")
     shows(page, AIR_AND_SABOTAGE)
 
     click_entry(page, "Sabotage")

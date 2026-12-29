@@ -153,6 +153,9 @@ class PointsMap {
   async make(layout, config) {
     this.config = undefined;
     this.style = undefined;
+    // `newPlot` keeps the options of the former config. The next `react` would then make
+    // the map again, at the view of the reader and with the basemap.
+    this.plotly.purge(this.plot);
     const map = { ...layout.map, style: { version: 8, sources: {}, layers: [] } };
     await this.plotly.newPlot(this.plot, [{ type: "scattermap" }], { ...layout, map }, config);
     this.config = JSON.stringify(config);
