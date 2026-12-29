@@ -58,6 +58,11 @@ async function loadStyle(style) {
   return parsed;
 }
 
+/** Note an error of the basemap, for example a refused tile: the map goes on. */
+function noteMapError(error) {
+  console.warn("The points map goes on after an error", error);
+}
+
 class PointsMap {
   constructor(parent) {
     this.failure = document.createElement("p");
@@ -173,7 +178,7 @@ class PointsMap {
   async change(data, layout, config, wait) {
     if (this.removed) return;
     const drawn = this.plotly.react(this.plot, data, layout, config).catch((error) => {
-      console.warn("The points map goes on after an error", error);
+      noteMapError(error);
       return new Promise((resolve) => {
         const map = this.plot._fullLayout.map._subplot.map;
         // After the work that plotly.js does at the same event.
@@ -189,7 +194,7 @@ class PointsMap {
     const drawn = this.plot._fullLayout;
     const width = this.plot.clientWidth;
     if (this.drawing || !drawn || !width || width === drawn.width) return;
-    this.plotly.relayout(this.plot, { width });
+    this.plotly.relayout(this.plot, { width }).catch(noteMapError);
   }
 
   remove() {
