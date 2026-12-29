@@ -870,6 +870,23 @@ def test_a_text_takes_the_place_of_the_map_until_its_files_load(
     expect(page.get_by_role("figure", name="Map of the incidents")).to_be_visible()
 
 
+def test_a_page_left_open_takes_the_plotly_file_of_a_new_release(page, address):
+    events = watch(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    page.evaluate(KEEP)
+    view = move_the_map(page)
+
+    note_times(page)
+    page.get_by_text("New release", exact=True).click()
+
+    page.wait_for_function("() => times.data")
+    shows(page, AIR_AND_SABOTAGE)
+    assert not page.evaluate(SAME)
+    assert page.evaluate(VIEW) == view
+    assert events == []
+
+
 def test_a_map_that_cannot_follow_gives_way_to_the_text_and_comes_back(page, address):
     tiles = Tiles(page)
     page.goto(address)

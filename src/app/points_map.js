@@ -15,21 +15,23 @@ const SIGN_WAIT_MS = 1000;
 /** The parts of the view that a reader changes, as plotly.js names them. */
 const VIEW = ["center", "zoom", "bearing", "pitch"];
 
-let library;
+/** The libraries of the page by the URL of their file: a new release has a new one. */
+const libraries = new Map();
 const styles = new Map();
 
 /**
- * Load the plotly.js file of the app, once for the page.
+ * Load a plotly.js file of the app, once for the page.
  *
  * The file puts its library in `window.Plotly`, where the other charts of the page put
  * theirs, of another version. The map keeps its own reference, because another chart
  * can replace the name later. After a failure, the next call loads the file again.
  */
 function loadPlotly({ url, version }) {
-  library ??= new Promise((resolve, reject) => {
+  if (libraries.has(url)) return libraries.get(url);
+  const library = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     const fail = () => {
-      library = undefined;
+      libraries.delete(url);
       script.remove();
       reject(new Error(`${url} did not load`));
     };
@@ -41,6 +43,7 @@ function loadPlotly({ url, version }) {
     script.onerror = fail;
     document.head.append(script);
   });
+  libraries.set(url, library);
   return library;
 }
 
@@ -171,10 +174,11 @@ class PointsMap {
     const style = JSON.stringify(layout.map.style);
     // Before the files, so that the page keeps the place of the first map.
     this.plot.style.height = `${layout.height}px`;
-    [this.plotly, layout.map.style] = await Promise.all([
+    const [library, map] = await Promise.all([
       loadPlotly(plotly),
       loadStyle(layout.map.style),
     ]);
+    layout.map.style = map;
     await this.rest();
     if (this.removed) return;
 
@@ -186,7 +190,9 @@ class PointsMap {
       layout.width = this.plot.clientWidth || undefined;
       const view = this.view();
       const hidden = this.hiddenEntries();
-      if (JSON.stringify(config) !== this.config) await this.make(layout, config);
+      if (library !== this.plotly || JSON.stringify(config) !== this.config) {
+        await this.make(library, layout, config);
+      }
       Object.assign(layout.map, view);
 
       if (style !== this.style && hidden.size) {
@@ -267,15 +273,17 @@ class PointsMap {
   /**
    * Make a map at the start view, with no basemap and no point.
    *
-   * plotly.js makes a new map for each new config. "Reset view" goes to the view that
-   * the map has now. With a basemap, the points would wait until all its tiles answer.
+   * plotly.js makes a new map for each new config, and a library cannot change the map of
+   * another one. "Reset view" goes to the view that the map has now. With a basemap, the
+   * points would wait until all its tiles answer.
    */
-  async make(layout, config) {
+  async make(library, layout, config) {
     this.config = undefined;
     this.style = undefined;
     // `newPlot` keeps the options of the former config. The next `react` would then make
     // the map again, at the view of the reader and with the basemap.
-    this.plotly.purge(this.plot);
+    this.plotly?.purge(this.plot);
+    this.plotly = library;
     const map = { ...layout.map, style: { version: 8, sources: {}, layers: [] } };
     await this.plotly.newPlot(this.plot, [{ type: "scattermap" }], { ...layout, map }, config);
     this.config = JSON.stringify(config);
