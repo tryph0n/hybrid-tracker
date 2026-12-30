@@ -686,23 +686,35 @@ def test_when_the_table_cannot_be_read_the_block_has_three_columns_and_the_note(
     ) in [c.value for c in at.caption]
 
 
-def test_a_group_whose_only_incident_has_a_year_date_draws_no_bar_and_says_so_but_still_counts_it(
-    two_more_states,
-):
+def date_the_china_incident_before_the_scope():
+    """Start the only incident of China before 2022, so no bar draws it."""
     eodi = read_events("eodi")
     row = eodi["event_id"] == "eodi:EODI-2025-00001"
-    eodi.loc[row, ["date", "date_precision"]] = ["2025-01-01", "year"]
+    eodi.loc[row, ["date", "date_precision"]] = ["2021-06-01", "day"]
     eodi.to_csv(events_path("eodi"), index=False)
+
+
+def test_a_group_with_no_bar_shows_the_note_in_place_of_its_timeline_and_the_other_groups_start_at_their_first_bar(
+    two_more_states,
+):
+    date_the_china_incident_before_the_scope()
 
     at = actors_at()
     toggle(at, "actor_CN", True)
+    box = box_of(at, "actor_CN")
+    box.toggle[0].set_value(True).run()
 
     box = box_of(at, "actor_CN")
-    claimed = pio.from_json(box.get("plotly_chart")[0].proto.spec)
-    assert [len(trace.x) for trace in claimed.data] == []
-    assert any(
-        "1 incident of this selection is left out of the bars" in c.value
-        and "year only" in c.value
-        for c in box.caption
-    )
     assert "China: 1 incident" in labels(at)
+    assert charts_in(box) == CHART_COUNT_OF_A_LEVEL - 1
+    (note,) = [c.value for c in box.caption if "left out of the bars" in c.value]
+    assert note == (
+        "1 incident is left out of the bars, because it starts before 1 January "
+        "2022, the first day that the tracker covers (2021: 1). It still counts in "
+        "the totals."
+    )
+    tables = [t.proto.alt for t in box.dataframe]
+    assert any(name.startswith("Incidents per domain") for name in tables)
+    assert not any(name.startswith("Incidents per month") for name in tables)
+    russia = pio.from_json(at.get("plotly_chart")[0].proto.spec)
+    assert pd.Timestamp(russia.layout.xaxis.range[0]) > pd.Timestamp("2021-12-01")

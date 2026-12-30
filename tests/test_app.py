@@ -4565,11 +4565,11 @@ def test_two_sessions_in_two_languages_each_read_the_notes_and_the_help_in_their
         sessions[lang] = notes_of(at)
 
     french, english = sessions["fr"], sessions["en"]
-    assert french["left_out"].startswith("[fr] 1 incident of this selection")
+    assert french["left_out"].startswith("[fr] 1 incident is left out of the bars")
     assert french["month"].startswith("[fr] Some dates are known")
     assert french["countries"].startswith("[fr] States of the European list")
     assert "[fr] The incidents also name states outside the list" in french["countries"]
-    assert english["left_out"].startswith("1 incident of this selection")
+    assert english["left_out"].startswith("1 incident is left out of the bars")
     assert english["month"].startswith("Some dates are known")
     assert english["countries"].startswith("States of the European list")
     assert "The incidents also name states outside the list" in english["countries"]

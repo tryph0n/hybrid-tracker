@@ -370,6 +370,9 @@ def charts_of(
 ) -> None:
     """Draw the timeline, the domain mix and the countries affected of one group.
 
+    When every incident of the group leaves the bars, the note that says so
+    stands in for the timeline and its table.
+
     Args:
         counts: The incidents of the group.
         key: The prefix of the keys of the charts: two groups can have equal charts.
@@ -383,14 +386,15 @@ def charts_of(
     lang = session_language()
     timeline, left_out = split_timeline(counts.in_domain, weekly)
     st.caption(texts.timeline_title(weekly))
-    st.plotly_chart(
-        cache.timeline_chart(
-            timeline, theme, weekly, (), data_date, first_day, lang, bins
-        ),
-        alt=texts.timeline_alt(weekly, group),
-        config=charts.chart_config(),
-        key=f"{key}_timeline",
-    )
+    if not timeline.empty:
+        st.plotly_chart(
+            cache.timeline_chart(
+                timeline, theme, weekly, (), data_date, first_day, lang, bins
+            ),
+            alt=texts.timeline_alt(weekly, group),
+            config=charts.chart_config(),
+            key=f"{key}_timeline",
+        )
     if note := texts.left_out_note(left_out, weekly):
         st.caption(note)
     st.caption(gettext("Incidents per domain"))
@@ -423,26 +427,35 @@ def charts_of(
             )
         )
     if st.toggle(texts.tables_switch_label(group), key=f"{key}_tables"):
-        tables_of(counts, theme, weekly, group)
+        tables_of(counts, timeline, theme, weekly, group)
 
 
-def tables_of(counts: Counts, theme: charts.Theme, weekly: bool, group: str) -> None:
+def tables_of(
+    counts: Counts,
+    timeline: pd.DataFrame,
+    theme: charts.Theme,
+    weekly: bool,
+    group: str,
+) -> None:
     """Draw the tables of the charts of one group: the timeline, the domains and the countries.
 
-    A group that names no country has the first two tables only.
+    A group with no bar has no timeline table, and a group that names no country
+    has no table of the countries.
 
     Args:
         counts: The incidents of the group.
+        timeline: The memberships that the bars draw, from `split_timeline`.
         theme: The theme of the charts.
         weekly: True for weekly bins in the timeline.
         group: The state and its level, or "No state named", for the names of the tables.
     """
     domains = list(theme.colors)
-    chart_table(
-        timeline_table(split_timeline(counts.in_domain, weekly)[0], weekly, domains),
-        texts.timeline_table_alt(weekly, group),
-        f"{texts.timeline_title(weekly)}. {texts.timeline_table_note(weekly)}",
-    )
+    if not timeline.empty:
+        chart_table(
+            timeline_table(timeline, weekly, domains),
+            texts.timeline_table_alt(weekly, group),
+            f"{texts.timeline_title(weekly)}. {texts.timeline_table_note(weekly)}",
+        )
     chart_table(
         domain_table(counts.in_domain, domains),
         texts.domain_table_alt(group),

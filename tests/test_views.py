@@ -1326,14 +1326,7 @@ def timeline_rows(rows, **filters):
             {},
             False,
             False,
-            id="a-day-before-the-scope-monthly",
-        ),
-        pytest.param(
-            [("a", "eodi", "2021-12-31", "day", "a")],
-            {},
-            True,
-            False,
-            id="a-day-before-the-scope-weekly",
+            id="a-day-before-the-scope",
         ),
         pytest.param(
             [("a", "eodi", "2022-01-01", "day", "a")],
@@ -1417,7 +1410,7 @@ def test_the_note_gives_the_figures_and_the_reason(
 
     assert all(text in note for text in present)
     assert not any(text in note for text in absent)
-    assert bool(note) is bool(dates)
+    assert note.count("still count") == bool(dates)
 
 
 @pytest.mark.parametrize(

@@ -87,20 +87,26 @@ def as_written(text: str) -> str:
 def left_out_note(left_out: pd.DataFrame, weekly: bool) -> str:
     """Say how many incidents the bars leave out, and why. Empty when none.
 
+    The words name no selection, because the bars can be those of one group of a page.
+
     Args:
         left_out: The left-out memberships, from `split_timeline`.
         weekly: True for weekly bins, False for monthly bins.
     """
     incidents = left_out.drop_duplicates("cluster_id")
+    if incidents.empty:
+        return ""
     early = before_scope(incidents["line_date"])
-    return " ".join(
-        part
-        for part in (
-            coarse_date_note(incidents[~early], weekly),
-            before_scope_note(incidents[early]),
-        )
-        if part
+    reasons = (
+        coarse_date_note(incidents[~early], weekly),
+        before_scope_note(incidents[early]),
     )
+    totals = ngettext(
+        "It still counts in the totals.",
+        "They still count in the totals.",
+        len(incidents),
+    )
+    return " ".join(part for part in (*reasons, totals) if part)
 
 
 def before_scope_note(incidents: pd.DataFrame) -> str:
@@ -114,12 +120,12 @@ def before_scope_note(incidents: pd.DataFrame) -> str:
         return ""
     years = incidents["line_date"].dt.year.value_counts().sort_index()
     return ngettext(
-        "%(number)s incident of this selection is left out of the bars, because "
+        "%(number)s incident is left out of the bars, because "
         "it starts before %(start)s, the first day that the tracker covers "
-        "(%(years)s). It still counts in the totals.",
-        "%(number)s incidents of this selection are left out of the bars, because "
+        "(%(years)s).",
+        "%(number)s incidents are left out of the bars, because "
         "they start before %(start)s, the first day that the tracker covers "
-        "(%(years)s). They still count in the totals.",
+        "(%(years)s).",
         count,
         number=formats.number(count),
         start=formats.day_month_year(SCOPE_START),
@@ -146,71 +152,71 @@ def coarse_date_note(incidents: pd.DataFrame, weekly: bool) -> str:
     count = len(incidents)
     if precisions == {"year"} and weekly:
         return ngettext(
-            "%(number)s incident of this selection is left out of the bars, "
+            "%(number)s incident is left out of the bars, "
             "because the date is known to the year only and the bars are weekly "
-            "(%(years)s). They still count in the totals.",
-            "%(number)s incidents of this selection are left out of the bars, "
+            "(%(years)s).",
+            "%(number)s incidents are left out of the bars, "
             "because the date is known to the year only and the bars are weekly "
-            "(%(years)s). They still count in the totals.",
+            "(%(years)s).",
             count,
             number=formats.number(count),
             years=per_year,
         )
     if precisions == {"year"}:
         return ngettext(
-            "%(number)s incident of this selection is left out of the bars, "
+            "%(number)s incident is left out of the bars, "
             "because the date is known to the year only and the bars are monthly "
-            "(%(years)s). They still count in the totals.",
-            "%(number)s incidents of this selection are left out of the bars, "
+            "(%(years)s).",
+            "%(number)s incidents are left out of the bars, "
             "because the date is known to the year only and the bars are monthly "
-            "(%(years)s). They still count in the totals.",
+            "(%(years)s).",
             count,
             number=formats.number(count),
             years=per_year,
         )
     if precisions == {"month"} and weekly:
         return ngettext(
-            "%(number)s incident of this selection is left out of the bars, "
+            "%(number)s incident is left out of the bars, "
             "because the date is known to the month only and the bars are weekly "
-            "(%(years)s). They still count in the totals.",
-            "%(number)s incidents of this selection are left out of the bars, "
+            "(%(years)s).",
+            "%(number)s incidents are left out of the bars, "
             "because the date is known to the month only and the bars are weekly "
-            "(%(years)s). They still count in the totals.",
+            "(%(years)s).",
             count,
             number=formats.number(count),
             years=per_year,
         )
     if precisions == {"month"}:
         return ngettext(
-            "%(number)s incident of this selection is left out of the bars, "
+            "%(number)s incident is left out of the bars, "
             "because the date is known to the month only and the bars are monthly "
-            "(%(years)s). They still count in the totals.",
-            "%(number)s incidents of this selection are left out of the bars, "
+            "(%(years)s).",
+            "%(number)s incidents are left out of the bars, "
             "because the date is known to the month only and the bars are monthly "
-            "(%(years)s). They still count in the totals.",
+            "(%(years)s).",
             count,
             number=formats.number(count),
             years=per_year,
         )
     if weekly:
         return ngettext(
-            "%(number)s incident of this selection is left out of the bars, "
+            "%(number)s incident is left out of the bars, "
             "because the date is known to the month or the year only and the bars "
-            "are weekly (%(years)s). They still count in the totals.",
-            "%(number)s incidents of this selection are left out of the bars, "
+            "are weekly (%(years)s).",
+            "%(number)s incidents are left out of the bars, "
             "because the date is known to the month or the year only and the bars "
-            "are weekly (%(years)s). They still count in the totals.",
+            "are weekly (%(years)s).",
             count,
             number=formats.number(count),
             years=per_year,
         )
     return ngettext(
-        "%(number)s incident of this selection is left out of the bars, "
+        "%(number)s incident is left out of the bars, "
         "because the date is known to the month or the year only and the bars "
-        "are monthly (%(years)s). They still count in the totals.",
-        "%(number)s incidents of this selection are left out of the bars, "
+        "are monthly (%(years)s).",
+        "%(number)s incidents are left out of the bars, "
         "because the date is known to the month or the year only and the bars "
-        "are monthly (%(years)s). They still count in the totals.",
+        "are monthly (%(years)s).",
         count,
         number=formats.number(count),
         years=per_year,
