@@ -52,7 +52,7 @@ def draw_map(fig):
     from app.points_map import draw_points_map
     from tracker.display.charts import chart_config
 
-    draw_points_map(fig, config=chart_config(), alt="Map")
+    draw_points_map(fig, config=chart_config(), alt="Map", countries=[])
 
 
 def test_the_texts_of_the_script_are_in_the_language_of_the_page(

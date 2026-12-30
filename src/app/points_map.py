@@ -22,10 +22,15 @@ theme that the page has. It gets one object:
 - `alt`: the accessible name.
 - `full_screen`: the two names of the button that opens the map on the whole window
   (`open`) and closes it (`close`).
+- `countries`: the codes of the picked countries (`codes`) and the box that holds them
+  (`box`), or no box. The map goes there when the codes change, and else it keeps the
+  view of the reader. The script computes the zoom, because only the browser knows the
+  size of the map.
 - `loading`: the text that the script shows over the map when a draw is slow.
 - `failure`: the text that the script shows when it cannot draw the map.
 """
 
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +39,7 @@ import plotly.io as pio
 import streamlit as st
 
 from app.blocks import session_theme, static_file_url
-from tracker.display.charts import CHART_BUTTONS_REMOVED
+from tracker.display.charts import CHART_BUTTONS_REMOVED, countries_box
 from tracker.display.design import chart_template
 from tracker.display.i18n import gettext
 from tracker.display.plotly_file import PLOTLY_JS_VERSION, ensure_plotly_js
@@ -65,13 +70,17 @@ def figure_text(fig: go.Figure) -> str:
     return str(pio.to_json(figure, validate=False, remove_uids=False))
 
 
-def draw_points_map(fig: go.Figure, *, config: dict[str, Any], alt: str) -> None:
+def draw_points_map(
+    fig: go.Figure, *, config: dict[str, Any], alt: str, countries: Collection[str]
+) -> None:
     """Draw the points map; the next call of the page updates the same map.
 
     Args:
         fig: The figure of `charts.points_map`.
         config: The config of the charts, from `charts.chart_config`.
         alt: The accessible name of the map.
+        countries: The codes of the countries that the reader picked, in any order. The
+            map goes to them when they change, and to the start view when none is left.
     """
     COMPONENT(
         key="points_map",
@@ -95,6 +104,10 @@ def draw_points_map(fig: go.Figure, *, config: dict[str, Any], alt: str) -> None
             "full_screen": {
                 "open": gettext("Full screen"),
                 "close": gettext("Close full screen"),
+            },
+            "countries": {
+                "codes": sorted(countries),
+                "box": countries_box(countries),
             },
             "loading": gettext("Loading the map"),
             "failure": gettext(

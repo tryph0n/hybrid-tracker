@@ -88,6 +88,8 @@ from these steps:
    and of "Reset filters" then cover it.
 6. [Add its texts](#change-a-text) to the translation.
 
+A new filter does not move the points map: only "Countries" does.
+
 These steps are for a filter that takes a list of values. A filter with one value, such as
 Period, has its default in `default_filters` of `views.py` and in `filter_defaults` of
 `filter_query.py`.

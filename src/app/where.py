@@ -100,6 +100,7 @@ def render_where(
                 ),
                 config=chart_config(),
                 alt=points_map_alt(on is not None),
+                countries=countries,
             )
             map_credit(inputs.base.credit)
             if on is not None:

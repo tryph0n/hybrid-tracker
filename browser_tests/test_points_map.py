@@ -7,7 +7,6 @@ network. One test reads the real Geography page, for its wiring.
 
 import base64
 import io
-import json
 import math
 import re
 import time
@@ -26,6 +25,7 @@ from playwright.sync_api import Browser, FloatRect, Page, Request, Route, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from app import points_map
+from tracker.display.charts import COUNTRY_BOXES
 from tracker.display.plotly_file import ensure_plotly_js
 from tracker.paths import STATIC_DIR
 
@@ -294,17 +294,17 @@ def page(browser: Browser, address: str) -> Iterator[Page]:
 
 
 def shows(page: Page, expected: dict) -> None:
-    """Wait until the map shows these points and this legend, else fail with what it shows."""
-    is_shown = (
-        "(expected) => { const now = (" + DRAWN + ")();"
-        "return now !== null && JSON.stringify(now) === expected; }"
-    )
+    """Wait until the map shows these parts of `DRAWN`, else fail with what it shows."""
+    is_shown = f"""(expected) => {{
+        const now = ({DRAWN})();
+        return now !== null && Object.entries(expected).every(
+            ([part, value]) => JSON.stringify(now[part]) === JSON.stringify(value));
+    }}"""
     try:
-        page.wait_for_function(
-            is_shown, arg=json.dumps(expected, separators=(",", ":")), timeout=WAIT_MS
-        )
+        page.wait_for_function(is_shown, arg=expected, timeout=WAIT_MS)
     except PlaywrightTimeout:
-        assert page.evaluate(DRAWN) == expected
+        now = page.evaluate(DRAWN)
+        assert now and {part: now[part] for part in expected} == expected
         raise
 
 
@@ -1130,6 +1130,232 @@ def test_the_label_of_a_point_shows_html_as_text_and_goes_at_a_redraw(page, addr
     expect(page.locator(".st-key-points_map .hovertext")).to_have_count(0)
 
 
+START = [2.7, 14, 53, 0, 0]
+"""The start view, as `VIEW` gives it."""
+
+ROOM = f"""([west, south, east, north]) => {{
+    const map = {MAP};
+    const edge = map.getContainer().getBoundingClientRect();
+    const credit = document.querySelector('.maplibregl-ctrl-attrib')
+        .getBoundingClientRect();
+    const bottom = credit.height ? credit.top - edge.top : edge.height;
+    const corners = [[west, south], [west, north], [east, south], [east, north]]
+        .map((place) => map.project(place));
+    const [xs, ys] = [corners.map((c) => c.x), corners.map((c) => c.y)];
+    return [Math.min(...xs), Math.min(...ys),
+            edge.width - Math.max(...xs), bottom - Math.max(...ys)];
+}}"""
+"""The pixels between a box and the left, the top, the right and the credit of the map, or
+its bottom when it has no credit. A number under 0 is a part that the reader cannot see."""
+
+
+def away(state: dict) -> dict:
+    """The parts of a state that do not depend on the place that the map shows."""
+    return {part: value for part, value in state.items() if part != "points"}
+
+
+def in_view(page: Page, *codes: str) -> bool:
+    """True when the map shows the whole box of each country."""
+    return all(min(page.evaluate(ROOM, COUNTRY_BOXES[code])) >= 0 for code in codes)
+
+
+def click_country(page: Page, code: str) -> None:
+    """Pick a country of the small app, or take it away, with no use of the mouse."""
+    country = page.get_by_test_id("stButtonGroup").locator("button", has_text=code)
+    country.evaluate("(node) => node.click()")
+
+
+def pick(page: Page, code: str) -> list[float]:
+    """Pick a country, or take it away, and return the view when the map has moved."""
+    before = page.evaluate(VIEW)
+    click_country(page, code)
+    page.wait_for_function(
+        f"""(before) => ({DRAWN})() !== null
+            && JSON.stringify(({VIEW})()) !== JSON.stringify(before)""",
+        arg=before,
+        timeout=WAIT_MS,
+    )
+    return page.evaluate(VIEW)
+
+
+def test_the_map_goes_to_the_picked_countries_and_back_to_the_start_view(page, address):
+    events = watch(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    page.evaluate(KEEP)
+    move_the_map(page)
+
+    zoom, *_, bearing, pitch = pick(page, "CY")
+    assert (zoom, bearing, pitch) == (7, 0, 0)
+    assert in_view(page, "CY")
+
+    move_the_map(page)
+    pick(page, "PT")
+    assert in_view(page, "CY", "PT")
+
+    pick(page, "CY")
+    assert in_view(page, "PT")
+    assert pick(page, "PT") == START
+    assert page.evaluate(SAME)
+    assert events == []
+
+
+def zoom_in(page: Page) -> None:
+    """Use a button of the map: plotly.js then keeps the next moves in another way."""
+    page.locator(".maplibregl-canvas").hover()
+    button(page, "Zoom in").click()
+    page.wait_for_function(f"() => {MAP}.getZoom() > 2.7 && !{MAP}.isMoving()")
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        pytest.param(None, None, id="reader-moved-nothing"),
+        pytest.param(zoom_in, None, id="reader-used-a-button-before"),
+        pytest.param(None, move_the_map, id="reader-moved-the-map-after"),
+    ],
+)
+def test_each_other_change_leaves_the_map_where_it_is_with_countries_picked(
+    page,
+    address,
+    before: Callable[[Page], object] | None,
+    after: Callable[[Page], object] | None,
+):
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    if before:
+        before(page)
+    pick(page, "CY")
+    pick(page, "PT")
+    if after:
+        after(page)
+    view = page.evaluate(VIEW)
+
+    choose(page, "Air")
+    shows(page, away(AIR))
+    assert page.evaluate(VIEW) == view
+    toggle_cells(page)
+    shows(page, away(AIR | {"cells": True}))
+    assert page.evaluate(VIEW) == view
+    page.emulate_media(color_scheme="dark")
+    toggle_cells(page)
+    shows(page, away(AIR | {"basemap": "land-dark-en"}))
+    assert page.evaluate(VIEW) == view
+    choose(page, "fr")  # The app then gives the countries in another order.
+    shows(page, away(AIR | {"basemap": "land-dark-fr"}))
+    assert page.evaluate(VIEW) == view
+
+
+def test_a_link_opens_the_map_on_its_country_and_the_reset_button_shows_the_start_view(
+    page, address
+):
+    events = watch(page)
+    page.goto(f"{address}/?countries=MT")
+    shows(page, away(AIR_AND_SABOTAGE))
+    assert page.evaluate(VIEW)[0] == 7
+    assert in_view(page, "MT")
+
+    page.locator(".maplibregl-canvas").hover()
+    button(page, "Reset view").click()
+    page.wait_for_function(
+        f"(start) => JSON.stringify(({VIEW})()) === JSON.stringify(start)", arg=START
+    )
+    choose(page, "Air")
+    shows(page, AIR)
+    assert page.evaluate(VIEW) == START
+    assert events == []
+
+
+def test_a_country_with_no_box_does_not_change_the_place_of_the_map(page, address):
+    events = watch(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    cyprus = pick(page, "CY")
+    move_the_map(page)
+
+    assert pick(page, "UA") == pytest.approx(cyprus)
+    assert pick(page, "CY") == START
+    assert events == []
+
+
+def style_with_a_credit(route: Route) -> None:
+    """Answer a style file with a credit of two lines on a phone, as the real one."""
+    style = named_style(basemap_of(route.request.url))
+    style["sources"]["unused"]["attribution"] = (
+        "OpenFreeMap © OpenMapTiles Data from OpenStreetMap, and the shapes of the land"
+    )
+    layer = {"id": "credit", "type": "fill", "source": "unused"}
+    style["layers"].append(layer)
+    route.fulfill(json=style)
+
+
+def test_on_a_phone_the_credit_and_a_long_legend_cover_no_part_of_a_picked_country(
+    page, address
+):
+    page.route(BASEMAPS, style_with_a_credit)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    height = canvas_box(page)["height"]
+    credit = page.locator(".maplibregl-ctrl-attrib").bounding_box()
+    assert credit and credit["height"] > 40
+    assert not in_view(page, "CY")
+
+    pick(page, "CY")
+    assert in_view(page, "CY")
+
+    choose(page, "No incident")
+    page.get_by_text("No incident at a place").wait_for()
+    click_country(page, "CY")
+    click_country(page, "PT")
+    choose(page, "Five domains")
+    shows(
+        page,
+        {"legend": ["Air", "Sabotage", "Maritime", "Information", "Espionage"]},
+    )
+    assert canvas_box(page)["height"] < height
+    assert in_view(page, "PT")
+
+
+def test_a_country_picked_during_a_draw_moves_the_map_after_one_more_change(
+    page, address
+):
+    tiles = Tiles(page)
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    tiles.keep_the_map_busy()
+
+    choose(page, "Air")
+    page.locator(COVERED).wait_for()
+    click_country(page, "CY")
+    wait_for_the_app(page)
+    choose(page, "Espionage")
+    wait_for_the_app(page)
+    tiles.release()
+
+    shows(page, away(ESPIONAGE))
+    assert page.evaluate(VIEW)[0] == 7
+    assert in_view(page, "CY")
+
+
+def test_a_country_picked_on_the_whole_window_fits_it_and_stays_after(page, address):
+    page.goto(address)
+    shows(page, AIR_AND_SABOTAGE)
+    before = canvas_box(page)
+    button(page, "Full screen").click()
+    fills_the_window(page)
+
+    view = pick(page, "PT")
+    fills_the_window(page)
+    assert in_view(page, "PT")
+    # Nearer than the height of the map in the page allows.
+    assert view[0] > 5.8
+
+    page.keyboard.press("Escape")
+    is_back_in_the_page(page, before)
+    assert page.evaluate(VIEW) == view
+
+
 def shown_with(page: Page, name: str) -> int:
     """Wait until the map has this name and as many points as its heading says.
 
@@ -1191,3 +1417,22 @@ def test_the_geography_page_keeps_its_map_when_the_period_and_the_layer_change(
             has=page.locator(".st-key-points_map")
         )
         expect(cards.last).to_have_css("break-inside", "avoid")
+
+
+def test_the_geography_page_opens_its_map_on_the_country_of_a_link(open_page):
+    plain = "Map of the incidents at a place, coloured by domain"
+    with open_page("map", "lang=en&countries=DE", name="points-map-country") as page:
+        first = shown_with(page, plain)
+        assert page.evaluate(VIEW)[0] > 4
+        assert in_view(page, "DE")
+
+        sidebar = page.get_by_test_id("stSidebar")
+        sidebar.get_by_role("button", name="Reset filters").click()
+        page.locator("h3", has_text=f"{first} incidents at a place").wait_for(
+            state="hidden"
+        )
+        assert shown_with(page, plain) > first
+        page.wait_for_function(
+            f"(start) => JSON.stringify(({VIEW})()) === JSON.stringify(start)",
+            arg=START,
+        )

@@ -1,4 +1,4 @@
-"""The points map of the app, with invented incidents, a filter, the GNSS layer and two languages.
+"""The points map of the app, with invented incidents, two filters, the GNSS layer and two languages.
 
 The folder of this app has no `static` folder, so a page that nobody helps cannot draw
 the map: `test_checks.py` reads it so. `test_points_map.py` answers the files.
@@ -23,12 +23,15 @@ INCIDENTS = [
     ("A third drone over the port", "Air", 12.0, 50.0),
     ("A cable cut", "Sabotage", 0.0, 42.0),
     ("A spy", "Espionage", 12.0, 42.0),
+    ("A ship near a cable", "Maritime", 6.0, 42.0),
+    ("A false report", "Information", 6.0, 50.0),
 ]
 DOMAINS = {
     "Air and sabotage": {"Air", "Sabotage"},
     "Air": {"Air"},
     "Espionage": {"Espionage"},
     "No incident": set(),
+    "Five domains": {"Air", "Sabotage", "Espionage", "Maritime", "Information"},
 }
 
 
@@ -67,10 +70,18 @@ def url_of_a_new_release(name: str) -> str:
 
 
 st.title("The points map alone")
-shown = DOMAINS[st.radio("Filter", list(DOMAINS))]
+shown = DOMAINS[st.radio("Filter", list(DOMAINS), horizontal=True)]
 language = st.radio("Language", ["en", "fr"])
 dark = session_theme().dark
 basemap = basemap_name(dark, language)
+picked = st.pills(
+    "Countries",
+    ["CY", "MT", "PT", "UA"],
+    selection_mode="multi",
+    default=st.query_params.get_all("countries"),
+)
+if language == "fr":
+    picked = picked[::-1]  # as the French names have another order
 url_of = url_of_a_new_release if st.toggle("New release") else static_file_url
 layer = cells(basemap) if st.toggle("Cells") else None
 located, in_domain = incidents([row for row in INCIDENTS if row[1] in shown])
@@ -91,6 +102,8 @@ else:
         mock.patch.object(points_map, "static_file_url", url_of),
         mock.patch.object(points_map, "gettext", lambda text: texts.get(text, text)),
     ):
-        points_map.draw_points_map(figure, config=config, alt="Map of the incidents")
+        points_map.draw_points_map(
+            figure, config=config, alt="Map of the incidents", countries=picked
+        )
 with st.container(key="footer-links"):
     st.page_link("https://example.org", label="Source")

@@ -137,6 +137,9 @@ COUNTRY_MAP = read_table()
 COUNTRY_BOXES: dict[str, Box] = {
     code: (box[0], box[1], box[2], box[3]) for code, box in COUNTRY_MAP["boxes"].items()
 }
+CANARY_ISLANDS: Box = (-18.2, 27.6, -13.3, 29.5)
+"""The part of Spain that is outside its box, because the countries map does not draw it."""
+
 # West, south, east, north: the lon/lat ranges of the countries map.
 MAP_RANGES: Box = (
     COUNTRY_MAP["ranges"][0],
@@ -1087,6 +1090,24 @@ def _projected_size(box: Box) -> tuple[float, float]:
     ]
     xs, ys = zip(*points, strict=True)
     return max(xs) - min(xs), max(ys) - min(ys)
+
+
+def countries_box(codes: Collection[str]) -> Box | None:
+    """The box that the points map shows for the picked countries.
+
+    The box of Spain also holds the Canary Islands here: some of its incidents are there.
+
+    Args:
+        codes: The codes of the countries. One with no box, a country that the countries
+            map does not draw, adds nothing.
+
+    Returns:
+        The box (west, south, east, north), or None when no country has one.
+    """
+    boxes = [COUNTRY_BOXES[code] for code in codes if code in COUNTRY_BOXES]
+    if "ES" in codes:
+        boxes.append(CANARY_ISLANDS)
+    return union(boxes) if boxes else None
 
 
 def map_view(boxes: dict[str, Box], counted: set[str]) -> dict[str, float]:

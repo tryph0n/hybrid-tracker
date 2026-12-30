@@ -14,6 +14,7 @@ from tracker.display import charts, gnss_coarse, gnss_look
 from tracker.display.basemap import NUMBER_FONT, basemap, read_style
 from tracker.display.charts import (
     COUNTRY_BOXES,
+    countries_box,
     countries_map,
     country_only_chart,
     coverage_chart,
@@ -280,6 +281,20 @@ ICELAND_CYPRUS = {
     "IS": (-24.48, 63.39, -13.5, 71.14),
     "CY": (32.3, 34.57, 34.05, 35.18),
 }
+
+
+@pytest.mark.parametrize(
+    ("codes", "box"),
+    [
+        pytest.param([], None, id="no-country"),
+        pytest.param(["UA"], None, id="no-box"),
+        pytest.param(["UA", "MT"], (14.18, 35.82, 14.57, 36.08), id="one-has-a-box"),
+        pytest.param(["MT", "CY"], (14.18, 34.57, 34.05, 36.08), id="around-both"),
+        pytest.param(["ES"], (-18.2, 27.6, 4.32, 43.76), id="with-the-canary-islands"),
+    ],
+)
+def test_the_box_of_the_picked_countries_holds_each_one_that_has_a_box(codes, box):
+    assert countries_box(codes) == box
 
 
 @pytest.mark.parametrize(

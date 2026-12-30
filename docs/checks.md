@@ -73,10 +73,11 @@ from sample events and serves it. `browser_tests/test_gnss_map.py` needs none ei
 draws the points map with the GNSS layer on a plain land. The tests of
 `browser_tests/test_points_map.py` start a small app with invented incidents, and check
 that the map stays in the page when a filter changes, that it keeps the zoom, the place
-and the hidden entries of the legend in another language and theme, that the old map
+and the hidden entries of the legend in another language and theme, that it goes to the
+countries that the reader picks and for no other filter, that the old map
 stays in view until the new one is drawn, that it fills the window and goes back to its
 size, that a printed page has the map, and what a reader sees when a file of the map does
-not come. Only its last test opens the Geography page of the running app.
+not come. Only its last two tests open the Geography page of the running app.
 
 ### Correct a contrast fault
 
@@ -244,8 +245,9 @@ Two parts of the app also wait for a change in Streamlit:
   [streamlit#16052](https://github.com/streamlit/streamlit/pull/16052) or another fix, call
   `st.plotly_chart` in `draw_points_map` of `src/app/points_map.py`, with a `key`, and with
   `uirevision` in the layout of the figure. Compare the map with the boxes of
-  [#842](https://github.com/tryph0n/hybrid-tracker/issues/842). If they pass, remove the
-  component, its exception in
+  [#842](https://github.com/tryph0n/hybrid-tracker/issues/842) and of
+  [#877](https://github.com/tryph0n/hybrid-tracker/issues/877): the map must also go to
+  the countries that the reader picks. If they pass, remove the component, its exception in
   [record 0005](decisions/0005-pages-and-design.md#accepted-exception-the-points-map) and
   the one in `tests/test_css.py`.
 

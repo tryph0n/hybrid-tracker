@@ -319,13 +319,18 @@ loses the zoom and the place of the map
 ([streamlit#8882](https://github.com/streamlit/streamlit/issues/8882)). No
 parameter of `st.plotly_chart` prevents this; a component does.
 
+The view stays for each change, except a change of the "Countries" filter: the map
+then goes to the picked countries, or to the start view when none is picked. A link
+that holds countries opens the map on them.
+
 Point 2 forbids components because they take raw CSS. This one gets no CSS and no
 HTML from Python, and its script sets styles only on its own elements.
 
 Point 2 also says that a first component must change the rule. This exception takes
 the place of that change, so point 2 stays as it is for every other file. When
-Streamlit keeps the zoom and the place by itself, the component, this exception and
-the one in the test are removed, and the page uses `st.plotly_chart` again.
+Streamlit keeps the zoom and the place by itself, and the map still goes to the picked
+countries with `st.plotly_chart`, the component, this exception and the one in the test
+are removed, and the page uses `st.plotly_chart` again.
 
 ### Wording rules for attribution
 
@@ -369,6 +374,18 @@ project.
 
 These notes stood before "Context" until 27 December 2026, so "below" can point
 to a section that is now above.
+
+2026-12-30: issue #877 lets one filter move the points map. Since issue #842 the view
+stays at each change, so a reader who picked Cyprus still saw the whole of Europe, and on
+a phone Cyprus was outside the map. A change of "Countries" now moves the map to the
+picked countries, because the reader then asks for a place; no other filter names one.
+
+- The largest zoom is 7: closer, a small state such as Malta fills the map and the reader
+  no longer sees where it is.
+- The view of Spain holds the Canary Islands, which the countries map does not draw,
+  because some incidents are there.
+- A picked country that the countries map does not draw has no box. It does not move the
+  map, and alone it gives the start view.
 
 2026-12-29: issue #842 accepts one exception to the rule on custom components in
 "Custom CSS": the module `src/app/points_map.py`, which draws the points map with a

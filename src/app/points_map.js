@@ -15,6 +15,16 @@ const SIGN_WAIT_MS = 1000;
 /** The parts of the view that a reader changes, as plotly.js names them. */
 const VIEW = ["center", "zoom", "bearing", "pitch"];
 
+/**
+ * The room between the picked countries and the edges of the map, in pixels.
+ *
+ * The credit of the map is at the bottom, over the lowest 54 px on a phone.
+ */
+const COUNTRY_ROOM = { top: 20, right: 20, left: 20, bottom: 60 };
+
+/** The largest zoom on a country: past it, the smallest states lose their neighbours. */
+const COUNTRY_MAX_ZOOM = 7;
+
 /** The drawings of the button for the whole window: four corners, out and in. */
 const CORNERS = {
   open: "M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM18 14h2v6h-6v-2h4zM4 14h2v4h4v2H4z",
@@ -119,6 +129,8 @@ class PointsMap {
     this.box.className = "stPrintGraphic";
     this.box.append(this.place, this.dialog);
     parent.append(this.box);
+    /** The countries of the last map drawn, not of the last data: some are never drawn. */
+    this.countries = "[]";
     this.button = {
       name: "full-screen",
       attr: "full-screen",
@@ -271,8 +283,9 @@ class PointsMap {
     return structuredClone(this.looks[colorScheme] ?? this.looks[this.theme]);
   }
 
-  async draw({ plotly, figure, config }) {
+  async draw({ plotly, figure, config, countries }) {
     const { data, layout } = JSON.parse(figure);
+    const codes = JSON.stringify(countries.codes);
     const style = JSON.stringify(layout.map.style);
     // Before the files, so that the page keeps the place of the first map.
     this.height = layout.height;
@@ -295,9 +308,14 @@ class PointsMap {
       const hidden = this.hiddenEntries();
       if (library !== this.plotly || JSON.stringify(config) !== this.config) {
         await this.make(library, layout, config);
+        if (this.removed) return;
         this.dress();
       }
-      Object.assign(layout.map, view);
+      const goes = codes !== this.countries;
+      const goThere = () => Object.assign(layout.map, this.viewOf(countries.box));
+      if (goes) goThere();
+      else Object.assign(layout.map, view);
+      const height = this.mapHeight();
 
       if (style !== this.style && hidden.size) {
         // plotly.js 4.1 fails on a new style when a trace is hidden: draw it first, with
@@ -311,6 +329,12 @@ class PointsMap {
         if (hidden.has(trace.uid)) trace.visible = "legendonly";
       }
       await this.change(data, layout, wait);
+      // Another number of lines in the legend changes the height of the map.
+      if (goes && !this.removed && height !== this.mapHeight()) {
+        goThere();
+        await this.change(data, layout, wait);
+      }
+      this.countries = codes;
     } finally {
       this.reveal();
     }
@@ -431,10 +455,30 @@ class PointsMap {
     this.focused = undefined;
   }
 
-  /** The view to draw: the one that the reader sees, or none for the start view. */
+  /** The view that the reader sees, or none before the first draw. */
   view() {
     const shown = this.plot.layout?.map;
     return shown && Object.fromEntries(VIEW.map((part) => [part, shown[part]]));
+  }
+
+  /**
+   * The view that holds a box (west, south, east, north), with the north at the top.
+   *
+   * With no box, it has no place: the one of the figure, the start view, stays.
+   */
+  viewOf(box) {
+    const view = { bearing: 0, pitch: 0 };
+    const options = { padding: COUNTRY_ROOM, maxZoom: COUNTRY_MAX_ZOOM };
+    // MapLibre gives no camera when the map is smaller than the room around the box.
+    const camera = box && this.map.cameraForBounds(box, options);
+    if (!camera) return view;
+    const { lng: lon, lat } = camera.center;
+    return { ...view, center: { lon, lat }, zoom: camera.zoom };
+  }
+
+  /** The height of the map itself, under the buttons and the legend. */
+  mapHeight() {
+    return this.map.getContainer().clientHeight;
   }
 
   /** The `uid` of each trace that the reader hid in the legend. */
