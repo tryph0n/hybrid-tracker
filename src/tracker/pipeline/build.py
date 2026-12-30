@@ -398,7 +398,7 @@ def add_clusters(
 
     Raises:
         UserError: A curation line names an event id that is not in `events`
-            (see `tracker.pipeline.dedup.pairs_in_data` for the exception), or a
+            (see `tracker.pipeline.dedup.pairs_in_data` for the exceptions), or a
             clustering rule fails (see `tracker.pipeline.dedup.assign_clusters`).
     """
     known = {row[0] for row in con.execute("SELECT event_id FROM events").fetchall()}

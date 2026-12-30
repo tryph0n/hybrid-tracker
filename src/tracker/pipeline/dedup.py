@@ -228,7 +228,9 @@ def pairs_in_data(lines: Mapping[Pair, str], event_ids: Collection[str]) -> list
     """The pairs of a curation file whose two rows are in the data.
 
     A line that names a row of `VANISHING_SOURCES` that is gone is left out, with a
-    warning that names the file and the line.
+    warning that names the file and the line. A line that names a source with no row
+    in the data is left out with no word: the build leaves this source out, so its
+    rows are absent, not stale.
 
     Args:
         lines: The pairs of `read_curation`.
@@ -237,12 +239,14 @@ def pairs_in_data(lines: Mapping[Pair, str], event_ids: Collection[str]) -> list
     Raises:
         UserError: A line names an unknown event id of another source.
     """
+    present = {event_id.partition(":")[0] for event_id in event_ids}
     unknown = []
     for pair, where in lines.items():
         for event_id in pair:
-            if event_id in event_ids:
+            source = event_id.partition(":")[0]
+            if event_id in event_ids or source not in present:
                 continue
-            if event_id.partition(":")[0] in VANISHING_SOURCES:
+            if source in VANISHING_SOURCES:
                 logger.warning(
                     "%s: the data has no row %s, remove the line.", where, event_id
                 )
