@@ -6513,7 +6513,7 @@ def test_the_french_overview_words_the_domain_note_with_the_real_catalogue(
     assert "août 2023" in note
 
 
-def test_the_french_data_page_dates_the_check_of_the_counted_twice_text(
+def test_the_french_data_page_dates_the_comparison_of_the_cyber_rows(
     sample_data_dir, real_french_catalogue, language, monkeypatch, tmp_path
 ):
     publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
@@ -6523,8 +6523,7 @@ def test_the_french_data_page_dates_the_check_of_the_counted_twice_text(
     i18n.set_language_provider(lambda: "en")
 
     text = " ".join(md.value for md in at.markdown)
-    assert "données publiées du 14 décembre 2026" in text
-    assert "(3,4\u00a0% à 3,8\u00a0%)" in text
+    assert "lignes cyber des données du 30 décembre 2026" in text
 
 
 def test_a_period_that_leaves_out_the_end_of_leiden_keeps_the_note(

@@ -26,6 +26,7 @@ The review of the French text checks the names.
 | actor | acteur |
 | place | lieu |
 | In a country only (place) | Pays seulement (in a sentence: avec le pays seulement) |
+| area (the place of a cyber row with no target country) | zone |
 | point (on the map) | point |
 | coordinates | coordonnées |
 | period, filter, legend | période, filtre, légende |
@@ -51,6 +52,7 @@ The review of the French text checks the names.
 | table drawn on a page (Sources table) | tableau (tableau Sources) |
 | chart, bar chart | graphique, diagramme à barres |
 | map (a chart) | carte |
+| full screen (of the map) | plein écran |
 | field (of a record) | champ |
 | GNSS interference | interférences GNSS |
 | layer (on the map), cell (H3), outline | couche, cellule, contour |
@@ -106,8 +108,11 @@ The review of the French text checks the names.
 | adapter (of a source) | adaptateur |
 | mapping (of the files of a source to the columns) | conversion |
 | record (of a source) | enregistrement |
+| main record (of an incident) | enregistrement principal |
 | row (of a table or a file) | ligne |
 | match, match rule | correspondre, règle de correspondance |
+| join (rows of one incident) | réunir |
+| wave of attacks | vague d’attaques |
 | by hand, labelled by hand | à la main, annoté à la main |
 | review (of a record, of a new version) | vérification |
 | workbook, sheet | classeur, feuille |
