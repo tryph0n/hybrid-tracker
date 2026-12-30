@@ -32,17 +32,18 @@ DOMAINS = {
 }
 
 
+# The part of the French config that the tests read, with no compiled catalogue. Not a
+# docstring: Streamlit writes a text that stands alone in a script on the page.
 FRENCH = {
     "locale": "fr",
     "locales": {"fr": {"dictionary": {"Reset view": "Vue de départ"}}},
 }
-"""The part of the French config that the tests read, with no compiled catalogue."""
 
+# The French texts of the component that the tests read.
 FRENCH_TEXTS = {
     "Full screen": "Plein écran",
     "Close full screen": "Fermer le plein écran",
 }
-"""The French texts of the component that the tests read."""
 
 
 def cells(basemap: str) -> charts.GnssLayer:
