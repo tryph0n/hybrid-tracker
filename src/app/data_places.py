@@ -81,7 +81,9 @@ def source_places(listed_sources: list[str]) -> list[str]:
                 "For some CEDB and EuRepoC rows that name no target country, a person "
                 "of the project gave the area, or the state, from the text of the "
                 "source: Europe, the Baltic states, the European Union or NATO, for "
-                "example. The source wins as soon as it gives a target itself."
+                "example. The source wins as soon as it gives a target itself. A new "
+                "row that gives no target country and no area in Europe stays out of "
+                "the data until a person adds its place."
             ),
         ),
     ]

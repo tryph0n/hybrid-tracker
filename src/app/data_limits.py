@@ -1,6 +1,7 @@
 """The measured counts of the Data and method page, under the known limits.
 
-The counts are a snapshot of `MEASURE_DATE`. They come from a check that read the
+The counts are a snapshot of `MEASURE_DATE`, except those that give a date of their
+own because they were not measured again. They come from a check that read the
 rows that the sources served, not only the published rows, so the app cannot
 count them and they do not follow the filters or the daily refresh. A change of a
 filter or of the de-duplication updates its line here.
@@ -21,6 +22,8 @@ from tracker.schema import EUROPEAN_STATES
 MEASURE_DATE = lazy_gettext("30 December 2026")
 EUVSDISINFO_CHECK_DATE = lazy_gettext("14 December 2026")
 """The day of the comparison with the server of the source, which needs its key."""
+LEIDEN_WORKBOOK_DATE = lazy_gettext("14 December 2026")
+"""The day of the last count of the rows in the Leiden workbook that are not published."""
 
 
 @dataclass(frozen=True)
@@ -98,20 +101,28 @@ STEPS = [
         469,
     ),
     Step("eodi", lazy_gettext("Rows that the source serves, all published"), 461),
-    Step("leiden", lazy_gettext("Rows of the EventData sheet"), 169),
     Step(
         "leiden",
         lazy_gettext(
-            "Rows with an incident year (19 blank rows and 4 notes of the author "
-            "left out): published"
+            "Rows of the EventData sheet, on %(date)s", date=LEIDEN_WORKBOOK_DATE
         ),
-        146,
+        169,
     ),
+    Step("leiden", lazy_gettext("Rows with an incident year: published"), 146),
 ]
 
 FILTERS_NOTE = lazy_gettext(
     "The steps are in the order in which the tracker applies them, so a row that "
     "fails two filters counts at the first one."
+)
+
+LEIDEN_ROWS = Item(
+    ("leiden",),
+    lazy_gettext(
+        "The Leiden workbook was last read for this part on %(date)s: the 23 rows "
+        "left out are 19 blank rows and 4 notes of the author.",
+        date=LEIDEN_WORKBOOK_DATE,
+    ),
 )
 
 FILTERS_TOTAL = Item(
@@ -254,12 +265,13 @@ SOURCE_PARTS = [
         "leiden",
         lazy_gettext("Leiden `Excluded` sheet"),
         lazy_gettext(
-            "The Leiden workbook lists in a separate sheet 78 incidents of 2022 "
-            "to 2025 that its author leaves out of the dataset; the reasons that "
-            "the sheet gives include no clear link with Russia. The tracker "
-            "takes the rows of the dataset only, because the inclusion rule "
-            "takes the events that a source records, and the author does not "
-            "record these as events of the dataset."
+            "On %(date)s, the Leiden workbook listed in a separate sheet 78 "
+            "incidents of 2022 to 2025 that its author leaves out of the dataset; "
+            "the reasons that the sheet gives include no clear link with Russia. "
+            "The tracker takes the rows of the dataset only, because the inclusion "
+            "rule takes the events that a source records, and the author does not "
+            "record these as events of the dataset.",
+            date=LEIDEN_WORKBOOK_DATE,
         ),
     ),
     SourcePart(
@@ -346,7 +358,8 @@ def measured_section(listed_sources: list[str]) -> None:
     with st.expander(gettext("Measured counts, %(date)s", date=MEASURE_DATE)):
         st.markdown(
             gettext(
-                "The counts of this part are fixed values measured on %(date)s. "
+                "The counts of this part are fixed values measured on %(date)s, "
+                "except where a text gives another date. "
                 "The rows that the filters leave out are not in the published "
                 "data, so the app cannot count them. This part is an exception "
                 "to the rule of the page that every figure is about the whole "
@@ -374,7 +387,7 @@ def measured_section(listed_sources: list[str]) -> None:
                 },
             )
             st.markdown(str(FILTERS_NOTE), width=TEXT_WIDTH)
-            for text in shown([FILTERS_TOTAL], listed_sources):
+            for text in shown([LEIDEN_ROWS, FILTERS_TOTAL], listed_sources):
                 st.markdown(text, width=TEXT_WIDTH)
         if rows:
             heading(gettext("What one row is in each source"))

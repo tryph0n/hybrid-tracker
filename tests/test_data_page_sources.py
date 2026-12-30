@@ -36,6 +36,7 @@ def texts_by_part(listed: list[str]) -> dict[str, list[str]]:
         listed: The sources of the Sources table, context sources included.
     """
     items = [
+        data_limits.LEIDEN_ROWS,
         data_limits.FILTERS_TOTAL,
         *data_limits.ROW_ITEMS,
         *data_limits.TWICE_ITEMS,
