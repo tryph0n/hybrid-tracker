@@ -618,9 +618,9 @@ def per_source_values(
 
     The text is the value when the rows agree. Otherwise it is each value with
     the name of its source, in the source order: "Air (EODI); Espionage
-    (Leiden)". A value that several rows of one source give shows once. An empty value shows as an em dash and its source, "— (EODI)",
-    when the rows disagree. When every row is empty, the rows agree and the
-    text is empty.
+    (Leiden)". A value that several rows of one source give shows once. An empty
+    value shows as an em dash and its source, "— (EODI)", when the rows disagree.
+    When every row is empty, the rows agree and the text is empty.
 
     Args:
         scope: A frame from `scope_rows`.
@@ -683,12 +683,13 @@ def incident_lines(
     """Build one line for each incident that has a passing row.
 
     The line gets its `date`, `end_date`, `date_precision`, `place`, `lat`,
-    `lon`, `geo_precision` and `title` from the first row in scope (see `scope_rows`), and
-    `line_source`, the source of that row. When this source has several rows,
-    `end_date` is the last day that they give, empty when they are all on one day. Each column of `fields` holds the
-    text of `per_source_values`, from all the rows in scope, not only the
-    passing ones: the line does not change when a filter other than the source
-    filter changes. `has_country` is true when a passing row names a country.
+    `lon`, `geo_precision` and `title` from the first row in scope (see
+    `scope_rows`), and `line_source`, the source of that row. When this source has
+    several rows, `end_date` is the last day that they give, empty when they are all
+    on one day. Each column of `fields` holds the text of `per_source_values`, from
+    all the rows in scope, not only the passing ones: the line does not change when a
+    filter other than the source filter changes. `has_country` is true when a passing
+    row names a country.
     The lines are in the order of the first row of each incident in `scope`.
 
     Args:
@@ -2208,9 +2209,9 @@ def source_links(
     """Give the URL of each incident in each wanted source.
 
     A source with a row for the incident gives the URL of its first row, which can
-    be empty; the detail panel links its other rows. A source with no row for the incident has no entry for it: this is how
-    the sources of an incident are told from the `link_<source>` columns, which hold
-    "" for both a missing row and an empty URL.
+    be empty; the detail panel links its other rows. A source with no row for the
+    incident has no entry for it: this is how the sources of an incident are told from
+    the `link_<source>` columns, which hold "" for both a missing row and an empty URL.
 
     Args:
         listed: The rows in scope of the incidents.

@@ -406,8 +406,8 @@ that pass the filters. The rules:
   (Leiden)". When every row is empty, the cell stays empty. The source links
   are one column for each selected source, in the source order, with the
   link of the first row of that source: the cell is empty when the source has no
-  row for the incident, and the detail panel links every row. A filter does not change a line. Only the source
-  filter does.
+  row for the incident, and the detail panel links every row. A filter does not
+  change a line. Only the source filter does.
 - A filter on a field of one source keeps an incident when one row in scope
   passes all these filters together. The period filter tests the date of the
   line. A row of the incident that passes decides: an incident whose EODI row
