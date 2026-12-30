@@ -131,6 +131,7 @@ CATEGORIES = {
     "Disruptive": "service_disruption",
     "Mixed": "service_disruption",
     "Exploitive": "data_theft_or_leak",
+    UNDETERMINED: "undetermined_cyber_event",
 }
 HOME_URL = "https://cybereventsdatabase.org"
 LINK = re.compile(r"https?://[^\s,;\"']+")
@@ -618,8 +619,7 @@ def event_row(row: Mapping[str, str], listed: frozenset[str]) -> dict[str, objec
         The values of `COLUMNS`.
 
     Raises:
-        UserError: An `event_type` that is neither `Undetermined` nor in
-            `CATEGORIES`.
+        UserError: An `event_type` that is not in `CATEGORIES`.
     """
     code = row["country_code"]
     title = (
@@ -678,21 +678,20 @@ class CedbSource(EventSource):
         """Map the stored workbook to the unified schema.
 
         Reads the workbook of `files` and the reviewed list of actors in the
-        `curation` folder: no network. The rows are those that `select` keeps,
-        except those with `event_type` `Undetermined`: `category` is required, so
-        they are dropped and counted in the log.
+        `curation` folder: no network. The rows are those that `select` keeps;
+        an `event_type` `Undetermined` gives the category `undetermined_cyber_event`.
 
         Args:
             files: The bytes of the payloads, by name: `WORKBOOK_NAME`.
 
         Returns:
-            One row per kept row with a category, with exactly the columns of
+            One row per kept row, with exactly the columns of
             `tracker.schema.COLUMNS`.
 
         Raises:
             KeyError: The workbook is missing.
             UserError: See `read_rows` and `read_title_actors`; an `event_type`
-                that is not `Disruptive`, `Mixed`, `Exploitive` or `Undetermined`
+                that is not a key of `CATEGORIES`
                 (the message gives the slug).
         """
         kept = read_rows(files).kept
@@ -701,18 +700,11 @@ class CedbSource(EventSource):
         built = 0
         for row in cast("list[dict[str, str]]", kept.to_dict("records")):
             kind = row["event_type"]
-            if kind == UNDETERMINED:
-                continue
             if kind not in CATEGORIES:
                 raise UserError(f"Unknown event type {kind!r} (slug {row['slug']}).")
             built += row["actor"] not in listed
             rows.append(event_row(row, listed))
-        logger.info(
-            "CEDB: %d rows dropped, the event type is %s; %d rows with a built title",
-            len(kept) - len(rows),
-            UNDETERMINED,
-            built,
-        )
+        logger.info("CEDB: %d rows with a built title", built)
         return pd.DataFrame(rows, columns=COLUMNS)
 
     @override

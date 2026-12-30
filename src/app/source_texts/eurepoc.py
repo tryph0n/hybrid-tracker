@@ -85,12 +85,14 @@ def text() -> SourceText:
                 lazy_gettext(
                     'Each event is in the domain "%(cyber)s" and gets the first '
                     'category that applies: "%(disruption)s", then "%(theft)s", then '
-                    '"%(intrusion)s" for a hijacking. The field "%(types)s" keeps all '
+                    '"%(intrusion)s" for a hijacking. An incident whose only type is '
+                    '"Not available" gets "%(undetermined)s". The field "%(types)s" keeps all '
                     'the types. The status is always "%(confirmed)s".',
                     cyber=DOMAIN_LABELS["cyber"],
                     disruption=CATEGORY_LABELS["service_disruption"],
                     theft=CATEGORY_LABELS["data_theft_or_leak"],
                     intrusion=CATEGORY_LABELS["intrusion"],
+                    undetermined=CATEGORY_LABELS["undetermined_cyber_event"],
                     types=FIELD_LABELS["subcategory"],
                     confirmed=EVENT_STATUS_LABELS["confirmed"],
                 ),

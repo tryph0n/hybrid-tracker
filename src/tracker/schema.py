@@ -11,7 +11,7 @@ import pandas as pd
 
 from tracker.errors import UserError
 
-SCHEMA_VERSION = "2.13.1"
+SCHEMA_VERSION = "2.14.0"
 
 # First day of the scope of the project, "in Europe since 2022". docs/conf.py reads
 # it without importing this module: keep it as date(Y, M, D).
@@ -150,6 +150,7 @@ CATEGORIES = [
     "service_disruption",
     "intrusion",
     "data_theft_or_leak",
+    "undetermined_cyber_event",
     "influence_operation",
     "symbolic_vandalism",
     "reconnaissance",
@@ -172,6 +173,7 @@ CATEGORY_DOMAINS = {
     "service_disruption": "cyber",
     "intrusion": "cyber",
     "data_theft_or_leak": "cyber",
+    "undetermined_cyber_event": "cyber",
     "influence_operation": "information",
     "symbolic_vandalism": "information",
     "reconnaissance": "espionage",

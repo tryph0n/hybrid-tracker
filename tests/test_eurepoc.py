@@ -593,7 +593,7 @@ def recorded() -> dict[str, bytes]:
         ("Data theft;Hijacking with Misuse", "data_theft_or_leak"),
         ("Hijacking with Misuse", "intrusion"),
         ("Disruption;Hijacking with Misuse;Ransomware", "service_disruption"),
-        ("Not available", None),
+        ("Not available", "undetermined_cyber_event"),
     ],
 )
 def test_the_category_follows_the_most_visible_effect(types, category):
@@ -698,18 +698,17 @@ def test_an_empty_link_gives_the_dataset_page():
     assert rows.loc["eurepoc:4039", "url"] == eurepoc.DOI_URL
 
 
-def test_an_incident_of_type_not_available_is_dropped_and_logged(caplog):
+def test_an_incident_of_type_not_available_gets_the_undetermined_category():
     data = recorded()
     table = pd.read_csv(
         io.BytesIO(data[eurepoc.GLOBAL_NAME]), dtype=str, keep_default_na=False
     )
     table.loc[table["incident_id"] == "3987", "incident_type"] = "Not available"
     data[eurepoc.GLOBAL_NAME] = table.to_csv(index=False).encode()
-    with caplog.at_level("INFO"):
-        rows = eurepoc.ADAPTER.normalize(data)
-    assert "eurepoc:3987" not in set(rows["event_id"])
-    assert "eurepoc:4039" in set(rows["event_id"])
-    assert "Not available" in caplog.text
+    rows = eurepoc.ADAPTER.normalize(data).set_index("event_id")
+    assert rows.loc["eurepoc:3987", "category"] == "undetermined_cyber_event"
+    assert rows.loc["eurepoc:3987", "domain"] == "cyber"
+    assert rows.loc["eurepoc:4039", "category"] != "undetermined_cyber_event"
 
 
 def test_updated_by_source_is_the_record_creation_time():

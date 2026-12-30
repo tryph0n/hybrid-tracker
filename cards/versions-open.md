@@ -22,6 +22,13 @@ The branch `main` holds `events.parquet` and `events.csv`, and no longer holds
 `eodi.csv` or `leiden.csv`. The other tables are the ones that the top of this
 card lists. To read a tag, use the file names of that tag.
 
+### 2.14.0
+
+A new allowed value of `category`: `undetermined_cyber_event`, in the domain
+`cyber`. This dataset holds no row with it, because it has no CEDB and no
+EuRepoC rows. Its tables and columns do not change. The tag `v2.14.0` is on the
+commit of the first upload.
+
 ### 2.13.1
 
 A fix of wrong values. An EODI event that the source places only in a region,

@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 from conftest import ROOT, read_all_events
 
+from app.filter_query import categories_of
 from tracker.schema import (
     CATEGORIES,
     CATEGORY_DOMAINS,
@@ -190,6 +191,11 @@ def test_read_csv_keeps_the_namibia_code(tmp_path):
 def test_every_category_has_one_domain_of_the_list():
     assert sorted(CATEGORY_DOMAINS) == sorted(CATEGORIES)
     assert set(CATEGORY_DOMAINS.values()) == set(DOMAINS)
+
+
+def test_the_filter_lists_the_undetermined_cyber_category_under_cyber():
+    assert "undetermined_cyber_event" in categories_of(["cyber"])
+    assert "undetermined_cyber_event" not in categories_of(["air", "other"])
 
 
 def test_make_event_id_keeps_native_id():

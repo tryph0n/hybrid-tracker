@@ -36,6 +36,7 @@ CATEGORY_LABELS = {
     "service_disruption": lazy_gettext("Service disruption"),
     "intrusion": lazy_gettext("Intrusion"),
     "data_theft_or_leak": lazy_gettext("Data theft or leak"),
+    "undetermined_cyber_event": lazy_gettext("Cyber event of unknown type"),
     "influence_operation": lazy_gettext("Influence operation"),
     "symbolic_vandalism": lazy_gettext("Symbolic vandalism"),
     "reconnaissance": lazy_gettext("Reconnaissance"),

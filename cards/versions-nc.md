@@ -12,6 +12,16 @@ is on the second upload of 2.4.0,
 
 This dataset starts with schema 2.1.0. It has no earlier version.
 
+### 2.14.0
+
+A new allowed value of `category`: `undetermined_cyber_event`, in the domain
+`cyber`, for a cyber row whose source gives no type: a CEDB row with the event
+type `Undetermined`, and a EuRepoC incident whose only incident type is "Not
+available". Before, the project left these rows out; 10 rows come in (9 CEDB and
+1 EuRepoC, on 30 December 2026). If you select the cyber events by their
+categories, add the new value to keep them. The columns and the tables do not
+change. The tag `v2.14.0` is on the commit of the first upload.
+
 ### 2.13.1
 
 A fix of wrong values. An EODI event that the source places only in a region,

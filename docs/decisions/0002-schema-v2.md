@@ -140,7 +140,7 @@ categories.
 | `sabotage` | `sabotage`, `arson` |
 | `violence` | `bomb_or_threat`, `assassination` |
 | `maritime` | `cable_or_pipeline_damage`, `vessel_incident` |
-| `cyber` | `service_disruption`, `intrusion`, `data_theft_or_leak` |
+| `cyber` | `service_disruption`, `intrusion`, `data_theft_or_leak`, `undetermined_cyber_event` |
 | `information` | `influence_operation`, `symbolic_vandalism` |
 | `espionage` | `reconnaissance` |
 | `other` | `instrumentalised_migration`, `unclassified` |
@@ -235,3 +235,12 @@ Russia. Several "Disruption" rows describe the same events as EODI rows. #94
 a source records as the country of origin of the group that it names. The rule
 does not change: the new bullet names a case that the first bullet already
 covers.
+
+2026-12-30: issue #551 added the category `undetermined_cyber_event` to the
+domain `cyber`, with the label "Cyber event of unknown type". CEDB rows with the
+event type `Undetermined` and EuRepoC incidents with the incident type "Not
+available" and no other type now come in with it. Reason: `intrusion` would be
+wrong for a denial of service, and `unclassified` belongs to the domain `other`,
+so the rows would leave the cyber counts. The category says what the source
+says: the type is not known. It is a new allowed value, so the data version is
+2.14.0 (decision record 0007).

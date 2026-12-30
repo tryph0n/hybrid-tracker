@@ -384,19 +384,11 @@ def test_normalize_keeps_the_raw_actor_value_unless_there_is_no_attribution(
         ("Disruptive", "service_disruption"),
         ("Mixed", "service_disruption"),
         ("Exploitive", "data_theft_or_leak"),
+        ("Undetermined", "undetermined_cyber_event"),
     ],
 )
 def test_category_from_event_type(event_type, category):
     assert only(event_type=event_type)["category"] == category
-
-
-def test_undetermined_event_type_is_dropped():
-    rows = [
-        sheet_row(slug="a", event_type="Undetermined"),
-        sheet_row(slug="b", event_type="Disruptive"),
-    ]
-    frame = cedb.ADAPTER.normalize({cedb.WORKBOOK_NAME: workbook(rows)})
-    assert list(frame["event_id"]) == ["cedb:b"]
 
 
 def test_unknown_event_type_stops():

@@ -23,7 +23,6 @@ https://doi.org/10.5281/zenodo.14965395
 
 import io
 import json
-import logging
 import re
 import urllib.parse
 from collections.abc import Mapping
@@ -46,8 +45,6 @@ from tracker.schema import (
 )
 from tracker.sources.base import EventSource
 from tracker.store import Payload
-
-logger = logging.getLogger(__name__)
 
 RECORD_ID = 14965395
 PINNED_VERSION = "1.3.2"
@@ -719,7 +716,7 @@ CATEGORY_ORDER = ("service_disruption", "data_theft_or_leak", "intrusion")
 NO_CATEGORY_TYPES = frozenset({"Ransomware", NOT_AVAILABLE})
 
 
-def incident_category(incident_id: str, types: str) -> str | None:
+def incident_category(incident_id: str, types: str) -> str:
     """The category of an incident from its `incident_type` cell.
 
     The types are joined by `;`. The first of `service_disruption`,
@@ -732,7 +729,8 @@ def incident_category(incident_id: str, types: str) -> str | None:
         types: The `incident_type` cell.
 
     Returns:
-        The category, or None when the only type is `Not available`.
+        The category, or `undetermined_cyber_event` when the only type is
+        `Not available`.
 
     Raises:
         UserError: A type is unknown, or the types give no category and are
@@ -748,7 +746,7 @@ def incident_category(incident_id: str, types: str) -> str | None:
         if category in found:
             return category
     if set(labels) == {NOT_AVAILABLE}:
-        return None
+        return "undetermined_cyber_event"
     raise UserError(
         f"Incident {incident_id}: the incident_type {types!r} gives no category"
     )
@@ -874,8 +872,8 @@ class EuRepoCSource(EventSource):
         """Map the stored CSV files to the unified schema.
 
         Reads nothing but `files`: no network. The rows are the incidents that
-        `select_incidents` keeps, except those with no incident type but
-        `Not available`: they are dropped and counted in the log.
+        `select_incidents` keeps. An incident with no incident type but
+        `Not available` gets the category `undetermined_cyber_event`.
 
         Args:
             files: The bytes of the payloads, by name: `GLOBAL_NAME` and
@@ -898,15 +896,8 @@ class EuRepoCSource(EventSource):
         for _, incident in incidents.iterrows():
             incident_id = incident["incident_id"]
             category = incident_category(incident_id, incident["incident_type"])
-            if category is None:
-                continue
             attribution = incident_attribution(by_incident.get(incident_id, empty))
             rows.append(event_row(incident, category, attribution))
-        logger.info(
-            "eurepoc: %d incidents dropped, the only incident type is %s",
-            len(incidents) - len(rows),
-            NOT_AVAILABLE,
-        )
         return pd.DataFrame(rows, columns=COLUMNS)
 
     @override

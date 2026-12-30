@@ -83,8 +83,7 @@ def text() -> SourceText:
                 lazy_gettext(
                     "The project [keeps a record](%(code)s) dated from %(year)s on "
                     "when its target is a European state or the European Union, its "
-                    "actor type is `Nation-State`, `Hacktivist` or `Undetermined`, "
-                    "and its event type is not `Undetermined`.",
+                    "actor type is `Nation-State`, `Hacktivist` or `Undetermined`.",
                     code=code_url(adapter),
                     year=SCOPE_START.year,
                 ),
@@ -94,12 +93,14 @@ def text() -> SourceText:
                 lazy_gettext(
                     'Each event is in the domain "%(cyber)s", with the status '
                     '"%(confirmed)s". `Disruptive` and `Mixed` become the category '
-                    '"%(disruption)s", and `Exploitive` becomes "%(theft)s". The '
+                    '"%(disruption)s", `Exploitive` becomes "%(theft)s" and `Undetermined` '
+                    'becomes "%(undetermined)s". The '
                     'field "%(subtype)s" keeps the more precise type of the source.',
                     cyber=DOMAIN_LABELS["cyber"],
                     confirmed=EVENT_STATUS_LABELS["confirmed"],
                     disruption=CATEGORY_LABELS["service_disruption"],
                     theft=CATEGORY_LABELS["data_theft_or_leak"],
+                    undetermined=CATEGORY_LABELS["undetermined_cyber_event"],
                     subtype=FIELD_LABELS["subcategory"],
                 ),
             ),
