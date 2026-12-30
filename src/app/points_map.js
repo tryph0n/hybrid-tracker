@@ -352,7 +352,7 @@ class PointsMap {
   print() {
     const { width, height } = this.size();
     // During a draw, the cover is there. With the text of a failure, there is no map.
-    if (!this.map || !width || this.cover) return;
+    if (!this.map || !width || this.cover || this.paper) return;
     const picture = this.picture();
     // `tan(atan2(a, b))` is a / b: not all browsers divide a length by a length.
     const scale = (place, side) => `tan(atan2(${place}, ${side}px))`;

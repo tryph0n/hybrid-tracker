@@ -562,6 +562,8 @@ def test_a_printed_page_shows_the_whole_map_and_leaves_no_picture_of_it(page, ad
     canvas = page.locator(".maplibregl-canvas")
     seen = Image.open(io.BytesIO(canvas.screenshot())).convert("RGB")
 
+    # A browser can say twice that a print starts, for example after its preview.
+    page.evaluate("() => window.dispatchEvent(new Event('beforeprint'))")
     # Chromium makes a page that is too wide up to two times smaller. A map that keeps its
     # size is still wider than this paper then.
     paper = page.pdf(print_background=True, width="300px", height="1000px")
