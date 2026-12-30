@@ -21,7 +21,6 @@ match is exact (case and spaces included), so a new or changed value is off the
 list and its row gets a built title that names no actor, until a person adds it.
 """
 
-import csv
 import io
 import logging
 import re
@@ -42,6 +41,7 @@ import pycountry
 from tracker import http
 from tracker.clock import source_time_text
 from tracker.countries import KOSOVO, country_code
+from tracker.curation import read_lines
 from tracker.errors import UserError
 from tracker.paths import CURATION_DIR
 from tracker.reference.actors import Lookup
@@ -463,24 +463,11 @@ def read_title_actors(path: Path = TITLE_ACTORS_PATH) -> frozenset[str]:
             has an empty value or more than one column. The message names the
             file and, for a line, its number.
     """
-    try:
-        handle = path.open(encoding="utf-8", newline="")
-    except FileNotFoundError:
-        raise UserError(
-            f"{path.name} is missing (the reviewed list of actors)."
-        ) from None
-    with handle:
-        reader = csv.reader(handle)
-        if next(reader, None) != ["actor"]:
-            raise UserError(f"{path.name}: the header must be the one column `actor`.")
-        values: set[str] = set()
-        for row in reader:
-            if len(row) != 1 or not row[0].strip():
-                raise UserError(
-                    f"{path.name} line {reader.line_num}: an actor value is needed, "
-                    "in one column."
-                )
-            values.add(row[0])
+    values: set[str] = set()
+    for line in read_lines(path, ["actor"], "the reviewed list of actors"):
+        if not line.cells[0].strip():
+            raise UserError(f"{line.where}: an actor value is needed, in one column.")
+        values.add(line.cells[0])
     return frozenset(values)
 
 

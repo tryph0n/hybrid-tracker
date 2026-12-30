@@ -21,7 +21,6 @@ version can bring the name of a private individual into them.
 https://doi.org/10.5281/zenodo.14965395
 """
 
-import csv
 import io
 import json
 import re
@@ -36,6 +35,7 @@ import pandas as pd
 from tracker import http
 from tracker.clock import source_time_text
 from tracker.countries import is_country_code
+from tracker.curation import read_lines
 from tracker.errors import UserError
 from tracker.paths import CURATION_DIR
 from tracker.reference import actors
@@ -172,37 +172,25 @@ def read_starts(path: Path = STARTS_PATH) -> dict[str, Start]:
             `year`, or only one of the two. The message names the file and the
             line.
     """
-    try:
-        handle = path.open(encoding="utf-8", newline="")
-    except FileNotFoundError:
-        raise UserError(f"{path.name} is missing (the list of starts).") from None
     starts: dict[str, Start] = {}
-    with handle:
-        reader = csv.reader(handle)
-        if next(reader, None) != STARTS_HEADER:
-            raise UserError(
-                f"{path.name}: the header must be {','.join(STARTS_HEADER)}."
-            )
-        for row in reader:
-            where = f"{path.name} line {reader.line_num}"
-            if len(row) != len(STARTS_HEADER):
-                raise UserError(f"{where}: {len(STARTS_HEADER)} columns are needed.")
-            incident_id, text, precision, reason = row
-            if not incident_id.strip() or not reason.strip():
-                raise UserError(f"{where}: an incident_id and a reason are needed.")
-            if incident_id in starts:
-                raise UserError(f"{where}: the incident {incident_id} is repeated.")
-            if bool(text) != bool(precision):
-                raise UserError(f"{where}: date and date_precision go together.")
-            day = None
-            if text:
-                try:
-                    day = datetime.strptime(text, "%Y-%m-%d").date()
-                except ValueError:
-                    raise UserError(f"{where}: unreadable date {text!r}.") from None
-                if precision not in START_PRECISIONS:
-                    raise UserError(f"{where}: unknown date_precision {precision!r}.")
-            starts[incident_id] = Start(day, precision, reader.line_num)
+    for line in read_lines(path, STARTS_HEADER, "the list of starts"):
+        where = line.where
+        incident_id, text, precision, reason = line.cells
+        if not incident_id.strip() or not reason.strip():
+            raise UserError(f"{where}: an incident_id and a reason are needed.")
+        if incident_id in starts:
+            raise UserError(f"{where}: the incident {incident_id} is repeated.")
+        if bool(text) != bool(precision):
+            raise UserError(f"{where}: date and date_precision go together.")
+        day = None
+        if text:
+            try:
+                day = datetime.strptime(text, "%Y-%m-%d").date()
+            except ValueError:
+                raise UserError(f"{where}: unreadable date {text!r}.") from None
+            if precision not in START_PRECISIONS:
+                raise UserError(f"{where}: unknown date_precision {precision!r}.")
+        starts[incident_id] = Start(day, precision, line.number)
     return starts
 
 
