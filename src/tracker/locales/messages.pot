@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 12:06+0100\n"
+"POT-Creation-Date: 2026-12-30 12:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1796,10 +1796,12 @@ msgid ""
 "When it does not know the day or the month of an incident, it [writes the"
 " 1st of the month or 1 January](%(handbook)s), with no mark. So the "
 "project shows only the month of each incident dated the 1st, and only the"
-" year of each one dated 1 January."
+" year of each one dated 1 January, except where it sets the date itself: "
+"an incident with no start date takes the month of its end date, and one "
+"incident takes the start that its title gives."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:138
+#: src/app/source_texts/eurepoc.py:140
 #, python-format
 msgid ""
 "The place gives only the countries or the regions of the targets in "
@@ -1807,7 +1809,7 @@ msgid ""
 " step of the selection."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:148
+#: src/app/source_texts/eurepoc.py:150
 #, python-format
 msgid "For an incident that CEDB also records, see %(limits)s and %(made)s."
 msgstr ""

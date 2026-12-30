@@ -25,7 +25,7 @@ ORIGIN_NOTE = "the state being the country of origin of the group"
 COLUMNS = [
     "event_id",  # "<source>:<native id>", unique across the whole dataset
     "source",  # key of the source, as in the sources table and on the page Sources and licences
-    "date",  # event start, YYYY-MM-DD (UTC date when the source gives a time)
+    "date",  # event start, YYYY-MM-DD (UTC date when the source gives a time); for a EuRepoC incident with no start date, the 1st of the month of its end date
     "end_date",  # end of a campaign, YYYY-MM-DD, not before date, empty for a single incident
     "date_precision",  # "day", "approximate" (day marked approximate), "month" (on the 1st), "year" (on 1 January)
     "countries",  # ISO 3166-1 alpha-2 codes joined by ";", empty when the row names no country

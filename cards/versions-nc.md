@@ -19,8 +19,12 @@ A new allowed value of `category`: `undetermined_cyber_event`, in the domain
 type `Undetermined`, and a EuRepoC incident whose only incident type is "Not
 available". Before, the project left these rows out; 10 rows come in (9 CEDB and
 1 EuRepoC, on 30 December 2026). If you select the cyber events by their
-categories, add the new value to keep them. The columns and the tables do not
-change. The tag `v2.14.0` is on the commit of the first upload.
+categories, add the new value to keep them. Nine more EuRepoC incidents come in:
+five campaigns that start before 2022 and were still active in 2022, with the
+start date of the source (one: the start that its title gives), and four
+incidents with no start date, dated the 1st
+of the month of their end date, with the precision `month`. The columns and the
+tables do not change. The tag `v2.14.0` is on the commit of the first upload.
 
 ### 2.13.1
 

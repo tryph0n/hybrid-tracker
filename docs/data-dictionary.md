@@ -53,6 +53,8 @@ Their `countries` is empty.
 - Some sources give only the month or the year of an event. Its `date` is then the
   1st of the month or 1 January, and `date_precision` says so. A filter that starts
   in the middle of a month leaves such an event out.
+- A EuRepoC incident with no start date takes the 1st of the month of its end date,
+  with the precision `month`.
 
 ## Tables
 

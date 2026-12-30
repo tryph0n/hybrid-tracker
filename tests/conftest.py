@@ -125,6 +125,14 @@ def no_euvsdisinfo_server(request, monkeypatch):
     monkeypatch.setattr(euvsdisinfo, "call_cases", fake)
 
 
+@pytest.fixture(autouse=True)
+def no_listed_eurepoc_starts(tmp_path_factory, monkeypatch):
+    """The recorded EuRepoC samples hold none of the incidents of the real list."""
+    empty = tmp_path_factory.mktemp("eurepoc_starts") / "eurepoc_starts.csv"
+    empty.write_text(",".join(eurepoc.STARTS_HEADER) + "\n", encoding="utf-8")
+    monkeypatch.setattr(eurepoc.ADAPTER, "starts_path", empty)
+
+
 @pytest.fixture
 def language():
     """Returns a function that sets the language through the public provider hook.

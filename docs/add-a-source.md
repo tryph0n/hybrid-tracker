@@ -280,6 +280,7 @@ request that gives the reason:
 | `merges.csv` | Joins two events that record one incident, with the reason | the next build |
 | `splits.csv` | Separates two events that the match rule joins, with the reason | the next build |
 | `actors.csv` | Gives the country of a threat group that the MISP galaxy leaves without one, with the page and its exact words | the next build |
+| `eurepoc_starts.csv` | Keeps a EuRepoC campaign that starts before 2022 but was active later, and, with a date and a precision, sets the start of an incident from its title, with the reason | the next ingest of `eurepoc` |
 | `cedb_title_actors.csv` | Lets the description of the Cyber Events Database be the title of the events of one actor. A value that can name a person [stays out](autoapi/tracker/sources/cedb/index.rst) | the next ingest of `cedb` |
 
 The build stops when a line of `merges.csv` or `splits.csv` names an event that the data

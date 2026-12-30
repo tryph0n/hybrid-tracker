@@ -127,7 +127,9 @@ def text() -> SourceText:
                     "incident, it [writes the 1st of the month or 1 "
                     "January](%(handbook)s), with no mark. So the project shows only "
                     "the month of each incident dated the 1st, and only the year of "
-                    "each one dated 1 January.",
+                    "each one dated 1 January, except where it sets the date itself: "
+                    "an incident with no start date takes the month of its end date, "
+                    "and one incident takes the start that its title gives.",
                     method=METHOD_URL,
                     handbook=HANDBOOK_URL,
                 ),
