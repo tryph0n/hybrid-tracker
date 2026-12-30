@@ -5,10 +5,11 @@ than the paper: without the script of `src/app/print_charts.py`, Chromium cuts e
 at the right edge.
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 
 import pypdfium2
 import pytest
+from pictures import colour_counts
 from PIL import Image
 from plain_map import HOVER
 from playwright.sync_api import Browser, Page, expect
@@ -62,8 +63,7 @@ def printed(page: Page) -> Image.Image:
 
 def count_of(picture: Image.Image, colour: str) -> int:
     """The number of pixels that have exactly this colour."""
-    colours = picture.getcolors(picture.width * picture.height) or []
-    return sum(count for count, found in colours if found == rgb(colour))
+    return colour_counts(picture).get(rgb(colour), 0)
 
 
 def test_a_chart_wider_than_the_paper_prints_with_its_last_bar(page):
@@ -97,19 +97,18 @@ def test_after_a_print_the_charts_have_their_size_and_their_tooltip(page):
     page.wait_for_function(f"() => ({HOVER})().includes('6')")
 
 
-def test_a_page_with_no_chart_prints_with_no_error(
-    browser: Browser, serve: Callable[[str], str]
-):
-    context = browser.new_context(viewport=WINDOW)
-    page = context.new_page()
+def test_a_page_where_the_script_finds_no_chart_prints_with_no_error(page):
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(serve("print_no_chart_app.py"))
-    expect(page.get_by_role("heading", name="A page with no chart")).to_be_visible()
     page.wait_for_function("() => window.printChartsDone === true")
+    page.evaluate(
+        f"""() => document.querySelectorAll('{LAYERS}')
+            .forEach((layer) => layer.classList.replace('main-svg', 'renamed'))"""
+    )
 
     page.evaluate(BEFORE_PRINT)
     page.evaluate(AFTER_PRINT)
 
+    assert page.locator(".renamed").count() > 0
+    assert page.locator(".renamed[viewBox]").count() == 0
     assert errors == []
-    context.close()

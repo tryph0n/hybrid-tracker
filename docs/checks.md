@@ -69,7 +69,8 @@ catalogue with the `pybabel compile` command above: the `.mo` files are not
 committed. Then give the address of the app to `--base-url`.
 
 `browser_tests/test_front_page.py` needs no running app: it builds the front page
-from sample events and serves it. `browser_tests/test_gnss_map.py` needs none either: it
+from sample events and serves it. `browser_tests/test_print_charts.py` also needs none:
+it prints a small app with one chart. `browser_tests/test_gnss_map.py` needs none either: it
 draws the points map with the GNSS layer on a plain land. The tests of
 `browser_tests/test_points_map.py` start a small app with invented incidents, and check
 that the map stays in the page when a filter changes, that it keeps the zoom, the place
@@ -240,11 +241,13 @@ Three parts of the app also wait for a change in Streamlit:
   `browser_tests/test_section_links.py`. If the test passes, Streamlit keeps the page on
   the section by itself: remove the script and the tests of its stop.
 - The script that makes the charts print whole. Take the call of
-  `src/app/print_charts.py` out of `src/streamlit_app.py` and run
-  `browser_tests/test_print_charts.py`. If
-  `test_a_chart_wider_than_the_paper_prints_with_its_last_bar` passes, Streamlit gives
-  the drawing layers of a chart a `viewBox` by itself: remove the script, its tests and
-  its apps. Its styles are in
+  `print_charts.render()` out of `browser_tests/apps/print_charts_app.py` and run
+  `test_a_chart_wider_than_the_paper_prints_with_its_last_bar` of
+  `browser_tests/test_print_charts.py`. If it passes, Streamlit scales a wide chart by
+  itself: remove each use of `print_charts` (the module, its call in
+  `src/streamlit_app.py`, its entries in `src/start.py` and `tests/test_css.py`, its
+  tests and test app, and the call and the asserts in the points map app and test).
+  Its styles are in
   `frontend/lib/src/components/elements/PlotlyChart/styled-components.ts` of Streamlit
   (checked on 1.69.0). Also look for an issue on the limit in
   [streamlit#17727](https://github.com/streamlit/streamlit/pull/17727), which lists it as
@@ -277,8 +280,8 @@ a phone:
 5. Print the page Overview, or save it as a PDF, in a window wider than the paper. The
    chart "Incidents per month" is whole: the last month, the legend and the number at the
    end of the longest bar. For this, the script `src/app/print_charts.py` gives each
-   drawing layer of a chart a `viewBox`. In Firefox, the print preview is the place to
-   look, because the browser tests use Chromium only.
+   drawing layer of a chart a `viewBox`. Do this in Firefox too: its print preview shows
+   the result, and the browser tests cover Chromium only.
 
 ## Protect main
 

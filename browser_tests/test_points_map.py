@@ -14,11 +14,11 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from itertools import groupby
 from pathlib import Path
-from typing import Any
 
 import pypdfium2
 import pytest
 from checks import background_of, colour_of, watch
+from pictures import colours_of
 from PIL import Image, ImageChops, ImageFilter
 from plain_map import HOST, LAND, MAP, WAIT_MS, answer_map_file, hover_at, named_style
 from playwright.sync_api import Browser, FloatRect, Page, Request, Route, expect
@@ -549,12 +549,6 @@ def printed_maps(paper: bytes) -> list[Image.Image]:
         if box := land.filter(ImageFilter.MinFilter(9)).getbbox():
             maps.append(page.crop(box))
     return maps
-
-
-def colours_of(picture: Image.Image, pixels: int = 1) -> set[Any]:
-    """The colours that at least this number of pixels have."""
-    colours = picture.getcolors(picture.width * picture.height) or []
-    return {colour for count, colour in colours if count >= pixels}
 
 
 def test_a_printed_page_shows_the_whole_map_and_leaves_no_picture_of_it(page, address):

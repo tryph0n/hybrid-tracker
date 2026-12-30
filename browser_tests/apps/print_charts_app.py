@@ -20,5 +20,3 @@ figure = go.Figure(
     layout_height=300,
 )
 st.plotly_chart(figure)
-with st.container(key="footer-links"):
-    st.page_link("https://example.org", label="Source")
