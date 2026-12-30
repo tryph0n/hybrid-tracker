@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 12:37+0100\n"
+"POT-Creation-Date: 2026-12-30 14:15+0100\n"
 "PO-Revision-Date: 2026-12-23 00:28+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -24,9 +24,9 @@ msgstr ""
 #: src/app/page_countries.py:237 src/app/page_countries.py:282
 #: src/app/page_incidents.py:43 src/app/page_incidents.py:126
 #: src/tracker/display/chart_tables.py:125
-#: src/tracker/display/chart_tables.py:158 src/tracker/display/charts.py:489
-#: src/tracker/display/charts.py:626 src/tracker/display/charts.py:680
-#: src/tracker/display/charts.py:1157 src/tracker/display/charts.py:1275
+#: src/tracker/display/chart_tables.py:158 src/tracker/display/charts.py:490
+#: src/tracker/display/charts.py:627 src/tracker/display/charts.py:681
+#: src/tracker/display/charts.py:1158 src/tracker/display/charts.py:1276
 #: src/tracker/display/texts.py:49
 msgid "Incidents"
 msgstr "Incidents"
@@ -1854,7 +1854,7 @@ msgstr ""
 "événement sous « %(none)s » : ses parts ne se comparent donc pas à celles"
 " d’une source qui liste aussi les autres incidents."
 
-#: src/app/where.py:88 src/tracker/display/site.py:726
+#: src/app/where.py:88 src/tracker/display/site.py:762
 msgid "Where"
 msgstr "Où"
 
@@ -2895,120 +2895,120 @@ msgstr "Mois"
 msgid "Domain"
 msgstr "Domaine"
 
-#: src/tracker/display/charts.py:152
+#: src/tracker/display/charts.py:153
 msgid "Coordinates from the source"
 msgstr "Coordonnées de la source"
 
-#: src/tracker/display/charts.py:153
+#: src/tracker/display/charts.py:154
 msgid "Town centre (GeoNames) of the place that the source names"
 msgstr "Centre de la localité (GeoNames) du lieu que nomme la source"
 
-#: src/tracker/display/charts.py:266
+#: src/tracker/display/charts.py:267
 msgid "Download plot as a PNG"
 msgstr "Télécharger le graphique en PNG"
 
-#: src/tracker/display/charts.py:267
+#: src/tracker/display/charts.py:268
 msgid "Pan"
 msgstr "Déplacer"
 
-#: src/tracker/display/charts.py:268
+#: src/tracker/display/charts.py:269
 msgid "Zoom in"
 msgstr "Zoom avant"
 
-#: src/tracker/display/charts.py:269
+#: src/tracker/display/charts.py:270
 msgid "Zoom out"
 msgstr "Zoom arrière"
 
-#: src/tracker/display/charts.py:270
+#: src/tracker/display/charts.py:271
 msgid "Reset view"
 msgstr "Réinitialiser la vue"
 
-#: src/tracker/display/charts.py:271
+#: src/tracker/display/charts.py:272
 msgid "Reset"
 msgstr "Réinitialiser"
 
-#: src/tracker/display/charts.py:272
+#: src/tracker/display/charts.py:273
 msgid "Produced with Plotly.js"
 msgstr "Réalisé avec Plotly.js"
 
-#: src/tracker/display/charts.py:274
+#: src/tracker/display/charts.py:275
 msgid "Double-click on legend to isolate one trace"
 msgstr "Double-cliquez sur une entrée de la légende pour n’afficher qu’elle"
 
-#: src/tracker/display/charts.py:277
+#: src/tracker/display/charts.py:278
 msgid "Preparing image - this may take a few seconds"
 msgstr "Préparation de l’image, cela peut prendre quelques secondes"
 
-#: src/tracker/display/charts.py:279
+#: src/tracker/display/charts.py:280
 msgid "Image download succeeded"
 msgstr "Image téléchargée"
 
-#: src/tracker/display/charts.py:281
+#: src/tracker/display/charts.py:282
 msgid "Sorry, there was a problem downloading your image!"
 msgstr "Désolé, l’image n’a pas pu être téléchargée."
 
-#: src/tracker/display/charts.py:532
+#: src/tracker/display/charts.py:533
 #, python-format
 msgid "%(name)s ends"
 msgstr "%(name)s s’arrête"
 
-#: src/tracker/display/charts.py:561
+#: src/tracker/display/charts.py:562
 #, python-format
 msgid "Counts up to %(date)s; the period is not over."
 msgstr "Décompte jusqu’au %(date)s ; la période n’est pas terminée."
 
-#: src/tracker/display/charts.py:570
+#: src/tracker/display/charts.py:571
 #, python-format
 msgid "Counts from %(date)s; the period starts inside this bin."
 msgstr "Décompte à partir du %(date)s ; la période commence dans cette barre."
 
-#: src/tracker/display/charts.py:755 src/tracker/display/charts.py:784
+#: src/tracker/display/charts.py:756 src/tracker/display/charts.py:785
 msgid "Point"
 msgstr "Point"
 
-#: src/tracker/display/charts.py:772
+#: src/tracker/display/charts.py:773
 #, python-format
 msgid "%(count)s incidents here"
 msgstr "%(count)s incidents ici"
 
-#: src/tracker/display/charts.py:788
+#: src/tracker/display/charts.py:789
 #, python-format
 msgid "+%(count)s more"
 msgstr "+%(count)s autres"
 
-#: src/tracker/display/charts.py:828
+#: src/tracker/display/charts.py:829
 msgid "Several domains"
 msgstr "Plusieurs domaines"
 
-#: src/tracker/display/charts.py:953
+#: src/tracker/display/charts.py:954
 msgid "GNSS cell of about 45 km"
 msgstr "Cellule GNSS d’environ 45 km"
 
-#: src/tracker/display/charts.py:957
+#: src/tracker/display/charts.py:958
 #, python-format
 msgid "Days with data: %(days)s"
 msgstr "Jours avec données : %(days)s"
 
-#: src/tracker/display/charts.py:958
+#: src/tracker/display/charts.py:959
 msgid "Larger cell around it, about 120 km"
 msgstr "Cellule plus grande qui l’entoure, environ 120 km"
 
-#: src/tracker/display/charts.py:993
+#: src/tracker/display/charts.py:994
 #, python-format
 msgid "%(share)s of aircraft-hours with low navigation quality"
 msgstr "%(share)s des heures-aéronef à faible qualité de navigation"
 
-#: src/tracker/display/charts.py:996
+#: src/tracker/display/charts.py:997
 #, python-format
 msgid "Aircraft-hours with low navigation quality: %(low)s"
 msgstr "Heures-aéronef à faible qualité de navigation : %(low)s"
 
-#: src/tracker/display/charts.py:997
+#: src/tracker/display/charts.py:998
 #, python-format
 msgid "Aircraft-hours: %(total)s"
 msgstr "Heures-aéronef : %(total)s"
 
-#: src/tracker/display/charts.py:1253
+#: src/tracker/display/charts.py:1254
 msgid "Hatched: also names other countries"
 msgstr "Hachuré : nomme aussi d’autres pays"
 
@@ -3761,44 +3761,50 @@ msgstr ""
 "Les politiques citées ici ont été lues le {date}. Chaque politique peut "
 "changer ensuite, et ce texte ne suit pas ces changements."
 
-#: src/tracker/display/site.py:429
+#: src/tracker/display/site.py:345
+msgid "Map of Europe with coloured dots: each colour is a kind of hybrid incident"
+msgstr ""
+"Carte de l’Europe avec des points de couleur : chaque couleur est un type "
+"d’incident hybride"
+
+#: src/tracker/display/site.py:465
 #, python-format
 msgid "Also on the dashboard map: %(links)s"
 msgstr "Aussi sur la carte du tableau de bord : %(links)s"
 
-#: src/tracker/display/site.py:598
+#: src/tracker/display/site.py:634
 msgid "System"
 msgstr "Système"
 
-#: src/tracker/display/site.py:599
+#: src/tracker/display/site.py:635
 msgid "Light"
 msgstr "Clair"
 
-#: src/tracker/display/site.py:600
+#: src/tracker/display/site.py:636
 msgid "Dark"
 msgstr "Sombre"
 
-#: src/tracker/display/site.py:605
+#: src/tracker/display/site.py:641
 msgid "Theme"
 msgstr "Thème"
 
-#: src/tracker/display/site.py:757
+#: src/tracker/display/site.py:793
 msgid "List the incidents on the map"
 msgstr "Lister les incidents de la carte"
 
-#: src/tracker/display/site.py:766
+#: src/tracker/display/site.py:802
 msgid "Use two fingers to move the map"
 msgstr "Utilisez deux doigts pour déplacer la carte"
 
-#: src/tracker/display/site.py:786
+#: src/tracker/display/site.py:822
 msgid "Open the dashboard"
 msgstr "Ouvrir le tableau de bord"
 
-#: src/tracker/display/site.py:787
+#: src/tracker/display/site.py:823
 msgid "The dashboard can take about one minute to open."
 msgstr "Le tableau de bord peut mettre environ une minute à s’ouvrir."
 
-#: src/tracker/display/site.py:788
+#: src/tracker/display/site.py:824
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "

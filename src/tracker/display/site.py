@@ -175,7 +175,7 @@ PREVIEW_SOURCE = STATIC_DIR / PREVIEW_FILE
 """The preview image kept in the repository, under 300 KB, drawn by `scripts/make_preview.py`."""
 
 PREVIEW_SIZE = (1200, 630)
-"""The width and the height of the preview image in pixels."""
+"""The width and the height of the preview image in pixels: the script draws it and the pages declare it at this size."""
 
 OG_LOCALES = {"en": "en_GB", "fr": "fr_FR"}
 """The Open Graph locale of each language of the site, as language_TERRITORY."""
@@ -334,6 +334,24 @@ def preview_url() -> str:
     return f"{SITE_URL}{PREVIEW_FILE}?v={version}"
 
 
+def preview_tags() -> dict[str, str]:
+    """The Open Graph tags of the preview image, name to value, the same on each page of the site and of the documentation.
+
+    The size lets a service lay out the preview before it has the image. The
+    alternative text says what the image shows, in the language of the page.
+    """
+    width, height = PREVIEW_SIZE
+    shows = i18n.gettext(
+        "Map of Europe with coloured dots: each colour is a kind of hybrid incident"
+    )
+    return {
+        "og:image": preview_url(),
+        "og:image:width": str(width),
+        "og:image:height": str(height),
+        "og:image:alt": shows,
+    }
+
+
 def root_of(folder: str) -> str:
     """The relative path from a page of the language folder to the root of the site.
 
@@ -348,6 +366,34 @@ def page_url(code: str, folder: str = "") -> str:
     return f"{SITE_URL}{code}/{folder}"
 
 
+def link_preview(code: str, title: str, description: str, url: str) -> str:
+    """The tags that a link preview of a page reads, one on each line.
+
+    Args:
+        code: The language code of the page.
+        title: The title of the page.
+        description: The description of the page, one sentence.
+        url: The absolute address of the page.
+    """
+    tags = {
+        "og:title": title,
+        "og:description": description,
+        "og:url": url,
+        **preview_tags(),
+        "og:type": "website",
+        "og:locale": OG_LOCALES[code],
+    }
+    meta = "\n".join(
+        f'<meta property="{name}" content="{html.escape(value, quote=True)}">'
+        for name, value in tags.items()
+    )
+    return (
+        f"{meta}\n"
+        '<meta name="twitter:card" content="summary_large_image">\n'
+        f'<meta name="description" content="{html.escape(description, quote=True)}">'
+    )
+
+
 def head_tags(code: str, title: str, description: str, folder: str = "") -> str:
     """The head of a page, with the tags that a link preview reads first.
 
@@ -357,23 +403,9 @@ def head_tags(code: str, title: str, description: str, folder: str = "") -> str:
         description: The description of the page, one sentence.
         folder: The folder of the page inside the language folder, "" for the front page.
     """
-    tags = {
-        "og:title": title,
-        "og:description": description,
-        "og:url": page_url(code, folder),
-        "og:image": preview_url(),
-        "og:image:alt": SITE_NAME,
-        "og:type": "website",
-        "og:locale": OG_LOCALES[code],
-    }
-    meta = "\n".join(
-        f'<meta property="{name}" content="{html.escape(value, quote=True)}">'
-        for name, value in tags.items()
-    )
     return (
-        f'<meta charset="utf-8">\n{meta}\n'
-        '<meta name="twitter:card" content="summary_large_image">\n'
-        f'<meta name="description" content="{html.escape(description, quote=True)}">\n'
+        '<meta charset="utf-8">\n'
+        f"{link_preview(code, title, description, page_url(code, folder))}\n"
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"<title>{html.escape(title)}</title>\n"
         f'<link rel="stylesheet" href="{root_of(folder)}{STYLE_FILE}">'
@@ -898,10 +930,16 @@ def copy_fonts(out: Path) -> None:
 
 
 def root_page() -> str:
-    """The page at the root of the site: a redirect to the English page."""
+    """The page at the root of the site: a redirect to the English page.
+
+    A person shares the address of the root, and a service that reads a link does
+    not always follow the redirect, so the page has its own link preview.
+    """
     first = i18n.DEFAULT_LANGUAGE
+    with i18n.language_of(first):
+        preview = link_preview(first, SITE_NAME, str(PROJECT_SENTENCE), SITE_URL)
     return (
-        f'<!DOCTYPE html>\n<html lang="{first}"><head><meta charset="utf-8">'
+        f'<!DOCTYPE html>\n<html lang="{first}"><head><meta charset="utf-8">\n{preview}\n'
         f'<meta http-equiv="refresh" content="0; url={first}/">'
         f"<title>{html.escape(SITE_NAME)}</title></head>"
         f'<body><a href="{first}/">{html.escape(SITE_NAME)}</a></body></html>\n'

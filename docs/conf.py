@@ -13,7 +13,7 @@ import tokenize
 from pathlib import Path
 
 from tracker.countries import country_name
-from tracker.display.site import preview_url
+from tracker.display.site import preview_tags
 from tracker.pipeline.card import intro_sentence
 
 SOURCE_DIR = Path(__file__).resolve().parents[1] / "src" / "tracker"
@@ -75,7 +75,7 @@ html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")
 # a badge, a status line or a heading.
 templates_path = ["_templates"]
 html_context = {
-    "preview_image": preview_url(),
+    "preview_tags": preview_tags(),
     "preview_description": intro_sentence("nc"),
 }
 
