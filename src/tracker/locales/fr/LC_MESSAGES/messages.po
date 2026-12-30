@@ -291,7 +291,7 @@ msgstr ""
 "Ce qui peut encore compter deux fois : au plus 9 incidents sont une vague"
 " d’attaques entière et comptent en plus des incidents de leurs cibles. 6 "
 "paires de lignes restent séparées, parce que les sources ne permettent "
-"pas de dire si elles enregistrent un même incident."
+"pas de dire si les deux lignes enregistrent un même incident."
 
 #: src/app/data_limits.py:226
 msgid ""
