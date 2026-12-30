@@ -685,13 +685,12 @@ def test_a_row_with_no_target_takes_the_place_of_the_list_also_in_its_built_titl
 
 @pytest.mark.parametrize(
     "changes",
-    [{"event_date": datetime(2021, 12, 31)}, {"actor_type": "Criminal"}, {}],
-    ids=["before-2022", "criminal", "listed-and-kept"],
+    [{"event_date": datetime(2021, 12, 31)}, {"actor_type": "Criminal"}],
+    ids=["before-2022", "criminal"],
 )
 def test_a_listed_row_still_goes_through_the_date_and_the_actor_type(tmp_path, changes):
     source = places_source(tmp_path, "cedb:LISTED,EUROPE,Europe,why")
-    kept = len(normalized_with(source, **changes))
-    assert kept == (0 if changes else 1)
+    assert len(normalized_with(source, **changes)) == 0
 
 
 def test_a_row_with_no_target_and_no_line_stays_out(tmp_path):

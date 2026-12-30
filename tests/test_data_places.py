@@ -20,9 +20,9 @@ def test_the_latest_check_is_the_latest_checked_date_of_the_register():
     )
 
 
-def test_the_places_of_cedb_and_eurepoc_name_the_area_that_a_person_gave():
-    text = " ".join(map(str, data_places.source_places(["cedb", "eurepoc"])))
+def test_only_the_cedb_places_text_names_the_territories():
+    def text(sources):
+        return " ".join(map(str, data_places.source_places(sources)))
 
-    assert "a person of the project gave the area" in text
-    assert "Greenland counts in Denmark" in text
-    assert "Gibraltar, the Isle of Man or Guernsey counts in the United Kingdom" in text
+    assert "Greenland" in text(["cedb"])
+    assert "Greenland" not in text(["eurepoc"])

@@ -39,7 +39,7 @@ gives the reasons.
 Some events name no state, only a sea or a region such as the European Union.
 Their `countries` is empty.
 
-A target in Greenland counts in Denmark, and a target in Gibraltar, the Isle of
+A CEDB target in Greenland counts in Denmark, and a CEDB target in Gibraltar, the Isle of
 Man or Guernsey counts in the United Kingdom. `place` keeps the name that the
 source gives. For some CEDB and EuRepoC rows that name no target country, a person
 of the project gave the area, or the state, from the text of the source, in

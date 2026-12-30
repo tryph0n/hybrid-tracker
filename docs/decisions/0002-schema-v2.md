@@ -166,7 +166,7 @@ RS SK SI ES SE CH GB VA.
   covered by ACLED and UCDP.
 - Russia and Belarus are not in the list. Reason: they are tracked actor states.
 - Turkey and the Caucasus states are not in the list.
-- A target in Greenland counts in Denmark (`DK`), and a target in Gibraltar, the
+- A CEDB target in Greenland counts in Denmark (`DK`), and a CEDB target in Gibraltar, the
   Isle of Man or Guernsey counts in the United Kingdom (`GB`). The list keeps its
   43 states, and `place` keeps the name that the source gives. Reason: each of
   these territories is governed by a state of the list, and the source names the
@@ -266,7 +266,7 @@ line gives a code, the place and the reason. A row with the code of an area
 (Europe, the Baltic states, the European Union, NATO) has an empty `countries`,
 the `geo_precision` `region` and the area in `place`; a row with a state code has
 that state. The list is a fallback: when the source gives a target, the source
-wins. The row `place` says so. The same issue brought the four territories above
-into the European list, so that two CEDB rows that target Greenland come in.
-Reason: the rows left out had a target in Europe in the text of the source, and
-only the country field was empty.
+wins. The row `place` says so. The same issue made a target in one of the four
+territories above count in its state, so that two CEDB rows that target Greenland
+come in. Reason: the text of the source places the target of the listed rows in
+Europe or in NATO, and only its country field gives no European state.

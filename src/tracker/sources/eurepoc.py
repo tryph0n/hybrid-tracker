@@ -29,7 +29,7 @@ import urllib.parse
 from collections.abc import Mapping
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, NamedTuple, override
+from typing import Any, NamedTuple, cast, override
 
 import pandas as pd
 
@@ -416,7 +416,9 @@ def read_day(incident_id: str, column: str, text: str) -> date:
         ) from None
 
 
-def event_start(incident: pd.Series, listed: Start | None) -> tuple[date, str] | None:
+def event_start(
+    incident: Mapping[str, str], listed: Start | None
+) -> tuple[date, str] | None:
     """The date and the precision of one incident, or None when it has none.
 
     The date is, in this order: the date of the list `read_starts`; the start
@@ -472,9 +474,8 @@ def select_incidents(
     Raises:
         KeyError: A file or a column is missing.
         UserError: A receiver row does not line up or has an unknown code, an
-            initiator label is unknown, a date is unreadable, or `starts` names
-            an incident that the source does not have, or `places` names an
-            incident that the source does not have.
+            initiator label is unknown, a date is unreadable, or `starts` or
+            `places` names an incident that the source does not have.
     """
     incidents = read_csv(files[GLOBAL_NAME])
     unknown = sorted(set(starts) - set(incidents["incident_id"]))
@@ -491,20 +492,16 @@ def select_incidents(
         raise UserError(f"{own[gone[0]].where}: the source has no incident {gone[0]}.")
     attributions = read_csv(files[ATTRIBUTION_NAME])
     check_labels(attributions)
+    records = cast("list[dict[str, str]]", incidents.to_dict("records"))
     receivers = [
         split_receivers(
             row["receiver_country_alpha_2_code"],
             row["receiver_country"],
             row["incident_id"],
         )
-        for _, row in incidents.iterrows()
+        for row in records
     ]
-    placed = [
-        event_start(row, starts.get(incident_id))
-        for (_, row), incident_id in zip(
-            incidents.iterrows(), incidents["incident_id"], strict=True
-        )
-    ]
+    placed = [event_start(row, starts.get(row["incident_id"])) for row in records]
     has_date = pd.Series([found is not None for found in placed], index=incidents.index)
     in_period = pd.Series(
         [

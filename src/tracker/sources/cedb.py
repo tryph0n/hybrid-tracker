@@ -616,10 +616,10 @@ def built_title(row: Mapping[str, str]) -> str:
     `place` of the row, which is the country of the source or the area of the
     list of places. It uses no free text.
     """
-    kind, industry, country = row["event_type"], row["industry"], row["place"]
+    kind, industry, place = row["event_type"], row["industry"], row["place"]
     if industry in NO_INDUSTRY:
-        return f"{kind} cyber event in {country}"
-    return f"{kind} cyber event against {industry} in {country}"
+        return f"{kind} cyber event in {place}"
+    return f"{kind} cyber event against {industry} in {place}"
 
 
 def first_link(cell: str) -> str:
@@ -710,8 +710,9 @@ class CedbSource(EventSource):
         """Map the stored workbook to the unified schema.
 
         Reads the workbook of `files`, the reviewed list of actors and the list
-        of places in the `curation` folder: no network. The rows are those that `select` keeps;
-        an `event_type` `Undetermined` gives the category `undetermined_cyber_event`.
+        of places in the `curation` folder: no network. The rows are those
+        that `select` keeps; an `event_type` `Undetermined` gives the category
+        `undetermined_cyber_event`.
 
         Args:
             files: The bytes of the payloads, by name: `WORKBOOK_NAME`.
@@ -722,9 +723,9 @@ class CedbSource(EventSource):
 
         Raises:
             KeyError: The workbook is missing.
-            UserError: See `read_rows`, `read_places` and `read_title_actors`; an `event_type`
-                that is not a key of `CATEGORIES`
-                (the message gives the slug).
+            UserError: See `read_rows`, `read_places` and `read_title_actors`;
+                an `event_type` that is not a key of `CATEGORIES` (the message
+                gives the slug).
         """
         kept = read_rows(files, read_places(self.places_path)).kept
         listed = read_title_actors()
