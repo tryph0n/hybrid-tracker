@@ -384,6 +384,8 @@ picked countries, because the reader then asks for a place; no other filter name
   no longer sees where it is.
 - The view of Spain holds the Canary Islands, which the countries map does not draw,
   because some incidents are there.
+- The view of Cyprus holds the north of the island, a separate shape that the file of the
+  countries map does not have.
 - A picked country that the countries map does not draw has no box. It does not move the
   map, and alone it gives the start view.
 

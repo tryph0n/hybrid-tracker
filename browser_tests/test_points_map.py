@@ -2,7 +2,7 @@
 
 The plain tests (`tests/test_points_map.py`) read the data that the browser gets. These
 tests read what the map draws from them, on a small app with invented incidents and no
-network. One test reads the real Geography page, for its wiring.
+network. Two tests read the real Geography page, for its wiring.
 """
 
 import base64
@@ -25,7 +25,7 @@ from playwright.sync_api import Browser, FloatRect, Page, Request, Route, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from app import points_map
-from tracker.display.charts import COUNTRY_BOXES
+from tracker.display.charts import countries_box
 from tracker.display.plotly_file import ensure_plotly_js
 from tracker.paths import STATIC_DIR
 
@@ -1156,7 +1156,7 @@ def away(state: dict) -> dict:
 
 def in_view(page: Page, *codes: str) -> bool:
     """True when the map shows the whole box of each country."""
-    return all(min(page.evaluate(ROOM, COUNTRY_BOXES[code])) >= 0 for code in codes)
+    return all(min(page.evaluate(ROOM, countries_box([code]))) >= 0 for code in codes)
 
 
 def click_country(page: Page, code: str) -> None:

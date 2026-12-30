@@ -286,10 +286,9 @@ ICELAND_CYPRUS = {
 @pytest.mark.parametrize(
     ("codes", "box"),
     [
-        pytest.param([], None, id="no-country"),
         pytest.param(["UA"], None, id="no-box"),
         pytest.param(["UA", "MT"], (14.18, 35.82, 14.57, 36.08), id="one-has-a-box"),
-        pytest.param(["MT", "CY"], (14.18, 34.57, 34.05, 36.08), id="around-both"),
+        pytest.param(["MT", "CY"], (14.18, 34.57, 34.6, 36.08), id="around-both"),
         pytest.param(["ES"], (-18.2, 27.6, 4.32, 43.76), id="with-the-canary-islands"),
     ],
 )

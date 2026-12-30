@@ -137,8 +137,12 @@ COUNTRY_MAP = read_table()
 COUNTRY_BOXES: dict[str, Box] = {
     code: (box[0], box[1], box[2], box[3]) for code, box in COUNTRY_MAP["boxes"].items()
 }
-CANARY_ISLANDS: Box = (-18.2, 27.6, -13.3, 29.5)
-"""The part of Spain that is outside its box, because the countries map does not draw it."""
+PARTS_NOT_ON_THE_COUNTRIES_MAP: dict[str, Box] = {
+    "CY": (32.7, 35.0, 34.6, 35.7),
+    "ES": (-18.2, 27.6, -13.3, 29.5),
+}
+"""For a country, a part outside its box that the countries map does not draw: the north
+of Cyprus, a separate shape of the source, and the Canary Islands."""
 
 # West, south, east, north: the lon/lat ranges of the countries map.
 MAP_RANGES: Box = (
@@ -1095,7 +1099,8 @@ def _projected_size(box: Box) -> tuple[float, float]:
 def countries_box(codes: Collection[str]) -> Box | None:
     """The box that the points map shows for the picked countries.
 
-    The box of Spain also holds the Canary Islands here: some of its incidents are there.
+    The box of a country also holds its part that the countries map does not draw (the
+    north of Cyprus, the Canary Islands): some of its incidents are there.
 
     Args:
         codes: The codes of the countries. One with no box, a country that the countries
@@ -1105,8 +1110,9 @@ def countries_box(codes: Collection[str]) -> Box | None:
         The box (west, south, east, north), or None when no country has one.
     """
     boxes = [COUNTRY_BOXES[code] for code in codes if code in COUNTRY_BOXES]
-    if "ES" in codes:
-        boxes.append(CANARY_ISLANDS)
+    boxes += [
+        box for code, box in PARTS_NOT_ON_THE_COUNTRIES_MAP.items() if code in codes
+    ]
     return union(boxes) if boxes else None
 
 
