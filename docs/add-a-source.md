@@ -286,6 +286,8 @@ request that gives the reason:
 
 The build stops when a line of `merges.csv` or `splits.csv` names an event that the data
 no longer has. Correct or remove that line. For a CEDB event, the build gives a warning
-that names the file and the line, and goes on without that line: remove it. The two lists
-of the sources with these exceptions are `SEVERAL_ROWS_SOURCES` in `tracker.schema` and
-`VANISHING_SOURCES` in `tracker.pipeline.dedup`.
+that names the file and the line, and goes on without that line: remove it. When several
+lines name this event, first join the events that remain with a new line, because they no
+longer form one incident. The two lists of the sources with these exceptions are
+`SEVERAL_ROWS_SOURCES` in `tracker.schema` and `VANISHING_SOURCES` in
+`tracker.pipeline.dedup`.

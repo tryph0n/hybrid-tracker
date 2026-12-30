@@ -221,8 +221,8 @@ titles and `fuzz.ratio` for the words.
 ### Curation
 
 The clusters ticket (#94) adds two files: `curation/merges.csv` and
-`curation/splits.csv`. Each line names an EODI row and a Leiden row, and gives
-the reason. A split removes the pair from the matched pairs. A merge adds the
+`curation/splits.csv`. Each line of #94 names an EODI row and a Leiden row, and
+gives the reason. A split removes the pair from the matched pairs. A merge adds the
 pair to the matched pairs, and it joins clusters before the pairs of the rule
 (see "Clusters").
 
