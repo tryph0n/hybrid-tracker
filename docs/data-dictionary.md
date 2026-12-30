@@ -53,8 +53,8 @@ of the project gave the area, or the state, from the text of the source, in
 
 - Rows of one source are not joined
   ([#147](https://github.com/tryph0n/hybrid-tracker/issues/147)), except rows of the
-  Cyber Events Database (CEDB). An incident that another source records twice counts
-  twice.
+  Cyber Events Database (CEDB). An incident that EODI, Leiden or EuRepoC records
+  twice counts twice.
 - The join rule does not match the cyber rows, so a person joins the ones that record
   [one cyber incident](decisions/0004-deduplication.md#one-cyber-incident). A new CEDB
   row that repeats a recorded incident counts twice until then.

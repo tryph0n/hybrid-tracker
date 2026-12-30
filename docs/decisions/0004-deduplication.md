@@ -773,8 +773,8 @@ Reasons:
 - A new CEDB row stays an incident of its own until a person adds its line. 19 of
   the 426 CEDB rows of 2025 and 2026 repeat an incident of another row, so about 2
   or 3 rows every three months count twice until then.
-- A row on several targets counts beside the rows of these targets: 9 rows at most
-  in the data of 30 December 2026.
+- A row on several targets counts beside the rows of these targets: 9 incidents at
+  most (10 rows) in the data of 30 December 2026.
 - 6 pairs of cyber rows stay apart because their sources do not settle if they
   record one incident. Repeats more than one day apart were searched by the name of
   the target and by the actor in one country, so a repeat that names both in other
