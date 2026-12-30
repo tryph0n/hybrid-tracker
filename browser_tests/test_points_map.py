@@ -1184,3 +1184,10 @@ def test_the_geography_page_keeps_its_map_when_the_period_and_the_layer_change(
         assert shown_with(page, plain) == first
 
         assert (page.evaluate(SAME), page.evaluate(VIEW)) == (True, view)
+
+        # Streamlit keeps the card on one printed page because of a class of the script.
+        page.emulate_media(media="print")
+        cards = page.get_by_test_id("stVerticalBlock").filter(
+            has=page.locator(".st-key-points_map")
+        )
+        expect(cards.last).to_have_css("break-inside", "avoid")

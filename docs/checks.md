@@ -260,6 +260,8 @@ a phone:
 2. Open the map with "Full screen" and close it with the same button. It fills the screen,
    then has its former size, zoom and place.
 3. Touch or point at a point: its label shows.
+4. Print the page. The title, the legend and the whole map are on one page. For this, the script
+   gives its box the class `stPrintGraphic`, an internal name of Streamlit.
 
 ## Protect main
 
