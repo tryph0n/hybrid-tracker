@@ -80,13 +80,12 @@ RUN python -m tracker.display.plotly_file
 ARG SNAPSHOT_REVISION=main
 ARG SNAPSHOT_DATE=
 ADD --chown=app:app https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc/resolve/${SNAPSHOT_REVISION}/events.parquet ./data/snapshot/events.parquet
-RUN printf '{"revision": "%s", "date": "%s"}\n' "$SNAPSHOT_REVISION" "$SNAPSHOT_DATE" > data/snapshot/snapshot.json \
-    && chown -R app:app data/snapshot
+RUN printf '{"revision": "%s", "date": "%s"}\n' "$SNAPSHOT_REVISION" "$SNAPSHOT_DATE" > data/snapshot/snapshot.json
 
 # After the COPY lines: the tag is not a file of the repository, so it stays out of
 # the tag hash. Streamlit serves it at /app/static/version.txt.
 ARG IMAGE_TAG=dev
-RUN mkdir -p src/static && echo "$IMAGE_TAG" > src/static/version.txt && chown -R app:app src/static
+RUN mkdir -p src/static && echo "$IMAGE_TAG" > src/static/version.txt
 
 EXPOSE 8501
 
