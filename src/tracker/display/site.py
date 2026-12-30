@@ -172,7 +172,10 @@ PREVIEW_FILE = "preview.png"
 """The name of the preview image at the root of the site."""
 
 PREVIEW_SOURCE = STATIC_DIR / PREVIEW_FILE
-"""The preview image kept in the repository, 1200 x 630 pixels, under 300 KB."""
+"""The preview image kept in the repository, under 300 KB, drawn by `scripts/make_preview.py`."""
+
+PREVIEW_SIZE = (1200, 630)
+"""The width and the height of the preview image in pixels."""
 
 OG_LOCALES = {"en": "en_GB", "fr": "fr_FR"}
 """The Open Graph locale of each language of the site, as language_TERRITORY."""

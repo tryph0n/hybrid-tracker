@@ -7,7 +7,6 @@ import struct
 import subprocess
 import sys
 import tomllib
-from operator import attrgetter
 from pathlib import PurePosixPath
 from types import SimpleNamespace
 
@@ -22,6 +21,7 @@ from tracker import clock
 from tracker.addresses import DASHBOARD_URL, PRIVACY_CONTACT, SITE_URL
 from tracker.display import charts, i18n, layers, site
 from tracker.display.design import theme_colours
+from tracker.display.labels import LIGHT_PALETTE
 from tracker.display.pages import INCIDENTS_PATH, MAP_PATH, PROJECT_SENTENCE, WARNING
 from tracker.display.site_charts import THEME_CONTROL_ID, table_html
 from tracker.display.texts import (
@@ -214,20 +214,17 @@ def test_the_preview_image_is_a_1200_by_630_png_under_300_kb(built):
     assert len(data) < 300_000
 
 
-def test_the_preview_image_holds_the_light_page_text_primary_and_link_colours():
+def test_the_preview_image_holds_the_light_band_page_and_text_colours_and_the_colours_of_its_domains():
     with Image.open(site.PREVIEW_SOURCE) as image:
         palette = {
             "#{:02x}{:02x}{:02x}".format(*colour)
             for _, colour in image.convert("RGB").getcolors(maxcolors=1_000_000)
         }
 
-    wanted = {
-        colour.lower()
-        for colour in attrgetter("page", "text", "primary", "link")(
-            theme_colours(False)
-        )
-    }
-    assert wanted <= palette
+    light = theme_colours(False)
+    drawn = {colour for domain, colour in LIGHT_PALETTE.items() if domain != "maritime"}
+    wanted = {light.sidebar, light.page, light.text} | drawn
+    assert {colour.lower() for colour in wanted} <= palette
 
 
 def test_the_preview_address_has_a_query_string_that_changes_with_the_image(
