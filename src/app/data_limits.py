@@ -207,7 +207,7 @@ TWICE_ITEMS = [
         lazy_gettext(
             "A person compared the cyber rows of the data of %(date)s and joined the "
             "ones that record one incident: 197 rows, which make 95 incidents. "
-            "Without these joins, the same rows give 1,969 incidents, not 1,867.",
+            "Without these joins, the same data gives 1,969 incidents, not 1,867.",
             date=MEASURE_DATE,
         ),
     ),
