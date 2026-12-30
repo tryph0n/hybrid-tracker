@@ -18,7 +18,9 @@ from tracker.display.i18n import LazyString, gettext, lazy_gettext
 from tracker.display.labels import SOURCE_NAMES
 from tracker.schema import EUROPEAN_STATES
 
-MEASURE_DATE = lazy_gettext("14 December 2026")
+MEASURE_DATE = lazy_gettext("30 December 2026")
+EUVSDISINFO_CHECK_DATE = lazy_gettext("14 December 2026")
+"""The day of the comparison with the server of the source, which needs its key."""
 
 
 @dataclass(frozen=True)
@@ -40,49 +42,62 @@ class SourcePart:
 
 
 STEPS = [
-    Step("cedb", lazy_gettext("Rows that the source serves"), 18023),
-    Step("cedb", lazy_gettext("A target country, or the European Union"), 17320),
+    Step("cedb", lazy_gettext("Rows that the source serves"), 18393),
     Step(
         "cedb",
         lazy_gettext(
-            "Target on the European list of %(count)d states, or the European Union",
+            "A target country, the European Union, or a place that a person read in "
+            "the text of the source"
+        ),
+        17681,
+    ),
+    Step(
+        "cedb",
+        lazy_gettext(
+            "Target on the European list of %(count)d states, in a territory of one "
+            "of them, the European Union, or a place that a person read",
             count=len(EUROPEAN_STATES),
         ),
-        3598,
+        3761,
     ),
-    Step("cedb", lazy_gettext("Start on or after 1 January 2022"), 2032),
+    Step("cedb", lazy_gettext("Start on or after 1 January 2022"), 2194),
     Step(
         "cedb",
-        lazy_gettext("Actor type not Criminal, Terrorist or Hobbyist"),
-        800,
-    ),
-    Step(
-        "cedb",
-        lazy_gettext("An event type other than Undetermined: published"),
-        791,
+        lazy_gettext("Actor type not Criminal, Terrorist or Hobbyist: published"),
+        904,
     ),
     Step("eurepoc", lazy_gettext("Incidents that the source serves"), 3414),
-    Step("eurepoc", lazy_gettext("A start date"), 3322),
-    Step("eurepoc", lazy_gettext("Start on or after 1 January 2022"), 1777),
     Step(
         "eurepoc",
-        lazy_gettext("A receiver on the European list, or a European region code"),
-        565,
+        lazy_gettext("A start date, or an end date that replaces it"),
+        3329,
+    ),
+    Step(
+        "eurepoc",
+        lazy_gettext(
+            "Start on or after 1 January 2022, or one of the 5 incidents that a "
+            "person kept by hand"
+        ),
+        1789,
+    ),
+    Step(
+        "eurepoc",
+        lazy_gettext(
+            "A receiver on the European list, a European region code, or a place "
+            "that a person read in the text of the source"
+        ),
+        576,
     ),
     Step(
         "eurepoc",
         lazy_gettext(
             "At least one initiator that is not a criminal, a terrorist, an "
-            "individual hacker or a hacker for hire with no state link"
+            "individual hacker or a hacker for hire with no state link, or no "
+            "initiator: published"
         ),
-        458,
+        469,
     ),
-    Step(
-        "eurepoc",
-        lazy_gettext('An incident type other than "Not available": published'),
-        457,
-    ),
-    Step("eodi", lazy_gettext("Rows that the source serves, all published"), 438),
+    Step("eodi", lazy_gettext("Rows that the source serves, all published"), 461),
     Step("leiden", lazy_gettext("Rows of the EventData sheet"), 169),
     Step(
         "leiden",
@@ -102,8 +117,8 @@ FILTERS_NOTE = lazy_gettext(
 FILTERS_TOTAL = Item(
     ("cedb", "eurepoc", "eodi", "leiden"),
     lazy_gettext(
-        "The four published counts add up to the 1,832 rows of the NonCommercial "
-        "dataset, which form 1,821 incidents."
+        "The four published counts add up to the 1,980 rows of the NonCommercial "
+        "dataset, which form 1,867 incidents."
     ),
 )
 
@@ -114,7 +129,7 @@ ROW_ITEMS = [
             "CEDB can record one wave of attacks as several rows, one for each "
             "affected organisation: 12 CEDB rows record the NoName057(16) DDoS "
             "attacks of 11 January 2025 on Italian institutional and company "
-            "sites. 159 CEDB rows share their title with another CEDB row (47 titles)."
+            "sites. 192 CEDB rows share their title with another CEDB row (53 titles)."
         ),
     ),
     Item(
@@ -136,15 +151,15 @@ ROW_ITEMS = [
     Item(
         ("eodi",),
         lazy_gettext(
-            "EODI: 6 rows share their title with another EODI row (3 titles)."
+            "EODI: 8 rows share their title with another EODI row (4 titles)."
         ),
     ),
 ]
 
 ROWS_CLOSING = lazy_gettext(
-    "The tracker keeps the rows of one source apart ([decision record 0004, "
-    "Duplicates in one source](%(url)s)), so each of these rows counts as one "
-    "incident.",
+    "No rule of the tracker joins two rows of one source ([decision record 0004, "
+    "Duplicates in one source](%(url)s)). So each of these rows counts as one "
+    "incident, unless a person joined it with another row.",
     url=MATCH_RECORD_URL + "#duplicates-in-one-source",
 )
 
@@ -154,7 +169,8 @@ TWICE_ITEMS = [
     Item(
         TWICE_SOURCES,
         lazy_gettext(
-            "The de-duplication joins rows of EODI and Leiden only: 11 incidents."
+            "The match rule, with some corrections by hand, joins rows of EODI and "
+            "Leiden only: 11 incidents."
         ),
     ),
     Item(
@@ -168,19 +184,35 @@ TWICE_ITEMS = [
     Item(
         TWICE_SOURCES,
         lazy_gettext(
-            "Only EODI rows have coordinates or a place below the country, so a "
-            "EuRepoC, CEDB or Leiden row can join only an EODI row ([decision "
-            "record 0004, Match rule](%(url)s)).",
+            "Only EODI rows have coordinates or a place below the country, so the "
+            "rule can join a EuRepoC, CEDB or Leiden row only with an EODI row "
+            "([decision record 0004, Match rule](%(url)s)).",
             url=MATCH_RECORD_URL + "#match-rule",
         ),
     ),
     Item(
         TWICE_SOURCES,
         lazy_gettext(
-            "A check of the published data of %(date)s found about 62 to 69 of "
-            "the 1,821 incidents (3.4%% to 3.8%%) that are a second or third "
-            "record of a cyber incident that EuRepoC, CEDB or Leiden also records.",
+            "A person compared the cyber rows of the data of %(date)s and joined the "
+            "ones that record one incident: 197 rows, which make 95 incidents. "
+            "Without these joins, the same rows give 1,969 incidents, not 1,867.",
             date=MEASURE_DATE,
+        ),
+    ),
+    Item(
+        TWICE_SOURCES,
+        lazy_gettext(
+            "What can still count twice: 9 rows, at most, on a wave of attacks count "
+            "beside the rows of their targets. 6 pairs of rows stay apart, because "
+            "the sources do not settle if they record one incident."
+        ),
+    ),
+    Item(
+        TWICE_SOURCES,
+        lazy_gettext(
+            "19 of the 426 CEDB rows of 2025 and 2026 repeat an incident that another "
+            "row records. So 2 or 3 new CEDB rows can count twice every three months, "
+            "until a person joins them."
         ),
     ),
 ]
@@ -190,7 +222,7 @@ CODING_ITEMS = [
         ("cedb",),
         lazy_gettext(
             "By the coding of the source: of the CEDB rows of 2022 or later with "
-            "a European target, CEDB codes 1,221 `Criminal` and 11 `Hobbyist`. "
+            "a European target, CEDB codes 1,279 `Criminal` and 11 `Hobbyist`. "
             "The tracker leaves them out as common crime, because it takes the "
             "actor type that the source records. 25 of the `Criminal` rows give the motive Protest (13), "
             "Political-Espionage (8) or Sabotage (4)."
@@ -200,44 +232,11 @@ CODING_ITEMS = [
 
 FILTER_ITEMS = [
     Item(
-        ("cedb", "eurepoc"),
-        lazy_gettext(
-            "9 CEDB rows with the event type `Undetermined` and 1 EuRepoC "
-            'incident with the incident type "Not available": the tracker has '
-            "no category for them."
-        ),
-    ),
-    Item(
         ("eurepoc",),
         lazy_gettext(
-            "23 EuRepoC incidents with a European receiver, an initiator that the "
-            "filters keep and an incident type, and no start date: the tracker "
+            "21 EuRepoC incidents with a European receiver and an initiator that the "
+            "filters keep, and with no start date and no end date: the tracker "
             "cannot place them in time."
-        ),
-    ),
-    Item(
-        ("eurepoc",),
-        lazy_gettext(
-            "EuRepoC incidents that start before 2022 are left out, also when "
-            "they run into 2022: about 5, for example EuRepoC 1502, the "
-            "disruption of Albanian government services in July 2022, which "
-            "starts on 1 May 2021."
-        ),
-    ),
-    Item(
-        ("cedb",),
-        lazy_gettext(
-            "About 16 CEDB rows with no target country whose text names a "
-            "European target (Europe, the EU, NATO in Europe, the Baltic "
-            "states)."
-        ),
-    ),
-    Item(
-        ("cedb",),
-        lazy_gettext(
-            "2 CEDB rows of 2026 on Greenland, which is not on the European list "
-            "of %(count)d states.",
-            count=len(EUROPEAN_STATES),
         ),
     ),
 ]
@@ -245,8 +244,8 @@ FILTER_ITEMS = [
 LEFT_OUT_TOTAL = Item(
     ("cedb", "eurepoc"),
     lazy_gettext(
-        "In all, about 81 rows of CEDB and EuRepoC (25 + 9 + 1 + 23 + 5 + 16 + "
-        "2 = 81), against 1,248 published rows of these two sources."
+        "In all, 46 rows of CEDB and EuRepoC (25 + 21 = 46), against 1,373 "
+        "published rows of these two sources."
     ),
 )
 
@@ -286,7 +285,7 @@ SOURCE_PARTS = [
             "from January 2022 equal its total from that date (checked on "
             "%(date)s). The part gives no cause for the change of August 2025, "
             "because no source states one.",
-            date=MEASURE_DATE,
+            date=EUVSDISINFO_CHECK_DATE,
         ),
     ),
 ]
@@ -382,7 +381,7 @@ def measured_section(listed_sources: list[str]) -> None:
             st.markdown("\n".join(f"- {text}" for text in rows), width=TEXT_WIDTH)
             st.markdown(str(ROWS_CLOSING), width=TEXT_WIDTH)
         if twice:
-            heading(gettext("Cyber incidents counted twice"))
+            heading(gettext("One cyber incident in several rows"))
             for text in twice:
                 st.markdown(text, width=TEXT_WIDTH)
         left_out_part(listed_sources)

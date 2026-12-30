@@ -43,10 +43,9 @@ def build_step(listed_sources: list[str]) -> str:
                 "incidents keeps a table of its own. When a source gives only the name "
                 "of a town, the build looks for its [coordinates](%(columns)s) in "
                 "GeoNames: see %(limits)s. Rows of different sources that match form "
-                "one cluster, which holds at most one row of each source and counts as "
-                "one incident. Two rows match on their country, their dates, and "
-                "either their distance or their places and titles ([match "
-                "rule](%(rule)s)). Some pairs are corrected by hand.",
+                "one cluster, which counts as one incident. Two rows match on their "
+                "country, their dates, and either their distance or their places and "
+                "titles ([match rule](%(rule)s)). Some pairs are corrected by hand.",
                 columns=DOCS_URL + "data-dictionary.html#columns",
                 limits=section_link("known-limits"),
                 rule=MATCH_RECORD_URL + "#in-short",
@@ -65,7 +64,8 @@ def build_step(listed_sources: list[str]) -> str:
             ("eurepoc", "cedb"),
             lazy_gettext(
                 "The rule cannot match a EuRepoC row with a CEDB row: a separate "
-                "sample of [%(count)s pairs](%(url)s) shows it.",
+                "sample of [%(count)s pairs](%(url)s) shows it. So a person joins the "
+                "rows of one cyber incident by hand, also two CEDB rows.",
                 count=formats.number(EUREPOC_CEDB_PAIRS),
                 url=MATCH_RECORD_URL + "#labelled-sample-of-the-cyber-events-database",
             ),

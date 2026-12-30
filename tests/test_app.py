@@ -486,7 +486,7 @@ def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_t
     assert "Terrorism and common crime with no state link stay out." in text
     assert "not an inference of the project" in text
     assert "the state being the country of origin of the group" in text
-    assert "de-duplicated across sources only, not inside one source" in text
+    assert "No rule joins two rows of one source" in text
     assert "Counts over time follow the coverage of each source" in text
     assert "Some dates are to the month or the year only" in text
     assert (
@@ -515,10 +515,10 @@ def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
     steps = table_with(at, "Filters", {"Step", "Rows left"}).value
     assert sorted(steps["Short name"].unique()) == ["EODI", "Leiden"]
     text = " ".join(md.value for md in at.markdown)
-    assert "measured on 14 December 2026" in text
-    assert "A CEDB row and the EuRepoC row" not in text
-    assert "about 62 to 69" not in text
-    assert "1,832" not in text
+    assert f"measured on {data_limits.MEASURE_DATE}" in text
+    assert "CEDB" not in text
+    assert "One cyber incident is" not in text
+    assert "add up to the" not in text
     assert "Some sources record as the state" not in text
 
 
@@ -533,7 +533,7 @@ def test_the_data_page_shows_the_steps_of_the_run_for_its_published_sources(
     assert "CEDB" not in steps
 
 
-def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_once(
+def test_the_data_page_says_what_one_cyber_incident_is_and_what_still_counts_twice(
     sample_data_dir, monkeypatch, tmp_path
 ):
     publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
@@ -543,14 +543,26 @@ def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_o
     steps = table_with(at, "Filters", {"Step", "Rows left"}).value
     assert "CEDB" in set(steps["Short name"])
     text = " ".join(md.value for md in at.markdown)
-    limit = "A CEDB row and the EuRepoC row of one incident count twice."
-    assert text.count(limit) == 1
-    assert (
-        f"A check of the published data of {data_limits.MEASURE_DATE} found about "
-        "62 to 69 of the 1,821 incidents (3.4% to 3.8%)" in text
+    assert "One cyber incident is the attacks of one actor on one target" in text
+    assert "when more than 7 days pass between two recorded attacks" in text
+    assert "A new CEDB row that repeats a recorded incident counts twice until" in text
+    assert "on a whole wave of attacks counts beside the rows of its targets" in text
+    assert f"the cyber rows of the data of {data_limits.MEASURE_DATE}" in text
+    for item in data_limits.TWICE_ITEMS:
+        assert str(item.text) in text
+
+
+def test_the_counts_of_the_filters_table_agree_with_the_totals_below_it():
+    published = {step.source: step.rows_left for step in data_limits.STEPS}
+    for source in published:
+        left = [s.rows_left for s in data_limits.STEPS if s.source == source]
+        assert left == sorted(left, reverse=True)
+
+    cyber = published["cedb"] + published["eurepoc"]
+    assert f"the {sum(published.values()):,} rows of" in str(
+        data_limits.FILTERS_TOTAL.text
     )
-    assert "%%" not in text
-    assert "add up to the 1,832 rows" in text
+    assert f"against {cyber:,} published rows" in str(data_limits.LEFT_OUT_TOTAL.text)
 
 
 def test_the_data_page_draws_the_coverage_chart_and_says_the_freshness_figures_are_missing(
