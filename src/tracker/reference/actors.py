@@ -13,7 +13,6 @@ sets `attribution`. Licence: CC0 1.0 or BSD 2-clause, used here as CC0 1.0.
 https://github.com/MISP/misp-galaxy
 """
 
-import csv
 import json
 import logging
 from collections import defaultdict
@@ -26,6 +25,7 @@ import pandas as pd
 
 from tracker import http
 from tracker.countries import is_country_code
+from tracker.curation import read_lines
 from tracker.errors import UserError
 from tracker.schema import ACTOR_COLUMNS as COLUMNS
 from tracker.schema import ACTOR_NAME_SEPARATOR
@@ -176,22 +176,19 @@ def read_curation(path: Path) -> list[Curation]:
     group with no such page keeps an empty country and empty sources.
 
     Raises:
-        UserError: A column is missing, the actor is empty, a country is not
+        UserError: The file is missing, its header is not `CURATION_COLUMNS`, a
+            line has another number of cells, the actor is empty, a country is not
             an alpha-2 code, the source fields break the rule of
             `check_sources`, or a group is listed twice.
     """
-    with path.open(encoding="utf-8", newline="") as handle:
-        reader = csv.DictReader(handle)
-        if reader.fieldnames != CURATION_COLUMNS:
-            raise UserError(
-                f"{path.name}: columns must be {', '.join(CURATION_COLUMNS)}"
-            )
-        rows = list(reader)
     lines: list[Curation] = []
     seen: set[str] = set()
-    for number, row in enumerate(rows, start=2):
-        where = f"{path.name} line {number}"
-        values = {name: (row[name] or "").strip() or None for name in CURATION_COLUMNS}
+    for row in read_lines(path, CURATION_COLUMNS, "the curation of the actors"):
+        where = row.where
+        values = {
+            name: cell.strip() or None
+            for name, cell in zip(CURATION_COLUMNS, row.cells)
+        }
         actor = values.pop("actor")
         if not actor:
             raise UserError(f"{where}: an actor is needed")
