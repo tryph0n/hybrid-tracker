@@ -1,8 +1,7 @@
 # Europe Hybrid Incidents Tracker
 
 Maps and charts of drone incidents, sabotage, cyber incidents and other events
-in Europe since 2022 (and a few cyber campaigns that began earlier and were
-still active in 2022), as open and NonCommercial datasets record them.
+in Europe since 2022, as open and NonCommercial datasets record them.
 
 [![ci](https://github.com/tryph0n/hybrid-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/ci.yml)
 [![data](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml/badge.svg)](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml)

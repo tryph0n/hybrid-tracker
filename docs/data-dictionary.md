@@ -1,11 +1,11 @@
 # Data dictionary
 
-The data lists hybrid incidents reported in Europe since 2022, and a few cyber campaigns that began earlier and
-were still active in 2022: drone flights,
+The data lists hybrid incidents reported in Europe since 2022: drone flights,
 sabotage, cyber attacks, influence operations and other hostile acts, as public
-sources record them. Two public datasets hold it, the open dataset and the
-NonCommercial dataset. [Load the data](load-the-data.md) shows how to choose one
-and how to read it.
+sources record them. It also holds a few cyber campaigns that began earlier and
+were still active in 2022. Two public datasets hold the data, the open dataset
+and the NonCommercial dataset. [Load the data](load-the-data.md) shows how to
+choose one and how to read it.
 
 ## Reading the data
 

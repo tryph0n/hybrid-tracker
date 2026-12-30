@@ -2758,12 +2758,11 @@ msgstr ""
 #: src/tracker/display/pages.py:90
 msgid ""
 "Maps and charts of drone incidents, sabotage, cyber incidents and other "
-"events in Europe since 2022 (and a few cyber campaigns that began earlier"
-" and were still active in 2022), as open and NonCommercial datasets "
-"record them."
+"events in Europe since 2022, as open and NonCommercial datasets record "
+"them."
 msgstr ""
 
-#: src/tracker/display/pages.py:98
+#: src/tracker/display/pages.py:97
 msgid ""
 "A reported incident is not a confirmed one, and a confirmed one is not an"
 " attribution. An attribution is a statement of the source named in each "

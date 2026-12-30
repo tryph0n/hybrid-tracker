@@ -88,9 +88,8 @@ PRIVACY_DESCRIPTION = lazy_gettext(
 
 PROJECT_SENTENCE = lazy_gettext(
     "Maps and charts of drone incidents, sabotage, cyber incidents and "
-    "other events in Europe since 2022 (and a few cyber campaigns that began "
-    "earlier and were still active in 2022), as open and NonCommercial "
-    "datasets record them."
+    "other events in Europe since 2022, as open and NonCommercial datasets "
+    "record them."
 )
 """The project sentence of the README, the package description, the Overview and the front page."""
 
