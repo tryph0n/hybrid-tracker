@@ -1321,9 +1321,30 @@ def timeline_rows(rows, **filters):
             True,
             id="the-line-row-decides-when-another-row-passes",
         ),
+        pytest.param(
+            [("a", "eodi", "2021-12-31", "day", "a")],
+            {},
+            False,
+            False,
+            id="a-day-before-the-scope-monthly",
+        ),
+        pytest.param(
+            [("a", "eodi", "2021-12-31", "day", "a")],
+            {},
+            True,
+            False,
+            id="a-day-before-the-scope-weekly",
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-01-01", "day", "a")],
+            {},
+            False,
+            True,
+            id="the-first-day-of-the-scope",
+        ),
     ],
 )
-def test_the_timeline_leaves_out_a_date_coarser_than_the_bin(
+def test_the_timeline_leaves_out_a_date_coarser_than_the_bin_or_before_the_scope(
     rows, filters, weekly, drawn
 ):
     found = timeline_rows(rows, **filters)
@@ -1369,6 +1390,22 @@ def left_out_of(dates, precisions, weekly):
             ["2 incidents", "the month or the year only", "weekly"],
             [],
             id="months-and-years-with-weekly-bins",
+        ),
+        pytest.param(
+            ["2017-06-09", "2021-05-01"],
+            ["day", "month"],
+            False,
+            ["2 incidents", "2017: 1, 2021: 1", "before 1 January 2022", "still count"],
+            ["year only", "month only"],
+            id="two-incidents-before-the-scope",
+        ),
+        pytest.param(
+            ["2021-05-01", "2022-01-01"],
+            ["month", "year"],
+            False,
+            ["before 1 January 2022", "year only", "2021: 1", "2022: 1"],
+            [],
+            id="a-year-only-date-and-a-date-before-the-scope",
         ),
         pytest.param([], [], False, [], ["incident", "bars"], id="none"),
     ],
@@ -1667,6 +1704,11 @@ def test_the_date_texts_of_a_column_keep_the_index_and_the_order_of_the_dates():
             [("2022-01-01", "approximate"), ("2022-01-01", "year")],
             ("2022-01-01~", "2022"),
             id="an-approximate-row-is-finer-than-a-year-row",
+        ),
+        pytest.param(
+            [("2017-06-09", "day"), ("2022-03-01", "month"), ("2023-01-01", "day")],
+            ("2022-03", "2023-01-01"),
+            id="a-row-before-the-scope-does-not-start-the-span",
         ),
     ],
 )
@@ -2679,6 +2721,9 @@ def test_the_csv_of_the_fixture_rows_reads_back_as_the_published_files(tmp_path)
             ["2026-10-20", "2026-12-05"], 90, "2026-10-20", id="data-starts-later"
         ),
         pytest.param([None], None, "", id="no-date"),
+        pytest.param(
+            ["2017-06-09", "2022-02-03"], None, "2022-02-03", id="before-the-scope"
+        ),
     ],
 )
 def test_the_first_covered_day_is_the_later_of_the_period_start_and_the_first_date(
@@ -3034,3 +3079,20 @@ def end(day, covers, *domains):
 )
 def test_the_domain_note_text_states_each_fact_only_when_it_has_content(note, expected):
     assert domain_note_text(note) == expected
+
+
+def test_an_incident_before_the_scope_is_listed_and_counted_but_not_drawn_and_does_not_start_the_first_day():
+    events = fixture_events()
+    row = events.index[0]
+    early = pd.Timestamp("2017-06-09")
+    events.loc[row, ["date", "date_precision"]] = [early, "day"]
+    _, tables = build_fixture_tables(table_filters(), events=events)
+
+    shown = tables.shown
+    in_lines = shown.lines[shown.lines["date"] == early]
+    left_out = shown.left_out[shown.left_out["line_date"] == early]
+    assert len(in_lines) == 1
+    assert len(left_out) >= 1
+    assert (shown.timeline["line_date"] >= pd.Timestamp("2022-01-01")).all()
+    assert shown.first_day == "2022-01-01"
+    assert shown.rows["cluster_id"].nunique() == len(shown.lines)

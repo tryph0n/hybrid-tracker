@@ -93,8 +93,9 @@ INTRO = {
     ),
     "nc": (
         "Drone incidents, sabotage, cyber incidents and other events in Europe "
-        "since 2022, compiled from open and NonCommercial datasets into one event "
-        "table. It holds every row of the [open dataset]"
+        "since 2022 (and a few cyber campaigns that began earlier and were still "
+        "active in 2022), compiled from open and NonCommercial datasets into one "
+        "event table. It holds every row of the [open dataset]"
         f"({dataset_url('open')}) "
         "and the rows of the sources whose licence forbids commercial use."
     ),

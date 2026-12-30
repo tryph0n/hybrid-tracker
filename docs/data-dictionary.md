@@ -1,6 +1,7 @@
 # Data dictionary
 
-The data lists hybrid incidents reported in Europe since 2022: drone flights,
+The data lists hybrid incidents reported in Europe since 2022, and a few cyber campaigns that began earlier and
+were still active in 2022: drone flights,
 sabotage, cyber attacks, influence operations and other hostile acts, as public
 sources record them. Two public datasets hold it, the open dataset and the
 NonCommercial dataset. [Load the data](load-the-data.md) shows how to choose one
@@ -32,7 +33,10 @@ The table `events` holds the events in, or aimed at, one of the European states
 below, from {{ start_day }}. Attribution never decides what is in: an event that
 nobody attributes is in the data too. Terrorism and common crime with no link to a
 state stay out. [Decision record 0002](decisions/0002-schema-v2.md#inclusion-rule)
-gives the reasons.
+gives the reasons. The one exception is a few EuRepoC cyber campaigns that began
+before {{ start_day }} and were still active in 2022: they come in with the start
+that the source gives (`curation/eurepoc_starts.csv`), and the charts leave them
+out of their bars.
 
 {{ european_states }}.
 

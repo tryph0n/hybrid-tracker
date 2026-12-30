@@ -1,7 +1,7 @@
 [project]
 name = "hybrid-tracker"
 version = "0.2.0"
-description = "Maps and charts of drone incidents, sabotage, cyber incidents and other events in Europe since 2022, as open and NonCommercial datasets record them."
+description = "Maps and charts of drone incidents, sabotage, cyber incidents and other events in Europe since 2022 (and a few cyber campaigns that began earlier and were still active in 2022), as open and NonCommercial datasets record them."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

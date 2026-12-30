@@ -39,7 +39,7 @@ from tracker.display.pages import (
     INCIDENTS_PATH,
     INCLUSION_HEADING,
 )
-from tracker.display.views import is_weekly, search_groups
+from tracker.display.views import is_weekly, search_groups, split_timeline
 from tracker.sources import REFERENCES, THREAT_GROUPS_REFERENCE
 
 URL_PATH = "actors"
@@ -96,7 +96,7 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
         return
     weekly = is_weekly(filters.days)
     panels = cache.state_panels_of(shown.rows, key)
-    bins = charts.timeline_bins(shown.rows["line_date"], weekly)
+    bins = charts.timeline_bins(shown.timeline["line_date"], weekly)
     st.markdown(texts.selection_size(len(shown.lines)))
     if len(panels) == 1:
         st.caption(
@@ -381,15 +381,18 @@ def charts_of(
         group: The state and its level, or "No state named", for the names of the charts.
     """
     lang = session_language()
+    timeline, left_out = split_timeline(counts.in_domain, weekly)
     st.caption(texts.timeline_title(weekly))
     st.plotly_chart(
         cache.timeline_chart(
-            counts.in_domain, theme, weekly, (), data_date, first_day, lang, bins
+            timeline, theme, weekly, (), data_date, first_day, lang, bins
         ),
         alt=texts.timeline_alt(weekly, group),
         config=charts.chart_config(),
         key=f"{key}_timeline",
     )
+    if note := texts.left_out_note(left_out, weekly):
+        st.caption(note)
     st.caption(gettext("Incidents per domain"))
     st.plotly_chart(
         cache.domain_mix_chart(counts.in_domain, theme, lang),
@@ -436,7 +439,7 @@ def tables_of(counts: Counts, theme: charts.Theme, weekly: bool, group: str) -> 
     """
     domains = list(theme.colors)
     chart_table(
-        timeline_table(counts.in_domain, weekly, domains),
+        timeline_table(split_timeline(counts.in_domain, weekly)[0], weekly, domains),
         texts.timeline_table_alt(weekly, group),
         f"{texts.timeline_title(weekly)}. {texts.timeline_table_note(weekly)}",
     )

@@ -65,6 +65,7 @@ from tracker.schema import (
     QUALITY_RUN_AT,
     QUALITY_SOURCE,
     QUALITY_UPDATED_BY_SOURCE,
+    SCOPE_START,
     code_list,
     last_covered_days,
 )
@@ -756,18 +757,29 @@ def split_timeline(
 
     A date known to the year only has no month, and a date known to the month
     only has no week: a bar of that bin would show a false peak. The precision
-    is the one of the row that gives `line_date`.
+    is the one of the row that gives `line_date`. An incident that starts
+    before `SCOPE_START` is left out too: the tracker does not cover the years
+    before, and a few such incidents would stretch the bars over months with no
+    other incident.
 
     Args:
         in_domain: The memberships, from `memberships`.
         weekly: True for weekly bins, False for monthly bins.
 
     Returns:
-        The memberships to draw, and those whose date is coarser than the bin.
+        The memberships to draw, and those whose date is coarser than the bin
+        or before the start of the scope.
     """
     coarse = COARSE_PRECISIONS if weekly else COARSER_THAN_MONTH
-    left_out = in_domain["line_precision"].isin(coarse)
+    left_out = in_domain["line_precision"].isin(coarse) | before_scope(
+        in_domain["line_date"]
+    )
     return in_domain[~left_out], in_domain[left_out]
+
+
+def before_scope(dates: pd.Series) -> pd.Series:
+    """Tell which dates are before the first day of the scope of the tracker."""
+    return dates < pd.Timestamp(SCOPE_START)
 
 
 def split_by_scope(
@@ -1409,10 +1421,12 @@ def first_covered_day(dates: pd.Series, today: pd.Timestamp, days: int | None) -
     """The first day that the selected sources and the period both cover.
 
     It is the later of the first day of the period (none for all time) and the
-    first date over every row of the selected sources, whatever the other
-    filters are: a filter on a domain or an actor removes events, not days of
-    coverage. A date known to the month or year is stored on the first day of
-    its span, so it is the first day that the row covers.
+    first date on or after `SCOPE_START` over every row of the selected
+    sources, whatever the other filters are: a filter on a domain or an actor
+    removes events, not days of coverage. A row before `SCOPE_START` is a
+    campaign that was still active, not a day that the tracker covers. A date
+    known to the month or year is stored on the first day of its span, so it is
+    the first day that the row covers.
 
     Args:
         dates: The `date` of every row of the selected sources.
@@ -1422,7 +1436,7 @@ def first_covered_day(dates: pd.Series, today: pd.Timestamp, days: int | None) -
     Returns:
         The day as `YYYY-MM-DD`, or an empty text when `dates` holds no date.
     """
-    first = dates.min()
+    first = dates[~before_scope(dates)].min()
     if pd.isna(first):
         return ""
     if days is not None:
@@ -1543,6 +1557,17 @@ def count_pairs(pairs: pd.DataFrame, flagged: np.ndarray | None = None) -> pd.Da
     )
 
 
+def covered_first(dates: pd.Series) -> pd.Timestamp:
+    """The first date on or after the start of the scope, or the first date when none is.
+
+    A source can hold a row before `SCOPE_START` (a campaign that was still
+    active): the tracker does not cover the years before, so the span of the
+    source does not start there.
+    """
+    inside = dates[~before_scope(dates)]
+    return pd.Timestamp(inside.min() if len(inside) else dates.min())
+
+
 def span_texts(own: pd.DataFrame) -> tuple[str, str]:
     """The texts of the first and the newest date of the rows of one source.
 
@@ -1555,7 +1580,7 @@ def span_texts(own: pd.DataFrame) -> tuple[str, str]:
     Args:
         own: The prepared events of one source, not empty.
     """
-    first, last = own["date"].min(), own["date"].max()
+    first, last = covered_first(own["date"]), own["date"].max()
     finest = min(
         own.loc[own["date"] == first, "date_precision"], key=DATE_PRECISIONS.index
     )
@@ -1624,7 +1649,7 @@ def sources_table(
             )
         else:
             count = len(own)
-            first, last = own["date"].min().date(), own["date"].max().date()
+            first, last = covered_first(own["date"]).date(), own["date"].max().date()
             texts = span_texts(own)
         rows.append(
             {

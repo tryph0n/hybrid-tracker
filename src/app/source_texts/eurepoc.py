@@ -72,7 +72,8 @@ def text() -> SourceText:
             Item(
                 (),
                 lazy_gettext(
-                    "The project [keeps the incidents](%(code)s) from %(year)s on with "
+                    "The project [keeps the incidents](%(code)s) from %(year)s on, and a few "
+                    "campaigns that began earlier and were still active in %(year)s, with "
                     "a target in Europe, or with an area in Europe that [a person of the "
                     "project](%(review)s) gave from the text of the source when the "
                     "dataset names no country. It leaves out an incident when each "

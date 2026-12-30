@@ -322,6 +322,15 @@ def inclusion_texts(listed_sources: list[str]) -> list[str]:
             ),
         ),
         Item(
+            ("eurepoc",),
+            lazy_gettext(
+                "The exception is a few EuRepoC cyber campaigns that began before "
+                "%(year)s and were still active in %(year)s. They count in the totals "
+                "and in the lists, and the charts leave them out of their bars.",
+                year=SCOPE_START.year,
+            ),
+        ),
+        Item(
             (),
             lazy_gettext(
                 "A state link is a statement by a source. The project never infers a "

@@ -684,3 +684,25 @@ def test_when_the_table_cannot_be_read_the_block_has_three_columns_and_the_note(
         "The aliases and the countries of the groups could not be read, so the "
         "search covers the group names only."
     ) in [c.value for c in at.caption]
+
+
+def test_a_group_whose_only_incident_has_a_year_date_draws_no_bar_and_says_so_but_still_counts_it(
+    two_more_states,
+):
+    eodi = read_events("eodi")
+    row = eodi["event_id"] == "eodi:EODI-2025-00001"
+    eodi.loc[row, ["date", "date_precision"]] = ["2025-01-01", "year"]
+    eodi.to_csv(events_path("eodi"), index=False)
+
+    at = actors_at()
+    toggle(at, "actor_CN", True)
+
+    box = box_of(at, "actor_CN")
+    claimed = pio.from_json(box.get("plotly_chart")[0].proto.spec)
+    assert [len(trace.x) for trace in claimed.data] == []
+    assert any(
+        "1 incident of this selection is left out of the bars" in c.value
+        and "year only" in c.value
+        for c in box.caption
+    )
+    assert "China: 1 incident" in labels(at)

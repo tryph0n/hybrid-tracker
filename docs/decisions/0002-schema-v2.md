@@ -39,6 +39,15 @@ table.
 - Terrorism and common crime with no link to a state stay out. Reason: they are
   another subject.
 
+- The scope starts on 1 January 2022 (`SCOPE_START`). One exception: a EuRepoC
+  incident that began before it and was still active in 2022 is in the data when
+  `curation/eurepoc_starts.csv` lists it, with its own start date. Reason: such a
+  campaign is one incident of the scope, and a rule on the end date would add
+  attacks that ended before 2022. The charts start their bars on `SCOPE_START`:
+  these incidents count in the totals and in the lists, and a note under the
+  chart gives their number. Reason: four incidents would add 55 months, nearly
+  all empty, to the date axis.
+
 ### State link
 
 - A state link is a statement by a source. The project never infers a state from
