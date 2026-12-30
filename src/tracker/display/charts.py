@@ -1351,7 +1351,7 @@ def country_only_chart(counts: pd.DataFrame, theme: Theme, limit: int) -> go.Fig
     return fig
 
 
-STREAMLIT_LOOK_VERSION = "1.68.0"
+STREAMLIT_LOOK_VERSION = "1.69.0"
 """The Streamlit version whose chart look `streamlit_template` copies.
 
 The copy follows two files of that version: `streamlit_plotly_theme.py`
