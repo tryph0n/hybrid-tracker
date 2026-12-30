@@ -38,8 +38,8 @@ Facts that the decision depends on:
 - A free Render service stops after 15 minutes without traffic and needs about
   one minute to restart ([Render docs](https://render.com/docs/free)).
 - Streamlit serves one fixed HTML shell, titled "Streamlit" in its
-  [`index.html`](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/app/index.html)
-  (tag 1.68.0, the version in `uv.lock`). `st.set_page_config` cannot set a
+  [`index.html`](https://github.com/streamlit/streamlit/blob/1.69.0/frontend/app/index.html)
+  (tag 1.69.0, the version in `uv.lock`). `st.set_page_config` cannot set a
   description or Open Graph tags. The requests are open
   ([#16634](https://github.com/streamlit/streamlit/issues/16634),
   [#6567](https://github.com/streamlit/streamlit/issues/6567)).
@@ -233,7 +233,7 @@ that moves the Incidents page to the detail of a chosen incident, in
 markup inside a chart figure either: Plotly draws it inside the chart, with the
 colours that the chart functions take for the current theme.
 
-The facts below were checked on Streamlit 1.68.0, the version in `uv.lock`.
+The facts below were checked on Streamlit 1.69.0, the version in `uv.lock`.
 Point 6 checks them again at each upgrade.
 
 1. Use CSS only when no theme option in `.streamlit/config.toml` and no
@@ -246,14 +246,14 @@ Point 6 checks them again at each upgrade.
    never with `st.markdown(unsafe_allow_html=True)` or a `<link>`. Reason: the
    `st.markdown` docstring says "If you need HTML or CSS without Markdown, use
    `st.html`."
-   ([`markdown.py` L208-L212](https://github.com/streamlit/streamlit/blob/1.68.0/lib/streamlit/elements/markdown.py#L208-L212)).
+   ([`markdown.py` L208-L212](https://github.com/streamlit/streamlit/blob/1.69.0/lib/streamlit/elements/markdown.py#L208-L212)).
    For a body of style tags only, "Streamlit will send the content to the event
    container instead of the main container to avoid taking up space in the
-   app." ([`html.py` L90-L93](https://github.com/streamlit/streamlit/blob/1.68.0/lib/streamlit/elements/html.py#L90-L93)).
+   app." ([`html.py` L94-L97](https://github.com/streamlit/streamlit/blob/1.69.0/lib/streamlit/elements/html.py#L94-L97)).
    And `st.html` cleans its body with the HTML profile of DOMPurify
-   ([`dompurifyHooks.ts` L69-L74](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/components/elements/Html/dompurifyHooks.ts#L69-L74)),
+   ([`dompurifyHooks.ts` L69-L74](https://github.com/streamlit/streamlit/blob/1.69.0/frontend/lib/src/components/elements/Html/dompurifyHooks.ts#L69-L74)),
    whose list of HTML tags has `style` and no `link`
-   ([`tags.ts` L3-L123 at DOMPurify 3.4.17](https://github.com/cure53/DOMPurify/blob/3.4.17/src/tags.ts#L3-L123)),
+   ([`tags.ts` L3-L123 at DOMPurify 3.5.1](https://github.com/cure53/DOMPurify/blob/3.5.1/src/tags.ts#L3-L123)),
    so a `<link>` is removed.
    The app also uses no custom component of Streamlit (`streamlit.components`):
    a component takes raw CSS and can mount it in the page, and
@@ -277,7 +277,7 @@ Point 6 checks them again at each upgrade.
    Custom Properties into a wrapper element around your component instance."
    ([Components v2 theming, "Accessing theme values"](https://docs.streamlit.io/develop/concepts/custom-components/components-v2/theming#accessing-theme-values)),
    and only there
-   ([`ThemeCssProvider.tsx` L24-L28](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/components/widgets/BidiComponent/ThemeCssProvider.tsx#L24-L28)).
+   ([`ThemeCssProvider.tsx` L24-L28](https://github.com/streamlit/streamlit/blob/1.69.0/frontend/lib/src/components/widgets/BidiComponent/ThemeCssProvider.tsx#L24-L28)).
    The text of the CSS stays the same when the reader switches the theme, so a
    colour fits one theme only. `prefers-color-scheme` and `light-dark()` follow
    the operating system, not the theme menu of the app
@@ -287,9 +287,9 @@ Point 6 checks them again at each upgrade.
    that page, sent on every run that draws the element it styles. Reason: at
    the end of each run, the frontend removes the elements that the run did not
    send again
-   ([`AppRoot.ts` L349-L377, `clearStaleNodes`](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/render-tree/AppRoot.ts#L349-L377)),
+   ([`AppRoot.ts` L349-L377, `clearStaleNodes`](https://github.com/streamlit/streamlit/blob/1.69.0/frontend/lib/src/render-tree/AppRoot.ts#L349-L377)),
    and a switch of page keeps only the elements of the entry point
-   ([L319-L342, `filterMainScriptElements`](https://github.com/streamlit/streamlit/blob/1.68.0/frontend/lib/src/render-tree/AppRoot.ts#L319-L342)).
+   ([L319-L342, `filterMainScriptElements`](https://github.com/streamlit/streamlit/blob/1.69.0/frontend/lib/src/render-tree/AppRoot.ts#L319-L342)).
 6. Functions build every CSS string, a plain test checks each one against
    points 2 to 4, and the
    [release notes of Streamlit](https://docs.streamlit.io/develop/quick-reference/release-notes)
