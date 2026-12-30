@@ -432,7 +432,9 @@ LIMITS = [
     (
         (
             "To count incidents, count the rows where `is_canonical` is true. Counts "
-            "are de-duplicated across sources only, not inside one source."
+            "are de-duplicated across sources. Inside one source, only rows of the "
+            "Cyber Events Database, which is in the NonCommercial dataset, are "
+            "joined, by a person."
         ),
         "cluster-columns",
     ),
