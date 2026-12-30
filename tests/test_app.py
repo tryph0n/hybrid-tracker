@@ -4826,7 +4826,7 @@ def choose(at: AppTest, *positions: int) -> AppTest:
 
 
 def panel_texts(at: AppTest) -> list[str]:
-    return [m.value for m in at.markdown if "Sources in this cluster" in m.value]
+    return [m.value for m in at.markdown if "(also counts the sources" in m.value]
 
 
 def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_buttons(
@@ -4841,7 +4841,7 @@ def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_but
     choose(at, position)
 
     assert panel_texts(at) == [
-        "Sources in this cluster: 2 (also counts the sources outside the filters)"
+        "2 records from 2 sources (also counts the sources outside the filters)"
     ]
     assert [i.value for i in at.info] == [CHOICE_HINT]
     blocks = [t.value for t in at.table if "Source" in t.value.index]
@@ -4871,6 +4871,48 @@ def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_but
     assert [(b.proto.label, b.proto.url) for b in at.get("link_button")] == [
         ("Open the source page", eodi_url)
     ]
+
+
+def test_an_incident_with_two_records_of_one_source_names_and_links_each_record(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    cedb = read_events("cedb").iloc[:2]
+    links = ["https://example.org/first", "https://example.org/second"]
+    cedb = cedb.assign(
+        title=["Attack of 4 August", "Attack of 2 August"],
+        date=["2026-08-04", "2026-08-02"],
+        date_precision="day",
+        url=links,
+        cluster_id=cedb["event_id"].iloc[1],
+        n_sources=1,
+        is_canonical=[False, True],
+    )
+    others = read_all_events()
+    others = others.assign(
+        cluster_id=others["event_id"], n_sources=1, is_canonical=True
+    )
+    path = tmp_path / "with-two-records.parquet"
+    pd.concat([others, cedb], ignore_index=True).to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
+    at = open_page(run_app(), "events")
+    position = list(incident_table(at)["title"]).index("Attack of 2 August")
+
+    choose(at, position)
+
+    assert panel_texts(at) == [
+        "2 records from 1 source (also counts the sources outside the filters)"
+    ]
+    assert (
+        "First day that the records of CEDB give: 2026-08-02. Last day: 2026-08-04."
+    ) in [m.value for m in at.markdown]
+    blocks = [t.value for t in at.table if "Source" in t.value.index]
+    assert [b.loc["What", "value"] for b in blocks] == [
+        "Attack of 2 August",
+        "Attack of 4 August",
+    ]
+    stored = next(t.value for t in at.table if "`event_status`" in t.value.index)
+    assert list(stored.columns) == ["CEDB, record 1", "CEDB, record 2"]
+    assert [b.proto.url for b in at.get("link_button")] == links[::-1]
 
 
 def scroll_frames(at: AppTest) -> list[str]:
@@ -4920,6 +4962,7 @@ def draw_one_panel() -> None:
         "source": "eodi",
         "cluster_id": "a",
         "n_sources": 1,
+        "n_records": 1,
         "date": pd.Timestamp("2025-10-04"),
         "end_date": pd.NaT,
         "date_precision": "day",
@@ -5056,7 +5099,7 @@ def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
     choose(at, position)
 
     assert panel_texts(at) == [
-        "Sources in this cluster: 2 (also counts the sources outside the filters)"
+        "2 records from 2 sources (also counts the sources outside the filters)"
     ]
     assert [
         t.value.loc["Source", "value"] for t in at.table if "Source" in t.value.index

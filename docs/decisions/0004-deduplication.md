@@ -325,16 +325,19 @@ that pass the filters. The rules:
   no line and in no count.
 - The line takes its title, dates, place and coordinates from the first row in
   scope, in the source order. When that source is out of scope, the next one
-  gives them.
+  gives them. When that source has several rows, the row with the earliest date
+  gives the title, the place and the start, and the end date is the last day that
+  these rows give. The rows of the other sources do not change the dates.
 - The line shows the domain, category, status, attribution level, actors,
   attributed by and countries of every row in scope. One value shows when
   the rows agree. Otherwise each value shows with the name of its source:
-  "Air (EODI); Espionage (Leiden)". When the rows disagree, an empty value
+  "Air (EODI); Espionage (Leiden)". A value that several rows of one source
+  give shows once. When the rows disagree, an empty value
   shows as an em dash and its source: "— (EODI); Russian Federation
   (Leiden)". When every row is empty, the cell stays empty. The source links
   are one column for each selected source, in the source order, with the
-  link of the row of that source: the cell is empty when the source has no
-  row for the incident. A filter does not change a line. Only the source
+  link of the first row of that source: the cell is empty when the source has no
+  row for the incident, and the detail panel links every row. A filter does not change a line. Only the source
   filter does.
 - A filter on a field of one source keeps an incident when one row in scope
   passes all these filters together. The period filter tests the date of the

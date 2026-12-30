@@ -203,9 +203,10 @@ def prepare_events(events: pd.DataFrame) -> pd.DataFrame:
     Returns:
         The events with `date` and `end_date` as timestamps, `domain_label`, `category_label`, `attribution_label`,
         `status_label`, `drone_presence_label`, `attributed_by_label`,
-        `actor_names`, `country_codes`, `actor_codes`, the cluster columns and
-        `country_names`. A code with no name keeps the code as its name, and an
-        empty `actors` cell gives an empty name.
+        `actor_names`, `country_codes`, `actor_codes`, the cluster columns,
+        `n_records` (the number of rows of the cluster) and `country_names`. A code
+        with no name keeps the code as its name, and an empty `actors` cell gives an
+        empty name.
     """
     events = events.assign(
         date=pd.to_datetime(events["date"]),
@@ -230,6 +231,8 @@ def prepare_events(events: pd.DataFrame) -> pd.DataFrame:
     events["country_names"] = events["country_codes"].map(
         lambda codes: ", ".join(country_name(code) for code in codes)
     )
+    clusters = factorize_all(events["cluster_id"].to_numpy(dtype=object))[0]
+    events["n_records"] = np.bincount(clusters)[clusters]
     return events
 
 
@@ -262,14 +265,16 @@ def factorize_all(values: np.ndarray, sort: bool = False) -> tuple[np.ndarray, A
 def scope_rows(
     events: pd.DataFrame, *, sources: Collection[str], order: Sequence[str]
 ) -> pd.DataFrame:
-    """Keep the rows of the selected sources, in the source order.
+    """Keep the rows of the selected sources, in the source order, then by date.
 
     The source filter sets the scope: a row of another source is in no line and
     in no count. Each row gets `is_line`, true on the first row of its incident
-    in the source order, and `line_date` and `line_precision`, the date and its
+    in this order, and `line_date` and `line_precision`, the date and its
     precision on that row. This row gives
-    the line its title, date and place (record 0004, Source order). A source
-    that is not in `order` comes last.
+    the line its title, date and place (record 0004, Source order): the earliest
+    row of the first source. Rows of one source on one day keep the order of the
+    published table, which is the order of `event_id`. A source that is not in
+    `order` comes last.
 
     Args:
         events: A frame from `with_code_lists` and `with_clusters`.
@@ -280,7 +285,8 @@ def scope_rows(
     kept = np.flatnonzero(events["source"].isin(sources).to_numpy())
     codes, names = factorize_all(events["source"].iloc[kept].to_numpy(dtype=object))
     places = np.array([rank.get(name, len(rank)) for name in names], dtype=int)[codes]
-    rows = events.iloc[kept[places.argsort(kind="stable")]]
+    dates = events["date"].iloc[kept].to_numpy()
+    rows = events.iloc[kept[np.lexsort((dates, places))]]
     # Each incident gets a code in the order of its first row, so the first row of
     # the incident with code k is `first[k]`.
     incident, _ = factorize_all(rows["cluster_id"].to_numpy(dtype=object))
@@ -443,8 +449,11 @@ def cc_by_rows(
 class Panel:
     """What the detail panel of one incident shows.
 
-    `n_sources` is the number of sources that have a row in the cluster in the
-    loaded data, so it also counts the sources outside the filters. Each item of
+    `n_records` is the number of rows of the cluster in the loaded data, and
+    `n_sources` the number of their sources, so both also count the sources outside
+    the filters. `period` holds the first and the last day that the records of the
+    first source in scope give, None when they give one day or when this source has
+    one record: its block then shows its dates. Each item of
     `rows` is one in-scope row of the cluster, in the source order, with the
     stored text of each column of `PUBLISHED_COLUMNS`. The item of `words` at
     the same position gives, for each field that the Incidents table shows as
@@ -455,7 +464,9 @@ class Panel:
     (`PANEL_PRECISIONS`), the word of the value, empty when the value is empty.
     """
 
+    n_records: int
     n_sources: int
+    period: tuple[str, str] | None
     rows: list[dict[str, str]]
     words: list[dict[str, str]]
 
@@ -535,7 +546,7 @@ def incident_panel(
     """Give the panel of the incident at the chosen line of the table.
 
     Args:
-        lines: The incident lines in the order of the table, with `cluster_id`.
+        lines: The incident lines in the order of the table, from `incident_lines`.
         listed: The rows in scope of those incidents, in the source order.
         positions: The chosen row positions of the table (the selection).
 
@@ -546,9 +557,20 @@ def incident_panel(
     """
     if not positions or not 0 <= positions[0] < len(lines):
         return None
-    rows = listed[listed["cluster_id"] == lines["cluster_id"].iloc[positions[0]]]
+    line = lines.iloc[positions[0]]
+    rows = listed[listed["cluster_id"] == line["cluster_id"]]
+    several = int((rows["source"] == rows["source"].iloc[0]).sum()) > 1
+    period = None
+    if several and pd.notna(line["end_date"]):
+        precision = line["date_precision"]
+        period = (
+            date_text(line["date"], precision),
+            date_text(line["end_date"], precision),
+        )
     return Panel(
+        n_records=int(rows["n_records"].iloc[0]),
         n_sources=int(rows["n_sources"].iloc[0]),
+        period=period,
         rows=[
             {column: field_text(row[column]) for column in PUBLISHED_COLUMNS}
             for _, row in rows.iterrows()
@@ -596,7 +618,7 @@ def per_source_values(
 
     The text is the value when the rows agree. Otherwise it is each value with
     the name of its source, in the source order: "Air (EODI); Espionage
-    (Leiden)". An empty value shows as an em dash and its source, "— (EODI)",
+    (Leiden)". A value that several rows of one source give shows once. An empty value shows as an em dash and its source, "— (EODI)",
     when the rows disagree. When every row is empty, the rows agree and the
     text is empty.
 
@@ -616,15 +638,38 @@ def per_source_values(
     text_codes = factorize_all(texts)[0]
     differs = text_codes != text_codes[first_row][cluster_codes]
     values = pd.Series(texts[first_row], index=cluster_ids, dtype=object)
-    pairs: dict[int, list[str]] = {}
+    pairs: dict[int, dict[str, None]] = {}
     for place in np.flatnonzero(np.isin(cluster_codes, cluster_codes[differs])):
         text = texts[place]
-        pairs.setdefault(int(cluster_codes[place]), []).append(
-            f"{text or EMPTY} ({names[sources[place]]})"
-        )
+        part = f"{text or EMPTY} ({names[sources[place]]})"
+        pairs.setdefault(int(cluster_codes[place]), {})[part] = None
     for code, parts in pairs.items():
         values.iloc[code] = "; ".join(parts)
     return values
+
+
+def last_days(listed: pd.DataFrame) -> pd.Series:
+    """Give the last day of each incident that has several rows of its first source.
+
+    The day is the latest `end_date` of these rows, or their latest `date` when that
+    is later or when they have no end date.
+
+    Args:
+        listed: Rows from `scope_rows`.
+
+    Returns:
+        The days, indexed by `cluster_id`. An incident with one row of its first
+        source has none: this row gives its own dates.
+    """
+    clusters, _ = factorize_all(listed["cluster_id"].to_numpy(dtype=object))
+    sources, _ = factorize_all(listed["source"].to_numpy(dtype=object))
+    first = np.unique(clusters, return_index=True)[1]
+    of_first = sources == sources[first][clusters]
+    several = of_first & (np.bincount(clusters, weights=of_first)[clusters] > 1)
+    rows = listed[several]
+    days = rows[["date", "end_date"]].max(axis=1)
+    latest: pd.Series = days.groupby(rows["cluster_id"].to_numpy(dtype=object)).max()
+    return latest
 
 
 def incident_lines(
@@ -639,7 +684,8 @@ def incident_lines(
 
     The line gets its `date`, `end_date`, `date_precision`, `place`, `lat`,
     `lon`, `geo_precision` and `title` from the first row in scope (see `scope_rows`), and
-    `line_source`, the source of that row. Each column of `fields` holds the
+    `line_source`, the source of that row. When this source has several rows,
+    `end_date` is the last day that they give, empty when they are all on one day. Each column of `fields` holds the
     text of `per_source_values`, from all the rows in scope, not only the
     passing ones: the line does not change when a filter other than the source
     filter changes. `has_country` is true when a passing row names a country.
@@ -668,6 +714,11 @@ def incident_lines(
     lines = listed.loc[listed["is_line"], [*base, "title", "source"]].rename(
         columns={"source": "line_source"}
     )
+    lasts = last_days(listed)
+    last = lasts.reindex(lines["cluster_id"].to_numpy(dtype=object)).to_numpy()
+    several = member(lines["cluster_id"], lasts.index)
+    lines["end_date"] = lines["end_date"].mask(several, last)
+    lines["end_date"] = lines["end_date"].mask(several & (last == lines["date"]))
     for column in fields:
         values = per_source_values(listed, column, names)
         places = values.index.get_indexer(
@@ -2157,7 +2208,7 @@ def source_links(
     """Give the URL of each incident in each wanted source.
 
     A source with a row for the incident gives the URL of its first row, which can
-    be empty. A source with no row for the incident has no entry for it: this is how
+    be empty; the detail panel links its other rows. A source with no row for the incident has no entry for it: this is how
     the sources of an incident are told from the `link_<source>` columns, which hold
     "" for both a missing row and an empty URL.
 
