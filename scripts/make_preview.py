@@ -16,9 +16,9 @@ because some services crop the image.
   domain of them, larger for more incidents. Such a point gives the country and
   the kind of incident, not a place. Its centre is always inside the country, as
   near to the middle as the other country points allow; in a small country its
-  edge crosses the border, and points of the same country can overlap. A point
-  with no room is left out with a warning. An incident of several countries
-  counts in each of them.
+  edge crosses the border, in the smallest ones most of the point is outside, and
+  points of the same country can overlap. A point with no room is left out with a
+  warning. An incident of several countries counts in each of them.
 - The country points have a smaller scale than the places (`COUNTRY_SCALE`), so that
   the small countries hold theirs. Every one has room at the pinned revision.
 - Each point has the colour of its domain. The country points are over the places,
