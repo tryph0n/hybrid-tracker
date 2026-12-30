@@ -7,7 +7,15 @@ and the filters), then runs the page that the visitor chose.
 
 import streamlit as st
 
-from app import cache, footer, language, navigation, section_links, sidebar
+from app import (
+    cache,
+    footer,
+    language,
+    navigation,
+    print_charts,
+    section_links,
+    sidebar,
+)
 from app.state import view_state
 from tracker.display.design import CONTENT_WIDTH
 from tracker.display.labels import SHOWN_NAMES
@@ -29,6 +37,7 @@ with column:
     with st.container(horizontal=True):
         language.render()
         section_links.render()
+        print_charts.render()
     loaded = cache.load()
 
 page = st.navigation(navigation.pages(loaded), position="top")

@@ -25,6 +25,7 @@ from playwright.sync_api import Browser, FloatRect, Page, Request, Route, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from app import points_map
+from app.print_charts import LAYERS as PRINT_CHARTS_LAYERS
 from tracker.display.charts import countries_box
 from tracker.display.plotly_file import ensure_plotly_js
 from tracker.paths import STATIC_DIR
@@ -564,6 +565,9 @@ def test_a_printed_page_shows_the_whole_map_and_leaves_no_picture_of_it(page, ad
 
     # A browser can say twice that a print starts, for example after its preview.
     page.evaluate("() => window.dispatchEvent(new Event('beforeprint'))")
+    # The app also sends the script of `print_charts.py`: it must leave the map alone.
+    expect(page.locator(PRINT_CHARTS_LAYERS)).to_have_count(0)
+    expect(page.locator(".st-key-points_map .main-svg[viewBox]")).to_have_count(0)
     # Chromium makes a page that is too wide up to two times smaller. A map that keeps its
     # size is still wider than this paper then.
     paper = page.pdf(print_background=True, width="300px", height="1000px")

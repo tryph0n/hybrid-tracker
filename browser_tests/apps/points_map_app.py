@@ -10,7 +10,7 @@ import pandas as pd
 import streamlit as st
 from plain_map import HOST, basemap_name, incidents, named_style
 
-from app import points_map
+from app import points_map, print_charts
 from app.blocks import session_theme, static_file_url
 from tracker import gnss_cells
 from tracker.display import charts
@@ -70,6 +70,7 @@ def url_of_a_new_release(name: str) -> str:
 
 
 st.title("The points map alone")
+print_charts.render()
 shown = DOMAINS[st.radio("Filter", list(DOMAINS), horizontal=True)]
 language = st.radio("Language", ["en", "fr"])
 dark = session_theme().dark
