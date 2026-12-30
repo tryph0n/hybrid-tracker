@@ -82,7 +82,7 @@ def text() -> SourceText:
                 (),
                 lazy_gettext(
                     "The project [keeps a record](%(code)s) dated from %(year)s on "
-                    "when its target is a European state or the European Union, its "
+                    "when its target is a European state or the European Union and its "
                     "actor type is `Nation-State`, `Hacktivist` or `Undetermined`.",
                     code=code_url(adapter),
                     year=SCOPE_START.year,

@@ -41,13 +41,14 @@ import pycountry
 from tracker import http
 from tracker.clock import source_time_text
 from tracker.countries import KOSOVO, country_code
-from tracker.curation import read_lines
+from tracker.curation import PLACES_PATH, Place, read_lines, read_places
 from tracker.errors import UserError
 from tracker.paths import CURATION_DIR
 from tracker.reference.actors import Lookup
 from tracker.schema import (
     COLUMNS,
     EUROPEAN_STATES,
+    EUROPEAN_TERRITORIES,
     ORIGIN_NOTE,
     SCOPE_START,
     make_event_id,
@@ -234,8 +235,9 @@ def target(row: Mapping[str, str]) -> str | None:
         row: A row of the sheet, with `country_iso3` and `country`.
 
     Returns:
-        The alpha-2 code (`XK` for Kosovo), an empty text for a European Union
-        row, or None when the database gives no country.
+        The alpha-2 code (`XK` for Kosovo; the state for a territory of
+        `EUROPEAN_TERRITORIES`), an empty text for a European Union row, or None
+        when the database gives no country.
 
     Raises:
         UserError: An alpha-3 code that `pycountry` does not know, or a country
@@ -246,7 +248,7 @@ def target(row: Mapping[str, str]) -> str | None:
         found = pycountry.countries.get(alpha_3=iso3)
         if found is None:
             raise UserError(f"Unknown alpha-3 code {iso3!r} (slug {row['slug']}).")
-        return str(found.alpha_2)
+        return EUROPEAN_TERRITORIES.get(str(found.alpha_2), str(found.alpha_2))
     if country_code(name) == KOSOVO:
         return KOSOVO
     if name == EUROPEAN_UNION:
@@ -300,8 +302,10 @@ class Selection:
 
     kept: pd.DataFrame
     """Rows in scope with a kept actor type. `country_code` is the alpha-2 code
-    of the target, empty for a European Union row (a region row). `actors`,
-    `attribution` and `attributed_by` come from `attribution`."""
+    of the target, empty for an area (a region row), and `place` is the text
+    for the column `place`: the country of the source, or the area of the list
+    of places. `actors`, `attribution` and `attributed_by` come from
+    `attribution`."""
 
     in_scope: Counter[str]
     """Rows with a European target on or after `SCOPE_START`, by actor type."""
@@ -341,16 +345,31 @@ def check_repeated_slugs(frame: pd.DataFrame, keep: list[bool]) -> None:
         logger.warning("CEDB: slug %s repeats on rows that are all dropped.", slug)
 
 
-def select(frame: pd.DataFrame) -> Selection:
+def warn_vanished_places(frame: pd.DataFrame, places: Mapping[str, Place]) -> None:
+    """Warn of each line of the list of places for a CEDB row that is gone."""
+    slugs = {make_event_id(CedbSource.key, slug) for slug in frame["slug"]}
+    for event_id, listed in places.items():
+        if event_id.startswith(f"{CedbSource.key}:") and event_id not in slugs:
+            logger.warning(
+                "CEDB: %s: the workbook has no row %s, remove the line.",
+                listed.where,
+                event_id,
+            )
+
+
+def select(frame: pd.DataFrame, places: Mapping[str, Place]) -> Selection:
     """Keep the rows in scope.
 
     A row is in scope when its target is in `EUROPEAN_STATES` or is the European
-    Union, and its `event_date` is on or after `SCOPE_START`. Attribution never
-    decides: only the actor type does. The reasons are checked in the order of
-    `Selection.dropped`.
+    Union, and its `event_date` is on or after `SCOPE_START`. A row that gives
+    no target country takes the place of `places`, when it has a line there:
+    the line wins only over `not located`, and the log names a line for a row
+    that the source now locates. Attribution never decides: only the actor type
+    does. The reasons are checked in the order of `Selection.dropped`.
 
     Args:
         frame: The rows of `read_workbook`.
+        places: The lines of the list of places, by event id.
 
     Returns:
         The kept rows and the counts.
@@ -365,6 +384,7 @@ def select(frame: pd.DataFrame) -> Selection:
     """
     check_empty_slugs(frame)
     codes: list[str] = []
+    names: list[str] = []
     in_scope: Counter[str] = Counter()
     dropped: Counter[str] = Counter()
     keep: list[bool] = []
@@ -376,6 +396,17 @@ def select(frame: pd.DataFrame) -> Selection:
         ):
             raise UserError(f"Unknown actor type {actor_type!r} (slug {row['slug']}).")
         code = target(row)
+        name = row["country"]
+        listed = places.get(make_event_id(CedbSource.key, row["slug"]))
+        if listed and code is None:
+            code = listed.code if listed.code in EUROPEAN_STATES else ""
+            name = listed.place
+        elif listed:
+            logger.warning(
+                "CEDB: %s: the source now gives a target for %s, remove the line.",
+                listed.where,
+                row["slug"],
+            )
         reason = None
         if code is None:
             reason = "not located"
@@ -386,6 +417,7 @@ def select(frame: pd.DataFrame) -> Selection:
         if reason:
             dropped[reason] += 1
             codes.append("")
+            names.append("")
             keep.append(False)
             continue
         if actor_type in UNDEFINED_ACTOR_TYPES:
@@ -395,14 +427,17 @@ def select(frame: pd.DataFrame) -> Selection:
             )
         in_scope[actor_type] += 1
         codes.append(code or "")
+        names.append(name)
         if actor_type in DROPPED_ACTOR_TYPES:
             dropped[f"actor type {actor_type}"] += 1
         keep.append(actor_type in KEPT_ACTOR_TYPES)
     check_repeated_slugs(frame, keep)
+    warn_vanished_places(frame, places)
     kept = frame.loc[keep].copy()
     kept["country_code"] = [
         code for code, flag in zip(codes, keep, strict=True) if flag
     ]
+    kept["place"] = [name for name, flag in zip(names, keep, strict=True) if flag]
     kept = kept.reset_index(drop=True)
     values = [
         attribution(row)
@@ -423,13 +458,14 @@ def event_date(row: Mapping[str, str]) -> date:
         ) from None
 
 
-def read_rows(files: Mapping[str, bytes]) -> Selection:
+def read_rows(files: Mapping[str, bytes], places: Mapping[str, Place]) -> Selection:
     """Read the stored workbook and keep the rows in scope.
 
     Reads nothing but `files`: no network. The counts go to the log.
 
     Args:
         files: The bytes of the payloads, by name: `WORKBOOK_NAME`.
+        places: The lines of the list of places, by event id.
 
     Returns:
         The kept rows and the counts (see `select`).
@@ -438,7 +474,7 @@ def read_rows(files: Mapping[str, bytes]) -> Selection:
         KeyError: The workbook is missing.
         UserError: See `read_workbook` and `select`.
     """
-    selection = select(read_workbook(files[WORKBOOK_NAME]))
+    selection = select(read_workbook(files[WORKBOOK_NAME]), places)
     logger.info(
         "CEDB: %d rows in scope %s, %d kept, dropped %s",
         sum(selection.in_scope.values()),
@@ -576,10 +612,11 @@ def canonical_names(raw: str, lookup: Lookup) -> str:
 def built_title(row: Mapping[str, str]) -> str:
     """The title of a row whose actor is not on the reviewed list.
 
-    It uses `event_type`, `industry` and `country` as the source writes them,
-    and no free text.
+    It uses `event_type` and `industry` as the source writes them, and the
+    `place` of the row, which is the country of the source or the area of the
+    list of places. It uses no free text.
     """
-    kind, industry, country = row["event_type"], row["industry"], row["country"]
+    kind, industry, country = row["event_type"], row["industry"], row["place"]
     if industry in NO_INDUSTRY:
         return f"{kind} cyber event in {country}"
     return f"{kind} cyber event against {industry} in {country}"
@@ -621,7 +658,7 @@ def event_row(row: Mapping[str, str], listed: frozenset[str]) -> dict[str, objec
         "end_date": "",
         "date_precision": "day",
         "countries": code,
-        "place": row["country"],
+        "place": row["place"],
         "lat": float("nan"),
         "lon": float("nan"),
         "geo_precision": "country" if code else "region",
@@ -644,6 +681,14 @@ class CedbSource(EventSource):
 
     key = "cedb"
 
+    def __init__(self, places_path: Path = PLACES_PATH) -> None:
+        """Set the curation file of places that `normalize` reads.
+
+        Args:
+            places_path: The CSV file of `read_places`.
+        """
+        self.places_path = places_path
+
     @override
     def extract(self) -> list[Payload]:
         """Download the workbook that the GoTech page links.
@@ -664,8 +709,8 @@ class CedbSource(EventSource):
     def normalize(self, files: Mapping[str, bytes]) -> pd.DataFrame:
         """Map the stored workbook to the unified schema.
 
-        Reads the workbook of `files` and the reviewed list of actors in the
-        `curation` folder: no network. The rows are those that `select` keeps;
+        Reads the workbook of `files`, the reviewed list of actors and the list
+        of places in the `curation` folder: no network. The rows are those that `select` keeps;
         an `event_type` `Undetermined` gives the category `undetermined_cyber_event`.
 
         Args:
@@ -677,11 +722,11 @@ class CedbSource(EventSource):
 
         Raises:
             KeyError: The workbook is missing.
-            UserError: See `read_rows` and `read_title_actors`; an `event_type`
+            UserError: See `read_rows`, `read_places` and `read_title_actors`; an `event_type`
                 that is not a key of `CATEGORIES`
                 (the message gives the slug).
         """
-        kept = read_rows(files).kept
+        kept = read_rows(files, read_places(self.places_path)).kept
         listed = read_title_actors()
         rows = []
         built = 0

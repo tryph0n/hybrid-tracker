@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 from conftest import FIXTURES
 
+from tracker import curation
 from tracker.errors import UserError
 from tracker.reference import actors
 from tracker.sources import eurepoc
@@ -191,7 +192,15 @@ def files(incidents: list[tuple], attributions: list[tuple]) -> dict[str, bytes]
     }
 
 
-def selected(start, codes, attributions, names=None, end="Not available", starts=None):
+def selected(
+    start,
+    codes,
+    attributions,
+    names=None,
+    end="Not available",
+    starts=None,
+    places=None,
+):
     names = names or ";".join("name" for _ in codes.split(";"))
     return eurepoc.select_incidents(
         files(
@@ -199,6 +208,7 @@ def selected(start, codes, attributions, names=None, end="Not available", starts
             [(0, group) for group in [attributions] if group],
         ),
         starts or {},
+        places or {},
     )
 
 
@@ -269,7 +279,7 @@ def test_the_counts_split_the_incidents_by_reason():
         ("Not available", "FR", "France"),
         ("01.06.2021", "FR", "France"),
     ]
-    result = eurepoc.select_incidents(files(incidents, [(2, [CRIMINAL])]), {})
+    result = eurepoc.select_incidents(files(incidents, [(2, [CRIMINAL])]), {}, {})
     assert result.counts == {
         "no_date": 1,
         "in_scope": 3,
@@ -309,7 +319,7 @@ def test_the_counts_split_the_incidents_by_reason():
 def test_unknown_input_stops_the_ingest(receivers, attribution, message):
     stored = files([("01.06.2023", *receivers)], [(0, attribution)])
     with pytest.raises(UserError, match=message):
-        eurepoc.select_incidents(stored, {})
+        eurepoc.select_incidents(stored, {}, {})
 
 
 def test_cells_stay_strings_and_na_is_namibia():
@@ -763,12 +773,19 @@ def start_file(tmp_path, *lines):
 HEADER = "incident_id,date,date_precision,reason"
 
 
-def test_the_shipped_list_of_starts_is_valid_and_gives_the_title_date_of_1669():
-    starts = eurepoc.read_starts()
-    assert set(starts) == {"1502", "2481", "3394", "2492", "1669"}
-    assert starts["1669"].day == date(2022, 10, 1)
-    assert starts["1669"].precision == "month"
-    assert starts["1502"].day is None
+def test_the_shipped_list_of_starts_dates_the_five_early_campaigns():
+    table = eurepoc.ADAPTER.normalize(recorded()).set_index("event_id")
+    got = {
+        incident: tuple(table.loc[f"eurepoc:{incident}", ["date", "date_precision"]])
+        for incident in ("1502", "2481", "3394", "2492", "1669")
+    }
+    assert got == {
+        "1502": ("2021-05-01", "month"),
+        "2481": ("2021-08-01", "month"),
+        "3394": ("2020-06-01", "month"),
+        "2492": ("2017-06-09", "day"),
+        "1669": ("2022-10-01", "month"),
+    }
 
 
 @pytest.mark.parametrize(
@@ -782,6 +799,8 @@ def test_the_shipped_list_of_starts_is_valid_and_gives_the_title_date_of_1669():
         ([HEADER, "1,,month,why"], r"line 2: date and date_precision go together"),
         ([HEADER, "1,01.10.2022,month,why"], r"line 2: unreadable date"),
         ([HEADER, "1,2022-10-01,week,why"], r"line 2: unknown date_precision"),
+        ([HEADER, "1,2022-10-15,month,why"], r"line 2: the date must be the first"),
+        ([HEADER, "1,2022-02-01,year,why"], r"line 2: the date must be the first"),
         ([HEADER, "1,,why"], r"line 2: 4 columns"),
     ],
 )
@@ -798,49 +817,44 @@ def test_a_missing_list_of_starts_stops(tmp_path):
 
 
 def test_an_unknown_incident_of_the_list_stops_with_the_file_and_the_line():
-    starts = {"9": eurepoc.Start(None, "", 4)}
+    starts = {"9": eurepoc.Start(None, "", "eurepoc_starts.csv line 4")}
     with pytest.raises(UserError, match=r"eurepoc_starts.csv line 4: .*incident 9"):
         selected("01.06.2023", "FR", [], starts=starts)
 
 
 @pytest.mark.parametrize(
-    ("start", "listed", "kept", "day", "precision"),
+    ("start", "replaced", "day", "precision"),
     [
-        ("01.05.2021", True, True, "2021-05-01", "month"),
-        ("09.06.2017", True, True, "2017-06-09", "day"),
-        ("01.05.2021", False, False, "", ""),
-        ("01.01.2001", True, True, "2022-10-01", "month"),
+        ("01.05.2021", None, "2021-05-01", "month"),
+        ("09.06.2017", None, "2017-06-09", "day"),
+        ("01.01.2001", date(2022, 10, 1), "2022-10-01", "month"),
     ],
-    ids=["listed-month", "listed-day", "not-listed-stays-out", "date-replaced"],
+    ids=["listed-month", "listed-day", "date-replaced"],
 )
 def test_a_listed_incident_before_the_scope_is_kept_with_its_own_date(
-    start, listed, kept, day, precision
+    start, replaced, day, precision
 ):
-    replaced = date(2022, 10, 1) if start == "01.01.2001" else None
-    starts = {"0": eurepoc.Start(replaced, "month" if replaced else "", 2)}
-    result = selected(start, "FR", [], starts=starts if listed else None)
-    assert (len(result.incidents) == 1) is kept
-    if kept:
-        assert result.incidents.loc[0, "event_date"] == day
-        assert result.incidents.loc[0, "event_precision"] == precision
+    starts = {
+        "0": eurepoc.Start(
+            replaced, "month" if replaced else "", "eurepoc_starts.csv line 2"
+        )
+    }
+    result = selected(start, "FR", [], starts=starts)
+    assert len(result.incidents) == 1
+    assert result.incidents.loc[0, "event_date"] == day
+    assert result.incidents.loc[0, "event_precision"] == precision
 
 
 @pytest.mark.parametrize(
-    ("end", "kept", "day"),
-    [
-        ("19.11.2024", True, "2024-11-01"),
-        ("30.01.2023", True, "2023-01-01"),
-        ("15.12.2021", False, ""),
-        ("Not available", False, ""),
-    ],
-    ids=["end-month", "january-is-a-month", "end-before-scope", "no-end"],
+    ("end", "day"),
+    [("19.11.2024", "2024-11-01"), ("30.01.2023", "2023-01-01")],
+    ids=["end-month", "january-is-a-month"],
 )
-def test_an_incident_with_no_start_takes_the_month_of_its_end_date(end, kept, day):
+def test_an_incident_with_no_start_takes_the_month_of_its_end_date(end, day):
     result = selected("Not available", "FR", [], end=end)
-    assert (len(result.incidents) == 1) is kept
-    if kept:
-        assert result.incidents.loc[0, "event_date"] == day
-        assert result.incidents.loc[0, "event_precision"] == "month"
+    assert len(result.incidents) == 1
+    assert result.incidents.loc[0, "event_date"] == day
+    assert result.incidents.loc[0, "event_precision"] == "month"
 
 
 @pytest.mark.parametrize(
@@ -866,3 +880,68 @@ def test_the_end_date_column_of_an_incident_with_no_start(end, date_, end_date):
 
 def test_an_unlisted_incident_that_starts_before_the_scope_stays_out_whatever_its_end():
     assert len(selected("01.05.2017", "FR", [], end="01.03.2024").incidents) == 0
+
+
+def place(code, name, where="cyber_places.csv line 2"):
+    return curation.Place(code, name, where)
+
+
+@pytest.mark.parametrize(
+    ("code", "name", "countries", "place_text", "precision"),
+    [
+        ("EUROPE", "Southern Europe", "", "Southern Europe", "region"),
+        ("FR", "France", "FR", "France", "country"),
+    ],
+    ids=["area", "state"],
+)
+def test_a_listed_incident_with_no_european_code_takes_the_place_of_the_list(
+    tmp_path, code, name, countries, place_text, precision
+):
+    data = recorded()
+    table = pd.read_csv(
+        io.BytesIO(data[eurepoc.GLOBAL_NAME]), dtype=str, keep_default_na=False
+    )
+    table.loc[table["incident_id"] == "4039", "receiver_country_alpha_2_code"] = "#N/A"
+    data[eurepoc.GLOBAL_NAME] = table.to_csv(index=False).encode()
+    path = tmp_path / "cyber_places.csv"
+    path.write_text(
+        f"event_id,code,place,reason\neurepoc:4039,{code},{name},why\n",
+        encoding="utf-8",
+    )
+    frame = eurepoc.EuRepoCSource(places_path=path).normalize(data)
+    row = frame.set_index("event_id").loc["eurepoc:4039"]
+    assert (row["countries"], row["place"], row["geo_precision"]) == (
+        countries,
+        place_text,
+        precision,
+    )
+
+
+def test_a_listed_incident_is_still_dropped_by_the_filters():
+    places = {"eurepoc:0": place("EUROPE", "Europe")}
+    assert len(selected("31.12.2021", "#N/A", [STATE], places=places).incidents) == 0
+    assert len(selected("01.06.2023", "#N/A", [CRIMINAL], places=places).incidents) == 0
+    assert len(selected("01.06.2023", "#N/A", [STATE], places=places).incidents) == 1
+
+
+def test_the_source_wins_over_a_line_for_an_incident_with_a_european_code(caplog):
+    places = {"eurepoc:0": place("EUROPE", "Europe", "cyber_places.csv line 7")}
+    with caplog.at_level("WARNING", logger=eurepoc.__name__):
+        result = selected("01.06.2023", "PL", [STATE], places=places)
+    assert result.incidents.loc[0, "list_place"] == ""
+    assert "cyber_places.csv line 7" in caplog.text
+
+
+def test_a_line_for_an_incident_that_the_source_does_not_have_stops():
+    places = {"eurepoc:9": place("EUROPE", "Europe", "cyber_places.csv line 4")}
+    with pytest.raises(UserError, match=r"cyber_places.csv line 4: .*incident 9"):
+        selected("01.06.2023", "PL", [STATE], places=places)
+
+
+def test_the_shipped_places_publish_the_two_listed_incidents_with_their_area():
+    table = eurepoc.ADAPTER.normalize(recorded()).set_index("event_id")
+    got = {
+        incident: tuple(table.loc[f"eurepoc:{incident}", ["countries", "place"]])
+        for incident in ("2036", "4061")
+    }
+    assert got == {"2036": ("", "Europe"), "4061": ("FR", "France")}

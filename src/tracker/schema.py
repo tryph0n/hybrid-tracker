@@ -29,7 +29,7 @@ COLUMNS = [
     "end_date",  # end of a campaign, YYYY-MM-DD, not before date, empty for a single incident
     "date_precision",  # "day", "approximate" (day marked approximate), "month" (on the 1st), "year" (on 1 January)
     "countries",  # ISO 3166-1 alpha-2 codes joined by ";", empty when the row names no country
-    "place",  # free-text location as given by the source
+    "place",  # free-text location: as given by the source, or, for some CEDB and EuRepoC rows, the area that a person of the project read in the source text (curation/cyber_places.csv)
     "lat",  # latitude in decimal degrees, from the source or, when geo_precision is "place", from the GeoNames town that the build finds; empty when there is neither
     "lon",  # longitude in decimal degrees, filled or empty as lat
     "geo_precision",  # "exact" (coordinates from the source), "place" (named place), "country", "sea" (only a sea named, no country), "region" (only a region named: a county, a coast or a sea of one country, a region across several, or an organisation of states)
@@ -244,6 +244,10 @@ EUROPEAN_STATES = frozenset(
         "VA",
     ]
 )
+
+# A target in one of these territories counts in the state that governs it
+# (decision record 0002, "European list"). `place` keeps the name of the source.
+EUROPEAN_TERRITORIES = {"GL": "DK", "GI": "GB", "IM": "GB", "GG": "GB"}
 
 DATE_PRECISIONS = ["day", "approximate", "month", "year"]
 

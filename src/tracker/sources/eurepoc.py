@@ -23,6 +23,7 @@ https://doi.org/10.5281/zenodo.14965395
 
 import io
 import json
+import logging
 import re
 import urllib.parse
 from collections.abc import Mapping
@@ -35,7 +36,13 @@ import pandas as pd
 from tracker import http
 from tracker.clock import source_time_text
 from tracker.countries import is_country_code
-from tracker.curation import read_lines
+from tracker.curation import (
+    PLACES_PATH,
+    REGION_CODES,
+    Place,
+    read_lines,
+    read_places,
+)
 from tracker.errors import UserError
 from tracker.paths import CURATION_DIR
 from tracker.reference import actors
@@ -48,6 +55,8 @@ from tracker.schema import (
 )
 from tracker.sources.base import EventSource
 from tracker.store import Payload
+
+logger = logging.getLogger(__name__)
 
 RECORD_ID = 14965395
 PINNED_VERSION = "1.3.2"
@@ -70,7 +79,6 @@ FILE_PREFIXES = {
     "eurepoc_attribution_dataset": ATTRIBUTION_NAME,
 }
 
-REGION_CODES = frozenset({"EUROPE", "EU", "NATO", "WESTEU", "NORTHEU", "BALKANS"})
 NON_ISO_CODES = frozenset(
     {
         "#N/A",
@@ -150,8 +158,8 @@ class Start(NamedTuple):
     """The date that replaces the start of the source, or None to keep it."""
     precision: str
     """The `date_precision` of `day`, empty when `day` is None."""
-    line: int
-    """The line of the file, for a message."""
+    where: str
+    """`<file> line <number>`, for a message."""
 
 
 def read_starts(path: Path = STARTS_PATH) -> dict[str, Start]:
@@ -190,7 +198,13 @@ def read_starts(path: Path = STARTS_PATH) -> dict[str, Start]:
                 raise UserError(f"{where}: unreadable date {text!r}.") from None
             if precision not in START_PRECISIONS:
                 raise UserError(f"{where}: unknown date_precision {precision!r}.")
-        starts[incident_id] = Start(day, precision, line.number)
+            if (precision == "month" and day.day != 1) or (
+                precision == "year" and (day.month, day.day) != (1, 1)
+            ):
+                raise UserError(
+                    f"{where}: the date must be the first day of its {precision}."
+                )
+        starts[incident_id] = Start(day, precision, where)
     return starts
 
 
@@ -427,40 +441,54 @@ def event_start(incident: pd.Series, listed: Start | None) -> tuple[date, str] |
 
 
 def select_incidents(
-    files: Mapping[str, bytes], starts: Mapping[str, Start]
+    files: Mapping[str, bytes],
+    starts: Mapping[str, Start],
+    places: Mapping[str, Place],
 ) -> Selection:
     """Select the incidents of the scope from the two stored CSV files.
 
-    Reads nothing but `files` and `starts`: no network. An incident is in scope
-    when its date (see `event_start`) is on or after `SCOPE_START`, or when it
-    is in `starts`, and its receiver codes hold a European state or a code of
-    `REGION_CODES`. It is dropped when it has attribution rows and each one is
-    excluded (see `excluded_rows`); an incident with no attribution row is kept.
+    Reads nothing but `files`, `starts` and `places`: no network. An incident is
+    in scope when its date (see `event_start`) is on or after `SCOPE_START`, or
+    when it is in `starts`, and its receiver codes hold a European state or a
+    code of `REGION_CODES`, or it has a line in `places`. The line is a
+    fallback: when the receiver codes already hold such a code, the source
+    wins and the log names the line. It is dropped when it has attribution rows
+    and each one is excluded (see `excluded_rows`); an incident with no
+    attribution row is kept.
 
     Args:
         files: The bytes of the payloads, by name: `GLOBAL_NAME` and
             `ATTRIBUTION_NAME`.
-        starts: The lines of `curation/eurepoc_starts.csv`, by incident id.
+        starts: The lines of the list of starts, by incident id.
+        places: The lines of the list of places, by event id.
 
     Returns:
         The kept rows of the global file (strings), with the columns
-        `event_date` (`YYYY-MM-DD`) and `event_precision`, and the counts:
-        `no_date` (no start date and no end date), `in_scope`, `with_country`, `region_only`,
-        `every_initiator_excluded` and `kept`.
+        `event_date` (`YYYY-MM-DD`), `event_precision`, and `list_code` and
+        `list_place` (the line of `places` that the row takes, else empty), and
+        the counts: `no_date` (no start date and no end date), `in_scope`,
+        `with_country`, `region_only`, `every_initiator_excluded` and `kept`.
 
     Raises:
         KeyError: A file or a column is missing.
         UserError: A receiver row does not line up or has an unknown code, an
             initiator label is unknown, a date is unreadable, or `starts` names
-            an incident that the source does not have.
+            an incident that the source does not have, or `places` names an
+            incident that the source does not have.
     """
     incidents = read_csv(files[GLOBAL_NAME])
     unknown = sorted(set(starts) - set(incidents["incident_id"]))
     if unknown:
         raise UserError(
-            f"{STARTS_PATH.name} line {starts[unknown[0]].line}: the source has "
-            f"no incident {unknown[0]}."
+            f"{starts[unknown[0]].where}: the source has no incident {unknown[0]}."
         )
+    own = {
+        event_id.split(":", 1)[1]: listed
+        for event_id, listed in places.items()
+        if event_id.startswith(f"{EuRepoCSource.key}:")
+    }
+    if gone := sorted(set(own) - set(incidents["incident_id"])):
+        raise UserError(f"{own[gone[0]].where}: the source has no incident {gone[0]}.")
     attributions = read_csv(files[ATTRIBUTION_NAME])
     check_labels(attributions)
     receivers = [
@@ -472,15 +500,16 @@ def select_incidents(
         for _, row in incidents.iterrows()
     ]
     placed = [
-        event_start(row, starts.get(row["incident_id"]))
-        for _, row in incidents.iterrows()
+        event_start(row, starts.get(incident_id))
+        for (_, row), incident_id in zip(
+            incidents.iterrows(), incidents["incident_id"], strict=True
+        )
     ]
     has_date = pd.Series([found is not None for found in placed], index=incidents.index)
     in_period = pd.Series(
         [
-            found is not None
-            and (found[0] >= SCOPE_START or row["incident_id"] in starts)
-            for found, (_, row) in zip(placed, incidents.iterrows(), strict=True)
+            found is not None and (found[0] >= SCOPE_START or incident_id in starts)
+            for found, incident_id in zip(placed, incidents["incident_id"], strict=True)
         ],
         index=incidents.index,
     )
@@ -489,10 +518,29 @@ def select_incidents(
         [bool(found & (EUROPEAN_STATES | REGION_CODES)) for found in codes],
         index=incidents.index,
     )
+    fallback: list[Place | None] = []
+    for incident_id, near in zip(incidents["incident_id"], european, strict=True):
+        listed = own.get(incident_id)
+        if listed and near:
+            logger.warning(
+                "EuRepoC: %s: the source now gives a target for %s, remove the line.",
+                listed.where,
+                incident_id,
+            )
+        fallback.append(None if near else listed)
     country = pd.Series(
-        [bool(found & EUROPEAN_STATES) for found in codes], index=incidents.index
+        [
+            bool(found & EUROPEAN_STATES) or bool(f and f.code in EUROPEAN_STATES)
+            for found, f in zip(codes, fallback, strict=True)
+        ],
+        index=incidents.index,
     )
-    in_scope = in_period & european
+    in_scope = in_period & pd.Series(
+        [bool(near or f) for near, f in zip(european, fallback, strict=True)],
+        index=incidents.index,
+    )
+    incidents["list_code"] = [f.code if f else "" for f in fallback]
+    incidents["list_place"] = [f.place if f else "" for f in fallback]
     incidents["event_date"] = [
         found[0].isoformat() if found else "" for found in placed
     ]
@@ -925,6 +973,11 @@ def event_row(
         if code in EUROPEAN_STATES or code in REGION_CODES
     ]
     countries = list(dict.fromkeys(c for c, _ in european if c in EUROPEAN_STATES))
+    place = "; ".join(dict.fromkeys(name for _, name in european))
+    if incident["list_place"]:
+        code = incident["list_code"]
+        countries = [code] if code in EUROPEAN_STATES else []
+        place = incident["list_place"]
     start = date.fromisoformat(incident["event_date"])
     return {
         "event_id": make_event_id(EuRepoCSource.key, incident_id),
@@ -933,7 +986,7 @@ def event_row(
         "end_date": end_date(incident_id, incident["end_date"], start),
         "date_precision": incident["event_precision"],
         "countries": ";".join(countries),
-        "place": "; ".join(dict.fromkeys(name for _, name in european)),
+        "place": place,
         "lat": float("nan"),
         "lon": float("nan"),
         "geo_precision": "country" if countries else "region",
@@ -956,13 +1009,17 @@ class EuRepoCSource(EventSource):
 
     key = "eurepoc"
 
-    def __init__(self, starts_path: Path = STARTS_PATH) -> None:
-        """Set the curation file that `normalize` reads.
+    def __init__(
+        self, starts_path: Path = STARTS_PATH, places_path: Path = PLACES_PATH
+    ) -> None:
+        """Set the curation files that `normalize` reads.
 
         Args:
             starts_path: The CSV file of `read_starts`.
+            places_path: The CSV file of `read_places`.
         """
         self.starts_path = starts_path
+        self.places_path = places_path
 
     @override
     def extract(self) -> list[Payload]:
@@ -1017,9 +1074,13 @@ class EuRepoCSource(EventSource):
         Raises:
             KeyError: A file or a column is missing.
             UserError: See `select_incidents`, `incident_attribution`,
-                `incident_category` and `end_date`, and `read_starts`.
+                `incident_category` and `end_date`, `read_starts` and `read_places`.
         """
-        incidents = select_incidents(files, read_starts(self.starts_path)).incidents
+        incidents = select_incidents(
+            files,
+            read_starts(self.starts_path),
+            read_places(self.places_path),
+        ).incidents
         attributions = read_csv(files[ATTRIBUTION_NAME])
         by_incident = dict(tuple(attributions.groupby("incident_id")))
         empty = attributions.iloc[0:0]

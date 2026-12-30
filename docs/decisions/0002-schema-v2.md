@@ -248,7 +248,9 @@ says: the type is not known. It is a new allowed value, so the data version is
 2026-12-30: issue #551 let five EuRepoC campaigns that start before 2022 into the
 data, listed by id in `curation/eurepoc_starts.csv`: one row is one incident or
 one campaign, and these five were still active in 2022. A rule on the end date
-would miss three of them and add two attacks of 2017 and 2020. The same issue
+would miss three of them and add two attacks of 2017 and 2020. One of them,
+1669, takes the start that its title gives, October 2022, because its start date
+in the source, 1 January 2001, contradicts that title. The same issue
 dates a EuRepoC incident that has an end date and no start date to the 1st of
 the month of its end date, with the precision `month`: `day` would claim a start
 day that the source does not record. The row `date` says so.
