@@ -7,7 +7,6 @@ import struct
 import subprocess
 import sys
 import tomllib
-from operator import attrgetter
 from pathlib import PurePosixPath
 from types import SimpleNamespace
 
@@ -22,10 +21,10 @@ from tracker import clock
 from tracker.addresses import DASHBOARD_URL, PRIVACY_CONTACT, SITE_URL
 from tracker.display import charts, i18n, layers, site
 from tracker.display.design import theme_colours
+from tracker.display.labels import LIGHT_PALETTE
 from tracker.display.pages import INCIDENTS_PATH, MAP_PATH, PROJECT_SENTENCE, WARNING
 from tracker.display.site_charts import THEME_CONTROL_ID, table_html
 from tracker.display.texts import (
-    SITE_NAME,
     latest_caption,
     latest_heading,
     map_notes,
@@ -71,12 +70,14 @@ def test_the_build_writes_a_page_for_each_language_and_the_files_that_they_read(
 
 
 @pytest.mark.parametrize(
-    ("code", "locale"), [("en", "en_GB"), ("fr", "fr_FR")], ids=["en", "fr"]
+    ("folder", "locale"),
+    [("", "en_GB"), ("en/", "en_GB"), ("fr/", "fr_FR")],
+    ids=["root", "en", "fr"],
 )
 def test_the_head_tags_of_a_link_preview_come_before_the_end_of_the_head_within_300_kb(
-    built, code, locale
+    built, folder, locale
 ):
-    text = (built / code / "index.html").read_text(encoding="utf-8")
+    text = (built / folder / "index.html").read_text(encoding="utf-8")
     end = text.index("</head>")
     head = text[:end]
 
@@ -84,7 +85,7 @@ def test_the_head_tags_of_a_link_preview_come_before_the_end_of_the_head_within_
     for tag in (
         '<meta property="og:title"',
         '<meta property="og:description"',
-        f'<meta property="og:url" content="{SITE_URL}{code}/">',
+        f'<meta property="og:url" content="{SITE_URL}{folder}">',
         f'<meta property="og:image" content="{site.preview_url()}">',
         f'<meta property="og:locale" content="{locale}">',
         '<meta name="twitter:card" content="summary_large_image">',
@@ -214,20 +215,17 @@ def test_the_preview_image_is_a_1200_by_630_png_under_300_kb(built):
     assert len(data) < 300_000
 
 
-def test_the_preview_image_holds_the_light_page_text_primary_and_link_colours():
+def test_the_preview_image_holds_the_light_band_page_and_text_colours_and_the_colours_of_its_domains():
     with Image.open(site.PREVIEW_SOURCE) as image:
         palette = {
             "#{:02x}{:02x}{:02x}".format(*colour)
             for _, colour in image.convert("RGB").getcolors(maxcolors=1_000_000)
         }
 
-    wanted = {
-        colour.lower()
-        for colour in attrgetter("page", "text", "primary", "link")(
-            theme_colours(False)
-        )
-    }
-    assert wanted <= palette
+    light = theme_colours(False)
+    drawn = {colour for domain, colour in LIGHT_PALETTE.items() if domain != "maritime"}
+    wanted = {light.sidebar, light.page, light.text} | drawn
+    assert {colour.lower() for colour in wanted} <= palette
 
 
 def test_the_preview_address_has_a_query_string_that_changes_with_the_image(
@@ -557,13 +555,23 @@ PAGES = [
 ]
 
 
-@pytest.mark.parametrize(("code", "folder"), PAGES)
-def test_each_page_gives_the_site_name_as_the_alternative_text_of_its_preview_image(
-    built, code, folder
+@pytest.mark.parametrize("folder", ["", "en/privacy/"])
+def test_each_page_gives_the_size_of_its_preview_image_and_says_what_it_shows(
+    built, folder
 ):
-    text = (built / code / folder / "index.html").read_text(encoding="utf-8")
+    text = (built / folder / "index.html").read_text(encoding="utf-8")
 
-    assert f'<meta property="og:image:alt" content="{html.escape(SITE_NAME)}">' in text
+    assert '<meta property="og:image:width" content="1200">' in text
+    assert '<meta property="og:image:height" content="630">' in text
+    assert '<meta property="og:image:alt" content="Map of Europe ' in text
+
+
+def test_the_french_page_says_in_french_what_its_preview_image_shows(
+    real_french_catalogue, built
+):
+    text = (built / "fr" / "index.html").read_text(encoding="utf-8")
+
+    assert '<meta property="og:image:alt" content="Carte de l’Europe ' in text
 
 
 def control_of(text):

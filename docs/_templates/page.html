@@ -5,8 +5,9 @@
   <meta property="og:site_name" content="{{ project|e }}">
   <meta property="og:type" content="website">
   <meta property="og:description" content="{{ preview_description|e }}">
-  <meta property="og:image" content="{{ preview_image|e }}">
-  <meta property="og:image:alt" content="{{ project|e }}">
+  {%- for name, value in preview_tags.items() %}
+  <meta property="{{ name }}" content="{{ value|e }}">
+  {%- endfor %}
   <meta name="twitter:card" content="summary_large_image">
   {%- if pageurl %}
   <meta property="og:url" content="{{ pageurl|e }}">

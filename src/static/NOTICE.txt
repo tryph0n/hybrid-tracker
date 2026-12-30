@@ -52,11 +52,18 @@ Source: made for this project from fonts/AtkinsonHyperlegibleNext-wght.woff2.
 Licence: Apache 2.0, the licence of the code. The OFL of the font does not cover a document made with it (fonts/OFL-AtkinsonHyperlegibleNext.txt, clause 5).
 Made again with: uv run --with fonttools==4.62.1 --with brotli==1.2.1 python scripts/make_logo.py
 
-preview.png: the image of a shared link (og:image), 1200 x 630 pixels, with the name of the site, the first sentence of the description of the NonCommercial dataset card and the address of the site, drawn with the letters of Atkinson Hyperlegible Next (weight 700 and 400) in 16 colours, in the light theme: the page, text, primary and link colours of the light theme from .streamlit/config.toml.
-Source: made for this project from fonts/AtkinsonHyperlegibleNext-wght.woff2.
-Licence: Apache 2.0, the licence of the code. The OFL of the font does not cover a document made with it (fonts/OFL-AtkinsonHyperlegibleNext.txt, clause 5).
+preview.png: the image of a shared link (og:image), 1200 x 630 pixels, in the colours of the light theme: the name of the site and a map of Europe with points in the colour of their domain. The letters are Atkinson Hyperlegible Next at weight 700.
+Licence of the image: CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/, not the licence of the code: its points come from https://huggingface.co/datasets/sam-bot/europe-hybrid-incidents-nc, version 2.13.1; two of the sources of the points, EuRepoC and the Cyber Events Database, are for non-commercial use only.
+Sources of the points:
+- Lucas Alaniz Pintos, European Observatory of Drone Incidents (EODI), https://droneobservatory.eu. CC BY 4.0. Coordinates that the source lacks come from GeoNames, https://www.geonames.org, CC BY 4.0.
+- Bart Schuurman, Russian Operations Against Europe Dataset, 2022-2025, Harvard Dataverse, V4. CC BY 4.0.
+- Zettl-Schabath, K., et al. (2025). Global Dataset of Cyber Incidents (Version 1.3.2). European Repository of Cyber Incidents (EuRepoC), https://doi.org/10.5281/zenodo.14965395. CC BY-NC 4.0.
+- University of Maryland, Center for Governance of Technology and Systems (GoTech), Cyber Events Database, https://cybereventsdatabase.org. Cite: Harry, C., & Gallagher, N. (2018). Classifying cyber events. Journal of Information Warfare, 17(3), 17-31. Non-commercial use, by written permission of 2 December 2026.
+Change: an incident with coordinates is at its place, and the incidents of one place and one domain are one point. The other incidents are one point for each country and domain, with its centre inside the country. Such a point gives the country, not a place. An incident of several countries counts in each of them. A larger point is more incidents; the country points have a smaller scale than the places. Not drawn: 3 places outside the frame of the countries map (Canary Islands), 3 places on Cyprus and 1 on no land of the image (Melilla); 38 incidents with no coordinates and no country; Ukraine (4 incidents) and the United States (7), whose incidents show in the other countries that they name. Every country point has room (reasons in scripts/make_preview.py).
+Source of the land: countries-57ad795c71bf.geojson, and the north of Cyprus and the centres of the countries from the source of that file (Natural Earth, public domain, see its entry).
+The OFL of the font does not cover a document made with it (fonts/OFL-AtkinsonHyperlegibleNext.txt, clause 5).
 Made again with: uv run --with fonttools==4.62.1 python scripts/make_preview.py
-Draw it again when SITE_NAME, SITE_URL, the first sentence of INTRO["nc"] or one of the four light colours (page, text, primary, link) changes. A test fails when one of these colours is not in the image; no check catches a changed text.
+Draw it again when SITE_NAME, one of the light colours (band, page, text, border), the colour of a domain or the size of the points of the map changes. A test fails when the band, page or text colour, or the colour of a domain that has a point, is not in the image; no check catches the other changes.
 
 favicon.svg: the initials "EH" in white letter paths on a #606AD6 square with round corners and a thin white inset outline, drawn by hand for this project.
 Source: made for this project.

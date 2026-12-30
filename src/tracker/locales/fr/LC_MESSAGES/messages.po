@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 14:18+0100\n"
+"POT-Creation-Date: 2026-12-30 15:11+0100\n"
 "PO-Revision-Date: 2026-12-23 00:28+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -1995,7 +1995,7 @@ msgstr ""
 "événement sous « %(none)s » : ses parts ne se comparent donc pas à celles"
 " d’une source qui liste aussi les autres incidents."
 
-#: src/app/where.py:77 src/tracker/display/site.py:718
+#: src/app/where.py:77 src/tracker/display/site.py:753
 msgid "Where"
 msgstr "Où"
 
@@ -3929,49 +3929,55 @@ msgstr ""
 "Les politiques citées ici ont été lues le {date}. Chaque politique peut "
 "changer ensuite, et ce texte ne suit pas ces changements."
 
-#: src/tracker/display/site.py:423
+#: src/tracker/display/site.py:338
+msgid "Map of Europe with coloured dots: each colour is a kind of hybrid incident"
+msgstr ""
+"Carte de l’Europe avec des points de couleur : chaque couleur est un type "
+"d’incident hybride"
+
+#: src/tracker/display/site.py:458
 #, python-format
 msgid "Also on the dashboard map: %(links)s"
 msgstr "Aussi sur la carte du tableau de bord : %(links)s"
 
-#: src/tracker/display/site.py:484
+#: src/tracker/display/site.py:519
 #, python-format
 msgid "(%(count)d records)"
 msgstr "(%(count)d enregistrements)"
 
-#: src/tracker/display/site.py:590
+#: src/tracker/display/site.py:625
 msgid "System"
 msgstr "Système"
 
-#: src/tracker/display/site.py:591
+#: src/tracker/display/site.py:626
 msgid "Light"
 msgstr "Clair"
 
-#: src/tracker/display/site.py:592
+#: src/tracker/display/site.py:627
 msgid "Dark"
 msgstr "Sombre"
 
-#: src/tracker/display/site.py:597
+#: src/tracker/display/site.py:632
 msgid "Theme"
 msgstr "Thème"
 
-#: src/tracker/display/site.py:749
+#: src/tracker/display/site.py:784
 msgid "List the incidents on the map"
 msgstr "Lister les incidents de la carte"
 
-#: src/tracker/display/site.py:758
+#: src/tracker/display/site.py:793
 msgid "Use two fingers to move the map"
 msgstr "Utilisez deux doigts pour déplacer la carte"
 
-#: src/tracker/display/site.py:778
+#: src/tracker/display/site.py:813
 msgid "Open the dashboard"
 msgstr "Ouvrir le tableau de bord"
 
-#: src/tracker/display/site.py:779
+#: src/tracker/display/site.py:814
 msgid "The dashboard can take about one minute to open."
 msgstr "Le tableau de bord peut mettre environ une minute à s’ouvrir."
 
-#: src/tracker/display/site.py:780
+#: src/tracker/display/site.py:815
 msgid ""
 "This page is a summary. Only the dashboard has the filters, the table of "
 "incidents with its search and its detail panel, the pages by country and "

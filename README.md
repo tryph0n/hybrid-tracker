@@ -188,6 +188,10 @@ To report a vulnerability, read the [security policy](https://github.com/tryph0n
 Code: Copyright 2026 Samy Antoine SAAD, licensed under the Apache License,
 Version 2.0 (see [LICENSE](https://github.com/tryph0n/hybrid-tracker/blob/main/LICENSE)).
 
+The preview image `src/static/preview.png` is not under the licence of the code:
+it shows data of the NonCommercial dataset, so it is under CC BY-NC 4.0
+([credits](https://github.com/tryph0n/hybrid-tracker/blob/main/src/static/NOTICE.txt)).
+
 Data in the two public datasets: derived from the sources below and distributed
 under their licences (CC BY 4.0, or CC BY-NC 4.0 for the NonCommercial dataset;
 the Cyber Events Database is in the NonCommercial dataset by written

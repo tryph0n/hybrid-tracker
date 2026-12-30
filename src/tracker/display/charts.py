@@ -1065,7 +1065,7 @@ def countries_map_config(base_path: str) -> dict[str, Any]:
     return config
 
 
-def _project(lon: float, lat: float) -> tuple[float, float]:
+def project(lon: float, lat: float) -> tuple[float, float]:
     """The point on the conic conformal projection of the `europe` scope.
 
     The parallels are 0 and 60 degrees and the rotation is 15 degrees east.
@@ -1084,11 +1084,11 @@ def _projected_size(box: Box) -> tuple[float, float]:
     west, south, east, north = box
     steps = range(EDGE_SAMPLES + 1)
     points = [
-        _project(west + (east - west) * i / EDGE_SAMPLES, lat)
+        project(west + (east - west) * i / EDGE_SAMPLES, lat)
         for i in steps
         for lat in (south, north)
     ] + [
-        _project(lon, south + (north - south) * i / EDGE_SAMPLES)
+        project(lon, south + (north - south) * i / EDGE_SAMPLES)
         for i in steps
         for lon in (west, east)
     ]
