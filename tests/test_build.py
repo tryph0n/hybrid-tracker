@@ -723,18 +723,20 @@ def test_a_merge_line_of_a_gone_cedb_row_gives_a_warning_and_the_build_ends(
     assert cluster[leiden] == cluster[eodi] == eodi
 
 
-def test_a_merge_line_of_a_source_with_no_clean_table_does_not_stop_the_build(
-    store, tmp_path, curation_dir
+@pytest.mark.parametrize("missing", ["eurepoc", "cedb"])
+def test_a_merge_line_of_a_source_with_no_clean_table_is_ignored_with_no_warning(
+    store, tmp_path, curation_dir, caplog, missing
 ):
     eodi = fixture_events("eodi")["event_id"].iloc[0]
-    eurepoc = fixture_events("eurepoc")["event_id"].iloc[0]
-    (store.backend.root / clean_path("eurepoc")).unlink()
-    write_curation(curation_dir, "merges.csv", (eodi, eurepoc))
+    absent = fixture_events(missing)["event_id"].iloc[0]
+    (store.backend.root / clean_path(missing)).unlink()
+    write_curation(curation_dir, "merges.csv", (eodi, absent))
 
     build.build(store, tmp_path / "out")
 
     events = pd.read_parquet(tmp_path / "out" / "nc" / "events.parquet")
     assert events.set_index("event_id").loc[eodi, "n_sources"] == 1
+    assert not [message for message in caplog.messages if "merges.csv" in message]
 
 
 def test_the_open_clusters_use_no_row_of_a_nc_source(
