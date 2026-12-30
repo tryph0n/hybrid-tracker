@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 13:24+0100\n"
+"POT-Creation-Date: 2026-12-30 13:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2678,7 +2678,7 @@ msgid "Sources in this cluster"
 msgstr ""
 
 #: src/tracker/display/labels.py:119
-msgid "First source of the cluster"
+msgid "Main record of the incident"
 msgstr ""
 
 #: src/tracker/display/labels.py:126

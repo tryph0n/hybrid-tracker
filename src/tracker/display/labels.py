@@ -116,7 +116,7 @@ FIELD_LABELS = {
     "url": lazy_gettext("Link"),
     "cluster_id": lazy_gettext("Incident id"),
     "n_sources": lazy_gettext("Sources in this cluster"),
-    "is_canonical": lazy_gettext("First source of the cluster"),
+    "is_canonical": lazy_gettext("Main record of the incident"),
 }
 """The word for each published column, in the table of an incident, its detail, the
 hover of its map place, the filters and the tables of the codes."""
