@@ -30,8 +30,18 @@ state, for example "Europe", and `countries` is empty, except for one row,
 France. Two more CEDB rows come in because a CEDB target in Greenland now counts
 in Denmark (`countries` `DK`, `place` "Greenland"). In the same way, a CEDB
 target in Gibraltar, the Isle of Man or Guernsey counts in the United Kingdom.
-`place` keeps the name of the source. The columns and the tables do not change.
-The tag `v2.14.0` is on the commit of the first upload.
+`place` keeps the name of the source.
+
+An incident can now hold several CEDB rows. Before, a cluster held at most one row
+of each source. A person of the project joined, line by line, the rows that record
+one cyber incident, so the number of incidents goes down: 1,867 in place of 1,969
+on the data of 30 December 2026. `n_sources` counts the sources, so it can be lower
+than the number of rows with one `cluster_id`. The canonical row of an incident
+with CEDB rows only is the earliest one. The `cluster_id` of the
+joined rows changes, so do not compare it with an older version. To count
+incidents, still count the rows where `is_canonical` is true.
+
+The columns and the tables do not change. The tag `v2.14.0` is on the commit of the first upload.
 
 ### 2.13.1
 

@@ -26,8 +26,9 @@ card lists. To read a tag, use the file names of that tag.
 
 A new allowed value of `category`: `undetermined_cyber_event`, in the domain
 `cyber`. This dataset holds no row with it, because it has no CEDB and no
-EuRepoC rows. Its tables and columns do not change. The tag `v2.14.0` is on the
-commit of the first upload.
+EuRepoC rows. The NonCommercial dataset now joins several CEDB rows in one incident;
+the clusters of this dataset do not change. Its tables and columns do not change.
+The tag `v2.14.0` is on the commit of the first upload.
 
 ### 2.13.1
 

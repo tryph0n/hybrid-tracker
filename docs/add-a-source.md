@@ -277,7 +277,7 @@ request that gives the reason:
 
 | File | What a line does | Takes effect at |
 | --- | --- | --- |
-| `merges.csv` | Joins two events that record one incident, with the reason | the next build |
+| `merges.csv` | Joins two events that record one incident, with the reason. Only CEDB can have [several rows in one incident](decisions/0004-deduplication.md#one-cyber-incident) | the next build |
 | `splits.csv` | Separates two events that the match rule joins, with the reason | the next build |
 | `actors.csv` | Gives the country of a threat group that the MISP galaxy leaves without one, with the page and its exact words | the next build |
 | `eurepoc_starts.csv` | Keeps a EuRepoC campaign that starts before 2022 but was active later, and, with a date and a precision, sets the start of an incident from its title, with the reason | the next ingest of `eurepoc` |

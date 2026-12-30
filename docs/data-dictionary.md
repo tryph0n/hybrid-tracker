@@ -132,8 +132,8 @@ does not say where in the region the event took place.
 
 ## Cluster columns
 
-Two sources can record the same incident. The rows of one incident form a cluster,
-and three columns describe it:
+Two sources can record the same incident, and one source can record it in several
+rows. The rows of one incident form a cluster, and three columns describe it:
 
 {{ cluster_columns_table }}
 
@@ -145,7 +145,10 @@ Two rows of different sources join one cluster when all of these are true:
 - Both have coordinates, less than 25 km apart, or the place of one is in the title
   of the other and the two titles are similar.
 
-The project corrects some pairs by hand. The domain is not a condition, because
+The project corrects some pairs by hand. It also joins by hand the rows of the
+[Cyber Events Database](sources.md) (CEDB) that record one incident, with each
+other or with a row of another source. So a cluster can hold several CEDB rows, and at
+most one row of each other source. The domain is not a condition, because
 two sources can put one incident in two domains. [Decision record
 0004](decisions/0004-deduplication.md) gives the reasons and the measures.
 
@@ -159,10 +162,19 @@ To count incidents:
 The rows of one cluster can also differ in status or attribution. The canonical row
 gives the incident its id, not the right value of the other fields.
 
+For an incident with several CEDB rows, no column gives the number of records or the
+period. Get them from the rows that share its `cluster_id`:
+
+- The number of records is the number of these rows. `n_sources` counts the sources.
+- For the first and the last day, take the rows that have the `source` of the canonical
+  row. The first day is the earliest `date`: it is the `date` of the canonical row. The
+  last day is the latest `end_date`, or `date` when `end_date` is empty.
+
 To keep a reference to an incident, store an `event_id`, not a `cluster_id`. The
 `cluster_id` of an incident can change from one data run to the next:
 
 - when a row of another source joins the cluster and becomes the canonical row;
+- when an earlier CEDB row joins an incident of CEDB rows only;
 - when the canonical row leaves the cluster, or gets a new `event_id` (the
   `event_id` of a Leiden row changes with its text);
 - when the project changes the join rule, the order of the sources or a correction
