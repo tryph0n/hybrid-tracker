@@ -81,7 +81,7 @@ function noteMapError(error) {
  *
  * - `status`: the sign of loading over the map, or the text in the place of the map.
  * - `figure`: what a screen reader finds, once. It holds `plot`, the element of plotly.js,
- *   and a picture over it: `cover` during a draw, `paper` during a print.
+ *   and a picture over it: `cover` during a draw, or the one in `paper` during a print.
  */
 class PointsMap {
   constructor(parent) {
@@ -114,6 +114,9 @@ class PointsMap {
     // Not `requestFullscreen`: an iPhone has it for videos only.
     this.dialog.addEventListener("close", () => this.shrink());
     this.box = document.createElement("div");
+    // Streamlit prints the card of a chart on one page, with its title. It finds the chart
+    // by this class.
+    this.box.className = "stPrintGraphic";
     this.box.append(this.place, this.dialog);
     parent.append(this.box);
     this.button = {
@@ -129,7 +132,7 @@ class PointsMap {
     this.listening = new AbortController();
     const { signal } = this.listening;
     window.addEventListener("beforeprint", () => this.print(), { signal });
-    window.addEventListener("afterprint", () => this.paper?.remove(), { signal });
+    window.addEventListener("afterprint", () => this.endPrint(), { signal });
   }
 
   /** Show new data. During a draw they wait, and only the last ones are drawn. */
@@ -339,10 +342,63 @@ class PointsMap {
     return picture;
   }
 
-  /** Give a print its map: the browser prints a canvas of WebGL empty. */
+  /**
+   * Give a print its map: the browser prints a canvas of WebGL empty.
+   *
+   * The script does not know the width of the paper. So `paper` takes the place of the
+   * map, and the browser gives the picture in it the scale of that place, never above 1.
+   * The map keeps its size under it: plotly.js must not draw it again for the paper.
+   */
   print() {
+    const { width, height } = this.size();
     // During a draw, the cover is there. With the text of a failure, there is no map.
-    if (this.map && this.size().width && !this.cover) this.paper = this.picture();
+    if (!this.map || !width || this.cover) return;
+    const picture = this.picture();
+    // `tan(atan2(a, b))` is a / b: not all browsers divide a length by a length.
+    const scale = (place, side) => `tan(atan2(${place}, ${side}px))`;
+    Object.assign(picture.style, {
+      inset: "0 auto auto 0",
+      width: `${width}px`,
+      height: `${height}px`,
+      transformOrigin: "0 0",
+      transform: `scale(min(${scale("100cqw", width)}, ${scale("100cqh", height)}))`,
+    });
+    // The button of the source text has its look on a screen only. On the paper it is one
+    // more line over the points.
+    for (const button of picture.querySelectorAll("summary")) {
+      button.style.display = "none"; // With no such element, the browser writes a word.
+    }
+    this.paper = document.createElement("div");
+    Object.assign(this.paper.style, {
+      position: "relative",
+      containerType: "size",
+      maxWidth: `${width}px`,
+      maxHeight: "100%",
+      aspectRatio: `${width} / ${height}`,
+    });
+    picture.before(this.paper);
+    this.paper.append(picture);
+    this.figure.style.overflow = "hidden";
+    // A browser prints a fixed element on each page. Chromium then loses the places of the
+    // entries of the legend.
+    this.dialog.style.position = "absolute";
+    Object.assign(this.plot.style, {
+      position: "absolute",
+      width: `${width}px`,
+      height: `${height}px`,
+      opacity: 0, // Not `display`: the focus stays on a button of the map.
+    });
+  }
+
+  /** Put the map back in its place after a print. */
+  endPrint() {
+    if (!this.paper) return;
+    this.paper.remove();
+    this.paper = undefined;
+    this.figure.style.overflow = "";
+    this.dialog.style.position = "";
+    Object.assign(this.plot.style, { position: "", width: "", opacity: "" });
+    this.arrange();
   }
 
   /**

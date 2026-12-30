@@ -11,17 +11,17 @@ import json
 import math
 import re
 import time
-import zlib
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from itertools import groupby
 from pathlib import Path
 from typing import Any
 
+import pypdfium2
 import pytest
 from checks import background_of, colour_of, watch
-from PIL import Image, ImageChops
-from plain_map import HOST, MAP, WAIT_MS, answer_map_file, hover_at, named_style
+from PIL import Image, ImageChops, ImageFilter
+from plain_map import HOST, LAND, MAP, WAIT_MS, answer_map_file, hover_at, named_style
 from playwright.sync_api import Browser, FloatRect, Page, Request, Route, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
@@ -537,36 +537,42 @@ def note_times(page: Page) -> None:
     }""")
 
 
-def printed_images(paper: bytes, width: int, height: int) -> list[Image.Image]:
-    """The images of this size in a PDF of Chromium."""
-    head = rb"/Width %d\s/Height %d\s/ColorSpace \[[^]]*\][^>]*>>\s*stream\r?\n"
-    starts = [found.end() for found in re.finditer(head % (width, height), paper)]
-    return [
-        Image.frombytes(
-            "RGB", (width, height), zlib.decompressobj().decompress(paper[start:])
-        )
-        for start in starts
-    ]
+def printed_maps(paper: bytes) -> list[Image.Image]:
+    """The part of each printed page where the land of the map shows."""
+    maps = []
+    for sheet in pypdfium2.PdfDocument(paper):
+        page = sheet.render(scale=2).to_pil().convert("RGB")
+        other = ImageChops.difference(page, Image.new("RGB", page.size, LAND))
+        land = other.convert("L").point(lambda value: 255 if value == 0 else 0)
+        # The edge of a letter can have the colour of the land, but only for a few pixels.
+        if box := land.filter(ImageFilter.MinFilter(9)).getbbox():
+            maps.append(page.crop(box))
+    return maps
 
 
-def colours_in_the_middle(picture: Image.Image) -> list[tuple[int, Any]]:
-    """The number of pixels of each colour, with no button and no text over the map."""
-    middle = picture.crop((0, 100, picture.width, 400))
-    return sorted(middle.getcolors(picture.width * picture.height) or [])
+def colours_of(picture: Image.Image, pixels: int = 1) -> set[Any]:
+    """The colours that at least this number of pixels have."""
+    colours = picture.getcolors(picture.width * picture.height) or []
+    return {colour for count, colour in colours if count >= pixels}
 
 
-def test_a_printed_page_shows_the_map_and_leaves_no_picture_of_it(page, address):
+def test_a_printed_page_shows_the_whole_map_and_leaves_no_picture_of_it(page, address):
     page.goto(address)
     shows(page, AIR_AND_SABOTAGE)
     canvas = page.locator(".maplibregl-canvas")
     seen = Image.open(io.BytesIO(canvas.screenshot())).convert("RGB")
-    size = page.evaluate(f"[{MAP}.getCanvas().width, {MAP}.getCanvas().height]")
 
-    paper = page.pdf(print_background=True)
+    # Chromium makes a page that is too wide up to two times smaller. A map that keeps its
+    # size is still wider than this paper then.
+    paper = page.pdf(print_background=True, width="300px", height="1000px")
 
-    # The screenshot can start one pixel higher, so the colours are compared.
-    maps = [colours_in_the_middle(one) for one in printed_images(paper, *size)]
-    assert colours_in_the_middle(seen) in maps
+    [printed] = printed_maps(paper)
+    shape = seen.width / seen.height
+    assert printed.width / printed.height == pytest.approx(shape, rel=0.03)
+    # The first row of the screenshot can be the one above the map.
+    land_and_discs = colours_of(seen.crop((0, 100, seen.width, 400)), pixels=100)
+    assert len(land_and_discs) > 1
+    assert land_and_discs <= colours_of(printed)
     expect(canvas).to_have_count(1)
 
 
