@@ -36,7 +36,8 @@ records what each source states, and it holds to these rules:
   the NonCommercial dataset only. The code makes the split, and tests check it
   ([record 0003](https://hybrid-tracker.readthedocs.io/en/latest/decisions/0003-storage.html)).
 - **One incident, counted once across sources.** Rows of different sources that
-  record one incident are joined, and rows of one source are not. The rule was
+  record one incident are joined. Rows of one source are not, except rows of the
+  Cyber Events Database, which a person joins by hand. The match rule was
   measured on a labelled sample of 130 pairs of EODI and Leiden rows from late
   2025. Alone, it joins 30 pairs, 19 of them right, and finds 19 of the 22 true
   matches. With the corrections by hand, it finds all 11 Leiden rows that have a
@@ -75,7 +76,7 @@ disinformation cases, one row per case, with no event, in both datasets.
 |---|---|---|---|
 | [European Observatory of Drone Incidents](https://droneobservatory.eu) | Drone incidents in Europe | Daily refresh | CC BY 4.0 |
 | [Russian Operations Against Europe Dataset, 2022-2025](https://doi.org/10.7910/DVN/TQ0FMQ) | Operations that the author of the dataset judges Russian | Frozen snapshot | CC BY 4.0 |
-| [EuRepoC, Global Dataset of Cyber Incidents](https://doi.org/10.5281/zenodo.14965395) | Cyber incidents with a European target since 2022, in the NonCommercial dataset only | Frozen snapshot | CC BY-NC 4.0 |
+| [EuRepoC, Global Dataset of Cyber Incidents](https://doi.org/10.5281/zenodo.14965395) | Cyber incidents with a European target since 2022, and the cyber campaigns that began earlier and were still active in 2022, in the NonCommercial dataset only | Frozen snapshot | CC BY-NC 4.0 |
 | [University of Maryland, Cyber Events Database](https://cybereventsdatabase.org) | Cyber events with a European target since 2022, in the NonCommercial dataset only | Monthly refresh | Non-commercial use, by written permission of 2 December 2026 |
 | [Stanford GNSS interference](https://rfi.stanford.edu) | Daily share of aircraft with a low navigation integrity category, by H3 cell (a context table, in the NonCommercial dataset only). Source: Stanford GPS Lab, rfi.stanford.edu. | Daily refresh | CC BY-NC 4.0 |
 | [EUvsDisinfo, Disinfo Database](https://euvsdisinfo.eu/) | Cases of pro-Kremlin disinformation that EUvsDisinfo records since 2022, one row per case (a context table, not events; the countries are those that the claim is about). Source: EUvsDisinfo, East StratCom Task Force of the EEAS. | Daily refresh | Reuse authorised with acknowledgement of the source (EEAS legal notice) |

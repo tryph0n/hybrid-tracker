@@ -254,7 +254,8 @@ Each record holds the reason and the alternatives rejected.
 - [Record 0003](decisions/0003-storage.md): three Hugging Face stores, two
   licence families and keyless access through Trusted Publishers.
 - [Record 0004](decisions/0004-deduplication.md): rows of different sources
-  that match make a cluster, which counts as one incident.
+  that match make a cluster, which counts as one incident. A person joins the rows
+  of one cyber incident by hand.
 - [Record 0005](decisions/0005-pages-and-design.md): Streamlit stays the front
   end, with the design and wording rules for the pages.
 - [Record 0008](decisions/0008-no-news-pipeline.md): the project builds no news

@@ -39,6 +39,15 @@ table.
 - Terrorism and common crime with no link to a state stay out. Reason: they are
   another subject.
 
+- The scope starts on 1 January 2022 (`SCOPE_START`). One exception: a EuRepoC
+  incident that began before it and was still active in 2022 is in the data when
+  `curation/eurepoc_starts.csv` lists it, with its own start date. Reason: such a
+  campaign is one incident of the scope, and a rule on the end date would add
+  attacks that ended before 2022. The charts start their bars on `SCOPE_START`:
+  these incidents count in the totals and in the lists, and a note under the
+  chart gives their number. Reason: four incidents would add 55 months, nearly
+  all empty, to the date axis.
+
 ### State link
 
 - A state link is a statement by a source. The project never infers a state from
@@ -72,11 +81,11 @@ column order is the order of this table.
 | --- | --- | --- | --- | --- |
 | 1 | `event_id` | text, `<source>:<native id>`, unique | required | `eodi:EODI-2024-00003` |
 | 2 | `source` | text, key of the source registry | required | `eodi` |
-| 3 | `date` | date `YYYY-MM-DD`, event start | required | `2024-12-23` |
+| 3 | `date` | date `YYYY-MM-DD`, event start; for a EuRepoC incident with no start date, the 1st of the month of its end date | required | `2024-12-23` |
 | 4 | `end_date` | date `YYYY-MM-DD`, end of a campaign | optional | `2025-02-14` |
 | 5 | `date_precision` | `day`, `approximate`, `month` | required | `day` |
 | 6 | `countries` | ISO 3166-1 alpha-2 codes joined by ";", empty for open sea | optional | `AT;DE` |
-| 7 | `place` | text, as the source gives it | optional | `Vught, Netherlands` |
+| 7 | `place` | text, as the source gives it; for some CEDB and EuRepoC rows that name no target country, the area that a person of the project read in the source text (`curation/cyber_places.csv`) | optional | `Vught, Netherlands` |
 | 8 | `lat` | decimal degrees | optional | `51.65333` |
 | 9 | `lon` | decimal degrees | optional | `5.2875` |
 | 10 | `geo_precision` | `exact`, `place`, `country`, `sea` | required | `exact` |
@@ -140,7 +149,7 @@ categories.
 | `sabotage` | `sabotage`, `arson` |
 | `violence` | `bomb_or_threat`, `assassination` |
 | `maritime` | `cable_or_pipeline_damage`, `vessel_incident` |
-| `cyber` | `service_disruption`, `intrusion`, `data_theft_or_leak` |
+| `cyber` | `service_disruption`, `intrusion`, `data_theft_or_leak`, `undetermined_cyber_event` |
 | `information` | `influence_operation`, `symbolic_vandalism` |
 | `espionage` | `reconnaissance` |
 | `other` | `instrumentalised_migration`, `unclassified` |
@@ -166,6 +175,11 @@ RS SK SI ES SE CH GB VA.
   covered by ACLED and UCDP.
 - Russia and Belarus are not in the list. Reason: they are tracked actor states.
 - Turkey and the Caucasus states are not in the list.
+- A CEDB target in Greenland counts in Denmark (`DK`), and a CEDB target in Gibraltar, the
+  Isle of Man or Guernsey counts in the United Kingdom (`GB`). The list keeps its
+  43 states, and `place` keeps the name that the source gives. Reason: each of
+  these territories is governed by a state of the list, and the source names the
+  territory, not the state.
 
 ### Versioning
 
@@ -235,3 +249,33 @@ Russia. Several "Disruption" rows describe the same events as EODI rows. #94
 a source records as the country of origin of the group that it names. The rule
 does not change: the new bullet names a case that the first bullet already
 covers.
+
+2026-12-30: issue #551 added the category `undetermined_cyber_event` to the
+domain `cyber`, with the label "Cyber event of unknown type". CEDB rows with the
+event type `Undetermined` and EuRepoC incidents with the incident type "Not
+available" and no other type now come in with it. Reason: `intrusion` would be
+wrong for a denial of service, and `unclassified` belongs to the domain `other`,
+so the rows would leave the cyber counts. The category says what the source
+says: the type is not known. It is a new allowed value, so the data version is
+2.14.0 (decision record 0007).
+
+2026-12-30: issue #551 let five EuRepoC campaigns that start before 2022 into the
+data, listed by id in `curation/eurepoc_starts.csv`: one row is one incident or
+one campaign, and these five were still active in 2022. A rule on the end date
+would miss three of them and add two attacks of 2017 and 2020. One of them,
+1669, takes the start that its title gives, October 2022, because its start date
+in the source, 1 January 2001, contradicts that title. The same issue
+dates a EuRepoC incident that has an end date and no start date to the 1st of
+the month of its end date, with the precision `month`: `day` would claim a start
+day that the source does not record. The row `date` says so.
+
+2026-12-30: issue #551 gave a place to the cyber rows that name no target
+country, by a list of `event_id` kept by hand in `curation/cyber_places.csv`. Each
+line gives a code, the place and the reason. A row with the code of an area
+(Europe, the Baltic states, the European Union, NATO) has an empty `countries`,
+the `geo_precision` `region` and the area in `place`; a row with a state code has
+that state. The list is a fallback: when the source gives a target, the source
+wins. The row `place` says so. The same issue made a target in one of the four
+territories above count in its state, so that two CEDB rows that target Greenland
+come in. Reason: the text of the source places the target of the listed rows in
+Europe or in NATO, and only its country field gives no European state.

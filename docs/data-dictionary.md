@@ -2,9 +2,10 @@
 
 The data lists hybrid incidents reported in Europe since 2022: drone flights,
 sabotage, cyber attacks, influence operations and other hostile acts, as public
-sources record them. Two public datasets hold it, the open dataset and the
-NonCommercial dataset. [Load the data](load-the-data.md) shows how to choose one
-and how to read it.
+sources record them. It also holds a few cyber campaigns that began earlier and
+were still active in 2022. Two public datasets hold the data, the open dataset
+and the NonCommercial dataset. [Load the data](load-the-data.md) shows how to
+choose one and how to read it.
 
 ## Reading the data
 
@@ -32,20 +33,32 @@ The table `events` holds the events in, or aimed at, one of the European states
 below, from {{ start_day }}. Attribution never decides what is in: an event that
 nobody attributes is in the data too. Terrorism and common crime with no link to a
 state stay out. [Decision record 0002](decisions/0002-schema-v2.md#inclusion-rule)
-gives the reasons.
+gives the reasons. The one exception is a few EuRepoC cyber campaigns that began
+before {{ start_day }} and were still active in 2022: they come in with the start
+that the source gives (`curation/eurepoc_starts.csv`), and the charts leave them
+out of their bars.
 
 {{ european_states }}.
 
 Some events name no state, only a sea or a region such as the European Union.
 Their `countries` is empty.
 
+A CEDB target in Greenland counts in Denmark, and a CEDB target in Gibraltar, the Isle of
+Man or Guernsey counts in the United Kingdom. `place` keeps the name that the
+source gives. For some CEDB and EuRepoC rows that name no target country, a person
+of the project gave the area, or the state, from the text of the source, in
+`curation/cyber_places.csv`.
+
 ### Known limits
 
-- Rows are joined across sources, not inside one source
-  ([#147](https://github.com/tryph0n/hybrid-tracker/issues/147)). An incident that
-  one source records twice counts twice.
-- The join rule does not match the Cyber Events Database with EuRepoC. A cyber
-  incident that both record counts twice.
+- Rows of one source are not joined
+  ([#147](https://github.com/tryph0n/hybrid-tracker/issues/147)), except rows of the
+  Cyber Events Database (CEDB). An incident that another source records twice counts
+  twice.
+- The join rule does not match the cyber rows, so a person joins the ones that record
+  [one cyber incident](decisions/0004-deduplication.md#one-cyber-incident). A new CEDB
+  row that repeats a recorded incident counts twice until then.
+- A cyber row on a whole wave of attacks counts beside the rows of its targets.
 - Each source covers its own period, so a rise in the counts can come from a source
   that starts, not from more incidents.
 - The Cyber Events Database changed its collection method in January 2025. It also
@@ -53,6 +66,8 @@ Their `countries` is empty.
 - Some sources give only the month or the year of an event. Its `date` is then the
   1st of the month or 1 January, and `date_precision` says so. A filter that starts
   in the middle of a month leaves such an event out.
+- A EuRepoC incident with no start date takes the 1st of the month of its end date,
+  with the precision `month`.
 
 ## Tables
 
@@ -120,8 +135,8 @@ does not say where in the region the event took place.
 
 ## Cluster columns
 
-Two sources can record the same incident. The rows of one incident form a cluster,
-and three columns describe it:
+Two sources can record the same incident, and one source can record it in several
+rows. The rows of one incident form a cluster, and three columns describe it:
 
 {{ cluster_columns_table }}
 
@@ -133,7 +148,10 @@ Two rows of different sources join one cluster when all of these are true:
 - Both have coordinates, less than 25 km apart, or the place of one is in the title
   of the other and the two titles are similar.
 
-The project corrects some pairs by hand. The domain is not a condition, because
+The project corrects some pairs by hand. It also joins by hand the rows of the
+[Cyber Events Database](sources.md) (CEDB) that record one incident, with each
+other or with a row of another source. So a cluster can hold several CEDB rows, and at
+most one row of each other source. The domain is not a condition, because
 two sources can put one incident in two domains. [Decision record
 0004](decisions/0004-deduplication.md) gives the reasons and the measures.
 
@@ -147,10 +165,19 @@ To count incidents:
 The rows of one cluster can also differ in status or attribution. The canonical row
 gives the incident its id, not the right value of the other fields.
 
+For an incident with several CEDB rows, no column gives the number of records or the
+period. Get them from the rows that share its `cluster_id`:
+
+- The number of records is the number of these rows. `n_sources` counts the sources.
+- For the first and the last day, take the rows that have the `source` of the canonical
+  row. The first day is the earliest `date`: it is the `date` of the canonical row. The
+  last day is the latest `end_date`, or `date` when `end_date` is empty.
+
 To keep a reference to an incident, store an `event_id`, not a `cluster_id`. The
 `cluster_id` of an incident can change from one data run to the next:
 
 - when a row of another source joins the cluster and becomes the canonical row;
+- when an earlier CEDB row joins an incident of CEDB rows only;
 - when the canonical row leaves the cluster, or gets a new `event_id` (the
   `event_id` of a Leiden row changes with its text);
 - when the project changes the join rule, the order of the sources or a correction

@@ -494,7 +494,7 @@ def test_the_data_page_shows_the_definitions_the_inclusion_rule_the_limits_and_t
     assert "Terrorism and common crime with no state link stay out." in text
     assert "not an inference of the project" in text
     assert "the state being the country of origin of the group" in text
-    assert "de-duplicated across sources only, not inside one source" in text
+    assert "No rule joins two rows of one source" in text
     assert "Counts over time follow the coverage of each source" in text
     assert "Some dates are to the month or the year only" in text
     assert (
@@ -523,10 +523,10 @@ def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
     steps = table_with(at, "Filters", {"Step", "Rows left"}).value
     assert sorted(steps["Short name"].unique()) == ["EODI", "Leiden"]
     text = " ".join(md.value for md in at.markdown)
-    assert "measured on 14 December 2026" in text
-    assert "A CEDB row and the EuRepoC row" not in text
-    assert "about 62 to 69" not in text
-    assert "1,832" not in text
+    assert f"measured on {data_limits.MEASURE_DATE}" in text
+    assert "CEDB" not in text
+    assert "One cyber incident is" not in text
+    assert "add up to the" not in text
     assert "Some sources record as the state" not in text
 
 
@@ -541,7 +541,7 @@ def test_the_data_page_shows_the_steps_of_the_run_for_its_published_sources(
     assert "CEDB" not in steps
 
 
-def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_once(
+def test_the_data_page_says_what_one_cyber_incident_is_and_what_still_counts_twice(
     sample_data_dir, monkeypatch, tmp_path
 ):
     publish_with_sources(monkeypatch, tmp_path, "cedb", "eurepoc")
@@ -551,14 +551,26 @@ def test_the_data_page_shows_the_size_of_the_limit_on_a_cedb_and_a_eurepoc_row_o
     steps = table_with(at, "Filters", {"Step", "Rows left"}).value
     assert "CEDB" in set(steps["Short name"])
     text = " ".join(md.value for md in at.markdown)
-    limit = "A CEDB row and the EuRepoC row of one incident count twice."
-    assert text.count(limit) == 1
-    assert (
-        f"A check of the published data of {data_limits.MEASURE_DATE} found about "
-        "62 to 69 of the 1,821 incidents (3.4% to 3.8%)" in text
+    assert "One cyber incident is the attacks of one actor on one target" in text
+    assert "when more than 7 days pass between two recorded attacks" in text
+    assert "A new CEDB row that repeats a recorded incident counts twice until" in text
+    assert "on a whole wave of attacks counts beside the rows of its targets" in text
+    assert f"the cyber rows of the data of {data_limits.MEASURE_DATE}" in text
+    for item in data_limits.TWICE_ITEMS:
+        assert str(item.text) in text
+
+
+def test_the_counts_of_the_filters_table_agree_with_the_totals_below_it():
+    published = {step.source: step.rows_left for step in data_limits.STEPS}
+    for source in published:
+        left = [s.rows_left for s in data_limits.STEPS if s.source == source]
+        assert left == sorted(left, reverse=True)
+
+    cyber = published["cedb"] + published["eurepoc"]
+    assert f"the {sum(published.values()):,} rows of" in str(
+        data_limits.FILTERS_TOTAL.text
     )
-    assert "%%" not in text
-    assert "add up to the 1,832 rows" in text
+    assert f"against {cyber:,} published rows" in str(data_limits.LEFT_OUT_TOTAL.text)
 
 
 def test_the_data_page_draws_the_coverage_chart_and_says_the_freshness_figures_are_missing(
@@ -4560,11 +4572,11 @@ def test_two_sessions_in_two_languages_each_read_the_notes_and_the_help_in_their
         sessions[lang] = notes_of(at)
 
     french, english = sessions["fr"], sessions["en"]
-    assert french["left_out"].startswith("[fr] 1 incident of this selection")
+    assert french["left_out"].startswith("[fr] 1 incident is left out of the bars")
     assert french["month"].startswith("[fr] Some dates are known")
     assert french["countries"].startswith("[fr] States of the European list")
     assert "[fr] The incidents also name states outside the list" in french["countries"]
-    assert english["left_out"].startswith("1 incident of this selection")
+    assert english["left_out"].startswith("1 incident is left out of the bars")
     assert english["month"].startswith("Some dates are known")
     assert english["countries"].startswith("States of the European list")
     assert "The incidents also name states outside the list" in english["countries"]
@@ -4821,7 +4833,7 @@ def choose(at: AppTest, *positions: int) -> AppTest:
 
 
 def panel_texts(at: AppTest) -> list[str]:
-    return [m.value for m in at.markdown if "Sources in this cluster" in m.value]
+    return [m.value for m in at.markdown if "(also counts the sources" in m.value]
 
 
 def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_buttons(
@@ -4836,7 +4848,7 @@ def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_but
     choose(at, position)
 
     assert panel_texts(at) == [
-        "Sources in this cluster: 2 (also counts the sources outside the filters)"
+        "2 records from 2 sources (also counts the sources outside the filters)"
     ]
     assert [i.value for i in at.info] == [CHOICE_HINT]
     blocks = [t.value for t in at.table if "Source" in t.value.index]
@@ -4866,6 +4878,48 @@ def test_a_chosen_line_shows_the_count_the_source_blocks_all_fields_and_link_but
     assert [(b.proto.label, b.proto.url) for b in at.get("link_button")] == [
         ("Open the source page", eodi_url)
     ]
+
+
+def test_an_incident_with_two_records_of_one_source_names_and_links_each_record(
+    sample_data_dir, monkeypatch, tmp_path
+):
+    cedb = read_events("cedb").iloc[:2]
+    links = ["https://example.org/first", "https://example.org/second"]
+    cedb = cedb.assign(
+        title=["Attack of 4 August", "Attack of 2 August"],
+        date=["2026-08-04", "2026-08-02"],
+        date_precision="day",
+        url=links,
+        cluster_id=cedb["event_id"].iloc[1],
+        n_sources=1,
+        is_canonical=[False, True],
+    )
+    others = read_all_events()
+    others = others.assign(
+        cluster_id=others["event_id"], n_sources=1, is_canonical=True
+    )
+    path = tmp_path / "with-two-records.parquet"
+    pd.concat([others, cedb], ignore_index=True).to_parquet(path)
+    monkeypatch.setattr(hub, "fetch", lambda revision: (path, REVISION, REVISION_DATE))
+    at = open_page(run_app(), "events")
+    position = list(incident_table(at)["title"]).index("Attack of 2 August")
+
+    choose(at, position)
+
+    assert panel_texts(at) == [
+        "2 records from 1 source (also counts the sources outside the filters)"
+    ]
+    assert (
+        "First day that the records of CEDB give: 2026-08-02. Last day: 2026-08-04."
+    ) in [m.value for m in at.markdown]
+    blocks = [t.value for t in at.table if "Source" in t.value.index]
+    assert [b.loc["What", "value"] for b in blocks] == [
+        "Attack of 2 August",
+        "Attack of 4 August",
+    ]
+    stored = next(t.value for t in at.table if "`event_status`" in t.value.index)
+    assert list(stored.columns) == ["CEDB, record 1", "CEDB, record 2"]
+    assert [b.proto.url for b in at.get("link_button")] == links[::-1]
 
 
 def scroll_frames(at: AppTest) -> list[str]:
@@ -4915,6 +4969,7 @@ def draw_one_panel() -> None:
         "source": "eodi",
         "cluster_id": "a",
         "n_sources": 1,
+        "n_records": 1,
         "date": pd.Timestamp("2025-10-04"),
         "end_date": pd.NaT,
         "date_precision": "day",
@@ -5051,7 +5106,7 @@ def test_the_count_of_the_panel_keeps_a_source_that_the_filters_leave_out(
     choose(at, position)
 
     assert panel_texts(at) == [
-        "Sources in this cluster: 2 (also counts the sources outside the filters)"
+        "2 records from 2 sources (also counts the sources outside the filters)"
     ]
     assert [
         t.value.loc["Source", "value"] for t in at.table if "Source" in t.value.index

@@ -109,11 +109,11 @@ def test_each_chart_and_table_of_a_chosen_incident_has_a_name_and_each_source_bl
     assert [n for n in names_of(at) if not n.strip()] == []
     blocks = [t for t in at.table if "Source" in t.value.index]
     assert [b.proto.alt for b in blocks] == [
-        "Fields that EODI records for the chosen incident",
-        "Fields that Leiden records for the chosen incident",
+        "Fields of the chosen incident from EODI",
+        "Fields of the chosen incident from Leiden",
     ]
     assert (
-        "All the fields of the chosen incident, one column for each source"
+        "All the fields of the chosen incident, one column for each record"
         in names_of(at)
     )
 

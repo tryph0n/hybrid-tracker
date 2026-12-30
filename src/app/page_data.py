@@ -23,6 +23,7 @@ from app.blocks import (
     data_table,
 )
 from app.data_sections import (
+    MATCH_RECORD_URL,
     SECTIONS,
     Item,
     section_header,
@@ -322,6 +323,15 @@ def inclusion_texts(listed_sources: list[str]) -> list[str]:
             ),
         ),
         Item(
+            ("eurepoc",),
+            lazy_gettext(
+                "The exception is a few EuRepoC cyber campaigns that began before "
+                "%(year)s and were still active in %(year)s. They count in the totals "
+                "and in the lists, and the charts leave them out of their bars.",
+                year=SCOPE_START.year,
+            ),
+        ),
+        Item(
             (),
             lazy_gettext(
                 "A state link is a statement by a source. The project never infers a "
@@ -353,8 +363,8 @@ def inclusion_texts(listed_sources: list[str]) -> list[str]:
 def count_limits(listed_sources: list[str]) -> list[str]:
     """The limits of the counts, one paragraph for each.
 
-    The limit on a CEDB row and the EuRepoC row of one incident shows once, here;
-    its size is in the measured counts.
+    The limits on the cyber rows that count twice show here; their size is in the
+    measured counts.
 
     Args:
         listed_sources: The sources of the Sources table, context sources included.
@@ -363,12 +373,30 @@ def count_limits(listed_sources: list[str]) -> list[str]:
         Item(
             (),
             lazy_gettext(
-                "Counts are de-duplicated across sources only, not inside one source."
+                "Rows of different sources that record one incident are joined and "
+                "count once. No rule joins two rows of one source, so an incident "
+                "that one source records twice can count twice."
             ),
         ),
         Item(
-            ("cedb", "eurepoc"),
-            lazy_gettext("A CEDB row and the EuRepoC row of one incident count twice."),
+            ("cedb",),
+            lazy_gettext(
+                "One cyber incident is the attacks of one actor on one target, on the "
+                "same day or in one period. The period is over when more than 7 days "
+                "pass between two recorded attacks, unless a source says that the "
+                "later attack belongs to the same campaign ([decision record 0004, "
+                "One cyber incident](%(url)s)). A person joins the rows of one cyber "
+                "incident by hand, also two CEDB rows.",
+                url=MATCH_RECORD_URL + "#one-cyber-incident",
+            ),
+        ),
+        Item(
+            ("cedb",),
+            lazy_gettext(
+                "A new CEDB row that repeats a recorded incident counts twice until a "
+                "person joins it. A row on a whole wave of attacks counts beside the "
+                "rows of its targets."
+            ),
         ),
         Item(
             (),

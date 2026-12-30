@@ -3355,7 +3355,8 @@ msgid "Sources in this cluster"
 msgstr "Sources de ce regroupement"
 
 #: src/tracker/display/labels.py:118
-msgid "First source of the cluster"
+#, fuzzy
+msgid "Main record of the incident"
 msgstr "Première source du regroupement"
 
 #: src/tracker/display/labels.py:125

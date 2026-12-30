@@ -397,14 +397,15 @@ def add_clusters(
     curation file whose rows are not both in the family is left out of it.
 
     Raises:
-        UserError: A curation line names an event id that is not in `events`,
-            or a clustering rule fails (see `tracker.pipeline.dedup.assign_clusters`).
+        UserError: A curation line names an event id that is not in `events`
+            (see `tracker.pipeline.dedup.pairs_in_data` for the exceptions), or a
+            clustering rule fails (see `tracker.pipeline.dedup.assign_clusters`).
     """
-    merges = dedup.read_curation(curation_dir / "merges.csv")
-    splits = dedup.read_curation(curation_dir / "splits.csv")
     known = {row[0] for row in con.execute("SELECT event_id FROM events").fetchall()}
-    dedup.check_ids(merges, known, "merges")
-    dedup.check_ids(splits, known, "splits")
+    merges, splits = (
+        dedup.pairs_in_data(dedup.read_curation(curation_dir / name), known)
+        for name in ("merges.csv", "splits.csv")
+    )
     cluster_select = ", ".join(
         f"CAST(clusters_frame.{column} AS {CLUSTER_SQL_TYPES[column]}) AS {column}"
         for column in CLUSTER_COLUMNS

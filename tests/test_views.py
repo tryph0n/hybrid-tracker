@@ -346,12 +346,12 @@ def test_values_that_differ_show_with_the_name_of_each_source(events):
     )
 
 
-def test_a_text_keeps_the_order_of_the_rows_and_a_lone_row_shows_its_value():
+def test_a_text_keeps_the_order_of_the_rows_and_gives_a_repeated_value_of_a_source_once():
     scope = pd.DataFrame(
         {
-            "cluster_id": ["z", "z", "z", "a", "m"],
-            "source": ["leiden", "eodi", "eodi", "eodi", "leiden"],
-            "domain": ["air", "air", "espionage", "air", None],
+            "cluster_id": ["z", "z", "z", "z", "a", "m"],
+            "source": ["leiden", "eodi", "eodi", "eodi", "eodi", "leiden"],
+            "domain": ["air", "air", "espionage", "air", "air", None],
         }
     )
 
@@ -484,6 +484,122 @@ def test_the_line_takes_title_and_date_from_the_first_row_and_values_from_all(ev
     assert line["domain"] == "air (EODI); espionage (Leiden)"
     assert line["event_status"] == "dismissed (EODI); confirmed (Leiden)"
     assert list(lines.index) == ["e1", "e2", "l3", "l4"]
+
+
+def rows_of_one_incident(*rows):
+    """The prepared rows of the incident `k`, each as (event_id, source, date, end_date)."""
+    table = frame(
+        [
+            (i, s, day, "cyber", "intrusion", "confirmed", "none", "", "DE", "k")
+            for i, s, day, _ in rows
+        ]
+    )
+    table = table.reindex(columns=table.columns.union(PUBLISHED_COLUMNS))
+    return prepare_events(
+        table.assign(
+            end_date=[end for *_, end in rows],
+            n_sources=len({source for _, source, *_ in rows}),
+        )
+    )
+
+
+THREE_ATTACKS = [
+    ("c1", "cedb", "2026-08-04", None),
+    ("c2", "cedb", "2026-08-02", None),
+    ("c3", "cedb", "2026-08-07", None),
+]
+WITH_EUREPOC = [
+    ("e1", "eurepoc", "2026-08-03", "2026-08-05"),
+    ("c1", "cedb", "2026-08-07", None),
+    ("c2", "cedb", "2026-08-02", None),
+]
+
+
+@pytest.mark.parametrize(
+    ("rows", "sources", "line_row", "start", "end", "period"),
+    [
+        pytest.param(
+            THREE_ATTACKS,
+            ["eurepoc", "cedb"],
+            "c2",
+            "2026-08-02",
+            "2026-08-07",
+            ("2026-08-02", "2026-08-07"),
+            id="the-lowest-id-is-not-the-earliest",
+        ),
+        pytest.param(
+            [
+                ("c1", "cedb", "2026-08-02", "2026-08-09"),
+                ("c2", "cedb", "2026-08-04", None),
+            ],
+            ["eurepoc", "cedb"],
+            "c1",
+            "2026-08-02",
+            "2026-08-09",
+            ("2026-08-02", "2026-08-09"),
+            id="an-end-date-after-the-last-row",
+        ),
+        pytest.param(
+            [
+                ("c1", "cedb", "2026-08-02", None),
+                ("c2", "cedb", "2026-08-02", None),
+            ],
+            ["eurepoc", "cedb"],
+            "c1",
+            "2026-08-02",
+            None,
+            None,
+            id="one-day-takes-the-lowest-id",
+        ),
+        pytest.param(
+            WITH_EUREPOC,
+            ["eurepoc", "cedb"],
+            "e1",
+            "2026-08-03",
+            "2026-08-05",
+            None,
+            id="another-source-does-not-change-the-dates",
+        ),
+        pytest.param(
+            WITH_EUREPOC,
+            ["cedb"],
+            "c2",
+            "2026-08-02",
+            "2026-08-07",
+            ("2026-08-02", "2026-08-07"),
+            id="the-first-source-is-out-of-scope",
+        ),
+    ],
+)
+def test_the_first_source_dates_the_incident_from_its_earliest_row_to_its_last_day(
+    rows, sources, line_row, start, end, period
+):
+    scope = scope_rows(
+        rows_of_one_incident(*rows), sources=sources, order=["eurepoc", "cedb"]
+    )
+
+    lines = incident_lines(scope, scope, fields=[], names={})
+
+    (line,) = lines.to_dict("records")
+    assert line["title"] == f"title of {line_row}"
+    assert line["date"] == pd.Timestamp(start)
+    assert (None if pd.isna(line["end_date"]) else line["end_date"]) == (
+        end and pd.Timestamp(end)
+    )
+    assert set(memberships(scope, "domain")["line_date"]) == {pd.Timestamp(start)}
+    assert incident_panel(lines, scope, [0]).period == period
+
+
+def test_the_panel_counts_the_records_and_the_sources_of_the_cluster_out_of_scope_too():
+    events = rows_of_one_incident(*WITH_EUREPOC)
+    scope = scope_rows(events, sources=["cedb"], order=["eurepoc", "cedb"])
+
+    panel = incident_panel(
+        incident_lines(scope, scope, fields=[], names={}), scope, [0]
+    )
+
+    assert (panel.n_records, panel.n_sources) == (3, 2)
+    assert [row["event_id"] for row in panel.rows] == ["c2", "c1"]
 
 
 @pytest.mark.parametrize(
@@ -1321,9 +1437,23 @@ def timeline_rows(rows, **filters):
             True,
             id="the-line-row-decides-when-another-row-passes",
         ),
+        pytest.param(
+            [("a", "eodi", "2021-12-31", "day", "a")],
+            {},
+            False,
+            False,
+            id="a-day-before-the-scope",
+        ),
+        pytest.param(
+            [("a", "eodi", "2022-01-01", "day", "a")],
+            {},
+            False,
+            True,
+            id="the-first-day-of-the-scope",
+        ),
     ],
 )
-def test_the_timeline_leaves_out_a_date_coarser_than_the_bin(
+def test_the_timeline_leaves_out_a_date_coarser_than_the_bin_or_before_the_scope(
     rows, filters, weekly, drawn
 ):
     found = timeline_rows(rows, **filters)
@@ -1370,6 +1500,22 @@ def left_out_of(dates, precisions, weekly):
             [],
             id="months-and-years-with-weekly-bins",
         ),
+        pytest.param(
+            ["2017-06-09", "2021-05-01"],
+            ["day", "month"],
+            False,
+            ["2 incidents", "2017: 1, 2021: 1", "before 1 January 2022", "still count"],
+            ["year only", "month only"],
+            id="two-incidents-before-the-scope",
+        ),
+        pytest.param(
+            ["2021-05-01", "2022-01-01"],
+            ["month", "year"],
+            False,
+            ["before 1 January 2022", "year only", "2021: 1", "2022: 1"],
+            [],
+            id="a-year-only-date-and-a-date-before-the-scope",
+        ),
         pytest.param([], [], False, [], ["incident", "bars"], id="none"),
     ],
 )
@@ -1380,7 +1526,7 @@ def test_the_note_gives_the_figures_and_the_reason(
 
     assert all(text in note for text in present)
     assert not any(text in note for text in absent)
-    assert bool(note) is bool(dates)
+    assert note.count("still count") == bool(dates)
 
 
 @pytest.mark.parametrize(
@@ -1667,6 +1813,11 @@ def test_the_date_texts_of_a_column_keep_the_index_and_the_order_of_the_dates():
             [("2022-01-01", "approximate"), ("2022-01-01", "year")],
             ("2022-01-01~", "2022"),
             id="an-approximate-row-is-finer-than-a-year-row",
+        ),
+        pytest.param(
+            [("2017-06-09", "day"), ("2022-03-01", "month"), ("2023-01-01", "day")],
+            ("2022-03", "2023-01-01"),
+            id="a-row-before-the-scope-does-not-start-the-span",
         ),
     ],
 )
@@ -2264,8 +2415,7 @@ def panel_frames():
     """Lines in the order a table shows them, and the rows in scope that they list.
 
     The incident `b` comes first in the table, and its rows come last in the rows.
-    `a` has three sources in the loaded data, of which two are in scope. The EODI
-    row of `b` has no end date, no coordinates and no actor name.
+    The EODI row of `b` has no end date, no coordinates and no actor name.
     """
     columns = [*PUBLISHED_COLUMNS, *PANEL_WORDS.values()]
     rows = pd.DataFrame(
@@ -2274,7 +2424,8 @@ def panel_frames():
             | {
                 "source": "eodi",
                 "cluster_id": "a",
-                "n_sources": 3,
+                "n_sources": 2,
+                "n_records": 2,
                 "date": pd.Timestamp("2025-03-01"),
                 "end_date": pd.Timestamp("2025-05-01"),
                 "date_precision": "month",
@@ -2284,7 +2435,8 @@ def panel_frames():
             | {
                 "source": "leiden",
                 "cluster_id": "a",
-                "n_sources": 3,
+                "n_sources": 2,
+                "n_records": 2,
                 "date": pd.Timestamp("2025-03-04"),
                 "end_date": pd.Timestamp("2025-03-06"),
                 "date_precision": "approximate",
@@ -2295,6 +2447,7 @@ def panel_frames():
                 "source": "eodi",
                 "cluster_id": "b",
                 "n_sources": 1,
+                "n_records": 1,
                 "date": pd.Timestamp("2025-10-04"),
                 "end_date": pd.NaT,
                 "date_precision": "day",
@@ -2309,12 +2462,11 @@ def panel_frames():
     return lines, rows
 
 
-def test_the_panel_gives_the_count_of_the_cluster_and_the_in_scope_rows_of_the_chosen_line():
+def test_the_panel_gives_the_in_scope_rows_of_the_chosen_line():
     lines, rows = panel_frames()
 
     panel = incident_panel(lines, rows, [1])
 
-    assert panel.n_sources == 3
     assert [row["source"] for row in panel.rows] == ["eodi", "leiden"]
     assert [row["event_id"] for row in panel.rows] == ["event_id-a1", "event_id-a2"]
     assert all(list(row) == PUBLISHED_COLUMNS for row in panel.rows)
@@ -2679,6 +2831,9 @@ def test_the_csv_of_the_fixture_rows_reads_back_as_the_published_files(tmp_path)
             ["2026-10-20", "2026-12-05"], 90, "2026-10-20", id="data-starts-later"
         ),
         pytest.param([None], None, "", id="no-date"),
+        pytest.param(
+            ["2017-06-09", "2022-02-03"], None, "2022-02-03", id="before-the-scope"
+        ),
     ],
 )
 def test_the_first_covered_day_is_the_later_of_the_period_start_and_the_first_date(
@@ -3034,3 +3189,20 @@ def end(day, covers, *domains):
 )
 def test_the_domain_note_text_states_each_fact_only_when_it_has_content(note, expected):
     assert domain_note_text(note) == expected
+
+
+def test_an_incident_before_the_scope_is_listed_and_counted_but_not_drawn_and_does_not_start_the_first_day():
+    events = fixture_events()
+    row = events.index[0]
+    early = pd.Timestamp("2017-06-09")
+    events.loc[row, ["date", "date_precision"]] = [early, "day"]
+    _, tables = build_fixture_tables(table_filters(), events=events)
+
+    shown = tables.shown
+    in_lines = shown.lines[shown.lines["date"] == early]
+    left_out = shown.left_out[shown.left_out["line_date"] == early]
+    assert len(in_lines) == 1
+    assert len(left_out) >= 1
+    assert (shown.timeline["line_date"] >= pd.Timestamp("2022-01-01")).all()
+    assert shown.first_day == "2022-01-01"
+    assert shown.rows["cluster_id"].nunique() == len(shown.lines)

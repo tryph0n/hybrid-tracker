@@ -593,6 +593,13 @@ keyboard, move to the line and press Shift+Space." Reason: Space and Enter open
 the cell and choose nothing, and no text of the page named the keys that choose a
 line. The decision does not change.
 
+2026-12-30: issue #552 lets an incident hold several rows of one source. The detail
+gives the number of records and of sources ("2 records from 1 source"), and the first
+and the last day when several records of the source that dates the line give them.
+"All fields" then has one column for each record. The latest incidents of the front
+page give the number after the name of such a source. Reason: with "1 source" alone,
+two blocks of one source under one incident look like an error.
+
 2026-12-22: issue #628 puts the hint of the Incidents page, "Choose a line of the
 table to see what each source records.", in an information box right above the
 table, drawn once the list is not empty and kept when a line is chosen. Reason:
