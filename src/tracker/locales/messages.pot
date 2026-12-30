@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hybrid-tracker VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 12:30+0100\n"
+"POT-Creation-Date: 2026-12-30 12:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -445,29 +445,41 @@ msgid ""
 msgstr ""
 
 #: src/app/data_places.py:72
-msgid "CEDB gives the country of the target, or only the European Union."
+msgid ""
+"CEDB gives the country of the target, or only the European Union. A "
+"target in Greenland counts in Denmark, and one in Gibraltar, the Isle of "
+"Man or Guernsey counts in the United Kingdom; the place keeps the name "
+"that the source gives."
 msgstr ""
 
-#: src/app/data_places.py:89
+#: src/app/data_places.py:81
+msgid ""
+"For some CEDB and EuRepoC rows that name no target country, a person of "
+"the project gave the area, or the state, from the text of the source: "
+"Europe, the Baltic states, the European Union or NATO, for example. The "
+"source wins as soon as it gives a target itself."
+msgstr ""
+
+#: src/app/data_places.py:101
 #, python-format
 msgid ""
 "An event with only a region has [no coordinates](%(columns)s), because "
 "its source does not say where in the region the event took place."
 msgstr ""
 
-#: src/app/data_places.py:98
+#: src/app/data_places.py:110
 msgid ""
 "EODI gives the country with the region, so the event counts in that "
 "country."
 msgstr ""
 
-#: src/app/data_places.py:105
+#: src/app/data_places.py:117
 msgid ""
 "When EuRepoC or CEDB gives only a region, the event has no country, so "
 "the event counts in no country and is on no map."
 msgstr ""
 
-#: src/app/data_places.py:123
+#: src/app/data_places.py:135
 #, python-format
 msgid ""
 "The sources place an event more or less precisely: by coordinates, by the"
@@ -475,7 +487,7 @@ msgid ""
 " The field \"%(field)s\" of an event [holds this level](%(columns)s)."
 msgstr ""
 
-#: src/app/data_places.py:132
+#: src/app/data_places.py:144
 #, python-format
 msgid ""
 "For an event outside the domain \"%(air)s\", no source of incidents in "
@@ -486,7 +498,7 @@ msgid ""
 "apart from the title."
 msgstr ""
 
-#: src/app/data_places.py:142
+#: src/app/data_places.py:154
 #, python-format
 msgid ""
 "The project also checked other datasets of incidents and uses none of "
@@ -496,7 +508,7 @@ msgid ""
 "that the project checked: others can exist."
 msgstr ""
 
-#: src/app/data_places.py:152
+#: src/app/data_places.py:164
 #, python-format
 msgid ""
 "Two other pages show the places of the incidents that the filters select."
@@ -506,15 +518,15 @@ msgid ""
 "incidents have coordinates and those whose incidents have none."
 msgstr ""
 
-#: src/app/data_places.py:179
+#: src/app/data_places.py:191
 msgid "Number of events by place precision"
 msgstr ""
 
-#: src/app/data_places.py:184
+#: src/app/data_places.py:196
 msgid "Number of events of each source at each place precision"
 msgstr ""
 
-#: src/app/data_places.py:189
+#: src/app/data_places.py:201
 #, python-format
 msgid ""
 "A cell counts the events of the source in the published data by what the "
@@ -1548,11 +1560,13 @@ msgstr ""
 #, python-format
 msgid ""
 "The project [keeps a record](%(code)s) dated from %(year)s on when its "
-"target is a European state or the European Union and its actor type is "
-"`Nation-State`, `Hacktivist` or `Undetermined`."
+"target is a European state or the European Union (or an area that [a "
+"person of the project](%(review)s) gave from the text of the source when "
+"the row names no country) and its actor type is `Nation-State`, "
+"`Hacktivist` or `Undetermined`."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:94
+#: src/app/source_texts/cedb.py:97
 #, python-format
 msgid ""
 "Each event is in the domain \"%(cyber)s\", with the status "
@@ -1562,7 +1576,7 @@ msgid ""
 "precise type of the source."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:110
+#: src/app/source_texts/cedb.py:113
 #, python-format
 msgid ""
 "When a record gives the country of the actor, the event gets the "
@@ -1572,27 +1586,29 @@ msgid ""
 " country of origin of the group. Every other event has \"%(none)s\"."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:125
+#: src/app/source_texts/cedb.py:128
 #, python-format
 msgid ""
 "The description that the source writes can name the actor, who can be a "
 "person. The project uses it as the title only when [a review by "
 "hand](%(review)s) found that the actor field names no person. The project"
 " builds every other title from the event type, the industry (when the "
-"source gives it) and the country. The field \"%(group)s\" holds a name "
-"only when the project's [list of groups](%(groups)s) has it."
+"source gives it) and the place. The field \"%(group)s\" holds a name only"
+" when the project's [list of groups](%(groups)s) has it."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:142
+#: src/app/source_texts/cedb.py:145
 #, python-format
 msgid ""
-"The place is only the country of the target, or the European Union (see "
-"%(places)s). A date can be [an estimate of the source](%(page)s), and no "
-"mark says so. The newest weeks are missing, because each workbook ends "
-"with the month before."
+"The place is the country of the target or the European Union, and for "
+"some rows with no country, an area that [a person of the "
+"project](%(review)s) read in the text of the source (see %(places)s). A "
+"date can be [an estimate of the source](%(page)s), and no mark says so. "
+"The newest weeks are missing, because each workbook ends with the month "
+"before."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:153
+#: src/app/source_texts/cedb.py:159
 #, python-format
 msgid ""
 "Since January 2025, the source [also searches a database of world "
@@ -1602,14 +1618,14 @@ msgid ""
 "database."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:164
+#: src/app/source_texts/cedb.py:170
 #, python-format
 msgid ""
 "%(limits)s gives the counts at each step of the selection, and says when "
 "one wave of attacks counts several times."
 msgstr ""
 
-#: src/app/source_texts/cedb.py:172
+#: src/app/source_texts/cedb.py:178
 #, python-format
 msgid "For an incident that EuRepoC also records, see %(limits)s and %(made)s."
 msgstr ""
@@ -1762,12 +1778,14 @@ msgstr ""
 #, python-format
 msgid ""
 "The project [keeps the incidents](%(code)s) from %(year)s on with a "
-"target in Europe. It leaves out an incident when each attribution names a"
+"target in Europe, or with an area in Europe that [a person of the "
+"project](%(review)s) gave from the text of the source when the dataset "
+"names no country. It leaves out an incident when each attribution names a"
 " criminal, a terrorist, an individual hacker or a hacker for hire with no"
 " state link."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:86
+#: src/app/source_texts/eurepoc.py:89
 #, python-format
 msgid ""
 "Each event is in the domain \"%(cyber)s\" and gets the first category "
@@ -1777,7 +1795,7 @@ msgid ""
 "the types. The status is always \"%(confirmed)s\"."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:103
+#: src/app/source_texts/eurepoc.py:106
 #, python-format
 msgid ""
 "The project reads the settled attribution, or all the others when none is"
@@ -1789,7 +1807,7 @@ msgid ""
 "when the project's [list of groups](%(groups)s) has it."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:125
+#: src/app/source_texts/eurepoc.py:128
 #, python-format
 msgid ""
 "EuRepoC [leaves out](%(method)s) many attacks by criminals on companies. "
@@ -1801,15 +1819,16 @@ msgid ""
 "incident takes the start that its title gives."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:140
+#: src/app/source_texts/eurepoc.py:143
 #, python-format
 msgid ""
 "The place gives only the countries or the regions of the targets in "
-"Europe (see %(places)s). %(limits)s gives the number of incidents at each"
-" step of the selection."
+"Europe, and for some incidents an area that [a person of the "
+"project](%(review)s) read in the text of the source (see %(places)s). "
+"%(limits)s gives the number of incidents at each step of the selection."
 msgstr ""
 
-#: src/app/source_texts/eurepoc.py:150
+#: src/app/source_texts/eurepoc.py:156
 #, python-format
 msgid "For an incident that CEDB also records, see %(limits)s and %(made)s."
 msgstr ""

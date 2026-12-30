@@ -82,9 +82,12 @@ def text() -> SourceText:
                 (),
                 lazy_gettext(
                     "The project [keeps a record](%(code)s) dated from %(year)s on "
-                    "when its target is a European state or the European Union and its "
+                    "when its target is a European state or the European Union (or an area "
+                    "that [a person of the project](%(review)s) gave from the text "
+                    "of the source when the row names no country) and its "
                     "actor type is `Nation-State`, `Hacktivist` or `Undetermined`.",
                     code=code_url(adapter),
+                    review=DOCS_URL + "add-a-source.html#correct-the-data-by-hand",
                     year=SCOPE_START.year,
                 ),
             ),
@@ -126,7 +129,7 @@ def text() -> SourceText:
                     "be a person. The project uses it as the title only when [a review "
                     "by hand](%(review)s) found that the actor field names no person. "
                     "The project builds every other title from the event type, the "
-                    "industry (when the source gives it) and the country. The field "
+                    "industry (when the source gives it) and the place. The field "
                     '"%(group)s" holds a name only when the project\'s [list of '
                     "groups](%(groups)s) has it.",
                     review=DOCS_URL + "add-a-source.html#correct-the-data-by-hand",
@@ -139,11 +142,14 @@ def text() -> SourceText:
             Item(
                 (),
                 lazy_gettext(
-                    "The place is only the country of the target, or the European "
-                    "Union (see %(places)s). A date can be [an estimate of the "
+                    "The place is the country of the target or the European Union, "
+                    "and for some rows with no country, an area that [a person of the "
+                    "project](%(review)s) read in the text of the source (see "
+                    "%(places)s). A date can be [an estimate of the "
                     "source](%(page)s), and no mark says so. The newest weeks are "
                     "missing, because each workbook ends with the month before.",
                     places=section_link("places"),
+                    review=DOCS_URL + "add-a-source.html#correct-the-data-by-hand",
                     page=adapter.PAGE_URL,
                 ),
             ),

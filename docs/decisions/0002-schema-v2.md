@@ -76,7 +76,7 @@ column order is the order of this table.
 | 4 | `end_date` | date `YYYY-MM-DD`, end of a campaign | optional | `2025-02-14` |
 | 5 | `date_precision` | `day`, `approximate`, `month` | required | `day` |
 | 6 | `countries` | ISO 3166-1 alpha-2 codes joined by ";", empty for open sea | optional | `AT;DE` |
-| 7 | `place` | text, as the source gives it | optional | `Vught, Netherlands` |
+| 7 | `place` | text, as the source gives it; for some CEDB and EuRepoC rows that name no target country, the area that a person of the project read in the source text (`curation/cyber_places.csv`) | optional | `Vught, Netherlands` |
 | 8 | `lat` | decimal degrees | optional | `51.65333` |
 | 9 | `lon` | decimal degrees | optional | `5.2875` |
 | 10 | `geo_precision` | `exact`, `place`, `country`, `sea` | required | `exact` |
@@ -166,6 +166,11 @@ RS SK SI ES SE CH GB VA.
   covered by ACLED and UCDP.
 - Russia and Belarus are not in the list. Reason: they are tracked actor states.
 - Turkey and the Caucasus states are not in the list.
+- A target in Greenland counts in Denmark (`DK`), and a target in Gibraltar, the
+  Isle of Man or Guernsey counts in the United Kingdom (`GB`). The list keeps its
+  43 states, and `place` keeps the name that the source gives. Reason: each of
+  these territories is governed by a state of the list, and the source names the
+  territory, not the state.
 
 ### Versioning
 
@@ -254,3 +259,14 @@ in the source, 1 January 2001, contradicts that title. The same issue
 dates a EuRepoC incident that has an end date and no start date to the 1st of
 the month of its end date, with the precision `month`: `day` would claim a start
 day that the source does not record. The row `date` says so.
+
+2026-12-30: issue #551 gave a place to the cyber rows that name no target
+country, by a list of `event_id` kept by hand in `curation/cyber_places.csv`. Each
+line gives a code, the place and the reason. A row with the code of an area
+(Europe, the Baltic states, the European Union, NATO) has an empty `countries`,
+the `geo_precision` `region` and the area in `place`; a row with a state code has
+that state. The list is a fallback: when the source gives a target, the source
+wins. The row `place` says so. The same issue brought the four territories above
+into the European list, so that two CEDB rows that target Greenland come in.
+Reason: the rows left out had a target in Europe in the text of the source, and
+only the country field was empty.

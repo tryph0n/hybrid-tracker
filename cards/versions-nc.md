@@ -23,8 +23,15 @@ categories, add the new value to keep them. Nine more EuRepoC incidents come in:
 five campaigns that start before 2022 and were still active in 2022, with the
 start date of the source, or, for one of them, the start that its title gives,
 and four incidents with no start date, dated the 1st of the month of their end
-date, with the precision `month`. The columns and the
-tables do not change. The tag `v2.14.0` is on the commit of the first upload.
+date, with the precision `month`. Twenty-six more cyber rows come in with a
+place that a person of the project read in the source text: 22 CEDB rows and 2
+EuRepoC incidents that name an area or a state and no target country (`place`
+holds the area, for example "Europe", and `countries` is empty, except for one
+row, France), and 2 CEDB rows that target Greenland (`countries` `DK`, `place`
+"Greenland"). A target in Greenland counts in Denmark, and one in Gibraltar, the
+Isle of Man or Guernsey counts in the United Kingdom; `place` keeps the name of
+the source. The columns and the tables do not change. The tag `v2.14.0` is on
+the commit of the first upload.
 
 ### 2.13.1
 

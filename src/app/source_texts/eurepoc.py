@@ -73,10 +73,13 @@ def text() -> SourceText:
                 (),
                 lazy_gettext(
                     "The project [keeps the incidents](%(code)s) from %(year)s on with "
-                    "a target in Europe. It leaves out an incident when each "
+                    "a target in Europe, or with an area in Europe that [a person of the "
+                    "project](%(review)s) gave from the text of the source when the "
+                    "dataset names no country. It leaves out an incident when each "
                     "attribution names a criminal, a terrorist, an individual hacker "
                     "or a hacker for hire with no state link.",
                     code=code_url(adapter),
+                    review=DOCS_URL + "add-a-source.html#correct-the-data-by-hand",
                     year=SCOPE_START.year,
                 ),
             ),
@@ -138,9 +141,12 @@ def text() -> SourceText:
                 (),
                 lazy_gettext(
                     "The place gives only the countries or the regions of the targets "
-                    "in Europe (see %(places)s). %(limits)s gives the number of "
+                    "in Europe, and for some incidents an area that [a person of the "
+                    "project](%(review)s) read in the text of the source (see "
+                    "%(places)s). %(limits)s gives the number of "
                     "incidents at each step of the selection.",
                     places=section_link("places"),
+                    review=DOCS_URL + "add-a-source.html#correct-the-data-by-hand",
                     limits=section_link("known-limits"),
                 ),
             ),

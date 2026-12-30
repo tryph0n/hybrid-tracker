@@ -281,6 +281,7 @@ request that gives the reason:
 | `splits.csv` | Separates two events that the match rule joins, with the reason | the next build |
 | `actors.csv` | Gives the country of a threat group that the MISP galaxy leaves without one, with the page and its exact words | the next build |
 | `eurepoc_starts.csv` | Keeps a EuRepoC campaign that starts before 2022 but was active later, and, with a date and a precision, sets the start of an incident from its title, with the reason | the next ingest of `eurepoc` |
+| `cyber_places.csv` | Gives the area or the state of a CEDB or EuRepoC row that names no target country, with the reason. When the source later gives a target, the source wins and the log names the line to remove. A line for a CEDB row that the workbook no longer has gives a warning; a line for an unknown EuRepoC incident stops the ingest | the next ingest of `cedb` and `eurepoc` |
 | `cedb_title_actors.csv` | Lets the description of the Cyber Events Database be the title of the events of one actor. A value that can name a person [stays out](autoapi/tracker/sources/cedb/index.rst) | the next ingest of `cedb` |
 
 The build stops when a line of `merges.csv` or `splits.csv` names an event that the data
