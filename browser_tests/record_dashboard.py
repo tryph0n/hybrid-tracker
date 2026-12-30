@@ -40,10 +40,10 @@ PICTURE_FILTER = (
     "[b][palette]paletteuse=dither=none:diff_mode=rectangle"
 )
 PICTURE_OPTIONS = ["-filter_complex", PICTURE_FILTER, "-fps_mode", "vfr", "-loop", "-1"]
-# At -crf 26 the text is sharp and the file stays under the 1 MB of the commit hook.
+# At -crf 27 the text is sharp and the file stays under the 1 MB of the commit hook.
 VIDEO_OPTIONS = [
     *("-vf", "fps=30,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"),
-    *("-c:v", "libx264", "-preset", "veryslow", "-crf", "26", "-an"),
+    *("-c:v", "libx264", "-preset", "veryslow", "-crf", "27", "-an"),
     *("-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"),
     *("-movflags", "+faststart"),
 ]
