@@ -64,7 +64,7 @@ def workbook(
 
 
 def slugs(rows: list[dict[str, object]]) -> list[str]:
-    return list(cedb.read_rows({cedb.WORKBOOK_NAME: workbook(rows)}).kept["slug"])
+    return list(cedb.read_rows({cedb.WORKBOOK_NAME: workbook(rows)}, {}).kept["slug"])
 
 
 @pytest.mark.parametrize(
@@ -105,7 +105,7 @@ def test_target_codes_and_counts():
             event_date=datetime(2015, 1, 1),
         ),
     ]
-    selection = cedb.read_rows({cedb.WORKBOOK_NAME: workbook(rows)})
+    selection = cedb.read_rows({cedb.WORKBOOK_NAME: workbook(rows)}, {})
     assert dict(zip(selection.kept["slug"], selection.kept["country_code"])) == {
         "a": "PL",
         "b": "",
@@ -297,7 +297,7 @@ def test_updated_by_source_reads_the_modified_property(properties, expected):
 )
 def test_attribution_of_kept_rows(actor_type, iso3, expected):
     row = sheet_row(actor_type=actor_type, actor_country_iso3=iso3)
-    kept = cedb.read_rows({cedb.WORKBOOK_NAME: workbook([row])}).kept
+    kept = cedb.read_rows({cedb.WORKBOOK_NAME: workbook([row])}, {}).kept
     assert tuple(kept.loc[0, ["actors", "attribution", "attributed_by"]]) == expected
 
 
@@ -384,19 +384,11 @@ def test_normalize_keeps_the_raw_actor_value_unless_there_is_no_attribution(
         ("Disruptive", "service_disruption"),
         ("Mixed", "service_disruption"),
         ("Exploitive", "data_theft_or_leak"),
+        ("Undetermined", "undetermined_cyber_event"),
     ],
 )
 def test_category_from_event_type(event_type, category):
     assert only(event_type=event_type)["category"] == category
-
-
-def test_undetermined_event_type_is_dropped():
-    rows = [
-        sheet_row(slug="a", event_type="Undetermined"),
-        sheet_row(slug="b", event_type="Disruptive"),
-    ]
-    frame = cedb.ADAPTER.normalize({cedb.WORKBOOK_NAME: workbook(rows)})
-    assert list(frame["event_id"]) == ["cedb:b"]
 
 
 def test_unknown_event_type_stops():
@@ -624,3 +616,102 @@ LOOKUP = actors.Lookup(
 )
 def test_actor_value_resolves_to_one_group_per_name_or_to_nothing(raw, expected):
     assert cedb.canonical_names(raw, LOOKUP) == expected
+
+
+@pytest.mark.parametrize(
+    ("iso3", "country", "state"),
+    [
+        ("GRL", "Greenland", "DK"),
+        ("GIB", "Gibraltar", "GB"),
+        ("IMN", "Isle of Man", "GB"),
+        ("GGY", "Guernsey", "GB"),
+    ],
+)
+def test_a_target_in_a_territory_counts_in_its_state_and_keeps_the_source_name(
+    iso3, country, state
+):
+    row = only(country=country, country_iso3=iso3)
+    assert (row["countries"], row["place"], row["geo_precision"]) == (
+        state,
+        country,
+        "country",
+    )
+
+
+def places_source(tmp_path, *lines: str):
+    path = tmp_path / "cyber_places.csv"
+    path.write_text(
+        "\n".join(["event_id,code,place,reason", *lines, ""]), encoding="utf-8"
+    )
+    return cedb.CedbSource(places_path=path)
+
+
+NO_TARGET = {"country": "Undetermined", "country_iso3": "Undetermined"}
+
+
+def normalized_with(source, **changes: object) -> pd.DataFrame:
+    row = sheet_row(
+        **{
+            "event_type": "Disruptive",
+            "industry": "Energy",
+            "slug": "LISTED",
+            **NO_TARGET,
+            **changes,
+        }
+    )
+    return source.normalize({cedb.WORKBOOK_NAME: workbook([row])})
+
+
+@pytest.mark.parametrize(
+    ("code", "name", "countries", "geo"),
+    [
+        ("EUROPE", "Southern Europe", "", "region"),
+        ("EU", "European Union", "", "region"),
+        ("FR", "France", "FR", "country"),
+    ],
+)
+def test_a_row_with_no_target_takes_the_place_of_the_list_also_in_its_built_title(
+    tmp_path, code, name, countries, geo
+):
+    source = places_source(tmp_path, f"cedb:LISTED,{code},{name},why")
+    [row] = normalized_with(source, actor="Made-up").to_dict("records")
+    assert (row["countries"], row["place"], row["geo_precision"]) == (
+        countries,
+        name,
+        geo,
+    )
+    assert row["title"] == f"Disruptive cyber event against Energy in {name}"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"event_date": datetime(2021, 12, 31)}, {"actor_type": "Criminal"}],
+    ids=["before-2022", "criminal"],
+)
+def test_a_listed_row_still_goes_through_the_date_and_the_actor_type(tmp_path, changes):
+    source = places_source(tmp_path, "cedb:LISTED,EUROPE,Europe,why")
+    assert len(normalized_with(source, **changes)) == 0
+
+
+def test_a_row_with_no_target_and_no_line_stays_out(tmp_path):
+    source = places_source(tmp_path, "cedb:OTHER,EUROPE,Europe,why")
+    assert len(normalized_with(source)) == 0
+
+
+def test_the_source_wins_over_a_line_and_the_log_names_the_line(tmp_path, caplog):
+    source = places_source(tmp_path, "cedb:LISTED,EUROPE,Europe,why")
+    with caplog.at_level("WARNING", logger=cedb.__name__):
+        frame = normalized_with(source, country="Poland", country_iso3="POL")
+    assert (frame.loc[0, "countries"], frame.loc[0, "place"]) == ("PL", "Poland")
+    assert "cyber_places.csv line 2" in caplog.text
+
+
+def test_a_line_for_a_row_that_the_workbook_no_longer_has_warns_and_goes_on(
+    tmp_path, caplog
+):
+    source = places_source(tmp_path, "cedb:GONE,EUROPE,Europe,why")
+    with caplog.at_level("WARNING", logger=cedb.__name__):
+        frame = normalized_with(source, country="Poland", country_iso3="POL")
+    assert len(frame) == 1
+    assert "cyber_places.csv line 2" in caplog.text
+    assert "cedb:GONE" in caplog.text

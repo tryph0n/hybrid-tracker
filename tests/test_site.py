@@ -476,7 +476,7 @@ def test_each_chart_holds_its_light_and_dark_figure_with_the_colours_and_the_bas
             template = timeline[name]["layout"]["template"]["layout"]
             assert template["plot_bgcolor"] == colours["backgroundColor"]
             assert template["paper_bgcolor"] == colours["backgroundColor"]
-            traces = points[name]["data"]
+            traces = [t for t in points[name]["data"] if t["showlegend"]]
             used = {trace["marker"]["color"] for trace in traces}
             assert used
             assert used <= set(palette.values())
@@ -886,21 +886,24 @@ def test_the_caption_of_the_latest_incidents_explains_the_dates_known_to_the_mon
     assert caption.endswith("1 January in the order.") is whole
 
 
-def test_an_incident_from_two_sources_names_each_source_once_in_the_source_order_with_its_link_and_the_other_incidents_name_one(
+def test_an_incident_from_two_sources_names_each_source_once_in_the_source_order_with_its_first_link_and_the_number_of_several_records(
     sample_data_dir, tmp_path
 ):
     events = clustered(read_all_events())
     leiden = events["source"] == "leiden"
-    events.loc[leiden, "url"] = "https://example.org/leiden-record"
-    events.loc[events.index[leiden][0], ["cluster_id", "n_sources"]] = [NEWEST, 2]
+    later, earlier = events.index[leiden][:2]
+    events.loc[[later, earlier], "cluster_id"] = NEWEST
+    events.loc[later, ["date", "url"]] = ["2026-09-20", "https://example.org/later"]
+    events.loc[earlier, ["date", "url"]] = ["2026-09-18", "https://example.org/earlier"]
+    events.loc[[later, earlier], "n_sources"] = 2
     events.loc[events["event_id"] == NEWEST, "n_sources"] = 2
 
     _, items, _ = latest_in(events.iloc[::-1], tmp_path)
 
-    assert items[0][0].endswith("Source EODI, Leiden")
+    assert items[0][0].endswith("Source EODI, Leiden (2 records)")
     assert items[0][1] == [
         "https://droneobservatory.eu/EODI-2026-00148",
-        "https://example.org/leiden-record",
+        "https://example.org/earlier",
     ]
     assert all("Leiden" not in item[0] for item in items[1:])
     assert all(len(item[1]) == 1 for item in items[1:])

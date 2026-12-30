@@ -50,6 +50,7 @@ from tracker.display.texts import (
     last_30_sources,
     latest_caption,
     latest_heading,
+    left_out_note,
     no_country_note,
     outside_note,
     refresh_of,
@@ -311,7 +312,10 @@ def timeline(
     level: Literal[2, 3],
     group: str | None = None,
 ) -> None:
-    """Draw the timeline by domain with its notes.
+    """Draw the timeline by domain with its notes and its table.
+
+    When every incident leaves the bars, the note that says so stands in for the
+    chart, its other notes and its table: they are all about bars.
 
     Args:
         shown: The tables of the filter state.
@@ -325,6 +329,10 @@ def timeline(
             shows the whole selection.
     """
     weekly = timeline_inputs(filters.days, stops).weekly
+    if shown.timeline.empty:
+        with chart_card(timeline_title(weekly), level=level):
+            st.markdown(left_out_note(shown.left_out, weekly))
+        return
     timeline_text = shown_timeline_notes(shown, stops, weekly, data_date)
     with chart_card(timeline_title(weekly), level=level):
         st.plotly_chart(

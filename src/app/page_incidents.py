@@ -1,6 +1,7 @@
 """The Incidents page: the incident table, its search, the detail panel and downloads."""
 
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Sequence
 
 import pandas as pd
 import streamlit as st
@@ -22,7 +23,7 @@ from app.page_controls import (
     incidents_start,
 )
 from app.state import page_view
-from tracker.display.i18n import gettext, lazy_gettext
+from tracker.display.i18n import gettext, lazy_gettext, ngettext
 from tracker.display.labels import FIELD_LABELS, SOURCE_NAMES, translated
 from tracker.display.pages import INCIDENTS_PATH
 from tracker.display.texts import as_written, where_label
@@ -266,8 +267,30 @@ def credits_of_file(heading: str, family: str, rows: pd.DataFrame) -> None:
     )
 
 
+def record_names(sources: Sequence[str]) -> list[str]:
+    """The name of each record of an incident: its source, with a number when the source has several.
+
+    Each name is used once, because `st.table` stops on two columns with one name.
+
+    Args:
+        sources: The source of each record, in the order of the panel.
+    """
+    totals = Counter(sources)
+    seen: Counter[str] = Counter()
+    names = []
+    for source in sources:
+        seen[source] += 1
+        name = SOURCE_NAMES[source]
+        if totals[source] > 1:
+            name = gettext(
+                "%(source)s, record %(number)d", source=name, number=seen[source]
+            )
+        names.append(name)
+    return names
+
+
 def draw_panel(panel: Panel, moves: int | None = None) -> None:
-    """Draw the panel of the chosen incident: the count, then one block for each row.
+    """Draw the panel of the chosen incident: the counts and the period, then one block for each row.
 
     The heading sits in a keyed container that is always horizontal, so the frame
     that moves the page adds no gap when a later run leaves it out.
@@ -288,18 +311,32 @@ def draw_panel(panel: Panel, moves: int | None = None) -> None:
                 tab_index=-1,
                 alt=gettext("Moves the page to the detail of the chosen incident"),
             )
+    records = ngettext("%(count)d record", "%(count)d records", panel.n_records)
+    sources = ngettext("%(count)d source", "%(count)d sources", panel.n_sources)
     st.markdown(
         gettext(
-            "Sources in this cluster: %(count)d (also counts the sources outside "
-            "the filters)",
-            count=panel.n_sources,
+            "%(records)s from %(sources)s (also counts the sources outside the filters)",
+            records=records,
+            sources=sources,
         )
     )
+    if panel.period is not None:
+        first, last = panel.period
+        st.markdown(
+            gettext(
+                "First day that the records of %(source)s give: %(first)s. "
+                "Last day: %(last)s.",
+                source=SOURCE_NAMES[panel.rows[0]["source"]],
+                first=first,
+                last=last,
+            )
+        )
     labels = translated(FIELD_LABELS)
-    for row, words in zip(panel.rows, panel.words, strict=True):
+    names = record_names([row["source"] for row in panel.rows])
+    for name, row, words in zip(names, panel.rows, panel.words, strict=True):
         shown = row | words | {"source": SOURCE_NAMES[row["source"]]}
         with st.container(border=True):
-            st.markdown(f"**{SOURCE_NAMES[row['source']]}**")
+            st.markdown(f"**{name}**")
             st.table(
                 pd.DataFrame(
                     {
@@ -308,8 +345,8 @@ def draw_panel(panel: Panel, moves: int | None = None) -> None:
                     }
                 ).set_index("field"),
                 alt=gettext(
-                    "Fields that %(source)s records for the chosen incident",
-                    source=SOURCE_NAMES[row["source"]],
+                    "Fields of the chosen incident from %(record)s",
+                    record=name,
                 ),
                 hide_header=True,
             )
@@ -327,9 +364,9 @@ def draw_panel(panel: Panel, moves: int | None = None) -> None:
                     for column in PUBLISHED_COLUMNS
                 ],
                 index=[f"`{column}`" for column in PUBLISHED_COLUMNS],
-                columns=[SOURCE_NAMES[row["source"]] for row in panel.rows],
+                columns=names,
             ).rename_axis(gettext("Field")),
             alt=gettext(
-                "All the fields of the chosen incident, one column for each source"
+                "All the fields of the chosen incident, one column for each record"
             ),
         )

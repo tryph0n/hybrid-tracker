@@ -13,9 +13,11 @@ from conftest import events_path, read_events
 from figure_helpers import decoded
 from streamlit.testing.v1 import AppTest
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
+    captions,
     clear_streamlit_cache,
     fake_hub,
     fetch_dated,
+    incident_count,
     open_page,
     page_links,
     run_app,
@@ -24,6 +26,7 @@ from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
 )
 from test_app_actors import (  # noqa: F401  (the fixture of the Actors tests)
     actors_at,
+    date_the_china_incident_before_the_scope,
     toggle,
     two_more_states,
 )
@@ -67,6 +70,28 @@ def test_a_closed_expander_draws_no_table_and_an_open_one_draws_it_and_closing_u
     open_box(at, "table_timeline", False)
     open_box(at, "table_domains", False)
     assert [t.proto.alt for t in at.dataframe] == closed
+
+
+def test_when_every_incident_leaves_the_bars_the_note_stands_in_for_the_timeline_until_the_filter_goes(
+    two_more_states,  # noqa: F811
+):
+    date_the_china_incident_before_the_scope()
+    at = run_app()
+    before = [box.label for box in at.expander]
+
+    at.multiselect(key="actors").set_value(["CN"]).run()
+
+    assert incident_count(at) == 1
+    assert "1 incident is left out of the bars" in captions(at)
+    labels = [box.label for box in at.expander]
+    assert "How to read the counts" not in labels
+    assert "Incidents per month, as a table" not in labels
+    assert len(at.get("plotly_chart")) == 1
+
+    at.multiselect(key="actors").set_value([]).run()
+
+    assert [box.label for box in at.expander] == before
+    assert len(at.get("plotly_chart")) == 2
 
 
 def draw_one_table(count: int) -> None:

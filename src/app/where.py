@@ -7,6 +7,7 @@ import streamlit as st
 
 from app import cache
 from app.blocks import (
+    base_path,
     chart_blocks,
     chart_card,
     chart_config,
@@ -17,9 +18,11 @@ from app.blocks import (
     map_credit,
     place_link,
     rank_countries_link,
+    static_file_url,
     where_parts,
 )
 from app.language import session_language
+from app.points_map import draw_points_map
 from tracker.addresses import LAYER_PARAM
 from tracker.display import charts, formats, gnss_view, layers
 from tracker.display.basemap import read_style
@@ -47,20 +50,6 @@ from tracker.sources import gnss_recheck_days
 
 BARS_ALL_KEY = "country_only_all"
 LAYER_KEY = "gnss_layer"
-
-
-def base_path() -> str:
-    """The `server.baseUrlPath` option of the server."""
-    return str(st.get_option("server.baseUrlPath") or "")
-
-
-def static_file_url(name: str) -> str:
-    """The URL of a file of `src/static/`, with the base path of the server.
-
-    Args:
-        name: The name of the file.
-    """
-    return charts.static_url(name, base_path())
 
 
 def render_where(
@@ -98,7 +87,7 @@ def render_where(
             st.info(inputs.none_note)
         else:
             on = layer if layer is not None and layer_controls(theme.dark) else None
-            st.plotly_chart(
+            draw_points_map(
                 cache.points_map(
                     located,
                     shown.in_domain,
@@ -111,6 +100,7 @@ def render_where(
                 ),
                 config=chart_config(),
                 alt=points_map_alt(on is not None),
+                countries=countries,
             )
             map_credit(inputs.base.credit)
             if on is not None:

@@ -37,6 +37,7 @@ Tests check each of these rules:
 | On the pages of text, pass `width=TEXT_WIDTH` to each `st.markdown` and `st.caption`. | A line stays near 80 characters, the limit of WCAG 2.2, 1.4.8. | `tests/test_layers.py`, for the pages in its list `TEXT_PAGES` |
 | Give each chart and each table a name with `alt`. | A screen reader says the name. | `tests/test_accessible_names.py` |
 | Send CSS only as [record 0005](decisions/0005-pages-and-design.md#custom-css) allows. | A colour set in CSS fits one theme only, and a selector on the inside of Streamlit can break at an upgrade. | `tests/test_css.py` |
+| Draw the points map with `draw_points_map` of `src/app/points_map.py`. Call no component elsewhere. | It is the one component that [record 0005](decisions/0005-pages-and-design.md#custom-css) accepts, and one call to change when Streamlit keeps the map by itself. | `tests/test_css.py` |
 | End a page with `return`, never with `st.stop`. | The footer is drawn after the page. | `tests/test_app.py` |
 
 ## Add a page
@@ -86,6 +87,8 @@ from these steps:
    to `FAR_FROM_DEFAULT` in `tests/test_app_reset.py`. The tests of the disabled filters
    and of "Reset filters" then cover it.
 6. [Add its texts](#change-a-text) to the translation.
+
+A new filter does not move the points map: only "Countries" does.
 
 These steps are for a filter that takes a list of values. A filter with one value, such as
 Period, has its default in `default_filters` of `views.py` and in `filter_defaults` of
@@ -195,6 +198,14 @@ For each of them:
    or the layer is empty and only the console of the browser gives the error.
 4. Commit together all that the script wrote: the files (both shapes files of the GNSS
    cells), `src/static/NOTICE.txt` and the table in `src/tracker/reference/`.
+
+The points map also loads a plotly.js file, which is not in the repository. It is a
+copy of the script of the installed `plotly` package, `src/static/plotly-<hash>.min.js`,
+and git ignores it. The image build writes it, and a local start writes it at the first call
+of `ensure_plotly_js` in `tracker.display.plotly_file`. A new version of `plotly` needs no
+action: the name changes with the content, the old file goes, and the CI check of the
+container compares the served file with the package. To write it by hand, run
+`uv run python -m tracker.display.plotly_file`.
 
 ## Record the dashboard again
 

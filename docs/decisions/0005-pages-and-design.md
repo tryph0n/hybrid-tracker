@@ -308,6 +308,30 @@ inside a listed use is found only by review. The scans find the usual forms of a
 mistake, not a call hidden on purpose: the code of the app has only trusted
 authors, and a static scan cannot find each form of a call.
 
+#### Accepted exception: the points map
+
+The points map is the one accepted exception to the rule on custom components in
+point 2. Its module is `src/app/points_map.py`, and `tests/test_css.py` accepts no
+other file.
+
+Reason: when a filter changes, Streamlit builds the chart again and the reader
+loses the zoom and the place of the map
+([streamlit#8882](https://github.com/streamlit/streamlit/issues/8882)). No
+parameter of `st.plotly_chart` prevents this; a component does.
+
+The view stays for each change, except a change of the "Countries" filter: the map
+then goes to the picked countries, or to the start view when none is picked. A link
+that holds countries opens the map on them.
+
+Point 2 forbids components because they take raw CSS. This one gets no CSS and no
+HTML from Python, and its script sets styles only on its own elements.
+
+Point 2 also says that a first component must change the rule. This exception takes
+the place of that change, so point 2 stays as it is for every other file. When
+Streamlit keeps the zoom and the place by itself, and the map still goes to the picked
+countries with `st.plotly_chart`, the component, this exception and the one in the test
+are removed, and the page uses `st.plotly_chart` again.
+
 ### Wording rules for attribution
 
 The interface never states that a state did something. It states who
@@ -350,6 +374,28 @@ project.
 
 These notes stood before "Context" until 27 December 2026, so "below" can point
 to a section that is now above.
+
+2026-12-30: issue #877 lets one filter move the points map. Since issue #842 the view
+stays at each change, so a reader who picked Cyprus still saw the whole of Europe, and on
+a phone Cyprus was outside the map. A change of "Countries" now moves the map to the
+picked countries, because the reader then asks for a place; no other filter names one.
+
+- The largest zoom is 7: closer, a small state such as Malta fills the map and the reader
+  no longer sees where it is.
+- The view of Spain holds the Canary Islands, which the countries map does not draw,
+  because some incidents are there.
+- The view of Cyprus holds the north of the island, a separate shape that the file of the
+  countries map does not have.
+- A picked country that the countries map does not draw has no box. It does not move the
+  map, and alone it gives the start view.
+
+2026-12-29: issue #842 accepts one exception to the rule on custom components in
+"Custom CSS": the module `src/app/points_map.py`, which draws the points map with a
+component of Streamlit so that the zoom and the place stay when a filter changes.
+Point 2 does not change; the exception is written apart, after the six points. The
+component gets no CSS and no HTML, and it ends when Streamlit keeps the map by itself.
+The app also serves the plotly.js file of the installed `plotly` package from
+`src/static/`, for this component.
 
 2026-12-28: issue #865 gives the GNSS layer of the points map two sizes of cell. At the
 opening view (zoom 2.7) a cell of about 45 km (H3 resolution 4) is 6 px wide, so the
@@ -546,6 +592,13 @@ open the definitions to join them.
 keyboard, move to the line and press Shift+Space." Reason: Space and Enter open
 the cell and choose nothing, and no text of the page named the keys that choose a
 line. The decision does not change.
+
+2026-12-30: issue #552 lets an incident hold several rows of one source. The detail
+gives the number of records and of sources ("2 records from 1 source"), and the first
+and the last day when several records of the source that dates the line give them.
+"All fields" then has one column for each record. The latest incidents of the front
+page give the number after the name of such a source. Reason: with "1 source" alone,
+two blocks of one source under one incident look like an error.
 
 2026-12-22: issue #628 puts the hint of the Incidents page, "Choose a line of the
 table to see what each source records.", in an information box right above the

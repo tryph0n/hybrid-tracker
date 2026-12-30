@@ -132,8 +132,14 @@ The dashboard and the front page are two front ends on `src/tracker/display/`.
 They share the filtered tables (`views.py`), the texts (`texts.py`), the
 languages (`i18n.py`), the colours (`design.py`, with the helpers of `colours.py`)
 and the charts (`charts.py`), so check both when you change one of these. `src/app/` adds what needs Streamlit:
-the pages, the widgets and the caches. `site.py` writes the front page, and
-`site_charts.py` draws its charts in the light and the dark theme.
+the pages, the widgets and the caches. It draws each chart with `st.plotly_chart`, except
+the points map: `points_map.py` sends the figure to a script, `points_map.js`, which
+changes the same map in the page when a filter changes. Python decides the points, the
+basemap, the texts and the box of the picked countries. The script draws them, and gives
+back what the reader changed on the map: the zoom, the place and the hidden entries of the
+legend. When the picked countries change, it shows their box instead of the former place.
+`site.py` writes the front page, and `site_charts.py` draws its charts in the light and
+the dark theme.
 
 `hub.py` reads the published dataset. `FAMILY = "nc"` selects the NonCommercial
 one, which holds the rows of every source. Each front end has its own read:
@@ -154,6 +160,10 @@ browser fetches in `src/static/`, and their names in a JSON table in
 | `display/country_map.py` | `scripts/cut_country_map.py` | The shapes of the countries |
 | `display/country_map.py` | `scripts/make_country_outline.py` | The empty outline that Plotly fetches for the countries map |
 | `gnss_cells.py` | `scripts/make_gnss_cells.py` | The shapes of the GNSS interference cells of both sizes, and the table from each small cell to its larger cell |
+
+The plotly.js file of the points map has a module and no script:
+`display/plotly_file.py` gives its name and writes it in `src/static/` from the
+installed `plotly` package. It is not in the repository.
 
 `gnss_cells.py` is in the kernel, because the data run and the display both read
 its table. See when to run each script in

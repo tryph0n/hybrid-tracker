@@ -10,7 +10,7 @@ events = pd.read_parquet("hf://datasets/sam-bot/europe-hybrid-incidents/events.p
 print(len(events[events["is_canonical"]]))
 ```
 
-This prints the number of incidents. Two sources can record the same incident, and
+This prints the number of incidents. Several rows can record the same incident, and
 `is_canonical` is true for only one of these rows.
 
 The [data dictionary](data-dictionary.md) explains each column. Its section
