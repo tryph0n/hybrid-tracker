@@ -36,7 +36,8 @@ records what each source states, and it holds to these rules:
   the NonCommercial dataset only. The code makes the split, and tests check it
   ([record 0003](https://hybrid-tracker.readthedocs.io/en/latest/decisions/0003-storage.html)).
 - **One incident, counted once across sources.** Rows of different sources that
-  record one incident are joined, and rows of one source are not. The rule was
+  record one incident are joined. Rows of one source are not, except rows of the
+  Cyber Events Database, which a person joins by hand. The match rule was
   measured on a labelled sample of 130 pairs of EODI and Leiden rows from late
   2025. Alone, it joins 30 pairs, 19 of them right, and finds 19 of the 22 true
   matches. With the corrections by hand, it finds all 11 Leiden rows that have a

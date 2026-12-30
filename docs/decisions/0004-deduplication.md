@@ -756,21 +756,30 @@ Reasons:
   row that names a sea and a country, for example "Black Sea, Romania", has
   place words, so the rule can join it to a Leiden row of that country whose
   title names that sea.
-- The counts are de-duplicated across sources only. EODI has rows that can
-  describe one incident, for example `eodi:EODI-2025-00005` and
+- Rows of EODI, Leiden or EuRepoC that describe one incident count apart. EODI
+  has such rows, for example `eodi:EODI-2025-00005` and
   `eodi:EODI-2025-00335`, which both record a closure of Brussels Airport on
   6 November 2025. EODI removed `eodi:EODI-2025-00005` after the project sent
   it the pair on 2 December 2026 (the first revision of the NonCommercial
   dataset without it is `df9a124`, 3 December 2026), so the example is no
   longer a pair of the data. "Duplicates in one source" keeps such rows
-  apart. The README says that rows of one source are not joined, and links to
-  this record.
+  apart. Two EuRepoC rows on the attack on the company Anton Paar
+  (`eurepoc:2166` and `eurepoc:2239`) also stay two incidents. The README says that
+  rows of one source are not joined, except CEDB rows, and links to this record.
 - The match rule does not join a CEDB row and a EuRepoC row of one incident:
-  12 of the 20 pairs of the CEDB sample are one incident, and the rule accepts
-  none. A EuRepoC incident can match several CEDB rows, and a cluster holds at
-  most one row of each source, so a curation merge cannot join them all. The
-  counts of incidents count such a CEDB row and its EuRepoC row twice. A match
-  rule for the cyber rows of two sources is a follow-up.
+  9 of the 20 pairs of the CEDB sample are one incident, and the rule accepts
+  none. A person joins the cyber rows by hand. On the data of 30 December 2026,
+  1,969 incidents become 1,867: 197 rows make 95 cyber incidents.
+- A new CEDB row stays an incident of its own until a person adds its line. 19 of
+  the 426 CEDB rows of 2025 and 2026 repeat an incident of another row, so about 2
+  or 3 rows every three months count twice until then.
+- A row on several targets counts beside the rows of these targets: 9 rows at most
+  in the data of 30 December 2026.
+- 6 pairs of cyber rows stay apart because their sources do not settle if they
+  record one incident. Repeats more than one day apart were searched by the name of
+  the target and by the actor in one country, so a repeat that names both in other
+  words can be missed. Most labels come from one reading. A second reading of 65
+  pairs, without the labels, agreed on 63.
 - The sample covers one period and two sources. Extend it when a source is
   added.
 

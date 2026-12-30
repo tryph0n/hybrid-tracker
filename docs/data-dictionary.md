@@ -51,11 +51,14 @@ of the project gave the area, or the state, from the text of the source, in
 
 ### Known limits
 
-- Rows are joined across sources, not inside one source
-  ([#147](https://github.com/tryph0n/hybrid-tracker/issues/147)). An incident that
-  one source records twice counts twice.
-- The join rule does not match the Cyber Events Database with EuRepoC. A cyber
-  incident that both record counts twice.
+- Rows of one source are not joined
+  ([#147](https://github.com/tryph0n/hybrid-tracker/issues/147)), except rows of the
+  Cyber Events Database (CEDB). An incident that another source records twice counts
+  twice.
+- The join rule does not match the cyber rows, so a person joins the ones that record
+  [one cyber incident](decisions/0004-deduplication.md#one-cyber-incident). A new CEDB
+  row that repeats a recorded incident counts twice until then.
+- A cyber row on a whole wave of attacks counts beside the rows of its targets.
 - Each source covers its own period, so a rise in the counts can come from a source
   that starts, not from more incidents.
 - The Cyber Events Database changed its collection method in January 2025. It also
