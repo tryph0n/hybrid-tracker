@@ -51,8 +51,12 @@ COLUMNS = [
 CLUSTER_COLUMNS = [
     "cluster_id",  # the incident: event_id of the canonical row of the cluster
     "n_sources",  # number of sources that have a row in the cluster
-    "is_canonical",  # true on the one row of each cluster from the first source in the order
+    "is_canonical",  # true on one row of each cluster: from the first source in the order, the earliest row of that source
 ]
+
+SEVERAL_ROWS_SOURCES = frozenset({"cedb"})
+"""Sources that can have several rows in one cluster, by a merge line only. The
+de-duplication and `validate_published` read this set (record 0004, Clusters)."""
 
 PUBLISHED_COLUMNS = [*COLUMNS, *CLUSTER_COLUMNS]
 
@@ -481,8 +485,9 @@ def validate_published(events: pd.DataFrame) -> None:
 
     The columns are exactly `PUBLISHED_COLUMNS`, the first ones pass
     `validate`, no column of `NULL_WHEN_EMPTY` holds an empty text, and the
-    clusters are sound: each `cluster_id` has one canonical row, and
-    `n_sources` is the number of sources of its rows.
+    clusters are sound: each `cluster_id` has one canonical row, only a source of
+    `SEVERAL_ROWS_SOURCES` has several rows in one cluster, and `n_sources` is
+    the number of sources of the cluster.
 
     Raises:
         UserError: A check fails.
@@ -500,10 +505,11 @@ def validate_published(events: pd.DataFrame) -> None:
     canonical = events.groupby("cluster_id")["is_canonical"].sum()
     if not (canonical == 1).all():
         raise UserError("Each cluster needs exactly one canonical row")
-    sources = events.groupby("cluster_id")["source"].agg(["nunique", "size"])
-    if (sources["nunique"] != sources["size"]).any():
+    one_row = events[~events["source"].isin(SEVERAL_ROWS_SOURCES)]
+    if one_row.duplicated(["cluster_id", "source"]).any():
         raise UserError("A cluster has two rows of one source")
-    expected = events["cluster_id"].map(sources["nunique"])
+    sources = events.groupby("cluster_id")["source"].nunique()
+    expected = events["cluster_id"].map(sources)
     if (events["n_sources"] != expected).any():
         raise UserError("n_sources differs from the sources of the cluster")
 

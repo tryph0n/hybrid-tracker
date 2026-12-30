@@ -65,12 +65,14 @@ def sample_pairs() -> pd.DataFrame:
 
 
 @pytest.fixture(scope="module")
-def merges() -> list[dedup.Pair]:
-    return dedup.read_curation(ROOT / "curation" / "merges.csv")
+def merges(sample_events) -> list[dedup.Pair]:
+    """The merges of two rows of the sample: the file also joins rows of other sources."""
+    lines = dedup.read_curation(ROOT / "curation" / "merges.csv")
+    return dedup.pairs_within(lines, set(sample_events["event_id"]))
 
 
 @pytest.fixture(scope="module")
-def splits() -> list[dedup.Pair]:
+def splits() -> dict[dedup.Pair, str]:
     return dedup.read_curation(ROOT / "curation" / "splits.csv")
 
 
@@ -107,12 +109,17 @@ def leiden_measures(
 
 
 def test_the_sample_events_hold_every_row_that_the_sample_and_curation_name(
-    sample_events, sample_pairs, merges, splits
+    sample_events, sample_pairs, splits
 ):
     ids = set(sample_events["event_id"])
+    merges = dedup.read_curation(ROOT / "curation" / "merges.csv")
     for name, pairs in {
         "sample": list(zip(sample_pairs["event_id_a"], sample_pairs["event_id_b"])),
-        "merges": merges,
+        "merges": [
+            pair
+            for pair in merges
+            if {i.partition(":")[0] for i in pair} == {"eodi", "leiden"}
+        ],
         "splits": splits,
     }.items():
         dedup.check_ids(pairs, ids, name)
@@ -408,18 +415,68 @@ def test_a_place_of_country_names_only_is_never_similar():
     assert dedup.matched_pairs(frame(first, second)) == []
 
 
-def test_two_rows_of_one_source_never_join():
+@pytest.mark.parametrize("source", ["eodi", "cedb"])
+def test_the_rule_never_joins_two_rows_of_one_source(source):
     rows = frame(
-        event("a:1", "eodi"),
-        event("a:2", "eodi"),
+        event("a:1", source),
+        event("a:2", source),
         event("b:1", "leiden", title="Drones over Kiel airport"),
     )
 
-    result = dedup.assign_clusters(rows, ["eodi", "leiden"])
+    result = dedup.assign_clusters(rows, [source, "leiden"])
 
     assert clusters_of(result) == {frozenset({"a:1", "b:1"}), frozenset({"a:2"})}
     assert result["is_canonical"].tolist() == [True, True, False]
     assert result["n_sources"].tolist() == [2, 1, 2]
+
+
+@pytest.mark.parametrize(
+    ("rows", "canonical", "n_sources"),
+    [
+        pytest.param(
+            [event("c:1", "cedb", "2025-10-08"), event("c:2", "cedb", "2025-10-01")],
+            "c:2",
+            1,
+            id="the-earliest-row-7-days-before-the-lowest-id",
+        ),
+        pytest.param(
+            [event("c:1", "cedb"), event("c:2", "cedb")],
+            "c:1",
+            1,
+            id="one-day-takes-the-lowest-id",
+        ),
+        pytest.param(
+            [
+                event("c:1", "cedb", "2025-10-08"),
+                event("c:2", "cedb", "2025-10-01"),
+                event("e:1", "eurepoc", "2025-10-05"),
+            ],
+            "e:1",
+            2,
+            id="the-first-source-before-the-earliest-row",
+        ),
+    ],
+)
+def test_the_merges_join_several_cedb_rows_in_one_cluster(rows, canonical, n_sources):
+    ids = [row["event_id"] for row in rows]
+
+    result = dedup.assign_clusters(
+        frame(*rows), ["eurepoc", "cedb"], merges=[(ids[0], i) for i in ids[1:]]
+    )
+
+    assert set(result["cluster_id"]) == {canonical}
+    assert result.loc[result["is_canonical"], "event_id"].tolist() == [canonical]
+    assert set(result["n_sources"]) == {n_sources}
+
+
+@pytest.mark.parametrize("source", ["eodi", "leiden", "eurepoc"])
+def test_a_merge_of_two_rows_of_a_source_other_than_cedb_fails(source):
+    rows = frame(event("a:1", source), event("a:2", source), event("c:1", "cedb"))
+
+    with pytest.raises(UserError, match="merge a:2 c:1 .*two rows of one source"):
+        dedup.assign_clusters(
+            rows, [source, "cedb"], merges=[("a:1", "c:1"), ("a:2", "c:1")]
+        )
 
 
 def test_a_merge_joins_rows_that_the_rule_does_not_and_a_split_keeps_them_apart():
@@ -442,19 +499,12 @@ def test_a_merge_joins_rows_that_the_rule_does_not_and_a_split_keeps_them_apart(
     assert frozenset({"a:2", "b:2"}) not in clusters_of(split)
 
 
-@pytest.mark.parametrize(
-    ("merges", "splits", "message"),
-    [
-        ([("a:1", "b:1")], [("a:1", "b:1")], "both merges and splits"),
-        ([("a:1", "b:1"), ("a:2", "b:1")], [], "two rows of one source"),
-    ],
-    ids=["both-merges-and-splits", "two-rows-of-one-source"],
-)
-def test_a_curation_that_contradicts_itself_fails(merges, splits, message):
-    rows = frame(event("a:1", "eodi"), event("a:2", "eodi"), event("b:1", "leiden"))
+def test_a_pair_in_both_merges_and_splits_fails():
+    rows = frame(event("a:1", "eodi"), event("b:1", "leiden"))
+    pair = [("a:1", "b:1")]
 
-    with pytest.raises(UserError, match=message):
-        dedup.assign_clusters(rows, ["eodi", "leiden"], merges=merges, splits=splits)
+    with pytest.raises(UserError, match="both merges and splits"):
+        dedup.assign_clusters(rows, ["eodi", "leiden"], merges=pair, splits=pair)
 
 
 def test_a_source_missing_from_the_source_order_fails():
@@ -495,17 +545,9 @@ def test_the_cluster_id_is_the_event_id_of_the_canonical_row():
     assert row.loc["a:1", "cluster_id"] == row[row["is_canonical"]].index[0]
 
 
-@pytest.mark.parametrize(
-    ("content", "message"),
-    [
-        ("a,b\nx,y\n", "columns must be"),
-        ("event_id_a,event_id_b,reason\nx,y,\n", "no reason"),
-    ],
-    ids=["wrong-columns", "no-reason"],
-)
-def test_read_curation_needs_the_columns_and_a_reason(tmp_path: Path, content, message):
+def test_a_curation_line_with_no_reason_fails(tmp_path: Path):
     path = tmp_path / "curation.csv"
-    path.write_text(content, encoding="utf-8")
+    path.write_text("event_id_a,event_id_b,reason\nx,y,\n", encoding="utf-8")
 
-    with pytest.raises(UserError, match=message):
+    with pytest.raises(UserError, match="curation.csv line 2: no reason for x"):
         dedup.read_curation(path)

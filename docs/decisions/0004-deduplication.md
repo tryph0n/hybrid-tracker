@@ -6,7 +6,8 @@ Date: 2026-11-25.
 ## In short
 
 Rows of different [sources](../sources.md) that record one incident form a cluster, and a cluster
-counts as one incident. Rows of one source are never joined.
+counts as one incident. A person can also join several rows of the Cyber Events
+Database (CEDB). The rows of each other source stay apart.
 
 - Two rows are compared when they share a country and their dates overlap or are
   one day apart. A date known to the month or the year covers all of it.
@@ -15,9 +16,10 @@ counts as one incident. Rows of one source are never joined.
   ([thresholds](#match-rule)).
 - Two files correct by hand some pairs that the rule gets wrong:
   `curation/merges.csv` and `curation/splits.csv`.
-- A cluster holds at most one row of each source. Its id is the `event_id` of its
-  row from the first source in the order of
-  [`SOURCES`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources/__init__.py).
+- A cluster holds at most one row of each source, except CEDB. Its id is the
+  `event_id` of its row from the first source in the order of
+  [`SOURCES`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources/__init__.py),
+  and of the earliest row when that source has several.
 - On 130 labelled pairs of EODI and Leiden rows, the rule alone has a precision
   of 0.63 and a recall of 0.86, and a test fails below these values. With the
   corrections, both are 1.00, counted by Leiden row. The same pairs set the rule,
@@ -212,14 +214,21 @@ Reason: on the sample, the rule alone gets some pairs wrong, and no threshold
 fixes them (see "Measures and targets"). The curation files keep the decision
 of a person and its reason in the data, and the rule stays the same.
 
+An `event_id` that the data no longer has stops the build, except a CEDB id: the log
+then names the file and the line, and the build goes on without that line. Reason:
+rows go from the workbook of CEDB (11 between 4 and 19 December 2026), and one such
+row would stop the daily run of every source.
+
 ### Clusters
 
-A cluster holds at most one row of each source. The merges of the curation
+A cluster holds at most one row of each source, except CEDB: a merge can add a
+second CEDB row, and a matched pair of the rule never does. The merges of the curation
 join clusters first. Then the matched pairs of the rule join clusters in the
 order of their title score, highest first. On a tie, the pair with the smaller
 date gap comes first, then the pair with the smaller `event_id`. A pair joins
-the clusters of its two rows only when, after the join, no source has two rows
-in the cluster.
+the clusters of its two rows only when no source has a row in both. A merge
+that would bring two rows of EODI, of Leiden or of EuRepoC together stops the
+build. `n_sources` counts the sources of a cluster, not its rows.
 
 A Leiden row can match several EODI rows, for example when it names several
 sites or several nights. It joins one of these rows, in the order above. The
@@ -261,7 +270,9 @@ Reason: the rows of one cluster can differ. For example,
 ### Cluster id
 
 The `cluster_id` of a cluster is the `event_id` of its canonical row: the row
-from the first source in the source order that the cluster holds.
+from the first source in the source order that the cluster holds. When this
+source has several rows, it is the row with the earliest date, and the lowest
+`event_id` breaks a tie.
 
 Reason: an EODI row keeps its own `event_id`, which the source gives. The id is
 always the id of a row in the cluster, so it never names another incident. At
@@ -275,6 +286,7 @@ The `cluster_id` of an incident changes when:
 
 - a row of a source higher in the order joins the cluster, because it becomes
   the canonical row;
+- an earlier CEDB row joins an incident of CEDB rows only;
 - the canonical row leaves the cluster, for example when a split or a rule
   change moves it;
 - the `event_id` of the canonical row changes. A Leiden `event_id` is a hash of
@@ -289,11 +301,12 @@ source, and the open dataset holds the rows of the open sources only. When the
 canonical row of a cluster is from a NonCommercial source, the `nc` cluster
 takes the id of that row, and the open cluster takes the id of another row. Do
 not join the two datasets on `cluster_id`. Today the NonCommercial sources
-(`eurepoc`, `cedb`) come after the open sources in the source order, and a
-EuRepoC or CEDB row can pair only with an EODI row, so it joins at most one
-cluster of open rows and is never its canonical record. So a row of an open
-source has the same `cluster_id` in both datasets, unless a curation line names
-a NonCommercial row.
+(`eurepoc`, `cedb`) come after the open sources in the source order. The match
+rule can pair a EuRepoC or CEDB row only with an EODI row, and a merge can join
+it to a Leiden row, so it is never the canonical record of a cluster that holds
+an open row. So a row of an open source has the same `cluster_id` in both
+datasets, unless merges join two clusters of open rows through a NonCommercial
+row. No line does this on 30 December 2026.
 
 ### Source order
 
@@ -314,6 +327,11 @@ Reasons:
   organisation, so the EuRepoC row is the better canonical record of an
   incident. A source that is last in the order changes no canonical record, and
   so no `cluster_id`, of a cluster that exists.
+
+When the first source of a cluster has several rows, the canonical record is the
+earliest one (#552). Reason: a reader who counts the rows with `is_canonical` by month
+gets the month when the incident starts, as in the app. With the lowest `event_id`
+alone, 7 incidents would start on a later row.
 
 ### Counts
 
@@ -591,6 +609,15 @@ Decision: we keep the rows of one source apart. A cluster still holds at most
 one row of each source (see "Clusters"), and no rule joins two rows of one
 source. The counts are de-duplicated across sources only.
 
+> Changed for CEDB on 30 December 2026 by
+> [issue #552](https://github.com/tryph0n/hybrid-tracker/issues/552), approved by the
+> owner: a line of `curation/merges.csv` can join several CEDB rows. Still, no rule
+> joins two rows of one source. Reason: EODI de-duplicates its own register and splits
+> some records by hand, but CEDB sometimes writes one attack twice, or writes one row
+> for each day of an attack that goes on. A person read each pair of two CEDB rows that
+> share a country and have dates that match (1,044 pairs), and 29 of them are one
+> incident. The decision stays for EODI, Leiden and EuRepoC.
+
 Reasons:
 
 - The app shows the data as the source records it. EODI records these rows as
@@ -680,6 +707,10 @@ Reasons:
   added.
 
 ## Changes
+
+2026-12-30: issue #552 lets a merge put several CEDB rows in one cluster. The canonical
+record of such a cluster is its earliest CEDB row, when no row of another source comes
+first. The match rule does not change.
 
 2026-12-18: issue #554 changed the points map: it draws one point for each
 incident, and groups the close points of one colour into a disc with their

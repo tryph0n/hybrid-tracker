@@ -285,4 +285,7 @@ request that gives the reason:
 | `cedb_title_actors.csv` | Lets the description of the Cyber Events Database be the title of the events of one actor. A value that can name a person [stays out](autoapi/tracker/sources/cedb/index.rst) | the next ingest of `cedb` |
 
 The build stops when a line of `merges.csv` or `splits.csv` names an event that the data
-no longer has. Correct or remove that line.
+no longer has. Correct or remove that line. For a CEDB event, the build gives a warning
+that names the file and the line, and goes on without that line: remove it. The two lists
+of the sources with these exceptions are `SEVERAL_ROWS_SOURCES` in `tracker.schema` and
+`VANISHING_SOURCES` in `tracker.pipeline.dedup`.

@@ -274,6 +274,15 @@ def test_validate_published_rejects(events, change, message):
         validate_published(change(clustered(events)))
 
 
+def test_two_cedb_rows_of_a_cluster_are_one_source(events):
+    joined = merge_two_rows_of_one_source(clustered(events.assign(source="cedb")))
+    validate_published(joined)
+
+    joined.loc[joined["cluster_id"].duplicated(keep=False), "n_sources"] = 2
+    with pytest.raises(ValueError, match="n_sources differs"):
+        validate_published(joined)
+
+
 def test_european_states_equal_the_list_of_decision_record_0002():
     record = (ROOT / "docs" / "decisions" / "0002-schema-v2.md").read_text()
     section = record.split("### European list")[1].split("- Ukraine")[0]

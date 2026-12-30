@@ -700,9 +700,27 @@ def test_a_stale_curation_line_fails_the_build(store, tmp_path, curation_dir, na
     eodi = fixture_events("eodi")["event_id"].iloc[0]
     write_curation(curation_dir, name, (eodi, "leiden:gone"))
 
-    with pytest.raises(ValueError, match="unknown event ids.*leiden:gone"):
+    with pytest.raises(ValueError, match=rf"unknown event ids.*leiden:gone \({name}"):
         build.build(store, tmp_path / "out")
     assert not (tmp_path / "out").exists()
+
+
+def test_a_merge_line_of_a_gone_cedb_row_gives_a_warning_and_the_build_ends(
+    store, tmp_path, curation_dir, caplog
+):
+    eodi = fixture_events("eodi")["event_id"].iloc[0]
+    leiden = fixture_events("leiden")["event_id"].iloc[0]
+    write_curation(curation_dir, "merges.csv", (eodi, "cedb:gone"), (eodi, leiden))
+
+    build.build(store, tmp_path / "out")
+
+    assert (
+        "merges.csv line 2: the data has no row cedb:gone, remove the line."
+        in caplog.messages
+    )
+    events = pd.read_parquet(tmp_path / "out" / "open" / "events.parquet")
+    cluster = events.set_index("event_id")["cluster_id"]
+    assert cluster[leiden] == cluster[eodi] == eodi
 
 
 def test_the_open_clusters_use_no_row_of_a_nc_source(
