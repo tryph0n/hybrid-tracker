@@ -10,7 +10,11 @@ not block it.
 import csv
 import re
 
-from conftest import FIXTURES
+import pandas as pd
+from conftest import FIXTURES, ROOT
+
+from tracker.pipeline import dedup
+from tracker.sources import SOURCES
 
 
 def read_pairs() -> list[dict[str, str]]:
@@ -33,3 +37,31 @@ def test_the_cedb_sample_is_20_labelled_pairs_of_a_eurepoc_and_a_cedb_row():
         assert pair["note"].strip(), pair
         assert pair["note"].startswith("Unsure") or pair["label"] != "unsure", pair
     assert {pair["label"] for pair in pairs} >= {"match", "no_match"}
+
+
+def test_the_curation_joins_the_pairs_labelled_match_and_no_other():
+    """The rows hold no country, so the match rule joins none of them."""
+    labels = {
+        (row["event_id_a"], row["event_id_b"]): row["label"] for row in read_pairs()
+    }
+    merges, splits = (
+        dedup.read_curation(ROOT / "curation" / name)
+        for name in ("merges.csv", "splits.csv")
+    )
+    ids = sorted({i for pair in [*labels, *merges, *splits] for i in pair})
+    rows = pd.DataFrame(
+        {
+            "event_id": ids,
+            "source": [event_id.partition(":")[0] for event_id in ids],
+            "date": "2022-01-01",
+            "end_date": None,
+            "date_precision": "day",
+            "countries": None,
+        }
+    )
+
+    clusters = dedup.assign_clusters(rows, list(SOURCES), merges, splits)
+
+    cluster = clusters.set_index("event_id")["cluster_id"]
+    joined = {pair for pair in labels if cluster[pair[0]] == cluster[pair[1]]}
+    assert joined == {pair for pair, label in labels.items() if label == "match"}

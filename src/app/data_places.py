@@ -69,7 +69,21 @@ def source_places(listed_sources: list[str]) -> list[str]:
         Item(
             ("cedb",),
             lazy_gettext(
-                "CEDB gives the country of the target, or only the European Union."
+                "CEDB gives the country of the target, or only the European Union. "
+                "A target in Greenland counts in Denmark, and one in Gibraltar, the "
+                "Isle of Man or Guernsey counts in the United Kingdom; the place "
+                "keeps the name that the source gives."
+            ),
+        ),
+        Item(
+            ("eurepoc", "cedb"),
+            lazy_gettext(
+                "For some CEDB and EuRepoC rows that name no target country, a person "
+                "of the project gave the area, or the state, from the text of the "
+                "source: Europe, the Baltic states, the European Union or NATO, for "
+                "example. The source wins as soon as it gives a target itself. A new "
+                "row that gives no target country and no area in Europe stays out of "
+                "the data until a person adds its place."
             ),
         ),
     ]

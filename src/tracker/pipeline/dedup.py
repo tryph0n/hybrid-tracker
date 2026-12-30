@@ -1,4 +1,4 @@
-"""Clusters of the rows that two sources record for one incident.
+"""Clusters of the rows that record one incident.
 
 The rules are in `docs/decisions/0004-deduplication.md`. `assign_clusters`
 adds `cluster_id`, `n_sources` and `is_canonical` to a table of events. It
@@ -6,12 +6,13 @@ compares the pairs of rows from different sources: a pair is a candidate when
 the rows share a country and their dates match, and it matches when the rows
 are less than `DISTANCE_KM` apart, or when the place and the titles are
 similar. The merges and the splits of the curation files correct the matched
-pairs. A cluster holds at most one row of each source.
+pairs. A cluster holds at most one row of each source, except that a merge can add
+a row of a source of `tracker.schema.SEVERAL_ROWS_SOURCES`.
 """
 
-import csv
+import logging
 import re
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from math import asin, cos, radians, sin, sqrt
@@ -22,14 +23,21 @@ import pycountry
 from rapidfuzz import fuzz
 
 from tracker.countries import UNREGISTERED_CODES, country_name
+from tracker.curation import read_lines
 from tracker.errors import UserError
 from tracker.method import DISTANCE_KM, TITLE_THRESHOLD, WORD_THRESHOLD
-from tracker.schema import code_list, last_covered_day
+from tracker.schema import SEVERAL_ROWS_SOURCES, code_list, last_covered_day
 from tracker.text import strip_marks
+
+logger = logging.getLogger(__name__)
 
 EARTH_RADIUS_KM = 6371.0088
 
 CURATION_COLUMNS = ["event_id_a", "event_id_b", "reason"]
+
+VANISHING_SOURCES = frozenset({"cedb"})
+"""Sources that take rows out of their file. A curation line of such a row gives a
+warning, because a stop would block the data run of all the sources."""
 
 FOLDED = str.maketrans(
     {
@@ -197,24 +205,59 @@ def matched_pairs(events: pd.DataFrame) -> list[Match]:
     return found
 
 
-def read_curation(path: Path) -> list[Pair]:
+def read_curation(path: Path) -> dict[Pair, str]:
     """Read a curation file: one pair of event ids on each line, and a reason.
 
+    Returns:
+        The pairs, each with its `<file> line <number>`, for a message.
+
     Raises:
-        UserError: The columns are not `CURATION_COLUMNS`, or a line has no reason.
+        UserError: The file is missing, its columns are not `CURATION_COLUMNS`,
+            or a line has no reason.
     """
-    with open(path, newline="", encoding="utf-8") as file:
-        reader = csv.DictReader(file)
-        if reader.fieldnames != CURATION_COLUMNS:
-            raise UserError(f"{path}: columns must be {CURATION_COLUMNS}")
-        lines = list(reader)
-    for line in lines:
-        if not (line["reason"] or "").strip():
-            raise UserError(f"{path}: no reason for {line['event_id_a']}")
-    return [(line["event_id_a"], line["event_id_b"]) for line in lines]
+    pairs = {}
+    for line in read_lines(path, CURATION_COLUMNS, "the pairs that a person decided"):
+        first, second, reason = line.cells
+        if not reason.strip():
+            raise UserError(f"{line.where}: no reason for {first}")
+        pairs[first, second] = line.where
+    return pairs
 
 
-def check_ids(pairs: Sequence[Pair], event_ids: Collection[str], name: str) -> None:
+def pairs_in_data(lines: Mapping[Pair, str], event_ids: Collection[str]) -> list[Pair]:
+    """The pairs of a curation file whose two rows are in the data.
+
+    A line that names a row of `VANISHING_SOURCES` that is gone is left out, with a
+    warning that names the file and the line. A line that names a source with no row
+    in the data is left out with no word: the build leaves this source out, so its
+    rows are absent, not stale.
+
+    Args:
+        lines: The pairs of `read_curation`.
+        event_ids: The event ids of the data of all the sources.
+
+    Raises:
+        UserError: A line names an unknown event id of another source.
+    """
+    present = {event_id.partition(":")[0] for event_id in event_ids}
+    unknown = []
+    for pair, where in lines.items():
+        for event_id in pair:
+            source = event_id.partition(":")[0]
+            if event_id in event_ids or source not in present:
+                continue
+            if source in VANISHING_SOURCES:
+                logger.warning(
+                    "%s: the data has no row %s, remove the line.", where, event_id
+                )
+            else:
+                unknown.append(f"{event_id} ({where})")
+    if unknown:
+        raise UserError(f"unknown event ids: {', '.join(unknown)}")
+    return pairs_within(lines, event_ids)
+
+
+def check_ids(pairs: Collection[Pair], event_ids: Collection[str], name: str) -> None:
     """Fail when a pair names an event id that is not in the data.
 
     A Leiden id comes from the text of the row, so an upstream edit of that
@@ -228,25 +271,34 @@ def check_ids(pairs: Sequence[Pair], event_ids: Collection[str], name: str) -> N
         raise UserError(f"{name}: unknown event ids {unknown}")
 
 
-def pairs_within(pairs: Sequence[Pair], event_ids: Collection[str]) -> list[Pair]:
+def pairs_within(pairs: Collection[Pair], event_ids: Collection[str]) -> list[Pair]:
     """The pairs whose two event ids are both in `event_ids`."""
     return [pair for pair in pairs if all(i in event_ids for i in pair)]
 
 
 class Clusters:
-    """Rows grouped in clusters of at most one row per source."""
+    """Rows grouped in clusters, with the check of each join."""
 
     def __init__(self, sources: dict[str, str], splits: Collection[Pair]) -> None:
         self.sources = sources
         self.splits = {frozenset(pair) for pair in splits}
         self.members = {event_id: {event_id} for event_id in sources}
 
-    def refusal(self, first: str, second: str) -> str:
-        """Why two rows cannot join, or an empty text when they can."""
+    def refusal(
+        self, first: str, second: str, several: Collection[str] = frozenset()
+    ) -> str:
+        """Why two rows cannot join, or an empty text when they can.
+
+        Args:
+            first: The event id of a row.
+            second: The event id of the other row.
+            several: The sources that this join can give a second row.
+        """
         left, right = self.members[first], self.members[second]
         if left is right:
             return ""
-        if {self.sources[i] for i in left} & {self.sources[i] for i in right}:
+        shared = {self.sources[i] for i in left} & {self.sources[i] for i in right}
+        if not shared <= set(several):
             return "two rows of one source"
         if any(frozenset((a, b)) in self.splits for a in left for b in right):
             return "a split pair"
@@ -270,18 +322,21 @@ def source_rank(order: Sequence[str]) -> dict[str, int]:
 def assign_clusters(
     events: pd.DataFrame,
     order: Sequence[str],
-    merges: Sequence[Pair] = (),
-    splits: Sequence[Pair] = (),
+    merges: Collection[Pair] = (),
+    splits: Collection[Pair] = (),
 ) -> pd.DataFrame:
     """Add `cluster_id`, `n_sources` and `is_canonical` to a table of events.
 
     The merges join clusters first. Then the pairs of the rule join them, by
     title score (highest first), date gap (smallest first) and event ids. A
     join is refused when a cluster would hold two rows of one source, or two
-    rows of a split pair.
+    rows of a split pair. A merge can give a cluster several rows of a source of
+    `SEVERAL_ROWS_SOURCES`; a pair of the rule cannot.
 
     The canonical record of a cluster is its row from the first source of
-    `order`. `cluster_id` is the event id of the canonical record.
+    `order`. When that source has several rows, it is the one with the earliest
+    `date`, then with the lowest event id. `cluster_id` is the event id of the
+    canonical record, and `n_sources` counts the sources, not the rows.
 
     Args:
         events: Rows with the columns of `tracker.schema.COLUMNS`.
@@ -306,7 +361,7 @@ def assign_clusters(
 
     clusters = Clusters(sources, splits)
     for first, second in merges:
-        reason = clusters.refusal(first, second)
+        reason = clusters.refusal(first, second, SEVERAL_ROWS_SOURCES)
         if reason:
             raise UserError(f"merge {first} {second} cannot join: {reason}")
         clusters.join(first, second)
@@ -318,16 +373,17 @@ def assign_clusters(
             clusters.join(match.first, match.second)
 
     rank = source_rank(order)
+    dates = dict(zip(events["event_id"], events["date"], strict=True))
     unknown = sorted(set(sources.values()) - set(rank))
     if unknown:
         raise UserError(f"sources not in the source order: {unknown}")
     cluster_ids, counts, canonical = {}, {}, set()
     for members in {id(m): m for m in clusters.members.values()}.values():
-        by_rank = sorted(members, key=lambda i: (rank[sources[i]], i))
-        canonical.add(by_rank[0])
+        first = min(members, key=lambda i: (rank[sources[i]], dates[i], i))
+        canonical.add(first)
         for event_id in members:
-            cluster_ids[event_id] = by_rank[0]
-            counts[event_id] = len(members)
+            cluster_ids[event_id] = first
+            counts[event_id] = len({sources[i] for i in members})
     return events.assign(
         cluster_id=events["event_id"].map(cluster_ids),
         n_sources=events["event_id"].map(counts).astype("int64"),

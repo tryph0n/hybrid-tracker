@@ -10,6 +10,8 @@ import tomllib
 from dataclasses import dataclass
 from typing import Any
 
+import plotly.graph_objects as go
+
 from tracker.display import charts
 from tracker.paths import STREAMLIT_CONFIG
 
@@ -139,6 +141,15 @@ def shared_design() -> SharedDesign:
         font_faces=faces,
         heading_sizes=tuple(_value(theme, "theme", "headingFontSizes")),
         metric_value_size=_value(theme, "theme", "metricValueFontSize"),
+    )
+
+
+def chart_template(dark: bool) -> go.layout.Template:
+    """The Plotly template of a chart drawn without `st.plotly_chart`: the look of the dashboard charts, in one theme."""
+    colours = theme_colours(dark)
+    shared = shared_design()
+    return charts.streamlit_template(
+        colours.page, colours.text, colours.border, shared.font, shared.heading_font
     )
 
 

@@ -12,6 +12,39 @@ is on the second upload of 2.4.0,
 
 This dataset starts with schema 2.1.0. It has no earlier version.
 
+### 2.14.0
+
+A new allowed value of `category`: `undetermined_cyber_event`, in the domain
+`cyber`, for a cyber row whose source gives no type: a CEDB row with the event
+type `Undetermined`, and a EuRepoC incident whose only incident type is "Not
+available". Before, the project left these rows out; 10 rows come in (9 CEDB and
+1 EuRepoC, on 30 December 2026). If you select the cyber events by their
+categories, add the new value to keep them. Nine more EuRepoC incidents come in:
+five campaigns that start before 2022 and were still active in 2022, with the
+start date of the source, or, for one of them, the start that its title gives,
+and four incidents with no start date, dated the 1st of the month of their end
+date, with the precision `month`. Twenty-four more cyber rows come in with a
+place that a person of the project read in the source text: 22 CEDB rows and 2
+EuRepoC incidents that name no target country. `place` holds the area or the
+state, for example "Europe", and `countries` is empty, except for one row,
+France. Two more CEDB rows come in because a CEDB target in Greenland now counts
+in Denmark (`countries` `DK`, `place` "Greenland"). In the same way, a CEDB
+target in Gibraltar, the Isle of Man or Guernsey counts in the United Kingdom.
+`place` keeps the name of the source.
+
+An incident can now hold several CEDB rows. Before, a cluster held at most one row
+of each source. A person of the project joined, line by line, the rows that record
+one cyber incident, so the number of incidents goes down: with the rows added in
+this version, the data of 30 December 2026 gives 1,867 incidents, in place of the
+1,969 that the same rows give without the joins. The joins lower the number, not
+the sources. `n_sources` counts the sources, so it can be lower than the number of
+rows with one `cluster_id`. The canonical row of an incident with CEDB rows only is
+the earliest one. Each joined row takes the `cluster_id` of the canonical row of its
+incident, so do not compare the `cluster_id` of these rows with an older version. To
+count incidents, still count the rows where `is_canonical` is true.
+
+The columns and the tables do not change. The tag `v2.14.0` is on the commit of the first upload.
+
 ### 2.13.1
 
 A fix of wrong values. An EODI event that the source places only in a region,

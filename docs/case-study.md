@@ -81,7 +81,7 @@ Read on 27 December 2026.
 
 | Figure | Value | Where to check it |
 | --- | --- | --- |
-| Incidents | 1,915 in the data of 26 December 2026. Some cyber incidents count [more than once](https://github.com/tryph0n/hybrid-tracker/issues/552). | [Front page](https://tryph0n.github.io/hybrid-tracker/), rebuilt by each daily run |
+| Incidents | 1,915 in the data of 26 December 2026. In that data, many cyber incidents [count more than once](https://github.com/tryph0n/hybrid-tracker/issues/552); schema version 2.14.0 joins the rows of [one cyber incident](decisions/0004-deduplication.md#one-cyber-incident). | [Front page](https://tryph0n.github.io/hybrid-tracker/), rebuilt by each daily run |
 | Sources | 6: four give events, two give context | [Data](index.md#data) |
 | Time of a daily run | About 5 minutes (3 to 10): the median of 13 scheduled runs (04:17 UTC), 13 to 26 December 2026. The run of 17 December is left out: it was cancelled, then started again by hand. | [Data runs](https://github.com/tryph0n/hybrid-tracker/actions/workflows/data.yml) |
 | Monthly cost of the whole project | 0 USD: every service is on its free plan | [Render](https://render.com/pricing) (dashboard), [Docker Hub](https://www.docker.com/pricing/) (image of the dashboard), [GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-actions) (code, daily run and front page), [Hugging Face](https://huggingface.co/docs/hub/storage-limits) (data), [Read the Docs](https://about.readthedocs.com/pricing/) (these docs), [Cloudflare](https://developers.cloudflare.com/workers/platform/pricing/) (scheduler that starts the daily run), [OpenStatus](https://www.openstatus.dev/pricing) (monitor that warns me when a run is missing) |

@@ -36,6 +36,7 @@ def texts_by_part(listed: list[str]) -> dict[str, list[str]]:
         listed: The sources of the Sources table, context sources included.
     """
     items = [
+        data_limits.LEIDEN_ROWS,
         data_limits.FILTERS_TOTAL,
         *data_limits.ROW_ITEMS,
         *data_limits.TWICE_ITEMS,
@@ -46,6 +47,7 @@ def texts_by_part(listed: list[str]) -> dict[str, list[str]]:
     table = data_limits.steps_table(listed)
     return {
         "page_data.context_notes": page_data.context_notes(listed),
+        "page_data.rows_help": [page_data.rows_help(listed)],
         "page_data.inclusion_texts": page_data.inclusion_texts(listed),
         "data_steps.steps": data_steps.steps(listed),
         "page_data.count_limits": page_data.count_limits(listed),

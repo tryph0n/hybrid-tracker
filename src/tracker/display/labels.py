@@ -36,6 +36,7 @@ CATEGORY_LABELS = {
     "service_disruption": lazy_gettext("Service disruption"),
     "intrusion": lazy_gettext("Intrusion"),
     "data_theft_or_leak": lazy_gettext("Data theft or leak"),
+    "undetermined_cyber_event": lazy_gettext("Cyber event of unknown type"),
     "influence_operation": lazy_gettext("Influence operation"),
     "symbolic_vandalism": lazy_gettext("Symbolic vandalism"),
     "reconnaissance": lazy_gettext("Reconnaissance"),
@@ -115,7 +116,7 @@ FIELD_LABELS = {
     "url": lazy_gettext("Link"),
     "cluster_id": lazy_gettext("Incident id"),
     "n_sources": lazy_gettext("Sources in this cluster"),
-    "is_canonical": lazy_gettext("First source of the cluster"),
+    "is_canonical": lazy_gettext("Main record of the incident"),
 }
 """The word for each published column, in the table of an incident, its detail, the
 hover of its map place, the filters and the tables of the codes."""

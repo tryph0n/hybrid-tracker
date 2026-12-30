@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 from conftest import ROOT, read_all_events
 
+from app.filter_query import categories_of
 from tracker.schema import (
     CATEGORIES,
     CATEGORY_DOMAINS,
@@ -192,6 +193,11 @@ def test_every_category_has_one_domain_of_the_list():
     assert set(CATEGORY_DOMAINS.values()) == set(DOMAINS)
 
 
+def test_the_filter_lists_the_undetermined_cyber_category_under_cyber():
+    assert "undetermined_cyber_event" in categories_of(["cyber"])
+    assert "undetermined_cyber_event" not in categories_of(["air", "other"])
+
+
 def test_make_event_id_keeps_native_id():
     assert make_event_id("eodi", "EODI-2025-00233") == "eodi:EODI-2025-00233"
 
@@ -266,6 +272,15 @@ def merge_two_rows_of_one_source(frame):
 def test_validate_published_rejects(events, change, message):
     with pytest.raises(ValueError, match=message):
         validate_published(change(clustered(events)))
+
+
+def test_two_cedb_rows_of_a_cluster_are_one_source(events):
+    joined = merge_two_rows_of_one_source(clustered(events.assign(source="cedb")))
+    validate_published(joined)
+
+    joined.loc[joined["cluster_id"].duplicated(keep=False), "n_sources"] = 2
+    with pytest.raises(ValueError, match="n_sources differs"):
+        validate_published(joined)
 
 
 def test_european_states_equal_the_list_of_decision_record_0002():

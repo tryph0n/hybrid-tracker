@@ -83,7 +83,7 @@ def test_no_module_of_the_app_or_the_display_writes_a_number_or_a_date_with_a_fo
         pytest.param(
             "en",
             "1,234 incidents at a place",
-            "1,234 incidents of this selection are left out of the bars, "
+            "1,234 incidents are left out of the bars, "
             "because the date is known to the year only and the bars are monthly "
             "(2022: 1,234). They still count in the totals.",
             "Leiden covers events up to 3 March 2025.",
@@ -92,9 +92,9 @@ def test_no_module_of_the_app_or_the_display_writes_a_number_or_a_date_with_a_fo
         pytest.param(
             "fr",
             f"[fr] 1{NNBSP}234 incidents at a place",
-            f"[fr] 1{NNBSP}234 incidents of this selection are left out of the bars, "
+            f"[fr] 1{NNBSP}234 incidents are left out of the bars, "
             "because the date is known to the year only and the bars are monthly "
-            f"(2022\u00a0: 1{NNBSP}234). They still count in the totals.",
+            f"(2022\u00a0: 1{NNBSP}234). [fr] They still count in the totals.",
             "[fr] Leiden covers events up to 3 mars 2025.",
             id="fr",
         ),

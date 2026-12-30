@@ -19,7 +19,7 @@ from tracker.display import formats
 from tracker.display.actors import LEVELS, with_no_state_row
 from tracker.display.basemap import CreditLink
 from tracker.display.chart_tables import domain_table, timeline_table
-from tracker.display.charts import Theme, chart_config
+from tracker.display.charts import Theme, chart_config, static_url
 from tracker.display.design import page_theme
 from tracker.display.i18n import LazyString, gettext
 from tracker.display.labels import (
@@ -235,6 +235,20 @@ def filter_link(
     params = view_params(view, view_query({**view.values, **changes}, view.published))
     params[TOKEN_PARAM] = [next_link_token()]
     return place_link(label, incidents_page, params, WHERE_ALL)
+
+
+def base_path() -> str:
+    """The `server.baseUrlPath` option of the server."""
+    return str(st.get_option("server.baseUrlPath") or "")
+
+
+def static_file_url(name: str) -> str:
+    """The URL of a file of `src/static/`, with the base path of the server.
+
+    Args:
+        name: The name of the file.
+    """
+    return static_url(name, base_path())
 
 
 def chart_theme(dark: bool) -> Theme:

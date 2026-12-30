@@ -5,8 +5,12 @@ Streamlit elements that the probe reads needs one fix here, and the browser test
 show it.
 """
 
-CHART_SELECTOR = '[data-testid="stPlotlyChart"]'
-"""The chart element of Streamlit."""
+CHART_SELECTOR = '[data-testid="stPlotlyChart"], [data-testid="stBidiComponentRegular"]'
+"""The elements of Streamlit that hold a chart: its charts, and the points map.
+
+The points map is the only component of the app. Streamlit makes its element, so the
+probe also counts a map that its script did not draw.
+"""
 
 PROBE = (
     """() => {

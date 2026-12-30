@@ -5,6 +5,7 @@ import dataclasses
 import pytest
 
 from tracker.display.labels import (
+    CATEGORY_LABELS,
     DARK_PALETTE,
     DOMAIN_LABELS,
     DRONE_PRESENCE_LABELS,
@@ -14,7 +15,7 @@ from tracker.display.labels import (
     translated,
     update_mode,
 )
-from tracker.schema import DOMAINS, DRONE_PRESENCES
+from tracker.schema import CATEGORIES, DOMAINS, DRONE_PRESENCES
 from tracker.sources import SOURCES
 
 PALETTES = [
@@ -57,6 +58,14 @@ def test_labels_come_out_in_the_language_of_the_session_in_one_process(
 
 def test_each_drone_presence_of_the_schema_has_a_label():
     assert set(DRONE_PRESENCE_LABELS) == set(DRONE_PRESENCES)
+
+
+def test_each_category_of_the_schema_has_a_label():
+    assert set(CATEGORY_LABELS) == set(CATEGORIES)
+    assert (
+        str(CATEGORY_LABELS["undetermined_cyber_event"])
+        == "Cyber event of unknown type"
+    )
 
 
 @pytest.mark.parametrize(

@@ -13,7 +13,7 @@ from tracker.display.pages import INCIDENTS_PATH
 
 HEADING = "Detail of the incident"
 FRAME_TITLE = "Moves the page to the detail of the chosen incident"
-ALL_FIELDS_TABLE = "All the fields of the chosen incident, one column for each source"
+ALL_FIELDS_TABLE = "All the fields of the chosen incident, one column for each record"
 SETTLE_MS = 15_000
 """The longest wait for the page to move after a choice."""
 SHOWN_MS = 5_000

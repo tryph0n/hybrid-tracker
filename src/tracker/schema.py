@@ -11,7 +11,7 @@ import pandas as pd
 
 from tracker.errors import UserError
 
-SCHEMA_VERSION = "2.13.1"
+SCHEMA_VERSION = "2.14.0"
 
 # First day of the scope of the project, "in Europe since 2022". docs/conf.py reads
 # it without importing this module: keep it as date(Y, M, D).
@@ -25,11 +25,11 @@ ORIGIN_NOTE = "the state being the country of origin of the group"
 COLUMNS = [
     "event_id",  # "<source>:<native id>", unique across the whole dataset
     "source",  # key of the source, as in the sources table and on the page Sources and licences
-    "date",  # event start, YYYY-MM-DD (UTC date when the source gives a time)
+    "date",  # event start, YYYY-MM-DD (UTC date when the source gives a time); for a EuRepoC incident with no start date, the 1st of the month of its end date
     "end_date",  # end of a campaign, YYYY-MM-DD, not before date, empty for a single incident
     "date_precision",  # "day", "approximate" (day marked approximate), "month" (on the 1st), "year" (on 1 January)
     "countries",  # ISO 3166-1 alpha-2 codes joined by ";", empty when the row names no country
-    "place",  # free-text location as given by the source
+    "place",  # free-text location: as given by the source, or, for some CEDB and EuRepoC rows, the area that a person of the project read in the source text (curation/cyber_places.csv)
     "lat",  # latitude in decimal degrees, from the source or, when geo_precision is "place", from the GeoNames town that the build finds; empty when there is neither
     "lon",  # longitude in decimal degrees, filled or empty as lat
     "geo_precision",  # "exact" (coordinates from the source), "place" (named place), "country", "sea" (only a sea named, no country), "region" (only a region named: a county, a coast or a sea of one country, a region across several, or an organisation of states)
@@ -51,8 +51,12 @@ COLUMNS = [
 CLUSTER_COLUMNS = [
     "cluster_id",  # the incident: event_id of the canonical row of the cluster
     "n_sources",  # number of sources that have a row in the cluster
-    "is_canonical",  # true on the one row of each cluster from the first source in the order
+    "is_canonical",  # true on one row of each cluster: from the first source in the order, the earliest row of that source
 ]
+
+SEVERAL_ROWS_SOURCES = frozenset({"cedb"})
+"""Sources that can have several rows in one cluster, by a merge line only. The
+de-duplication and `validate_published` read this set (record 0004, Clusters)."""
 
 PUBLISHED_COLUMNS = [*COLUMNS, *CLUSTER_COLUMNS]
 
@@ -150,6 +154,7 @@ CATEGORIES = [
     "service_disruption",
     "intrusion",
     "data_theft_or_leak",
+    "undetermined_cyber_event",
     "influence_operation",
     "symbolic_vandalism",
     "reconnaissance",
@@ -172,6 +177,7 @@ CATEGORY_DOMAINS = {
     "service_disruption": "cyber",
     "intrusion": "cyber",
     "data_theft_or_leak": "cyber",
+    "undetermined_cyber_event": "cyber",
     "influence_operation": "information",
     "symbolic_vandalism": "information",
     "reconnaissance": "espionage",
@@ -242,6 +248,10 @@ EUROPEAN_STATES = frozenset(
         "VA",
     ]
 )
+
+# A target in one of these territories counts in the state that governs it
+# (decision record 0002, "European list"). `place` keeps the name of the source.
+EUROPEAN_TERRITORIES = {"GL": "DK", "GI": "GB", "IM": "GB", "GG": "GB"}
 
 DATE_PRECISIONS = ["day", "approximate", "month", "year"]
 
@@ -475,8 +485,9 @@ def validate_published(events: pd.DataFrame) -> None:
 
     The columns are exactly `PUBLISHED_COLUMNS`, the first ones pass
     `validate`, no column of `NULL_WHEN_EMPTY` holds an empty text, and the
-    clusters are sound: each `cluster_id` has one canonical row, and
-    `n_sources` is the number of sources of its rows.
+    clusters are sound: each `cluster_id` has one canonical row, only a source of
+    `SEVERAL_ROWS_SOURCES` has several rows in one cluster, and `n_sources` is
+    the number of sources of the cluster.
 
     Raises:
         UserError: A check fails.
@@ -494,10 +505,11 @@ def validate_published(events: pd.DataFrame) -> None:
     canonical = events.groupby("cluster_id")["is_canonical"].sum()
     if not (canonical == 1).all():
         raise UserError("Each cluster needs exactly one canonical row")
-    sources = events.groupby("cluster_id")["source"].agg(["nunique", "size"])
-    if (sources["nunique"] != sources["size"]).any():
+    one_row = events[~events["source"].isin(SEVERAL_ROWS_SOURCES)]
+    if one_row.duplicated(["cluster_id", "source"]).any():
         raise UserError("A cluster has two rows of one source")
-    expected = events["cluster_id"].map(sources["nunique"])
+    sources = events.groupby("cluster_id")["source"].nunique()
+    expected = events["cluster_id"].map(sources)
     if (events["n_sources"] != expected).any():
         raise UserError("n_sources differs from the sources of the cluster")
 

@@ -5,10 +5,9 @@ These tests check the config for each language and that every chart call of the 
 takes it.
 """
 
-import json
-
 import plotly.io as pio
 import pytest
+from figure_helpers import drawn_charts
 from plotly.offline import get_plotlyjs
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     clear_streamlit_cache,
@@ -76,7 +75,7 @@ def charts_of_each_page(lang):
             i18n.set_language_provider(lambda: lang)
         if path:
             open_page(at, path)
-        found += [(path, c.proto.spec, c.proto.config) for c in at.get("plotly_chart")]
+        found += [(path, *drawn) for drawn in drawn_charts(at)]
     return found
 
 
@@ -89,5 +88,5 @@ def test_every_chart_of_the_app_takes_the_config_of_the_page_language(
     found = charts_of_each_page(lang)
     assert len(found) >= 9
     for path, spec, config in found:
-        assert json.loads(config).get("locale") == locale, path
+        assert config.get("locale") == locale, path
         assert pio.from_json(spec).layout.separators is None

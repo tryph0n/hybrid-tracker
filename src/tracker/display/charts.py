@@ -137,6 +137,13 @@ COUNTRY_MAP = read_table()
 COUNTRY_BOXES: dict[str, Box] = {
     code: (box[0], box[1], box[2], box[3]) for code, box in COUNTRY_MAP["boxes"].items()
 }
+PARTS_NOT_ON_THE_COUNTRIES_MAP: dict[str, Box] = {
+    "CY": (32.7, 35.0, 34.6, 35.7),
+    "ES": (-18.2, 27.6, -13.3, 29.5),
+}
+"""For a country, a part outside its box that the countries map does not draw: the north
+of Cyprus, a separate shape of the source, and the Canary Islands."""
+
 # West, south, east, north: the lon/lat ranges of the countries map.
 MAP_RANGES: Box = (
     COUNTRY_MAP["ranges"][0],
@@ -288,6 +295,16 @@ They are the names of the buttons, the name of the logo (front page only, becaus
 Streamlit hides the logo), the notice of the legend and the notices of the download.
 plotly.js shows the English key when it finds no text, with no error, so a key must be
 word for word the one in the plotly.js file (`tests/test_chart_config.py` checks it).
+"""
+
+
+CHART_BUTTONS_REMOVED = ["sendChartToCloud", "select2d", "lasso2d"]
+"""The buttons that a chart drawn without `st.plotly_chart` does not show, by their plotly.js names.
+
+They are the charts of the front page and the points map of the dashboard.
+`sendChartToCloud` uploads the chart to Plotly Cloud, a service that the Data and
+privacy page does not name. `select2d` and `lasso2d` draw a selection, which no page
+uses and which has no keyboard form. `st.plotly_chart` hides these buttons by itself.
 """
 
 
@@ -808,11 +825,17 @@ def points_map(
 
     A place whose incidents are all in one domain has the colour of that domain; a
     place with several domains has the text colour of the theme and the legend entry
-    "Several domains". One trace holds the points of each colour, so the legend has
-    one entry for each colour on the map. Each incident is one point with the hover
-    and the marker size of its place; the browser joins the close points of one
-    trace into a disc with their number up to zoom `CLUSTER_MAX_ZOOM`, and a group
-    has no hover.
+    "Several domains". One trace holds the points of each colour. Each incident is
+    one point with the hover and the marker size of its place; the browser joins the
+    close points of one trace into a disc with their number up to zoom
+    `CLUSTER_MAX_ZOOM`, and a group has no hover.
+
+    The figure has the same traces for every filter, each with a `uid` that is the
+    same in every language: `Plotly.react` can then change a drawn map in place. It
+    fails when a trace goes away, and it pairs traces with no `uid` by position. A
+    colour with no incident has one point with no place, and no legend entry. With no
+    point at all, plotly.js 4.1 hides the trace, and when its first incidents come it
+    draws them without their groups.
 
     Args:
         located: The incidents with a point.
@@ -828,6 +851,7 @@ def points_map(
     """
     several = gettext("Several domains")
     colors = theme.colors | {several: theme.ink}
+    codes = [*DOMAIN_LABELS, "several"]
     by_color: dict[str, list[Place]] = {label: [] for label in colors}
     for place in places(located, in_domain, list(theme.colors)):
         label = (
@@ -847,17 +871,18 @@ def points_map(
             theme.dark,
         )
         fig.add_trace(gnss_hover(layer, larger, theme.dark))
-    for label, group in by_color.items():
-        if not group:
-            continue
+    for code, (label, group) in zip(codes, by_color.items(), strict=True):
         points = [place for place in group for _ in range(place.count)]
+        lats: list[float | None] = [place.lat for place in points]
+        lons: list[float | None] = [place.lon for place in points]
         hovers = [place_hover(place) for place in group]
         fig.add_trace(
             go.Scattermap(
+                uid=f"domain-{code}",
                 name=label,
-                showlegend=True,
-                lat=[place.lat for place in points],
-                lon=[place.lon for place in points],
+                showlegend=bool(group),
+                lat=lats or [None],
+                lon=lons or [None],
                 mode="markers",
                 below="",
                 textfont={"family": number_font},
@@ -935,6 +960,7 @@ def gnss_hover(layer: GnssLayer, larger: pd.DataFrame, dark: bool) -> go.Choropl
     around = gnss_coarse.larger_around(rows, larger)
     counts = gnss_coarse.COLUMNS
     return go.Choroplethmap(
+        uid="gnss-cells",
         geojson=layer.small_url,
         locations=rows["cell_id"].to_numpy(),
         z=np.zeros(len(rows), dtype="int8"),
@@ -1068,6 +1094,26 @@ def _projected_size(box: Box) -> tuple[float, float]:
     ]
     xs, ys = zip(*points, strict=True)
     return max(xs) - min(xs), max(ys) - min(ys)
+
+
+def countries_box(codes: Collection[str]) -> Box | None:
+    """The box that the points map shows for the picked countries.
+
+    The box of a country also holds its part that the countries map does not draw (the
+    north of Cyprus, the Canary Islands): some of its incidents are there.
+
+    Args:
+        codes: The codes of the countries. One with no box, a country that the countries
+            map does not draw, adds nothing.
+
+    Returns:
+        The box (west, south, east, north), or None when no country has one.
+    """
+    boxes = [COUNTRY_BOXES[code] for code in codes if code in COUNTRY_BOXES]
+    boxes += [
+        box for code, box in PARTS_NOT_ON_THE_COUNTRIES_MAP.items() if code in codes
+    ]
+    return union(boxes) if boxes else None
 
 
 def map_view(boxes: dict[str, Box], counted: set[str]) -> dict[str, float]:

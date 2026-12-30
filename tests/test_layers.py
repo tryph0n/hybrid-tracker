@@ -28,6 +28,7 @@ KERNEL = {
     "records",
     "http",
     "countries",
+    "curation",
     "text",
     "periods",
     "gnss_cells",

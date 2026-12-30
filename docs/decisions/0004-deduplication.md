@@ -6,7 +6,8 @@ Date: 2026-11-25.
 ## In short
 
 Rows of different [sources](../sources.md) that record one incident form a cluster, and a cluster
-counts as one incident. Rows of one source are never joined.
+counts as one incident. A person can also join several rows of the Cyber Events
+Database (CEDB). The rows of each other source stay apart.
 
 - Two rows are compared when they share a country and their dates overlap or are
   one day apart. A date known to the month or the year covers all of it.
@@ -15,9 +16,13 @@ counts as one incident. Rows of one source are never joined.
   ([thresholds](#match-rule)).
 - Two files correct by hand some pairs that the rule gets wrong:
   `curation/merges.csv` and `curation/splits.csv`.
-- A cluster holds at most one row of each source. Its id is the `event_id` of its
-  row from the first source in the order of
-  [`SOURCES`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources/__init__.py).
+- The rule joins almost no cyber row, because these rows name no place below the
+  country. A person joins them, line by line, with a
+  [definition of one cyber incident](#one-cyber-incident).
+- A cluster holds at most one row of each source, except CEDB. Its id is the
+  `event_id` of its row from the first source in the order of
+  [`SOURCES`](https://github.com/tryph0n/hybrid-tracker/blob/main/src/tracker/sources/__init__.py),
+  and of the earliest row when that source has several.
 - On 130 labelled pairs of EODI and Leiden rows, the rule alone has a precision
   of 0.63 and a recall of 0.86, and a test fails below these values. With the
   corrections, both are 1.00, counted by Leiden row. The same pairs set the rule,
@@ -67,6 +72,41 @@ We compare pairs of rows from different sources. A pair matches when it is a
 candidate and its rows are close. Two curation files correct the matched pairs
 that the rule gets wrong. Matched pairs make clusters, and a fixed source order
 picks the canonical record of each cluster. A cluster counts as one incident.
+
+### One cyber incident
+
+Added 2026-12-30, for the ticket on the cyber rows (#552). The owner approved it.
+
+One cyber incident is the attacks of one actor on one target (the same organisation
+or site, at the same place), on the same day or in one continuous period.
+
+- Another target, place, damage or method is another incident, also when one claim
+  or one article presents them together. The 15 Italian sites that NoName057(16)
+  attacked on 11 January 2025 stay 15 incidents. Reason: a report is a way to
+  publish, and it does not say how many places were hit.
+- Repeated attacks by the same actor on the same target in one period are one
+  incident that lasts, also when the service came back in between. The attacks on
+  Norsk Tipping on 2, 3 and 5 June 2026 are one incident, and the attacks on 2, 4
+  and 7 August 2026 are a second one.
+- A period is over when more than 7 days pass between two recorded attacks by the
+  same actor on the same target, unless a source says that the later attack belongs
+  to the same campaign on this target. For a row with an end date, the days count
+  from that end. Reason: the repeats that a source tells as one story are 1 to 7
+  days apart, and the next pair with the same group and target is 14 days apart.
+- Another actor on the same target is another incident. A row that names no actor
+  counts as the same actor inside the period, because a missing fact is not a
+  different fact. Rows that each name another of several groups that attacked
+  together are one incident: the four CEDB rows on two Belgian ministries on 18 July
+  2022.
+- A row on several targets and a row on one of them are two incidents, so such an
+  attack can count more than once. Two rows on the same set of targets are one
+  incident. So are a row on a wave and a row on all its targets that have no row of
+  their own: the two CEDB rows on the Italian sites of 17 February 2025.
+- Two rows on one event are one incident at any distance in time, when the sources
+  date it differently: the theft of 1.2 GB from the Hellenic Cadastre has the dates
+  1 July and 18 July 2024.
+- A pair that the sources do not settle stays apart. Reason: a missed join counts an
+  incident twice, and a wrong join hides one.
 
 ### Date rule
 
@@ -181,8 +221,8 @@ titles and `fuzz.ratio` for the words.
 ### Curation
 
 The clusters ticket (#94) adds two files: `curation/merges.csv` and
-`curation/splits.csv`. Each line names an EODI row and a Leiden row, and gives
-the reason. A split removes the pair from the matched pairs. A merge adds the
+`curation/splits.csv`. Each line of #94 names an EODI row and a Leiden row, and
+gives the reason. A split removes the pair from the matched pairs. A merge adds the
 pair to the matched pairs, and it joins clusters before the pairs of the rule
 (see "Clusters").
 
@@ -212,14 +252,34 @@ Reason: on the sample, the rule alone gets some pairs wrong, and no threshold
 fixes them (see "Measures and targets"). The curation files keep the decision
 of a person and its reason in the data, and the rule stays the same.
 
+Added 2026-12-30 (#552): `curation/merges.csv` also holds 102 lines for the cyber
+rows, and `curation/splits.csv` holds none. A line can join rows at any distance in
+time, because the date rule applies to the matched pairs only.
+
+| Lines | Number |
+| --- | --- |
+| Two sources, one event | 60 |
+| Two CEDB rows, one event | 27 |
+| Repeated attacks in one period (7 between two CEDB rows, 1 between EuRepoC and CEDB) | 8 |
+| Lines that name a row added by #551 | 7 |
+
+A new CEDB row stays its own incident until a person adds a line.
+
+An `event_id` that the data no longer has stops the build, except a CEDB id: the log
+then names the file and the line, and the build goes on without that line. Reason:
+rows go from the workbook of CEDB (11 between 4 and 19 December 2026), and one such
+row would stop the daily run of every source.
+
 ### Clusters
 
-A cluster holds at most one row of each source. The merges of the curation
+A cluster holds at most one row of each source, except CEDB: a merge can add a
+second CEDB row, and a matched pair of the rule never does. The merges of the curation
 join clusters first. Then the matched pairs of the rule join clusters in the
 order of their title score, highest first. On a tie, the pair with the smaller
 date gap comes first, then the pair with the smaller `event_id`. A pair joins
-the clusters of its two rows only when, after the join, no source has two rows
-in the cluster.
+the clusters of its two rows only when no source has a row in both. A merge
+that would bring two rows of EODI, of Leiden or of EuRepoC together stops the
+build. `n_sources` counts the sources of a cluster, not its rows.
 
 A Leiden row can match several EODI rows, for example when it names several
 sites or several nights. It joins one of these rows, in the order above. The
@@ -261,7 +321,9 @@ Reason: the rows of one cluster can differ. For example,
 ### Cluster id
 
 The `cluster_id` of a cluster is the `event_id` of its canonical row: the row
-from the first source in the source order that the cluster holds.
+from the first source in the source order that the cluster holds. When this
+source has several rows, it is the row with the earliest date, and the lowest
+`event_id` breaks a tie.
 
 Reason: an EODI row keeps its own `event_id`, which the source gives. The id is
 always the id of a row in the cluster, so it never names another incident. At
@@ -275,6 +337,7 @@ The `cluster_id` of an incident changes when:
 
 - a row of a source higher in the order joins the cluster, because it becomes
   the canonical row;
+- an earlier CEDB row joins an incident of CEDB rows only;
 - the canonical row leaves the cluster, for example when a split or a rule
   change moves it;
 - the `event_id` of the canonical row changes. A Leiden `event_id` is a hash of
@@ -289,11 +352,12 @@ source, and the open dataset holds the rows of the open sources only. When the
 canonical row of a cluster is from a NonCommercial source, the `nc` cluster
 takes the id of that row, and the open cluster takes the id of another row. Do
 not join the two datasets on `cluster_id`. Today the NonCommercial sources
-(`eurepoc`, `cedb`) come after the open sources in the source order, and a
-EuRepoC or CEDB row can pair only with an EODI row, so it joins at most one
-cluster of open rows and is never its canonical record. So a row of an open
-source has the same `cluster_id` in both datasets, unless a curation line names
-a NonCommercial row.
+(`eurepoc`, `cedb`) come after the open sources in the source order. The match
+rule can pair a EuRepoC or CEDB row only with an EODI row, and a merge can join
+it to a Leiden row, so it is never the canonical record of a cluster that holds
+an open row. So a row of an open source has the same `cluster_id` in both
+datasets, unless merges join two clusters of open rows through a NonCommercial
+row. No line does this on 30 December 2026.
 
 ### Source order
 
@@ -315,6 +379,11 @@ Reasons:
   incident. A source that is last in the order changes no canonical record, and
   so no `cluster_id`, of a cluster that exists.
 
+When the first source of a cluster has several rows, the canonical record is the
+earliest one (#552). Reason: a reader who counts the rows with `is_canonical` by month
+gets the month when the incident starts, as in the app. With the lowest `event_id`
+alone, 7 incidents would start on a later row.
+
 ### Counts
 
 The app shows one line for each incident (ticket #165). The line shows the
@@ -325,17 +394,20 @@ that pass the filters. The rules:
   no line and in no count.
 - The line takes its title, dates, place and coordinates from the first row in
   scope, in the source order. When that source is out of scope, the next one
-  gives them.
+  gives them. When that source has several rows, the row with the earliest date
+  gives the title, the place and the start, and the end date is the last day that
+  these rows give. The rows of the other sources do not change the dates.
 - The line shows the domain, category, status, attribution level, actors,
   attributed by and countries of every row in scope. One value shows when
   the rows agree. Otherwise each value shows with the name of its source:
-  "Air (EODI); Espionage (Leiden)". When the rows disagree, an empty value
+  "Air (EODI); Espionage (Leiden)". A value that several rows of one source
+  give shows once. When the rows disagree, an empty value
   shows as an em dash and its source: "— (EODI); Russian Federation
   (Leiden)". When every row is empty, the cell stays empty. The source links
   are one column for each selected source, in the source order, with the
-  link of the row of that source: the cell is empty when the source has no
-  row for the incident. A filter does not change a line. Only the source
-  filter does.
+  link of the first row of that source: the cell is empty when the source has no
+  row for the incident, and the detail panel links every row. A filter does not
+  change a line. Only the source filter does.
 - A filter on a field of one source keeps an incident when one row in scope
   passes all these filters together. The period filter tests the date of the
   line. A row of the incident that passes decides: an incident whose EODI row
@@ -430,19 +502,20 @@ On the workbook of 2 December 2026 (the file name holds October 2026) and the
 NonCommercial data downloaded on 3 December 2026 (Hub commit `6f2b8c5`), the pool
 is 294 of the 791 CEDB rows that the adapter publishes. The labels
 come from the date, the country, the target and the kind of event that both
-rows record. A pair is a `match` when the CEDB row is the incident, or one
-target of the incident, that the EuRepoC row records (a EuRepoC row can group
-the websites of one wave, and CEDB has one row for each site). 9 of the 20
+rows record. A pair is a `match` when the two rows are
+[one cyber incident](#one-cyber-incident). A EuRepoC row can group the websites of one
+wave, and CEDB has one row for each site: such a pair is `no_match`. Until 30 December
+2026 (#552), it was a `match`, and three labels changed. 9 of the 20
 EuRepoC rows have several CEDB candidates in the pool, and 11 have one.
 
 | Pairs | Total | `match` | `no_match` | `unsure` |
 | --- | --- | --- | --- | --- |
-| EuRepoC and CEDB | 20 | 12 | 8 | 0 |
+| EuRepoC and CEDB | 20 | 9 | 11 | 0 |
 
 Results:
 
 - The match rule accepts none of the 20 pairs. All 20 are candidates. So the
-  recall by pairs is 0 of 12, and the precision has no matched pair to count.
+  recall by pairs is 0 of 9, and the precision has no matched pair to count.
 - The rule makes no pair between a CEDB row and another row on the 791 CEDB
   rows. A CEDB row has no coordinates, and 789 of the 791 have a `country`
   place, which has no place words. The 2 others are rows of the European
@@ -450,12 +523,13 @@ Results:
   coordinates either, and a EuRepoC row of `region` precision (29 rows) has no
   country, so it is never a candidate: the rule cannot match a CEDB row with a
   EuRepoC row.
-- 12 of the 20 CEDB rows duplicate a EuRepoC row (60%). The sample is chosen
+- 9 of the 20 CEDB rows duplicate a EuRepoC row (45%). The sample is chosen
   by hand, so the share does not estimate the share of the 294 rows of the
   pool.
 - The NonCommercial `cluster_id` of the 1,038 EODI, Leiden and EuRepoC rows is
   the same before and after the 791 CEDB rows, and equals the published ids. No
-  curation line is added.
+  curation line was added then. Since #552, the merges join the 9 pairs labelled
+  `match`.
 - The matched pairs of different domains on the same data are 8, all of an EODI
   row (`air`) and a Leiden row (`espionage` 7, `other` 1). None has a CEDB or a
   EuRepoC row.
@@ -513,6 +587,21 @@ The rule alone does not reach the targets:
   exclude it. The splits remove these 2. After the merges, each Leiden row
   with one of the 9 false matches joins an EODI row that the sample labels
   `match`, so these false matches do not change the count.
+
+Cyber rows, added 2026-12-30 (#552). A title rule was measured on the published
+NonCommercial table of 30 December 2026, on all the pairs that share a country and
+have dates that match. It was not kept, so the joins of the cyber rows are lines of
+`curation/merges.csv` only:
+
+- EuRepoC and CEDB: a title score of at least 65, where each row passes it with one
+  row only, joins 14 pairs, all right, of the 45 pairs labelled `match`. But EuRepoC
+  is a fixed file that ends in December 2024, and 79 of the 80 rows that CEDB added
+  in December 2026 are of 2025 and 2026. The rule would join no new row, and only
+  replace 13 lines.
+- Two CEDB rows: a title score of at least 60 joins 903 pairs, and 23 of them are
+  right, because CEDB describes each target of a wave with the same sentence. The
+  only rule with a precision above 0.95 (the same organisation name on the same day)
+  finds no pair of 2025 or 2026.
 
 ### Duplicates in one source
 
@@ -588,6 +677,15 @@ Decision: we keep the rows of one source apart. A cluster still holds at most
 one row of each source (see "Clusters"), and no rule joins two rows of one
 source. The counts are de-duplicated across sources only.
 
+> Changed for CEDB on 30 December 2026 by
+> [issue #552](https://github.com/tryph0n/hybrid-tracker/issues/552), approved by the
+> owner: a line of `curation/merges.csv` can join several CEDB rows. Still, no rule
+> joins two rows of one source. Reason: EODI de-duplicates its own register and splits
+> some records by hand, but CEDB sometimes writes one attack twice, or writes one row
+> for each day of an attack that goes on. A person read each pair of two CEDB rows that
+> share a country and have dates that match (1,044 pairs), and 29 of them are one
+> incident. The decision stays for EODI, Leiden and EuRepoC.
+
 Reasons:
 
 - The app shows the data as the source records it. EODI records these rows as
@@ -658,25 +756,39 @@ Reasons:
   row that names a sea and a country, for example "Black Sea, Romania", has
   place words, so the rule can join it to a Leiden row of that country whose
   title names that sea.
-- The counts are de-duplicated across sources only. EODI has rows that can
-  describe one incident, for example `eodi:EODI-2025-00005` and
+- Rows of EODI, Leiden or EuRepoC that describe one incident count apart. EODI
+  has such rows, for example `eodi:EODI-2025-00005` and
   `eodi:EODI-2025-00335`, which both record a closure of Brussels Airport on
   6 November 2025. EODI removed `eodi:EODI-2025-00005` after the project sent
   it the pair on 2 December 2026 (the first revision of the NonCommercial
   dataset without it is `df9a124`, 3 December 2026), so the example is no
   longer a pair of the data. "Duplicates in one source" keeps such rows
-  apart. The README says that rows of one source are not joined, and links to
-  this record.
+  apart. Two EuRepoC rows on the attack on the company Anton Paar
+  (`eurepoc:2166` and `eurepoc:2239`) also stay two incidents. The README says that
+  rows of one source are not joined, except CEDB rows, and links to this record.
 - The match rule does not join a CEDB row and a EuRepoC row of one incident:
-  12 of the 20 pairs of the CEDB sample are one incident, and the rule accepts
-  none. A EuRepoC incident can match several CEDB rows, and a cluster holds at
-  most one row of each source, so a curation merge cannot join them all. The
-  counts of incidents count such a CEDB row and its EuRepoC row twice. A match
-  rule for the cyber rows of two sources is a follow-up.
+  9 of the 20 pairs of the CEDB sample are one incident, and the rule accepts
+  none. A person joins the cyber rows by hand. On the data of 30 December 2026,
+  1,969 incidents become 1,867: 197 rows make 95 cyber incidents.
+- A new CEDB row stays an incident of its own until a person adds its line. 19 of
+  the 426 CEDB rows of 2025 and 2026 repeat an incident of another row, so about 2
+  or 3 rows every three months count twice until then.
+- A row on several targets counts beside the rows of these targets: 9 incidents at
+  most (10 rows) in the data of 30 December 2026.
+- 6 pairs of cyber rows stay apart because their sources do not settle if they
+  record one incident. Repeats more than one day apart were searched by the name of
+  the target and by the actor in one country, so a repeat that names both in other
+  words can be missed. Most labels come from one reading. A second reading of 65
+  pairs, without the labels, agreed on 63.
 - The sample covers one period and two sources. Extend it when a source is
   added.
 
 ## Changes
+
+2026-12-30: issue #552 added the definition of one cyber incident, 102 merges for the
+cyber rows, and clusters with several CEDB rows. The canonical record of such a cluster
+is its earliest CEDB row, when no row of another source comes first. Three labels of
+the CEDB sample changed. The match rule does not change.
 
 2026-12-18: issue #554 changed the points map: it draws one point for each
 incident, and groups the close points of one colour into a disc with their

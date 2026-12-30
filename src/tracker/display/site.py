@@ -22,12 +22,12 @@ import html
 import json
 import logging
 import shutil
+from collections import Counter
 from pathlib import Path, PurePosixPath
 from string import Template
 from urllib.parse import urlencode
 
 import pandas as pd
-import plotly.graph_objects as go
 from plotly.offline import get_plotlyjs
 
 from tracker import clock
@@ -50,6 +50,7 @@ from tracker.display.design import (
     VEIL_OPACITY,
     WHITE,
     FontFace,
+    chart_template,
     page_theme,
     shared_design,
     theme_colours,
@@ -120,6 +121,7 @@ from tracker.display.views import (
     default_filters,
     field_text,
     latest_lines,
+    member,
     prepare_events,
     published_sources,
     registry_tables,
@@ -145,15 +147,6 @@ STYLE_FILE = "site.css"
 
 PLOTLY_FILE = "plotly.min.js"
 """The name of the plotly.js file at the root of the site, read by each page."""
-
-CHART_BUTTONS_REMOVED = ["sendChartToCloud", "select2d", "lasso2d"]
-"""The buttons of the chart bars that the front page does not show, by their plotly.js names.
-
-`sendChartToCloud` uploads the chart to Plotly Cloud, a service that the Data and
-privacy page does not name. `select2d` and `lasso2d` draw a selection, which the page
-does not use and which has no keyboard form. The dashboard needs no such list:
-Streamlit does not show these buttons on its charts.
-"""
 
 STATIC_FOLDER = "static"
 """The folder of the site that holds the style file of the basemap."""
@@ -510,15 +503,20 @@ def figures_list(shown: Shown) -> str:
     return f'<ul class="figures">\n{items}\n</ul>'
 
 
-def source_link_html(name: str, url: object) -> str:
+def source_link_html(name: str, url: object, records: int) -> str:
     """The short name of a source, linked to its record when the URL is a web address.
+
+    The number of its records follows the name when the source has more than one: the
+    link is the one of the first.
 
     The URL comes from the data of the source, which no check limits to web
     addresses, so any other value (`javascript:` included) gives the name as plain text.
     """
     text = html.escape(SOURCE_NAMES[name])
     if isinstance(url, str) and url.startswith(WEB_SCHEMES):
-        return f'<a href="{html.escape(url)}">{text}</a>'
+        text = f'<a href="{html.escape(url)}">{text}</a>'
+    if records > 1:
+        text += " " + html.escape(i18n.gettext("(%(count)d records)", count=records))
     return text
 
 
@@ -568,12 +566,14 @@ def latest_html(shown: Shown) -> str:
     """
     latest = latest_lines(shown)
     links = source_links(shown.listed, shown.link_sources)
+    rows = shown.listed[member(shown.listed["cluster_id"], latest["cluster_id"])]
+    records = Counter(zip(rows["cluster_id"], rows["source"], strict=True))
     dates = date_texts(latest["date"], latest["date_precision"])
     items = []
     for date, (_, line) in zip(dates, latest.iterrows(), strict=True):
         cluster = line["cluster_id"]
         sources = [
-            source_link_html(name, links[name][cluster])
+            source_link_html(name, links[name][cluster], records[cluster, name])
             for name in shown.link_sources
             if cluster in links[name]
         ]
@@ -594,15 +594,6 @@ def note_blocks_html(notes: ChartNotes) -> str:
         + "".join(f"<p>{html.escape(text)}</p>" for text in paragraphs)
         + "</details>"
         for label, paragraphs in notes.blocks
-    )
-
-
-def chart_template(dark: bool) -> go.layout.Template:
-    """The Plotly template of the page charts: the look of the dashboard charts, in one theme."""
-    colours = theme_colours(dark)
-    shared = shared_design()
-    return charts.streamlit_template(
-        colours.page, colours.text, colours.border, shared.font, shared.heading_font
     )
 
 
@@ -726,7 +717,7 @@ def page(
         weekly = inputs.weekly
         config = {
             **charts.chart_config(),
-            "modeBarButtonsToRemove": CHART_BUTTONS_REMOVED,
+            "modeBarButtonsToRemove": charts.CHART_BUTTONS_REMOVED,
         }
         timelines = {}
         for name, dark in MODES.items():

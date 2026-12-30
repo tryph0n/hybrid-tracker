@@ -1,0 +1,6 @@
+incident_id,date,date_precision,reason
+1502,,,The source ends the campaign in July 2022
+2481,,,The source says that the access lasts from 2021 to 2022
+3394,,,The source says since at least June 2020; the flaw was corrected in October 2022
+2492,,,The source ends the campaign in July 2022
+1669,2022-10-01,month,The title of the source says that it starts in October 2022; its start date is 1 January 2001

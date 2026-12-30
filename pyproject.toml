@@ -48,6 +48,7 @@ docs = [
 browser = [
     "axe-playwright-python==0.1.10",
     "playwright==1.66.1",
+    "pypdfium2==5.16.1",
     "pytest-playwright==0.10.0",
 ]
 

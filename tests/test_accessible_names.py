@@ -4,6 +4,7 @@ import ast
 
 import pytest
 from conftest import ROOT
+from figure_helpers import POINTS_MAP, points_map_data
 from test_app import (  # noqa: F401  (the autouse fixtures of the app tests)
     BROGEL_TITLE,
     choose,
@@ -23,8 +24,8 @@ from test_app_actors import (  # noqa: F401  (the fixture of the Actors tests)
 
 from tracker.display.labels import ATTRIBUTION_LABELS
 
-NAMED_CALLS = {"plotly_chart", "dataframe", "table", "data_table"}
-"""The calls that draw a chart or a table, which `alt` names: Streamlit's and `blocks.data_table`."""
+NAMED_CALLS = {"plotly_chart", "draw_points_map", "dataframe", "table", "data_table"}
+"""The calls that draw a chart or a table, which `alt` names: those of Streamlit and of the app."""
 
 
 def calls_without_name(source: str, path: str) -> list[str]:
@@ -71,6 +72,7 @@ def test_each_chart_and_table_call_of_the_app_has_a_name():
     "call",
     [
         "st.plotly_chart(figure)",
+        "draw_points_map(figure, config=config)",
         "data_table(frame, hide_index=True)",
         "column.table(frame)",
         "st.dataframe(frame, alt=None)",
@@ -89,9 +91,10 @@ def test_a_named_call_and_another_call_are_not_found():
 
 
 def names_of(at) -> list[str]:
-    """The `alt` of each chart and table of the page: charts first, then tables."""
+    """The name of each chart and table of the page: the points map, the charts, the tables."""
     elements = [*at.get("plotly_chart"), *at.dataframe, *at.table]
-    return [e.proto.alt for e in elements]
+    points = [points_map_data(at)["alt"]] if at.get(POINTS_MAP) else []
+    return points + [e.proto.alt for e in elements]
 
 
 def test_each_chart_and_table_of_a_chosen_incident_has_a_name_and_each_source_block_names_its_source(
@@ -106,11 +109,11 @@ def test_each_chart_and_table_of_a_chosen_incident_has_a_name_and_each_source_bl
     assert [n for n in names_of(at) if not n.strip()] == []
     blocks = [t for t in at.table if "Source" in t.value.index]
     assert [b.proto.alt for b in blocks] == [
-        "Fields that EODI records for the chosen incident",
-        "Fields that Leiden records for the chosen incident",
+        "Fields of the chosen incident from EODI",
+        "Fields of the chosen incident from Leiden",
     ]
     assert (
-        "All the fields of the chosen incident, one column for each source"
+        "All the fields of the chosen incident, one column for each record"
         in names_of(at)
     )
 

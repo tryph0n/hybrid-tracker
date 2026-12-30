@@ -67,7 +67,12 @@ RUN --mount=type=cache,target=/home/app/.cache/uv,uid=1000,gid=1000 \
     --mount=type=bind,source=README.md,target=README.md \
     UV_NO_DEFAULT_GROUPS=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=0 \
     uv sync --locked --no-compile-bytecode
-USER root
+
+# The plotly.js file of the points map: a copy of the script of the installed plotly
+# package, so the figure and the script have the same version. It is written here, as
+# `app`, so that a start of the container writes nothing (a read-only root works) and
+# two containers never write it together.
+RUN python -m tracker.display.plotly_file
 
 # Snapshot of the published events, read when the Hub cannot be reached. It is not
 # a file of the repository: the pipeline gives its revision and date, and hashes
@@ -82,8 +87,6 @@ RUN printf '{"revision": "%s", "date": "%s"}\n' "$SNAPSHOT_REVISION" "$SNAPSHOT_
 # the tag hash. Streamlit serves it at /app/static/version.txt.
 ARG IMAGE_TAG=dev
 RUN mkdir -p src/static && echo "$IMAGE_TAG" > src/static/version.txt && chown -R app:app src/static
-
-USER app
 
 EXPOSE 8501
 
