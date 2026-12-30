@@ -300,8 +300,30 @@ def test_the_old_curation_columns_are_refused(tmp_path):
     path = tmp_path / "actors.csv"
     path.write_text("actor,country,source_url\n", encoding="utf-8")
 
-    with pytest.raises(UserError, match="columns"):
+    with pytest.raises(UserError, match="header"):
         actors.read_curation(path)
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        pytest.param(f"Alpha,{FULL},one, too many", id="quote_with_a_bare_comma"),
+        pytest.param("Alpha,RU,https://example.org/a", id="too_few"),
+    ],
+)
+def test_a_curation_line_with_another_number_of_cells_names_file_and_line(
+    tmp_path, row
+):
+    path = tmp_path / "actors.csv"
+    path.write_text(f"{HEADER}\nBeta,,,,,,,\n{row}\n", encoding="utf-8")
+
+    with pytest.raises(UserError, match=r"actors\.csv line 3: 8 columns"):
+        actors.read_curation(path)
+
+
+def test_a_missing_curation_file_gives_the_message_of_the_project(tmp_path):
+    with pytest.raises(UserError, match=r"actors\.csv is missing"):
+        actors.read_curation(tmp_path / "actors.csv")
 
 
 def test_a_curation_line_without_country_keeps_the_group_with_no_country(tmp_path):

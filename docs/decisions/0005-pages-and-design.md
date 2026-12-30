@@ -227,7 +227,8 @@ its ticket states them.
 This rule covers the CSS that the app sends to the page. It does not cover a
 script that `st.html` runs and that sets no style (today only the script that
 sets the language of the page, in `src/app/language.py`, the script that keeps the
-page on the section of its address, in `src/app/section_links.py`, and the script
+page on the section of its address, in `src/app/section_links.py`, the script that
+makes the charts print whole, in `src/app/print_charts.py`, and the script
 that moves the Incidents page to the detail of a chosen incident, in
 `src/app/page_incidents.py`, sent in an `st.iframe`). It does not cover the
 markup inside a chart figure either: Plotly draws it inside the chart, with the
@@ -421,6 +422,19 @@ rules for its level and its outline.
   so a cached map takes 2.30 MB (with two larger sizes) against 1.02 MB.
 
 The decision does not change.
+
+2026-12-30: issue #880 makes the charts of `st.plotly_chart` print whole. Streamlit
+1.69.0 prints a Plotly chart at the width that it has on the screen, and its print
+styles say that the drawing layers "have no viewBox, so a plot wider than the printed
+column is cropped at the right edge rather than scaled". A window wider than the paper
+cut the last months, the legend and the end of the bars. A script of `st.html` in
+`src/app/print_charts.py`, for all the pages, gives each drawing layer (`.main-svg`) a
+`viewBox` of its own size at `beforeprint` and takes it off at `afterprint`. It sets no
+style. A chart then prints whole but small, with an empty band above and below,
+because Streamlit says that its charts "cannot re-render before the page prints". The
+points map is not in its list: it has its own print. The
+[upgrade step](../checks.md#upgrade-mermaid-or-streamlit) says when to remove the
+script. The decision does not change.
 
 2026-12-28: issue #851 makes a link to a section of a page end on the section.
 Streamlit 1.68.0 scrolls to the heading one time, when it draws it. The tables above

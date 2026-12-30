@@ -56,6 +56,7 @@ DASHBOARD_MODULES = (
     "app.page_overview",
     "app.page_privacy",
     "app.points_map",
+    "app.print_charts",
     "app.section_links",
     "app.sidebar",
     "app.source_records",

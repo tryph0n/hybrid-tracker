@@ -14,17 +14,18 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from itertools import groupby
 from pathlib import Path
-from typing import Any
 
 import pypdfium2
 import pytest
 from checks import background_of, colour_of, watch
+from pictures import colours_of
 from PIL import Image, ImageChops, ImageFilter
 from plain_map import HOST, LAND, MAP, WAIT_MS, answer_map_file, hover_at, named_style
 from playwright.sync_api import Browser, FloatRect, Page, Request, Route, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from app import points_map
+from app.print_charts import LAYERS as PRINT_CHARTS_LAYERS
 from tracker.display.charts import countries_box
 from tracker.display.plotly_file import ensure_plotly_js
 from tracker.paths import STATIC_DIR
@@ -550,12 +551,6 @@ def printed_maps(paper: bytes) -> list[Image.Image]:
     return maps
 
 
-def colours_of(picture: Image.Image, pixels: int = 1) -> set[Any]:
-    """The colours that at least this number of pixels have."""
-    colours = picture.getcolors(picture.width * picture.height) or []
-    return {colour for count, colour in colours if count >= pixels}
-
-
 def test_a_printed_page_shows_the_whole_map_and_leaves_no_picture_of_it(page, address):
     page.goto(address)
     shows(page, AIR_AND_SABOTAGE)
@@ -564,6 +559,9 @@ def test_a_printed_page_shows_the_whole_map_and_leaves_no_picture_of_it(page, ad
 
     # A browser can say twice that a print starts, for example after its preview.
     page.evaluate("() => window.dispatchEvent(new Event('beforeprint'))")
+    # The app also sends the script of `print_charts.py`: it must leave the map alone.
+    expect(page.locator(PRINT_CHARTS_LAYERS)).to_have_count(0)
+    expect(page.locator(".st-key-points_map .main-svg[viewBox]")).to_have_count(0)
     # Chromium makes a page that is too wide up to two times smaller. A map that keeps its
     # size is still wider than this paper then.
     paper = page.pdf(print_background=True, width="300px", height="1000px")
