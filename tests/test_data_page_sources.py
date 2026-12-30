@@ -47,6 +47,7 @@ def texts_by_part(listed: list[str]) -> dict[str, list[str]]:
     table = data_limits.steps_table(listed)
     return {
         "page_data.context_notes": page_data.context_notes(listed),
+        "page_data.rows_help": [page_data.rows_help(listed)],
         "page_data.inclusion_texts": page_data.inclusion_texts(listed),
         "data_steps.steps": data_steps.steps(listed),
         "page_data.count_limits": page_data.count_limits(listed),

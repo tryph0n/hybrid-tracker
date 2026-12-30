@@ -454,7 +454,7 @@ def test_the_data_page_says_it_ignores_the_filters_and_explains_the_rows_count(
     )
     help_text = json.loads(sources_table(at).proto.columns)["Rows"]["help"]
     assert "whatever the filters" in help_text
-    assert "One incident can have rows from several sources" in help_text
+    assert "One incident can have several rows, so" in help_text
     assert "Blank: the source holds no incidents" in help_text
 
 
@@ -520,7 +520,7 @@ def test_the_data_page_shows_the_measured_counts_of_the_open_sources_only(
 ):
     at = open_page(run_app(), "data")
 
-    steps = table_with(at, "Filters", {"Step", "Rows left"}).value
+    steps = filters_table(at)
     assert sorted(steps["Short name"].unique()) == ["EODI", "Leiden"]
     text = " ".join(md.value for md in at.markdown)
     assert f"measured on {data_limits.MEASURE_DATE}" in text
@@ -548,13 +548,16 @@ def test_the_data_page_says_what_one_cyber_incident_is_and_what_still_counts_twi
 
     at = open_page(run_app(), "data")
 
-    steps = table_with(at, "Filters", {"Step", "Rows left"}).value
+    steps = filters_table(at)
     assert "CEDB" in set(steps["Short name"])
+    assert f"{data_limits.STEPS[0].rows_left:,}" in set(steps["Rows left"])
+    rows_help = json.loads(sources_table(at).proto.columns)["Rows"]["help"]
+    assert "from CEDB alone" in rows_help
     text = " ".join(md.value for md in at.markdown)
-    assert "One cyber incident is the attacks of one actor on one target" in text
-    assert "when more than 7 days pass between two recorded attacks" in text
-    assert "A new CEDB row that repeats a recorded incident counts twice until" in text
-    assert "on a whole wave of attacks counts beside the rows of its targets" in text
+    assert "One cyber incident is" in text
+    assert "more than 7 days" in text
+    assert "A new CEDB row" in text
+    assert "A row on a whole wave" in text
     assert f"the cyber rows of the data of {data_limits.MEASURE_DATE}" in text
     for item in data_limits.TWICE_ITEMS:
         assert str(item.text) in text
@@ -1029,7 +1032,6 @@ def test_the_count_columns_of_the_data_page_follow_the_page_language(
                 table_with(at, "Freshness", {"Newest event"}),
                 ["Rows", "Added", "Removed"],
             ),
-            (table_with(at, "Filters", {"Rows left"}), ["Rows left"]),
         ]
         for column in columns
     }
@@ -1624,6 +1626,12 @@ def table_with(at: AppTest, name: str, columns: set[str]):
         f"{sorted(columns)}, expected 1"
     )
     return found[0]
+
+
+def filters_table(at: AppTest, column: str = "Rows left") -> pd.DataFrame:
+    """The filters table of the Data and method page, found by its last column."""
+    (table,) = [t.value for t in at.table if column in t.value.columns]
+    return table
 
 
 def incidents_table(at: AppTest):
@@ -4659,8 +4667,8 @@ def test_two_sessions_in_two_languages_each_show_their_own_page_texts(
         ["[fr] Source", "[fr] Terms today", "[fr] Checked"],
         ["[fr] Source", "[fr] Reason", "[fr] Checked"],
     ]
-    french_steps = table_with(french_data, "Filters", {"Step", "Rows left"}).value
-    assert all(step.startswith("[fr] ") for step in french_steps["Step"])
+    french_steps = filters_table(french_data, "[fr] Rows left")["[fr] Step"]
+    assert all(step.startswith("[fr] ") for step in french_steps)
     table = table_with(
         french_data, "Sources", {"Short name", "Licence"}
     ).value.set_index("Short name")

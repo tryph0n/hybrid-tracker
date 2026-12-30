@@ -113,6 +113,27 @@ def render(loaded: cache.Loaded, page_of: Callable[[str], st.Page]) -> None:
     datasets_section()
 
 
+def rows_help(listed_sources: list[str]) -> str:
+    """The help of the column "Rows" of the Sources table.
+
+    Args:
+        listed_sources: The sources of the table, context sources included.
+    """
+    if "cedb" in listed_sources:
+        return gettext(
+            "The rows of the source in the published data, whatever the filters. One "
+            "incident can have several rows, from several sources or from CEDB alone, "
+            "so the Incidents page, which counts incidents, shows other numbers. "
+            "Blank: the source holds no incidents (see the note below)."
+        )
+    return gettext(
+        "The rows of the source in the published data, whatever the filters. One "
+        "incident can have several rows, so the Incidents page, which counts "
+        "incidents, shows other numbers. Blank: the source holds no incidents (see "
+        "the note below)."
+    )
+
+
 def sources_section(
     table: pd.DataFrame, listed_sources: list[str], credits_page: st.Page
 ) -> None:
@@ -140,13 +161,7 @@ def sources_section(
                 "Rows": lambda label: st.column_config.NumberColumn(
                     label,
                     format=formats.count_format(),
-                    help=gettext(
-                        "The rows of the source in the published data, whatever the "
-                        "filters. One incident can have rows from several sources, "
-                        "so the Incidents page, which counts incidents, shows other "
-                        "numbers. Blank: the source holds no incidents (see the "
-                        "note below)."
-                    ),
+                    help=rows_help(listed_sources),
                 ),
                 "Downloaded": lambda label: st.column_config.TextColumn(
                     label,
@@ -382,11 +397,13 @@ def count_limits(listed_sources: list[str]) -> list[str]:
             ("cedb",),
             lazy_gettext(
                 "One cyber incident is the attacks of one actor on one target, on the "
-                "same day or in one period. The period is over when more than 7 days "
-                "pass between two recorded attacks, unless a source says that the "
-                "later attack belongs to the same campaign ([decision record 0004, "
-                "One cyber incident](%(url)s)). A person joins the rows of one cyber "
-                "incident by hand, also two CEDB rows.",
+                "same day or in one period. Another place, target or actor makes "
+                "another incident; a row that names no actor counts as the same actor. "
+                "The period is over when more than 7 days pass between two recorded "
+                "attacks, unless a source says that the later attack belongs to the "
+                "same campaign on this target ([decision record 0004, One cyber "
+                "incident](%(url)s)). A person joins the rows of one cyber incident by "
+                "hand, also two CEDB rows.",
                 url=MATCH_RECORD_URL + "#one-cyber-incident",
             ),
         ),

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import pandas as pd
 import streamlit as st
 
-from app.blocks import TEXT_WIDTH, data_table
+from app.blocks import TEXT_WIDTH
 from app.data_sections import MATCH_RECORD_URL, Item, all_listed, shown
 from tracker.display import formats
 from tracker.display.i18n import LazyString, gettext, lazy_gettext
@@ -57,8 +57,9 @@ STEPS = [
     Step(
         "cedb",
         lazy_gettext(
-            "Target on the European list of %(count)d states, in a territory of one "
-            "of them, the European Union, or a place that a person read",
+            "Target on the European list of %(count)d states, in Greenland, "
+            "Gibraltar, the Isle of Man or Guernsey, the European Union, or a place "
+            "that a person read",
             count=len(EUROPEAN_STATES),
         ),
         3761,
@@ -213,9 +214,10 @@ TWICE_ITEMS = [
     Item(
         TWICE_SOURCES,
         lazy_gettext(
-            "What can still count twice: 9 rows, at most, on a wave of attacks count "
-            "beside the rows of their targets. 6 pairs of rows stay apart, because "
-            "the sources do not settle if they record one incident."
+            "What can still count twice: 9 incidents, at most, are a whole wave of "
+            "attacks and count beside the incidents of their targets. 6 pairs of rows "
+            "stay apart, because the sources do not settle if they record one "
+            "incident."
         ),
     ),
     Item(
@@ -344,6 +346,27 @@ def heading(title: str) -> None:
     st.markdown(f"**{title}**", width=TEXT_WIDTH)
 
 
+def draw_steps(table: pd.DataFrame) -> None:
+    """Draw the filters table with `st.table`, which wraps a long step.
+
+    `st.dataframe` cuts it, and a phone cannot show the rest of the text.
+
+    Args:
+        table: The table of `steps_table`.
+    """
+    st.table(
+        table.assign(**{"Rows left": table["Rows left"].map(formats.number)}).rename(
+            columns={
+                "Short name": gettext("Short name"),
+                "Step": gettext("Step"),
+                "Rows left": gettext("Rows left"),
+            }
+        ),
+        alt=gettext("Filters of the event sources, with the rows left after each step"),
+        hide_index=True,
+    )
+
+
 def measured_section(listed_sources: list[str]) -> None:
     """Draw the measured counts in one expander under the known limits.
 
@@ -372,20 +395,7 @@ def measured_section(listed_sources: list[str]) -> None:
         )
         if not table.empty:
             heading(gettext("Filters of the event sources"))
-            data_table(
-                table,
-                alt=gettext(
-                    "Filters of the event sources, with the rows left after each step"
-                ),
-                hide_index=True,
-                column_config={
-                    "Short name": gettext("Short name"),
-                    "Step": gettext("Step"),
-                    "Rows left": st.column_config.NumberColumn(
-                        gettext("Rows left"), format=formats.count_format()
-                    ),
-                },
-            )
+            draw_steps(table)
             st.markdown(str(FILTERS_NOTE), width=TEXT_WIDTH)
             for text in shown([LEIDEN_ROWS, FILTERS_TOTAL], listed_sources):
                 st.markdown(text, width=TEXT_WIDTH)
@@ -394,7 +404,7 @@ def measured_section(listed_sources: list[str]) -> None:
             st.markdown("\n".join(f"- {text}" for text in rows), width=TEXT_WIDTH)
             st.markdown(str(ROWS_CLOSING), width=TEXT_WIDTH)
         if twice:
-            heading(gettext("One cyber incident in several rows"))
+            heading(gettext("One incident in several rows"))
             for text in twice:
                 st.markdown(text, width=TEXT_WIDTH)
         left_out_part(listed_sources)
