@@ -112,16 +112,17 @@ flowchart TB
   accTitle: Daily run, from the download to the published data
   accDescr {
     An external scheduler starts the run at 04:17 UTC. The job Data has three
-    steps. Ingest downloads the source datasets and the reference files, maps them
-    to one schema and checks each row, with the places and the titles corrected by
-    hand. It writes the files and the clean tables to the private raw store. Build
-    reads the clean tables and the reference files from this store, adds the
-    coordinates, splits the rows by licence and groups the rows of one incident. It
-    follows the lists made by hand of the rows to join or keep apart, and of the
-    countries of threat groups. Quality reports the problems of each source. Then
-    the job Hugging Face publish sends the files of each dataset to the two public
-    datasets, and the job Source alerts opens issues on GitHub. Last, the job GitHub
-    Pages builds the front page from the NonCommercial dataset.
+    steps. Ingest downloads the source datasets and the reference files, maps the
+    source datasets to one schema and checks each row, with the places and the
+    titles corrected by hand. It writes the files and the clean tables to the
+    private raw store. Build reads the clean tables and the reference files from
+    this store, adds the coordinates, splits the rows by licence and groups the
+    rows of one incident. It follows the lists made by hand of the rows to join or
+    keep apart, and of the countries of threat groups. Quality reports the problems
+    of each source. Then the job Hugging Face publish sends the files of each
+    dataset to the two public datasets, and the job Source alerts opens issues on
+    GitHub. Last, the job GitHub Pages builds the front page from the NonCommercial
+    dataset.
   }
   scheduler["External scheduler<br>04:17 UTC"]
   sources["Source datasets<br>and reference files"]

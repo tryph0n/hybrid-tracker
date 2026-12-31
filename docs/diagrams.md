@@ -40,7 +40,8 @@ What makes it false:
 - a job is added, removed or moved, or the order of the commands changes:
   `.github/workflows/data.yml`;
 - a step does something else, or in another order: `src/tracker/pipeline/ingest.py`,
-  `src/tracker/pipeline/build.py`, `src/tracker/pipeline/quality.py`;
+  `src/tracker/pipeline/build.py`, `sql/02_geocode.sql`, `sql/03_family.sql`,
+  `src/tracker/pipeline/quality.py`;
 - `curation/` gets a new file, or another step reads one of its files.
 
 A test checks only that `data.yml` has each job of the diagram. Read the rest yourself.
