@@ -96,29 +96,43 @@ How does the data get from the sources to the readers? Each arrow says what
 moves:
 
 ```mermaid
+%%{init: {"layout": "dagre"}}%%
+%% The default layout of Mermaid 12 draws an arrow over the title "Hugging Face".
 flowchart TB
   accTitle: Data path, from the sources to the readers
-  sources["Source datasets and reference files"]
+  accDescr {
+    The daily data run downloads the source datasets and the reference files. It
+    writes the files and the clean tables to a private raw store on Hugging Face,
+    and reads the clean tables and the reference files from it. It publishes the
+    rows of every source in the NonCommercial dataset, and the rows under an open
+    licence in the open dataset. The dashboard and the front page read the
+    NonCommercial dataset and show it to the visitors. Data users download the
+    files of the two datasets.
+  }
+  sources["Source datasets<br>and reference files"]
   run["Daily data run on GitHub Actions"]
-  subgraph stores["Hugging Face stores"]
-    nc[("NonCommercial dataset<br>CC BY-NC 4.0")]
-    raw[("Private raw store")]
+  subgraph stores["Hugging Face"]
+    nc[("NonCommercial<br>dataset<br>CC BY-NC 4.0")]
     open[("Open dataset<br>CC BY 4.0")]
+    raw[("Private raw store")]
   end
-  dashboard["Dashboard on Render"]
-  front["Front page on GitHub Pages"]
+  dashboard["Dashboard<br>on Render"]
+  front["Front page<br>on GitHub Pages"]
   visitors["Visitors"]
   users["Data users"]
   sources -- "downloaded files" --> run
-  run -- "rows of every source" --> nc
-  run -- "downloaded files" --> raw
-  run -- "rows under an open licence" --> open
+  run -- "rows of<br>every source" --> nc
+  run -- "rows under an<br>open licence" --> open
+  run -- "files and<br>clean tables" --> raw
+  raw -- "clean tables and<br>reference files" --> run
   nc -- "published tables" --> dashboard
   nc -- "published tables" --> front
-  nc -- "Parquet and CSV files" --> users
-  open -- "Parquet and CSV files" --> users
+  nc -- "Parquet and<br>CSV files" --> users
+  open -- "Parquet and<br>CSV files" --> users
   dashboard -- "maps, charts and filters" --> visitors
   front -- "one-page summary" --> visitors
+  classDef default fill:transparent,stroke:#888888
+  style stores fill:transparent,stroke:#888888
 ```
 
 The five required checks of a pull request are `Lint`, `Tests`, `Docs`,
