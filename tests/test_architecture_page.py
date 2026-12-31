@@ -4,6 +4,7 @@ import re
 
 import pytest
 from conftest import ROOT
+from docs_helpers import diagrams, missing_paths, named_paths
 from test_layers import ALLOWED
 
 PAGE = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
@@ -35,7 +36,7 @@ def diagram() -> tuple[list[str], list[tuple[str, str]]]:
         ValueError: A line is neither a node nor an arrow, so the comparison would
             miss it.
     """
-    block = section("Layers").split("```mermaid\n")[1].split("```")[0]
+    [block] = diagrams(section("Layers"))
     layers, arrows = {}, []
     for line in map(str.strip, block.splitlines()):
         if node := NODE.fullmatch(line):
@@ -72,7 +73,7 @@ def test_the_page_shows_each_layer_and_the_imports_of_the_layer_rule(read, impor
 
 
 def test_each_path_of_the_codemap_exists():
-    paths = re.findall(r"`([^`]*/[^`]*)`", section("Codemap"))
+    paths = named_paths(section("Codemap"))
 
     assert paths
-    assert [path for path in paths if not (ROOT / path).exists()] == []
+    assert missing_paths(paths) == []

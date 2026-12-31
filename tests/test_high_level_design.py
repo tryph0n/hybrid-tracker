@@ -1,18 +1,19 @@
 """The high-level design page names every job and source, and the permissions of the jobs.
 
-The README copies the figure at the top of the page.
+The README copies the figure at the top of the page. The figure of the daily run names
+jobs of `data.yml`.
 """
 
 import re
 
 from conftest import ROOT
+from docs_helpers import diagrams
 from workflow_helpers import WORKFLOWS, workflow
 
 from tracker.sources import REFERENCES, SOURCES
 
 PAGE = (ROOT / "docs" / "high-level-design.md").read_text(encoding="utf-8")
 TEXT = re.sub(r"\s+", " ", PAGE)
-MERMAID = re.compile(r"^```mermaid\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 DEFAULT = {"contents: read"}
 """The permissions that the page states for a job outside its table."""
 
@@ -56,7 +57,16 @@ def test_page_names_every_job_source_and_reference():
 def test_the_readme_figure_is_the_english_figure_of_the_page():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
 
-    assert MERMAID.findall(readme) == MERMAID.findall(PAGE)[:1]
+    assert diagrams(readme) == diagrams(PAGE)[:1]
+
+
+def test_the_daily_run_figure_names_only_jobs_of_the_data_workflow():
+    figure = diagrams(PAGE)[1]
+    named = set(re.findall(r'"Job: ([^"<]+)', figure))
+    jobs = {job["name"] for job in workflow("data.yml")["jobs"].values()}
+
+    assert named
+    assert named - jobs == set()
 
 
 def test_permissions_table_holds_every_job_that_leaves_the_default():
