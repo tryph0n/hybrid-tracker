@@ -19,6 +19,7 @@ dashboard-video
 Case study <case-study>
 high-level-design
 architecture
+diagrams
 Decision records <decisions/index>
 ```
 

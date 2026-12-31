@@ -12,6 +12,8 @@ split, and the [maintainer guide](maintainer.md) gives the procedures.
 How does the data get from the sources to the readers? Each arrow says what
 moves:
 
+<!-- data path: start -->
+
 ```mermaid
 %%{init: {"layout": "dagre"}}%%
 %% The default layout of Mermaid 12 draws an arrow over the title "Hugging Face".
@@ -51,6 +53,8 @@ flowchart TB
   classDef default fill:transparent,stroke:#888888
   style stores fill:transparent,stroke:#888888
 ```
+
+<!-- data path: end -->
 
 ## Sources
 
@@ -101,6 +105,8 @@ A failed check stops `deploy.yml` before the image and the front page.
 What does the daily run do with the data, from the download to the published
 datasets?
 
+<!-- daily run: start -->
+
 ```mermaid
 flowchart TB
   accTitle: Daily run, from the download to the published data
@@ -146,6 +152,8 @@ flowchart TB
   classDef default fill:transparent,stroke:#888888
   style data fill:transparent,stroke:#888888
 ```
+
+<!-- daily run: end -->
 
 Ingest downloads the live sources at each run, and a frozen source or a
 reference file only when the raw store does not have it. So the run does not apply

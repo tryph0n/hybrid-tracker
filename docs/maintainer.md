@@ -45,6 +45,8 @@ not accepted.
 - Write code, commits, issues and docs in English. The only French text is
   [the translation of the app](app.md#change-a-text).
 - Give the reason for each new dependency in the pull request.
+- When a change makes a [diagram](diagrams.md) false, correct it in the same pull request,
+  or open an issue.
 
 ## Record a decision
 

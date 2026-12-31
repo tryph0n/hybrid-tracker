@@ -12,6 +12,8 @@ package.
 Each module of the package belongs to one of six layers, and the dashboard is a
 seventh. In which order do the layers build on each other?
 
+<!-- layers: start -->
+
 ```mermaid
 flowchart TB
   accTitle: Layers of the code, and the main chain of imports
@@ -31,6 +33,8 @@ flowchart TB
   adapters --> kernel
   classDef default fill:transparent,stroke:#888888
 ```
+
+<!-- layers: end -->
 
 An arrow means: may import. The diagram shows only the main chain, and the table
 below gives the other allowed imports. The display and the dashboard reach the
