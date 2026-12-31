@@ -10,37 +10,32 @@ package.
 ## Layers
 
 Each module of the package belongs to one of six layers, and the dashboard is a
-seventh. Which layer may import which?
+seventh. In which order do the layers build on each other?
 
 ```mermaid
 flowchart TB
-  accTitle: Layers of the tracker package, and which may import which
-  dashboard["Dashboard"]
-  cli["Command line"]
-  display["Display"]
-  run["Data run"]
-  registry["Registry"]
-  adapters["Adapters"]
-  kernel["Kernel"]
-  dashboard --> kernel
-  dashboard --> registry
+  accTitle: Layers of the code, and the main chain of imports
+  dashboard["Dashboard<br>pages and filters"]
+  cli["Command line<br>the tracker command"]
+  display["Display<br>texts, tables and charts"]
+  run["Data run<br>from the ingest to the alerts"]
+  registry["Registry<br>list of the sources"]
+  adapters["Adapters<br>download and map each source"]
+  kernel["Kernel<br>schema, stores, shared code"]
   dashboard --> display
-  cli --> kernel
-  cli --> adapters
-  cli --> registry
-  cli --> run
   cli --> display
-  run --> kernel
-  run --> adapters
-  run --> registry
+  cli --> run
   display --> registry
-  display --> kernel
+  run --> registry
   registry --> adapters
-  registry --> kernel
   adapters --> kernel
+  classDef default fill:transparent,stroke:#888888
 ```
 
-An arrow means: may import. The modules of one layer may also import each other.
+An arrow means: may import. The diagram shows only the main chain, and the table
+below gives the other allowed imports. The display and the dashboard reach the
+adapters only through the registry. The modules of one layer may also import each
+other.
 
 The display and the data run never import each other: the data run publishes the
 tables, and the display reads the published tables. This table gives the files
@@ -60,12 +55,12 @@ of each layer, as paths in `src/tracker/` except for the dashboard:
 fails on an import that the table does not allow. A new folder, or a new module
 directly in `src/tracker/`, also fails until that file gives it a layer.
 
-The dashboard reaches the adapters only through the registry, and it does not
-import the data run or the command line, because the app image must not load
-DuckDB. One exception: a module of `src/app/source_texts/` may import the adapter
-of the source that it describes, to read a value that the code sets, for example a
-file address. The same tests refuse an import of the dashboard or of Streamlit in
-the package, because the front page is built where Streamlit is not installed.
+The dashboard does not import the data run or the command line, because the app
+image must not load DuckDB. It has one exception to the rule on the adapters: a
+module of `src/app/source_texts/` may import the adapter of the source that it
+describes, to read a value that the code sets, for example a file address. The
+same tests refuse an import of the dashboard or of Streamlit in the package,
+because the front page is built where Streamlit is not installed.
 
 ## Codemap
 
