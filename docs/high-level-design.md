@@ -13,29 +13,43 @@ How does the data get from the sources to the readers? Each arrow says what
 moves:
 
 ```mermaid
+%%{init: {"layout": "dagre"}}%%
+%% The default layout of Mermaid 12 draws an arrow over the title "Hugging Face".
 flowchart TB
   accTitle: Data path, from the sources to the readers
-  sources["Source datasets and reference files"]
+  accDescr {
+    The daily data run downloads the source datasets and the reference files. It
+    writes the files and the clean tables to a private raw store on Hugging Face,
+    and reads the clean tables and the reference files from it. It publishes the
+    rows of every source in the NonCommercial dataset, and the rows under an open
+    licence in the open dataset. The dashboard and the front page read the
+    NonCommercial dataset and show it to the visitors. Data users download the
+    files of the two datasets.
+  }
+  sources["Source datasets<br>and reference files"]
   run["Daily data run on GitHub Actions"]
-  subgraph stores["Hugging Face stores"]
-    nc[("NonCommercial dataset<br>CC BY-NC 4.0")]
-    raw[("Private raw store")]
+  subgraph stores["Hugging Face"]
+    nc[("NonCommercial<br>dataset<br>CC BY-NC 4.0")]
     open[("Open dataset<br>CC BY 4.0")]
+    raw[("Private raw store")]
   end
-  dashboard["Dashboard on Render"]
-  front["Front page on GitHub Pages"]
+  dashboard["Dashboard<br>on Render"]
+  front["Front page<br>on GitHub Pages"]
   visitors["Visitors"]
   users["Data users"]
   sources -- "downloaded files" --> run
-  run -- "rows of every source" --> nc
-  run -- "downloaded files" --> raw
-  run -- "rows under an open licence" --> open
+  run -- "rows of<br>every source" --> nc
+  run -- "rows under an<br>open licence" --> open
+  run -- "files and<br>clean tables" --> raw
+  raw -- "clean tables and<br>reference files" --> run
   nc -- "published tables" --> dashboard
   nc -- "published tables" --> front
-  nc -- "Parquet and CSV files" --> users
-  open -- "Parquet and CSV files" --> users
+  nc -- "Parquet and<br>CSV files" --> users
+  open -- "Parquet and<br>CSV files" --> users
   dashboard -- "maps, charts and filters" --> visitors
   front -- "one-page summary" --> visitors
+  classDef default fill:transparent,stroke:#888888
+  style stores fill:transparent,stroke:#888888
 ```
 
 ## Sources
@@ -84,29 +98,63 @@ changes outside GitHub Actions:
 
 A failed check stops `deploy.yml` before the image and the front page.
 
-What does each job of the daily run pass to the next one?
+What does the daily run do with the data, from the download to the published
+datasets?
 
 ```mermaid
 flowchart TB
-  accTitle: Daily run, the jobs on the path of the data
-  scheduler["External scheduler, 04:17 UTC"]
-  subgraph workflow["The data.yml workflow"]
-    direction TB
-    data["Data"]
-    publish["Hugging Face publish"]
-    alerts["Source alerts"]
-    pages["GitHub Pages"]
-    data -- "published tables" --> publish
-    data -- "alerts file" --> alerts
-    publish -- "NonCommercial dataset" --> pages
+  accTitle: Daily run, from the download to the published data
+  accDescr {
+    An external scheduler starts the run at 04:17 UTC. The job Data has three
+    steps. Ingest downloads the source datasets and the reference files, maps them
+    to one schema and checks each row, with the places and the titles corrected by
+    hand. It writes the files and the clean tables to the private raw store. Build
+    reads the clean tables and the reference files from this store, adds the
+    coordinates, splits the rows by licence and groups the rows of one incident. It
+    follows the lists made by hand of the rows to join or keep apart, and of the
+    countries of threat groups. Quality reports the problems of each source. Then
+    the job Hugging Face publish sends the files of each dataset to the two public
+    datasets, and the job Source alerts opens issues on GitHub. Last, the job GitHub
+    Pages builds the front page from the NonCommercial dataset.
+  }
+  scheduler["External scheduler<br>04:17 UTC"]
+  sources["Source datasets<br>and reference files"]
+  curation["Corrections by hand<br>(folder curation/)"]
+  raw[("Private raw store")]
+  subgraph data["Job: Data"]
+    ingest["1. Ingest<br>download,<br>map to one schema,<br>check each row"]
+    build["2. Build<br>add coordinates,<br>split by licence,<br>group the rows<br>of one incident"]
+    quality["3. Quality<br>report the problems<br>of each source"]
   end
-  scheduler -- "starts the run" --> workflow
+  publish["Job: Hugging Face publish"]
+  alerts["Job: Source alerts"]
+  hub[("Two public datasets")]
+  issues["Alert issues on GitHub"]
+  pages["Job: GitHub Pages<br>build the front page"]
+  scheduler -- "starts the run" --> ingest
+  sources -- "downloaded files" --> ingest
+  curation -- "places,<br>titles" --> ingest
+  ingest -- "files and<br>clean tables" --> raw
+  raw -- "clean tables<br>and reference files" --> build
+  curation -- "rows to join or keep apart,<br>countries of threat groups" --> build
+  build --> quality
+  quality -- "tables" --> publish
+  quality -- "alerts file" --> alerts
+  publish -- "files of each dataset" --> hub
+  alerts -- "problems of a source" --> issues
+  hub -- "NonCommercial dataset" --> pages
+  classDef default fill:transparent,stroke:#888888
+  style data fill:transparent,stroke:#888888
 ```
 
-Data downloads the live sources, keeps the files in the raw store, builds the
-tables from that store and checks each source. GitHub Pages waits for the
-publish, because it builds the front page from the published dataset and not
-from the files of the run.
+Ingest downloads the live sources at each run, and a frozen source or a
+reference file only when the raw store does not have it. So the run does not apply
+a new start date or place of EuRepoC, a frozen source:
+[ingest that source again by hand](add-a-source.md#correct-the-data-by-hand).
+Build makes the tables from the raw store, and quality checks the clean tables of
+that store. A problem that quality finds in a source opens an alert issue and does
+not stop the publish. GitHub Pages waits for the publish, because it builds the
+front page from the published dataset and not from the files of the run.
 
 Five more jobs of `data.yml` pass nothing to the jobs of the diagram:
 
